@@ -14,7 +14,7 @@ for(const theme of ['dark','light']){
  await c.routeWebSocket(/api\.misereperdue\.com/,s=>{setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hi there',ts:Date.now()}],online:1,caps:{}})),40);});
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname.startsWith('/api/avatarimg/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};
-  if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};else if(u.pathname==='/api/forum/categories')d={ok:true,categories:[{id:'general',name:'General'}]};else if(u.pathname==='/api/forum/threads')d={ok:true,threads:[th,{...th,id:'t2',title:'Two'}]};else if(u.pathname.startsWith('/api/forum/thread/'))d={ok:true,thread:th,replies:[]};
+  if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'hello from the feed',media:[],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};else if(u.pathname==='/api/forum/categories')d={ok:true,categories:[{id:'general',name:'General'}]};else if(u.pathname==='/api/forum/threads')d={ok:true,threads:[th,{...th,id:'t2',title:'Two'}]};else if(u.pathname.startsWith('/api/forum/thread/'))d={ok:true,thread:th,replies:[]};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
  const tapOpen=async(sel,name)=>{const el=p.locator(sel).first();await el.waitFor({timeout:15000});const bb=await el.boundingBox();
@@ -27,7 +27,7 @@ for(const theme of ['dark','light']){
   await p.locator('#mp-dock.is-profile-bar').waitFor({state:'detached',timeout:5000});};
  await p.goto(ORIGIN+'/#journal');await p.waitForTimeout(1500);
  for(const i of [1,2,3])await tapOpen('#chat .chat-avatar-click','chat-avatar-'+i);
- await p.goto(ORIGIN+'/#globe');await p.locator('.forum-thread-row').first().waitFor({timeout:15000});await p.locator('.forum-thread-row').first().tap();await p.waitForTimeout(1200);
- for(const i of [1,2])await tapOpen('.forum-author-pill-btn[data-username]','globe-author-'+i);
+ await p.goto(ORIGIN+'/#globe');await p.locator('#feed-root .fd-post').first().waitFor({timeout:15000});/* Globe is the feed (#456): tap post authors */
+ for(const i of [1,2])await tapOpen('#feed-root .fd-post .fd-av','globe-author-'+i);
  assert.deepEqual(errors,[]);console.log(JSON.stringify({kind:KIND,theme,passed:'touch tap opens profile popover in chat and Globe, repeat taps, closes'}));await c.close();}
 await browser.close();})().catch(e=>{console.error(e);process.exit(1)});

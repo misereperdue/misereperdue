@@ -378,10 +378,8 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       if (view === "journal" && window.MPChat && MPChat.catchUp) { var _cu = MPChat.catchUp(); if (_cu && _cu.then) _cu.then(function () { if (window.MPChat && MPChat.scrollToLatest) MPChat.scrollToLatest(); }); }
       if (view === "shop" && window.MPShop) MPShop.renderShop();
       if (view === "cart" && window.MPShop) MPShop.renderCartPanel();
-      if (view === "forum" && window.MPForum) {
-        if (MPForum.goHome) MPForum.goHome();
-        else MPForum.render();
-      }
+      /* Globe is the social feed (per dc, #456) */
+      if (view === "forum" && window.MPFeed) MPFeed.render();
       refreshSeg();
       refreshPostBtn();
       var hash = "#";
@@ -463,6 +461,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
     function routeFromHash() {
       var h = location.hash || "#";
       var m;
+      if ((m = h.match(/^#globe\/(p\d+)$/))) { show("forum"); if (window.MPFeed) MPFeed.openPost(m[1]); return true; }
       if ((m = h.match(/^#globe\/(.+)$/)) || (m = h.match(/^#thread\/(.+)$/))) {
         var tid = decodeURIComponent(m[1]);
         show("forum");

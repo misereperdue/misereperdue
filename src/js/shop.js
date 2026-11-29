@@ -791,13 +791,8 @@ var MPShop = (function () {
       }, 160);
     }
     y("forum");
-    var n = 0;
-    (function tap() {
-      if (document.getElementById("forum-new-editor")) return;
-      var b = document.querySelector("#forum.on #forum-new-top");
-      b && b.offsetParent && b.click();
-      ++n < 40 && setTimeout(tap, 150);
-    })();
+    /* Globe is the feed (#456): Post focuses its composer */
+    setTimeout(function () { window.MPFeed && MPFeed.compose && MPFeed.compose(); }, 160);
   }
   document.addEventListener("mp-auth", gpAuth);
   window.addEventListener("storage", function (e) {
