@@ -6354,6 +6354,7 @@
                 })(e, t.user);
               });
             } else if ("social" === t.t) document.dispatchEvent(new Event("mp-social-updated"));
+            else if (/^feed/.test(String(t.t))) document.dispatchEvent(new CustomEvent("mp-feed", { detail: t }));
             else if ("notif" === t.t && t.n) mpNotifPop(t.n);
             else if ("pw" === t.t && t.user) mpPwSet(t.user, t.pw);
             else if ("points" === t.t && t.user) s && t.user === s.username && te(t.points || 0);

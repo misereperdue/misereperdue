@@ -4976,6 +4976,8 @@ Array.prototype.slice.call(r.attributes).forEach(function (e) {
       }));
   }
   function Oe(e) {
+    /* feed posts (p<n>, #456): notifications and links open the post in the Globe feed */
+    if (e && /^p\d+$/.test(String(e)) && window.MPFeed) { if (window.MPNav && MPNav.show) MPNav.show("forum"); return void MPFeed.openPost(String(e)); }
     if (e) {
       ((r.name = "thread"), (r.threadId = e));
       try {
