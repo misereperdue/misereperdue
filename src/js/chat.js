@@ -1132,6 +1132,8 @@
     n1t.className = "mp-pb-name-t";
     n1t.textContent = mpName(n.username);
     n1.appendChild(n1t);
+    /* user ID beside the username (per dc, #460) */
+    if (n.numId) { var nid = document.createElement("span"); nid.className = "mp-pb-id"; nid.textContent = "#" + n.numId; n1.appendChild(nid); }
     if (sb) n1.appendChild(sb);
     mpPwApply(n1, n.username, mpPwFromProfile(n));
     /* badges sit on the avatar, not next to the name (per dc) */
@@ -1140,7 +1142,7 @@
     var n2 = document.createElement("div");
     n2.className = "mp-pb-sub";
     // Avoid repeating the username beneath the name line.
-    var meta = [n.numId ? "#" + n.numId : "", n.createdAt ? "joined " + new Date(n.createdAt).toLocaleDateString(void 0, { month: "short", year: "numeric" }).toLowerCase() : ""].filter(Boolean).join(" · ");
+    var meta = [n.createdAt ? "joined " + new Date(n.createdAt).toLocaleDateString(void 0, { month: "short", year: "numeric" }).toLowerCase() : ""].filter(Boolean).join(" · ");
     meta && n2.insertAdjacentHTML("beforeend", '<span class="mp-pb-meta"></span>');
     meta && (n2.lastChild.textContent = meta);
     nm.appendChild(n2);
@@ -1183,13 +1185,14 @@
     /* Share/Edit sit above the name; Whisper/Hide remain secondary actions. */
     var tools = document.createElement("div");
     tools.className = "mp-pb-tools";
-    function tool(label, icon, run) {
+    /* Settings and Share are labelled pills (per dc, #460) */
+    function tool(label, icon, run, text) {
       var k = document.createElement("button");
       k.type = "button";
-      k.className = "mp-pb-tool";
+      k.className = "mp-pb-tool mp-pb-pill";
       k.setAttribute("aria-label", label);
-      k.title = label;
-      k.innerHTML = "<svg " + MP_IC + ">" + icon + "</svg>";
+      k.innerHTML = "<svg " + MP_IC + ">" + icon + "</svg><span></span>";
+      k.querySelector("span").textContent = text || label;
       k.addEventListener("click", function (e) { e.stopPropagation(); run(k); });
       tools.appendChild(k);
       return k;
@@ -1206,12 +1209,15 @@
     }
     if (!me && mpPM.on && s)
       btn("Whisper", '<path d="M21.9918 12.8046C21.9851 13.0352 21.9745 13.2648 21.9598 13.4922C21.6856 17.7346 18.3536 21.1138 14.1706 21.3919C13.4574 21.4393 12.7285 21.5013 12 21.5013C10.4054 21.5013 8.95127 21.3641 7.44544 20.7906C7.44544 20.7906 5.56108 22.2592 3.69962 21.959H3.69961C3.31008 21.8962 3.11532 21.8648 3.00091 21.6347C2.8865 21.4046 3.00788 21.176 3.25063 20.7189C3.65964 19.9487 3.92248 19.174 3.80076 18.3309C3.73703 17.8895 3.50433 17.4977 3.27644 17.114L3.26529 17.0952C2.62637 16.0191 2.12462 14.7979 2.04024 13.4922C1.98659 12.662 1.98659 11.8023 2.04024 10.9721C2.31441 6.72972 5.64639 3.35048 9.8294 3.07242C11.1415 2.9852 12.5095 2.97817 13.8327 3.05179"/><path d="M16.75 5.50134V4.00134C16.75 2.89677 17.6454 2.00134 18.75 2.00134C19.8546 2.00134 20.75 2.89677 20.75 4.00134V5.50134M17.5 10.0013H20C20.9428 10.0013 21.4142 10.0013 21.7071 9.70845C22 9.41556 22 8.94415 22 8.00134V7.50134C22 6.55853 22 6.08713 21.7071 5.79424C21.4142 5.50134 20.9428 5.50134 20 5.50134H17.5C16.5572 5.50134 16.0858 5.50134 15.7929 5.79424C15.5 6.08713 15.5 6.55853 15.5 7.50134V8.00134C15.5 8.94415 15.5 9.41556 15.7929 9.70845C16.0858 10.0013 16.5572 10.0013 17.5 10.0013Z"/><path d="M8.75 15.0013H15.25M8.75 10.0013H12.25"/>', function () { mpPBclose(); mpPMStart(n.username); });
-    me && tool("Edit profile", '<path d="M15.2141 5.98239L16.6158 4.58063C17.39 3.80646 18.6452 3.80646 19.4194 4.58063C20.1935 5.3548 20.1935 6.60998 19.4194 7.38415L18.0176 8.78591M15.2141 5.98239L6.98023 14.2163C5.93493 15.2616 5.41226 15.7842 5.05637 16.4211C4.70047 17.058 4.3424 18.5619 4 20C5.43809 19.6576 6.94199 19.2995 7.57889 18.9436C8.21579 18.5877 8.73844 18.0651 9.78375 17.0198L18.0176 8.78591M15.2141 5.98239L18.0176 8.78591"/><path d="M11 20H17"/>', function () { b._edit && b._edit(); });
+    /* Settings (per dc, #460): gear icon, was "Edit profile" */
+    me && tool("Settings", '<path d="M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z"/><path d="M21.01 13.7c.52-.14.78-.21.89-.35.1-.14.1-.37.1-.83v-1.04c0-.46 0-.69-.1-.83-.11-.14-.37-.21-.89-.35-1.93-.52-3.14-2.54-2.64-4.46.14-.53.21-.79.14-.95-.07-.16-.26-.27-.64-.48l-.86-.49c-.37-.21-.55-.31-.72-.29-.17.02-.35.21-.73.59-1.47 1.47-3.89 1.47-5.36 0-.38-.38-.56-.57-.73-.59-.17-.02-.35.08-.72.29l-.86.49c-.38.21-.57.32-.64.48-.07.16 0 .42.14.95.5 1.92-.71 3.94-2.64 4.46-.52.14-.78.21-.89.35-.1.14-.1.37-.1.83v1.04c0 .46 0 .69.1.83.11.14.37.21.89.35 1.93.52 3.14 2.54 2.64 4.46-.14.53-.21.79-.14.95.07.16.26.27.64.48l.86.49c.37.21.55.31.72.29.17-.02.35-.21.73-.59 1.47-1.47 3.89-1.47 5.36 0 .38.38.56.57.73.59.17.02.35-.08.72-.29l.86-.49c.38-.21.57-.32.64-.48.07-.16 0-.42-.14-.95-.5-1.92.71-3.94 2.64-4.46Z"/>', function () { b._edit && b._edit(); });
     tool("Share profile", '<path d="M9.39584 4.5H8.35417C5.40789 4.5 3.93475 4.5 3.01946 5.37868C2.10417 6.25736 2.10417 7.67157 2.10417 10.5V14.5C2.10417 17.3284 2.10417 18.7426 3.01946 19.6213C3.93475 20.5 5.40789 20.5 8.35417 20.5H12.5608C15.5071 20.5 16.9802 20.5 17.8955 19.6213C18.4885 19.052 18.6973 18.2579 18.7708 17"/><path d="M16.1667 7V3.85355C16.1667 3.65829 16.3316 3.5 16.535 3.5C16.6326 3.5 16.7263 3.53725 16.7954 3.60355L21.5275 8.14645C21.7634 8.37282 21.8958 8.67986 21.8958 9C21.8958 9.32014 21.7634 9.62718 21.5275 9.85355L16.7954 14.3964C16.7263 14.4628 16.6326 14.5 16.535 14.5C16.3316 14.5 16.1667 14.3417 16.1667 14.1464V11H13.1157C8.875 11 7.3125 14.5 7.3125 14.5V12C7.3125 9.23858 9.64435 7 12.5208 7H16.1667Z"/>', function (k) {
       k.disabled || ((k.disabled = !0), D(n).then(function () { k.disabled = !1; }, function () { k.disabled = !1; }));
-    });
-    /* your own Edit and Share sit on the username line, where Hide is on other people's profiles (per dc) */
-    if (me) [].slice.call(tools.children).forEach(function (k) { k.classList.add("mp-pb-namebtn"); n1.appendChild(k); });
+    }, "Share");
+    /* your own Settings and Share pills replace the "Profile" title at the top (per dc, #460); on other people's
+       profiles Share stays a pill next to Follow */
+    var headPills = null;
+    if (me) { headPills = document.createElement("div"); headPills.className = "mp-pb-headpills"; [].slice.call(tools.children).forEach(function (k) { headPills.appendChild(k); }); }
     !me && s && d && btn("Gift", STAR_ICON, function () { giftOpen(b._profile || n, b); });
     if (!me && s && window.mpHide) {
       mpHide.seen(n.username, n.numId);
@@ -1239,7 +1245,7 @@
     hd.classList.add("has-tools-" + tools.childNodes.length);
     mpPBel = b;
     MPProfiles.openBar(b, body, n, {
-      origin:e, me:me, anchor:anchor, resolve:mpProfileMusicResolve,
+      origin:e, me:me, anchor:anchor, resolve:mpProfileMusicResolve, headPills:headPills,
       /* Sign out under the Listening box (per dc): first tap asks, second signs out. */
       signout: me ? function(k){
         mpTwoTap(k,"Tap again to sign out",function(){mpPBclose(true);ft();});
@@ -1410,8 +1416,11 @@
     var hatKey = pw && pw.couture ? "couture:" + pw.couture : pw && pw.louis ? "louis:1" : pw && pw.hat ? "hat:" + pw.hat : "";
     if (el.classList.contains("mp-pb-av")) mpHatInto(el, hatKey);
     else if (el.classList.contains("mpd-me")) mpHatInto(el.querySelector(".chat-avatar-wrap"), hatKey);
+    /* Globe (#460): posts wear the same looks: hat and Sphere on the avatar, charms and name powers by the name */
+    else if (el.classList.contains("fd-pwav")) mpHatInto(el.querySelector(".chat-avatar-wrap"), hatKey);
     pw && pw.melt && mpMeltFilter();
     if (el.classList.contains("mp-pb-name")) { mpCharmsInto(el, el.querySelector(".mp-pb-name-t"), ch); mpMeltText(el.querySelector(".mp-pb-name-t")); }
+    else if (el.classList.contains("fd-pwname")) { mpCharmsInto(el, el.querySelector(".fd-name"), ch); mpMeltText(el.querySelector(".fd-name")); }
     else if (el.classList.contains("chat-msg")) {
       var put = function () { var h = el.querySelector(".chat-msg-head"); h && (mpCharmsInto(h, h.querySelector("strong"), ch), mpMeltText(h.querySelector("strong"))); mpHatInto(el.querySelector(".chat-avatar-wrap"), hatKey); };
       el.querySelector(".chat-msg-head") ? put() : setTimeout(put, 0);
@@ -2420,42 +2429,121 @@
       a = n.querySelector("input");
     a.addEventListener("input", rt);
     mpMention(a);
+    /* Keyboard in chat (per dc, #460: "the chat page shifts up when opening the keyboard").
+       iOS slid the whole page up (a visual-viewport pan) to reveal the bottom-pinned field, then the bar and the
+       list moved again. Now a tap on the field focuses it with preventScroll, so iOS does not slide the page,
+       and the bar and the messages rise together with the keyboard in one motion (same curve), then settle into
+       real padding + scroll so nothing jumps. If iOS pans anyway, the old layout (bar at the keyboard edge,
+       padding, scroll to the end) takes over, so it is never worse than before. */
     var r = 0,
-      o = null;
+      KB = { shift: 0, settled: 0, open: false, panned: false, timer: 0, wait: 0, rest: 18 },
+      KB_MS = 380,
+      KB_EASE = "cubic-bezier(.32,.72,0,1)";
+    function kbRM() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
+    function kbCoarse() { return !!(window.matchMedia && matchMedia("(pointer:coarse)").matches); }
+    function kbRow() { return c.querySelector(".chat-inputrow"); }
+    /* keyboard overlap from the layout bottom -> how far the bar/list move (the old formula: bar at overlap - 36, list padding bar - 18) */
+    function kbShiftFor(k) { return Math.max(0, Math.round(k - 36 - KB.rest)); }
+    function kbGuess() {
+      var k = 0; try { k = +localStorage.getItem("mp-kbh") || 0; } catch (_) {}
+      return k >= 150 && k <= window.innerHeight * 0.62 ? k : Math.round(window.innerHeight * 0.4);
+    }
+    function kbSettle() {
+      clearTimeout(KB.timer); KB.timer = 0;
+      var list = Le(); if (!list) return;
+      var add = KB.shift - KB.settled;
+      list.style.transition = "none"; list.style.transform = "";
+      list.style.setProperty("--kb-shift", KB.shift + "px");
+      add && window.scrollBy(0, add);
+      KB.settled = KB.shift;
+    }
+    function kbTo(shift, animate) {
+      var row = kbRow(), list = Le();
+      if (!row || !list) return;
+      shift = Math.max(0, Math.round(shift));
+      var anim = !!animate && !kbRM();
+      KB.panned = false;
+      row.style.transition = anim ? "bottom " + KB_MS + "ms " + KB_EASE : "none";
+      row.style.bottom = shift ? KB.rest + shift + "px" : "";
+      if (shift >= KB.settled) {
+        /* opening (or growing): the list rides up with a transform, then settles into padding + scroll */
+        KB.shift = shift;
+        list.style.transition = anim ? "transform " + KB_MS + "ms " + KB_EASE : "none";
+        list.style.transform = shift > KB.settled ? "translate3d(0," + -(shift - KB.settled) + "px,0)" : "";
+        clearTimeout(KB.timer);
+        if (anim) KB.timer = setTimeout(kbSettle, KB_MS + 30); else kbSettle();
+      } else {
+        /* closing (or shrinking): finish any rise first, move the padding back into a transform, then slide down */
+        if (KB.timer) kbSettle();
+        var before = window.scrollY;
+        list.style.transition = "none";
+        list.style.setProperty("--kb-shift", shift + "px");
+        window.scrollTo(0, Math.max(0, before - (KB.settled - shift)));
+        var moved = before - window.scrollY;
+        KB.shift = KB.settled = shift;
+        if (anim && moved > 0) {
+          list.style.transform = "translate3d(0," + -moved + "px,0)";
+          list.offsetWidth;
+          list.style.transition = "transform " + KB_MS + "ms " + KB_EASE;
+          list.style.transform = "";
+        } else list.style.transform = "";
+      }
+    }
+    /* iOS slid the page anyway: the old layout (bar at the keyboard edge, padding, scroll to the end) */
+    function kbPanned(k) {
+      var row = kbRow(), list = Le();
+      if (!row || !list) return;
+      clearTimeout(KB.timer); KB.timer = 0;
+      var bar = Math.max(0, k - 36), sh = Math.max(0, bar - KB.rest);
+      row.style.transition = "none"; row.style.bottom = bar ? bar + "px" : "";
+      list.style.transition = "none"; list.style.transform = "";
+      list.style.setProperty("--kb-shift", sh + "px");
+      KB.shift = KB.settled = sh; KB.panned = true;
+      if (Se()) window.scrollTo(0, document.documentElement.scrollHeight);
+    }
+    function kbOpenStart() {
+      if (KB.open || !kbCoarse()) return;
+      KB.open = true; KB.started = Date.now();
+      kbTo(kbShiftFor(kbGuess()), true);
+      /* no on-screen keyboard came up (hardware keyboard): bring the bar back down */
+      clearTimeout(KB.wait);
+      KB.wait = setTimeout(function () {
+        var v = window.visualViewport, k = v ? window.innerHeight - v.height - (v.offsetTop || 0) : 0;
+        if (document.activeElement === a && k < 80) kbTo(0, true);
+      }, 900);
+    }
     function i() {
       r ||
         (r = requestAnimationFrame(function () {
-          ((r = 0),
-            (function () {
-              var e = c.querySelector(".chat-inputrow");
-              if (!e) return;
-              var t = "";
-              if (document.activeElement === a) {
-                var n = window.visualViewport,
-                  r = 0;
-                (n && (r = Math.max(0, window.innerHeight - n.height - (n.offsetTop || 0))),
-                  r > 0 && (r = Math.max(0, r - 36)),
-                  r > 0 && (t = r));
-              }
-              var i = Le(),
-                s = "" === t ? 0 : Math.max(0, t - 18),
-                l = Se(),
-                toEnd = function () { window.scrollTo(0, document.documentElement.scrollHeight); };
-              i && i.style.setProperty("--kb-shift", s + "px");
-              if ("" === t) {
-                var d = "" !== o && null !== o;
-                return (
-                  d && ((e.style.bottom = ""), (o = "")),
-                  void (d && l && toEnd())
-                );
-              }
-              if ("" !== o && null !== o && Math.abs(t - o) < 8) return;
-              ((e.style.bottom = t + "px"),
-                (o = t),
-                l && toEnd());
-            })());
+          r = 0;
+          var v = window.visualViewport;
+          if (!v || document.activeElement !== a) return;
+          var k = Math.max(0, window.innerHeight - v.height - (v.offsetTop || 0));
+          /* the keyboard is still on its way right after the tap: keep the bar up (the 900 ms check decides) */
+          if (k < 80) { if (KB.shift && !KB.panned && Date.now() - (KB.started || 0) > 1000) kbTo(0, true); return; }
+          clearTimeout(KB.wait);
+          if ((v.offsetTop || 0) > 4) return void kbPanned(k);
+          /* remember the real keyboard (unpanned) for the next tap */
+          try { localStorage.setItem("mp-kbh", String(Math.round(k))); } catch (_) {}
+          KB.open = true;
+          var want = kbShiftFor(k);
+          if (Math.abs(want - KB.shift) > 2 || KB.panned) kbTo(want, true);
         }));
     }
+    /* a tap on the field: focus it ourselves with preventScroll so iOS does not slide the page */
+    var kbTouch = null;
+    a.addEventListener("touchstart", function (e) {
+      kbTouch = document.activeElement !== a && e.touches && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
+    }, { passive: !0 });
+    a.addEventListener("touchend", function (e) {
+      var t0 = kbTouch, ch = e.changedTouches && e.changedTouches[0];
+      kbTouch = null;
+      if (!t0 || document.activeElement === a || !ch || Date.now() - t0.t > 800) return;
+      if (Math.abs(ch.clientX - t0.x) > 10 || Math.abs(ch.clientY - t0.y) > 10) return;
+      e.preventDefault();
+      kbOpenStart();
+      try { a.focus({ preventScroll: !0 }); } catch (_) { a.focus(); }
+    }, { passive: !1 });
     function l() {
       var e = a.value.trim();
       if (H.some(function (e) { return e.uploading; })) return;
@@ -2523,12 +2611,12 @@
         }
       }
     }
-    (a.addEventListener("focus", i),
+    (a.addEventListener("focus", function () { kbOpenStart(); i(); }),
       a.addEventListener("blur", function () {
-        var e = c.querySelector(".chat-inputrow");
-        (e && (e.style.bottom = ""), (o = ""));
-        var t = Le();
-        t && t.style.setProperty("--kb-shift", "0px");
+        clearTimeout(KB.wait);
+        KB.open = false;
+        if (KB.shift || KB.settled) kbTo(0, !KB.panned);
+        KB.panned = false;
       }),
       window.visualViewport && window.visualViewport.addEventListener("resize", i),
       i(),
@@ -9728,6 +9816,7 @@
     (window.MPChat.badgeHTML = M),
     (window.MPChat.avatarNode = J),
     (window.MPChat.badgeFor = P),
+    (window.MPChat.pwApply = function (el, user, look) { try { mpPwApply(el, user, look); } catch (e) {} }),
     (window.MPChat.getMe = function () {
       return s;
     }),
