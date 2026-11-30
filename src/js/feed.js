@@ -18,6 +18,8 @@
   function btn(cls, html, label) { var b = el("button", cls, html); b.type = "button"; if (label) b.setAttribute("aria-label", label); return b; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function me() { try { return window.MPAuthUser || (window.MPChat && MPChat.getMe && MPChat.getMe()) || null; } catch (e) { return null; } }
+  /* signed in but chat hasn't said who yet (token stored, no "mp-auth" so far): show a placeholder, not "Sign in" */
+  function authPending() { try { return !me() && window.MPAuthUser === undefined && !!localStorage.getItem("chat_token"); } catch (e) { return false; } }
   function meKey() { var u = me(); return u && u.username ? String(u.username).toLowerCase() : ""; }
   function isOwner() { var u = me(); return !!(u && u.owner); }
   function lc(s) { return String(s || "").toLowerCase(); }
@@ -68,7 +70,8 @@
     close: '<svg ' + IC + '><path d="M18 6 6 18M6 6l12 12"/></svg>',
     link: '<svg ' + IC + '><path d="M10 13.5a4.5 4.5 0 0 0 6.36.36l3-3a4.5 4.5 0 0 0-6.36-6.36l-1.5 1.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.36-.36l-3 3a4.5 4.5 0 0 0 6.36 6.36l1.5-1.5"/></svg>',
     trash: '<svg ' + IC + '><path d="m19.5 5.5-.62 10.06c-.16 2.57-.24 3.85-.88 4.77a4 4 0 0 1-1.2 1.13C15.84 22 14.55 22 11.98 22c-2.58 0-3.87 0-4.83-.54a4 4 0 0 1-1.2-1.13c-.64-.93-.72-2.21-.87-4.79L4.5 5.5"/><path d="M3 5.5h18M16.06 5.5l-.68-1.41c-.45-.93-.68-1.4-1.07-1.69a2 2 0 0 0-.27-.17C13.61 2 13.09 2 12.05 2c-1.07 0-1.6 0-2.04.24a2 2 0 0 0-.28.17c-.39.3-.61.78-1.06 1.75L8.06 5.5"/></svg>',
-    trend: '<svg ' + IC + '><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>'
+    trend: '<svg ' + IC + '><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>',
+    clock: '<svg ' + IC + '><circle cx="12" cy="12" r="9.25"/><path d="M12 7.5V12l3 2"/></svg>'
   };
   function star(cls) { return window.MPStar ? MPStar(cls) : '<span class="' + cls + '" aria-hidden="true">★</span>'; }
   function avatarNode(name, info, size) {
@@ -184,18 +187,29 @@
   }
 
   /* ---------- a post ---------- */
+  /* Globe wears the same looks as chat (per dc, #460): badge on the avatar, hat and Sphere on the avatar, charms and
+     name powers by the name. authorInfo.pw comes from the Worker; without it chat's own map is used. */
+  function look(info) { return info && Object.prototype.hasOwnProperty.call(info, "pw") ? info.pw || null : void 0; }
+  function wear(node, name, info) { try { if (window.MPChat && MPChat.pwApply) MPChat.pwApply(node, name, look(info)); } catch (e) {} }
   function head(name, info, ts, onMore) {
-    var hd = el("div", "fd-head");
+    var hd = el("div", "fd-head fd-pwname");
     var nm = btn("fd-name"); nm.textContent = lc(name);
     nm.addEventListener("click", function (e) { e.stopPropagation(); openProfile(name, nm); });
+    hd.appendChild(nm);
+    /* user ID beside the name (per dc, #460) */
+    if (info && info.numId) hd.appendChild(el("span", "fd-id", "#" + esc(info.numId)));
     var tm = el("time", "fd-time"); tm.textContent = ago(ts); tm.title = fullTime(ts); tm.dateTime = new Date(ts || 0).toISOString();
-    hd.append(nm, tm);
+    hd.appendChild(tm);
     if (onMore) { var mo = btn("fd-more", I.more, "More"); mo.addEventListener("click", function (e) { e.stopPropagation(); onMore(mo); }); hd.appendChild(mo); }
+    wear(hd, name, info);
     return hd;
   }
-  function avButton(name, info) {
-    var av = btn("fd-av", "", lc(name) + "'s profile");
-    av.appendChild(avatarNode(name, info, "sm"));
+  function avButton(name, info, small) {
+    var av = btn("fd-av fd-pwav" + (small ? " is-sm" : ""), "", lc(name) + "'s profile");
+    var w = avatarNode(name, info, "sm");
+    try { var bd = info && window.MPChat && MPChat.badgeFor ? MPChat.badgeFor(Object.assign({ username: name }, info)) : ""; if (bd) w.insertAdjacentHTML("beforeend", bd); } catch (e) {}
+    av.appendChild(w);
+    wear(av, name, info);
     av.addEventListener("click", function (e) { e.stopPropagation(); openProfile(name, av); });
     return av;
   }
@@ -218,33 +232,78 @@
     row.append(starButton(p, null), rb, sv, sh);
     return row;
   }
-  function stack(p) {
-    var s = el("div", "fd-stack");
-    (p.repliers || []).slice(0, 3).forEach(function (u) { var a = el("span", "fd-mini"); a.appendChild(avatarNode(u.username, u, "sm")); s.appendChild(a); });
-    return s;
+  /* a reply shown under its post in the feed (Threads style): the top reply, and replies you just sent */
+  function feedReply(p, r, a) {
+    var row = el("div", "fd-r fd-tr"); row.dataset.id = r.id; row.dataset.pid = p.id;
+    var railc = el("div", "fd-railcol"); railc.appendChild(avButton(r.author, r.authorInfo, true));
+    var body = el("div", "fd-body");
+    body.appendChild(head(r.author, r.authorInfo, r.createdAt, null));
+    if (r.text) body.appendChild(el("div", "fd-text", rich(r.text)));
+    if (r.media && r.media.length) body.appendChild(photoGrid(r.media, function (i) { viewer(r.media, i); }));
+    var acts = el("div", "fd-acts");
+    var rb = btn("fd-act fd-reply", I.reply, "Reply to " + lc(r.author)); rb.addEventListener("click", function (e) { e.stopPropagation(); inlineReply(p, a, r.author); });
+    acts.append(starButton(p, r), rb);
+    body.appendChild(acts);
+    row.append(railc, body);
+    return row;
+  }
+  function moreReplies(p, a) {
+    var old = a.querySelector(":scope > .fd-allr"); old && old.remove();
+    var shown = a.querySelectorAll(":scope > .fd-tr").length;
+    if ((p.replyCount || 0) <= shown) return;
+    var more = btn("fd-allr"); more.textContent = shown ? "View all " + plural(p.replyCount, "reply", "replies") : plural(p.replyCount, "reply", "replies");
+    more.addEventListener("click", function (e) { e.stopPropagation(); openPost(p.id); });
+    var box = a.querySelector(":scope > .fd-inline");
+    box ? a.insertBefore(more, box) : a.appendChild(more);
+  }
+  /* reply right from the feed (per dc, #460): a reply box opens under the post, no trip to the post page */
+  function inlineReply(p, a, mention) {
+    if (!meKey()) { if (authPending()) return; toast("Sign in to reply"); return; }
+    var box = a.querySelector(":scope > .fd-inline");
+    if (box) {
+      if (mention && lc(mention) !== meKey()) { var ta = box.querySelector(".fd-c-text"), tag = "@" + lc(mention) + " "; if (ta && ta.value.indexOf(tag) < 0) { ta.value = tag + ta.value; ta.dispatchEvent(new Event("input")); } }
+      box._focus(); return;
+    }
+    box = composer({ reply: true, inline: true, placeholder: "Reply to " + lc(p.author) + "…", prefill: mention && lc(mention) !== meKey() ? "@" + lc(mention) + " " : "",
+      onCancel: function () { box.remove(); },
+      send: function (body) {
+        return api("/api/feed/post/" + encodeURIComponent(p.id) + "/replies", { method: "POST", body: body }).then(function (x) {
+          if (!(x && x.ok && x.reply)) throw new Error((x && x.error) || "Couldn't reply. Try again.");
+          setReplyCount(p.id, x.replyCount);
+          if (!p.topReply) eachCopy(p.id, function (q) { q.topReply = x.reply; });
+          var row = feedReply(p, x.reply, a); row.classList.add("is-new");
+          a.classList.add("has-thread");
+          var rail = a.querySelector(":scope > .fd-railcol"); if (rail && !rail.querySelector(".fd-rail")) rail.appendChild(el("i", "fd-rail"));
+          a.insertBefore(row, box);
+          box.remove();
+          moreReplies(p, a);
+          toast("Reply sent");
+        });
+      } });
+    box.classList.add("fd-inline");
+    a.appendChild(box);
+    box._focus();
   }
   function card(p) {
-    var a = el("article", "fd-post" + (p.repliers && p.repliers.length && p.replyCount ? " has-thread" : ""));
+    var t = p.topReply || null;
+    var a = el("article", "fd-post" + (t ? " has-thread" : ""));
     a.dataset.id = p.id; a.tabIndex = 0;
     var rail = el("div", "fd-railcol");
     rail.appendChild(avButton(p.author, p.authorInfo));
+    if (t) rail.appendChild(el("i", "fd-rail"));
     var body = el("div", "fd-body");
     body.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }));
     if (p.text) body.appendChild(el("div", "fd-text", rich(p.text)));
     if (p.media && p.media.length) body.appendChild(photoGrid(p.media, function (i) { viewer(p.media, i); }));
-    body.appendChild(actions(p, function () { openPost(p.id, true); }));
+    body.appendChild(actions(p, function () { inlineReply(p, a); }));
     a.append(rail, body);
-    if (p.replyCount) {
-      if (a.classList.contains("has-thread")) { rail.appendChild(el("i", "fd-rail")); rail.appendChild(stack(p)); }
-      var meta = btn("fd-meta"); meta.textContent = plural(p.replyCount, "reply", "replies") + (p.stars ? " · " + plural(p.stars, "Star", "Stars") : "");
-      meta.addEventListener("click", function (e) { e.stopPropagation(); openPost(p.id); });
-      body.appendChild(meta);
-    }
+    if (t) a.appendChild(feedReply(p, t, a));
+    moreReplies(p, a);
     a.addEventListener("click", function (e) {
       var at = e.target.closest(".fd-at"), tg = e.target.closest(".fd-tag");
       if (at) { e.stopPropagation(); openProfile(at.dataset.u, at); return; }
       if (tg) { e.stopPropagation(); openTag(tg.dataset.t); return; }
-      if (e.target.closest("a,button")) return;
+      if (e.target.closest("a,button,.fd-inline,textarea,input")) return;
       if (window.getSelection && String(getSelection()).length) return;
       openPost(p.id);
     });
@@ -255,7 +314,9 @@
     document.querySelectorAll('.fd-post[data-id="' + id + '"]').forEach(function (c) {
       var p = null; eachCopy(id, function (x) { p = p || x; }); if (!p) return;
       var sv = c.querySelector(".fd-save"); if (sv) { sv.classList.toggle("is-on", !!p.saved); sv.setAttribute("aria-label", p.saved ? "Remove from saved" : "Save"); }
-      var rn = c.querySelector(".fd-reply .fd-n"); if (rn) rn.textContent = p.replyCount || "";
+      var rn = c.querySelector(":scope > .fd-body .fd-reply .fd-n"); if (rn) rn.textContent = p.replyCount || "";
+      if (c.classList.contains("is-detail")) return;
+      moreReplies(p, c);
     });
   }
   function giveStar(p, reply, sb) {
@@ -266,7 +327,8 @@
     function set(on, n) {
       target.starred = on; target.stars = n;
       if (!reply) eachCopy(p.id, function (x) { x.starred = on; x.stars = n; });
-      document.querySelectorAll(reply ? '.fd-r[data-id="' + reply.id + '"] .fd-star' : '.fd-post[data-id="' + p.id + '"] .fd-star').forEach(function (b) { b.classList.toggle("is-on", on); b.querySelector(".fd-n").textContent = n || ""; });
+      else eachCopy(p.id, function (x) { [x.topReply].concat(x.replies || []).forEach(function (q) { if (q && q.id === reply.id) { q.starred = on; q.stars = n; } }); });
+      document.querySelectorAll(reply ? '.fd-r[data-pid="' + p.id + '"][data-id="' + reply.id + '"] .fd-star' : '.fd-post[data-id="' + p.id + '"] > .fd-body .fd-star').forEach(function (b) { b.classList.toggle("is-on", on); b.querySelector(".fd-n").textContent = n || ""; });
       var st = !reply && document.querySelector(".fd-stats-stars"); if (st) st.textContent = plural(n, "Star", "Stars");
     }
     set(true, (target.stars || 0) + 1);
@@ -336,6 +398,10 @@
   function composer(opts) {
     opts = opts || {};
     var u = me();
+    if (!u && authPending()) {
+      /* signed in, waiting for chat to say who: a quiet placeholder (never "Sign in") */
+      return el("div", "fd-compose is-pending" + (opts.reply ? " is-reply" : ""), '<div class="fd-railcol"><span class="fd-av"><i class="fd-skav"></i></span></div><div class="fd-c-main"><b class="fd-skline"></b><b class="fd-skline is-2"></b></div>');
+    }
     if (!u) {
       var so = el("div", "fd-signup", "<div><b>Join the conversation</b><p>Sign in to post, reply and save posts.</p></div>");
       var b = btn("fd-btn", "Sign in"); b.addEventListener("click", signIn); so.appendChild(b);
@@ -358,7 +424,9 @@
     var file = el("input"); file.type = "file"; file.accept = "image/*"; file.multiple = maxPh > 1; file.hidden = true;
     var count = el("span", "fd-ring");
     var post = el("button", "fd-c-post", opts.reply ? "Reply" : "Post"); post.type = "submit"; post.disabled = true;
-    bar.append(pick, atb, hsb, file, el("span", "fd-sp"), count, post);
+    bar.append(pick, atb, hsb, file, el("span", "fd-sp"), count);
+    if (opts.onCancel) { var cancel = btn("fd-c-cancel", "Cancel"); cancel.addEventListener("click", function (e) { e.stopPropagation(); opts.onCancel(); }); bar.appendChild(cancel); }
+    bar.appendChild(post);
     main.append(nm, ta, ac, thumbs, bar);
     f.append(railc, main);
     var photos = [];
@@ -495,20 +563,37 @@
       list.appendChild(el("div", "fd-empty", msg));
     } else if (e) e.remove();
   }
-  function tabs() {
+  /* Latest / Saved (per dc, #460): left-aligned pills with icons; the raised pill slides to the one you pick */
+  function tabs(prev) {
     var t = el("div", "fd-tabs"); t.setAttribute("role", "tablist");
-    [["all", "Latest"], ["saved", "Saved"]].forEach(function (d) {
-      var b = btn("fd-tab" + (S.feed === d[0] ? " on" : ""), d[1]); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", S.feed === d[0] ? "true" : "false");
+    var ink = el("i", "fd-tab-ink"); t.appendChild(ink);
+    var items = {};
+    [["all", "Latest", I.clock], ["saved", "Saved", I.save]].forEach(function (d) {
+      var b = btn("fd-tab" + (S.feed === d[0] ? " on" : ""), d[2] + "<span>" + d[1] + "</span>"); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", S.feed === d[0] ? "true" : "false");
       b.addEventListener("click", function () {
         if (S.feed === d[0]) { window.scrollTo({ top: 0, behavior: RM.matches ? "auto" : "smooth" }); return; }
         feedState(curKey()).y = window.scrollY;
+        var from = S.feed;
         S.feed = d[0]; S.tag = "";
         try { history.replaceState(null, "", d[0] === "saved" ? "#globe/saved" : "#globe"); } catch (e) {}
-        renderList(true);
+        haptic(6);
+        renderList(true, from);
       });
+      items[d[0]] = b;
       t.appendChild(b);
     });
-    t.appendChild(el("i", "fd-tab-ink"));
+    function place(b, anim) {
+      if (!b || !b.offsetWidth) return;
+      ink.style.transition = anim && !RM.matches ? "" : "none";
+      ink.style.width = b.offsetWidth + "px";
+      ink.style.transform = "translate3d(" + b.offsetLeft + "px,0,0)";
+    }
+    requestAnimationFrame(function () {
+      var from = items[prev], to = items[S.feed];
+      if (from && from !== to) { place(from, false); ink.offsetWidth; requestAnimationFrame(function () { place(to, true); }); }
+      else place(to, false);
+      t.classList.add("is-ready");
+    });
     return t;
   }
   function sendPost(body) {
@@ -518,8 +603,8 @@
       if (r.post.tags && r.post.tags.length) { S.trendAt = 0; loadTrend(); }
     });
   }
-  function renderList(fromTab) {
-    S.view = "list"; closeMenu();
+  function renderList(fromTab, prevFeed) {
+    S.view = "list"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
     root.innerHTML = "";
     var wrap = el("div", "fd" + (S.feed === "tag" ? " fd-tagview" : ""));
     if (S.feed === "tag") {
@@ -529,8 +614,8 @@
       th.append(el("div", "fd-tag-big", "#" + esc(S.tag)), el("div", "fd-tag-sub", "Posts tagged #" + esc(S.tag)));
       wrap.appendChild(th);
     } else {
-      wrap.appendChild(el("div", "fd-top", '<h1 class="mp-page-title">Globe</h1>'));
-      wrap.appendChild(tabs());
+      /* no page title (per dc, #460): the tabs lead the page */
+      wrap.appendChild(tabs(prevFeed));
     }
     if (S.feed === "all") { var tr = el("div", "fd-trend"); tr.hidden = true; wrap.appendChild(tr); }
     if (S.feed !== "saved") wrap.appendChild(composer({ send: sendPost, prefill: S.feed === "tag" ? "#" + S.tag + " " : "", placeholder: S.feed === "tag" ? "Post in #" + S.tag : "" }));
@@ -615,7 +700,7 @@
   var replyForm = null;
   function focusReply() { replyForm && replyForm._focus && replyForm._focus(); }
   function replyRow(p, r) {
-    var row = el("div", "fd-r"); row.dataset.id = r.id;
+    var row = el("div", "fd-r"); row.dataset.id = r.id; row.dataset.pid = p.id;
     var railc = el("div", "fd-railcol"); railc.appendChild(avButton(r.author, r.authorInfo));
     var body = el("div", "fd-body");
     body.appendChild(head(r.author, r.authorInfo, r.createdAt, function (b) {
@@ -658,10 +743,8 @@
     var top = el("div", "fd-dhead");
     top.appendChild(avButton(p.author, p.authorInfo));
     var who = el("div", "fd-dwho");
-    var nm = btn("fd-name"); nm.textContent = lc(p.author); nm.addEventListener("click", function () { openProfile(p.author, nm); });
-    who.appendChild(nm);
-    var mo = btn("fd-more", I.more, "More"); mo.addEventListener("click", function (e) { e.stopPropagation(); postMenu(p, mo); });
-    top.append(who, mo);
+    who.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }));
+    top.append(who);
     a.appendChild(top);
     if (p.text) a.appendChild(el("div", "fd-text", rich(p.text)));
     if (p.media && p.media.length) a.appendChild(photoGrid(p.media, function (i) { viewer(p.media, i); }));
@@ -678,7 +761,7 @@
     return a;
   }
   function renderPost(id, focus) {
-    S.view = "post"; closeMenu();
+    S.view = "post"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
     root.innerHTML = "";
     var wrap = el("div", "fd fd-detail");
     var bh = el("div", "forum-head fd-backhead"), back = btn("forum-back", "Back"); back.addEventListener("click", goBack); bh.appendChild(back); wrap.appendChild(bh);
@@ -774,10 +857,14 @@
       setReplyCount(m.post, m.replyCount);
     }
   });
+  /* Sign-in / sign-out / account switch (chat fires "mp-auth" on every redraw, so act only when the person changes).
+     If Globe isn't on screen it re-renders the next time it shows (bug #460: signed in, still saw "Sign in"). */
   document.addEventListener("mp-auth", function () {
+    if (S.authKey === meKey() && !S.pendingShown) return;
     people = {}; delete F.saved;
-    Object.keys(F).forEach(function (k) { F[k].posts = []; F[k].next = null; F[k].done = false; F[k].loaded = false; });
+    Object.keys(F).forEach(function (k) { F[k].posts = []; F[k].next = null; F[k].done = false; F[k].loaded = false; F[k].queued = []; });
     if (root && document.getElementById("forum").classList.contains("on")) showFromHash();
+    else S.stale = true;
   });
   window.addEventListener("popstate", function () {
     if (!document.querySelector("#forum.on") || !/^#globe/.test(location.hash || "")) return;
@@ -791,6 +878,7 @@
   function ensureRoot() { root = root || document.getElementById("feed-root"); return root; }
   function render() {
     if (!ensureRoot()) return;
+    if (S.stale || (S.authKey !== void 0 && S.authKey !== meKey())) { S.stale = false; showFromHash(); return; }
     var r = parse(location.hash || "");
     if (!root.firstChild || r.view === "post" || S.view === "post" || r.feed !== S.feed || (r.tag || "") !== S.tag) showFromHash();
   }

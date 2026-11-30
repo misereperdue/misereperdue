@@ -169,7 +169,8 @@
     s.width = w.toFixed(2) + "px"; s.height = h.toFixed(2) + "px";
     s.transform = "translate3d(" + left.toFixed(2) + "px," + top.toFixed(2) + "px,0)";
     s.setProperty("--l", lc.toFixed(3));
-    var lift = l > 0.004 || L.hold;
+    /* per dc (#460): no Liquid Glass lift (no magnifying lens, rim or swell); the pill just springs between tabs */
+    var lift = false;
     if (lift && !L.lifted) { L.lifted = true; cloneRow(); lens.classList.add("is-lens"); el.tabs.classList.add("is-gliding"); }
     else if (!lift && L.lifted) { L.lifted = false; lensRow.innerHTML = ""; lens.classList.remove("is-lens"); el.tabs.classList.remove("is-gliding"); }
     if (L.lifted) {
@@ -223,7 +224,7 @@
     restMode(false); // start from where the glass actually is (the previous tab)
     aim(t);
     if (RM.matches || state !== "tabs") return seat(true);
-    L.tl = 1; kick();
+    kick();
   }
   function tabAt(clientX) {
     var r = el.tabs.getBoundingClientRect(), x = clientX - r.left - el.tabs.clientLeft, best = null, bd = 1e9;
@@ -234,7 +235,7 @@
     if (state !== "tabs" || e.button > 0 || RM.matches) return;
     var t = tabAt(e.clientX); if (!t) return;
     L.drag = { id: e.pointerId, x0: e.clientX, moved: false, t: t };
-    L.hold = true; L.tl = 1; aim(t); kick();
+    L.hold = true; aim(t); kick();
     try { el.tabs.setPointerCapture(e.pointerId); } catch (_) {}
   });
   el.tabs.addEventListener("pointermove", function (e) {
@@ -467,29 +468,39 @@
   });
   /* status picker (per dc): a sheet that morphs out of the nav pill, like notifications and misery fm */
   var CHK = '<svg class="mp-st-chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  /* Compact picker (per dc, #460): a slim "Status" line with Close, then the four statuses as a 2x2 grid of chips */
   function openStatusSheet() {
     if (!signedIn || !window.MPProfiles || !MPProfiles.openSheet) return false;
-    var sheet = MPProfiles.openSheet({ title: "Status", owner: "status", bodyClass: "mp-st-sheet" });
+    var sheet = MPProfiles.openSheet({ title: "Status", owner: "status", bodyClass: "mp-st-sheet", compact: true });
     if (!sheet) return false;
-    var cur = myStatus(), list = document.createElement("div"), done = false;
-    list.className = "mp-st-list"; list.setAttribute("role", "radiogroup"); list.setAttribute("aria-label", "Status");
+    var cur = myStatus(), done = false;
+    var top = document.createElement("div"); top.className = "mp-st-top";
+    var lbl = document.createElement("strong"); lbl.textContent = "Status";
+    var x = document.createElement("button"); x.type = "button"; x.className = "mp-st-x"; x.setAttribute("aria-label", "Close");
+    x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    x.addEventListener("click", function (e) { e.stopPropagation(); sheet.close(); });
+    top.append(lbl, x);
+    var list = document.createElement("div");
+    list.className = "mp-st-grid"; list.setAttribute("role", "radiogroup"); list.setAttribute("aria-label", "Status");
     ["online", "idle", "dnd", "invisible"].forEach(function (st) {
       var b = document.createElement("button");
-      b.type = "button"; b.className = "mp-st-row" + (st === cur ? " is-on" : "");
+      b.type = "button"; b.className = "mp-st-chip is-" + st + (st === cur ? " is-on" : "");
       b.setAttribute("role", "radio"); b.setAttribute("aria-checked", st === cur ? "true" : "false");
-      b.innerHTML = '<i class="nv-sico nv-s-' + st + '" aria-hidden="true"></i><span></span>' + CHK;
+      b.innerHTML = '<i class="nv-sico nv-s-' + st + '" aria-hidden="true"></i><span></span>';
       b.querySelector("span").textContent = STATUS[st];
-      b.addEventListener("click", function () {
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
         if (done) return; done = true;
         window.haptic && haptic(10);
-        [].forEach.call(list.children, function (x) { var on = x === b; x.classList.toggle("is-on", on); x.setAttribute("aria-checked", on ? "true" : "false"); });
+        [].forEach.call(list.children, function (q) { var on = q === b; q.classList.toggle("is-on", on); q.setAttribute("aria-checked", on ? "true" : "false"); });
         if (window.MPStatus && st !== cur) MPStatus.set(st);
-        setTimeout(function () { sheet.close(); setTimeout(pop, 380); }, 180);
+        setTimeout(function () { sheet.close(); setTimeout(pop, 380); }, 200);
       });
       list.appendChild(b);
     });
-    sheet.body.appendChild(list);
+    sheet.body.append(top, list);
     sheet.resize && sheet.resize();
+    var on = list.querySelector(".is-on") || list.firstChild; on && on.focus({ preventScroll: true });
     return true;
   }
   sBtn.addEventListener("click", function (e) { e.stopPropagation(); if (menuIsOpen) return closeMenu(); if (!openStatusSheet()) openMenu(); });

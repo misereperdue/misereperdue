@@ -11180,7 +11180,7 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 
 /* ===== Powers that work (per dc): Glow, Ink, Bubble ===== */
 .chat-msg.pw-ink .chat-msg-head strong,.mp-pb-name.pw-ink .mp-pb-name-t{color:var(--pw-ink)!important}
-.chat-msg.pw-glow .chat-msg-head strong,.mp-pb-name.pw-glow .mp-pb-name-t{text-shadow:0 0 7px color-mix(in srgb,var(--pw-glow) 90%,transparent),0 0 16px color-mix(in srgb,var(--pw-glow) 55%,transparent)}
+.chat-msg.pw-glow .chat-msg-head strong,.mp-pb-name.pw-glow .mp-pb-name-t,.fd-pwname.pw-glow .fd-name{text-shadow:0 0 7px color-mix(in srgb,var(--pw-glow) 90%,transparent),0 0 16px color-mix(in srgb,var(--pw-glow) 55%,transparent)}
 .chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-bubble) 45%,transparent)!important}
 
 /* ===== #129 batch 1 (per dc) ===== */
@@ -11208,7 +11208,7 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .mp-pb-name.pw-glow{padding:10px 14px;margin:-10px -14px;overflow:visible}
 .mp-pb-name.pw-glow .mp-pb-name-t{padding:8px 12px;margin:-8px -12px}
 .chat-msg.pw-glow,.chat-msg.pw-glow .chat-msg-main,.chat-msg.pw-glow .chat-msg-head{overflow:visible}
-.chat-msg.pw-glow .chat-msg-head strong{padding:4px 8px;margin:-4px -8px;overflow:visible}
+.chat-msg.pw-glow .chat-msg-head strong,.fd-pwname.pw-glow .fd-name{padding:4px 8px;margin:-4px -8px;overflow:visible}
 /* Dashboard: tighter spacing */
 
 .msg-popup.is-embedded .dash-tabs{margin-bottom:2px}
@@ -11229,15 +11229,15 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .chat-msg.pw-aura .chat-bubble:not(.chat-photo-only){box-shadow:0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)!important}
 .chat-msg.pw-aura.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-bubble) 45%,transparent),0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)!important}
 /* Name effects (chat + profile) */
-.chat-msg.pw-glitch .chat-msg-head strong,.mp-pb-name.pw-glitch .mp-pb-name-t,.chat-msg.pw-melt .chat-msg-head strong,.mp-pb-name.pw-melt .mp-pb-name-t{display:inline-block}
-.chat-msg.pw-glitch .chat-msg-head strong,.mp-pb-name.pw-glitch .mp-pb-name-t{animation:mpGlitch 3.4s steps(1,end) infinite}
+.chat-msg.pw-glitch .chat-msg-head strong,.mp-pb-name.pw-glitch .mp-pb-name-t,.chat-msg.pw-melt .chat-msg-head strong,.mp-pb-name.pw-melt .mp-pb-name-t,.fd-pwname.pw-melt .fd-name{display:inline-block}
+.chat-msg.pw-glitch .chat-msg-head strong,.mp-pb-name.pw-glitch .mp-pb-name-t,.fd-pwname.pw-glitch .fd-name{animation:mpGlitch 3.4s steps(1,end) infinite}
 @keyframes mpGlitch{0%,86%,100%{text-shadow:none;transform:none;clip-path:none}88%{text-shadow:-2px 0 #ff2a6d,2px 0 #05d9e8;transform:translateX(1px) skewX(-8deg)}90%{text-shadow:2px 0 #ff2a6d,-2px 0 #05d9e8;transform:translateX(-2px);clip-path:inset(30% 0 20% 0)}92%{text-shadow:-1px 0 #05d9e8,1px 0 #ff2a6d;transform:translateX(1px) skewX(6deg);clip-path:inset(0 0 55% 0)}94%{text-shadow:none;transform:none;clip-path:none}96%{text-shadow:1px 0 #ff2a6d,-1px 0 #05d9e8;transform:translateY(-1px)}}
-.chat-msg.pw-melt .chat-msg-head strong,.mp-pb-name.pw-melt .mp-pb-name-t{transform-origin:50% 0}
-.chat-msg.pw-rgb .chat-msg-head strong,.mp-pb-name.pw-rgb .mp-pb-name-t{background:linear-gradient(90deg,#ff004c,#ffb800,#3bff8f,#00c8ff,#b44cff,#ff004c);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;animation:mpRgb 7s linear infinite}
+.chat-msg.pw-melt .chat-msg-head strong,.mp-pb-name.pw-melt .mp-pb-name-t,.fd-pwname.pw-melt .fd-name{transform-origin:50% 0}
+.chat-msg.pw-rgb .chat-msg-head strong,.mp-pb-name.pw-rgb .mp-pb-name-t,.fd-pwname.pw-rgb .fd-name{background:linear-gradient(90deg,#ff004c,#ffb800,#3bff8f,#00c8ff,#b44cff,#ff004c);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;animation:mpRgb 7s linear infinite}
 [data-rgb=fast].pw-rgb .chat-msg-head strong,.mp-pb-name[data-rgb=fast].pw-rgb .mp-pb-name-t{animation-duration:2.6s}
 @keyframes mpRgb{to{background-position:300% 0}}
 /* Halo: custom ring colour (chat avatar + profile ring); never the VIP gold / 07 ring (enforced by the Worker) */
-:is(.chat-msg,.mpd-me).pw-halo .chat-avatar-wrap{border-radius:50%;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--pw-halo)}
+:is(.chat-msg,.mpd-me,.fd-pwav).pw-halo .chat-avatar-wrap{border-radius:50%;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--pw-halo)}
 .mp-pb-av.pw-halo:not(.is-owner) .mp-pb-ring{background:var(--pw-halo)!important}
 /* Sphere: avatar inside a glass orb */
 @media (prefers-reduced-motion:reduce){.pw-glitch .chat-msg-head strong,.pw-glitch .mp-pb-name-t,.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-rgb .chat-msg-head strong,.pw-rgb .mp-pb-name-t{animation:none!important}}
@@ -11306,9 +11306,9 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 /* ===== #129 fixes 2 (per dc) ===== */
 /* Melt: drops of the name's colour grow from the letters and fall; a goo filter fuses them into the text */
 .chat-msg.pw-melt .chat-msg-head strong,.mp-pb-name.pw-melt .mp-pb-name-t{position:relative;display:inline-block;padding-bottom:12px;margin-bottom:-12px;filter:url(#mp-goo)!important;animation:none!important;text-shadow:none!important;transform:none!important;overflow:visible}
-.chat-msg.pw-melt .chat-msg-head strong::before,.chat-msg.pw-melt .chat-msg-head strong::after,.mp-pb-name.pw-melt .mp-pb-name-t::before,.mp-pb-name.pw-melt .mp-pb-name-t::after{content:""!important;position:absolute;top:52%;width:.3em;height:.3em;border-radius:40% 40% 50% 50%;background:currentColor;-webkit-mask:none!important;mask:none!important;filter:none!important;transform:none;animation:mpDrip 2.8s cubic-bezier(.55,0,.85,.35) infinite}
-.chat-msg.pw-melt .chat-msg-head strong::before,.mp-pb-name.pw-melt .mp-pb-name-t::before{left:22%}
-.chat-msg.pw-melt .chat-msg-head strong::after,.mp-pb-name.pw-melt .mp-pb-name-t::after{left:64%;width:.26em;animation-delay:1.3s;animation-duration:3.3s}
+.chat-msg.pw-melt .chat-msg-head strong::before,.chat-msg.pw-melt .chat-msg-head strong::after,.mp-pb-name.pw-melt .mp-pb-name-t::before,.mp-pb-name.pw-melt .mp-pb-name-t::after,.fd-pwname.pw-melt .fd-name::before,.fd-pwname.pw-melt .fd-name::after{content:""!important;position:absolute;top:52%;width:.3em;height:.3em;border-radius:40% 40% 50% 50%;background:currentColor;-webkit-mask:none!important;mask:none!important;filter:none!important;transform:none;animation:mpDrip 2.8s cubic-bezier(.55,0,.85,.35) infinite}
+.chat-msg.pw-melt .chat-msg-head strong::before,.mp-pb-name.pw-melt .mp-pb-name-t::before,.fd-pwname.pw-melt .fd-name::before{left:22%}
+.chat-msg.pw-melt .chat-msg-head strong::after,.mp-pb-name.pw-melt .mp-pb-name-t::after,.fd-pwname.pw-melt .fd-name::after{left:64%;width:.26em;animation-delay:1.3s;animation-duration:3.3s}
 @keyframes mpDrip{0%{height:.3em;transform:translateY(0);opacity:1}62%{height:1em;transform:translateY(0);opacity:1}78%{height:.5em;transform:translateY(.55em);opacity:1}100%{height:.3em;transform:translateY(1.15em);opacity:0}}
 /* Custom colour swatch + inline picker */
 .pow-sw-custom{position:relative;overflow:visible;background:radial-gradient(circle at center,var(--sw,transparent) 0 70%,transparent 72%),conic-gradient(#ff5a5f,#f5bf45,#5fe3b0,#a9d7f5,#b18cff,#ff7fb8,#ff5a5f)}
@@ -11386,9 +11386,9 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 /* ===== Round 5 (per dc) ===== */
 /* Sphere on the profile avatar: overlay only, keep the profile's own avatar positioning */
 /* Melt + RGB: drips keep falling, filled with the same animated gradient */
-.chat-msg.pw-melt.pw-rgb .chat-msg-head strong::before,.chat-msg.pw-melt.pw-rgb .chat-msg-head strong::after,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::before,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::after{background:linear-gradient(90deg,#ff004c,#ffb800,#3bff8f,#00c8ff,#b44cff,#ff004c)!important;background-size:600% 100%!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:initial;animation:mpDrip 2.8s cubic-bezier(.55,0,.85,.35) infinite,mpRgb 7s linear infinite!important}
-.chat-msg.pw-melt.pw-rgb .chat-msg-head strong::after,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::after{animation:mpDrip 3.3s cubic-bezier(.55,0,.85,.35) 1.3s infinite,mpRgb 7s linear infinite!important}
-.chat-msg.pw-melt.pw-rgb .chat-msg-head strong,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t{animation:mpRgb 7s linear infinite!important}
+.chat-msg.pw-melt.pw-rgb .chat-msg-head strong::before,.chat-msg.pw-melt.pw-rgb .chat-msg-head strong::after,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::before,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::after,.fd-pwname.pw-melt.pw-rgb .fd-name::after{background:linear-gradient(90deg,#ff004c,#ffb800,#3bff8f,#00c8ff,#b44cff,#ff004c)!important;background-size:600% 100%!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:initial;animation:mpDrip 2.8s cubic-bezier(.55,0,.85,.35) infinite,mpRgb 7s linear infinite!important}
+.chat-msg.pw-melt.pw-rgb .chat-msg-head strong::after,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::after,.fd-pwname.pw-melt.pw-rgb .fd-name::after{animation:mpDrip 3.3s cubic-bezier(.55,0,.85,.35) 1.3s infinite,mpRgb 7s linear infinite!important}
+.chat-msg.pw-melt.pw-rgb .chat-msg-head strong,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t,.fd-pwname.pw-melt.pw-rgb .fd-name{animation:mpRgb 7s linear infinite!important}
 /* Bubble: a strong, clear tint */
 .chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){background:color-mix(in srgb,var(--pw-bubble) 72%,#0b1022)!important;background-image:none!important;color:#fff!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-bubble) 80%,#fff 20%),0 2px 10px color-mix(in srgb,var(--pw-bubble) 35%,transparent)!important}
 [data-theme=light] .chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){background:color-mix(in srgb,var(--pw-bubble) 78%,#fff)!important;color:#0b1022!important}
@@ -11453,21 +11453,21 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
    ::before  a still frame of the orb (shows at once; stays with Reduce motion or when autoplay is refused)
    canvas    js/sphere-orb.js paints the live orb (one shared video) over it once frames arrive
    A clear orb (greyscale glass, no colour options per dc). */
-:is(.chat-msg,.mp-pb-av,.mpd-me).pw-sphere .chat-avatar-wrap{--sph-lift:grayscale(1) contrast(2.4) brightness(.6);border-radius:50%;isolation:isolate;overflow:visible;box-shadow:none;border:0;outline:0;animation:none}
-:is(.chat-msg,.mp-pb-av,.mpd-me).pw-sphere .chat-avatar-wrap>:is(img,.chat-avatar){display:block;border:0!important;border-radius:50%;filter:contrast(1.05);box-shadow:none!important;transform:none}
+:is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav).pw-sphere .chat-avatar-wrap{--sph-lift:grayscale(1) contrast(2.4) brightness(.6);border-radius:50%;isolation:isolate;overflow:visible;box-shadow:none;border:0;outline:0;animation:none}
+:is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav).pw-sphere .chat-avatar-wrap>:is(img,.chat-avatar){display:block;border:0!important;border-radius:50%;filter:contrast(1.05);box-shadow:none!important;transform:none}
 /* Floating avatar: owner only (dc), never from a power; not in the nav pill */
 .chat-msg.owner-msg .chat-avatar-wrap,.mp-pb-av.is-owner{animation:mpOwnFloat 5s ease-in-out infinite}
 @keyframes mpOwnFloat{0%,100%{transform:translateY(1px)}50%{transform:translateY(-1.5px)}}
 @media (prefers-reduced-motion:reduce){.chat-msg.owner-msg .chat-avatar-wrap,.mp-pb-av.is-owner{animation:none!important}}
-:is(.chat-msg,.mp-pb-av,.mpd-me).pw-sphere .chat-avatar-wrap::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:2;padding:0;background:url(../img/powers/sphere-glass.webp) center/100% 100% no-repeat}
-:is(.chat-msg,.mp-pb-av,.mpd-me).pw-sphere .chat-avatar-wrap::after{content:none}
+:is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav).pw-sphere .chat-avatar-wrap::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:2;padding:0;background:url(../img/powers/sphere-glass.webp) center/100% 100% no-repeat}
+:is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav).pw-sphere .chat-avatar-wrap::after{content:none}
 .chat-avatar-wrap>canvas.mp-sph-cv{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;z-index:3;pointer-events:none;opacity:0;transition:opacity .35s ease}
 .chat-avatar-wrap>canvas.mp-sph-cv.is-live{opacity:1}
 /* the live glass replaces the still one (both are see-through now, so they must not stack) */
 .pw-sphere .chat-avatar-wrap:has(>canvas.mp-sph-cv.is-live)::before{opacity:0;transition:opacity .35s ease}
 /* light mode: white glass on a light page gets a faint shade so its edge still reads */
 [data-theme="light"] :is(.pw-sphere .chat-avatar-wrap::before,.chat-avatar-wrap>canvas.mp-sph-cv){filter:drop-shadow(0 0 1px rgba(20,30,50,.35)) drop-shadow(0 1px 3px rgba(20,30,50,.18))}
-:is(.chat-msg,.mp-pb-av,.mpd-me):not(.pw-sphere) .chat-avatar-wrap>canvas.mp-sph-cv{display:none}
+:is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav):not(.pw-sphere) .chat-avatar-wrap>canvas.mp-sph-cv{display:none}
 .mp-pb-av.pw-sphere .chat-avatar-wrap{position:absolute!important;animation:none!important}
 @media (prefers-reduced-motion:reduce){.pw-sphere .chat-avatar-wrap,.pw-sphere .chat-avatar-wrap>*,.pw-sphere .chat-avatar-wrap::before,.mp-pb-av.pw-sphere{animation:none!important}}
 @media (prefers-reduced-motion:reduce){.pw-melt .chat-msg-head strong::after,.pw-melt .mp-pb-name-t::after{animation:none!important}}
@@ -11483,9 +11483,9 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 @keyframes mpNoteBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.mp-am-np .mp-am-dots,.mp-am-np .mp-am-ring,.mp-am-np>svg{animation:none!important}.mp-am-np .mp-am-ring{opacity:.9;transform:none}}
 /* Sphere: badges inside the avatar sit above the glass */
-:is(.chat-msg,.mp-pb-av,.mpd-me).pw-sphere .chat-avatar-wrap>:not(img):not(.chat-avatar){z-index:4!important}
+:is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav).pw-sphere .chat-avatar-wrap>:not(img):not(.chat-avatar){z-index:4!important}
 /* the live orb stays under the badges and the hat (they share that rule's layer otherwise and the canvas came last) */
-:is(.chat-msg,.mp-pb-av,.mpd-me).pw-sphere .chat-avatar-wrap>canvas.mp-sph-cv{z-index:3!important}
+:is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav).pw-sphere .chat-avatar-wrap>canvas.mp-sph-cv{z-index:3!important}
 /* Listening card: Safari ignores overflow+radius clipping for the masked album art behind the
    card (white corners); clip-path clips it everywhere. */
 .mp-profile-details .mp-profile-song{clip-path:inset(0 round 15px)}
@@ -11498,8 +11498,8 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .mp-profile-details .mp-profile-song[style*="--song-tint"] :is(.mp-profile-song-album,.mp-profile-song-artist,.mp-profile-song-artist>span:last-child){color:color-mix(in srgb,var(--song-tint) 38%,var(--muted))}
 .mp-profile-details .mp-profile-song :is(.mp-profile-song-copy,.mp-profile-song-copy *){text-shadow:none!important}
 /* Smoothness: always-on decorations pause while a morph runs (html.mp-morphing, set in profile-cards). */
-html.mp-morphing :is(.mp-am-np .mp-am-dots,.mp-am-np .mp-am-ring,.mp-am-np>svg,.mp-pb-av.pw-sphere,.mp-pb-av.is-owner .mp-pb-ring,.chat-verified,.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-rgb .chat-msg-head strong,.pw-rgb .mp-pb-name-t,.pw-glitch .chat-msg-head strong,.pw-glitch .mp-pb-name-t,:is(.chat-msg,.mp-pb-av,.mpd-me).pw-sphere .chat-avatar-wrap),
-html.mp-morphing :is(.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-glitch .chat-msg-head strong,.pw-glitch .mp-pb-name-t,:is(.chat-msg,.mp-pb-av,.mpd-me).pw-sphere .chat-avatar-wrap)::before,
+html.mp-morphing :is(.mp-am-np .mp-am-dots,.mp-am-np .mp-am-ring,.mp-am-np>svg,.mp-pb-av.pw-sphere,.mp-pb-av.is-owner .mp-pb-ring,.chat-verified,.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-rgb .chat-msg-head strong,.pw-rgb .mp-pb-name-t,.pw-glitch .chat-msg-head strong,.pw-glitch .mp-pb-name-t,:is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav).pw-sphere .chat-avatar-wrap),
+html.mp-morphing :is(.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-glitch .chat-msg-head strong,.pw-glitch .mp-pb-name-t,:is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav).pw-sphere .chat-avatar-wrap)::before,
 html.mp-morphing :is(.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-glitch .chat-msg-head strong,.pw-glitch .mp-pb-name-t)::after{animation-play-state:paused!important}
 /* ===== Powers menu v2 (per dc): rows with switches, a settings page per power, shop carousel ===== */
 .pw-list{display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
@@ -12442,14 +12442,8 @@ html.nv-lens-live #mp-dock.nv-morphing .nv-el{backdrop-filter:blur(4px) saturate
 .fd-top{padding:4px 2px 0}
 .fd-top .mp-page-title{margin:0 0 10px}
 /* hairline: dc's divider, fading at both ends */
-.fd-post::before,.fd-r::before,.fd-compose::after,.fd-tabs::after,.fd-stats::before,.fd-stats::after{content:"";position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--fd-line) 10%,var(--fd-line) 90%,transparent);pointer-events:none}
+.fd-post::before,.fd-r::before,.fd-compose::after,.fd-stats::before,.fd-stats::after{content:"";position:absolute;left:0;right:0;height:2px;background:var(--mp-dots);-webkit-mask:var(--mp-dot-fade);mask:var(--mp-dot-fade);pointer-events:none}
 /* tabs */
-.fd-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:0 0 2px}
-.fd-tabs::after{bottom:0}
-.fd-tab{position:relative;height:42px;padding:0;border:0;background:none;color:var(--fd-soft);font:inherit;font-size:15px;font-weight:600;letter-spacing:-.01em;cursor:pointer;transition:color .2s ease;-webkit-tap-highlight-color:transparent}
-.fd-tab.on{color:var(--ink)}
-.fd-tab.on::after{content:"";position:absolute;left:50%;bottom:0;width:44px;height:2px;margin-left:-22px;border-radius:2px;background:var(--ink);z-index:1}
-.fd-tab-ink{display:none}
 /* trending */
 .fd-trend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 2px 2px;max-height:72px;overflow:hidden}
 .fd-trend[hidden]{display:none}
@@ -12464,16 +12458,8 @@ html.nv-lens-live #mp-dock.nv-morphing .nv-el{backdrop-filter:blur(4px) saturate
 /* avatar column with the reply rail */
 .fd-railcol{display:flex;flex-direction:column;align-items:center}
 .fd-av{flex:none;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
-.fd-av .chat-avatar-wrap,.fd-av img,.fd-av .chat-avatar{width:38px!important;height:38px!important;border-radius:50%}
+.fd-av>.chat-avatar-wrap,.fd-av>.chat-avatar-wrap>img,.fd-av>.chat-avatar-wrap>.chat-avatar{width:38px!important;height:38px!important;border-radius:50%}
 .fd-rail{flex:1;width:2px;min-height:14px;margin:6px 0 4px;border-radius:2px;background:var(--fd-line)}
-.fd-stack{position:relative;flex:none;width:30px;height:22px}
-.fd-mini{position:absolute;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 2px var(--bg);overflow:hidden}
-.fd-mini .chat-avatar-wrap,.fd-mini img,.fd-mini .chat-avatar{width:16px!important;height:16px!important;border-radius:50%;font-size:8px}
-.fd-mini .chat-avatar-wrap>*:not(img):not(.chat-avatar){display:none}
-.fd-mini:nth-child(1){left:7px;top:0}
-.fd-mini:nth-child(2){left:0;top:7px;width:13px;height:13px}
-.fd-mini:nth-child(3){left:17px;top:9px;width:11px;height:11px}
-.fd-stack .fd-mini:only-child{left:7px;top:3px}
 /* composer */
 .fd-compose{position:relative;display:grid;grid-template-columns:38px 1fr;column-gap:12px;padding:14px 2px 12px}
 .fd-compose::after{bottom:0}
@@ -12518,7 +12504,7 @@ html.nv-lens-live #mp-dock.nv-morphing .nv-el{backdrop-filter:blur(4px) saturate
 .fd-ac-hash{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:var(--fill);color:var(--fd-soft);font-weight:700}
 .fd-ac-t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fd-signup{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 2px}
-.fd-signup::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--fd-line) 10%,var(--fd-line) 90%,transparent)}
+.fd-signup::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--mp-dots);-webkit-mask:var(--mp-dot-fade);mask:var(--mp-dot-fade)}
 .fd-signup b{display:block;font-size:15px;color:var(--ink)}
 .fd-signup p{margin:2px 0 0;font-size:13px;color:var(--fd-soft)}
 /* posts */
@@ -12571,7 +12557,6 @@ html.nv-lens-live #mp-dock.nv-morphing .nv-el{backdrop-filter:blur(4px) saturate
 .fd-star.is-on svg.mp-star path{fill:currentColor!important}
 .fd-star.is-pop .fd-star-ic{animation:fd-pop .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes fd-pop{0%{transform:scale(.55) rotate(-12deg)}55%{transform:scale(1.25) rotate(6deg)}100%{transform:none}}
-.fd-meta{display:block;margin:2px 0 0;padding:4px 0;border:0;background:none;color:var(--fd-soft);font:inherit;font-size:13px;cursor:pointer}
 /* the ... menu */
 .fd-menu{position:fixed;z-index:210;min-width:208px;padding:5px;border-radius:18px;background:var(--glass-regular-tint);-webkit-backdrop-filter:var(--glass-regular);backdrop-filter:var(--glass-regular);box-shadow:var(--glass-spec),0 12px 36px rgba(0,0,0,.2),inset 0 0 0 1px var(--fd-line);opacity:0;transform:scale(.92);transition:opacity .16s ease,transform .2s cubic-bezier(.3,1.3,.5,1)}
 .fd-menu.is-in{opacity:1;transform:none}
@@ -12590,7 +12575,7 @@ html.nv-lens-live #mp-dock.nv-morphing .nv-el{backdrop-filter:blur(4px) saturate
 .fd-dhead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .fd-dwho{flex:1;min-width:0}
 .fd-dwho .fd-name{font-size:16px}
-.fd-dhead .fd-more{margin:0 -6px 0 0}
+.fd-dhead .fd-more{margin:0 -6px 0 auto}
 .fd-post.is-detail .fd-text{font-size:18px;line-height:1.42;letter-spacing:-.01em}
 .fd-post.is-detail .fd-media{margin-top:12px}
 .fd-dtime{display:block;margin:12px 0 0;color:var(--fd-soft);font-family:var(--fd-mono);font-size:12px}
@@ -12630,3 +12615,96 @@ html.nv-lens-live #mp-dock.nv-morphing .nv-el{backdrop-filter:blur(4px) saturate
 .fd-v-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35);transition:background .2s ease}
 .fd-v-dots i.on{background:#fff}
 @media (prefers-reduced-motion:reduce){.fd-post.is-new,.fd-r.is-new,.fd-star.is-pop .fd-star-ic{animation:none}.fd-viewer,.fd-menu{transition:none}}
+
+/* ===== dc #460: profile pills (Settings, Share, Follow) and the user ID beside the name ===== */
+.mp-pb-tool.mp-pb-pill,.mp-profile-bar .mp-pb-tool.mp-pb-pill,.mp-pb .mp-pb-tool.mp-pb-pill,.mp-profile-bar .mp-pb-tools .mp-social-follow{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;height:30px;padding:0 13px 0 11px;border:1px solid var(--stroke);border-radius:999px;background:var(--fill);color:var(--ink);font:600 12.5px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.005em;box-shadow:none;white-space:nowrap}
+.mp-profile-bar .mp-pb-tools .mp-social-follow{padding:0 15px}
+.mp-profile-bar .mp-pb-tools .mp-social-follow[aria-pressed=false]{background:var(--ink);color:var(--bg);border-color:transparent}
+.mp-pb-tool.mp-pb-pill>svg,.mp-profile-bar .mp-pb-tool.mp-pb-pill>svg{display:block;flex:none;width:15px;height:15px}
+.mp-pb-tool.mp-pb-pill:active{transform:scale(.95)}
+.mp-pb-headpills{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+.mp-pb-id{flex:none;color:var(--muted);font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;font-size:.62em;font-weight:500;letter-spacing:0;-webkit-text-fill-color:currentColor}
+.mp-profile-summary-title .mp-pb-id{font-size:11px}
+/* compact status picker (per dc, #460) */
+.mp-profile-bar.is-compact>.mp-profile-bar-head{display:none}
+.mp-profile-bar.is-compact .mp-profile-bar-scroll{padding-top:0}
+.mp-st-sheet{padding:2px 2px 4px}
+.mp-st-top{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 0 0 6px}
+.mp-st-top strong{font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--muted)}
+.mp-st-x{width:32px;height:32px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--ink);cursor:pointer}
+.mp-st-x svg{width:15px;height:15px}
+.mp-st-x:active{transform:scale(.92)}
+.mp-st-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.mp-st-chip{position:relative;display:flex;align-items:center;gap:9px;height:44px;padding:0 12px;border:1px solid transparent;border-radius:14px;background:var(--fill);color:var(--ink);font:inherit;font-size:14px;font-weight:550;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,border-color .2s ease,background-color .2s ease}
+.mp-st-chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-st-chip:active{transform:scale(.97)}
+.mp-st-chip.is-on{border-color:color-mix(in srgb,var(--ink) 22%,transparent);background:color-mix(in srgb,var(--ink) 9%,transparent);font-weight:650}
+.mp-st-chip .nv-sico{position:relative;flex:none;width:14px;height:14px;box-shadow:none}
+.mp-st-chip .nv-sico.nv-s-idle{background:transparent}
+.mp-st-chip .nv-sico.nv-s-invisible{background:transparent;box-shadow:inset 0 0 0 2.5px #8e8e93}
+
+/* ===== dc #460: every divider is the dotted line from the profile sheet (.mp-pb-dotdiv): 2px round dots every
+   6px, ink at 34%, fading out at both ends. Hairline dividers get the dots plus the fade mask; border dividers
+   draw the same dots through border-image (only on the sides that already have a border). ===== */
+:root{--mp-dot-c:color-mix(in srgb,var(--ink) 34%,transparent);--mp-dots:radial-gradient(circle,var(--mp-dot-c) 0 1px,transparent 1.4px) 0 50%/6px 2px repeat-x;--mp-dot-fade:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);--mp-dot-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='2'%3E%3Ccircle cx='3' cy='1' r='1' fill='rgba(28,28,30,.34)'/%3E%3C/svg%3E")}
+[data-theme="dark"]{--mp-dot-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='2'%3E%3Ccircle cx='3' cy='1' r='1' fill='rgba(245,245,247,.34)'/%3E%3C/svg%3E")}
+.chat-plus-menu .chat-pmenu-sep,.mp-divider,.chat-poll-q4 .chat-poll-opt::before,.fm-c .fm-li + .fm-li::before,.fm-c .fm-sr+.fm-sr::before,.mp-profile-section::before,.mp-profile-details>.mp-profile-empty::before,.pw-row+.pw-row::before,.mp-st-row+.mp-st-row::before,.mp-ntf-row:not(.is-unread)+.mp-ntf-row:not(.is-unread)::before,html:not([data-gprows]) .chat-gp-row + .chat-gp-row .chat-gp-body::before,html[data-gprows="s1"] .chat-gp-row + .chat-gp-row .chat-gp-body::before,html:not([data-gprows])[data-theme="light"] .chat-gp-row + .chat-gp-row .chat-gp-body::before,html[data-gprows="s1"][data-theme="light"] .chat-gp-row + .chat-gp-row .chat-gp-body::before{height:2px;background:var(--mp-dots);opacity:1;-webkit-mask:var(--mp-dot-fade);mask:var(--mp-dot-fade)}
+.rc-or::before{height:2px;background:var(--mp-dots);-webkit-mask:linear-gradient(90deg,transparent,#000 30%);mask:linear-gradient(90deg,transparent,#000 30%)}
+.rc-or::after{height:2px;background:var(--mp-dots);-webkit-mask:linear-gradient(270deg,transparent,#000 30%);mask:linear-gradient(270deg,transparent,#000 30%)}
+.actions,#cart-total .trow.grand,.forum-sig,.chat-gp-pin,.chat-music-branding,.forum-toolbar:not(.mp-tbar),.sig-bubble .forum-toolbar:not(.mp-tbar),.forum-embedbar,html[data-gprows="s3"] .chat-gp-row,.forum-thread-row:not(:has(.forum-admin)) .forum-thread,.vt-price,.pow-set,.mp-own-row,.dash-feat-row,.dz-list>.dz-row+.dz-row,.dz-danger,.dz-order+.dz-order,.dz-log-row+.dz-log-row,.dz-cat+.dz-cat{border-image:var(--mp-dot-img) 2 0 / 2 / 0 round}
+.chat-poll-q3 .chat-poll-opt,.chat-poll-q3s .chat-poll-opt,.chat-poll-q3d .chat-poll-opt{border-image:var(--mp-dot-img) 2 0 / 2 / 0 round!important}
+/* ===== dc #460: nav tab pills (from dc's reference): the selected tab is a soft raised pill with a hairline rim
+   and a gentle drop shadow, the other tabs sit in faint outlined pills. No Liquid Glass lens; the pill springs
+   between tabs (dock.js). ===== */
+#mp-dock.nv-skin-old .nv-lens::before{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.18),0 6px 14px rgba(0,0,0,.32),0 1px 3px rgba(0,0,0,.3)}
+html[data-theme="light"] #mp-dock.nv-skin-old .nv-lens::before{background:linear-gradient(180deg,#fff,rgba(255,255,255,.82));box-shadow:inset 0 0 0 1px rgba(10,18,48,.07),inset 0 1px 0 #fff,0 6px 14px rgba(10,18,48,.13),0 1px 3px rgba(10,18,48,.1)}
+#mp-dock.nv-skin-old .nv-lens::after{display:none}
+#mp-dock.nv-skin-old .nv-tabs .nv-tab::before{content:"";position:absolute;inset:4px 3px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);pointer-events:none;transition:opacity .25s ease}
+html[data-theme="light"] #mp-dock.nv-skin-old .nv-tabs .nv-tab::before{box-shadow:inset 0 0 0 1px rgba(10,18,48,.06)}
+#mp-dock.nv-skin-old .nv-tabs .nv-tab.on::before{opacity:0}
+#mp-dock.nv-skin-old .nv-tab.on .nv-ic{filter:none}
+
+/* ===== dc #460: Globe, Threads cues ===== */
+/* Latest / Saved: left-aligned pills with icons; the raised pill (same recipe as the nav) slides between them */
+.fd-tabs{position:relative;display:flex;align-items:center;gap:8px;padding:6px 2px 10px}
+.fd-tab{position:relative;z-index:1;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px 0 12px;border:0;border-radius:999px;background:none;box-shadow:inset 0 0 0 1px var(--fd-line);color:var(--fd-soft);font:inherit;font-size:14.5px;font-weight:600;letter-spacing:-.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .25s ease,box-shadow .25s ease}
+.fd-tab svg{width:17px;height:17px;flex:none}
+.fd-tab.on{color:var(--ink);box-shadow:none}
+.fd-tab:active{transform:scale(.97)}
+.fd-tab-ink{position:absolute;left:0;top:6px;height:36px;width:0;border-radius:999px;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.18),0 6px 14px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.28);transition:transform .46s cubic-bezier(.3,1.25,.4,1),width .46s cubic-bezier(.3,1.25,.4,1)}
+.fd-tabs.is-ready .fd-tab-ink{opacity:1}
+[data-theme="light"] .fd-tab-ink{background:linear-gradient(180deg,#fff,rgba(255,255,255,.85));box-shadow:inset 0 0 0 1px rgba(10,18,48,.08),inset 0 1px 0 #fff,0 6px 14px rgba(10,18,48,.12),0 1px 3px rgba(10,18,48,.1)}
+/* user ID by the name */
+.fd-id{flex:none;color:var(--fd-soft);font-family:var(--fd-mono);font-size:11.5px}
+.fd-head .mp-charms{flex:none}
+/* badges on the avatar sit bottom-right, like other people's in chat */
+.fd-pwav .chat-verified,.fd-pwav .chat-badge-kitty{left:auto;right:-4px}
+.fd-pwav .chat-badge-mask{left:auto;right:-6px}
+.fd-pwav .chat-avatar-wrap{overflow:visible}
+.fd-post .fd-av{position:relative;z-index:1}
+/* top reply under the post (and replies you send from the feed), joined to the post by the rail */
+.fd-post>.fd-tr,.fd-post>.fd-inline{grid-column:1/-1}
+.fd-post>.fd-allr{grid-column:2}
+.fd-post.has-thread>.fd-body{padding-bottom:6px}
+.fd-tr{padding:4px 0 2px!important}
+.fd-tr::before{display:none}
+.fd-av.is-sm{width:28px;height:28px;justify-self:center;margin-top:1px}
+.fd-av.is-sm>.chat-avatar-wrap,.fd-av.is-sm>.chat-avatar-wrap>img,.fd-av.is-sm>.chat-avatar-wrap>.chat-avatar{width:28px!important;height:28px!important}
+.fd-tr .fd-text{font-size:14.5px}
+.fd-list .fd-tr .fd-text{-webkit-line-clamp:4}
+.fd-tr .fd-acts{gap:6px;margin-top:2px}
+.fd-tr.is-new{animation:fd-in .42s cubic-bezier(.2,.85,.25,1.08)}
+.fd-allr{justify-self:start;margin:2px 0 0 -2px;padding:6px 2px;border:0;background:none;color:var(--fd-soft);font:inherit;font-size:13.5px;font-weight:500;cursor:pointer}
+.fd-allr:active{color:var(--ink)}
+/* reply box right in the feed */
+.fd-compose.fd-inline{padding:8px 0 4px;animation:fd-in .32s cubic-bezier(.2,.85,.25,1.08)}
+.fd-compose.fd-inline::after{display:none}
+.fd-compose.fd-inline .fd-av{width:28px;height:28px;justify-self:center}
+.fd-compose.fd-inline .fd-av>.chat-avatar-wrap,.fd-compose.fd-inline .fd-av>.chat-avatar-wrap>img{width:28px!important;height:28px!important}
+.fd-compose.fd-inline .fd-c-name{display:none}
+.fd-compose.fd-inline .fd-c-text{min-height:28px;padding-top:3px}
+.fd-c-cancel{height:34px;margin-right:6px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--fd-soft);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+/* while chat is still signing you in */
+.fd-compose.is-pending .fd-skav{display:block;width:38px;height:38px;border-radius:50%;background:var(--fill)}
+.fd-skline{display:block;height:11px;width:30%;margin:5px 0 9px;border-radius:6px;background:var(--fill);animation:forum-skel-shimmer 1.4s ease-in-out infinite}
+.fd-skline.is-2{width:62%}
