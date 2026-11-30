@@ -274,6 +274,27 @@
     return {root:root,body:body,bar:bar,resize:function(){size(true);},close:close};
   }
   // The real status bar owns every phase. Only content crossfades; its glass never fades.
+  /* Opening someone's small profile (per dc, #462): the avatar you tapped flies down into the nav and becomes the
+     profile view's avatar (no dimming of the page). */
+  function flyAvatar(anchor,root){
+    if(reduced()||!anchor||!anchor.getBoundingClientRect||!document.body.animate)return;
+    var src=anchor.matches&&anchor.matches('.chat-avatar-wrap')?anchor:(anchor.querySelector&&anchor.querySelector('.chat-avatar-wrap'))||(anchor.closest&&anchor.closest('.chat-avatar-wrap'));
+    var target=root.querySelector('.mp-profile-summary-open .chat-avatar-wrap');
+    if(!src||!target||!src.getClientRects().length)return;
+    var img=src.querySelector('img');if(!img||!img.src)return;
+    var a=src.getBoundingClientRect();if(a.width<8||a.bottom<0||a.top>innerHeight)return;
+    requestAnimationFrame(function(){
+      var b=target.getBoundingClientRect();if(!b.width)return;
+      var fly=document.createElement('img');fly.src=img.currentSrc||img.src;fly.alt='';fly.className='mp-av-fly';fly.setAttribute('aria-hidden','true');
+      Object.assign(fly.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});
+      document.body.appendChild(fly);
+      target.style.opacity='0';
+      var dx=a.left+a.width/2-(b.left+b.width/2),dy=a.top+a.height/2-(b.top+b.height/2),sc=a.width/b.width;
+      var anim=fly.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+sc+')',opacity:1},{transform:'translate('+dx*.35+'px,'+(dy*.25-14)+'px) scale('+(1+(sc-1)*.4)+')',opacity:1,offset:.55},{transform:'none',opacity:1}],{duration:440,easing:'cubic-bezier(.32,.72,0,1)'});
+      var done=function(){target.style.opacity='';fly.remove();};
+      anim.onfinish=done;anim.oncancel=done;setTimeout(done,700);
+    });
+  }
   function openBar(root, body, user, options) {
     var hint=takeMorph(),pre=topBar(),pendingFrom=hint&&pre?pre.getBoundingClientRect().height:0;
     closeBar(true);
@@ -373,6 +394,7 @@
     document.addEventListener('mp-topbar-claim',onClaim);
     document.addEventListener('keydown',key,true);window.addEventListener('hashchange',navigate);window.addEventListener('popstate',navigate);window.addEventListener('resize',resize);window.visualViewport&&visualViewport.addEventListener('resize',resize);
     render(hint&&hint.phase==='full'?'full':'compact');
+    flyAvatar(options.anchor,root);
     if(!reduced()){previous.forEach(function(s){if(s.el.animate)fades.push(s.el.animate([{opacity:hint?0:s.opacity},{opacity:0}],{duration:180,fill:'forwards',easing:'ease-out'}));});entryTimer=setTimeout(function(){bar.classList.remove('is-profile-entering');restoreStyles();fades.forEach(function(a){a.cancel();});fades=[];},400);}
     entering=false;
     (root.querySelector('.mp-profile-summary-open')||root.querySelector('.mp-profile-bar-head button')||root).focus({preventScroll:true});

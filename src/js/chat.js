@@ -39,13 +39,31 @@
       st.textContent = H.viewer ? load().map(function (x) { var q = '"' + x.u.replace(/["\\]/g, "\\$&") + '" i'; return '.chat-msg[data-user=' + q + '],.chat-typing-user[data-user=' + q + ']{display:none!important}'; }).join("\n") : "";
     },
     emit: function () { H.css(); try { window.dispatchEvent(new CustomEvent("mp-hidden-change")); } catch (e) {} },
+    /* Toast (per dc, #462): a slim glass pill the width of the nav, just above it, with an info bubble on the
+       left; it pops in, and fades away (tap to dismiss). */
     toast: function (msg, undo) {
-      var old = document.querySelector(".mp-toast"); old && old.remove();
-      var t = document.createElement("div"); t.className = "mp-toast"; t.setAttribute("role", "status");
-      var sp = document.createElement("span"); sp.textContent = msg; t.appendChild(sp);
-      if (undo) { var b = document.createElement("button"); b.type = "button"; b.textContent = "Undo"; b.addEventListener("click", function () { undo(); t.remove(); }); t.appendChild(b); }
-      document.body.appendChild(t); requestAnimationFrame(function () { t.classList.add("is-in"); });
-      setTimeout(function () { t.classList.remove("is-in"); setTimeout(function () { t.remove(); }, 260); }, 3200);
+      var old = document.querySelector(".mp-toast");
+      if (old) { clearTimeout(old._t); old.remove(); }
+      var t = document.createElement("div"); t.className = "mp-toast"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite");
+      var ic = document.createElement("i"); ic.className = "mp-toast-i"; ic.setAttribute("aria-hidden", "true");
+      ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v5.5"/><path d="M12 7.6v.01"/></svg>';
+      var sp = document.createElement("span"); sp.className = "mp-toast-t"; sp.textContent = msg;
+      t.append(ic, sp);
+      if (undo) { var b = document.createElement("button"); b.type = "button"; b.textContent = "Undo"; b.addEventListener("click", function (e) { e.stopPropagation(); undo(); hide(); }); t.appendChild(b); }
+      /* match the nav: its width, sitting just above it (or near the bottom edge when the nav is away) */
+      try {
+        var d = document.getElementById("mp-dock"), r = d && d.getClientRects().length && !d.classList.contains("mpd-away") ? d.getBoundingClientRect() : null;
+        if (r && r.width > 120) { t.style.width = Math.round(r.width) + "px"; t.style.bottom = Math.round(window.innerHeight - r.top + 10) + "px"; }
+      } catch (e) {}
+      function hide() {
+        if (t._gone) return; t._gone = true; clearTimeout(t._t);
+        t.classList.remove("is-in"); t.classList.add("is-out");
+        setTimeout(function () { t.remove(); }, 320);
+      }
+      t.addEventListener("click", hide);
+      document.body.appendChild(t);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.add("is-in"); }); });
+      t._t = setTimeout(hide, undo ? 4200 : 2800);
     },
     /* small glass action menu anchored to an element */
     menu: function (anchor, items) {
@@ -4506,7 +4524,7 @@
     return '<label class="chat-gif-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 17L21 21"/><path d="M19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19C15.4183 19 19 15.4183 19 11Z"/></svg><input class="chat-gif-q" type="search" maxlength="80" placeholder="Search GIFs" aria-label="Search GIFs" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false"></label>' +
       '<p class="chat-gif-status" role="status" aria-live="polite" hidden></p><div class="chat-gif-grid" aria-label="GIFs"></div>';
   }
-  function mpGifWire(m, close) {
+  function mpGifWire(m, close, onPick) {
     var q = m.querySelector(".chat-gif-q"), st = m.querySelector(".chat-gif-status"), grid = m.querySelector(".chat-gif-grid");
     if (!q || !grid) return;
     var cols = [0, 1].map(function () { var c = document.createElement("div"); c.className = "chat-gif-col"; grid.appendChild(c); return c; });
@@ -4564,6 +4582,8 @@
       sending = !0; b.classList.add("is-sending");
       window.haptic && window.haptic(12);
       var text = v.url + (+v.width > 0 && +v.height > 0 ? "#w=" + Math.round(v.width) + "&h=" + Math.round(v.height) : "");
+      /* Globe (#462) picks a GIF for a post instead of sending it to chat */
+      if (onPick) { onPick(text); close(); return; }
       var cid = "gif-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
       E("/api/send", { method: "POST", body: { text: text, cid: cid, to: mpPM.to || void 0 } }).then(function (r) {
         if (!r || !r.ok) throw new Error((r && r.error) || "Couldn\u2019t send. Try again.");
@@ -9817,6 +9837,10 @@
     (window.MPChat.avatarNode = J),
     (window.MPChat.badgeFor = P),
     (window.MPChat.pwApply = function (el, user, look) { try { mpPwApply(el, user, look); } catch (e) {} }),
+    /* Globe composer (#462): the chat GIF picker and music search, reused */
+    (window.MPChat.gifPicker = function (box, close, onPick) { box.innerHTML = mpGifForm(); mpGifWire(box, close, onPick); }),
+    (window.MPChat.gifEl = mpGifEl),
+    (window.MPChat.musicSearch = function (q, signal) { return mpMusicSearch(q, signal).then(function (list) { return (list || []).map(function (t) { var o = mpNPOut(t); o.explicit = t.trackExplicitness === "explicit"; return o; }); }); }),
     (window.MPChat.getMe = function () {
       return s;
     }),

@@ -61,7 +61,12 @@
   var IC = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
   var I = {
     reply: '<svg ' + IC + '><path d="M12 21a9 9 0 1 0-8.1-5.06c.12.25.15.53.08.8l-.88 3.3a.75.75 0 0 0 .92.92l3.3-.88c.27-.07.55-.04.8.08A8.96 8.96 0 0 0 12 21Z"/></svg>',
-    share: '<svg ' + IC + '><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18a.55.55 0 0 1-1 0L10.5 13.5 3 10.5a.55.55 0 0 1 0-1L21 3Z"/></svg>',
+    /* share (per dc, #462: nicer): the iOS share mark, a box with an arrow rising out of it */
+    share: '<svg ' + IC + '><path d="M12 14.5V3.5"/><path d="M8.25 7 12 3.25 15.75 7"/><path d="M8.5 10.5H7.25a2.75 2.75 0 0 0-2.75 2.75v4.5a2.75 2.75 0 0 0 2.75 2.75h9.5a2.75 2.75 0 0 0 2.75-2.75v-4.5a2.75 2.75 0 0 0-2.75-2.75H15.5"/></svg>',
+    gif: '<svg ' + IC + '><rect x="2.75" y="5" width="18.5" height="14" rx="4"/><path d="M9.5 10.25H8.4c-.9 0-1.4.6-1.4 1.75s.5 1.75 1.4 1.75h1.1V12.2H8.6"/><path d="M12 10.25v3.5"/><path d="M17 10.25h-2.25v3.5M14.75 12h1.75"/></svg>',
+    poll: '<svg ' + IC + '><path d="M4 19.5h16"/><rect x="5" y="11" width="3.2" height="6" rx="1"/><rect x="10.4" y="5" width="3.2" height="12" rx="1"/><rect x="15.8" y="8.5" width="3.2" height="8.5" rx="1"/></svg>',
+    music: '<svg ' + IC + '><circle cx="6.5" cy="17.5" r="2.75"/><circle cx="17.5" cy="15.5" r="2.75"/><path d="M9.25 17.5V6.75l11-2.25v11"/><path d="M9.25 10.25l11-2.25"/></svg>',
+    search: '<svg ' + IC + '><circle cx="11" cy="11" r="7.25"/><path d="m20.5 20.5-4.25-4.25"/></svg>',
     save: '<svg ' + IC + '><path d="M5 6.2c0-1.68 0-2.52.33-3.16a3 3 0 0 1 1.3-1.31C7.28 1.4 8.12 1.4 9.8 1.4h4.4c1.68 0 2.52 0 3.16.33a3 3 0 0 1 1.31 1.3c.33.65.33 1.49.33 3.17V21.5l-7-4.5-7 4.5V6.2Z"/></svg>',
     more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
     photo: '<svg ' + IC + '><path d="M2.5 12c0-4.48 0-6.72 1.39-8.11C5.28 2.5 7.52 2.5 12 2.5s6.72 0 8.11 1.39C21.5 5.28 21.5 7.52 21.5 12s0 6.72-1.39 8.11C18.72 21.5 16.48 21.5 12 21.5s-6.72 0-8.11-1.39C2.5 18.72 2.5 16.48 2.5 12Z"/><circle cx="16.5" cy="7.5" r="1.5"/><path d="M16 22c-.62-2.78-2.08-5.25-4.11-7.08C9.38 12.67 6.07 11.6 2.5 12.01"/><path d="M13 18c1.7-1.69 3.95-2.74 6.42-2.74.71 0 1.41.09 2.08.25"/></svg>',
@@ -232,6 +237,74 @@
     row.append(starButton(p, null), rb, sv, sh);
     return row;
   }
+  /* attachments (per dc, #462): poll, GIF, music card, link embed */
+  function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+  function musicProvider(u) { var h = hostOf(u); return h === "music.apple.com" ? "Apple Music" : h === "open.spotify.com" ? "Spotify" : /soundcloud\.com$/.test(h) ? "SoundCloud" : h; }
+  function musicCard(m) {
+    var a = el("a", "fd-music"); a.href = m.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    var art = el("span", "fd-music-art", I.music);
+    if (m.art) { var im = el("img"); im.src = m.art; im.alt = ""; im.loading = "lazy"; im.referrerPolicy = "no-referrer"; im.onerror = function () { im.remove(); }; art.appendChild(im); }
+    var tx = el("span", "fd-music-tx");
+    tx.append(el("b", "", esc(m.title)), el("span", "", esc([m.artist, musicProvider(m.url)].filter(Boolean).join(" · "))));
+    a.append(art, tx, el("span", "fd-music-go", '<svg ' + IC + '><path d="M8 5.5v13l10.5-6.5Z"/></svg>'));
+    a.addEventListener("click", function (e) { e.stopPropagation(); });
+    return a;
+  }
+  function embedCard(e) {
+    if (!e || !e.url || !e.title || !/^https?:\/\//i.test(e.url)) return null;
+    var a = el("a", "fd-embed" + (e.thumb ? " has-thumb" : "")); a.href = e.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    if (e.thumb && /^https:\/\//.test(e.thumb)) { var im = el("img"); im.src = e.thumb; im.alt = ""; im.loading = "lazy"; im.referrerPolicy = "no-referrer"; im.onerror = function () { a.classList.remove("has-thumb"); im.remove(); }; a.appendChild(im); }
+    var tx = el("span", "fd-embed-tx");
+    tx.append(el("span", "fd-embed-p", esc(e.provider || hostOf(e.url))), el("b", "", esc(e.title)));
+    if (e.desc) tx.appendChild(el("span", "fd-embed-d", esc(e.desc)));
+    a.appendChild(tx);
+    a.addEventListener("click", function (ev) { ev.stopPropagation(); });
+    return a;
+  }
+  function gifNode(url) {
+    var g = el("div", "fd-gif");
+    var m = window.MPChat && MPChat.gifEl ? MPChat.gifEl(url) : null;
+    if (!m) return null;
+    g.appendChild(m);
+    return g;
+  }
+  function pollNode(p) {
+    var po = p.poll; if (!po || !po.options) return null;
+    var box = el("div", "fd-poll" + (po.mine >= 0 ? " is-voted" : ""));
+    var total = po.total || 0;
+    po.options.forEach(function (o, i) {
+      var n = (po.counts && po.counts[i]) || 0, pct = total ? Math.round(n * 100 / total) : 0;
+      var b = btn("fd-poll-o" + (po.mine === i ? " is-mine" : ""), '<i class="fd-poll-fill" style="width:' + (po.mine >= 0 ? pct : 0) + '%"></i><span class="fd-poll-l">' + esc(o) + '</span><span class="fd-poll-n">' + (po.mine >= 0 ? pct + "%" : "") + "</span>");
+      b.setAttribute("aria-pressed", po.mine === i ? "true" : "false");
+      b.addEventListener("click", function (e) { e.stopPropagation(); vote(p, i); });
+      box.appendChild(b);
+    });
+    box.appendChild(el("div", "fd-poll-meta", plural(total, "vote", "votes") + (po.mine >= 0 ? " · tap your choice to undo" : "")));
+    return box;
+  }
+  function paintPoll(id) {
+    var p = null; eachCopy(id, function (x) { p = p || x; }); if (!p) return;
+    document.querySelectorAll('.fd-post[data-id="' + id + '"] > .fd-body > .fd-poll, .fd-post.is-detail[data-id="' + id + '"] > .fd-poll').forEach(function (old) { var n = pollNode(p); n ? old.replaceWith(n) : old.remove(); });
+  }
+  function vote(p, i) {
+    if (!meKey()) { toast("Sign in to vote"); return; }
+    var po = p.poll, prev = JSON.parse(JSON.stringify(po));
+    var next = { options: po.options, counts: (po.counts || []).slice(), total: po.total || 0, mine: po.mine };
+    if (next.mine >= 0) { next.counts[next.mine]--; next.total--; }
+    if (po.mine === i) next.mine = -1; else { next.counts[i] = (next.counts[i] || 0) + 1; next.total++; next.mine = i; }
+    eachCopy(p.id, function (x) { x.poll = next; }); paintPoll(p.id);
+    haptic(8);
+    api("/api/feed/post/" + encodeURIComponent(p.id) + "/vote", { method: "POST", body: { option: po.mine === i ? -1 : i } }).then(function (r) {
+      if (!(r && r.ok && r.poll)) throw new Error();
+      eachCopy(p.id, function (x) { x.poll = r.poll; }); paintPoll(p.id);
+    }).catch(function () { eachCopy(p.id, function (x) { x.poll = prev; }); paintPoll(p.id); toast("Couldn't vote. Try again."); });
+  }
+  function attachments(p, into) {
+    var pn = p.poll && pollNode(p); pn && into.appendChild(pn);
+    var gn = p.gif && gifNode(p.gif); gn && into.appendChild(gn);
+    if (p.music) into.appendChild(musicCard(p.music));
+    var en = p.embed && !(p.music && p.embed.url === p.music.url) && embedCard(p.embed); en && into.appendChild(en);
+  }
   /* a reply shown under its post in the feed (Threads style): the top reply, and replies you just sent */
   function feedReply(p, r, a) {
     var row = el("div", "fd-r fd-tr"); row.dataset.id = r.id; row.dataset.pid = p.id;
@@ -240,6 +313,7 @@
     body.appendChild(head(r.author, r.authorInfo, r.createdAt, null));
     if (r.text) body.appendChild(el("div", "fd-text", rich(r.text)));
     if (r.media && r.media.length) body.appendChild(photoGrid(r.media, function (i) { viewer(r.media, i); }));
+    var ren = r.embed && embedCard(r.embed); ren && body.appendChild(ren);
     var acts = el("div", "fd-acts");
     var rb = btn("fd-act fd-reply", I.reply, "Reply to " + lc(r.author)); rb.addEventListener("click", function (e) { e.stopPropagation(); inlineReply(p, a, r.author); });
     acts.append(starButton(p, r), rb);
@@ -295,6 +369,7 @@
     body.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }));
     if (p.text) body.appendChild(el("div", "fd-text", rich(p.text)));
     if (p.media && p.media.length) body.appendChild(photoGrid(p.media, function (i) { viewer(p.media, i); }));
+    attachments(p, body);
     body.appendChild(actions(p, function () { inlineReply(p, a); }));
     a.append(rail, body);
     if (t) a.appendChild(feedReply(p, t, a));
@@ -323,7 +398,8 @@
     var target = reply || p, mine = meKey() && meKey() === lc(target.author);
     if (!meKey()) { toast("Sign in to give Stars"); return; }
     if (mine) { toast("Stars come from other people"); return; }
-    if (target.starred) { toast("You already gave this a Star"); return; }
+    /* tapping a Star you gave takes it back (per dc, #462) */
+    var undo = !!target.starred;
     function set(on, n) {
       target.starred = on; target.stars = n;
       if (!reply) eachCopy(p.id, function (x) { x.starred = on; x.stars = n; });
@@ -331,16 +407,17 @@
       document.querySelectorAll(reply ? '.fd-r[data-pid="' + p.id + '"][data-id="' + reply.id + '"] .fd-star' : '.fd-post[data-id="' + p.id + '"] > .fd-body .fd-star').forEach(function (b) { b.classList.toggle("is-on", on); b.querySelector(".fd-n").textContent = n || ""; });
       var st = !reply && document.querySelector(".fd-stats-stars"); if (st) st.textContent = plural(n, "Star", "Stars");
     }
-    set(true, (target.stars || 0) + 1);
-    sb.classList.add("is-pop"); setTimeout(function () { sb.classList.remove("is-pop"); }, 500);
+    var before = target.stars || 0;
+    if (undo) set(false, Math.max(0, before - 1));
+    else { set(true, before + 1); sb.classList.add("is-pop"); setTimeout(function () { sb.classList.remove("is-pop"); }, 500); }
     haptic(10);
     api("/api/feed/post/" + encodeURIComponent(p.id) + "/star", { method: "POST", body: reply ? { replyId: reply.id } : {} }).then(function (r) {
-      if (r && r.ok) { set(true, r.stars); return; }
-      throw new Error((r && r.error) || "Couldn't give a Star");
+      if (r && r.ok) { set(r.starred === void 0 ? !undo : !!r.starred, r.stars); return; }
+      throw new Error((r && r.error) || "Couldn't update the Star");
     }).catch(function (e) {
-      set(false, Math.max(0, (target.stars || 1) - 1));
+      set(undo, before);
       var m = String(e && e.message || "");
-      toast(m === "not enough stars" ? "You're out of Stars" : m === "already starred" ? "You already gave this a Star" : "Couldn't give a Star. Try again.");
+      toast(m === "not enough stars" ? "You're out of Stars" : m === "star spent" ? "That Star was already spent, so it can't come back" : m === "already starred" ? "You already gave this a Star" : undo ? "Couldn't take the Star back. Try again." : "Couldn't give a Star. Try again.");
     });
   }
   function toggleSave(p) {
@@ -424,20 +501,71 @@
     var file = el("input"); file.type = "file"; file.accept = "image/*"; file.multiple = maxPh > 1; file.hidden = true;
     var count = el("span", "fd-ring");
     var post = el("button", "fd-c-post", opts.reply ? "Reply" : "Post"); post.type = "submit"; post.disabled = true;
-    bar.append(pick, atb, hsb, file, el("span", "fd-sp"), count);
+    /* posts can carry a GIF, a poll or a song (per dc, #462); one of those at a time */
+    var extra = { gif: null, music: null, poll: null }, extraBox = el("div", "fd-c-extra");
+    var gifb = null, pollb = null, musb = null;
+    if (!opts.reply) {
+      gifb = btn("fd-tool", I.gif, "Add a GIF"); pollb = btn("fd-tool", I.poll, "Add a poll"); musb = btn("fd-tool", I.music, "Add a song");
+      gifb.addEventListener("click", function () { openGifs(function (url) { setExtra("gif", url); }); });
+      musb.addEventListener("click", function () { openMusic(function (m) { setExtra("music", m); }); });
+      pollb.addEventListener("click", function () {
+        if (extra.poll) { setExtra(null); return; }
+        setExtra("poll", ["", ""]);
+        /* straight to the question, or the first option when there already is one */
+        if (!ta.value.trim()) ta.focus(); else { var first = extraBox.querySelector(".fd-poll-in"); first && first.focus(); }
+      });
+    }
+    bar.append(pick);
+    if (gifb) bar.append(gifb, pollb, musb);
+    bar.append(atb, hsb, file, el("span", "fd-sp"), count);
     if (opts.onCancel) { var cancel = btn("fd-c-cancel", "Cancel"); cancel.addEventListener("click", function (e) { e.stopPropagation(); opts.onCancel(); }); bar.appendChild(cancel); }
     bar.appendChild(post);
-    main.append(nm, ta, ac, thumbs, bar);
+    main.append(nm, ta, ac, thumbs, extraBox, bar);
     f.append(railc, main);
     var photos = [];
+    function setExtra(kind, val) {
+      extra = { gif: null, music: null, poll: null };
+      if (kind) extra[kind] = val;
+      extraBox.innerHTML = "";
+      ta.placeholder = extra.poll ? "Ask a question…" : (opts.placeholder || "What's new?");
+      [gifb, pollb, musb].forEach(function (b) { b && b.classList.remove("is-on"); });
+      if (extra.gif) {
+        gifb.classList.add("is-on");
+        var g = gifNode(extra.gif); if (g) { g.classList.add("is-draft"); var x = btn("fd-c-th-x", I.close, "Remove GIF"); x.addEventListener("click", function () { setExtra(null); }); g.appendChild(x); extraBox.appendChild(g); }
+      } else if (extra.music) {
+        musb.classList.add("is-on");
+        var mc = musicCard(extra.music); mc.removeAttribute("href"); mc.classList.add("is-draft");
+        var mx = btn("fd-c-th-x", I.close, "Remove song"); mx.addEventListener("click", function (e) { e.preventDefault(); setExtra(null); }); mc.appendChild(mx); extraBox.appendChild(mc);
+      } else if (extra.poll) {
+        pollb.classList.add("is-on");
+        var pe = el("div", "fd-poll-edit");
+        var draw = function () {
+          pe.innerHTML = "";
+          extra.poll.forEach(function (v, i) {
+            var row = el("div", "fd-poll-er"), inp = el("input", "fd-poll-in"); inp.type = "text"; inp.maxLength = 60; inp.value = v; inp.placeholder = "Option " + (i + 1); inp.setAttribute("aria-label", "Option " + (i + 1));
+            inp.addEventListener("input", function () { extra.poll[i] = inp.value; refresh(); });
+            row.appendChild(inp);
+            if (extra.poll.length > 2) { var rm = btn("fd-poll-rm", I.close, "Remove option " + (i + 1)); rm.addEventListener("click", function () { extra.poll.splice(i, 1); draw(); refresh(); }); row.appendChild(rm); }
+            pe.appendChild(row);
+          });
+          var foot = el("div", "fd-poll-ef");
+          if (extra.poll.length < 4) { var add = btn("fd-poll-add", "+ Add option"); add.addEventListener("click", function () { extra.poll.push(""); draw(); refresh(); var ins = pe.querySelectorAll(".fd-poll-in"); ins[ins.length - 1].focus(); }); foot.appendChild(add); }
+          var drop = btn("fd-poll-drop", "Remove poll"); drop.addEventListener("click", function () { setExtra(null); }); foot.appendChild(drop);
+          pe.appendChild(foot);
+        };
+        draw(); extraBox.appendChild(pe);
+      }
+      refresh();
+    }
     function refresh() {
-      var len = ta.value.trim().length, pend = photos.some(function (x) { return x.pending; }), have = photos.some(function (x) { return x.id; });
-      post.disabled = pend || (!len && !have) || f.classList.contains("is-busy");
+      var len = ta.value.trim().length, pend = photos.some(function (x) { return x.pending; }), have = photos.some(function (x) { return x.id; }) || !!extra.gif || !!extra.music;
+      var pollBad = !!extra.poll && (!len || extra.poll.filter(function (v) { return v.trim(); }).length < 2);
+      post.disabled = pend || pollBad || (!len && !have) || f.classList.contains("is-busy");
       var left = maxLen - ta.value.length;
       count.innerHTML = ta.value.length ? ring(left, maxLen) : "";
       count.classList.toggle("is-warn", left <= 40); count.classList.toggle("is-over", left <= 0);
       pick.disabled = photos.length >= maxPh;
-      f.classList.toggle("is-open", !!(len || photos.length || document.activeElement === ta || !ac.hidden));
+      f.classList.toggle("is-open", !!(len || photos.length || extra.gif || extra.music || extra.poll || f.contains(document.activeElement) || !ac.hidden));
     }
     function grow() { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 300) + "px"; }
     /* @ and # autocomplete */
@@ -523,14 +651,65 @@
       e.preventDefault();
       if (post.disabled) return;
       var body = { text: ta.value.trim(), media: photos.filter(function (x) { return x.id; }).map(function (x) { return x.id; }) };
+      if (extra.gif) body.gif = extra.gif;
+      if (extra.music) body.music = extra.music;
+      if (extra.poll) body.poll = { options: extra.poll.map(function (v) { return v.trim(); }).filter(Boolean) };
       f.classList.add("is-busy"); hideAc(); refresh();
       opts.send(body).then(function () {
-        ta.value = opts.prefill || ""; grow(); photos = []; thumbs.innerHTML = ""; ta.blur(); haptic(10);
+        ta.value = opts.prefill || ""; grow(); photos = []; thumbs.innerHTML = ""; setExtra(null); ta.blur(); haptic(10);
       }).catch(function (er) { toast(er && er.message ? er.message : "Couldn't post. Try again."); }).then(function () { f.classList.remove("is-busy"); refresh(); });
     });
     f._focus = function () { ta.focus(); var c = ta.value.length; try { ta.setSelectionRange(c, c); } catch (e) {} };
     setTimeout(function () { grow(); refresh(); }, 0);
     return f;
+  }
+
+  /* ---------- GIF and music pickers (sheets from the nav) ---------- */
+  function sheet(title, cls) {
+    if (window.MPProfiles && MPProfiles.openSheet) { var sh = MPProfiles.openSheet({ title: title, owner: "fd-pick", bodyClass: "fd-pick " + cls, maxHeight: 600 }); if (sh) return sh; }
+    return null;
+  }
+  function openGifs(onPick) {
+    if (!(window.MPChat && MPChat.gifPicker)) { toast("GIFs aren't ready yet. Try again in a moment."); return; }
+    var sh = sheet("GIFs", "fd-pick-gif"); if (!sh) { toast("GIFs aren't available here"); return; }
+    MPChat.gifPicker(sh.body, sh.close, function (url) { onPick(url); });
+    sh.resize && sh.resize();
+    setTimeout(function () { var q = sh.body.querySelector("input"); q && q.focus({ preventScroll: true }); }, 380);
+  }
+  function openMusic(onPick) {
+    if (!(window.MPChat && MPChat.musicSearch)) { toast("Music isn't ready yet. Try again in a moment."); return; }
+    var sh = sheet("Add a song", "fd-pick-music"); if (!sh) { toast("Music isn't available here"); return; }
+    var lab = el("label", "fd-msearch", I.search), inp = el("input"); inp.type = "search"; inp.placeholder = "Search Apple Music"; inp.setAttribute("aria-label", "Search Apple Music"); inp.enterKeyHint = "search";
+    lab.appendChild(inp);
+    var st = el("p", "fd-mstatus"), ul = el("div", "fd-mlist");
+    sh.body.append(lab, st, ul);
+    var t = 0, ac = null, epoch = 0;
+    function find() {
+      var q = inp.value.trim(), my = ++epoch;
+      if (ac) { try { ac.abort(); } catch (e) {} }
+      if (q.length < 2) { ul.innerHTML = ""; st.textContent = "Find a song to share"; sh.resize && sh.resize(); return; }
+      ac = window.AbortController ? new AbortController() : null;
+      st.textContent = "Searching…";
+      MPChat.musicSearch(q, ac && ac.signal).then(function (list) {
+        if (my !== epoch) return;
+        ul.innerHTML = "";
+        list = (list || []).filter(function (m) { return m.url && m.title; }).slice(0, 25);
+        st.textContent = list.length ? "" : "No songs found";
+        list.forEach(function (m) {
+          var b = btn("fd-mrow"), art = el("span", "fd-music-art", I.music);
+          if (m.art) { var im = el("img"); im.src = m.art; im.alt = ""; im.loading = "lazy"; im.onerror = function () { im.remove(); }; art.appendChild(im); }
+          var tx = el("span", "fd-music-tx"); tx.append(el("b", "", esc(m.title) + (m.explicit ? ' <i class="fd-e" aria-label="Explicit">E</i>' : "")), el("span", "", esc(m.artist || "")));
+          b.append(art, tx);
+          b.addEventListener("click", function () { onPick({ url: m.url, title: m.title, artist: m.artist || "", art: m.art || null }); sh.close(); });
+          ul.appendChild(b);
+        });
+        sh.resize && sh.resize();
+      }).catch(function (e) { if (my === epoch && (!e || e.name !== "AbortError")) st.textContent = "Couldn't reach Apple Music. Try again."; });
+    }
+    inp.addEventListener("input", function () { clearTimeout(t); t = setTimeout(find, 280); });
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); clearTimeout(t); find(); } });
+    find();
+    setTimeout(function () { inp.focus({ preventScroll: true }); }, 380);
   }
 
   /* ---------- trending ---------- */
@@ -710,6 +889,7 @@
     }));
     if (r.text) body.appendChild(el("div", "fd-text", rich(r.text)));
     if (r.media && r.media.length) body.appendChild(photoGrid(r.media, function (i) { viewer(r.media, i); }));
+    var ren2 = r.embed && embedCard(r.embed); ren2 && body.appendChild(ren2);
     var acts = el("div", "fd-acts");
     var rb = btn("fd-act fd-reply", I.reply, "Reply to " + lc(r.author)); rb.addEventListener("click", function () { mentionReply(r.author); });
     acts.append(starButton(p, r), rb);
@@ -748,11 +928,9 @@
     a.appendChild(top);
     if (p.text) a.appendChild(el("div", "fd-text", rich(p.text)));
     if (p.media && p.media.length) a.appendChild(photoGrid(p.media, function (i) { viewer(p.media, i); }));
+    attachments(p, a);
     var tm = el("time", "fd-dtime"); tm.textContent = fullTime(p.createdAt); tm.dateTime = new Date(p.createdAt || 0).toISOString();
     a.appendChild(tm);
-    var stats = el("div", "fd-stats");
-    stats.append(el("span", "fd-stats-stars", plural(p.stars || 0, "Star", "Stars")), el("span", "fd-stats-replies", plural(p.replyCount || 0, "reply", "replies")));
-    a.appendChild(stats);
     a.appendChild(actions(p, focusReply));
     a.addEventListener("click", function (e) {
       var at = e.target.closest(".fd-at"), tg = e.target.closest(".fd-tag");
@@ -851,6 +1029,21 @@
       else if (here) { feedState(curKey()).queued.unshift(m.post); if (pill) pill.hidden = false; }
       else all.queued.unshift(m.post);
       if (m.post.tags && m.post.tags.length) S.trendAt = 0;
+    } else if (m.t === "feed-embed" && m.embed) {
+      eachCopy(m.post, function (x) {
+        if (!m.reply) x.embed = m.embed;
+        else [x.topReply].concat(x.replies || []).forEach(function (r) { if (r && r.id === m.reply) r.embed = m.embed; });
+      });
+      var sel = m.reply ? '.fd-r[data-pid="' + m.post + '"][data-id="' + m.reply + '"] > .fd-body' : '.fd-post[data-id="' + m.post + '"] > .fd-body, .fd-post.is-detail[data-id="' + m.post + '"]';
+      document.querySelectorAll(sel).forEach(function (host) {
+        if (host.querySelector(":scope > .fd-embed")) return;
+        var en = embedCard(m.embed); if (!en) return;
+        var acts = host.querySelector(":scope > .fd-acts, :scope > .fd-dtime");
+        acts ? host.insertBefore(en, acts) : host.appendChild(en);
+      });
+    } else if (m.t === "feed-poll" && m.counts) {
+      eachCopy(m.post, function (x) { if (x.poll) { x.poll = { options: x.poll.options, counts: m.counts, total: m.total, mine: x.poll.mine }; } });
+      paintPoll(m.post);
     } else if (m.t === "feed-del") {
       dropPost(m.post);
     } else if (m.t === "feed-reply") {
