@@ -67,6 +67,8 @@
     poll: '<svg ' + IC + '><path d="M4 19.5h16"/><rect x="5" y="11" width="3.2" height="6" rx="1"/><rect x="10.4" y="5" width="3.2" height="12" rx="1"/><rect x="15.8" y="8.5" width="3.2" height="8.5" rx="1"/></svg>',
     music: '<svg ' + IC + '><circle cx="6.5" cy="17.5" r="2.75"/><circle cx="17.5" cy="15.5" r="2.75"/><path d="M9.25 17.5V6.75l11-2.25v11"/><path d="M9.25 10.25l11-2.25"/></svg>',
     search: '<svg ' + IC + '><circle cx="11" cy="11" r="7.25"/><path d="m20.5 20.5-4.25-4.25"/></svg>',
+    back: '<svg ' + IC + '><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>',
+    bell: '<svg ' + IC + '><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>',
     save: '<svg ' + IC + '><path d="M5 6.2c0-1.68 0-2.52.33-3.16a3 3 0 0 1 1.3-1.31C7.28 1.4 8.12 1.4 9.8 1.4h4.4c1.68 0 2.52 0 3.16.33a3 3 0 0 1 1.31 1.3c.33.65.33 1.49.33 3.17V21.5l-7-4.5-7 4.5V6.2Z"/></svg>',
     more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
     photo: '<svg ' + IC + '><path d="M2.5 12c0-4.48 0-6.72 1.39-8.11C5.28 2.5 7.52 2.5 12 2.5s6.72 0 8.11 1.39C21.5 5.28 21.5 7.52 21.5 12s0 6.72-1.39 8.11C18.72 21.5 16.48 21.5 12 21.5s-6.72 0-8.11-1.39C2.5 18.72 2.5 16.48 2.5 12Z"/><circle cx="16.5" cy="7.5" r="1.5"/><path d="M16 22c-.62-2.78-2.08-5.25-4.11-7.08C9.38 12.67 6.07 11.6 2.5 12.01"/><path d="M13 18c1.7-1.69 3.95-2.74 6.42-2.74.71 0 1.41.09 2.08.25"/></svg>',
@@ -196,11 +198,27 @@
      name powers by the name. authorInfo.pw comes from the Worker; without it chat's own map is used. */
   function look(info) { return info && Object.prototype.hasOwnProperty.call(info, "pw") ? info.pw || null : void 0; }
   function wear(node, name, info) { try { if (window.MPChat && MPChat.pwApply) MPChat.pwApply(node, name, look(info)); } catch (e) {} }
-  function head(name, info, ts, onMore) {
+  function head(name, info, ts, onMore, withFollow) {
     var hd = el("div", "fd-head fd-pwname");
     var nm = btn("fd-name"); nm.textContent = lc(name);
     nm.addEventListener("click", function (e) { e.stopPropagation(); openProfile(name, nm); });
     hd.appendChild(nm);
+    /* Follow next to the name and gem (per dc, #467): only for people you don't follow yet */
+    if (withFollow && info && info.following === false && meKey() && lc(name) !== meKey()) {
+      var fb = btn("fd-follow", "Follow");
+      fb.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (fb.disabled) return;
+        var on = !fb.classList.contains("is-on"); fb.disabled = true;
+        api("/api/social/follow", { method: "POST", body: { username: name, follow: on } }).then(function (r) {
+          if (r && r.ok === false) throw new Error(r.error || "");
+          fb.classList.toggle("is-on", on); fb.textContent = on ? "Following" : "Follow"; info.following = on; haptic(8);
+          try { document.dispatchEvent(new CustomEvent("mp-social-updated")); } catch (e2) {}
+        }).catch(function () { toast(on ? "Couldn't follow. Try again." : "Couldn't unfollow. Try again."); }).then(function () { fb.disabled = false; });
+      });
+      /* name · gem · #id · Follow · time */
+      setTimeout(function () { var tm2 = hd.querySelector(".fd-time"); hd.insertBefore(fb, tm2 || null); }, 0);
+    }
     /* user ID beside the name (per dc, #460) */
     if (info && info.numId) hd.appendChild(el("span", "fd-id", "#" + esc(info.numId)));
     var tm = el("time", "fd-time"); tm.textContent = ago(ts); tm.title = fullTime(ts); tm.dateTime = new Date(ts || 0).toISOString();
@@ -485,7 +503,7 @@
       return so;
     }
     var maxPh = opts.reply ? 1 : 4, maxLen = opts.reply ? 500 : 1000;
-    var f = el("form", "fd-compose" + (opts.reply ? " is-reply" : "")); f.noValidate = true;
+    var f = el("form", "fd-compose" + (opts.reply ? " is-reply" : "") + (opts.bar ? " fd-rbar" : "")); f.noValidate = true;
     var railc = el("div", "fd-railcol"); var av = el("span", "fd-av"); av.appendChild(avatarNode(u.username, u, "sm")); railc.appendChild(av);
     var main = el("div", "fd-c-main");
     var nm = el("div", "fd-c-name"); nm.textContent = lc(u.username);
@@ -522,6 +540,19 @@
     bar.appendChild(post);
     main.append(nm, ta, ac, thumbs, extraBox, bar);
     f.append(railc, main);
+    /* what you're replying to (per dc, #467): shown above the field while the pill is open */
+    if (opts.bar) {
+      var prev = el("div", "fd-rprev");
+      f._target = function (t) {
+        t = t || opts.target;
+        prev.innerHTML = "";
+        if (!t) return;
+        prev.append(el("small", "", "Replying to " + esc(lc(t.author))), el("span", "", esc(String(t.text || "").replace(/\s+/g, " ").slice(0, 140))));
+      };
+      f._target(null);
+      main.insertBefore(prev, main.firstChild);
+      f.addEventListener("focusout", function () { setTimeout(function () { if (!f.contains(document.activeElement) && !ta.value.trim()) f._target(null); }, 200); });
+    }
     var photos = [];
     function setExtra(kind, val) {
       extra = { gif: null, music: null, poll: null };
@@ -883,7 +914,7 @@
     var railc = el("div", "fd-railcol"); railc.appendChild(avButton(r.author, r.authorInfo));
     var body = el("div", "fd-body");
     body.appendChild(head(r.author, r.authorInfo, r.createdAt, function (b) {
-      var items = [{ label: "Reply", icon: I.reply, run: function () { mentionReply(r.author); } }];
+      var items = [{ label: "Reply", icon: I.reply, run: function () { mentionReply(r.author, r); } }];
       if (canRemove(r.author, p.author)) items.push({ label: "Delete reply", icon: I.trash, danger: true, armed: "Tap again to delete", run: function () { removeReply(p, r, row); } });
       openMenu(b, items);
     }));
@@ -891,7 +922,7 @@
     if (r.media && r.media.length) body.appendChild(photoGrid(r.media, function (i) { viewer(r.media, i); }));
     var ren2 = r.embed && embedCard(r.embed); ren2 && body.appendChild(ren2);
     var acts = el("div", "fd-acts");
-    var rb = btn("fd-act fd-reply", I.reply, "Reply to " + lc(r.author)); rb.addEventListener("click", function () { mentionReply(r.author); });
+    var rb = btn("fd-act fd-reply", I.reply, "Reply to " + lc(r.author)); rb.addEventListener("click", function () { mentionReply(r.author, r); });
     acts.append(starButton(p, r), rb);
     body.appendChild(acts);
     row.append(railc, body);
@@ -901,8 +932,9 @@
     });
     return row;
   }
-  function mentionReply(name) {
+  function mentionReply(name, r) {
     if (!replyForm || !replyForm._focus) return;
+    replyForm._target && replyForm._target(r ? { author: r.author, text: r.text || (r.media && r.media.length ? "a photo" : "") } : null);
     var ta = replyForm.querySelector(".fd-c-text"), tag = "@" + lc(name) + " ";
     if (ta && lc(name) !== meKey() && ta.value.indexOf(tag) < 0) { ta.value = tag + ta.value; ta.dispatchEvent(new Event("input")); }
     focusReply();
@@ -923,7 +955,7 @@
     var top = el("div", "fd-dhead");
     top.appendChild(avButton(p.author, p.authorInfo));
     var who = el("div", "fd-dwho");
-    who.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }));
+    who.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }, true));
     top.append(who);
     a.appendChild(top);
     if (p.text) a.appendChild(el("div", "fd-text", rich(p.text)));
@@ -942,7 +974,13 @@
     S.view = "post"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
     root.innerHTML = "";
     var wrap = el("div", "fd fd-detail");
-    var bh = el("div", "forum-head fd-backhead"), back = btn("forum-back", "Back"); back.addEventListener("click", goBack); bh.appendChild(back); wrap.appendChild(bh);
+    /* top bar (per dc, #467, after Threads): Back, a "Post" pill with the views under it, and a bell for replies.
+       The page has its own Back, so the nav keeps its shape between the feed and a post. */
+    var bar = el("div", "fd-thbar");
+    var back = btn("fd-thb fd-thback", I.back, "Back"); back.addEventListener("click", goBack);
+    var mid = el("div", "fd-thmid", "<b>Post</b><small>&nbsp;</small>");
+    var bell = btn("fd-thb fd-thbell", I.bell, "Notify me about replies"); bell.disabled = true;
+    bar.append(back, mid, bell); wrap.appendChild(bar);
     var holder = el("div", "fd-post-holder"); holder.appendChild(skeleton()); wrap.appendChild(holder);
     root.appendChild(wrap);
     window.scrollTo(0, 0);
@@ -952,9 +990,11 @@
       if (!(r && r.ok && r.post)) { holder.appendChild(el("div", "fd-empty", "<p>This post isn't here anymore</p><small>It may have been deleted.</small>")); return; }
       var p = S.post = r.post;
       eachCopy(p.id, function (x) { if (x !== p) { x.stars = p.stars; x.starred = p.starred; x.saved = p.saved; x.replyCount = p.replyCount; } });
+      mid.querySelector("small").textContent = compact(p.views || 0) + (p.views === 1 ? " view" : " views");
+      paintBell(bell, p);
       holder.appendChild(detail(p));
       var replies = el("div", "fd-replies");
-      replyForm = composer({ reply: true, placeholder: "Reply to " + lc(p.author) + "…", send: function (body) {
+      replyForm = composer({ reply: true, bar: true, target: { author: p.author, text: p.text || (p.media && p.media.length ? "a photo" : "") }, placeholder: "Reply to " + lc(p.author) + "…", send: function (body) {
         return api("/api/feed/post/" + encodeURIComponent(p.id) + "/replies", { method: "POST", body: body }).then(function (x) {
           if (!(x && x.ok && x.reply)) throw new Error((x && x.error) || "Couldn't reply. Try again.");
           (p.replies = p.replies || []).push(x.reply); setReplyCount(p.id, x.replyCount);
@@ -962,7 +1002,8 @@
           var nr = holder.querySelector(".fd-noreplies"); nr && nr.remove();
         });
       } });
-      holder.appendChild(replyForm);
+      wrap.appendChild(replyForm);
+      replyBar(replyForm);
       (p.replies || []).forEach(function (x) { replies.appendChild(replyRow(p, x)); });
       if (!(p.replies || []).length) replies.appendChild(el("div", "fd-noreplies", "No replies yet. Start the conversation."));
       holder.appendChild(replies);
@@ -972,6 +1013,46 @@
       var er = el("div", "fd-err", "<p>Couldn't load this post</p>"), b = btn("fd-btn", "Try again");
       b.addEventListener("click", function () { renderPost(id); }); er.appendChild(b); holder.appendChild(er);
     });
+  }
+
+  function compact(n) { try { return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n); } catch (e) { return String(n); } }
+  function paintBell(b, p) {
+    b.disabled = false;
+    var on = !!p.watching;
+    b.classList.toggle("is-on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.setAttribute("aria-label", on ? "Replies notify you. Turn off" : "Notify me about replies");
+    b.onclick = function () {
+      if (!meKey()) { toast("Sign in to get reply notifications"); return; }
+      var next = !p.watching; p.watching = next; paintBell(b, p); haptic(8);
+      toast(next ? "You'll be notified about replies" : "Reply notifications off");
+      api("/api/feed/post/" + encodeURIComponent(p.id) + "/watch", { method: "POST", body: { on: next } }).then(function (r) {
+        if (!(r && r.ok)) throw new Error();
+      }).catch(function () { p.watching = !next; paintBell(b, p); toast("Couldn't update. Try again."); });
+    };
+  }
+  /* the reply pill sits right above the nav, the nav's width and height (per dc, #467); while typing it rides on the
+     keyboard instead */
+  var barFrame = 0, barTimer = 0;
+  function replyBar(f) {
+    function place() {
+      barFrame = 0;
+      if (!f.isConnected) return;
+      var d = document.getElementById("mp-dock"), dr = d && d.getClientRects().length ? d.getBoundingClientRect() : null;
+      var vv = window.visualViewport, kb = vv ? Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0)) : 0;
+      var typing = f.contains(document.activeElement) && kb > 80;
+      var w = dr && dr.width > 120 ? dr.width : Math.min(window.innerWidth - 32, 400);
+      var bottom = typing ? kb + 8 : dr && !d.classList.contains("mpd-away") ? window.innerHeight - dr.top + 8 : 16;
+      f.style.setProperty("--rb-w", Math.round(w) + "px");
+      f.style.setProperty("--rb-b", Math.round(bottom) + "px");
+    }
+    function soon() { if (!barFrame) barFrame = requestAnimationFrame(place); }
+    function follow() { clearInterval(barTimer); var n = 0; barTimer = setInterval(function () { place(); if (++n > 20 || !f.isConnected) clearInterval(barTimer); }, 30); }
+    place();
+    window.addEventListener("resize", soon);
+    if (window.visualViewport) { visualViewport.addEventListener("resize", soon); visualViewport.addEventListener("scroll", soon); }
+    f.addEventListener("focusin", follow); f.addEventListener("focusout", function () { setTimeout(follow, 0); });
+    document.addEventListener("mp-dock-moved", soon);
   }
 
   /* ---------- navigation ---------- */
