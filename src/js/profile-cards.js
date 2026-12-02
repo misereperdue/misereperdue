@@ -186,13 +186,13 @@
     if(!reduced())bar.classList.add('is-profile-entering');
     bar.style.height=baseHeight+'px';
     bar.appendChild(root);
-    if(!reduced())previous.forEach(function(s){if(s.rect.width&&s.rect.height){Object.assign(s.el.style,{position:'absolute',left:(s.rect.left-barRect.left-bar.clientLeft)+'px',top:(s.rect.top-barRect.top-bar.clientTop)+'px',right:'auto',bottom:'auto',width:s.rect.width+'px',height:s.rect.height+'px',margin:'0'});}});
+    if(!reduced())previous.forEach(function(s){if(s.rect.width&&s.rect.height){Object.assign(s.el.style,{position:'absolute',left:(s.rect.left-barRect.left-bar.clientLeft)+'px',top:(s.rect.top-barRect.top-bar.clientTop)+'px',right:'auto',bottom:'auto',width:s.rect.width+'px',height:s.rect.height+'px',margin:'0',transform:'none'});}});
     function restoreStyles(){previous.forEach(function(s){if(s.style===null)s.el.removeAttribute('style');else s.el.setAttribute('style',s.style);});}
     function pinChrome(){
       var now=bar.getBoundingClientRect();
       previous.forEach(function(s){
         if(!(s.rect.width&&s.rect.height))return;
-        Object.assign(s.el.style,{position:'absolute',left:(s.rect.left-now.left-bar.clientLeft)+'px',top:(s.rect.top-now.top-bar.clientTop)+'px',right:'auto',bottom:'auto',width:s.rect.width+'px',height:s.rect.height+'px',margin:'0'});
+        Object.assign(s.el.style,{position:'absolute',left:(s.rect.left-now.left-bar.clientLeft)+'px',top:(s.rect.top-now.top-bar.clientTop)+'px',right:'auto',bottom:'auto',width:s.rect.width+'px',height:s.rect.height+'px',margin:'0',transform:'none'});
       });
     }
     function size(animate){
@@ -312,7 +312,7 @@
     root.className='mp-profile-bar';root.id='mp-profile-bar';root.dataset.phase=phase;
     root.setAttribute('role','region');root.setAttribute('aria-label',user.username.toLowerCase()+"'s profile");
     bar.classList.add('is-profile-bar');if(!reduced())bar.classList.add('is-profile-entering');bar.style.height=baseHeight+'px';bar.appendChild(root);
-    if(!reduced())previous.forEach(function(s){if(s.rect.width&&s.rect.height){Object.assign(s.el.style,{position:'absolute',left:(s.rect.left-barRect.left-bar.clientLeft)+'px',top:(s.rect.top-barRect.top-bar.clientTop)+'px',right:'auto',bottom:'auto',width:s.rect.width+'px',height:s.rect.height+'px',margin:'0'});}});
+    if(!reduced())previous.forEach(function(s){if(s.rect.width&&s.rect.height){Object.assign(s.el.style,{position:'absolute',left:(s.rect.left-barRect.left-bar.clientLeft)+'px',top:(s.rect.top-barRect.top-bar.clientTop)+'px',right:'auto',bottom:'auto',width:s.rect.width+'px',height:s.rect.height+'px',margin:'0',transform:'none'});}});
     function restoreStyles(){previous.forEach(function(s){if(s.style===null)s.el.removeAttribute('style');else s.el.setAttribute('style',s.style);});}
     function current(){return options.current ? options.current() : user;}
     function icon(label,path,run){var b=button('',function(e){e.stopPropagation();run();},'mp-profile-control');b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';return b;}
