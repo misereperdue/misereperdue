@@ -53,7 +53,10 @@
       /* match the nav: its width, sitting just above it (or near the bottom edge when the nav is away) */
       try {
         var d = document.getElementById("mp-dock"), r = d && d.getClientRects().length && !d.classList.contains("mpd-away") ? d.getBoundingClientRect() : null;
-        if (r && r.width > 120) { t.style.width = Math.round(r.width) + "px"; t.style.bottom = Math.round(window.innerHeight - r.top + 10) + "px"; }
+        /* above the Globe reply pill when it is on screen (#467) */
+        var rb = document.querySelector(".fd-rbar"), rr = rb && rb.getClientRects().length ? rb.getBoundingClientRect() : null;
+        var top = r ? r.top : window.innerHeight; if (rr && rr.top < top) top = rr.top;
+        if (r && r.width > 120) { t.style.width = Math.round(r.width) + "px"; t.style.bottom = Math.round(window.innerHeight - top + 10) + "px"; }
       } catch (e) {}
       function hide() {
         if (t._gone) return; t._gone = true; clearTimeout(t._t);
