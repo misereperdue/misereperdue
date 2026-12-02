@@ -62,7 +62,7 @@
   var I = {
     reply: '<svg ' + IC + '><path d="M12 21a9 9 0 1 0-8.1-5.06c.12.25.15.53.08.8l-.88 3.3a.75.75 0 0 0 .92.92l3.3-.88c.27-.07.55-.04.8.08A8.96 8.96 0 0 0 12 21Z"/></svg>',
     /* share (per dc, #462: nicer): the iOS share mark, a box with an arrow rising out of it */
-    share: '<svg ' + IC + '><path d="M12 14.5V3.5"/><path d="M8.25 7 12 3.25 15.75 7"/><path d="M8.5 10.5H7.25a2.75 2.75 0 0 0-2.75 2.75v4.5a2.75 2.75 0 0 0 2.75 2.75h9.5a2.75 2.75 0 0 0 2.75-2.75v-4.5a2.75 2.75 0 0 0-2.75-2.75H15.5"/></svg>',
+    share: '<svg ' + IC + '><path d="M20.5 11.25 13.75 5v3.6C8 8.6 4 12.2 4 19c2.4-3.6 5.5-5.1 9.75-5.1v3.6l6.75-6.25Z"/></svg>',
     gif: '<svg ' + IC + '><rect x="2.75" y="5" width="18.5" height="14" rx="4"/><path d="M9.5 10.25H8.4c-.9 0-1.4.6-1.4 1.75s.5 1.75 1.4 1.75h1.1V12.2H8.6"/><path d="M12 10.25v3.5"/><path d="M17 10.25h-2.25v3.5M14.75 12h1.75"/></svg>',
     poll: '<svg ' + IC + '><path d="M4 19.5h16"/><rect x="5" y="11" width="3.2" height="6" rx="1"/><rect x="10.4" y="5" width="3.2" height="12" rx="1"/><rect x="15.8" y="8.5" width="3.2" height="8.5" rx="1"/></svg>',
     music: '<svg ' + IC + '><circle cx="6.5" cy="17.5" r="2.75"/><circle cx="17.5" cy="15.5" r="2.75"/><path d="M9.25 17.5V6.75l11-2.25v11"/><path d="M9.25 10.25l11-2.25"/></svg>',
@@ -205,14 +205,15 @@
     hd.appendChild(nm);
     /* Follow next to the name and gem (per dc, #467): only for people you don't follow yet */
     if (withFollow && info && info.following === false && meKey() && lc(name) !== meKey()) {
-      var fb = btn("fd-follow", "Follow");
+      var fb = btn("fd-follow", "Follow"); fb.dataset.u = lc(name);
       fb.addEventListener("click", function (e) {
         e.stopPropagation();
         if (fb.disabled) return;
         var on = !fb.classList.contains("is-on"); fb.disabled = true;
         api("/api/social/follow", { method: "POST", body: { username: name, follow: on } }).then(function (r) {
           if (r && r.ok === false) throw new Error(r.error || "");
-          fb.classList.toggle("is-on", on); fb.textContent = on ? "Following" : "Follow"; info.following = on; haptic(8);
+          info.following = on; haptic(8);
+          document.querySelectorAll('.fd-follow[data-u="' + lc(name) + '"]').forEach(function (x) { x.classList.toggle("is-on", on); x.textContent = on ? "Following" : "Follow"; });
           try { document.dispatchEvent(new CustomEvent("mp-social-updated")); } catch (e2) {}
         }).catch(function () { toast(on ? "Couldn't follow. Try again." : "Couldn't unfollow. Try again."); }).then(function () { fb.disabled = false; });
       });
@@ -384,7 +385,7 @@
     rail.appendChild(avButton(p.author, p.authorInfo));
     if (t) rail.appendChild(el("i", "fd-rail"));
     var body = el("div", "fd-body");
-    body.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }));
+    body.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }, true));
     if (p.text) body.appendChild(el("div", "fd-text", rich(p.text)));
     if (p.media && p.media.length) body.appendChild(photoGrid(p.media, function (i) { viewer(p.media, i); }));
     attachments(p, body);
@@ -542,15 +543,29 @@
     f.append(railc, main);
     /* what you're replying to (per dc, #467): shown above the field while the pill is open */
     if (opts.bar) {
+      /* the reply menu grows out of its own bar (per dc): height animates from the pill, content fades in */
+      var wasOpen = false;
+      new MutationObserver(function () {
+        var open = f.classList.contains("is-open");
+        if (open === wasOpen) return;
+        var from = f.offsetHeight; wasOpen = open;
+        if (RM.matches || !f.animate) return;
+        requestAnimationFrame(function () {
+          var to = f.offsetHeight;
+          if (Math.abs(to - from) < 2) return;
+          f.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 320, easing: "cubic-bezier(.32,.72,0,1)" });
+          if (open) [].forEach.call(f.querySelectorAll(".fd-rprev,.fd-c-bar"), function (n) { n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 80, easing: "cubic-bezier(.32,.72,0,1)", fill: "backwards" }); });
+        });
+      }).observe(f, { attributes: true, attributeFilter: ["class"] });
       var prev = el("div", "fd-rprev");
       f._target = function (t) {
         t = t || opts.target;
         prev.innerHTML = "";
         if (!t) return;
-        prev.append(el("small", "", "Replying to " + esc(lc(t.author))), el("span", "", esc(String(t.text || "").replace(/\s+/g, " ").slice(0, 140))));
+        prev.append(el("small", "", 'Replying to <b>' + esc(lc(t.author)) + "</b>"), el("span", "", esc(String(t.text || "").replace(/\s+/g, " ").slice(0, 160))));
       };
       f._target(null);
-      main.insertBefore(prev, main.firstChild);
+      f.insertBefore(prev, f.firstChild);
       f.addEventListener("focusout", function () { setTimeout(function () { if (!f.contains(document.activeElement) && !ta.value.trim()) f._target(null); }, 200); });
     }
     var photos = [];
@@ -1025,6 +1040,8 @@
     b.onclick = function () {
       if (!meKey()) { toast("Sign in to get reply notifications"); return; }
       var next = !p.watching; p.watching = next; paintBell(b, p); haptic(8);
+      b.classList.remove("is-jingle"); void b.offsetWidth; b.classList.add("is-jingle");
+      setTimeout(function () { b.classList.remove("is-jingle"); }, 800);
       toast(next ? "You'll be notified about replies" : "Reply notifications off");
       api("/api/feed/post/" + encodeURIComponent(p.id) + "/watch", { method: "POST", body: { on: next } }).then(function (r) {
         if (!(r && r.ok)) throw new Error();
@@ -1040,9 +1057,11 @@
       if (!f.isConnected) return;
       var d = document.getElementById("mp-dock"), dr = d && d.getClientRects().length ? d.getBoundingClientRect() : null;
       var vv = window.visualViewport, kb = vv ? Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0)) : 0;
-      var typing = f.contains(document.activeElement) && kb > 80;
       var w = dr && dr.width > 120 ? dr.width : Math.min(window.innerWidth - 32, 400);
-      var bottom = typing ? kb + 8 : dr && !d.classList.contains("mpd-away") ? window.innerHeight - dr.top + 8 : 16;
+      /* sticky: always right above the nav (the nav stays put on Globe), it does not chase the keyboard (per dc) */
+      var bottom = dr ? window.innerHeight - dr.top + 8 : 16;
+      if (f._bottom !== void 0 && Math.abs(f._bottom - bottom) < 2) return;
+      f._bottom = bottom;
       f.style.setProperty("--rb-w", Math.round(w) + "px");
       f.style.setProperty("--rb-b", Math.round(bottom) + "px");
     }

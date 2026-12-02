@@ -284,7 +284,12 @@
     var img=src.querySelector('img');if(!img||!img.src)return;
     var a=src.getBoundingClientRect();if(a.width<8||a.bottom<0||a.top>innerHeight)return;
     requestAnimationFrame(function(){
-      var b=target.getBoundingClientRect();if(!b.width)return;
+      /* aim where the avatar will rest: measure with the view's entrance animations at their end, then put them back */
+      var anims=root.getAnimations({subtree:true}),times=anims.map(function(x){return x.currentTime;});
+      anims.forEach(function(x){try{var t=x.effect.getComputedTiming();x.currentTime=(t.delay||0)+(t.activeDuration||0);}catch(e){}});
+      var b=target.getBoundingClientRect();
+      anims.forEach(function(x,i){try{x.currentTime=times[i];}catch(e){}});
+      if(!b.width)return;
       var fly=document.createElement('img');fly.src=img.currentSrc||img.src;fly.alt='';fly.className='mp-av-fly';fly.setAttribute('aria-hidden','true');
       Object.assign(fly.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});
       document.body.appendChild(fly);
