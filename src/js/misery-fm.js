@@ -753,11 +753,8 @@
     else { de.classList.remove("fm-lock"); window.scrollTo(0, lockScroll.y || 0); }
   }
   function lcEl() { return sheet && (q(".fm-lc", sheet) || (sheet._lc && sheet._lc.isConnected ? sheet._lc : null)); }
-  function lcText() {
-    var c = calc();
-    if (!live()) return "Offline";
-    return (c && c.paused ? "Paused" : '<i class="fm-lc-dot"></i>Live') + " · " + ((S && S.listeners) || 0) + " listening";
-  }
+  /* the title shows only the misery fm logo: no Offline / Live text (per dc) */
+  function lcText() { return ""; }
   /* Same spot as the + menu panels: above the composer on Chat, bottom-centred elsewhere. */
   function place() {
     if (!sheet) return;

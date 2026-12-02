@@ -381,8 +381,8 @@
     var F = window.MPFM, st = F && F.menuStatus ? F.menuStatus() : null, live = !!(st && st.live);
     var c = live && F._calc ? F._calc() : null, tr = c && c.tr, n = (F && F.state && F.state() && F.state().listeners) || 0;
     var src = (tr && tr.art && F.artUrl) ? F.artUrl(tr) : "";
-    var name = "misery fm", sub = live ? "is live" : "is off air";
-    if (!live && st && st.scheduled && st.text) sub = "Live in " + st.text;
+    /* off air it reads just "fm is offline" (per dc) */
+    var name = live ? "misery fm" : "fm is offline", sub = live ? "is live" : "";
     if (fmName && fmName.textContent !== name) fmName.textContent = name;
     if (fmSub.textContent !== sub) fmSub.textContent = sub;
     if (fmLogo) fmLogo.hidden = true;
@@ -588,6 +588,8 @@
   document.addEventListener("focusout", function (e) { if (!isField(e.target)) return; clearTimeout(kbT); kbT = setTimeout(function () { if (!isField(document.activeElement)) html.classList.remove("mp-kb"); }, 450); }, true);
   document.addEventListener("focusin", function (e) {
     if (!isField(e.target) || dock.contains(e.target) || e.target.closest(".mp-pay-sheet")) return;
+    /* the nav stays put everywhere except Chat, where the message box takes its place (per dc) */
+    if (panelView() !== "journal") return;
     clearTimeout(awayT);
     if (away) return;
     var t = e.target;
