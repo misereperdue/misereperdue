@@ -73,6 +73,7 @@ and `--font-mono` (`ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace`).
 
 | Token | px / line-height | Weight | Use |
 |---|---|---|---|
+| `--t-micro` | 9 | 600 | only counters inside small chips (bag count, badges) |
 | `--t-caption` | 11 / 1.3 | 500 | mono meta (times, labels in caps) |
 | `--t-small` | 13 / 1.35 | 400–600 | secondary text, counts, chips |
 | `--t-body` | 15 / 1.45 | 400 | body, posts, chat |
