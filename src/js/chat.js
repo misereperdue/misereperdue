@@ -1263,6 +1263,8 @@
     ac.childNodes.length && body.appendChild(ac);
     nm.appendChild(tools);
     if(window.MPSocial)MPSocial.mountProfile({avatar:avw,root:b,username:n.username,own:me,tools:tools});
+    /* other people's profiles: Follow and Share take the place of the "Profile" title too (per dc) */
+    if (!me && tools.childElementCount) { headPills = document.createElement("div"); headPills.className = "mp-pb-headpills is-other"; [].slice.call(tools.children).forEach(function (k) { headPills.appendChild(k); }); }
     hd.classList.add("has-tools-" + tools.childNodes.length);
     mpPBel = b;
     MPProfiles.openBar(b, body, n, {

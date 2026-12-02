@@ -12981,3 +12981,8 @@ html body .mp-profile-summary-score>span{max-width:none;line-height:1}
 .fd-compose.fd-rbar.is-open .fd-c-text{padding-top:8px}
 .fd-compose.fd-rbar.is-open .fd-c-bar{margin-top:var(--s-2)}
 .fd-compose.fd-rbar{overflow:hidden}
+/* Follow in the profile header (other people's profiles), the same height as Share and the round Back / Close */
+.mp-pb-headpills .mp-social-follow{height:34px!important;padding:0 var(--s-4)!important}
+/* post page top pills scroll with the page (they do not float) */
+.fd-thbar{position:relative;top:auto}
+.mp-pb-tools:empty{display:none}
