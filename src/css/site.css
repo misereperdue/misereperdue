@@ -12856,3 +12856,13 @@ html[data-theme="light"] #mp-dock.nv-skin-old .nv-glass{background-color:rgba(25
 @media (prefers-reduced-motion:reduce){html.mp-bnav #mp-dock,.nv-el,.nv-tx{transition-duration:.01s!important}}
 /* the inner circle (fm art / eyes, your avatar) is always a true circle, also while its bubble is mid-morph */
 #mp-dock .nv-in,#mp-dock .nv-glass>.nv-in,#mp-dock .nv-wide>.nv-in{width:auto;aspect-ratio:1/1}
+/* nav tabs, style C (per dc): the selected tab is a solid pill (white in dark, black in light) with the icon
+   inverted; the other tabs are plain icons. The pill still springs between tabs. */
+#mp-dock.nv-skin-old .nv-tabs .nv-tab::before{display:none}
+#mp-dock.nv-skin-old .nv-lens::before{background:var(--nv-ink);box-shadow:0 4px 12px rgba(0,0,0,.22)}
+html[data-theme="light"] #mp-dock.nv-skin-old .nv-lens::before{background:var(--nv-ink);box-shadow:0 4px 12px rgba(10,18,48,.18)}
+#mp-dock .nv-tab.on{color:var(--bg)!important}
+#mp-dock .nv-tab.on .nv-ic,#mp-dock .nv-tab.on .nv-ic *{stroke:currentColor!important}
+#mp-dock .nv-tab.on .nv-ic{filter:none}
+#mp-dock .nv-tab.nv-tab-bag.on .nv-count{box-shadow:0 0 0 2px var(--nv-ink)}
+#mp-dock .nv-tab{transition:color 150ms ease}
