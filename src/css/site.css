@@ -12907,3 +12907,41 @@ html[data-theme="light"] .fd-compose.fd-rbar{background-color:rgba(255,255,255,.
 .fd-rprev:empty{display:none}
 .fd-compose.fd-rbar:not(.is-open){height:48px;padding-top:6px;padding-bottom:6px}
 .fd-thbell.is-on svg path:first-child{fill:currentColor}
+
+/* ===== Design rules v2, stage 3: one set of controls (docs/DESIGN_RULES.md §3) =====
+   Every button on the site maps to one of these. The values win over older one-off styles (hence !important on the
+   look: fill, colour, border, radius, shadow). Exceptions on purpose: the checkout sheet, "Sign in with X" (X's
+   brand black), colour swatches, badge / power pickers and poll options. */
+:root{--btn-lg:44px;--btn-md:36px;--btn-sm:30px}
+/* primary: solid ink (white in dark, black in light), like the nav's selected tab */
+html body :is(.btn.accent:not(.chat-xbtn),.chat-submit,.gp-acct,.pow-get,.stars-get,.sig-embed-add,.fd-c-post,.fd-btn,.chat-poll-go,.fd-follow:not(.is-on),.mp-social-follow[aria-pressed=false]){background:var(--ink)!important;background-image:none!important;color:var(--bg)!important;border:0!important;border-radius:var(--r-pill)!important;box-shadow:none!important;font-family:var(--font)!important;font-weight:600!important;letter-spacing:-.01em}
+html body :is(.btn.accent:not(.chat-xbtn),.chat-submit,.pow-get,.stars-get){min-height:var(--btn-lg);font-size:var(--t-body)!important}
+html body :is(.fd-c-post,.fd-btn,.gp-acct,.chat-poll-go){height:var(--btn-md);font-size:var(--t-small)!important;padding:0 var(--s-4)!important}
+html body :is(.fd-follow,.mp-social-follow,.sig-embed-add){height:var(--btn-sm);font-size:var(--t-small)!important;padding:0 var(--s-3)!important}
+html body :is(.btn.accent,.chat-submit,.gp-acct,.pow-get,.stars-get,.fd-c-post,.fd-btn,.chat-poll-go,.fd-follow,.mp-social-follow):disabled{opacity:.35}
+/* secondary: soft fill, no border */
+html body :is(.btn:not(.accent):not(.chat-xbtn),.sig-embed-btn,.mp-pb-act,.mp-pb-tool.mp-pb-pill,.mp-profile-button,.chat-xlink,.forum-link-apply,.fd-follow.is-on,.mp-social-follow[aria-pressed=true]){background:var(--fill)!important;background-image:none!important;color:var(--ink)!important;border:0!important;border-radius:var(--r-pill)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;font-family:var(--font)!important;font-weight:600!important;letter-spacing:-.01em}
+html body :is(.btn:not(.accent):not(.chat-xbtn)){min-height:var(--btn-lg);font-size:var(--t-body)!important}
+html body :is(.sig-embed-btn,.mp-pb-act,.mp-profile-button,.chat-xlink,.forum-link-apply){min-height:var(--btn-md);font-size:var(--t-small)!important}
+html body .mp-pb-tool.mp-pb-pill{height:var(--btn-md)!important;font-size:var(--t-small)!important}
+/* destructive: the secondary shape with the one red */
+html body :is(.chat-logout,.mp-profile-signout){background:var(--fill)!important;color:var(--danger)!important;border:0!important;border-radius:var(--r-pill)!important;box-shadow:none!important;min-height:var(--btn-md);font:600 var(--t-small)/1 var(--font)!important}
+html body :is(.chat-logout,.mp-profile-signout).is-confirm{background:var(--danger)!important;color:#fff!important}
+/* press feedback, the same everywhere */
+html body :is(.btn,.chat-submit,.gp-acct,.pow-get,.stars-get,.fd-c-post,.fd-btn,.chat-poll-go,.fd-follow,.mp-social-follow,.sig-embed-btn,.mp-pb-act,.mp-pb-pill,.mp-profile-button,.chat-xlink,.chat-logout,.mp-profile-signout,.mp-profile-control,.fd-chip,.fd-tab){transition:transform var(--d-fast) var(--ease),opacity var(--d-fast) var(--ease),background-color var(--d-base) var(--ease),color var(--d-base) var(--ease)}
+html body :is(.btn,.chat-submit,.gp-acct,.pow-get,.stars-get,.fd-c-post,.fd-btn,.chat-poll-go,.fd-follow,.mp-social-follow,.sig-embed-btn,.mp-pb-act,.mp-pb-pill,.mp-profile-button,.chat-xlink,.chat-logout,.mp-profile-signout,.mp-profile-control,.fd-chip,.fd-tab):active:not(:disabled){transform:scale(.96)}
+/* icon buttons: round, 34 (in sheets) / 44 (floating over content) */
+html body :is(.mp-profile-control,.mp-st-x){width:34px!important;height:34px!important;min-width:34px;border-radius:50%!important;background:var(--fill)!important;border:0!important;box-shadow:none!important}
+/* segmented tabs: a solid ink pill that slides (the nav's style C) */
+.fd-tab{box-shadow:none}
+.fd-tab.on{color:var(--bg)}
+.fd-tab-ink,[data-theme="light"] .fd-tab-ink{background:var(--ink)!important;box-shadow:0 4px 12px rgba(0,0,0,.18)!important}
+/* chips: outlined, 28px */
+html body :is(.fd-chip){height:28px;border:0!important;box-shadow:inset 0 0 0 1px var(--line);border-radius:var(--r-pill)}
+/* every segmented control (sign in / sign up, activity, misery fm, dashboard, chat's Globe tabs): a soft track and
+   the same solid ink pill that slides, as in the nav and Globe */
+html body :is(.chat-gp-tabs,.mp-activity-tabs,.fm-tabs,.dash-tabs,.chat-tabs){background:var(--fill)!important;box-shadow:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body :is(.chat-gp-tabs,.mp-activity-tabs,.fm-tabs,.dash-tabs,.chat-tabs)::before{display:none!important}
+html body :is(.chat-gp-tabs>.seg,.chat-tabs>.chat-tabs-slider,.dash-tabs>.dash-tab-ind,.mp-menu-tab-ind,:is(.mp-activity-tabs,.fm-tabs)>button.is-on){background:var(--ink)!important;background-image:none!important;box-shadow:0 4px 12px rgba(0,0,0,.18)!important}
+html body :is(.chat-gp-tabs,.mp-activity-tabs,.fm-tabs,.dash-tabs,.chat-tabs)>button{color:var(--muted)!important;font-family:var(--font)!important;font-size:var(--t-small)!important;font-weight:600!important}
+html body :is(.chat-gp-tabs,.mp-activity-tabs,.fm-tabs,.dash-tabs,.chat-tabs)>button:is(.is-on,.on,[aria-selected="true"]){color:var(--bg)!important}
