@@ -12832,6 +12832,40 @@ html.mp-bnav.mpd-is-menu:has(#mp-profile-bar[data-phase="compact"]) #mpd-scrim{o
 .fd-mrow .fd-music-tx b{font-size:15px}
 .fd-pick .fd-music-tx span{color:var(--muted)}
 
+/* ===== Nav rebuild (per dc, #466): the same three modes, simpler material, smooth motion =====
+   - Shapes move with transform (dock.js box()), so a mode change or page change never relayouts per frame.
+   - One curve (--nv-spring) and one timing for every shape; labels fade and slide (no blur filter).
+   - The bar shifts (Chat's spot above the message box, the bottom edge, typing) with `translate`, not `bottom`.
+   - One clean glass for every bubble: tint, blur, a hairline rim and a soft shadow (no moulded sheen). */
+html.mp-bnav #mp-dock{bottom:var(--mpd-edge);translate:0 calc(var(--mpd-edge) - var(--mpd-b,var(--mpd-edge)));transition:translate .42s var(--ease),transform .3s var(--ease),opacity 150ms ease}
+html.mp-bnav #mp-dock.mpd-away{transform:translate(-50%,12px) scale(.96)}
+.nv-el{transition:transform .4s var(--nv-spring),width .4s var(--nv-spring),height .4s var(--nv-spring),border-radius .4s var(--nv-spring),opacity 250ms var(--ease),scale .4s var(--nv-spring)}
+.nv-el.nv-glass{transition-property:transform,width,height,border-radius,opacity,scale,background-color,box-shadow}
+.nv-el.nv-off{transform:none;scale:.86}
+#mp-dock:not(.is-ready) .nv-el{transition:none!important}
+/* labels: fade + a short slide, after the shape has started opening */
+.nv-tx{filter:none!important;translate:-6px 0;transition:opacity 250ms var(--ease),translate .4s var(--nv-spring)}
+.nv-wide>.nv-tx{opacity:1;translate:0 0;transition-delay:.08s}
+html.mp-bnav #mp-dock.is-profile-bar>.nv-el,html.mp-bnav #mp-dock.is-profile-bar>.nv-smenu{filter:none!important}
+/* one glass for every bubble */
+#mp-dock.nv-skin-old .nv-glass{background-color:var(--nv-glass);background-image:none;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--nv-rim),var(--e-2)}
+#mp-dock.nv-skin-old .nv-glass::before{display:none}
+#mp-dock.nv-skin-old .nv-in,#mp-dock.nv-skin-old .nv-me .mpd-av,#mp-dock.nv-skin-old .nv-mini:not(.nv-sbtn){background:color-mix(in srgb,var(--nv-ink) 9%,transparent);box-shadow:none}
+[data-theme="dark"] #mp-dock.nv-skin-old .nv-glass{background-color:rgba(22,28,52,.62)}
+html[data-theme="light"] #mp-dock.nv-skin-old .nv-glass{background-color:rgba(255,255,255,.66)}
+@media (prefers-reduced-motion:reduce){html.mp-bnav #mp-dock,.nv-el,.nv-tx{transition-duration:.01s!important}}
+/* the inner circle (fm art / eyes, your avatar) is always a true circle, also while its bubble is mid-morph */
+#mp-dock .nv-in,#mp-dock .nv-glass>.nv-in,#mp-dock .nv-wide>.nv-in{width:auto;aspect-ratio:1/1}
+/* nav tabs, style C (per dc): the selected tab is a solid pill (white in dark, black in light) with the icon
+   inverted; the other tabs are plain icons. The pill still springs between tabs. */
+#mp-dock.nv-skin-old .nv-tabs .nv-tab::before{display:none}
+#mp-dock.nv-skin-old .nv-lens::before{background:var(--nv-ink);box-shadow:0 4px 12px rgba(0,0,0,.22)}
+html[data-theme="light"] #mp-dock.nv-skin-old .nv-lens::before{background:var(--nv-ink);box-shadow:0 4px 12px rgba(10,18,48,.18)}
+#mp-dock .nv-tab.on{color:var(--bg)!important}
+#mp-dock .nv-tab.on .nv-ic,#mp-dock .nv-tab.on .nv-ic *{stroke:currentColor!important}
+#mp-dock .nv-tab.on .nv-ic{filter:none}
+#mp-dock .nv-tab.nv-tab-bag.on .nv-count{box-shadow:0 0 0 2px var(--nv-ink)}
+#mp-dock .nv-tab{transition:color 150ms ease}
 /* ===== dc #467: Globe post page, after Threads ===== */
 /* top bar: Back · "Post" + views · bell, glass pills that stay at the top */
 .fd-thbar{position:sticky;top:var(--page-top);z-index:20;display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin:0 0 var(--s-3);pointer-events:none}

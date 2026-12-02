@@ -45,9 +45,15 @@
   }
 
   /* ---------- layout: every shape's box for the current state ---------- */
+  /* Nav rebuild (per dc, #466): shapes move with a GPU transform (no left/top animation, no relayout per frame); only
+     the shape that changes size animates width/height. One curve and one timing for every shape (CSS). */
   function box(e, x, y, w, h, r, show) {
     var s = e.style;
-    s.left = x + "px"; s.top = y + "px"; s.width = w + "px"; s.height = h + "px"; s.setProperty("--h", h + "px"); s.borderRadius = (r == null ? h / 2 : r) + "px";
+    s.left = "0px"; s.top = "0px";
+    s.transform = "translate3d(" + x + "px," + y + "px,0)";
+    if (s.width !== w + "px") s.width = w + "px";
+    if (s.height !== h + "px") { s.height = h + "px"; s.setProperty("--h", h + "px"); }
+    s.borderRadius = (r == null ? h / 2 : r) + "px";
     e.classList.toggle("nv-off", !show);
     e.inert = !show;
   }
@@ -91,6 +97,7 @@
     // fm/you sit inside the right group in tabs (no glass of their own), and are glass shapes otherwise
     [el.fm, el.me].forEach(function (e) { e.classList.toggle("nv-glass", state !== "tabs"); e.classList.toggle("nv-wide", e === (state === "fm" ? el.fm : state === "me" ? el.me : null)); });
     if (lastBox && lastBox !== state + W) L.followUntil = performance.now() + 560;
+    if (lastBox && lastBox !== state + W + (signedIn ? "i" : "o")) { dock.classList.add("nv-moving"); clearTimeout(layout._mv); layout._mv = setTimeout(function () { dock.classList.remove("nv-moving"); }, 460); }
     seat(!lastBox);
     lastBox = state + W + (signedIn ? "i" : "o");
     place();
