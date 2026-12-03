@@ -1,4 +1,21 @@
 /* Profiles, follows and the shared Notifications/Activity stack. */
+/* Follow -> Following (dc, Dec 3): the old word lifts away, the new one rises in with a check, the pill eases to its
+   new width and colour. Used by every Follow button (profiles, Globe). instant: set without the animation. */
+window.MPFollowSwap=function(btn,on,instant){
+  var label=on?'Following':'Follow';if(btn.dataset.fsLabel===label&&btn.querySelector('.fs-new'))return;
+  var w0=btn.getBoundingClientRect().width,old=(btn.querySelector('.fs-new')||btn).textContent.trim();
+  btn.dataset.fsLabel=label;btn.classList.toggle('is-on',on);btn.setAttribute('aria-pressed',String(on));
+  var ck=on?'<svg class="fs-ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7"/></svg>':'';
+  btn.innerHTML='<span class="fs-new">'+ck+label+'</span>';
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(instant||reduce||!btn.animate||!w0||old===label)return;
+  var w1=btn.getBoundingClientRect().width,E='cubic-bezier(.32,.72,0,1)',ghost=document.createElement('span');ghost.className='fs-old';ghost.textContent=old;btn.appendChild(ghost);
+  btn.classList.add('fs-run');
+  var a=btn.animate([{width:w0+'px'},{width:w1+'px'}],{duration:420,easing:'cubic-bezier(.3,1.25,.4,1)'});a.onfinish=a.oncancel=function(){btn.classList.remove('fs-run');};
+  ghost.animate([{transform:'none',opacity:1,filter:'blur(0)'},{transform:'translateY(-80%)',opacity:0,filter:'blur(3px)'}],{duration:240,easing:E,fill:'forwards'}).onfinish=function(){ghost.remove();};
+  btn.querySelector('.fs-new').animate([{transform:'translateY(80%)',opacity:0,filter:'blur(3px)'},{transform:'none',opacity:1,filter:'blur(0)'}],{duration:340,delay:70,easing:E,fill:'backwards'});
+  var p=btn.querySelector('.fs-ck path');if(p)p.animate([{strokeDasharray:'22',strokeDashoffset:'22'},{strokeDasharray:'22',strokeDashoffset:'0'}],{duration:320,delay:200,easing:E,fill:'backwards'});
+};
 (function(){'use strict';
   var ACT='M3 12h4l3-8 4 16 3-8h4',BELL='M9 20a3 3 0 0 0 6 0M5 17h14c-2-2-2-3-2-7a5 5 0 0 0-10 0c0 4 0 5-2 7',labelId=0,mode='notifications',picker=null,gesture=null,suppressStack=0,suppressAll=0,currentMenu=null,currentProfile=null;
   try{mode=localStorage.getItem('mp_notice_mode')==='activity'?'activity':'notifications';}catch(_){}
@@ -80,9 +97,26 @@ var row=button('',function(){sheet.close(true);location.hash='globe/'+encodeURIC
     orbit.append(arc,followers,following);bubble(followers,'Followers');bubble(following,'Following');requestAnimationFrame(paintArc);
     /* the profile is built before it's on screen, so redraw once the avatar has its real size (was off-centre) */
     if(window.ResizeObserver){new ResizeObserver(function(){paintArc();}).observe(avatar);}var follow=null;
-    if(!own&&me()){follow=button('Follow',function(){if(follow.disabled)return;follow.disabled=true;api('/api/social/follow',{method:'POST',body:{username:username,follow:follow.dataset.following!=='true'}}).then(function(r){paintCounts(r);document.dispatchEvent(new CustomEvent('mp-social-updated'));}).catch(function(e){status.textContent=e.message;}).finally(function(){follow.disabled=false;});},'mp-social-follow');follow.disabled=true;options.tools.prepend(follow);}
+    if(!own&&me()){follow=button('Follow',function(){if(follow.disabled||follow._busy)return;var on=follow.dataset.following!=='true',n0=counts.followers;follow._busy=true;follow.dataset.following=String(on);MPFollowSwap(follow,on);if(typeof n0==='number')setCount(Math.max(0,n0+(on?1:-1)));api('/api/social/follow',{method:'POST',body:{username:username,follow:on}}).then(function(r){paintCounts(r);document.dispatchEvent(new CustomEvent('mp-social-updated'));}).catch(function(e){follow.dataset.following=String(!on);MPFollowSwap(follow,!on);if(typeof n0==='number')setCount(n0);status.textContent=e.message;}).finally(function(){follow._busy=false;});},'mp-social-follow');follow.disabled=true;options.tools.prepend(follow);}
+    /* the follower count flips to its new number (dc, Dec 3): an overlay sits exactly on the number in the curved text,
+       the old digits flip up and away and the new ones flip in, then the real text shows again */
+    function setCount(n){var prev=counts.followers;setFollowers(username,n);bubble(followers,'Followers',n);if(typeof prev==='number'&&prev!==n)flipNum(fmt(prev),fmt(n));}
+    function flipNum(from,to){
+      if(!arc.animate||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;
+      var t=arc.querySelector('text'),ts=arc.querySelector('tspan.n');if(!t||!ts||!to.length)return;
+      try{var a=t.getStartPositionOfChar(0),b=t.getEndPositionOfChar(to.length-1),mid=Math.floor((to.length-1)/2),rot=t.getRotationOfChar(mid);}catch(e){return;}
+      var cs=getComputedStyle(ts),or=orbit.getBoundingClientRect(),ar=arc.getBoundingClientRect(),k=ar.width/(parseFloat(arc.getAttribute('viewBox').split(' ')[2])||ar.width);
+      var x=(ar.left-or.left)+((a.x+b.x)/2)*k,y=(ar.top-or.top)+((a.y+b.y)/2)*k;
+      var box=document.createElement('span');box.className='mp-fol-flip';box.setAttribute('aria-hidden','true');
+      box.style.cssText='left:'+x+'px;top:'+y+'px;transform:translate(-50%,-78%) rotate('+rot+'deg);font:'+cs.fontWeight+' '+(parseFloat(cs.fontSize)*k)+'px/1 '+cs.fontFamily+';letter-spacing:'+cs.letterSpacing+';color:'+(cs.fill&&cs.fill.indexOf('url')<0?cs.fill:'currentColor');
+      box.innerHTML='<span class="o">'+from+'</span><span class="i">'+to+'</span>';orbit.appendChild(box);ts.style.fillOpacity='0';
+      var E='cubic-bezier(.32,.72,0,1)';
+      box.querySelector('.o').animate([{transform:'none',opacity:1},{transform:'translateY(-90%) rotateX(80deg)',opacity:0}],{duration:300,easing:E,fill:'forwards'});
+      var inn=box.querySelector('.i').animate([{transform:'translateY(90%) rotateX(-80deg)',opacity:0},{transform:'none',opacity:1}],{duration:420,delay:90,easing:'cubic-bezier(.3,1.25,.4,1)',fill:'backwards'});
+      inn.onfinish=function(){var n=arc.querySelector('tspan.n');if(n)n.style.fillOpacity='';box.remove();};
+    }
     var status=el('span','mp-social-status');status.setAttribute('role','status');options.tools.after(status);
-    function paintCounts(r){setFollowers(username,r.followers);bubble(followers,'Followers',r.followers);bubble(following,'Following',r.following);if(follow){follow.disabled=false;follow.dataset.following=String(!!r.isFollowing);follow.textContent=r.isFollowing?'Following':'Follow';follow.setAttribute('aria-pressed',String(!!r.isFollowing));}status.textContent='';}
+    function paintCounts(r){var first=counts.followers===undefined;setCount(r.followers);bubble(following,'Following',r.following);if(follow){follow.disabled=false;var on=!!r.isFollowing;if(follow.dataset.following!==String(on)||!follow.dataset.fsLabel){follow.dataset.following=String(on);MPFollowSwap(follow,on,first||!follow.dataset.fsLabel);}}status.textContent='';}
     if(currentProfile)currentProfile.controller.abort();var controller=new AbortController();function load(){return api('/api/social?user='+encodeURIComponent(username),{signal:controller.signal}).then(function(r){if(root.isConnected)paintCounts(r);}).catch(function(e){if(root.isConnected&&e.name!=='AbortError')status.textContent='Couldn’t load followers';});}currentProfile={root:root,controller:controller,load:load};load();
   }
   document.addEventListener('mp-forum-update',function(){if(currentMenu&&currentMenu.tab==='feed')currentMenu.refresh();});document.addEventListener('mp-social-updated',function(){if(currentMenu)currentMenu.refresh();if(currentProfile&&currentProfile.root.isConnected)currentProfile.load();});

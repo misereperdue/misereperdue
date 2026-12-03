@@ -347,10 +347,11 @@ var MPShop = (function () {
     var h = Math.floor((t % 86400) / 3600);
     var m = Math.floor((t % 3600) / 60);
     function unit(n, one, many) { return n + " " + (1 === n ? one : many); }
-    if (d >= 7) return unit(d, "day", "days");
-    if (d >= 1) return unit(d, "day", "days") + " " + unit(h, "hour", "hours");
-    if (h >= 1) return unit(h, "hour", "hours") + " " + unit(m, "minute", "minutes");
-    return unit(Math.max(1, m), "minute", "minutes");
+    /* "In 281 days" (dc, Dec 3) */
+    if (d >= 7) return "In " + unit(d, "day", "days");
+    if (d >= 1) return "In " + unit(d, "day", "days") + " " + unit(h, "hour", "hours");
+    if (h >= 1) return "In " + unit(h, "hour", "hours") + " " + unit(m, "minute", "minutes");
+    return "In " + unit(Math.max(1, m), "minute", "minutes");
   }
   function checkoutGate() {
     if (coTimer) (clearTimeout(coTimer), (coTimer = null));
@@ -1085,7 +1086,7 @@ var MPShop = (function () {
                 );
               })(s, i.name);
       ((p.innerHTML =
-        '<div class="forum-head shop-product-head"><button type="button" class="forum-back forum-glass-pill" id="shop-back"><svg class="mp-gl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6C15 6 9.00001 10.4189 9 12C8.99999 13.5812 15 18 15 18"/></svg>Back</button></div>' +
+        '<div class="forum-head shop-product-head"><button type="button" class="shop-back" id="shop-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg></button></div>' +
         '<article class="article-card">' +
         g +
         "<h1>" +
