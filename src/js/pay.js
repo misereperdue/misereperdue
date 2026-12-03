@@ -134,9 +134,35 @@
   function orderRef(pi) { var id = String(pi && pi.id || ""); return id ? "MP-" + id.slice(-6).toUpperCase() : null; }
   /* Product art is shot on navy, so it always sits on its own navy tile. */
   function stage(src, cls) { return '<span class="pay-stage ' + (cls || "") + '"><img src="' + esc(src) + '" alt="" decoding="async"></span>'; }
+  /* Plain price, e.g. CA$5.24 (per dc, Dec 3: no raised cents or tiny currency) */
   function bigNum(c) {
-    var n = Math.round(Number(c) || 0), whole = Math.floor(n / 100), dec = n % 100;
-    return '<span class="pay-big"><sup>CA$</sup>' + whole.toLocaleString("en-US") + (dec ? "<small>." + (dec < 10 ? "0" : "") + dec + "</small>" : "") + "</span>";
+    var n = Math.round(Number(c) || 0) / 100;
+    return '<span class="pay-big is-plain">CA$' + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "</span>";
+  }
+  /* Where the buyer is (tax follows it): a flag next to the price line. ipapi is already allowed by the CSP. */
+  var geoP = null;
+  function flagOf(cc) { return /^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint.apply(null, cc.split("").map(function (ch) { return 127397 + ch.charCodeAt(0); })) : ""; }
+  function geo() {
+    if (geoP) return geoP;
+    try { var c = sessionStorage.getItem("mp-geo-cc"); if (c) return (geoP = Promise.resolve(c)); } catch (e) {}
+    geoP = new Promise(function (res) {
+      var t = setTimeout(function () { res(""); }, 5000);
+      fetch("https://ipapi.co/json/").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        clearTimeout(t);
+        var cc = j && typeof j.country_code === "string" ? j.country_code.toUpperCase() : "";
+        if (cc) try { sessionStorage.setItem("mp-geo-cc", cc); } catch (e) {}
+        res(cc);
+      }).catch(function () { clearTimeout(t); res(""); });
+    });
+    return geoP;
+  }
+  function addFlag(root) {
+    geo().then(function (cc) {
+      var f = flagOf(cc), el = root && root.querySelector(".pay-sub");
+      if (!f || !el || el.querySelector(".pay-flag")) return;
+      var s = document.createElement("span"); s.className = "pay-flag"; s.setAttribute("role", "img"); s.setAttribute("aria-label", cc); s.textContent = f;
+      el.insertBefore(s, el.firstChild);
+    });
   }
   function row(k, v, cls) { return '<div class="pay-row' + (cls ? " " + cls : "") + '"><span>' + k + "</span><span>" + v + "</span></div>"; }
   function returnUrl(kind) { return location.origin + location.pathname + "?paid=" + kind + location.hash; }
@@ -188,6 +214,10 @@
       opts.pay("express", e).then(function (ok) { if (!ok && e.paymentFailed) try { e.paymentFailed({ reason: "fail" }); } catch (x) {} });
     });
     alt.onclick = function () { haptic(8); showCard(); };
+    /* Card and the other methods show straight away (per dc, Dec 3: the sheet looked empty while waiting on wallets) */
+    alt.hidden = true;
+    showCard();
+    ece.on("loaderror", function () { wallet.hidden = true; sh.resize(); });
     go.onclick = function () { if (!go.disabled) opts.pay("card"); };
     return {
       label: function (txt) { if (!go.getAttribute("aria-busy")) go.textContent = txt; go.dataset.label = txt; },
@@ -223,7 +253,7 @@
     function render(d, p) {
       var name = vip ? "VIP" : Number(p).toLocaleString("en-US") + " Stars";
       var sub = vip ? money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "") + " · renews every 30 days"
-                    : money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "") + " · added instantly";
+                    : money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "");
       b.innerHTML =
         '<div class="pay-hero is-glass">' + stage(vip ? "/img/products/vip.png" : starsImg(p), vip ? "is-vip" : "is-stars") +
           '<p class="pay-kick">' + esc(name) + "</p>" + bigNum(d.total) + '<p class="pay-sub">' + esc(sub) + "</p></div>" +
@@ -232,6 +262,7 @@
         }).join("") + "</div>") +
         (vip ? '<p class="pay-fine">Renews automatically at ' + money(d.total) + " every 30 days until you cancel. Cancel anytime from your profile; VIP stays on until the end of the period you paid for.</p>" : "") +
         PAY_HTML;
+      addFlag(b);
       b.querySelectorAll("[data-pack]").forEach(function (el) {
         el.onclick = function () {
           var n = +el.dataset.pack;

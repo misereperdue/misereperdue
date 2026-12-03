@@ -13582,3 +13582,7 @@ html[data-theme="light"] body #shop-grid .product-meta .pm-globe{color:#2a8fe0}
 html body #shop-grid .pm-globe svg{flex:none;width:14px;height:14px;transform:rotate(-23deg)}
 html body #shop-grid .pm-globe-s{display:none}
 @media (prefers-reduced-motion:reduce){html body #shop-grid .pm-globe-m{display:none}html body #shop-grid .pm-globe-s{display:inline}}
+/* Checkout price: plain "CA$5.24" in one size (per dc, Dec 3), and the buyer's country flag before the price line */
+html body .pay-big.is-plain{display:inline-block;font:700 var(--t-display)/1.1 var(--font);letter-spacing:-.01em;color:var(--ink)}
+html body .pay-row.is-total .pay-big.is-plain{font-size:var(--t-title)}
+html body .pay-sub .pay-flag{margin-right:var(--s-1);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
