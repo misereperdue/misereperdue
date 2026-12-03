@@ -610,7 +610,7 @@
       [[pick, "Photo"], [gifb, "GIF"], [pollb, "Poll"], [musb, "Song"], [atb, "Mention"], [hsb, "Tag"]].forEach(function (x) { x[0].appendChild(el("span", "fd-tool-l", x[1])); tray.appendChild(x[0]); });
       post.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
       post.setAttribute("aria-label", "Post");
-      bar.append(tray, file, el("span", "fd-c-hint", "Everyone on Globe can see and reply"), el("span", "fd-sp"), count);
+      bar.append(tray, file, el("span", "fd-sp"), count);
     } else {
       bar.append(pick);
       if (gifb) bar.append(gifb, pollb, musb);
@@ -1069,7 +1069,10 @@
     if (p.media && p.media.length) a.appendChild(photoGrid(p.media, function (i) { viewer(p.media, i); }));
     attachments(p, a);
     var tm = el("time", "fd-dtime"), dd = new Date(p.createdAt || 0); tm.dateTime = dd.toISOString(); tm.title = fullTime(p.createdAt);
-    tm.append(el("b", "", esc(dd.toLocaleTimeString(void 0, { hour: "numeric", minute: "2-digit" }))), el("span", "", esc(dd.toLocaleDateString(void 0, { month: "short", day: "numeric", year: "numeric" }))));
+    /* "Dec 3 · 11:58 AM" (the year joins when it isn't this year) in a capsule at the end of the bar (dc, Dec 3) */
+    var dOpt = { month: "short", day: "numeric" }; if (dd.getFullYear() !== new Date().getFullYear()) dOpt.year = "numeric";
+    tm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+    tm.appendChild(document.createTextNode(dd.toLocaleDateString(void 0, dOpt) + " · " + dd.toLocaleTimeString(void 0, { hour: "numeric", minute: "2-digit" })));
     /* the date and time ride in the actions bubble on the post page (dc, Dec 3) */
     var acts = actions(p, focusReply); acts.classList.add("has-time"); acts.appendChild(tm);
     a.appendChild(acts);
