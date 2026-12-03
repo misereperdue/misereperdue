@@ -12986,3 +12986,62 @@ html body .mp-profile-summary-score>span{max-width:none;line-height:1}
 /* post page top pills scroll with the page (they do not float) */
 .fd-thbar{position:relative;top:auto}
 .mp-pb-tools:empty{display:none}
+
+/* ===== Checkout sheet (js/pay.js): Stripe for clothing, Stars and VIP, in the site's own controls =====
+   Sections separated by the dotted divider; fields are .ui-field (fill, 12 radius, 16px text so iOS never zooms);
+   shipping options are list rows with a round radio; the pay button is the primary button. */
+.pay{display:flex;flex-direction:column;gap:var(--s-3);padding:0 var(--s-1) var(--s-2);text-align:left;color:var(--ink);font-family:var(--font)}
+.pay-sec{display:flex;flex-direction:column;gap:var(--s-2);padding-bottom:var(--s-3);border-bottom:2px solid transparent;border-image:var(--mp-dot-img) 2 0 / 2 / 0 round}
+.pay-sec:last-of-type,.pay-sec.pay-pesec{border-bottom:0;padding-bottom:0}
+.pay-h{margin:0;font:600 var(--t-caption)/1.3 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pay-f{width:100%;box-sizing:border-box;height:44px;padding:0 var(--s-3);border:0;border-radius:var(--r-2);background:var(--fill);color:var(--ink);font:400 16px/1.4 var(--font);box-shadow:none;outline:0;-webkit-appearance:none;appearance:none;transition:box-shadow var(--d-fast) var(--ease)}
+.pay-f::placeholder{color:var(--muted)}
+.pay-f:focus{box-shadow:0 0 0 2px var(--line)}
+select.pay-f{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.pay-2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2)}
+.pay-state{display:block;min-width:0}
+.pay-items{gap:var(--s-3)}
+.pay-item{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:var(--s-3);font-size:var(--t-body)}
+.pay-item>span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
+.pay-art{position:relative;width:44px;height:44px;border-radius:var(--r-2);background:var(--fill);overflow:visible;display:block}
+.pay-art img{width:100%;height:100%;object-fit:cover;border-radius:var(--r-2);display:block}
+.pay-art.is-stars{background:radial-gradient(circle at 50% 45%,var(--gold) 0 7px,transparent 8px),var(--fill)}
+.pay-art.is-vip{background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 70%,var(--fill)),var(--fill))}
+.pay-qty{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 var(--s-1);box-sizing:border-box;border-radius:var(--r-pill);background:var(--ink);color:var(--bg);font:600 var(--t-micro)/18px var(--font);font-style:normal;text-align:center}
+.pay-item-t{display:flex;flex-direction:column;min-width:0}
+.pay-item-t b{font-weight:600;font-size:var(--t-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pay-item-t small,.pay-rate-t small{color:var(--muted);font-size:var(--t-small)}
+.pay-row{display:flex;justify-content:space-between;gap:var(--s-3);font-size:var(--t-body);font-variant-numeric:tabular-nums}
+.pay-row>span:first-child{color:var(--muted)}
+.pay-row.is-total{font-size:var(--t-headline);font-weight:600;padding-top:var(--s-1)}
+.pay-row.is-total>span:first-child{color:var(--ink)}
+.pay-dim{color:var(--muted)}
+.pay-rates{display:flex;flex-direction:column;gap:var(--s-2)}
+.pay-rate{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:var(--s-3);min-height:44px;padding:var(--s-2) var(--s-3);border:0;border-radius:var(--r-2);background:var(--fill);color:var(--ink);font:400 var(--t-body)/1.3 var(--font);text-align:left;box-shadow:inset 0 0 0 1px transparent;transition:box-shadow var(--d-fast) var(--ease),transform var(--d-fast) var(--ease)}
+.pay-rate:active{transform:scale(.98)}
+.pay-rate.is-on{box-shadow:inset 0 0 0 2px var(--ink)}
+.pay-rate-t{display:flex;flex-direction:column;min-width:0}
+.pay-rate-t b{font-weight:600}
+.pay-rate>span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
+.pay-dot{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line);position:relative;transition:box-shadow var(--d-fast) var(--ease)}
+.pay-rate.is-on .pay-dot{box-shadow:inset 0 0 0 6px var(--ink)}
+.pay-pe{min-height:44px}
+.pay-err{margin:0;min-height:0;color:var(--danger);font-size:var(--t-small);line-height:1.35}
+.pay-err:empty{display:none}
+html body .pay .pay-go{width:100%;min-height:var(--btn-lg);display:flex;align-items:center;justify-content:center;gap:var(--s-2)}
+.pay-note{display:flex;align-items:center;justify-content:center;gap:var(--s-1);margin:0;color:var(--muted);font-size:var(--t-caption);line-height:1.3}
+.pay-note svg{width:13px;height:13px;flex:none}
+.pay-fine{margin:0;color:var(--muted);font-size:var(--t-small);line-height:1.35}
+.pay-wait{display:flex;flex-direction:column;align-items:center;gap:var(--s-3);padding:var(--s-6) 0;color:var(--muted);font-size:var(--t-small)}
+.pay-done{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--s-2);padding:var(--s-5) var(--s-2) var(--s-2)}
+.pay-done-ico{width:56px;height:56px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;margin-bottom:var(--s-2)}
+.pay-done-ico svg{width:28px;height:28px}
+.pay-done-h{margin:0;font:600 var(--t-headline)/1.3 var(--font)}
+.pay-done-s{margin:0 0 var(--s-3);color:var(--muted);font-size:var(--t-body);line-height:1.45;max-width:320px}
+html body .pay .pay-close{width:100%}
+@media (prefers-reduced-motion:no-preference){.pay-done-ico{animation:pay-pop var(--d-move) var(--spring) both}}
+@keyframes pay-pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+/* no nav on the page: a plain centred sheet */
+.pay-fb{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;padding:var(--s-4)}
+.pay-fb-card{width:100%;max-width:440px;max-height:calc(100dvh - 32px);overflow:auto;padding:var(--s-4);box-sizing:border-box;border-radius:var(--r-5);background:var(--bg);box-shadow:var(--e-3)}
+.pay-fb-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s-3);font:600 var(--t-headline)/1.3 var(--font)}
