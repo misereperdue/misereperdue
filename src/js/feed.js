@@ -846,6 +846,21 @@
       ro.observe(sh.body); [].forEach.call(sh.body.children, function (c) { ro.observe(c); });
       new MutationObserver(function (m) { m.forEach(function (x) { [].forEach.call(x.addedNodes, function (n) { n.nodeType === 1 && ro.observe(n); }); }); }).observe(sh.body, { childList: true });
     }
+    /* the keyboard scrolls the page on iOS, which pushed the sheet's top (and its search field) off screen
+       (dc, Dec 3): while the sheet is open it rides the visible area, and its height fits above the keyboard */
+    var vv = window.visualViewport, bar = sh && sh.bar;
+    if (sh && vv && bar) {
+      var last = -1, follow = function () {
+        if (!sh.body.isConnected) { vv.removeEventListener("resize", follow); vv.removeEventListener("scroll", follow); bar.style.translate = ""; return; }
+        var y = Math.max(0, Math.round(vv.offsetTop || 0));
+        if (y === last) return;
+        last = y; bar.style.translate = y ? "0 " + y + "px" : "";
+        sh.resize && sh.resize();
+      };
+      vv.addEventListener("resize", follow); vv.addEventListener("scroll", follow);
+      var mo = new MutationObserver(function () { if (!sh.body.isConnected) { mo.disconnect(); follow(); } });
+      mo.observe(bar, { childList: true });
+    }
     return sh;
   }
   function openGifs(onPick) {

@@ -387,7 +387,7 @@
     if (fmName && !fmE) { fmE = document.createElement("span"); fmE.className = "nv-fm-e"; fmE.setAttribute("role", "img"); fmE.setAttribute("aria-label", "Explicit"); fmE.textContent = "E"; fmName.insertAdjacentElement("afterend", fmE); }
     if (fmE) fmE.hidden = !(live && tr && tr.explicit);
     /* the live mark: a pill that bends around the top of the album circle with LIVE written along it */
-    if (fmLive && !fmLive.firstChild) fmLive.innerHTML = '<svg viewBox="-50 -50 100 100" aria-hidden="true" focusable="false" data-ph="skip"><path id="nv-live-arc" d="M-28.8 -32A43 43 0 0 1 28.8 -32" fill="none"/><use href="#nv-live-arc" class="nv-live-rim"/><use href="#nv-live-arc" class="nv-live-fill"/><text class="nv-live-tx"><textPath href="#nv-live-arc" startOffset="50%" text-anchor="middle">LIVE</textPath></text></svg>';
+    if (fmLive && !fmLive.querySelector("#nv-live-base")) fmLive.innerHTML = '<svg viewBox="-50 -50 100 100" aria-hidden="true" focusable="false" data-ph="skip"><path id="nv-live-arc" d="M-28.8 -32A43 43 0 0 1 28.8 -32" fill="none"/><use href="#nv-live-arc" class="nv-live-rim"/><use href="#nv-live-arc" class="nv-live-fill"/><path id="nv-live-base" d="M-29.26 -24.55A38.2 38.2 0 0 1 29.26 -24.55" fill="none"/><text class="nv-live-tx" font-size="14" font-weight="800"><textPath href="#nv-live-base" startOffset="50%" text-anchor="middle">LIVE</textPath></text></svg>';
     if (fmSub.textContent !== sub) fmSub.textContent = sub;
     if (fmLogo) fmLogo.hidden = true;
     fmTag.hidden = true;
@@ -479,18 +479,13 @@
   });
   /* status picker (per dc): a sheet that morphs out of the nav pill, like notifications and misery fm */
   var CHK = '<svg class="mp-st-chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  /* Compact picker (per dc, #460): a slim "Status" line with Close, then the four statuses as a 2x2 grid of chips */
+  /* the four statuses as a 2x2 grid of chips (per dc, #460) */
   function openStatusSheet() {
     if (!signedIn || !window.MPProfiles || !MPProfiles.openSheet) return false;
-    var sheet = MPProfiles.openSheet({ title: "Status", owner: "status", bodyClass: "mp-st-sheet", compact: true });
+    /* the full header like notifications and activity (dc, Dec 3): round Back, centred title, round Close */
+    var sheet = MPProfiles.openSheet({ title: "Status", owner: "status", bodyClass: "mp-st-sheet" });
     if (!sheet) return false;
     var cur = myStatus(), done = false;
-    var top = document.createElement("div"); top.className = "mp-st-top";
-    var lbl = document.createElement("strong"); lbl.textContent = "Status";
-    var x = document.createElement("button"); x.type = "button"; x.className = "mp-st-x"; x.setAttribute("aria-label", "Close");
-    x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-    x.addEventListener("click", function (e) { e.stopPropagation(); sheet.close(); });
-    top.append(lbl, x);
     var list = document.createElement("div");
     list.className = "mp-st-grid"; list.setAttribute("role", "radiogroup"); list.setAttribute("aria-label", "Status");
     ["online", "idle", "dnd", "invisible"].forEach(function (st) {
@@ -509,7 +504,7 @@
       });
       list.appendChild(b);
     });
-    sheet.body.append(top, list);
+    sheet.body.append(list);
     sheet.resize && sheet.resize();
     var on = list.querySelector(".is-on") || list.firstChild; on && on.focus({ preventScroll: true });
     return true;

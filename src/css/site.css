@@ -13367,7 +13367,7 @@ html[data-theme="light"] #cart.on #checkout-row{background-color:rgba(255,255,25
 .nv-live svg{display:block;width:100%;height:100%;overflow:visible}
 .nv-live-rim{stroke:var(--bg);stroke-width:27;stroke-linecap:round}
 .nv-live-fill{stroke:var(--nv-ice);stroke-width:22;stroke-linecap:round}
-.nv-live-tx{fill:#0a1230;font:800 13.5px/1 var(--font);letter-spacing:1.4px;dominant-baseline:central}
+.nv-live-tx{fill:#0a1230;font-family:var(--font);letter-spacing:1.2px;dominant-baseline:auto;-webkit-font-smoothing:antialiased}
 /* search bars: no border or ring anywhere; focus only deepens the fill (the 4px focus halo was cut off at the top) */
 html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search),html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search):focus-within,html body input.chat-gp-q,html body input.chat-gp-q:focus{box-shadow:none!important;outline:0!important;border:0!important}
 html body input.chat-gp-q:focus{background-color:color-mix(in srgb,var(--ink) 9%,transparent)!important}
@@ -13382,3 +13382,13 @@ html body input.chat-gp-q:focus{background-color:color-mix(in srgb,var(--ink) 9%
 .cg-note-tx{display:flex;flex-direction:column;min-width:0}
 .cg-note-tx b{font-size:var(--t-small);font-weight:700;color:var(--ink)}
 .cg-note-tx small{font-size:var(--t-caption);color:var(--muted)}
+/* status sheet: under the notifications-style header, smaller chip text */
+.mp-st-sheet .mp-st-grid{margin-top:0}
+html body .mp-st-chip{height:40px;font-size:var(--t-small);font-weight:500}
+/* misery fm pill text: smaller, ranged left */
+html body .nv-fm .nv-tx{align-items:flex-start;text-align:left}
+html body .nv-fm .nv-tx b{font-size:var(--t-small);justify-content:flex-start;max-width:100%}
+html body .nv-fm .nv-tx small{font-size:var(--t-caption);max-width:100%}
+/* bag total bar: pinned the same way as the reply bar. It read --mpd-clear, which other pages (Chat) leave set
+   and which updates late, so the bar jumped after arriving on the bag */
+html body #cart.on #checkout-row{bottom:calc(var(--mpd-edge,16px) + 56px + var(--s-1));transition:none}
