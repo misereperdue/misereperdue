@@ -13406,3 +13406,37 @@ html body .fd-tab{display:inline-grid;place-items:center;padding:0 var(--s-4)}
 .fd-tab-c{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-1);line-height:1}
 .fd-tab-c>svg{display:block;flex:none}
 .fd-tab-c>span{display:block;line-height:1}
+
+/* Profile redesign (per dc, Dec 3; the "Song banner" mockup): a banner in the song's colours fading into the sheet,
+   the photo, name with charm, the badge pill, then followers / following / stars on one line; Now Playing as the
+   Ticker; the actions as tiles. */
+.mp-profile-band{position:absolute;inset:0 0 auto;height:190px;z-index:1;opacity:.85;-webkit-mask:linear-gradient(#000 25%,transparent);mask:linear-gradient(#000 25%,transparent);pointer-events:none}
+html body .mp-profile-bar .mp-social-orbit{margin:var(--s-2) auto var(--s-3)!important}
+html body .mp-profile-bar .mp-pb-stats{order:0;display:flex;justify-content:center;flex-wrap:wrap;gap:var(--s-2);margin:var(--s-2) 0 0}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill{margin:0}
+html body .mp-profile-bar .mp-pb-meta-row{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;column-gap:var(--s-4);row-gap:var(--s-1);margin-top:var(--s-2);font-size:var(--t-small);color:var(--muted)}
+html body .mp-social-hit.is-flat{position:static;width:auto;height:auto;padding:0;border:0;background:none;color:var(--muted);font:500 var(--t-small)/1.4 var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent}
+html body .mp-social-hit.is-flat b{color:var(--ink);font-weight:700}
+html body .mp-profile-bar .mp-pb-meta-row .mp-pb-pts{gap:var(--s-1);font-size:var(--t-small)}
+html body .mp-profile-bar .mp-pb-meta-row .mp-pb-pts .mp-star{color:var(--star,#7cc0ff)}
+/* Ticker */
+html body .mp-profile-bar .mp-profile-song.mp-tick{display:flex;align-items:center;gap:var(--s-2);min-height:48px;height:48px;padding:0 var(--s-1) 0 var(--s-3)!important;border-radius:var(--r-pill);background:var(--fill);overflow:visible;isolation:auto;box-shadow:none}
+.mp-tick-bars{display:inline-flex;align-items:flex-end;gap:2px;height:11px;flex:none}
+.mp-tick-bars i{display:block;width:2.5px;height:100%;border-radius:var(--r-1);background:#ff375f;transform-origin:bottom;animation:mpTickEq .9s ease-in-out infinite}
+.mp-tick-bars i:nth-child(2){animation-delay:-.3s}.mp-tick-bars i:nth-child(3){animation-delay:-.6s}
+@keyframes mpTickEq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+html body .mp-profile-bar .mp-profile-song.mp-tick .mp-tick-line{display:flex;flex-direction:row;align-items:center;gap:var(--s-1);flex:1;min-width:0;margin:0!important}
+html body .mp-profile-bar .mp-tick .mp-tick-t{flex:0 1 auto;min-width:0;font-size:var(--t-small);font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .mp-profile-bar .mp-tick .mp-tick-a{flex:1 1 0;min-width:0;font-size:var(--t-small);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .mp-profile-bar .mp-tick .mp-profile-explicit{flex:none;margin:0}
+.mp-tick-play{position:relative;flex:none;width:36px;height:36px;border-radius:50%}
+.mp-tick-play:empty{display:none}
+html body .mp-tick-play .mp-pv::before{content:none}
+html body .mp-tick-play .mp-pv-disc{width:36px;height:36px;background:var(--fill);color:var(--ink);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html body .mp-tick-play .mp-pv-ring{inset:0;width:100%;height:100%}
+/* actions as tiles */
+html body .mp-profile-bar .mp-pb-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:var(--s-2);margin-top:var(--s-2)}
+html body .mp-profile-bar .mp-pb-act{flex-direction:column;justify-content:center;gap:var(--s-1);max-width:none;min-height:62px;padding:var(--s-2);border-radius:var(--r-4)!important;background:var(--fill)!important;font:600 var(--t-caption)/1.2 var(--font)!important}
+html body .mp-profile-bar .mp-pb-act svg{width:19px;height:19px}
+html body .mp-profile-bar .mp-profile-signout{min-height:42px;background:color-mix(in srgb,var(--danger) 12%,transparent)!important}
+@media (prefers-reduced-motion:reduce){.mp-tick-bars i{animation:none}}
