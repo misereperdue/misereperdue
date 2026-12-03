@@ -231,8 +231,20 @@ var MPShop = (function () {
         Promise.resolve([]));
   }
   /* VIP and Stars belong to Misery Globe: a small spinning globe + "Globe" over the title (per dc, Dec 3) */
-  var GLOBE_EYEBROW =
-    '<span class="pm-globe" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><g class="pm-globe-m"><ellipse cx="12" cy="12" rx="9" ry="9"/><ellipse cx="12" cy="12" rx="9" ry="9"/><ellipse cx="12" cy="12" rx="9" ry="9"/></g></svg>Globe</span>';
+  var GLOBE_EYEBROW = (function () {
+    /* Meridians sweep left to right like a turning globe: each is an ellipse half whose equator offset
+       goes 9*sin(t) for t -90..90 deg; four of them a quarter-turn apart. At +-9 a meridian lies on the
+       rim, so the wrap back is invisible. SMIL so it runs in Safari too. */
+    function mer(dx) {
+      var c = (12 + 0.552 * dx).toFixed(2), e = (12 + dx).toFixed(2);
+      return "M12 3C" + c + " 3 " + e + " 7.03 " + e + " 12S" + c + " 21 12 21";
+    }
+    var N = 16, vals = [];
+    for (var i = 0; i <= N; i++) vals.push(mer(9 * Math.sin(-Math.PI / 2 + Math.PI * i / N)));
+    var v = vals.join(";"), m = "";
+    for (var k = 0; k < 4; k++) m += '<path d="' + vals[0] + '"><animate attributeName="d" dur="4s" begin="' + (-k) + 's" repeatCount="indefinite" values="' + v + '"/></path>';
+    return '<span class="pm-globe" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><g class="pm-globe-m">' + m + '</g><path class="pm-globe-s" d="' + mer(-4.5) + 'M12 3' + mer(4.5).slice(5) + '"/></svg>Globe</span>';
+  })();
   function g(t) {
     return (
       '<div role="button" tabindex="0" class="product-card' +
