@@ -156,8 +156,8 @@
     });
     return geoP;
   }
-  function addFlag(root) {
-    geo().then(function (cc) {
+  function addFlag(root, known) {
+    (known ? Promise.resolve(known) : geo()).then(function (cc) {
       var f = flagOf(cc), el = root && root.querySelector(".pay-sub");
       if (!f || !el || el.querySelector(".pay-flag")) return;
       var s = document.createElement("span"); s.className = "pay-flag"; s.setAttribute("role", "img"); s.setAttribute("aria-label", cc); s.textContent = f;
@@ -244,9 +244,13 @@
       return loadStripe(cfg.publishableKey).then(function (s) { stripe = s; return start(pack); });
     }).catch(function () { if (b.isConnected) failView(sh, "Couldn't load the payment form. Check your connection and try again."); });
 
+    /* Tax follows the buyer's billing country + postal code (IP location is unreliable, e.g. iCloud Private Relay).
+       Remembered on this device; paying waits until it is filled in. */
+    var loc = savedLoc();
     function start(p) {
-      var my = ++gen;
-      return call("intent", vip ? { product: "vip" } : { product: "stars", pack: p }, true).then(function (r) {
+      var my = ++gen, body = vip ? { product: "vip" } : { product: "stars", pack: p };
+      if (locOk(loc)) body.loc = loc;
+      return call("intent", body, true).then(function (r) {
         if (my !== gen || !b.isConnected) return;
         if (r.status !== 200 || !r.j.clientSecret) return failView(sh, r.status === 401 ? "Sign in, then try again." : r.j.error);
         render(r.j, p);
@@ -262,9 +266,12 @@
         (vip ? "" : '<div class="pay-packs" role="radiogroup" aria-label="Pack">' + PACKS.map(function (n) {
           return '<button type="button" role="radio" aria-checked="' + (n === p) + '" class="' + (n === p ? "is-on" : "") + '" data-pack="' + n + '">' + n.toLocaleString("en-US") + "</button>";
         }).join("") + "</div>") +
+        locHtml(loc) +
         (vip ? '<p class="pay-fine">Renews automatically at ' + money(d.total) + " every 30 days until you cancel. Cancel anytime from your profile; VIP stays on until the end of the period you paid for.</p>" : "") +
         PAY_HTML;
-      addFlag(b);
+      var have = locOk(loc);
+      addFlag(b, have ? loc.country : "");
+      wireLoc(b, loc, function (next) { loc = next; saveLoc(next); var big = b.querySelector(".pay-big"); if (big) big.outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>'; start(p); });
       b.querySelectorAll("[data-pack]").forEach(function (el) {
         el.onclick = function () {
           var n = +el.dataset.pack;
@@ -297,9 +304,42 @@
           });
         }
       });
-      block.label(label);
+      block.label(have ? label : "Add your postal code");
+      block.ready(have);
       sh.resize();
     }
+  }
+  function savedLoc() { try { var v = JSON.parse(localStorage.getItem("mp_taxloc") || "null"); return v && typeof v === "object" ? { country: String(v.country || ""), postal: String(v.postal || "") } : { country: "", postal: "" }; } catch (e) { return { country: "", postal: "" }; } }
+  function saveLoc(v) { try { localStorage.setItem("mp_taxloc", JSON.stringify(v)); } catch (e) {} }
+  function locOk(v) {
+    if (!v || !/^[A-Z]{2}$/.test(v.country || "")) return false;
+    var pc = String(v.postal || "").toUpperCase().trim();
+    if (v.country === "CA") return /^[ABCEGHJ-NPRSTVXY]\d[A-Z] ?\d[A-Z]\d$/.test(pc);
+    if (v.country === "US") return /^\d{5}(-\d{4})?$/.test(pc);
+    return pc.replace(/[^A-Z0-9]/g, "").length >= 3;
+  }
+  function locHtml(v) {
+    var cc = v.country || "CA";
+    return '<div class="pay-loc"><label class="pay-loc-c"><span class="pay-loc-flag" aria-hidden="true">' + flagOf(cc) + '</span><select aria-label="Billing country">' +
+      COUNTRIES.map(function (c) { return '<option value="' + c + '"' + (c === cc ? " selected" : "") + ">" + esc(countryName(c)) + "</option>"; }).join("") +
+      '</select></label><input class="pay-loc-p" type="text" inputmode="text" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="Postal code" aria-label="Billing postal code" value="' + esc(v.postal || "") + '"></div>' +
+      '<p class="pay-loc-note">Tax is based on your billing postal code.</p>';
+  }
+  function wireLoc(b, v, onSet) {
+    var sel = b.querySelector(".pay-loc select"), inp = b.querySelector(".pay-loc-p"), fl = b.querySelector(".pay-loc-flag"), t = 0, fired = false;
+    if (!sel || !inp) return;
+    if (!v.country) geo().then(function (cc) { if (cc && COUNTRIES.indexOf(cc) >= 0 && !sel.dataset.touched) { sel.value = cc; fl.textContent = flagOf(cc); } });
+    function check(now) {
+      if (fired || !inp.isConnected) return;
+      clearTimeout(t);
+      var next = { country: sel.value, postal: inp.value.toUpperCase().trim() };
+      inp.classList.toggle("is-bad", !!next.postal && next.postal.length >= 5 && !locOk(next));
+      if (!locOk(next) || (next.country === v.country && next.postal.replace(/\s/g, "") === String(v.postal || "").replace(/\s/g, ""))) return;
+      t = setTimeout(function () { if (fired) return; fired = true; onSet(next); }, now ? 0 : 450);
+    }
+    sel.onchange = function () { sel.dataset.touched = "1"; fl.textContent = flagOf(sel.value); check(true); };
+    inp.oninput = function () { check(false); };
+    inp.onblur = function () { check(true); };
   }
 
   /* ---- clothing: "Showcase" for one item, "Big number" for several ---- */
