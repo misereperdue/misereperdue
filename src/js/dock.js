@@ -664,6 +664,27 @@
     topInset: function () { var p = document.getElementById("mpd-probe"); return p ? p.getBoundingClientRect().height : 0; }
   };
   avatar();
+  /* Back, anywhere (dc, Dec 3): the page you return to slides in from the left and fades up, like iOS. In-app Back
+     buttons only; the browser's own swipe-back already animates. A Back that goes through history waits for the
+     popstate so the slide plays on the page that comes back, not the one leaving. */
+  (function () {
+    var BACK = ".nv-back,.forum-back,.fd-thback,#shop-back,.shop-back,[data-mp-back]", at = 0, t = 0;
+    function slide() {
+      var p = document.querySelector("main.page > .panel.on");
+      if (!p || !p.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+      p.animate([{ opacity: 0, transform: "translate3d(-28px,0,0)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.32,.72,0,1)" });
+    }
+    /* plays once per Back: on the history change it causes, or after a moment for a Back that changes the page itself */
+    function go() { if (!at) return; at = 0; clearTimeout(t); requestAnimationFrame(function () { requestAnimationFrame(slide); }); }
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest || !e.target.closest(BACK)) return;
+      at = performance.now();
+      clearTimeout(t);
+      t = setTimeout(go, 350);
+    }, true);
+    window.addEventListener("popstate", go);
+    window.addEventListener("hashchange", go);
+  })();
   sync();
   fmPaint();
   seat(true);

@@ -45,10 +45,10 @@ const track=(id,title,artist)=>({trackId:id,trackName:title,artistName:artist,co
   assert.equal((await row.locator('strong').innerText()).trim(),'Nights');
   assert.equal(await row.locator('.fm-e').count(),1,'boxed E after the title');
   assert.equal((await row.locator('.fm-e').innerText()).trim(),'E');
-  const badge=await row.locator('.fm-e').evaluate(el=>{const s=getComputedStyle(el),t=el.closest('.chat-music-title');return{tag:el.tagName,box:s.boxShadow,radius:s.borderRadius,w:parseFloat(s.width),afterTitle:!!(t&&t.querySelector('strong')&&t.querySelector('.fm-e'))};});
+  const badge=await row.locator('.fm-e').evaluate(el=>{const s=getComputedStyle(el),t=el.closest('.chat-music-title');return{tag:el.tagName,mask:s.webkitMaskImage||s.maskImage,w:parseFloat(s.width),afterTitle:!!(t&&t.querySelector('strong')&&t.querySelector('.fm-e'))};});
   assert.ok(badge.afterTitle,'E sits in the title row');
   assert.ok(badge.w>=12&&badge.w<=18,'E is a small square, w='+badge.w);
-  assert.ok(badge.shadow && badge.shadow!=='none' || parseFloat(badge.radius)>=2,'E is boxed');
+  assert.match(badge.mask,/svg/,'E is the iOS explicit badge (rounded square, E cut out)');
   assert.match((await row.locator('.chat-music-artist').innerText()).trim(),/Frank Ocean\s*·\s*Blonde/);
   assert.ok(!(await row.innerText()).includes('· E'),'no loose · E');
   const geo=await row.evaluate(el=>{

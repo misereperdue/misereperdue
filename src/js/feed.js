@@ -59,17 +59,19 @@
     return (out + esc(text.slice(last))).replace(/\n/g, "<br>");
   }
   var IC = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  /* post actions (star, reply, save, share): one 24 grid, the same optical size and stroke (dc, Dec 3) */
+  var ACT = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
   var I = {
-    reply: '<svg ' + IC + '><path d="M12 21a9 9 0 1 0-8.1-5.06c.12.25.15.53.08.8l-.88 3.3a.75.75 0 0 0 .92.92l3.3-.88c.27-.07.55-.04.8.08A8.96 8.96 0 0 0 12 21Z"/></svg>',
+    reply: '<svg ' + ACT + '><path d="M20 11.6a8 8 0 0 1-11.5 7.2L4.2 20l1.3-4.1A8 8 0 1 1 20 11.6Z"/></svg>',
     /* share (per dc, #462: nicer): the iOS share mark, a box with an arrow rising out of it */
-    share: '<svg ' + IC + '><path d="M20.5 11.25 13.75 5v3.6C8 8.6 4 12.2 4 19c2.4-3.6 5.5-5.1 9.75-5.1v3.6l6.75-6.25Z"/></svg>',
+    share: '<svg ' + ACT + '><path d="M13.5 5.2 20 11.4l-6.5 6.1v-3.4c-4.3 0-7.2 1.3-9.5 4.4.6-5 3.3-8.8 9.5-9.3Z"/></svg>',
     gif: '<svg ' + IC + '><rect x="2.75" y="5" width="18.5" height="14" rx="4"/><path d="M9.5 10.25H8.4c-.9 0-1.4.6-1.4 1.75s.5 1.75 1.4 1.75h1.1V12.2H8.6"/><path d="M12 10.25v3.5"/><path d="M17 10.25h-2.25v3.5M14.75 12h1.75"/></svg>',
     poll: '<svg ' + IC + '><path d="M4 19.5h16"/><rect x="5" y="11" width="3.2" height="6" rx="1"/><rect x="10.4" y="5" width="3.2" height="12" rx="1"/><rect x="15.8" y="8.5" width="3.2" height="8.5" rx="1"/></svg>',
     music: '<svg ' + IC + '><circle cx="6.5" cy="17.5" r="2.75"/><circle cx="17.5" cy="15.5" r="2.75"/><path d="M9.25 17.5V6.75l11-2.25v11"/><path d="M9.25 10.25l11-2.25"/></svg>',
     search: '<svg ' + IC + '><circle cx="11" cy="11" r="7.25"/><path d="m20.5 20.5-4.25-4.25"/></svg>',
     back: '<svg ' + IC + '><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>',
     bell: '<svg ' + IC + '><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>',
-    save: '<svg ' + IC + '><path d="M5 6.2c0-1.68 0-2.52.33-3.16a3 3 0 0 1 1.3-1.31C7.28 1.4 8.12 1.4 9.8 1.4h4.4c1.68 0 2.52 0 3.16.33a3 3 0 0 1 1.31 1.3c.33.65.33 1.49.33 3.17V21.5l-7-4.5-7 4.5V6.2Z"/></svg>',
+    save: '<svg ' + ACT + '><path d="M6.5 5.6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14.6l-5.5-3.7-5.5 3.7Z"/></svg>',
     more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
     photo: '<svg ' + IC + '><path d="M2.5 12c0-4.48 0-6.72 1.39-8.11C5.28 2.5 7.52 2.5 12 2.5s6.72 0 8.11 1.39C21.5 5.28 21.5 7.52 21.5 12s0 6.72-1.39 8.11C18.72 21.5 16.48 21.5 12 21.5s-6.72 0-8.11-1.39C2.5 18.72 2.5 16.48 2.5 12Z"/><circle cx="16.5" cy="7.5" r="1.5"/><path d="M16 22c-.62-2.78-2.08-5.25-4.11-7.08C9.38 12.67 6.07 11.6 2.5 12.01"/><path d="M13 18c1.7-1.69 3.95-2.74 6.42-2.74.71 0 1.41.09 2.08.25"/></svg>',
     at: '<svg ' + IC + '><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>',
@@ -208,14 +210,16 @@
       var fb = btn("fd-follow", "Follow"); fb.dataset.u = lc(name);
       fb.addEventListener("click", function (e) {
         e.stopPropagation();
-        if (fb.disabled) return;
-        var on = !fb.classList.contains("is-on"); fb.disabled = true;
+        if (fb._busy) return;
+        /* optimistic: the button turns to Following straight away with its transition, and turns back if it fails */
+        var on = !fb.classList.contains("is-on"), all = document.querySelectorAll('.fd-follow[data-u="' + lc(name) + '"]');
+        function paint(v) { [].forEach.call(all, function (x) { window.MPFollowSwap ? MPFollowSwap(x, v) : (x.classList.toggle("is-on", v), x.textContent = v ? "Following" : "Follow"); }); }
+        fb._busy = true; haptic(8); paint(on);
         api("/api/social/follow", { method: "POST", body: { username: name, follow: on } }).then(function (r) {
           if (r && r.ok === false) throw new Error(r.error || "");
-          info.following = on; haptic(8);
-          document.querySelectorAll('.fd-follow[data-u="' + lc(name) + '"]').forEach(function (x) { x.classList.toggle("is-on", on); x.textContent = on ? "Following" : "Follow"; });
+          info.following = on;
           try { document.dispatchEvent(new CustomEvent("mp-social-updated")); } catch (e2) {}
-        }).catch(function () { toast(on ? "Couldn't follow. Try again." : "Couldn't unfollow. Try again."); }).then(function () { fb.disabled = false; });
+        }).catch(function () { paint(!on); toast(on ? "Couldn't follow. Try again." : "Couldn't unfollow. Try again."); }).then(function () { fb._busy = false; });
       });
       /* name · gem · #id · Follow · time */
       setTimeout(function () { var tm2 = hd.querySelector(".fd-time"); hd.insertBefore(fb, tm2 || null); }, 0);
@@ -240,7 +244,7 @@
   function starButton(p, reply) {
     var t = reply || p, mine = meKey() && meKey() === lc(t.author);
     var sb = btn("fd-act fd-star" + (t.starred ? " is-on" : "") + (mine ? " is-mine" : ""));
-    sb.innerHTML = star("fd-star-ic") + '<span class="fd-n">' + (t.stars || "") + "</span>";
+    sb.innerHTML = '<svg class="fd-star-ic" ' + ACT + '><path d="M12 3.7l2.5 5.1 5.6.8-4.05 3.95.95 5.55L12 16.5l-5 2.6.95-5.55L3.9 9.6l5.6-.8Z"/></svg><span class="fd-n">' + (t.stars || "") + "</span>";
     sb.setAttribute("aria-label", (t.stars || 0) + " Stars" + (mine ? "" : t.starred ? ", you gave a Star" : ", give a Star"));
     sb.addEventListener("click", function (e) { e.stopPropagation(); giveStar(p, reply, sb); });
     return sb;
@@ -712,8 +716,15 @@
 
   /* ---------- GIF and music pickers (sheets from the nav) ---------- */
   function sheet(title, cls) {
-    if (window.MPProfiles && MPProfiles.openSheet) { var sh = MPProfiles.openSheet({ title: title, owner: "fd-pick", bodyClass: "fd-pick " + cls, maxHeight: 600 }); if (sh) return sh; }
-    return null;
+    if (!(window.MPProfiles && MPProfiles.openSheet)) return null;
+    var sh = MPProfiles.openSheet({ title: title, owner: "fd-pick", bodyClass: "fd-pick " + cls, maxHeight: 600 });
+    /* the sheet follows its content (dc, Dec 3: the GIF sheet kept the loading line's height once the GIFs came in) */
+    if (sh && sh.resize && window.ResizeObserver) {
+      var t = 0, ro = new ResizeObserver(function () { clearTimeout(t); t = setTimeout(function () { if (sh.body.isConnected) sh.resize(); else ro.disconnect(); }, 60); });
+      ro.observe(sh.body); [].forEach.call(sh.body.children, function (c) { ro.observe(c); });
+      new MutationObserver(function (m) { m.forEach(function (x) { [].forEach.call(x.addedNodes, function (n) { n.nodeType === 1 && ro.observe(n); }); }); }).observe(sh.body, { childList: true });
+    }
+    return sh;
   }
   function openGifs(onPick) {
     if (!(window.MPChat && MPChat.gifPicker)) { toast("GIFs aren't ready yet. Try again in a moment."); return; }
@@ -1048,22 +1059,19 @@
       }).catch(function () { p.watching = !next; paintBell(b, p); toast("Couldn't update. Try again."); });
     };
   }
-  /* the reply pill sits right above the nav, the nav's width and height (per dc, #467); while typing it rides on the
-     keyboard instead */
+  /* the reply pill sits right above the nav, the nav's width and height (per dc, #467) */
   var barFrame = 0, barTimer = 0;
   function replyBar(f) {
     function place() {
       barFrame = 0;
       if (!f.isConnected) return;
       var d = document.getElementById("mp-dock"), dr = d && d.getClientRects().length ? d.getBoundingClientRect() : null;
-      var vv = window.visualViewport, kb = vv ? Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0)) : 0;
       var w = dr && dr.width > 120 ? dr.width : Math.min(window.innerWidth - 32, 400);
-      /* sticky: always right above the nav (the nav stays put on Globe), it does not chase the keyboard (per dc) */
-      var bottom = dr ? window.innerHeight - dr.top + 8 : 16;
-      if (f._bottom !== void 0 && Math.abs(f._bottom - bottom) < 2) return;
-      f._bottom = bottom;
-      f.style.setProperty("--rb-w", Math.round(w) + "px");
-      f.style.setProperty("--rb-b", Math.round(bottom) + "px");
+      /* its height above the nav is set in CSS from the nav's own position (dc, Dec 3: measuring the nav while the page
+         scrolled let the pill drift up); only the width is matched here */
+      if (f._w === Math.round(w)) return;
+      f._w = Math.round(w);
+      f.style.setProperty("--rb-w", f._w + "px");
     }
     function soon() { if (!barFrame) barFrame = requestAnimationFrame(place); }
     function follow() { clearInterval(barTimer); var n = 0; barTimer = setInterval(function () { place(); if (++n > 20 || !f.isConnected) clearInterval(barTimer); }, 30); }
