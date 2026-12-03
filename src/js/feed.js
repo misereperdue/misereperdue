@@ -572,7 +572,9 @@
       return so;
     }
     var maxPh = opts.reply ? 1 : 4, maxLen = opts.reply ? 500 : 1000;
-    var f = el("form", "fd-compose" + (opts.reply ? " is-reply" : "") + (opts.bar ? " fd-rbar" : "")); f.noValidate = true;
+    /* the feed composer (dc, Dec 3): a pill like the reply bar that opens into a card with labelled tools */
+    var pm = !opts.reply && !opts.bar;
+    var f = el("form", "fd-compose" + (opts.reply ? " is-reply" : "") + (opts.bar ? " fd-rbar" : "") + (pm ? " fd-cpill" : "")); f.noValidate = true;
     var railc = el("div", "fd-railcol"); var av = el("span", "fd-av"); av.appendChild(avatarNode(u.username, u, "sm")); railc.appendChild(av);
     var main = el("div", "fd-c-main");
     var nm = el("div", "fd-c-name"); nm.textContent = lc(u.username);
@@ -602,17 +604,26 @@
         if (!ta.value.trim()) ta.focus(); else { var first = extraBox.querySelector(".fd-poll-in"); first && first.focus(); }
       });
     }
-    bar.append(pick);
-    if (gifb) bar.append(gifb, pollb, musb);
-    bar.append(atb, hsb, file, el("span", "fd-sp"), count);
+    if (pm) {
+      /* tools sit in a scrolling tray with labels; the hint, ring and send circle sit under them */
+      var tray = el("div", "fd-c-tray");
+      [[pick, "Photo"], [gifb, "GIF"], [pollb, "Poll"], [musb, "Song"], [atb, "Mention"], [hsb, "Tag"]].forEach(function (x) { x[0].appendChild(el("span", "fd-tool-l", x[1])); tray.appendChild(x[0]); });
+      post.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+      post.setAttribute("aria-label", "Post");
+      bar.append(tray, file, el("span", "fd-c-hint", "Everyone on Globe can see and reply"), el("span", "fd-sp"), count);
+    } else {
+      bar.append(pick);
+      if (gifb) bar.append(gifb, pollb, musb);
+      bar.append(atb, hsb, file, el("span", "fd-sp"), count);
+    }
     if (opts.onCancel) { var cancel = btn("fd-c-cancel", "Cancel"); cancel.addEventListener("click", function (e) { e.stopPropagation(); opts.onCancel(); }); bar.appendChild(cancel); }
     bar.appendChild(post);
     main.append(nm, ta, ac, thumbs, extraBox, bar);
     f.append(railc, main);
     /* what you're replying to (per dc, #467): shown above the field while the pill is open */
-    if (opts.bar) {
+    if (opts.bar || pm) {
       /* the closed pill is one target (dc, Dec 3): a tap anywhere on it, the send circle included, opens the reply */
-      f.addEventListener("click", function (e) { if (!f.classList.contains("is-open") && e.target !== ta) ta.focus(); });
+      f.addEventListener("click", function (e) { if (!f.classList.contains("is-open") && e.target !== ta && !(pm && e.target.closest(".fd-tool"))) ta.focus(); });
       /* the reply menu grows out of its own bar (per dc): height animates from the pill, content fades in */
       var wasOpen = false;
       new MutationObserver(function () {
@@ -625,9 +636,11 @@
           var to = f.offsetHeight;
           if (Math.abs(to - from) < 2) return;
           f.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 320, easing: "cubic-bezier(.32,.72,0,1)" });
-          if (open) [].forEach.call(f.querySelectorAll(".fd-rprev,.fd-c-bar"), function (n) { n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 80, easing: "cubic-bezier(.32,.72,0,1)", fill: "backwards" }); });
+          if (open) [].forEach.call(f.querySelectorAll(".fd-rprev,.fd-c-bar,.fd-cpill .fd-c-name"), function (n) { n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 80, easing: "cubic-bezier(.32,.72,0,1)", fill: "backwards" }); });
         });
       }).observe(f, { attributes: true, attributeFilter: ["class"] });
+    }
+    if (opts.bar) {
       var prev = el("div", "fd-rprev");
       f._target = function (t) {
         t = t || opts.target;
@@ -1055,9 +1068,11 @@
     if (p.text) a.appendChild(el("div", "fd-text", rich(p.text)));
     if (p.media && p.media.length) a.appendChild(photoGrid(p.media, function (i) { viewer(p.media, i); }));
     attachments(p, a);
-    var tm = el("time", "fd-dtime"); tm.textContent = fullTime(p.createdAt); tm.dateTime = new Date(p.createdAt || 0).toISOString();
-    a.appendChild(tm);
-    a.appendChild(actions(p, focusReply));
+    var tm = el("time", "fd-dtime"), dd = new Date(p.createdAt || 0); tm.dateTime = dd.toISOString(); tm.title = fullTime(p.createdAt);
+    tm.append(el("b", "", esc(dd.toLocaleTimeString(void 0, { hour: "numeric", minute: "2-digit" }))), el("span", "", esc(dd.toLocaleDateString(void 0, { month: "short", day: "numeric", year: "numeric" }))));
+    /* the date and time ride in the actions bubble on the post page (dc, Dec 3) */
+    var acts = actions(p, focusReply); acts.classList.add("has-time"); acts.appendChild(tm);
+    a.appendChild(acts);
     a.addEventListener("click", function (e) {
       var at = e.target.closest(".fd-at"), tg = e.target.closest(".fd-tag");
       if (at) openProfile(at.dataset.u, at); else if (tg) openTag(tg.dataset.t);
