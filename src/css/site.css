@@ -13206,7 +13206,7 @@ html body .mp-profile-bar .mp-profile-summary-score>span[data-len="4"],html body
 .fd-replies .fd-r:not(:last-child)>.fd-railcol::after{content:"";display:block;flex:1;align-self:center;width:2px;min-height:14px;margin:6px 0 -32px;border-radius:var(--r-1);background:var(--fd-rail-c)}
 .fd-list>.fd-post .fd-rail{margin-bottom:-12px}
 /* dc, Dec 3: Now Playing on the profile card: the play button sits a little further left */
-.mp-profile-details .mp-profile-song>.mp-profile-eq.mp-am-np{margin-right:var(--s-3)!important;margin-left:var(--s-2)}
+.mp-profile-details .mp-profile-song>.mp-profile-eq.mp-am-np{margin-right:var(--s-2)!important;margin-left:var(--s-2)}
 /* Now Playing now sits above the powers row, under the name */
 .mp-pb-body>.mp-profile-np-wrap{margin-top:var(--s-3)}
 .mp-pb-body>.mp-profile-np-wrap .mp-profile-section{margin:0;padding:0}
