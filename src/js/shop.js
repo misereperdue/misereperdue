@@ -1382,6 +1382,11 @@ var MPShop = (function () {
       document.head.appendChild(s);
     }).catch(function (e) { payLoad = null; throw e; }));
   }
+  /* Checkout gets ready in the background as soon as a buy button is on screen or the bag is touched (per dc, Dec 3: faster) */
+  function warmPay() { withPay().then(function (p) { p.warm && p.warm(); }, function () {}); }
+  document.addEventListener("pointerdown", function (e) {
+    if (e.target && e.target.closest && e.target.closest("#bag-action, #cart, #cart-btn, #checkout-btn, .vip-buy")) warmPay();
+  }, { capture: true, passive: true });
   function goToPolarCheckout(btn, product, pack) {
     var box = (btn && btn.closest && btn.closest("#bag-action")) || document.getElementById("bag-action");
     var err = (box && box.querySelector(".vip-err")) || document.getElementById("checkout-err");
@@ -1426,6 +1431,7 @@ var MPShop = (function () {
       var done = polarDonePending();
       box.innerHTML = (done ? '<div class="vip-status"><p class="vip-status-h">You\u2019re all set</p><p class="vip-status-s">Your Stars will appear on your account shortly.</p></div>' : "") +
         '<button class="btn accent vip-buy" id="stars-buy" type="button">Purchase Stars</button><p class="vip-err" role="alert"></p>';
+      warmPay();
       box.querySelector("#stars-buy").onclick = function () {
         var n = parseInt(String(pack()).replace(/,/g, ""), 10);
         if (!n) return;
@@ -1507,6 +1513,7 @@ var MPShop = (function () {
         }
         var b = btn("Purchase VIP");
         b.onclick = function () { goToPolarCheckout(b, "vip"); };
+        warmPay();
       });
   }
   async function S() {

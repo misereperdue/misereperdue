@@ -288,13 +288,18 @@
     var vip = product === "vip";
     var sh = openSheet(vip ? "VIP" : "Stars");
     var b = sh.body;
-    loading(b);
-    var stripe = null, gen = 0;
-    config().then(function (cfg) {
-      if (!b.isConnected) return;
-      if (!cfg || !cfg.enabled) return failView(sh, "Payments are paused right now. Please try again later.");
-      return loadStripe(cfg.publishableKey).then(function (s) { stripe = s; return start(pack); });
-    }).catch(function () { if (b.isConnected) failView(sh, "Couldn't load the payment form. Check your connection and try again."); });
+    /* the product shows straight away; only the price waits on the server */
+    b.innerHTML = '<div class="pay-hero is-glass">' + stage(vip ? cutImg("vip") : starsImg(pack), (vip ? "is-vip" : "is-stars") + " is-cut") +
+      '<p class="pay-kick">' + esc(vip ? "VIP" : Number(pack).toLocaleString("en-US") + " Stars") + '</p><span class="pay-big is-wait"><span class="btn-spin"></span></span></div>';
+    var stripe = null, sp = null, gen = 0, seen = {}, holdT = 0;
+    /* Stripe's script (after the config) and the server's quote load side by side */
+    sp = config().then(function (cfg) {
+      if (!cfg || !cfg.enabled) { var off = new Error("off"); off.off = true; throw off; }
+      return loadStripe(cfg.publishableKey);
+    }).then(function (s) { stripe = s; return s; });
+    start(pack).catch(function (e) {
+      if (b.isConnected) failView(sh, e && e.off ? "Payments are paused right now. Please try again later." : "Couldn't load the payment form. Check your connection and try again.");
+    });
 
     /* Tax follows the buyer's billing country + postal code (IP location is unreliable, e.g. iCloud Private Relay).
        Remembered on this device; paying waits until it is filled in. */
@@ -303,7 +308,11 @@
       var my = ++gen, body = vip ? { product: "vip" } : { product: "stars", pack: p };
       if (locOk(loc)) body.loc = loc;
       if (code) body.code = code;
-      return call("intent", body, true).then(function (r) {
+      /* a pack/location/code already quoted in this sheet comes back instantly (the server reuses the same payment) */
+      var key = JSON.stringify(body), q = seen[key] || call("intent", body, true).then(function (r) { if (r.status !== 200) delete seen[key]; return r; });
+      seen[key] = q;
+      return Promise.all([q, sp]).then(function (all) {
+        var r = all[0];
         if (my !== gen || !b.isConnected) return;
         if (r.status === 400 && r.j && r.j.promo === "invalid") { codeErr = "That code isn't valid"; code = ""; return start(p); }
         if (r.status !== 200 || !r.j.clientSecret) return failView(sh, r.status === 401 ? "Sign in, then try again." : r.j.error);
@@ -314,6 +323,8 @@
       var name = vip ? "VIP" : Number(p).toLocaleString("en-US") + " Stars";
       var sub = vip ? money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "") + " · renews every 30 days"
                     : money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "");
+      /* re-quotes (pack, postal code, code) keep the sheet's height while Stripe's boxes reload: no collapse-and-grow */
+      if (b.querySelector(".pay-wallet")) { clearTimeout(holdT); b.style.minHeight = b.offsetHeight + "px"; holdT = setTimeout(function () { b.style.minHeight = ""; }, 1200); }
       b.innerHTML =
         '<div class="pay-hero is-glass">' + stage(vip ? cutImg("vip") : starsImg(p), (vip ? "is-vip" : "is-stars") + " is-cut") +
           '<p class="pay-kick">' + esc(name) + "</p>" + bigNum(d.total) + '<p class="pay-sub">' + esc(sub) + "</p></div>" +
@@ -650,7 +661,19 @@
     }
   }
 
+  /* Get checkout ready before the tap: Stripe's script, the config and a warm connection to Stripe (per dc, Dec 3: faster). */
+  var warmed = false;
+  function warm() {
+    if (warmed) return;
+    warmed = true;
+    ["https://js.stripe.com", "https://api.stripe.com", API.replace(/^(https:\/\/[^/]+).*$/, "$1")].forEach(function (h) {
+      if (document.querySelector('link[rel="preconnect"][href="' + h + '"]')) return;
+      var l = document.createElement("link"); l.rel = "preconnect"; l.href = h; l.crossOrigin = "anonymous"; document.head.appendChild(l);
+    });
+    config().then(function (cfg) { if (cfg && cfg.enabled) loadStripe(cfg.publishableKey).catch(function () {}); });
+  }
   window.MPPay = {
+    warm: warm,
     config: config,
     stars: function (pack, onDone) { digital("stars", PACKS.indexOf(+pack) >= 0 ? +pack : 1100, onDone); },
     vip: function (onDone) { digital("vip", null, onDone); },
