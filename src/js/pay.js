@@ -283,6 +283,32 @@
 
   /* ---- Stars and VIP: "Night glass" ---- */
   /* Cut-out renders of the real 3D models, no backdrop (per dc, Dec 3); tools: render from js/stars3d.js + js/vip3d.js */
+  /* "Enough to purchase these powers": what a pack's Stars can buy, from the live powers catalogue (owned ones left out). */
+  var powP = null;
+  function powersCat() {
+    if (powP) return powP;
+    var h = tok() ? { Authorization: "Bearer " + tok() } : {};
+    powP = fetch(API.replace(/stripe\/$/, "powers"), { headers: h, cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (!j || !j.ok || !Array.isArray(j.catalog)) throw 0; return j; })
+      .catch(function () { powP = null; return null; });
+    setTimeout(function () { powP = null; }, 120e3);
+    return powP;
+  }
+  function powHtml(stars, j) {
+    if (!j) return "";
+    var owned = {};
+    (j.owned || []).forEach(function (id) { owned[typeof id === "string" ? id : id && id.id] = 1; });
+    var left = j.catalog.filter(function (x) { return !owned[x.id]; });
+    var can = left.filter(function (x) { return Number(x.price) <= stars; }).sort(function (a, b) { return a.price - b.price; });
+    if (!can.length) return "";
+    var star = '<svg viewBox="2.3 2.3 19.4 18.5" aria-hidden="true"><path fill="currentColor" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/></svg>';
+    return '<p class="pay-pow-h">Enough to purchase these powers<span>' + (can.length === left.length ? "All " + left.length : can.length + " of " + left.length) + "</span></p>" +
+      '<div class="pay-pow-row">' + can.map(function (x) {
+        var ico = (window.MPPowerIcon && MPPowerIcon(x.id)) || esc(x.icon || "");
+        return '<span class="pay-pow-chip" data-pw="' + esc(x.id) + '"><span class="pay-pow-ico">' + ico + "</span><b>" + esc(x.name) + "</b><small>" + star + Number(x.price).toLocaleString("en-US") + "</small></span>";
+      }).join("") + "</div>";
+  }
   function cutImg(name) { return "/img/products/cut/" + name + "-" + (isDark() ? "dark" : "light") + ".webp?v=1"; }
   function starsImg(pack) { return cutImg("stars-" + pack); }
   function digital(product, pack, onDone) {
@@ -293,7 +319,8 @@
     /* the product shows straight away; only the price waits on the server */
     b.innerHTML = '<div class="pay-hero is-glass">' + stage(vip ? cutImg("vip") : starsImg(pack), (vip ? "is-vip" : "is-stars") + " is-cut") +
       '<p class="pay-kick">' + esc(vip ? "VIP" : Number(pack).toLocaleString("en-US") + " Stars") + '</p><span class="pay-big is-wait"><span class="btn-spin"></span></span></div>';
-    var stripe = null, sp = null, gen = 0, seen = {}, holdT = 0;
+    var stripe = null, sp = null, gen = 0, seen = {}, holdT = 0, powJ = null;
+    if (!vip) powersCat();
     /* Stripe's script (after the config) and the server's quote load side by side */
     sp = config().then(function (cfg) {
       if (!cfg || !cfg.enabled) { var off = new Error("off"); off.off = true; throw off; }
@@ -333,9 +360,11 @@
         (vip ? "" : '<div class="pay-packs" role="radiogroup" aria-label="Pack">' + PACKS.map(function (n) {
           return '<button type="button" role="radio" aria-checked="' + (n === p) + '" class="' + (n === p ? "is-on" : "") + '" data-pack="' + n + '">' + n.toLocaleString("en-US") + "</button>";
         }).join("") + "</div>") +
+        (vip ? "" : '<div class="pay-pow" aria-live="polite">' + powHtml(p, powJ) + "</div>") +
         locHtml(loc) + codeHtml(d.code || "", codeErr, d.discount) +
         (vip ? '<p class="pay-fine">Renews automatically at ' + money(d.total) + " every 30 days until you cancel. Cancel anytime from your profile; VIP stays on until the end of the period you paid for.</p>" : "") +
         PAY_HTML;
+      if (!vip && !powJ) powersCat().then(function (j) { powJ = j; var box = b.querySelector(".pay-pow"); if (box && box.isConnected) { var on = b.querySelector("[data-pack].is-on"); box.innerHTML = powHtml(on ? +on.dataset.pack : p, j); sh.resize(); } });
       var have = locOk(loc);
       addFlag(b, have ? loc.country : "");
       codeErr = "";
@@ -347,6 +376,7 @@
           if (n === p) return;
           haptic(8);
           b.querySelectorAll("[data-pack]").forEach(function (x) { x.classList.toggle("is-on", x === el); x.setAttribute("aria-checked", x === el); });
+          var pw = b.querySelector(".pay-pow"); if (pw && powJ) pw.innerHTML = powHtml(n, powJ);
           b.querySelector(".pay-big").outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>';
           start(n);
         };
