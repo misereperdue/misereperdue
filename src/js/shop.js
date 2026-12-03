@@ -1299,11 +1299,11 @@ var MPShop = (function () {
       });
     }
   }
-  /* Polar checkout (dc t694u/t695u/t696u): VIP and Stars buy from their product pages,
-     then go to Polar's hosted checkout in the same tab. Clothing waits on the CD_END countdown. */
+  /* Checkout (dc, Dec 2026): Stripe for everything, in our own sheet (js/pay.js, loaded on first use).
+     VIP and Stars buy from their product pages; clothing from the bag once the CD_END countdown ends. */
   var polarCfg = null, polarOn = false;
   function polarStatus() {
-    return polarCfg || (polarCfg = fetch("https://api.misereperdue.com/api/polar/config", { cache: "no-store" })
+    return polarCfg || (polarCfg = fetch("https://api.misereperdue.com/api/stripe/config", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : { enabled: false }; })
       .then(function (d) { polarOn = !!(d && d.enabled === true); if (polarOn) applyPolarVipCopy(); return d || { enabled: false }; })
       .catch(function () { polarCfg = null; return { enabled: false }; }));
@@ -1317,39 +1317,39 @@ var MPShop = (function () {
     }
     if (terms && vip) terms.outerHTML = vipTerms(vip);
   }
+  /* Back from a payment that needed a redirect (bank page): ?paid=stars|vip|order&redirect_status=... */
   function polarDonePending() {
     try {
-      var u = new URL(location.href);
-      if (u.searchParams.get("polar") !== "done") return false;
-      u.searchParams.delete("polar");
+      var u = new URL(location.href), kind = u.searchParams.get("paid");
+      if (!kind) return false;
+      var ok = u.searchParams.get("redirect_status") !== "failed";
+      ["paid", "redirect_status", "payment_intent", "payment_intent_client_secret", "setup_intent", "setup_intent_client_secret"].forEach(function (k) { u.searchParams.delete(k); });
       var q = u.searchParams.toString();
       history.replaceState(null, "", u.pathname + (q ? "?" + q : "") + u.hash);
-      return true;
+      if (ok && kind === "order") { try { MP.writeCart([]); } catch (e) {} }
+      return ok;
     } catch (_) { return false; }
   }
-  function polarHostedUrl(url) {
-    return /^https:\/\/((sandbox\.)?polar\.sh|buy\.polar\.sh)\//.test(String(url || ""));
-  }
-  function startPolarCheckout(product, pack) {
-    if (!mpTok()) { window.MPNav && MPNav.show && MPNav.show("journal"); return Promise.resolve(null); }
-    var body = { product: product };
-    if (pack) body.pack = pack;
-    return fetch("https://api.misereperdue.com/api/polar/checkout", {
-      method: "POST",
-      cache: "no-store",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + mpTok() },
-      body: JSON.stringify(body)
-    }).then(function (r) { return r.json().then(function (d) { d = d || {}; d._http = r.status; return d; }); })
-      .catch(function () { return { ok: false, error: "Checkout isn't available right now. Please try again shortly." }; });
-  }
-  function openPolarPortal() {
-    if (!mpTok()) { window.MPNav && MPNav.show && MPNav.show("journal"); return; }
-    fetch("https://api.misereperdue.com/api/polar/portal", {
-      method: "POST",
-      cache: "no-store",
-      headers: { Authorization: "Bearer " + mpTok() }
-    }).then(function (r) { return r.json(); })
-      .then(function (d) { if (d && d.url) window.open(d.url, "_blank", "noopener"); });
+  /* a bank redirect back to the bag after paying for clothing: empty the bag and say so */
+  setTimeout(function () {
+    try {
+      if (!/[?&]paid=order\b/.test(location.search)) return;
+      var ok = polarDonePending();
+      q();
+      window.mpHide && mpHide.toast && mpHide.toast(ok ? "Order confirmed. Your receipt is on its way." : "Payment didn't go through.");
+    } catch (e) {}
+  }, 0);
+  var payLoad = null;
+  function withPay() {
+    if (window.MPPay) return Promise.resolve(window.MPPay);
+    return payLoad || (payLoad = new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = typeof MP_PIN === "function" ? MP_PIN("js/pay.js") : "js/pay.js";
+      s.async = true;
+      s.onload = function () { window.MPPay ? resolve(window.MPPay) : reject(new Error("pay")); };
+      s.onerror = function () { s.remove(); reject(new Error("pay")); };
+      document.head.appendChild(s);
+    }).catch(function (e) { payLoad = null; throw e; }));
   }
   function goToPolarCheckout(btn, product, pack) {
     var box = (btn && btn.closest && btn.closest("#bag-action")) || document.getElementById("bag-action");
@@ -1360,29 +1360,22 @@ var MPShop = (function () {
       err.setAttribute("role", "alert");
       box.appendChild(err);
     }
-    function restore() {
-      if (!btn) return;
-      btn.disabled = false;
-      btn.removeAttribute("aria-busy");
-      var label = btn.getAttribute("data-label");
-      if (label) btn.textContent = label;
-    }
-    function showErr(msg) {
-      if (err) err.textContent = msg || "Couldn't start checkout. Please try again.";
-      restore();
-    }
-    if (!mpTok()) { window.MPNav && MPNav.show && MPNav.show("journal"); return; }
-    if (btn) {
-      if (btn.disabled) return;
-      btn.disabled = true;
-      btn.setAttribute("aria-busy", "true");
-      if (!btn.getAttribute("data-label")) btn.setAttribute("data-label", btn.textContent);
-      if (!btn.querySelector(".btn-spin")) btn.innerHTML = '<span class="btn-spin"></span>';
-    }
+    if (product !== "clothing" && !mpTok()) { window.MPNav && MPNav.show && MPNav.show("journal"); return; }
+    if (btn && btn.getAttribute("aria-busy")) return;
+    if (btn) btn.setAttribute("aria-busy", "true");
     if (err) err.textContent = "";
-    startPolarCheckout(product, pack).then(function (s) {
-      if (s && s.ok && polarHostedUrl(s.url)) { location.assign(s.url); return; }
-      showErr(s && (s.error || (s._http === 401 ? "Sign in to continue." : "")));
+    function after() {
+      if (product === "vip" && box) vipAction(document, null);
+      if (product === "clothing") { q(); B(); }
+    }
+    withPay().then(function (pay) {
+      if (btn) btn.removeAttribute("aria-busy");
+      if (product === "vip") pay.vip(after);
+      else if (product === "stars") pay.stars(pack, after);
+      else pay.clothing(after);
+    }, function () {
+      if (btn) btn.removeAttribute("aria-busy");
+      if (err) err.textContent = "Couldn't open checkout. Check your connection and try again.";
     });
   }
   function starsAction(p, i, pack) {
@@ -1461,11 +1454,18 @@ var MPShop = (function () {
           var when = v.paidThrough ? new Date(v.paidThrough).toLocaleDateString(void 0, { month: "short", day: "numeric", year: "numeric" }) : "";
           box.innerHTML = '<div class="vip-status"><p class="vip-status-h">You\u2019re already subscribed</p><p class="vip-status-s">' +
             (v.cancelled && when ? "Cancelled \u00b7 VIP ends " + l(when) : "Thank you for your contribution!") + "</p>" +
-            ("subscription" === v.source && !v.cancelled && v.provider === "polar"
-              ? '<button class="btn vip-manage" type="button" id="vip-polar-manage">Manage VIP</button>'
+            ("subscription" === v.source && v.cancelled && v.provider === "stripe"
+              ? '<button class="btn vip-manage" type="button" id="vip-resume">Keep VIP</button><p class="vip-err" role="alert"></p>'
               : "") + "</div>";
-          var manage = box.querySelector("#vip-polar-manage");
-          if (manage) manage.onclick = function () { openPolarPortal(); };
+          var resume = box.querySelector("#vip-resume");
+          if (resume) resume.onclick = function () {
+            if (resume.disabled) return;
+            resume.disabled = true;
+            fetch("https://api.misereperdue.com/api/stripe/vip/resume", { method: "POST", headers: H })
+              .then(function (r) { return r.json(); })
+              .then(function (d) { if (d && d.ok) vipAction(p, i); else { resume.disabled = false; box.querySelector(".vip-err").textContent = (d && d.error) || "Couldn't keep VIP. Please try again."; } })
+              .catch(function () { resume.disabled = false; });
+          };
           return;
         }
         if (returned && !v.vip) {
@@ -1501,7 +1501,7 @@ var MPShop = (function () {
         return;
       }
     }
-    e && (e.textContent = "Check out VIP and Stars from their own pages. Clothing stays in your bag until checkout opens.");
+    goToPolarCheckout(t, "clothing");
   }
   var C = null,
     E = !1,
@@ -1609,7 +1609,12 @@ var MPShop = (function () {
       if (n.length && n.some(function (line) { return !MP.PRODUCTS[line.id]; }) && !cartCatalogLoading) {
         cartCatalogLoading = m().then(checkoutGate).finally(function () { cartCatalogLoading = null; });
       }
-      if (!n.length) return ((t.innerHTML = '<p class="empty">Bag is empty.</p>'), void z(0));
+      if (!n.length) {
+        var ob = document.getElementById("checkout-btn"), orow = document.getElementById("checkout-row");
+        ob && (ob.style.display = "none");
+        orow && (orow.style.display = "none");
+        return ((t.innerHTML = '<p class="empty">Bag is empty.</p>'), void z(0));
+      }
       var a = 0;
       ((t.innerHTML = n
         .map(function (t) {
