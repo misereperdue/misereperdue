@@ -244,14 +244,17 @@
       buttonHeight: 48,
       buttonType: { applePay: "plain", googlePay: "plain" },
       buttonTheme: { applePay: isDark() ? "white" : "black", googlePay: isDark() ? "white" : "black" },
-      layout: { maxColumns: 1, maxRows: 2, overflow: "never" },
+      /* overflow must be "auto" with a row limit: Stripe rejects "never" + maxRows and then never draws the buttons (Apple Pay missing, Dec 3) */
+      layout: { maxColumns: 1, maxRows: 2, overflow: "auto" },
       /* "always": show Apple Pay / Google Pay even where the browser can't run them natively (home-screen web app, Chrome on iPhone);
          Stripe then hands off (QR code to pay on the iPhone, or a Google sign-in window) instead of hiding the button */
       paymentMethods: { applePay: "always", googlePay: "always" }
     });
     ece.mount(b.querySelector(".pay-ece"));
     wallet.classList.add("is-wait"); // rendered but out of the flow (no empty gap) while Stripe checks for Apple Pay / Google Pay
+    var eceT = setTimeout(function () { if (wallet.classList.contains("is-wait")) { wallet.classList.remove("is-wait"); wallet.hidden = true; sh.resize(); } }, 12000);
     ece.on("ready", function (e) {
+      clearTimeout(eceT);
       var m = e && e.availablePaymentMethods, any = !!m && Object.keys(m).some(function (k) { return m[k]; });
       wallet.classList.remove("is-wait");
       wallet.hidden = !any;
@@ -266,7 +269,7 @@
     /* Card and the other methods show straight away (per dc, Dec 3: the sheet looked empty while waiting on wallets) */
     alt.hidden = true;
     showCard();
-    ece.on("loaderror", function () { wallet.hidden = true; sh.resize(); });
+    ece.on("loaderror", function () { clearTimeout(eceT); wallet.classList.remove("is-wait"); wallet.hidden = true; sh.resize(); });
     go.onclick = function () { if (!go.disabled) opts.pay("card"); };
     return {
       label: function (txt) { if (!go.getAttribute("aria-busy")) go.textContent = txt; go.dataset.label = txt; },
