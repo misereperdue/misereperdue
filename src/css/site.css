@@ -13568,3 +13568,11 @@ html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask.cha
 @media (prefers-reduced-motion:reduce){html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask.chat-badge-pill,html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask.chat-badge-pill{animation:none!important}}
 /* no sheen on the Everypower pill (per dc, Dec 3); the foil still moves */
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{content:none!important;display:none!important;animation:none!important}
+/* VIP and Stars: compact full-width rectangles (picture left, name and price right) instead of tall tiles (per dc, Dec 3) */
+html body #shop-grid .product-card.is-vip,html body #shop-grid .product-card.is-stars{grid-column:1/-1;display:flex;align-items:center;gap:var(--s-3);padding:var(--s-2);border-radius:var(--r-4);background:var(--glass-regular-tint);border:var(--glass-hairline);box-shadow:var(--glass-spec);-webkit-backdrop-filter:var(--glass-regular);backdrop-filter:var(--glass-regular)}
+html body #shop-grid .product-card.is-stars{margin-top:calc(var(--s-2) - var(--s-5))}
+html body #shop-grid .product-card.is-vip .tile-wrap,html body #shop-grid .product-card.is-stars .tile-wrap{flex:none;width:64px;height:64px;aspect-ratio:1/1;border:0;box-shadow:none;border-radius:var(--r-3);-webkit-backdrop-filter:none;backdrop-filter:none}
+html body #shop-grid .product-card.is-vip .tile-wrap>img,html body #shop-grid .product-card.is-stars .tile-wrap>img{aspect-ratio:1/1;border-radius:0}
+html body #shop-grid .product-card.is-vip .product-meta,html body #shop-grid .product-card.is-stars .product-meta{flex:1;min-width:0;margin-top:0}
+/* OFF AIR: centre the letters on any font. Trim the box to the caps (SF Rounded sits off-centre at line-height 1) (text-indent still balances the trailing letter-spacing) */
+html body .nv-fm.is-off .nv-fm-tag{display:inline-flex;align-items:center;justify-content:center;text-box:trim-both cap alphabetic}
