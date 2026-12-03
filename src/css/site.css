@@ -13579,7 +13579,7 @@ html body .nv-fm.is-off .nv-fm-tag{display:inline-flex;align-items:center;justif
 /* "Globe" eyebrow over the VIP and Stars titles: light blue, with a globe whose meridians turn (per dc, Dec 3) */
 html body #shop-grid .product-meta .pm-globe{display:flex;align-items:center;gap:var(--s-1);margin-bottom:var(--s-1);color:#8fd0ff;font-size:var(--t-caption);font-weight:700;line-height:1;letter-spacing:.04em}
 html[data-theme="light"] body #shop-grid .product-meta .pm-globe{color:#2a8fe0}
-html body #shop-grid .pm-globe svg{flex:none;width:14px;height:14px}
+html body #shop-grid .pm-globe svg{flex:none;width:14px;height:14px;transform:rotate(-23deg)}
 html body #shop-grid .pm-globe-m ellipse{transform-box:fill-box;transform-origin:center;animation:mpGlobeSpin 3s linear infinite}
 html body #shop-grid .pm-globe-m ellipse:nth-child(2){animation-delay:-1s}
 html body #shop-grid .pm-globe-m ellipse:nth-child(3){animation-delay:-2s}
