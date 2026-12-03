@@ -230,6 +230,9 @@ var MPShop = (function () {
       : ((f = window.MPShopify ? "store not configured" : "store module failed to load"),
         Promise.resolve([]));
   }
+  /* VIP and Stars belong to Misery Globe: a small spinning globe + "Globe" over the title (per dc, Dec 3) */
+  var GLOBE_EYEBROW =
+    '<span class="pm-globe" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><g class="pm-globe-m"><ellipse cx="12" cy="12" rx="9" ry="9"/><ellipse cx="12" cy="12" rx="9" ry="9"/><ellipse cx="12" cy="12" rx="9" ry="9"/></g></svg>Globe</span>';
   function g(t) {
     return (
       '<div role="button" tabindex="0" class="product-card' +
@@ -240,7 +243,9 @@ var MPShop = (function () {
       (n(t) ? " is-vip" : a(t) ? " is-mask" : starsPack(t) ? " is-stars" : "") +
       '">' +
       p(t) +
-      '</div><div class="product-meta"><strong>' +
+      '</div><div class="product-meta">' +
+      (n(t) || starsPack(t) ? GLOBE_EYEBROW : "") +
+      '<strong>' +
       l(t.name) +
       '</strong><span class="meta">' +
       l(
