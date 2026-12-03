@@ -201,7 +201,10 @@
       buttonHeight: 48,
       buttonType: { applePay: "plain", googlePay: "plain" },
       buttonTheme: { applePay: isDark() ? "white" : "black", googlePay: isDark() ? "white" : "black" },
-      layout: { maxColumns: 1, maxRows: 2, overflow: "never" }
+      layout: { maxColumns: 1, maxRows: 2, overflow: "never" },
+      /* "always": show Apple Pay / Google Pay even where the browser can't run them natively (home-screen web app, Chrome on iPhone);
+         Stripe then hands off (QR code to pay on the iPhone, or a Google sign-in window) instead of hiding the button */
+      paymentMethods: { applePay: "always", googlePay: "always" }
     });
     ece.mount(b.querySelector(".pay-ece"));
     wallet.classList.add("is-wait"); // rendered but out of the flow (no empty gap) while Stripe checks for Apple Pay / Google Pay
