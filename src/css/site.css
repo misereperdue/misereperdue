@@ -13363,13 +13363,13 @@ html[data-theme="light"] #cart.on #checkout-row{background-color:rgba(255,255,25
 /* misery fm pill: the song over the artist with an E tag; LIVE written along a pill bent around the top of the cover */
 .nv-fm-e{display:inline-grid;place-items:center;flex:none;width:14px;height:14px;border-radius:var(--r-1);background:color-mix(in srgb,var(--ink) 18%,transparent);color:var(--ink);font-size:var(--t-micro);font-weight:700;line-height:1;letter-spacing:0}
 .nv-fm-e[hidden]{display:none}
-.nv-live{inset:0;top:0;right:auto;width:100%;height:100%;border-radius:0;background:none;box-shadow:none;pointer-events:none;overflow:visible}
+.nv-live{inset:0;top:0;right:auto;width:100%;height:100%;border-radius:0;background:none;box-shadow:none;pointer-events:none;overflow:visible;font-style:normal}
 .nv-live svg{display:block;width:100%;height:100%;overflow:visible}
 .nv-live-glow{stroke:#ff375f;stroke-width:30;stroke-linecap:round;opacity:.28}
 @media (prefers-reduced-motion:no-preference){.nv-live-glow{animation:nv-live-pulse 1.6s ease-in-out infinite}}
 @keyframes nv-live-pulse{0%,100%{opacity:.28}50%{opacity:.1}}
 .nv-live-fill{stroke:#ff375f;stroke-width:22;stroke-linecap:round}
-.nv-live-tx{fill:#fff;font-family:var(--font);letter-spacing:2.6px;dominant-baseline:auto;-webkit-font-smoothing:antialiased}
+.nv-live-tx{fill:#fff;font-style:normal;letter-spacing:2.6px;dominant-baseline:auto;-webkit-font-smoothing:antialiased}
 /* search bars: no border or ring anywhere; focus only deepens the fill (the 4px focus halo was cut off at the top) */
 html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search),html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search):focus-within,html body input.chat-gp-q,html body input.chat-gp-q:focus{box-shadow:none!important;outline:0!important;border:0!important}
 html body input.chat-gp-q:focus{background-color:color-mix(in srgb,var(--ink) 9%,transparent)!important}
@@ -13397,3 +13397,5 @@ html body #cart.on #checkout-row{bottom:calc(var(--mpd-edge,16px) + 56px + var(-
 /* bag total: "Total" with the currency's flag (the price already says CAD) */
 #cart .cg-tot small{display:flex;align-items:center;gap:var(--s-1)}
 #cart .cg-flag{display:block;flex:none;width:14px;height:14px}
+/* Now Playing: the play button sits further right (dc, Dec 3) */
+html body .mp-profile-details .mp-profile-song>.mp-profile-eq.mp-am-np{margin-right:calc(var(--s-1) * -1)!important}
