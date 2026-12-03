@@ -13605,3 +13605,17 @@ html body .pay-locbox{display:flex;flex-direction:column;gap:var(--s-1)}
 html body .pay-locbox .pay-loc-note{margin:0;padding-left:var(--s-1)}
 html body .pay-wallet[hidden]{display:none}
 html body .pay-wallet.is-wait{position:absolute;left:0;right:0;visibility:hidden;pointer-events:none}
+/* Checkout promo code: quiet link that opens a field */
+html body .pay-code{display:flex;flex-direction:column;gap:var(--s-1)}
+html body .pay-code-open{align-self:flex-start;padding:0 var(--s-1);border:0;background:none;color:var(--pay-kick);font:600 var(--t-small) var(--font)}
+html body .pay-code-row{display:flex;gap:var(--s-2)}
+html body .pay-code-row[hidden],html body .pay-code-open[hidden]{display:none}
+html body .pay-code-in{flex:1;min-width:0;height:44px;padding:0 var(--s-3);border:0;border-radius:var(--r-2);background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:500 var(--t-input) var(--font);text-transform:uppercase;outline:0}
+html body .pay-code-in::placeholder{text-transform:none;color:var(--muted)}
+html body .pay-code-in:focus{box-shadow:inset 0 0 0 1.5px var(--ink)}
+html[data-theme="dark"] body .pay-code-in{background:rgba(255,255,255,.06)}
+html body .pay-code-go{flex:none;height:44px;padding:0 var(--s-4);border:0;border-radius:var(--r-2);background:var(--ink);color:var(--bg);font:600 var(--t-small) var(--font)}
+html body .pay-code-err{margin:0;padding-left:var(--s-1);color:var(--danger);font-size:var(--t-caption)}
+html body .pay-code.is-on{flex-direction:row;align-items:center;justify-content:space-between;padding:0 var(--s-1);color:var(--muted);font-size:var(--t-small)}
+html body .pay-code.is-on b{color:var(--ink)}
+html body .pay-code-x{border:0;background:none;color:var(--pay-kick);font:600 var(--t-small) var(--font)}
