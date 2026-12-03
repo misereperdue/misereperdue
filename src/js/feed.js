@@ -888,8 +888,7 @@
     function recent() {
       ul.innerHTML = "";
       var list = MPChat.musicRecent ? MPChat.musicRecent() : [];
-      st.textContent = list.length ? "Recent" : "Find a song to share";
-      st.classList.toggle("is-label", !!list.length);
+      st.textContent = list.length ? "" : "Find a song to share";
       list.forEach(function (m) { ul.appendChild(row(m)); });
       sh.resize && sh.resize();
     }
@@ -898,7 +897,7 @@
       if (ac) { try { ac.abort(); } catch (e) {} }
       if (q.length < 2) { recent(); return; }
       ac = window.AbortController ? new AbortController() : null;
-      st.textContent = "Searching…"; st.classList.remove("is-label");
+      st.textContent = "Searching…";
       MPChat.musicSearch(q, ac && ac.signal).then(function (list) {
         if (my !== epoch) return;
         ul.innerHTML = "";
