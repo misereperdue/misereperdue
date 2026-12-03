@@ -13361,8 +13361,8 @@ html[data-theme="light"] #cart.on #checkout-row{background-color:rgba(255,255,25
 #cart #checkout-err:not(:empty){margin-top:var(--s-3)}
 /* ===== dc, Dec 3 pm ===== */
 /* misery fm pill: the song over the artist with an E tag; LIVE written along a pill bent around the top of the cover */
-.nv-fm-e{display:inline-grid;place-items:center;flex:none;width:14px;height:14px;border-radius:var(--r-1);background:color-mix(in srgb,var(--ink) 18%,transparent);color:var(--ink);font-size:var(--t-micro);font-weight:700;line-height:1;letter-spacing:0}
-.nv-fm-e[hidden]{display:none}
+html body .nv-fm-e{margin:0!important}
+html body .nv-fm-e[hidden]{display:none!important}
 .nv-live{inset:0;top:0;right:auto;width:100%;height:100%;border-radius:0;background:none;box-shadow:none;pointer-events:none;overflow:visible;font-style:normal}
 .nv-live svg{display:block;width:100%;height:100%;overflow:visible}
 .nv-live-glow{stroke:#ff375f;stroke-width:30;stroke-linecap:round;opacity:.28}
