@@ -13498,17 +13498,6 @@ html body .fd-acts{box-shadow:0 6px 14px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.28
 html body .fd-compose{box-shadow:0 12px 32px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.24)!important}
 html[data-theme="light"] body .fd-acts{box-shadow:0 6px 14px rgba(10,18,48,.12),0 1px 3px rgba(10,18,48,.1)!important}
 html[data-theme="light"] body .fd-compose{box-shadow:0 10px 30px rgba(10,18,48,.14),0 2px 6px rgba(10,18,48,.08)!important}
-/* Compact profile (per dc): the photo on the left, name, badge pills and counts on the right */
-html body .mp-profile-bar .mp-pb-hd{flex-direction:row;align-items:center;justify-content:flex-start;gap:var(--s-4);padding:var(--s-2) var(--s-1) var(--s-1);text-align:left}
-html body .mp-profile-bar .mp-pb-hd .mp-social-orbit{flex:none;margin:0!important}
-html body .mp-profile-bar .mp-pb-hd .mp-pb-av{width:76px;height:76px;margin:0}
-html body .mp-profile-bar .mp-pb-nm{flex:1;min-width:0;align-items:flex-start!important;text-align:left}
-html body .mp-profile-bar .mp-pb-nm .mp-pb-name{justify-content:flex-start;max-width:100%}
-html body .mp-profile-bar .mp-pb-stats{justify-content:flex-start!important}
-html body .mp-profile-bar .mp-pb-meta-row{justify-content:flex-start!important;column-gap:var(--s-2)}
-html body .mp-profile-bar .mp-pb-nm>.mp-pb-bio{text-align:left;align-self:stretch}
-html body .mp-profile-bar .mp-pb-hd:has(.mp-pb-hide) .mp-pb-nm{padding-right:32px!important}
-html body .mp-profile-bar .mp-pb-hd .mp-pb-hide{position:absolute;top:var(--s-2);right:0;margin:0}
 /* fm off air: just the OFF AIR tag, centred in the space between the closed eyes and the right edge of the bubble (per dc, Dec 3) */
 html body .nv-fm.is-off .nv-tx{left:calc(var(--h,56px) - 4px);right:0;align-items:center;justify-content:center;text-align:center}
 html body .nv-fm.is-off .nv-tx b{justify-content:center;overflow:visible}
