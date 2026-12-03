@@ -1698,7 +1698,7 @@ var MPShop = (function () {
     var badges = document.querySelector("#checkout-row .pay-badges"), tot = document.getElementById("cart-total");
     if (badges && tot) tot.insertAdjacentElement("afterend", badges);
     var row = document.getElementById("checkout-row");
-    if (row && !document.getElementById("cg-total")) row.insertAdjacentHTML("afterbegin", '<div class="cg-tot"><small>Total CAD</small><b id="cg-total"></b></div>');
+    if (row && !document.getElementById("cg-total")) row.insertAdjacentHTML("afterbegin", '<div class="cg-tot"><small>Total <img class="cg-flag" src="/emoji/twemoji-17/1f1e8-1f1e6.svg" alt="Canadian dollars" width="14" height="14" decoding="async"></small><b id="cg-total"></b></div>');
   }
   /* Gallery bag (dc, Dec 3): shipping and tax read as two note cards; the rows stay hidden for the total bar */
   function cartNotes(box) {
@@ -1732,7 +1732,7 @@ var MPShop = (function () {
       var cn = MP.cartCount(), sub = document.getElementById("cart-sub");
       ttl.textContent = "Your bag";
       if (!sub) { sub = document.createElement("p"); sub.id = "cart-sub"; sub.className = "cg-sub"; ttl.insertAdjacentElement("afterend", sub); }
-      sub.textContent = cn ? cn + (cn === 1 ? " item" : " items") + (MP.readCart().length > 1 ? " · swipe to see each" : "") : "";
+      sub.textContent = cn ? cn + (cn === 1 ? " item" : " items") : "";
     }
   }
   function q() {
