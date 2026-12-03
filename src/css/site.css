@@ -13199,7 +13199,8 @@ html body .mp-profile-bar .mp-profile-summary-score>span[data-len="4"],html body
 [data-theme="dark"]{--fd-tint:rgba(169,215,245,.07);--fd-rail-c:rgba(169,215,245,.24)}
 .fd-list>.fd-post::before{display:none}
 .fd-list>.fd-post{padding-top:var(--s-4);padding-bottom:var(--s-3)}
-.fd-list>.fd-post:nth-of-type(odd){background:var(--fd-tint);box-shadow:0 0 0 100vmax var(--fd-tint);clip-path:inset(0 -100vmax)}
+/* tint bleeds to the screen edges with side shadows, not a clip-path: clipping every other post made animated charms flicker */
+.fd-list>.fd-post:nth-of-type(odd){background:var(--fd-tint);box-shadow:-280px 0 0 0 var(--fd-tint),280px 0 0 0 var(--fd-tint),-560px 0 0 0 var(--fd-tint),560px 0 0 0 var(--fd-tint),-840px 0 0 0 var(--fd-tint),840px 0 0 0 var(--fd-tint),-1120px 0 0 0 var(--fd-tint),1120px 0 0 0 var(--fd-tint),-1400px 0 0 0 var(--fd-tint),1400px 0 0 0 var(--fd-tint),-1680px 0 0 0 var(--fd-tint),1680px 0 0 0 var(--fd-tint),-1960px 0 0 0 var(--fd-tint),1960px 0 0 0 var(--fd-tint),-2240px 0 0 0 var(--fd-tint),2240px 0 0 0 var(--fd-tint)}
 .fd-post.has-thread .fd-rail,.fd-post .fd-rail{width:2px;background:var(--fd-rail-c)}
 .fd-replies .fd-r::before{display:none}
 .fd-replies .fd-r:not(:last-child)>.fd-railcol::after{content:"";display:block;flex:1;align-self:center;width:2px;min-height:14px;margin:6px 0 -32px;border-radius:var(--r-1);background:var(--fd-rail-c)}
@@ -13231,3 +13232,12 @@ svg.fd-rails{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visi
 .mp-profile-details .mp-profile-song-title{display:flex!important;align-items:center;justify-content:flex-start!important;gap:var(--s-1)}
 .mp-profile-details .mp-profile-song-title strong,.mp-profile-details .mp-profile-song-album,.mp-profile-details .mp-profile-artist-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mp-profile-details .mp-profile-song-title .fm-e{flex:none;margin-left:0!important}
+/* dc, Dec 3: powers on Globe match chat. Melt needs the same box as in chat (positioned, room under the letters for the
+   drips, the goo filter); without it the drips floated off to other posts. Glitch and Melt are no longer clipped by the name. */
+.fd-pwname.pw-melt .fd-name,.fd-pwname.pw-glitch .fd-name,.fd-pwname.pw-rgb .fd-name{overflow:visible;text-overflow:clip}
+.fd-pwname.pw-melt .fd-name{position:relative;display:inline-block;padding-bottom:var(--s-3);margin-bottom:calc(var(--s-3) * -1);filter:url(#mp-goo)!important;animation:none!important;text-shadow:none!important;transform:none!important}
+.fd-pwname.pw-melt.pw-rgb .fd-name{animation:mpRgb 7s linear infinite!important}
+.fd-pwname.pw-melt.pw-rgb .fd-name::before{background:linear-gradient(90deg,#ff004c,#ffb800,#3bff8f,#00c8ff,#b44cff,#ff004c)!important;background-size:600% 100%!important}
+.fd-pwname{overflow:visible}
+@media (prefers-reduced-motion:reduce){.fd-pwname.pw-glitch .fd-name,.fd-pwname.pw-rgb .fd-name,.fd-pwname.pw-melt .fd-name::before,.fd-pwname.pw-melt .fd-name::after{animation:none!important}}
+html.mp-morphing :is(.fd-pwname.pw-melt .fd-name,.fd-pwname.pw-glitch .fd-name,.fd-pwname.pw-rgb .fd-name),html.mp-morphing :is(.fd-pwname.pw-melt .fd-name)::before,html.mp-morphing :is(.fd-pwname.pw-melt .fd-name)::after{animation-play-state:paused!important}
