@@ -111,27 +111,32 @@
       var ro = new ResizeObserver(function () { clearTimeout(t); t = setTimeout(function () { if (api.body.isConnected) api.resize(); else ro.disconnect(); }, 60); });
       ro.observe(api.body);
     }
-    keepFieldInView(api.body);
+    keepFieldInView(api);
     current = api;
     return api;
   }
   /* Keyboard: iOS pans the whole page to a tapped field before the sheet has made room for the keyboard, so the field lands
      in the wrong place. Focus without the pan, then once the keyboard has settled put the field in view inside the sheet. */
-  function keepFieldInView(body) {
-    var FIELD = "input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea";
+  function keepFieldInView(api) {
+    var body = api.body, FIELD = "input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea";
     var y0 = window.scrollY, timers = [];
+    function typing() { var a = document.activeElement; return !!a && body.isConnected && body.contains(a) && a !== body; }
     function scroller(el) { var n = el.parentElement; while (n && n !== document.body) { var o = getComputedStyle(n).overflowY; if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight) return n; n = n.parentElement; } return null; }
+    function pin() { if (Math.abs(window.scrollY - y0) > 1) window.scrollTo(0, y0); }
     function fit() {
-      var el = document.activeElement;
-      if (!el || !body.isConnected || !body.contains(el)) return;
-      if (Math.abs(window.scrollY - y0) > 1) window.scrollTo(0, y0);
-      var sc = scroller(el); if (!sc) return;
+      if (!typing()) return;
+      pin();
+      /* sheet first: sit on the keyboard and take all the room above it, then bring the field into view */
+      if (window.MPDock && MPDock.kb) MPDock.kb();
+      window.dispatchEvent(new Event("resize"));
+      var el = document.activeElement, sc = scroller(el); if (!sc) return;
       var r = el.getBoundingClientRect(), s = sc.getBoundingClientRect(), vv = window.visualViewport;
       var top = Math.max(s.top, vv ? vv.offsetTop : 0) + 16, bottom = Math.min(s.bottom, vv ? vv.offsetTop + vv.height : innerHeight) - 16;
       if (r.bottom > bottom) sc.scrollTop += Math.min(r.bottom - bottom, r.top - top);
       else if (r.top < top) sc.scrollTop -= top - r.top;
     }
-    function settle() { timers.forEach(clearTimeout); timers = [60, 320, 650].map(function (ms) { return setTimeout(fit, ms); }); }
+    function settle() { timers.forEach(clearTimeout); timers = [40, 200, 420, 750].map(function (ms) { return setTimeout(fit, ms); }); }
+    body.addEventListener("touchstart", function () { if (!typing()) y0 = window.scrollY; }, { passive: true });
     body.addEventListener("touchend", function (e) {
       var f = e.target.closest && e.target.closest(FIELD);
       if (!f || f.disabled || document.activeElement === f) return;
@@ -139,11 +144,17 @@
       f.focus({ preventScroll: true });
       settle();
     }, { passive: false });
-    body.addEventListener("touchstart", function () { if (!body.contains(document.activeElement) || document.activeElement === body) y0 = window.scrollY; }, { passive: true });
-    body.addEventListener("focusin", function () { settle(); });
+    body.addEventListener("focusin", settle);
+    body.addEventListener("focusout", function () { setTimeout(function () { if (!typing()) { if (window.MPDock && MPDock.kb) MPDock.kb(); window.dispatchEvent(new Event("resize")); } }, 120); });
     if (window.visualViewport) {
-      var onVV = function () { if (!body.isConnected) return window.visualViewport.removeEventListener("resize", onVV); if (body.contains(document.activeElement)) settle(); };
-      window.visualViewport.addEventListener("resize", onVV);
+      var onVV = function (e) {
+        if (!body.isConnected) { visualViewport.removeEventListener("resize", onVV); visualViewport.removeEventListener("scroll", onVV); return; }
+        if (!typing()) return;
+        if (e.type === "scroll") pin();
+        settle();
+      };
+      visualViewport.addEventListener("resize", onVV);
+      visualViewport.addEventListener("scroll", onVV);
     }
   }
   function loading(b) { b.innerHTML = '<div class="pay-wait"><span class="btn-spin"></span><span>Getting checkout ready…</span></div>'; }
@@ -298,16 +309,15 @@
     }
     function render(d, p) {
       var name = vip ? "VIP" : Number(p).toLocaleString("en-US") + " Stars";
-      var off = d.code && d.discount ? " · " + d.code + " −" + money(d.discount) : "";
-      var sub = vip ? money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "") + off + " · renews every 30 days"
-                    : money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "") + off;
+      var sub = vip ? money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "") + " · renews every 30 days"
+                    : money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "");
       b.innerHTML =
         '<div class="pay-hero is-glass">' + stage(vip ? cutImg("vip") : starsImg(p), (vip ? "is-vip" : "is-stars") + " is-cut") +
           '<p class="pay-kick">' + esc(name) + "</p>" + bigNum(d.total) + '<p class="pay-sub">' + esc(sub) + "</p></div>" +
         (vip ? "" : '<div class="pay-packs" role="radiogroup" aria-label="Pack">' + PACKS.map(function (n) {
           return '<button type="button" role="radio" aria-checked="' + (n === p) + '" class="' + (n === p ? "is-on" : "") + '" data-pack="' + n + '">' + n.toLocaleString("en-US") + "</button>";
         }).join("") + "</div>") +
-        locHtml(loc) + codeHtml(d.code || "", codeErr) +
+        locHtml(loc) + codeHtml(d.code || "", codeErr, d.discount) +
         (vip ? '<p class="pay-fine">Renews automatically at ' + money(d.total) + " every 30 days until you cancel. Cancel anytime from your profile; VIP stays on until the end of the period you paid for.</p>" : "") +
         PAY_HTML;
       var have = locOk(loc);
@@ -353,8 +363,12 @@
     }
   }
   /* Promotion code (made in Stripe): a quiet link that opens a field */
-  function codeHtml(applied, msg) {
-    if (applied) return '<div class="pay-code is-on"><span>Code <b>' + esc(applied) + '</b> applied</span><button type="button" class="pay-code-x">Remove</button></div>';
+  function codeHtml(applied, msg, discount) {
+    if (applied) return '<div class="pay-code is-on"><div class="pay-ticket" role="group" aria-label="Code ' + esc(applied) + ' applied">' +
+      '<span class="pay-ticket-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4.8A1.8 1.8 0 0 1 4.8 3H12l9 9-9 9Z"/><circle cx="7.6" cy="7.6" r="1.4"/></svg></span>' +
+      '<span class="pay-ticket-txt"><small>Code applied</small><b>' + esc(applied) + "</b></span>" +
+      '<span class="pay-ticket-off">' + (discount ? "\u2212" + money(discount) : "") + "</span>" +
+      '<button type="button" class="pay-code-x" aria-label="Remove code"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>';
     return '<div class="pay-code"' + (msg ? ' data-open="1"' : "") + '><button type="button" class="pay-code-open"' + (msg ? " hidden" : "") + '>Have a code?</button>' +
       '<div class="pay-code-row"' + (msg ? "" : " hidden") + '><input type="text" class="pay-code-in" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Promo code" aria-label="Promo code"><button type="button" class="pay-code-go">Apply</button></div>' +
       (msg ? '<p class="pay-code-err" role="alert">' + esc(msg) + "</p>" : "") + "</div>";
@@ -365,7 +379,7 @@
     var x = box.querySelector(".pay-code-x");
     if (x) { x.onclick = function () { haptic(8); onSet(""); }; return; }
     var open = box.querySelector(".pay-code-open"), row = box.querySelector(".pay-code-row"), inp = box.querySelector(".pay-code-in"), go = box.querySelector(".pay-code-go");
-    open.onclick = function () { open.hidden = true; row.hidden = false; inp.focus(); };
+    open.onclick = function () { open.hidden = true; row.hidden = false; inp.focus({ preventScroll: true }); };
     function apply() { var c = inp.value.trim().toUpperCase(); if (/^[A-Za-z0-9_-]{2,40}$/.test(c)) { haptic(8); onSet(c); } }
     go.onclick = apply;
     inp.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); apply(); } };
