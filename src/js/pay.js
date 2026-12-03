@@ -111,8 +111,40 @@
       var ro = new ResizeObserver(function () { clearTimeout(t); t = setTimeout(function () { if (api.body.isConnected) api.resize(); else ro.disconnect(); }, 60); });
       ro.observe(api.body);
     }
+    keepFieldInView(api.body);
     current = api;
     return api;
+  }
+  /* Keyboard: iOS pans the whole page to a tapped field before the sheet has made room for the keyboard, so the field lands
+     in the wrong place. Focus without the pan, then once the keyboard has settled put the field in view inside the sheet. */
+  function keepFieldInView(body) {
+    var FIELD = "input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea";
+    var y0 = window.scrollY, timers = [];
+    function scroller(el) { var n = el.parentElement; while (n && n !== document.body) { var o = getComputedStyle(n).overflowY; if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight) return n; n = n.parentElement; } return null; }
+    function fit() {
+      var el = document.activeElement;
+      if (!el || !body.isConnected || !body.contains(el)) return;
+      if (Math.abs(window.scrollY - y0) > 1) window.scrollTo(0, y0);
+      var sc = scroller(el); if (!sc) return;
+      var r = el.getBoundingClientRect(), s = sc.getBoundingClientRect(), vv = window.visualViewport;
+      var top = Math.max(s.top, vv ? vv.offsetTop : 0) + 16, bottom = Math.min(s.bottom, vv ? vv.offsetTop + vv.height : innerHeight) - 16;
+      if (r.bottom > bottom) sc.scrollTop += Math.min(r.bottom - bottom, r.top - top);
+      else if (r.top < top) sc.scrollTop -= top - r.top;
+    }
+    function settle() { timers.forEach(clearTimeout); timers = [60, 320, 650].map(function (ms) { return setTimeout(fit, ms); }); }
+    body.addEventListener("touchend", function (e) {
+      var f = e.target.closest && e.target.closest(FIELD);
+      if (!f || f.disabled || document.activeElement === f) return;
+      e.preventDefault();
+      f.focus({ preventScroll: true });
+      settle();
+    }, { passive: false });
+    body.addEventListener("touchstart", function () { if (!body.contains(document.activeElement) || document.activeElement === body) y0 = window.scrollY; }, { passive: true });
+    body.addEventListener("focusin", function () { settle(); });
+    if (window.visualViewport) {
+      var onVV = function () { if (!body.isConnected) return window.visualViewport.removeEventListener("resize", onVV); if (body.contains(document.activeElement)) settle(); };
+      window.visualViewport.addEventListener("resize", onVV);
+    }
   }
   function loading(b) { b.innerHTML = '<div class="pay-wait"><span class="btn-spin"></span><span>Getting checkout ready…</span></div>'; }
   function failView(sh, msg) {
