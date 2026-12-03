@@ -204,9 +204,12 @@
       layout: { maxColumns: 1, maxRows: 2, overflow: "never" }
     });
     ece.mount(b.querySelector(".pay-ece"));
+    wallet.classList.add("is-wait"); // rendered but out of the flow (no empty gap) while Stripe checks for Apple Pay / Google Pay
     ece.on("ready", function (e) {
       var m = e && e.availablePaymentMethods, any = !!m && Object.keys(m).some(function (k) { return m[k]; });
-      if (!any) { wallet.hidden = true; showCard(); }
+      wallet.classList.remove("is-wait");
+      wallet.hidden = !any;
+      if (!any) showCard();
       sh.resize();
     });
     ece.on("click", function (e) { e.resolve(opts.clickOptions ? opts.clickOptions() : {}); });
@@ -320,10 +323,10 @@
   }
   function locHtml(v) {
     var cc = v.country || "CA";
-    return '<div class="pay-loc"><label class="pay-loc-c"><span class="pay-loc-flag" aria-hidden="true">' + flagOf(cc) + '</span><select aria-label="Billing country">' +
+    return '<div class="pay-locbox"><div class="pay-loc"><label class="pay-loc-c"><span class="pay-loc-flag" aria-hidden="true">' + flagOf(cc) + '</span><select aria-label="Billing country">' +
       COUNTRIES.map(function (c) { return '<option value="' + c + '"' + (c === cc ? " selected" : "") + ">" + esc(countryName(c)) + "</option>"; }).join("") +
       '</select></label><input class="pay-loc-p" type="text" inputmode="text" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="Postal code" aria-label="Billing postal code" value="' + esc(v.postal || "") + '"></div>' +
-      '<p class="pay-loc-note">Tax is based on your billing postal code.</p>';
+      '<p class="pay-loc-note">Tax is based on your billing postal code.</p></div>';
   }
   function wireLoc(b, v, onSet) {
     var sel = b.querySelector(".pay-loc select"), inp = b.querySelector(".pay-loc-p"), fl = b.querySelector(".pay-loc-flag"), t = 0, fired = false;
