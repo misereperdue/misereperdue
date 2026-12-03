@@ -13540,3 +13540,9 @@ html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.ch
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill>*{position:relative;z-index:1}
 html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill{background:linear-gradient(115deg,rgba(141,107,255,.3),rgba(60,200,240,.24),rgba(255,110,200,.28),rgba(255,200,80,.26),rgba(141,107,255,.3))!important;background-size:300% 100%!important;color:#3d1d8a!important;box-shadow:inset 0 0 0 .5px rgba(141,107,255,.45)!important}
 @media (prefers-reduced-motion:reduce){html body .chat-badge.chat-badge-every .cbe.cbe,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{animation:none!important}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{display:none!important}}
+/* VIP and Everypower marks fill their badge and match Hello Kitty's size (per dc, Dec 3) */
+html body .chat-badge.chat-badge-member,html body .chat-badge.chat-badge-every{transform:scale(1.15);transform-origin:100% 100%}
+html body .chat-badge.chat-badge-member svg,html body .chat-badge.chat-badge-every .cbe.cbe{width:100%!important;height:100%!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill>:is(.chat-badge-member,.chat-badge-every){transform:none}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-badge-every .cbe.cbe{width:18px!important;height:18px!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-badge-member svg{width:17px!important;height:17px!important}
