@@ -13205,9 +13205,29 @@ html body .mp-profile-bar .mp-profile-summary-score>span[data-len="4"],html body
 .fd-replies .fd-r:not(:last-child)>.fd-railcol::after{content:"";display:block;flex:1;align-self:center;width:2px;min-height:14px;margin:6px 0 -32px;border-radius:var(--r-1);background:var(--fd-rail-c)}
 .fd-list>.fd-post .fd-rail{margin-bottom:-12px}
 /* dc, Dec 3: Now Playing on the profile card: the play button sits a little further left */
-.mp-profile-details .mp-profile-song>.mp-profile-eq.mp-am-np{margin-right:var(--s-3)!important}
+.mp-profile-details .mp-profile-song>.mp-profile-eq.mp-am-np{margin-right:var(--s-4)!important;margin-left:var(--s-2)}
 /* Now Playing now sits above the powers row, under the name */
 .mp-pb-body>.mp-profile-np-wrap{margin-top:var(--s-3)}
 .mp-pb-body>.mp-profile-np-wrap .mp-profile-section{margin:0;padding:0}
 /* dc, Dec 3: Add to bag: the check takes the button's own text color, so it shows on the light pill in dark mode too */
 .morph-btn .check{color:currentColor}
+/* dc, Dec 3: thread rails are drawn by feed.js as one SVG per thread (avatar to avatar, 6px short of each) */
+.fd-post .fd-rail,.fd-replies .fd-r>.fd-railcol::after{display:none!important}
+.fd-post,.fd-replies{position:relative}
+svg.fd-rails{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none;stroke:var(--fd-rail-c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;z-index:0}
+.fd-replies>.fd-r.is-child{margin-left:var(--fd-kid-in,52px);grid-template-columns:28px 1fr;column-gap:var(--s-3);padding-top:var(--s-2)}
+/* dc, Dec 3: Now Playing reads clearly on any cover. The art fades into a panel tinted from the album, the text sits on
+   that panel (never over the busy part of the art), and the type is SF Rounded. */
+:root{--font-rounded:ui-rounded,"SF Pro Rounded","SF Pro Text",system-ui,sans-serif;--np-panel:color-mix(in srgb,var(--song-tint,#8e8e93) 18%,#fff)}
+[data-theme="dark"]{--np-panel:color-mix(in srgb,var(--song-tint,#8e8e93) 40%,#0b1433)}
+.mp-profile-details .mp-profile-song{background:var(--np-panel)!important;font-family:var(--font-rounded)}
+.mp-profile-details .mp-profile-song:not([style*="--song-tint"]){--song-tint:#8e8e93}
+.mp-profile-details .mp-profile-song-art:not(.is-empty){width:44%!important}
+.mp-profile-details .mp-profile-song-art:not(.is-empty) img{-webkit-mask-image:linear-gradient(to right,#000 0,#000 40%,rgba(0,0,0,.6) 64%,rgba(0,0,0,.22) 84%,transparent 100%)!important;mask-image:linear-gradient(to right,#000 0,#000 40%,rgba(0,0,0,.6) 64%,rgba(0,0,0,.22) 84%,transparent 100%)!important}
+.mp-profile-details .mp-profile-song-copy{margin-left:36%;min-width:0;font-family:var(--font-rounded)}
+.mp-profile-details .mp-profile-song-copy strong,.mp-profile-details .mp-profile-song[style*="--song-tint"] .mp-profile-song-copy strong{color:var(--ink);font-weight:700;letter-spacing:0}
+.mp-profile-details .mp-profile-song :is(.mp-profile-song-album,.mp-profile-song-artist,.mp-profile-song-artist>span:last-child),.mp-profile-details .mp-profile-song[style*="--song-tint"] :is(.mp-profile-song-album,.mp-profile-song-artist,.mp-profile-song-artist>span:last-child){color:color-mix(in srgb,var(--ink) 72%,transparent)}
+.mp-profile-details .mp-profile-song-copy>*{min-width:0;max-width:100%}
+.mp-profile-details .mp-profile-song-title{display:flex!important;align-items:center;justify-content:flex-start!important;gap:var(--s-1)}
+.mp-profile-details .mp-profile-song-title strong,.mp-profile-details .mp-profile-song-album,.mp-profile-details .mp-profile-artist-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-profile-details .mp-profile-song-title .fm-e{flex:none;margin-left:0!important}
