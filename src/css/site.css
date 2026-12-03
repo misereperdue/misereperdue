@@ -13585,4 +13585,4 @@ html body #shop-grid .pm-globe-s{display:none}
 /* Checkout price: plain "CA$5.24" in one size (per dc, Dec 3), and the buyer's country flag before the price line */
 html body .pay-big.is-plain{display:inline-block;font:700 var(--t-display)/1.1 var(--font);letter-spacing:-.01em;color:var(--ink)}
 html body .pay-row.is-total .pay-big.is-plain{font-size:var(--t-title)}
-html body .pay-sub .pay-flag{margin-right:var(--s-1);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+html body .pay-sub .pay-flag{margin-right:var(--s-1)}
