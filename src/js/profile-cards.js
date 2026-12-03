@@ -43,7 +43,9 @@
     if (song && song.title && song.artist) {
       /* Now Playing as the Ticker (per dc, Dec 3): live bars, title, explicit tag and artist on one line, preview play button */
       var music = el('section', 'mp-profile-section mp-profile-np'), card = el('div', 'mp-profile-song mp-tick'), art = artUrl(song.art);
-      var bars = el('span', 'mp-tick-bars'); bars.setAttribute('aria-hidden', 'true'); bars.innerHTML = '<i></i><i></i><i></i>'; card.appendChild(bars);
+      var bars = el('span', 'mp-tick-bars'); bars.setAttribute('aria-hidden', 'true'); bars.innerHTML = '<i></i><i></i><i></i>';
+      /* the album cover sits at the start of Now Playing, with the playing bars over it (per dc, Dec 3) */
+      if (art) { var cover = el('span', 'mp-tick-art'), ci = el('img'); ci.alt = ''; ci.decoding = 'async'; ci.src = art; ci.onerror = function () { cover.replaceWith(bars); card.classList.remove('has-cover'); }; cover.append(ci, bars); card.appendChild(cover); card.classList.add('has-cover'); } else card.appendChild(bars);
       var copy=el('span','mp-profile-song-copy mp-tick-line');copy.appendChild(el('strong','mp-tick-t',song.title));if(song.explicit===true){var explicit=el('span','mp-profile-explicit fm-e','E');explicit.setAttribute('aria-label','Explicit');explicit.setAttribute('role','img');copy.appendChild(explicit);}copy.appendChild(el('span','mp-tick-a',song.artist));card.appendChild(copy);
       var play = el('span', 'mp-tick-play'); card.appendChild(play);
       /* the Ticker takes its colours from the album cover (per dc) */
@@ -339,9 +341,8 @@
       phase=next;root.dataset.phase=next;root.replaceChildren(backdrop);bar.classList.toggle('is-profile-expanded',next!=='compact');
       var u=current();Object.assign(user,u);
       var avatar=options.avatar(u),image=avatar.querySelector('img');
-      var band=backdrop.querySelector('.mp-profile-band'),bandArt=next!=='compact'&&u.listening&&u.listening.title&&artUrl(u.listening.art);
-      /* banner in the song's colours, never the cover itself (per dc, Dec 3) */
-      if(bandArt&&window.mpNPGrad){if(!band){band=el('i','mp-profile-band');band.setAttribute('aria-hidden','true');backdrop.appendChild(band);}window.mpNPGrad(bandArt,function(g){if(g&&band.isConnected)band.style.background=g;});}else if(band)band.remove();
+      /* no song banner on the profile any more; the cover shows in Now Playing (per dc, Dec 3) */
+      var band=backdrop.querySelector('.mp-profile-band');if(band)band.remove();
       if(image){var art=backdrop.querySelector('img');if(!art){art=el('img');art.alt='';backdrop.appendChild(art);}if(art.src!==image.src)art.src=image.src;art.onerror=function(){art.remove();};}else backdrop.replaceChildren();
       root.setAttribute('aria-label',u.username.toLowerCase()+"'s profile");
       if(next==='compact'){
