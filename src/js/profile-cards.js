@@ -46,6 +46,8 @@
       var bars = el('span', 'mp-tick-bars'); bars.setAttribute('aria-hidden', 'true'); bars.innerHTML = '<i></i><i></i><i></i>'; card.appendChild(bars);
       var copy=el('span','mp-profile-song-copy mp-tick-line');copy.appendChild(el('strong','mp-tick-t',song.title));if(song.explicit===true){var explicit=el('span','mp-profile-explicit fm-e','E');explicit.setAttribute('aria-label','Explicit');explicit.setAttribute('role','img');copy.appendChild(explicit);}copy.appendChild(el('span','mp-tick-a',song.artist));card.appendChild(copy);
       var play = el('span', 'mp-tick-play'); card.appendChild(play);
+      /* the Ticker takes its colours from the album cover (per dc) */
+      if (art && window.mpNPGrad) window.mpNPGrad(art, function (g) { if (g) { card.style.setProperty('--tick-bg', g); card.classList.add('has-art'); } });
       window.MPPreview && MPPreview.attach(play, song);
       music.appendChild(card); out.appendChild(music);
       if(options.resolve&&song.url&&(song.artistArt===undefined||song.explicit===undefined||song.album===undefined)){cachedResolve(song.url,options.resolve).then(function(metadata){if(out.isConnected&&user.listening===song){Object.assign(song,metadata);options.enriched&&options.enriched();}}).catch(function(){});}

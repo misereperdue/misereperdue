@@ -13440,3 +13440,32 @@ html body .mp-profile-bar .mp-pb-act{flex-direction:column;justify-content:cente
 html body .mp-profile-bar .mp-pb-act svg{width:19px;height:19px}
 html body .mp-profile-bar .mp-profile-signout{min-height:42px;background:color-mix(in srgb,var(--danger) 12%,transparent)!important}
 @media (prefers-reduced-motion:reduce){.mp-tick-bars i{animation:none}}
+/* Ticker (per dc): the play button sits at the far right; the card takes the album cover's colours */
+html body .mp-profile-bar .mp-tick .mp-tick-play{margin-left:auto}
+html body .mp-profile-bar .mp-profile-song.mp-tick.has-art{background:linear-gradient(rgba(8,10,24,.3),rgba(8,10,24,.3)),var(--tick-bg)!important;color:#fff}
+html body .mp-profile-bar .mp-tick.has-art .mp-tick-t{color:#fff}
+html body .mp-profile-bar .mp-tick.has-art .mp-tick-a{color:rgba(255,255,255,.78)}
+html body .mp-profile-bar .mp-tick.has-art .mp-tick-bars i{background:#fff}
+html body .mp-profile-bar .mp-tick.has-art .mp-profile-explicit{background:rgba(255,255,255,.85);color:rgba(0,0,0,.75)}
+html body .mp-tick.has-art .mp-tick-play .mp-pv-disc{background:rgba(255,255,255,.22);color:#fff}
+/* powers +N (per dc): smaller, SF Rounded */
+html body .mp-pb-pow-more{font:700 var(--t-caption)/1 var(--font-rounded)!important;letter-spacing:0}
+/* Badge pills, redesigned (per dc): one height, the icon in a small round chip, SF Rounded label, a soft top light
+   instead of the orbiting neon ring */
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill{position:relative;overflow:hidden;height:28px!important;min-height:28px!important;padding:0 var(--s-3) 0 var(--s-1)!important;gap:var(--s-1)!important;border:0!important;border-radius:var(--r-pill)!important;font:700 var(--t-small)/1 var(--font-rounded)!important;letter-spacing:.01em!important;text-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:none!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill .pill-ring{display:none!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill::before{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 60%)!important;filter:none!important;animation:none!important;pointer-events:none}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-07::after{content:none!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill>span{position:relative;z-index:1}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill>:is(.chat-badge,.chat-badge-kitty,.chat-badge-mask,.chat-verified,.chat-badge-every){position:relative!important;inset:auto!important;z-index:1;display:grid!important;place-items:center;width:20px!important;height:20px!important;margin:0!important;border-radius:50%;background:rgba(255,255,255,.34);font-size:var(--t-caption)!important;line-height:20px!important;filter:none!important;animation:none!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill .chat-badge-kitty img{width:16px!important;height:16px!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill .chat-verified svg{width:14px!important;height:14px!important;filter:none!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-vip{background:linear-gradient(135deg,#ffe28f,#f6b93b 55%,#e8960f)!important;color:#4a2800!important;box-shadow:0 2px 10px rgba(246,185,59,.35),inset 0 -1px 0 rgba(140,80,0,.25)!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-kitty{background:linear-gradient(135deg,#ffcbe3,#ff8cc2 55%,#f2609f)!important;color:#5c0d35!important;box-shadow:0 2px 10px rgba(255,140,194,.35),inset 0 -1px 0 rgba(150,20,80,.2)!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-07{background:linear-gradient(135deg,#232b5e,#080b22)!important;color:#eef2ff!important;box-shadow:inset 0 0 0 1px rgba(170,195,255,.3),0 2px 10px rgba(5,8,26,.4)!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-07::before{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 60%)!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-07>.chat-verified{background:rgba(255,255,255,.12)}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-every{border:1px solid transparent!important;color:#fff!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-every::before{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 60%)!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-every>.chat-badge-every{background:none}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-every .cbe{width:20px!important;height:20px!important}
