@@ -1086,7 +1086,7 @@ var MPShop = (function () {
                 );
               })(s, i.name);
       ((p.innerHTML =
-        '<div class="forum-head shop-product-head"><button type="button" class="shop-back" id="shop-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg></button></div>' +
+        '<div class="forum-head shop-product-head"><button type="button" class="shop-back" id="shop-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg></button><button type="button" class="shop-back shop-share" aria-label="Share product"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="M8 7.2 12 3.5l4 3.7"/><path d="M8.5 10.5H7a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1.5"/></svg></button></div>' +
         '<article class="article-card">' +
         g +
         "<h1>" +
@@ -1094,7 +1094,7 @@ var MPShop = (function () {
         "</h1>" +
         (n(i) ? "" : '<div class="price">' + l(i.priceLabel || (null != i.price ? MP.money(i.price) : "")) + "</div>") +
         r +
-        '<div id="bag-action"></div><button type="button" class="share-btn" aria-label="Share product"' + (navigator.share ? "" : " hidden") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex:none;" data-hi="float"><path d="M9.39584 4.5H8.35417C5.40789 4.5 3.93475 4.5 3.01946 5.37868C2.10417 6.25736 2.10417 7.67157 2.10417 10.5V14.5C2.10417 17.3284 2.10417 18.7426 3.01946 19.6213C3.93475 20.5 5.40789 20.5 8.35417 20.5H12.5608C15.5071 20.5 16.9802 20.5 17.8955 19.6213C18.4885 19.052 18.6973 18.2579 18.7708 17"/><path d="M16.1667 7V3.85355C16.1667 3.65829 16.3316 3.5 16.535 3.5C16.6326 3.5 16.7263 3.53725 16.7954 3.60355L21.5275 8.14645C21.7634 8.37282 21.8958 8.67986 21.8958 9C21.8958 9.32014 21.7634 9.62718 21.5275 9.85355L16.7954 14.3964C16.7263 14.4628 16.6326 14.5 16.535 14.5C16.3316 14.5 16.1667 14.3417 16.1667 14.1464V11H13.1157C8.875 11 7.3125 14.5 7.3125 14.5V12C7.3125 9.23858 9.64435 7 12.5208 7H16.1667Z"/></svg>Share</button>' +
+        '<div id="bag-action"></div>' +
         (((v = i.details)
           ? String(v)
               .split(/\n{2,}/)
@@ -1195,7 +1195,7 @@ var MPShop = (function () {
         });
       }
       n(i) ? (vipAction(p, i), polarStatus().then(function () { if (polarOn) applyPolarVipCopy(); })) : B();
-      var k = p.querySelector(".share-btn");
+      var k = p.querySelector(".shop-share");
       if (
         (k &&
           (k.onclick = function () {

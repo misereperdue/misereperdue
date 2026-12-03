@@ -90,7 +90,7 @@
   function openProfile(name, anchor) { if (window.MPChat && MPChat.openUserSheet) MPChat.openUserSheet(name, anchor); }
   function signIn() { if (window.MPOpenSignUp) MPOpenSignUp(); else if (window.MPNav && MPNav.show) MPNav.show("journal"); else location.hash = "#chat"; }
   function canRemove(authorName, postAuthor) { var k = meKey(); return !!k && (k === lc(authorName) || (postAuthor && k === lc(postAuthor)) || isOwner()); }
-  function postUrl(id) { return "https://misereperdue.com/#globe/" + id; }
+  function postUrl(id) { return "https://misereperdue.com/globe/" + encodeURIComponent(id); } // crawlable share link: functions/globe/[id].js gives previewers the post's own title, text and image
   function feedState(key) { return F[key] || (F[key] = { posts: [], next: null, loading: false, done: false, error: false, y: 0, queued: [] }); }
   function curKey() { return S.feed === "tag" ? "tag:" + S.tag : S.feed; }
   function eachCopy(id, fn) { Object.keys(F).forEach(function (k) { F[k].posts.forEach(function (p) { if (p.id === id) fn(p); }); }); if (S.post && S.post.id === id) fn(S.post); }

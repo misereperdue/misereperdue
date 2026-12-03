@@ -13158,3 +13158,7 @@ html body :is(.fd-follow,.mp-social-follow).fs-run{overflow:hidden}
 /* post actions: one size and weight, a touch smaller */
 html body .fd-act svg,html body .fd-act .fd-star-ic{width:18px;height:18px}
 .fd-star.is-on .fd-star-ic path{fill:currentColor}
+/* product pages: Share is a round glass bubble at the top right, level with Back */
+#product .shop-product-head{justify-content:space-between}
+#product .shop-product-head .shop-share{margin-left:auto}
+#product .shop-product-head .shop-share svg{width:20px;height:20px}

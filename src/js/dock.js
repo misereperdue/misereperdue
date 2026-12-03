@@ -668,7 +668,7 @@
      buttons only; the browser's own swipe-back already animates. A Back that goes through history waits for the
      popstate so the slide plays on the page that comes back, not the one leaving. */
   (function () {
-    var BACK = ".nv-back,.forum-back,.fd-thback,#shop-back,.shop-back,[data-mp-back]", at = 0, t = 0;
+    var BACK = ".nv-back,.forum-back,.fd-thback,#shop-back,[data-mp-back]", at = 0, t = 0;
     function slide() {
       var p = document.querySelector("main.page > .panel.on");
       if (!p || !p.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
