@@ -15,7 +15,7 @@
   var q = function (s) { return dock.querySelector(s); };
   var el = { back: q(".nv-back"), tabs: q(".nv-tabs"), bag: q(".nv-tab-bag"), rg: q(".nv-rg"), home: q(".nv-home"), fm: q(".nv-fm"), me: q(".nv-me") };
   var lens = q(".nv-lens"), tabBtns = [].slice.call(dock.querySelectorAll(".nv-tab"));
-  var homeIc = q(".nv-home-ic"), fmIn = q(".nv-fm-in"), fmSub = q(".nv-fm-sub"), fmTag = q(".nv-fm-tag"), fmLive = q(".nv-live"), fmArt = q(".nv-fm-art"), fmIc = q(".nv-fm-ic"), fmEyes = q(".nv-fm-eyes"), fmLogo = q(".nv-fm-logo"), fmName = q(".nv-fm-name");
+  var homeIc = q(".nv-home-ic"), fmIn = q(".nv-fm-in"), fmSub = q(".nv-fm-sub"), fmTag = q(".nv-fm-tag"), fmLive = q(".nv-live"), fmArt = q(".nv-fm-art"), fmIc = q(".nv-fm-ic"), fmEyes = q(".nv-fm-eyes"), fmLogo = q(".nv-fm-logo"), fmName = q(".nv-fm-name"), fmE = null;
   var meAv = q(".mpd-av"), meName = q(".nv-name"), meSt = q(".nv-st"), sBadge = q(".nv-sbadge"), sBtn = q(".nv-sbtn"), bell = q(".nv-bell"), unread = q(".mpd-unread");
   var menu = q(".nv-smenu"), rows = [].slice.call(dock.querySelectorAll(".nv-srow"));
   var onlineB = q(".nv-online"), bagCount = q(".nv-count");
@@ -381,9 +381,13 @@
     var F = window.MPFM, st = F && F.menuStatus ? F.menuStatus() : null, live = !!(st && st.live);
     var c = live && F._calc ? F._calc() : null, tr = c && c.tr, n = (F && F.state && F.state() && F.state().listeners) || 0;
     var src = (tr && tr.art && F.artUrl) ? F.artUrl(tr) : "";
-    /* off air it reads just "fm is offline" (per dc) */
-    var name = live ? "misery fm" : "fm is offline", sub = live ? "is live" : "";
+    /* live: the song (with its E tag) over the artist; off air it reads "fm is off air" (per dc, Dec 3) */
+    var name = live ? (tr && tr.title) || "misery fm" : "fm is off air", sub = live ? (tr && tr.artist) || "misery fm" : "";
     if (fmName && fmName.textContent !== name) fmName.textContent = name;
+    if (fmName && !fmE) { fmE = document.createElement("span"); fmE.className = "nv-fm-e"; fmE.setAttribute("role", "img"); fmE.setAttribute("aria-label", "Explicit"); fmE.textContent = "E"; fmName.insertAdjacentElement("afterend", fmE); }
+    if (fmE) fmE.hidden = !(live && tr && tr.explicit);
+    /* the live mark: a pill that bends around the top of the album circle with LIVE written along it */
+    if (fmLive && !fmLive.firstChild) fmLive.innerHTML = '<svg viewBox="-50 -50 100 100" aria-hidden="true" focusable="false" data-ph="skip"><path id="nv-live-arc" d="M-28.8 -32A43 43 0 0 1 28.8 -32" fill="none"/><use href="#nv-live-arc" class="nv-live-rim"/><use href="#nv-live-arc" class="nv-live-fill"/><text class="nv-live-tx"><textPath href="#nv-live-arc" startOffset="50%" text-anchor="middle">LIVE</textPath></text></svg>';
     if (fmSub.textContent !== sub) fmSub.textContent = sub;
     if (fmLogo) fmLogo.hidden = true;
     fmTag.hidden = true;
@@ -402,7 +406,7 @@
     el.fm.classList.toggle("is-live", live);
     el.fm.classList.toggle("is-off", !live);
     el.fm.classList.toggle("has-art", !!(live && src));
-    var aria = live ? "misery fm is live" : (sub && sub !== "is off air" ? "misery fm is off air. " + sub : "misery fm is off air");
+    var aria = live ? "misery fm is live" + (tr && tr.title ? ". " + tr.title + (tr.artist ? " by " + tr.artist : "") : "") : (sub && sub !== "is off air" ? "misery fm is off air. " + sub : "misery fm is off air");
     el.fm.setAttribute("aria-label", aria);
   }
   setInterval(fmPaint, 1500);

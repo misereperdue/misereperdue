@@ -1580,7 +1580,7 @@ var MPShop = (function () {
           ((o += T("Shipping", "…") + T("Taxes", "…")),
             (o += T("Total", MP.money(t), !0)),
             (o += '<div class="tnote">Estimating shipping &amp; taxes…</div>'));
-        ((e.innerHTML = o), cartBarTotal(),
+        ((e.innerHTML = o), cartBarTotal(), cartNotes(e),
           (function () {
             if (!E) {
               E = !0;
@@ -1699,6 +1699,26 @@ var MPShop = (function () {
     if (badges && tot) tot.insertAdjacentElement("afterend", badges);
     var row = document.getElementById("checkout-row");
     if (row && !document.getElementById("cg-total")) row.insertAdjacentHTML("afterbegin", '<div class="cg-tot"><small>Total CAD</small><b id="cg-total"></b></div>');
+  }
+  /* Gallery bag (dc, Dec 3): shipping and tax read as two note cards; the rows stay hidden for the total bar */
+  function cartNotes(box) {
+    var rows = [].slice.call(box.querySelectorAll(".trow")), note = box.querySelector(".tnote"), ship = null, tax = null;
+    rows.forEach(function (r) {
+      var k = r.firstChild.textContent;
+      if (/^Shipping/.test(k)) ship = r; else if (/^(HST|Taxes)/.test(k)) tax = r;
+    });
+    if (!ship && !tax) return;
+    var IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    var truck = IC + '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17.5" cy="17.5" r="1.6"/></svg>';
+    var tag = IC + '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>';
+    function card(cls, ic, t, sub) { return '<div class="cg-note ' + cls + '"><span class="cg-note-ic">' + ic + '</span><div class="cg-note-tx"><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>'; }
+    var sv = ship ? ship.lastChild.textContent : "", sk = ship ? ship.firstChild.textContent : "";
+    var st = sv === "Free" ? "Free shipping to Canada" : sv === "Canada only" ? "Ships within Canada only" : sv === "\u2014" ? "Nothing to ship" : sv === "At checkout" ? "Shipping calculated at checkout" : sv === "\u2026" ? "Estimating shipping\u2026" : /^Shipping to /.test(sk) ? "Shipping to Canada " + sv : sk + " " + sv;
+    var ss = note ? note.textContent.replace(/\s*Final taxes calculated at checkout\.?/, "").replace(/Shipping & taxes calculated at checkout\.?|Estimating shipping & taxes\u2026/, "").trim() : "";
+    var tv = tax ? tax.lastChild.textContent : "", tk = tax ? tax.firstChild.textContent : "Taxes";
+    var tt = tv === "At checkout" ? "Taxes calculated at checkout" : tv === "\u2026" ? "Estimating taxes\u2026" : tk + " " + tv;
+    box.classList.add("cg-notes");
+    box.insertAdjacentHTML("beforeend", card("is-ship", truck, st, ss) + card("is-tax", tag, tt, tv === "At checkout" || tv === "\u2026" ? "" : "Final taxes at checkout"));
   }
   function cartBarTotal() {
     var g = document.querySelector("#cart-total .trow.grand span:last-child"), b = document.getElementById("cg-total");
