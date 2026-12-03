@@ -951,7 +951,7 @@
     var ink = el("i", "fd-tab-ink"); t.appendChild(ink);
     var items = {};
     [["all", "Latest", I.clock], ["saved", "Saved", I.save]].forEach(function (d) {
-      var b = btn("fd-tab" + (S.feed === d[0] ? " on" : ""), d[2] + "<span>" + d[1] + "</span>"); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", S.feed === d[0] ? "true" : "false");
+      var b = btn("fd-tab" + (S.feed === d[0] ? " on" : ""), '<span class="fd-tab-c">' + d[2] + "<span>" + d[1] + "</span></span>"); /* icon and word move as one, centred (dc, Dec 3) */ b.setAttribute("role", "tab"); b.setAttribute("aria-selected", S.feed === d[0] ? "true" : "false");
       b.addEventListener("click", function () {
         if (S.feed === d[0]) { window.scrollTo({ top: 0, behavior: RM.matches ? "auto" : "smooth" }); return; }
         feedState(curKey()).y = window.scrollY;

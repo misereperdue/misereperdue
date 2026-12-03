@@ -13401,3 +13401,8 @@ html body #cart.on #checkout-row{bottom:calc(var(--mpd-edge,16px) + 56px + var(-
 html body .mp-profile-details .mp-profile-song,html body .mp-profile-song{padding-right:0!important}
 html body .mp-profile-details .mp-profile-song>.mp-profile-song-copy{flex:0 1 auto!important;min-width:0}
 html body .mp-profile-details .mp-profile-song>.mp-profile-eq.mp-am-np,html body .mp-profile-song>.mp-profile-eq.mp-am-np{margin-left:auto!important;margin-right:auto!important}
+/* Latest / Saved: the icon and the word are one group, centred in the pill */
+html body .fd-tab{display:inline-grid;place-items:center;padding:0 var(--s-4)}
+.fd-tab-c{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);line-height:1}
+.fd-tab-c>svg{display:block;flex:none}
+.fd-tab-c>span{display:block;line-height:1}
