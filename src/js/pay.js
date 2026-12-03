@@ -1,18 +1,27 @@
-/* Checkout sheet (dc, Dec 2026: "Polar denied me so I can only do Stripe for all products. I also want to make a
- * fully custom checkout sheet"). One sheet for clothing, Stars and VIP. It opens from the nav like every other menu
- * (MPProfiles.openSheet) and is built from the site's own controls; only the card / Apple Pay / Google Pay box is
- * Stripe's Payment Element, styled with the same tokens. The Worker prices everything (api/stripe/*): the page never
- * decides an amount. Loaded on demand by shop.js (MPPay). */
+/* Checkout sheet (dc, Dec 2026: "a fully custom checkout sheet", then "I like your pick but show something similar
+ * to 4 when there's multiple products"). One sheet, three looks, chosen by what is being bought:
+ *   Stars, VIP          "Night glass": the art, one big price, a pack picker; Apple Pay first, card on request.
+ *   one clothing item   "Showcase": the product large, its name and price, a details card, the totals.
+ *   several items       "Big number": stacked thumbnails, one giant total and a one-line breakdown, the details card.
+ * After paying, every purchase ends on "It's yours." It opens from the nav like every other menu
+ * (MPProfiles.openSheet). Apple Pay / Google Pay come from Stripe's Express Checkout Element, cards from the Payment
+ * Element, both styled with the site's tokens. The Worker prices everything (api/stripe/*). Loaded on demand. */
 (function () {
   "use strict";
   var API = "https://api.misereperdue.com/api/stripe/";
   var STRIPE_JS = "https://js.stripe.com/v3/";
-  var cfgP = null, stripeP = null;
+  var PACKS = [500, 1100, 2400, 6500];
+  var cfgP = null, stripeP = null, current = null;
 
   function tok() { try { return localStorage.getItem("chat_token"); } catch (e) { return null; } }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function money(c) { var n = Math.round(Number(c) || 0) / 100; return "CA$" + (n % 1 ? n.toFixed(2) : String(n)); }
+  function plain(c) { var n = Math.round(Number(c) || 0) / 100; return n % 1 ? n.toFixed(2) : String(n); }
   function haptic(n) { try { window.haptic && window.haptic(n || 12); } catch (e) {} }
+  function isDark() {
+    var t = document.documentElement.getAttribute("data-theme");
+    return t ? t === "dark" : !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  }
 
   function config() {
     return cfgP || (cfgP = fetch(API + "config", { cache: "no-store" })
@@ -40,15 +49,11 @@
       .catch(function () { return { status: 0, j: { error: "You're offline. Check your connection and try again." } }; });
   }
 
-  /* The Payment Element wears the site's tokens (light and dark), so the card box looks like our own fields. */
-  function isDark() {
-    var t = document.documentElement.getAttribute("data-theme");
-    return t ? t === "dark" : !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
-  }
+  /* Stripe's boxes wear the site's tokens, light and dark. */
   function appearance() {
     var dark = isDark();
     var ink = dark ? "#f5f5f7" : "#1c1c1e", bg = dark ? "#0b1433" : "#ffffff", muted = dark ? "#b7bdd0" : "#636366";
-    var fill = dark ? "rgba(255,255,255,0.07)" : "#f4f4f6", line = dark ? "rgba(245,245,247,0.14)" : "rgba(28,28,30,0.11)";
+    var fill = dark ? "rgba(255,255,255,0.07)" : "#f4f4f6", line = dark ? "rgba(245,245,247,0.16)" : "rgba(28,28,30,0.12)";
     return {
       theme: dark ? "night" : "stripe",
       labels: "floating",
@@ -56,14 +61,13 @@
         colorPrimary: ink, colorBackground: bg, colorText: ink, colorTextSecondary: muted, colorTextPlaceholder: muted,
         colorDanger: dark ? "#ff5a5f" : "#e5484d", colorIcon: muted,
         fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif',
-        fontSizeBase: "16px", fontWeightNormal: "400", fontWeightMedium: "600", spacingUnit: "4px", borderRadius: "12px", gridRowSpacing: "12px", gridColumnSpacing: "8px"
+        fontSizeBase: "16px", fontWeightNormal: "400", fontWeightMedium: "600", spacingUnit: "4px", borderRadius: "14px", gridRowSpacing: "12px", gridColumnSpacing: "8px"
       },
       rules: {
         ".Input": { backgroundColor: fill, border: "none", boxShadow: "none" },
         ".Input:focus": { boxShadow: "0 0 0 2px " + line },
         ".Input--invalid": { boxShadow: "0 0 0 2px " + (dark ? "#ff5a5f" : "#e5484d") },
         ".Tab": { backgroundColor: fill, border: "none", boxShadow: "none" },
-        ".Tab:hover": { color: ink },
         ".Tab--selected, .Tab--selected:hover, .Tab--selected:focus": { backgroundColor: ink, color: bg, boxShadow: "none" },
         ".TabIcon--selected": { fill: bg },
         ".TabLabel--selected": { color: bg },
@@ -74,30 +78,34 @@
     };
   }
 
-  /* ---- the sheet ---- */
-  var X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg>';
-  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7"/></svg>';
-  var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-  var current = null;
+  /* ---- icons ---- */
+  function ico(d, w) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; }
+  var I = {
+    x: ico('<path d="M6 6 18 18M18 6 6 18"/>'),
+    check: ico('<path d="M5 12.5 10 17.5 19 7"/>', 2.6),
+    lock: ico('<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+    pin: ico('<path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'),
+    truck: ico('<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/>'),
+    mail: ico('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>')
+  };
 
+  /* ---- the sheet ---- */
   function openSheet(title) {
     if (current) { try { current.close(true); } catch (e) {} current = null; }
-    var sh = window.MPProfiles && MPProfiles.openSheet ? MPProfiles.openSheet({ title: title, owner: "pay", bodyClass: "pay", maxHeight: 720, onClose: function () { if (current === api) current = null; } }) : null;
     var api;
+    var sh = window.MPProfiles && MPProfiles.openSheet ? MPProfiles.openSheet({ title: title, owner: "pay", bodyClass: "pay", maxHeight: 760, onClose: function () { if (current === api) current = null; } }) : null;
     if (sh) {
       api = { body: sh.body, close: sh.close, resize: sh.resize };
     } else {
-      /* fallback (no nav on this page): a plain centred sheet */
       var wrap = document.createElement("div");
       wrap.className = "pay-fb";
-      wrap.innerHTML = '<div class="pay-fb-card" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="pay-fb-head"><strong>' + esc(title) + '</strong><button type="button" class="mp-profile-control" aria-label="Close">' + X + '</button></div><div class="pay"></div></div>';
+      wrap.innerHTML = '<div class="pay-fb-card" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="pay-fb-head"><strong>' + esc(title) + '</strong><button type="button" class="mp-profile-control" aria-label="Close">' + I.x + '</button></div><div class="pay"></div></div>';
       document.body.appendChild(wrap);
       var close = function () { wrap.remove(); if (current === api) current = null; };
       wrap.querySelector(".pay-fb-head button").onclick = close;
       wrap.addEventListener("click", function (e) { if (e.target === wrap) close(); });
       api = { body: wrap.querySelector(".pay"), close: close, resize: function () {} };
     }
-    /* the Stripe box grows and shrinks (errors, Apple Pay row): keep the sheet fitted */
     var t = 0;
     if (window.ResizeObserver) {
       var ro = new ResizeObserver(function () { clearTimeout(t); t = setTimeout(function () { if (api.body.isConnected) api.resize(); else ro.disconnect(); }, 60); });
@@ -106,92 +114,171 @@
     current = api;
     return api;
   }
-  function loading(b, msg) {
-    b.innerHTML = '<div class="pay-wait"><span class="btn-spin"></span><span>' + esc(msg || "Getting checkout ready…") + "</span></div>";
-  }
+  function loading(b) { b.innerHTML = '<div class="pay-wait"><span class="btn-spin"></span><span>Getting checkout ready…</span></div>'; }
   function failView(sh, msg) {
     sh.body.innerHTML = '<div class="pay-done is-fail"><p class="pay-done-h">Checkout isn’t available</p><p class="pay-done-s">' + esc(msg || "Please try again in a moment.") + '</p><button class="btn pay-close" type="button">Close</button></div>';
     sh.body.querySelector(".pay-close").onclick = function () { sh.close(); };
     sh.resize();
   }
-  function doneView(sh, head, sub) {
+  /* "It's yours." (design 6): the product settles into a glowing ring and a check lands on it. */
+  function doneView(sh, o) {
     haptic(30);
-    sh.body.innerHTML = '<div class="pay-done"><span class="pay-done-ico">' + CHECK + '</span><p class="pay-done-h">' + esc(head) + '</p><p class="pay-done-s">' + esc(sub) + '</p><button class="btn pay-close" type="button">Done</button></div>';
+    sh.body.innerHTML = '<div class="pay-yours">' +
+      '<div class="pay-ring">' + (o.img ? stage(o.img, "pay-ring-img") : "") + '<span class="pay-ok">' + I.check + "</span></div>" +
+      '<p class="pay-yours-h">It’s yours.</p><p class="pay-yours-s">' + esc(o.text) + "</p>" +
+      (o.ref ? '<p class="pay-ref">ORDER ' + esc(o.ref) + (o.total != null ? " · " + esc(money(o.total)) : "") + "</p>" : "") +
+      '<button class="btn pay-close" type="button">Done</button></div>';
     sh.body.querySelector(".pay-close").onclick = function () { sh.close(); };
     sh.resize();
   }
-  function row(k, v, cls) { return '<div class="pay-row' + (cls ? " " + cls : "") + '"><span>' + k + "</span><span>" + v + "</span></div>"; }
-  function setBusy(btn, on, label) {
-    btn.disabled = !!on;
-    if (on) { btn.setAttribute("aria-busy", "true"); btn.innerHTML = '<span class="btn-spin"></span>'; }
-    else { btn.removeAttribute("aria-busy"); btn.textContent = label; }
+  function orderRef(pi) { var id = String(pi && pi.id || ""); return id ? "MP-" + id.slice(-6).toUpperCase() : null; }
+  /* Product art is shot on navy, so it always sits on its own navy tile. */
+  function stage(src, cls) { return '<span class="pay-stage ' + (cls || "") + '"><img src="' + esc(src) + '" alt="" decoding="async"></span>'; }
+  function bigNum(c) {
+    var n = Math.round(Number(c) || 0), whole = Math.floor(n / 100), dec = n % 100;
+    return '<span class="pay-big"><sup>CA$</sup>' + whole.toLocaleString("en-US") + (dec ? "<small>." + (dec < 10 ? "0" : "") + dec + "</small>" : "") + "</span>";
   }
+  function row(k, v, cls) { return '<div class="pay-row' + (cls ? " " + cls : "") + '"><span>' + k + "</span><span>" + v + "</span></div>"; }
   function returnUrl(kind) { return location.origin + location.pathname + "?paid=" + kind + location.hash; }
   function payError(e) {
     if (!e) return "Payment didn't go through. Please try again.";
     if (e.type === "card_error" || e.type === "validation_error") return e.message;
     return "Payment didn't go through. Please try again.";
   }
+  function setBusy(btn, on, label) {
+    btn.disabled = !!on;
+    if (on) { btn.setAttribute("aria-busy", "true"); btn.innerHTML = '<span class="btn-spin"></span>'; }
+    else { btn.removeAttribute("aria-busy"); btn.textContent = label; }
+  }
 
-  /* ---- Stars and VIP (signed in; priced and taxed by the Worker) ---- */
+  /* Payment block: Apple Pay / Google Pay first (Express Checkout Element); "or pay with card" opens the card form.
+     Where no wallet is available the card form shows straight away. opts.pay(kind, event) returns Promise<bool>. */
+  var PAY_HTML =
+    '<div class="pay-wallet"><div class="pay-ece"></div><button class="pay-alt" type="button">or <u>pay with card</u></button></div>' +
+    '<div class="pay-cardbox" hidden><div class="pay-pe"></div><button class="btn accent pay-go" type="button">Pay</button></div>' +
+    '<p class="pay-err" role="alert"></p>' +
+    '<p class="pay-note">' + I.lock + "<span>Secured by Stripe. Misère Perdue never sees your card.</span></p>";
+  function payBlock(b, sh, elements, opts) {
+    var wallet = b.querySelector(".pay-wallet"), alt = b.querySelector(".pay-alt"), box = b.querySelector(".pay-cardbox"), go = b.querySelector(".pay-go");
+    var pe = null;
+    function showCard() {
+      box.hidden = false;
+      alt.hidden = true;
+      if (!pe) {
+        pe = elements.create("payment", { layout: { type: "tabs" }, wallets: { applePay: "never", googlePay: "never" }, business: { name: "Misère Perdue" } });
+        pe.mount(b.querySelector(".pay-pe"));
+        pe.on("ready", function () { sh.resize(); });
+      }
+      sh.resize();
+    }
+    var ece = elements.create("expressCheckout", {
+      buttonHeight: 48,
+      buttonType: { applePay: "plain", googlePay: "plain" },
+      buttonTheme: { applePay: isDark() ? "white" : "black", googlePay: isDark() ? "white" : "black" },
+      layout: { maxColumns: 1, maxRows: 2, overflow: "never" }
+    });
+    ece.mount(b.querySelector(".pay-ece"));
+    ece.on("ready", function (e) {
+      var m = e && e.availablePaymentMethods, any = !!m && Object.keys(m).some(function (k) { return m[k]; });
+      if (!any) { wallet.hidden = true; showCard(); }
+      sh.resize();
+    });
+    ece.on("click", function (e) { e.resolve(opts.clickOptions ? opts.clickOptions() : {}); });
+    ece.on("confirm", function (e) {
+      opts.pay("express", e).then(function (ok) { if (!ok && e.paymentFailed) try { e.paymentFailed({ reason: "fail" }); } catch (x) {} });
+    });
+    alt.onclick = function () { haptic(8); showCard(); };
+    go.onclick = function () { if (!go.disabled) opts.pay("card"); };
+    return {
+      label: function (txt) { if (!go.getAttribute("aria-busy")) go.textContent = txt; go.dataset.label = txt; },
+      ready: function (on) { wallet.classList.toggle("is-off", !on); go.disabled = !on; },
+      busy: function (on) { setBusy(go, on, go.dataset.label || "Pay"); wallet.classList.toggle("is-off", !!on); },
+      showCard: showCard
+    };
+  }
+
+  /* ---- Stars and VIP: "Night glass" ---- */
+  function starsImg(pack) { return "/img/products/stars-" + pack + ".jpg"; }
   function digital(product, pack, onDone) {
     if (!tok()) { window.MPNav && MPNav.show && MPNav.show("journal"); return; }
     var vip = product === "vip";
     var sh = openSheet(vip ? "VIP" : "Stars");
     var b = sh.body;
     loading(b);
-    Promise.all([config(), call("intent", vip ? { product: "vip" } : { product: "stars", pack: pack }, true)]).then(function (res) {
-      var cfg = res[0], r = res[1];
+    var stripe = null, gen = 0;
+    config().then(function (cfg) {
       if (!b.isConnected) return;
       if (!cfg || !cfg.enabled) return failView(sh, "Payments are paused right now. Please try again later.");
-      if (r.status !== 200 || !r.j.clientSecret) return failView(sh, r.status === 401 ? "Sign in, then try again." : r.j.error);
-      return loadStripe(cfg.publishableKey).then(function (stripe) {
-        if (!b.isConnected) return;
-        var d = r.j, label = vip ? "Subscribe · " + money(d.total) : "Pay " + money(d.total);
-        var title = vip ? "VIP" : Number(pack).toLocaleString("en-US") + " Stars";
-        var sub = vip ? "Every 30 days until you cancel" : "Added to your account right away";
-        b.innerHTML =
-          '<div class="pay-sec"><div class="pay-item"><span class="pay-art ' + (vip ? "is-vip" : "is-stars") + '" aria-hidden="true"></span><span class="pay-item-t"><b>' + esc(title) + "</b><small>" + esc(sub) + "</small></span><span>" + money(d.subtotal) + "</span></div></div>" +
-          '<div class="pay-sec pay-sum">' + row("Subtotal", money(d.subtotal)) + row("Tax", d.tax ? money(d.tax) : "None") + row(vip ? "Due today" : "Total", money(d.total), "is-total") + "</div>" +
-          (vip ? '<p class="pay-fine">Renews automatically at ' + money(d.total) + " every 30 days. Cancel anytime from your profile; VIP stays on until the end of the period you paid for.</p>" : "") +
-          '<div class="pay-sec"><div class="pay-pe"></div></div>' +
-          '<p class="pay-err" role="alert"></p><button class="btn accent pay-go" type="button">' + esc(label) + "</button>" +
-          '<p class="pay-note">' + LOCK + "<span>Secured by Stripe. Misère Perdue never sees your card.</span></p>";
-        var elements = stripe.elements({ clientSecret: d.clientSecret, appearance: appearance() });
-        var pe = elements.create("payment", { layout: { type: "tabs" }, business: { name: "Misère Perdue" } });
-        pe.mount(b.querySelector(".pay-pe"));
-        pe.on("ready", function () { sh.resize(); });
-        var go = b.querySelector(".pay-go"), err = b.querySelector(".pay-err");
-        go.onclick = function () {
-          if (go.disabled) return;
-          haptic(12);
+      return loadStripe(cfg.publishableKey).then(function (s) { stripe = s; return start(pack); });
+    }).catch(function () { if (b.isConnected) failView(sh, "Couldn't load the payment form. Check your connection and try again."); });
+
+    function start(p) {
+      var my = ++gen;
+      return call("intent", vip ? { product: "vip" } : { product: "stars", pack: p }, true).then(function (r) {
+        if (my !== gen || !b.isConnected) return;
+        if (r.status !== 200 || !r.j.clientSecret) return failView(sh, r.status === 401 ? "Sign in, then try again." : r.j.error);
+        render(r.j, p);
+      });
+    }
+    function render(d, p) {
+      var name = vip ? "VIP" : Number(p).toLocaleString("en-US") + " Stars";
+      var sub = vip ? money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "") + " · renews every 30 days"
+                    : money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "") + " · added instantly";
+      b.innerHTML =
+        '<div class="pay-hero is-glass">' + stage(vip ? "/img/products/vip.png" : starsImg(p), vip ? "is-vip" : "is-stars") +
+          '<p class="pay-kick">' + esc(name) + "</p>" + bigNum(d.total) + '<p class="pay-sub">' + esc(sub) + "</p></div>" +
+        (vip ? "" : '<div class="pay-packs" role="radiogroup" aria-label="Pack">' + PACKS.map(function (n) {
+          return '<button type="button" role="radio" aria-checked="' + (n === p) + '" class="' + (n === p ? "is-on" : "") + '" data-pack="' + n + '">' + n.toLocaleString("en-US") + "</button>";
+        }).join("") + "</div>") +
+        (vip ? '<p class="pay-fine">Renews automatically at ' + money(d.total) + " every 30 days until you cancel. Cancel anytime from your profile; VIP stays on until the end of the period you paid for.</p>" : "") +
+        PAY_HTML;
+      b.querySelectorAll("[data-pack]").forEach(function (el) {
+        el.onclick = function () {
+          var n = +el.dataset.pack;
+          if (n === p) return;
+          haptic(8);
+          b.querySelectorAll("[data-pack]").forEach(function (x) { x.classList.toggle("is-on", x === el); x.setAttribute("aria-checked", x === el); });
+          b.querySelector(".pay-big").outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>';
+          start(n);
+        };
+      });
+      var elements = stripe.elements({ clientSecret: d.clientSecret, appearance: appearance() });
+      var label = vip ? "Subscribe · " + money(d.total) : "Pay " + money(d.total);
+      var err = b.querySelector(".pay-err");
+      var block = payBlock(b, sh, elements, {
+        pay: function (kind) {
           err.textContent = "";
-          setBusy(go, true);
-          stripe.confirmPayment({ elements: elements, confirmParams: { return_url: returnUrl(vip ? "vip" : "stars") }, redirect: "if_required" }).then(function (out) {
-            if (out.error) { err.textContent = payError(out.error); setBusy(go, false, label); sh.resize(); return; }
+          haptic(12);
+          block.busy(true);
+          return stripe.confirmPayment({ elements: elements, confirmParams: { return_url: returnUrl(vip ? "vip" : "stars") }, redirect: "if_required" }).then(function (out) {
+            if (out.error) { err.textContent = payError(out.error); block.busy(false); sh.resize(); return false; }
             var st = out.paymentIntent && out.paymentIntent.status;
             if (st === "succeeded" || st === "processing") {
-              doneView(sh, vip ? "Welcome to VIP" : title + " on the way", vip ? "Your VIP badge and perks turn on in a moment." : "They’ll appear on your account in a moment.");
+              doneView(sh, { img: vip ? "/img/products/vip.png" : starsImg(p), text: vip ? "Your VIP badge and perks turn on in a moment. Thank you for being here." : name + " land on your account in a moment.", ref: orderRef(out.paymentIntent), total: d.total });
               onDone && onDone(st);
-              return;
+              return true;
             }
             err.textContent = "Payment didn't go through. Please try again.";
-            setBusy(go, false, label);
+            block.busy(false);
+            return false;
           });
-        };
-        sh.resize();
+        }
       });
-    }).catch(function () { if (b.isConnected) failView(sh, "Couldn't load the payment form. Check your connection and try again."); });
+      block.label(label);
+      sh.resize();
+    }
   }
 
-  /* ---- clothing: bag, contact, delivery, shipping (from Stripe), tax (Stripe Tax), payment ---- */
+  /* ---- clothing: "Showcase" for one item, "Big number" for several ---- */
   var COUNTRIES = ["CA", "US", "AU", "AT", "BE", "BR", "CH", "DE", "DK", "ES", "FI", "FR", "GB", "HK", "IE", "IT", "JP", "KR", "MX", "NL", "NO", "NZ", "PT", "SE", "SG"];
   var PROVINCES = { AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick", NL: "Newfoundland and Labrador", NS: "Nova Scotia", NT: "Northwest Territories", NU: "Nunavut", ON: "Ontario", PE: "Prince Edward Island", QC: "Quebec", SK: "Saskatchewan", YT: "Yukon" };
-  function countryName(cc) {
-    try { return new Intl.DisplayNames(["en"], { type: "region" }).of(cc) || cc; } catch (e) { return cc; }
-  }
+  function countryName(cc) { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(cc) || cc; } catch (e) { return cc; } }
   function savedShip() { try { return JSON.parse(localStorage.getItem("mp_ship") || "null") || {}; } catch (e) { return {}; } }
   function saveShip(v) { try { localStorage.setItem("mp_ship", JSON.stringify(v)); } catch (e) {} }
+  function shipsLabel(p) {
+    var d = p && p.shipsAt ? new Date(p.shipsAt + "T12:00:00") : null;
+    return d && !isNaN(d) ? "ships " + d.toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "ships at launch";
+  }
 
   function clothing(onDone) {
     var lines = (window.MP && MP.readCart ? MP.readCart() : []).map(function (l) { return { id: l.id, size: l.size, qty: parseInt(l.qty, 10) || 0 }; }).filter(function (l) { return l.qty > 0; });
@@ -199,7 +286,7 @@
     var sh = openSheet("Checkout");
     var b = sh.body;
     loading(b);
-    var st = { quote: null, rate: null, total: 0, seq: 0, stripe: null, elements: null, pe: null, busy: false };
+    var st = { q0: null, quote: null, rate: null, total: 0, tax: null, ship: null, rates: [], seq: 0, stripe: null, elements: null, block: null, busy: false, open: null };
     Promise.all([config(), call("quote", { lines: lines })]).then(function (res) {
       var cfg = res[0], r = res[1];
       if (!b.isConnected) return;
@@ -208,43 +295,60 @@
       return loadStripe(cfg.publishableKey).then(function (stripe) {
         if (!b.isConnected) return;
         st.stripe = stripe;
-        render(r.j);
+        st.q0 = r.j;
+        render();
       });
     }).catch(function () { if (b.isConnected) failView(sh, "Couldn't load the payment form. Check your connection and try again."); });
 
-    function render(q0) {
+    function prod(it) { return window.MP && MP.PRODUCTS ? MP.PRODUCTS[it.id] : null; }
+    function multi() { var it = st.q0.items; return it.length > 1 || it[0].qty > 1; }
+
+    function render() {
       var saved = savedShip(), country = saved.country || "CA";
-      var items = q0.items.map(function (it) {
-        var p = window.MP && MP.PRODUCTS ? MP.PRODUCTS[it.id] : null, img = p && p.image ? '<img src="' + esc(p.image) + '" alt="" loading="lazy">' : "";
-        return '<div class="pay-item"><span class="pay-art">' + img + (it.qty > 1 ? '<i class="pay-qty">' + it.qty + "</i>" : "") + '</span><span class="pay-item-t"><b>' + esc(it.title) + "</b>" + (it.size ? "<small>" + esc(it.size) + "</small>" : "") + "</span><span>" + money(it.unit * it.qty) + "</span></div>";
-      }).join("");
       var opts = COUNTRIES.map(function (cc) { return '<option value="' + cc + '"' + (cc === country ? " selected" : "") + ">" + esc(countryName(cc)) + "</option>"; }).join("");
       b.innerHTML =
-        '<div class="pay-sec pay-items">' + items + "</div>" +
-        '<div class="pay-sec"><p class="pay-h">Contact</p><input class="pay-f" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email for your receipt" value="' + esc(saved.email || "") + '"></div>' +
-        '<div class="pay-sec pay-addr"><p class="pay-h">Delivery</p>' +
-          '<select class="pay-f" name="country" autocomplete="country" aria-label="Country">' + opts + "</select>" +
-          '<input class="pay-f" name="name" autocomplete="name" placeholder="Full name" value="' + esc(saved.name || "") + '">' +
-          '<input class="pay-f" name="line1" autocomplete="address-line1" placeholder="Address" value="' + esc(saved.line1 || "") + '">' +
-          '<input class="pay-f" name="line2" autocomplete="address-line2" placeholder="Apartment, suite (optional)" value="' + esc(saved.line2 || "") + '">' +
-          '<div class="pay-2"><input class="pay-f" name="city" autocomplete="address-level2" placeholder="City" value="' + esc(saved.city || "") + '"><span class="pay-state"></span></div>' +
-          '<input class="pay-f" name="postal_code" autocomplete="postal-code" autocapitalize="characters" placeholder="Postal code" value="' + esc(saved.postal_code || "") + '">' +
+        '<div class="pay-hero"></div>' +
+        '<div class="pay-details">' +
+          '<button type="button" class="pay-drow" data-k="addr">' + I.pin + '<span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
+          '<div class="pay-ed" data-ed="addr" hidden>' +
+            '<select class="pay-f" name="country" autocomplete="country" aria-label="Country">' + opts + "</select>" +
+            '<input class="pay-f" name="name" autocomplete="name" placeholder="Full name" value="' + esc(saved.name || "") + '">' +
+            '<input class="pay-f" name="line1" autocomplete="address-line1" placeholder="Address" value="' + esc(saved.line1 || "") + '">' +
+            '<input class="pay-f" name="line2" autocomplete="address-line2" placeholder="Apartment, suite (optional)" value="' + esc(saved.line2 || "") + '">' +
+            '<div class="pay-2"><input class="pay-f" name="city" autocomplete="address-level2" placeholder="City" value="' + esc(saved.city || "") + '"><span class="pay-state"></span></div>' +
+            '<input class="pay-f" name="postal_code" autocomplete="postal-code" autocapitalize="characters" placeholder="Postal code" value="' + esc(saved.postal_code || "") + '">' +
+            '<button type="button" class="btn pay-ed-done">Done</button>' +
+          "</div>" +
+          '<div class="pay-dots"></div>' +
+          '<button type="button" class="pay-drow" data-k="ship">' + I.truck + '<span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
+          '<div class="pay-ed" data-ed="ship" hidden><div class="pay-rates" role="radiogroup" aria-label="Shipping"></div></div>' +
+          '<div class="pay-dots"></div>' +
+          '<button type="button" class="pay-drow" data-k="email">' + I.mail + '<span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
+          '<div class="pay-ed" data-ed="email" hidden><input class="pay-f" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email for your receipt" value="' + esc(saved.email || "") + '"><button type="button" class="btn pay-ed-done">Done</button></div>' +
         "</div>" +
-        '<div class="pay-sec pay-ship" hidden><p class="pay-h">Shipping</p><div class="pay-rates" role="radiogroup" aria-label="Shipping"></div></div>' +
-        '<div class="pay-sec pay-sum"></div>' +
-        '<div class="pay-sec pay-pesec" hidden><p class="pay-h">Payment</p><div class="pay-pe"></div></div>' +
-        '<p class="pay-err" role="alert"></p><button class="btn accent pay-go" type="button" disabled>Add your address</button>' +
-        '<p class="pay-note">' + LOCK + "<span>Secured by Stripe. Misère Perdue never sees your card.</span></p>";
+        '<div class="pay-totals"></div>' +
+        PAY_HTML;
       stateField(country, saved.state || "");
-      summary(q0.subtotal, null, null, null);
-      var t = 0;
-      b.querySelector(".pay-addr").addEventListener("input", function (e) {
-        if (e.target.name === "country") stateField(e.target.value, "");
-        clearTimeout(t); t = setTimeout(requote, 450);
+      st.elements = st.stripe.elements({ mode: "payment", amount: Math.max(50, st.q0.subtotal), currency: "cad", appearance: appearance() });
+      st.block = payBlock(b, sh, st.elements, {
+        clickOptions: function () { return field("email") ? {} : { emailRequired: true }; },
+        pay: pay
       });
-      b.querySelector(".pay-addr").addEventListener("change", function () { clearTimeout(t); t = setTimeout(requote, 50); });
-      b.querySelector(".pay-go").onclick = pay;
-      if (complete()) requote();
+      st.block.ready(false);
+      st.block.label("Add your address");
+      b.querySelectorAll(".pay-drow").forEach(function (el) { el.onclick = function () { haptic(6); toggle(el.dataset.k); }; });
+      b.querySelectorAll(".pay-ed-done").forEach(function (el) { el.onclick = function () { toggle(null); requote(); }; });
+      var ed = b.querySelector('[data-ed="addr"]'), t = 0;
+      ed.addEventListener("input", function (e) {
+        if (e.target.name === "country") stateField(e.target.value, "");
+        paint();
+        clearTimeout(t); t = setTimeout(requote, 500);
+      });
+      ed.addEventListener("change", function () { clearTimeout(t); t = setTimeout(requote, 60); });
+      b.querySelector('[name="email"]').addEventListener("input", paint);
+      b.querySelector('[name="email"]').addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); toggle(null); } });
+      paint();
+      if (complete()) requote(); else toggle("addr");
       sh.resize();
     }
     function field(n) { var el = b.querySelector('[name="' + n + '"]'); return el ? el.value.trim() : ""; }
@@ -257,85 +361,125 @@
         box.innerHTML = '<input class="pay-f" name="state" autocomplete="address-level1" placeholder="' + (cc === "US" ? "State" : "Region") + '" value="' + esc(val) + '">';
       }
     }
-    function address() {
-      return { name: field("name"), line1: field("line1"), line2: field("line2"), city: field("city"), state: field("state"), postal_code: field("postal_code"), country: field("country") };
-    }
+    function address() { return { name: field("name"), line1: field("line1"), line2: field("line2"), city: field("city"), state: field("state"), postal_code: field("postal_code"), country: field("country") }; }
     function complete() {
       var a = address();
       return !!(a.name && a.line1 && a.city && a.country && (a.postal_code || !/^(CA|US|GB|AU)$/.test(a.country)) && (a.state || !/^(CA|US|AU)$/.test(a.country)));
     }
-    function summary(sub, ship, tax, total) {
-      var s = row("Subtotal", money(sub)) +
-        row("Shipping", ship == null ? '<span class="pay-dim">After address</span>' : ship ? money(ship) : "Free") +
-        row("Tax", tax == null ? '<span class="pay-dim">After address</span>' : tax ? money(tax) : "None") +
-        row("Total", money(total == null ? sub : total), "is-total");
-      b.querySelector(".pay-sum").innerHTML = s;
+    function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e); }
+    function toggle(k) {
+      st.open = st.open === k ? null : k;
+      b.querySelectorAll(".pay-ed").forEach(function (ed) { ed.hidden = ed.dataset.ed !== st.open; });
+      b.querySelectorAll(".pay-drow").forEach(function (r) { r.classList.toggle("is-open", r.dataset.k === st.open); r.setAttribute("aria-expanded", r.dataset.k === st.open); });
+      if (st.open === "email") { var el = b.querySelector('[name="email"]'); el && el.focus({ preventScroll: true }); }
+      sh.resize();
     }
-    function rates(list, sel) {
+    function setRow(k, title, sub, act) {
+      var r = b.querySelector('.pay-drow[data-k="' + k + '"]');
+      r.querySelector("b").textContent = title;
+      r.querySelector("small").textContent = sub || "";
+      r.querySelector("small").hidden = !sub;
+      r.querySelector("em").textContent = act || "";
+    }
+    /* repaint the hero, the details rows and the totals from the latest numbers */
+    function paint() {
+      if (!b.isConnected) return;
+      var q0 = st.q0, items = q0.items, priced = st.quote != null, total = priced ? st.total : q0.subtotal;
+      var hero = b.querySelector(".pay-hero");
+      if (!multi()) {
+        var it = items[0], p = prod(it);
+        hero.className = "pay-hero is-show";
+        hero.innerHTML = (p && p.image ? stage(p.image, "is-show") : "") +
+          '<div class="pay-show-t"><span><b>' + esc(it.title) + "</b><small>" + esc((it.size ? it.size : "One size") + " · " + shipsLabel(p)) + "</small></span><span class=\"pay-show-p\">" + money(it.unit) + "</span></div>";
+      } else {
+        var n = items.reduce(function (t, x) { return t + x.qty; }, 0);
+        var thumbs = items.slice(0, 3).map(function (x) { var p = prod(x); return '<span class="pay-th">' + (p && p.image ? '<img src="' + esc(p.image) + '" alt="">' : "") + "</span>"; }).join("");
+        var extra = items.length === 1 ? '<span class="pay-th is-n">×' + items[0].qty + "</span>" : items.length > 3 ? '<span class="pay-th is-n">+' + (items.length - 3) + "</span>" : "";
+        var parts = items.map(function (x) { return (x.qty > 1 ? x.qty + " × " : "") + x.title + " " + plain(x.unit * x.qty); });
+        if (priced) { parts.push((st.rateName || "Shipping") + " " + (st.ship ? plain(st.ship) : "free")); parts.push("tax " + plain(st.tax)); }
+        hero.className = "pay-hero is-big";
+        hero.innerHTML = '<div class="pay-thumbs">' + thumbs + extra + "</div>" +
+          '<p class="pay-kick">Your order · ' + n + (n === 1 ? " item" : " items") + "</p>" + bigNum(total) +
+          '<p class="pay-sub">' + esc(parts.join(" · ")) + (priced ? "" : " · plus shipping and tax") + "</p>";
+      }
+      var a = address(), email = field("email");
+      if (complete()) setRow("addr", a.line1 + (a.line2 ? ", " + a.line2 : ""), [a.name, a.city, a.state, a.postal_code].filter(Boolean).join(" · "), "Edit");
+      else setRow("addr", "Add your address", "Where should it go?", "Add");
+      var rate = st.rates.filter(function (x) { return x.id === st.rate; })[0];
+      b.querySelector('.pay-drow[data-k="ship"]').hidden = !rate;
+      b.querySelectorAll(".pay-details .pay-dots")[0].hidden = !rate;
+      if (rate) setRow("ship", rate.name, rate.eta || "", rate.amount ? money(rate.amount) : "Free");
+      setRow("email", validEmail(email) ? email : "Add your email", validEmail(email) ? "Your receipt goes here" : "For your receipt and shipping updates", validEmail(email) ? "Edit" : "Add");
+      var tot = b.querySelector(".pay-totals");
+      if (!multi()) {
+        tot.hidden = false;
+        tot.innerHTML = row("Subtotal", money(q0.subtotal)) +
+          row("Shipping", priced ? (st.ship ? money(st.ship) : "Free") : '<span class="pay-dim">After address</span>') +
+          row("Tax", priced ? (st.tax ? money(st.tax) : "None") : '<span class="pay-dim">After address</span>') +
+          '<div class="pay-row is-total"><span>Total</span>' + bigNum(total) + "</div>";
+      } else tot.hidden = true;
+    }
+    function rates() {
       var box = b.querySelector(".pay-rates");
-      box.innerHTML = list.map(function (r) {
-        return '<button type="button" class="pay-rate' + (r.id === sel ? " is-on" : "") + '" role="radio" aria-checked="' + (r.id === sel) + '" data-rate="' + esc(r.id) + '"><span class="pay-dot" aria-hidden="true"></span><span class="pay-rate-t"><b>' + esc(r.name) + "</b>" + (r.eta ? "<small>" + esc(r.eta) + "</small>" : "") + "</span><span>" + (r.amount ? money(r.amount) : "Free") + "</span></button>";
+      box.innerHTML = st.rates.map(function (r) {
+        return '<button type="button" class="pay-rate' + (r.id === st.rate ? " is-on" : "") + '" role="radio" aria-checked="' + (r.id === st.rate) + '" data-rate="' + esc(r.id) + '"><span class="pay-dot" aria-hidden="true"></span><span class="pay-rate-t"><b>' + esc(r.name) + "</b>" + (r.eta ? "<small>" + esc(r.eta) + "</small>" : "") + "</span><span>" + (r.amount ? money(r.amount) : "Free") + "</span></button>";
       }).join("");
       box.querySelectorAll("[data-rate]").forEach(function (el) {
-        el.onclick = function () { if (st.rate === el.dataset.rate) return; haptic(8); st.rate = el.dataset.rate; requote(); };
+        el.onclick = function () { if (st.rate === el.dataset.rate) return toggle(null); haptic(8); st.rate = el.dataset.rate; toggle(null); requote(); };
       });
-      b.querySelector(".pay-ship").hidden = !list.length;
     }
     function requote() {
       if (!b.isConnected || st.busy) return;
-      var go = b.querySelector(".pay-go"), err = b.querySelector(".pay-err");
-      if (!complete()) { st.quote = null; go.disabled = true; go.textContent = "Add your address"; return; }
+      var err = b.querySelector(".pay-err");
+      if (!complete()) { st.quote = null; st.block.ready(false); st.block.label("Add your address"); paint(); return; }
       var my = ++st.seq;
       st.quote = null;
-      go.disabled = true;
-      go.innerHTML = '<span class="btn-spin"></span>';
+      st.block.ready(false);
+      st.block.label("Updating…");
       call("quote", { lines: lines, address: address(), rate: st.rate }).then(function (r) {
         if (my !== st.seq || !b.isConnected) return;
         if (r.status !== 200) {
           err.textContent = r.j.error || "Couldn't price your order. Please try again.";
-          rates([], null);
-          summary(r.j.subtotal || 0, null, null, null);
-          go.textContent = "Check your address";
+          st.rates = []; st.rate = null; paint();
+          st.block.label("Check your address");
+          if (st.open !== "addr") toggle("addr");
           sh.resize();
           return;
         }
         err.textContent = "";
         var q = r.j;
-        st.quote = q.quote; st.rate = q.rate; st.total = q.total;
-        rates(q.rates, q.rate);
-        summary(q.subtotal, q.shipping, q.tax, q.total);
-        mountPayment(q.total);
-        go.disabled = false;
-        go.textContent = "Pay " + money(q.total);
+        st.quote = q.quote; st.rate = q.rate; st.total = q.total; st.tax = q.tax; st.ship = q.shipping; st.rates = q.rates;
+        st.rateName = (q.rates.filter(function (x) { return x.id === q.rate; })[0] || {}).name;
+        rates();
+        paint();
+        st.elements.update({ amount: q.total });
+        st.block.ready(true);
+        st.block.label("Pay " + money(q.total));
+        if (st.open === "addr") toggle(null);
         sh.resize();
       });
     }
-    function mountPayment(total) {
-      if (st.elements) { st.elements.update({ amount: total }); return; }
-      st.elements = st.stripe.elements({ mode: "payment", amount: total, currency: "cad", appearance: appearance() });
-      st.pe = st.elements.create("payment", { layout: { type: "tabs" }, business: { name: "Misère Perdue" }, fields: { billingDetails: { address: "auto" } } });
-      b.querySelector(".pay-pesec").hidden = false;
-      st.pe.mount(b.querySelector(".pay-pe"));
-      st.pe.on("ready", function () { sh.resize(); });
-    }
-    function pay() {
-      var go = b.querySelector(".pay-go"), err = b.querySelector(".pay-err");
-      if (go.disabled || !st.quote || st.busy) return;
-      var email = field("email");
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = "Add your email for the receipt."; b.querySelector('[name="email"]').focus(); return; }
+    function pay(kind, ev) {
+      var err = b.querySelector(".pay-err");
+      if (!st.quote || st.busy) return Promise.resolve(false);
+      var email = field("email") || (ev && ev.billingDetails && ev.billingDetails.email) || "";
+      if (!validEmail(email)) {
+        err.textContent = "Add your email for the receipt.";
+        if (st.open !== "email") toggle("email");
+        return Promise.resolve(false);
+      }
       haptic(12);
       err.textContent = "";
       st.busy = true;
-      var label = "Pay " + money(st.total);
-      setBusy(go, true);
+      st.block.busy(true);
       var a = address();
       saveShip({ email: email, name: a.name, line1: a.line1, line2: a.line2, city: a.city, state: a.state, postal_code: a.postal_code, country: a.country });
-      function stop(msg) { st.busy = false; err.textContent = msg; setBusy(go, false, label); sh.resize(); }
-      st.elements.submit().then(function (s) {
+      function stop(msg) { st.busy = false; err.textContent = msg; st.block.busy(false); sh.resize(); return false; }
+      return st.elements.submit().then(function (s) {
         if (s.error) return stop(payError(s.error));
         return call("intent", { quote: st.quote, email: email }, true).then(function (r) {
           if (r.status !== 200 || !r.j.clientSecret) {
-            if (r.status === 409) { st.busy = false; setBusy(go, false, label); err.textContent = r.j.error || "Review your order again."; requote(); return; }
+            if (r.status === 409) { stop(r.j.error || "Review your order again."); requote(); return false; }
             return stop(r.j.error || "Couldn't start payment. Please try again.");
           }
           return st.stripe.confirmPayment({ elements: st.elements, clientSecret: r.j.clientSecret, confirmParams: { return_url: returnUrl("order") }, redirect: "if_required" }).then(function (out) {
@@ -344,17 +488,20 @@
             if (s2 !== "succeeded" && s2 !== "processing") return stop("Payment didn't go through. Please try again.");
             st.busy = false;
             try { MP.writeCart([]); } catch (e) {}
-            doneView(sh, "Order confirmed", "A confirmation is on its way to " + email + ". We’ll email you again when it ships.");
+            var first = st.q0.items[0], p = prod(first), n = st.q0.items.reduce(function (t, x) { return t + x.qty; }, 0);
+            var what = n === 1 ? first.title : n + " pieces";
+            doneView(sh, { img: p && p.image, text: what + " " + (n === 1 ? "is" : "are") + " yours and " + shipsLabel(p) + ". Your receipt is on its way to " + email + ".", ref: orderRef(out.paymentIntent), total: st.total });
             onDone && onDone(s2);
+            return true;
           });
         });
-      }).catch(function () { stop("Payment didn't go through. Please try again."); });
+      }).catch(function () { return stop("Payment didn't go through. Please try again."); });
     }
   }
 
   window.MPPay = {
     config: config,
-    stars: function (pack, onDone) { digital("stars", pack, onDone); },
+    stars: function (pack, onDone) { digital("stars", PACKS.indexOf(+pack) >= 0 ? +pack : 1100, onDone); },
     vip: function (onDone) { digital("vip", null, onDone); },
     clothing: clothing
   };

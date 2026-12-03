@@ -6,9 +6,12 @@ const ROOT = path.resolve(__dirname, '..'), ORIGIN = 'https://misereperdue.com',
 fs.mkdirSync(OUT, { recursive: true });
 const T = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.json': 'application/json' };
 const me = { username: 'tester', numId: 7, points: 80, hasRecovery: true, hasPassword: true };
-const STARS = 'gid://shopify/Product/15505333813350', VIP = 'gid://shopify/Product/15416182014054', MASK = 'gid://shopify/Product/8161016414310';
-// A stand-in for Stripe.js: renders a box where the Payment Element goes and records what the page asks for.
-const FAKE_STRIPE = `window.Stripe=function(pk){window.__pk=pk;return{elements:function(o){window.__el=o;return{create:function(){var h={};return{mount:function(n){var d=document.createElement('div');d.className='fake-pe';d.style.cssText='height:110px;border-radius:12px;background:rgba(127,127,127,.15)';d.textContent='card / Apple Pay';n.appendChild(d);setTimeout(function(){h.ready&&h.ready()},10)},on:function(k,f){h[k]=f}}},update:function(u){window.__amount=u.amount},submit:function(){return Promise.resolve({})}}},confirmPayment:function(o){window.__confirm=o;return Promise.resolve(window.__decline?{error:{type:'card_error',message:'Your card was declined.'}}:{paymentIntent:{status:'succeeded'}})}}};`;
+const STARS = 'gid://shopify/Product/15505333813350', VIP = 'gid://shopify/Product/15416182014054', MASK = 'gid://shopify/Product/8161016414310', BEANIE = 'gid://shopify/Product/15520235487334';
+const TITLES = { [MASK]: ['V_V Mask', 16000], [BEANIE]: ['Enraged Beanie', 4000] };
+// A stand-in for Stripe.js: the Payment Element is a grey box, the Express Checkout Element a white "Apple Pay" pill
+// (window.__wallets=false hides it, as on a browser with no wallet). Tapping the pill runs click -> confirm with the
+// wallet's email (window.__walletEmail). Records what the page asks for.
+const FAKE_STRIPE = `window.Stripe=function(pk){window.__pk=pk;return{elements:function(o){window.__el=o;return{create:function(type,opts){var h={};window['__'+type]=opts;return{mount:function(n){var d=document.createElement('div');if(type==='expressCheckout'){d.className='fake-ece';d.style.cssText='height:48px;border-radius:999px;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font:600 17px -apple-system,sans-serif';d.textContent='\\uf8ff Pay';d.onclick=function(){h.click&&h.click({resolve:function(x){window.__resolve=x}});setTimeout(function(){h.confirm&&h.confirm({billingDetails:{email:window.__walletEmail||null},paymentFailed:function(){window.__failed=true}})},10)};setTimeout(function(){h.ready&&h.ready({availablePaymentMethods:window.__wallets===false?undefined:{applePay:true}})},10)}else{d.className='fake-pe';d.style.cssText='height:110px;border-radius:12px;background:rgba(127,127,127,.15)';d.textContent='card';setTimeout(function(){h.ready&&h.ready()},10)}n.appendChild(d)},on:function(k,f){h[k]=f}}},update:function(u){window.__amount=u.amount},submit:function(){return Promise.resolve({})}}},confirmPayment:function(o){window.__confirm=o;return Promise.resolve(window.__decline?{error:{type:'card_error',message:'Your card was declined.'}}:{paymentIntent:{id:'pi_3Qtest9ab12c',status:'succeeded'}})}}};`;
 const calls = [];
 
 async function context(browser, extraInit, arg) {
@@ -33,16 +36,17 @@ async function context(browser, extraInit, arg) {
     else if (u.pathname === '/api/messages') d = { ok: true, messages: [], badges: {} };
     else if (u.pathname === '/api/vip') d = { ok: true, vip: false, status: null, checkoutProvider: 'stripe' };
     else if (u.pathname === '/api/stripe/config') d = { ok: true, enabled: true, publishableKey: 'pk_live_test', currency: 'cad' };
-    else if (u.pathname === '/api/stripe/intent' && body && body.product === 'stars') d = { ok: true, clientSecret: 'pi_s_secret', subtotal: 999, tax: 130, total: 1129, product: 'stars_1100' };
+    else if (u.pathname === '/api/stripe/intent' && body && body.product === 'stars') { const sub = { 500: 499, 1100: 999, 2400: 1999, 6500: 4999 }[body.pack] || 999, tax = Math.round(sub * 0.13); d = { ok: true, clientSecret: 'pi_s_secret_' + body.pack, subtotal: sub, tax, total: sub + tax, product: 'stars_' + body.pack }; }
     else if (u.pathname === '/api/stripe/intent' && body && body.product === 'vip') d = { ok: true, clientSecret: 'pi_v_secret', subtotal: 499, tax: 65, total: 564, product: 'vip' };
     else if (u.pathname === '/api/stripe/intent' && body && body.quote) d = { ok: true, clientSecret: 'pi_c_secret', total: 19662 };
     else if (u.pathname === '/api/stripe/quote') {
-      const items = [{ id: MASK, title: 'V_V Mask', size: null, qty: 1, unit: 16000 }];
-      if (!body.address) d = { ok: true, items, subtotal: 16000, needsAddress: true };
-      else if (body.address.country === 'FR') { status = 409; d = { ok: false, error: "We don't ship to that country yet", subtotal: 16000 }; }
+      const items = body.lines.map((l) => ({ id: l.id, title: TITLES[l.id][0], size: null, qty: l.qty, unit: TITLES[l.id][1] }));
+      const sub = items.reduce((t, x) => t + x.unit * x.qty, 0);
+      if (!body.address) d = { ok: true, items, subtotal: sub, needsAddress: true };
+      else if (body.address.country === 'FR') { status = 409; d = { ok: false, error: "We don't ship to that country yet", subtotal: sub }; }
       else {
-        const rate = body.rate === 'shr_exp' ? 'shr_exp' : 'shr_free', ship = rate === 'shr_exp' ? 2000 : 0, tax = Math.round((16000 + ship) * 0.13);
-        d = { ok: true, quote: 'a'.repeat(32), items, subtotal: 16000, rates: [{ id: 'shr_free', name: 'Free Standard', amount: 0, eta: '3–7 business days' }, { id: 'shr_exp', name: 'Express', amount: 2000, eta: '1–2 business days' }], rate, shipping: ship, tax, total: 16000 + ship + tax };
+        const rate = body.rate === 'shr_exp' ? 'shr_exp' : 'shr_free', ship = rate === 'shr_exp' ? 2000 : 0, tax = Math.round((sub + ship) * 0.13);
+        d = { ok: true, quote: 'a'.repeat(32), items, subtotal: sub, rates: [{ id: 'shr_free', name: 'Free Standard', amount: 0, eta: '3–7 business days' }, { id: 'shr_exp', name: 'Express', amount: 2000, eta: '1–2 business days' }], rate, shipping: ship, tax, total: sub + ship + tax };
       }
     }
     else if (u.pathname.startsWith('/api/avatarimg/')) return r.fulfill({ path: path.join(ROOT, 'img/default-avatar.jpg'), contentType: 'image/jpeg' });
@@ -55,102 +59,182 @@ const sheet = (p) => p.locator('.mp-ntf-morph .pay');
 (async () => {
   const browser = await pw.chromium.launch({ executablePath: process.env.MP_CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
 
-  // ---- Stars ----
+  const shot = async (p, name) => { await p.waitForTimeout(450); await p.screenshot({ path: OUT + '/' + name + '.png' }); };
+  const ready = (p) => p.waitForFunction(() => window.MPShop && window.MP && MP.PRODUCTS && Object.keys(MP.PRODUCTS).length > 2, null, { timeout: 20000 });
+  const big = async (l) => (await l.textContent()).trim();
+  const text = async (l) => (await l.innerText()).replace(/\s+/g, ' ').trim();
+  const errors = [];
+
+  // ---- Stars: Night glass, pack picker, card path, a decline then It's yours ----
   let c = await context(browser), p = await c.newPage();
-  const errors = []; p.on('pageerror', (e) => errors.push(String(e) + ' @ ' + String(e.stack).split('\n').slice(1,3).join(' ')));
+  p.on('pageerror', (e) => errors.push(String(e) + ' @ ' + String(e.stack).split('\n').slice(1, 3).join(' ')));
   await p.goto(ORIGIN + '/#shop');
-  await p.waitForFunction(() => window.MPShop && window.MP && MP.PRODUCTS && Object.keys(MP.PRODUCTS).length > 2, null, { timeout: 20000 });
+  await ready(p);
   await p.evaluate((id) => MPShop.openProduct(id), STARS);
   await p.locator('#stars-buy').waitFor({ timeout: 10000 });
   await p.locator('#product .size-opt, #product [data-size]').filter({ hasText: '1,100' }).first().click().catch(() => {});
   await p.locator('#stars-buy').click();
-  await sheet(p).locator('.pay-go').waitFor({ timeout: 10000 });
+  await sheet(p).locator('.fake-ece').waitFor({ timeout: 10000 });
   assert.equal((await p.locator('.mp-ntf-morph .mp-profile-bar-head>strong').innerText()).trim(), 'Stars');
   const starsIntent = calls.find((x) => x.path === '/api/stripe/intent');
   assert.equal(starsIntent.auth, 'Bearer test-only'); assert.equal(starsIntent.body.product, 'stars');
-  assert.match(await sheet(p).locator('.pay-sum').innerText(), /CA\$9\.99[\s\S]*CA\$1\.30[\s\S]*CA\$11\.29/);
-  assert.equal((await sheet(p).locator('.pay-go').innerText()).trim(), 'Pay CA$11.29');
-  assert.equal(await p.evaluate(() => window.__pk), 'pk_live_test');
-  assert.equal(await p.evaluate(() => window.__el.clientSecret), 'pi_s_secret');
+  const pack0 = starsIntent.body.pack;
+  assert.match(await text(sheet(p).locator('.pay-hero')), /Stars/i);
+  assert.equal(await sheet(p).locator('.pay-packs [aria-checked="true"]').count(), 1);
   assert.equal(await p.evaluate(() => window.__el.appearance.variables.fontSizeBase), '16px');
-  await p.waitForTimeout(500);
-  await p.screenshot({ path: OUT + '/stars.png' });
+  assert.equal(await p.evaluate(() => window.__pk), 'pk_live_test');
+  await sheet(p).locator('[data-pack="1100"]').click();
+  if (pack0 !== 1100) await p.waitForFunction(() => window.__el && window.__el.clientSecret === 'pi_s_secret_1100');
+  await sheet(p).locator('.pay-sub', { hasText: 'CA$9.99 + CA$1.30 tax' }).waitFor();
+  assert.equal(await big(sheet(p).locator('.pay-big')), 'CA$11.29');
+  assert.match(await sheet(p).locator('.pay-kick').innerText(), /^1,100 Stars$/i);
+  await shot(p, 'stars');
+  await sheet(p).locator('[data-pack="2400"]').click();
+  await p.waitForFunction(() => window.__el.clientSecret === 'pi_s_secret_2400');
+  await sheet(p).locator('.pay-sub', { hasText: 'CA$19.99' }).waitFor();
+  assert.equal(calls.filter((x) => x.path === '/api/stripe/intent').at(-1).body.pack, 2400);
+  assert.equal(await sheet(p).locator('.pay-cardbox').isVisible(), false, 'card form waits behind "or pay with card"');
+  await sheet(p).locator('.pay-alt').click();
+  await sheet(p).locator('.fake-pe').waitFor();
+  assert.equal((await sheet(p).locator('.pay-go').innerText()).trim(), 'Pay CA$22.59');
   await p.evaluate(() => { window.__decline = true; });
   await sheet(p).locator('.pay-go').click();
   await sheet(p).locator('.pay-err', { hasText: 'declined' }).waitFor();
-  assert.equal((await sheet(p).locator('.pay-go').innerText()).trim(), 'Pay CA$11.29', 'button comes back after a decline');
+  assert.equal((await sheet(p).locator('.pay-go').innerText()).trim(), 'Pay CA$22.59', 'button comes back after a decline');
   await p.evaluate(() => { window.__decline = false; });
   await sheet(p).locator('.pay-go').click();
-  await sheet(p).locator('.pay-done-h').waitFor();
-  assert.match(await sheet(p).locator('.pay-done-h').innerText(), /Stars on the way/);
+  await sheet(p).locator('.pay-yours-h').waitFor();
+  assert.equal(await sheet(p).locator('.pay-yours-h').innerText(), 'It’s yours.');
+  assert.match(await sheet(p).locator('.pay-yours-s').innerText(), /2,400 Stars/);
+  assert.equal(await sheet(p).locator('.pay-ref').innerText(), 'ORDER MP-9AB12C · CA$22.59');
   assert.equal(await p.evaluate(() => window.__confirm.redirect), 'if_required');
-  await p.screenshot({ path: OUT + '/stars-done.png' });
+  await shot(p, 'stars-done');
   await c.close();
 
-  // ---- VIP ----
+  // ---- VIP: Night glass, paid with the wallet pill ----
   c = await context(browser); p = await c.newPage(); p.on('pageerror', (e) => errors.push(String(e)));
   await p.goto(ORIGIN + '/#shop');
-  await p.waitForFunction(() => window.MPShop && window.MP && MP.PRODUCTS && Object.keys(MP.PRODUCTS).length > 2, null, { timeout: 20000 });
+  await ready(p);
   await p.evaluate((id) => MPShop.openProduct(id), VIP);
   await p.locator('#vip-buy').waitFor({ timeout: 10000 });
   await p.locator('#vip-buy').click();
-  await sheet(p).locator('.pay-go').waitFor({ timeout: 10000 });
-  assert.equal((await sheet(p).locator('.pay-go').innerText()).trim(), 'Subscribe · CA$5.64');
+  await sheet(p).locator('.fake-ece').waitFor({ timeout: 10000 });
+  assert.equal(await big(sheet(p).locator('.pay-big')), 'CA$5.64');
+  assert.match(await sheet(p).locator('.pay-sub').innerText(), /renews every 30 days/);
   assert.match(await sheet(p).locator('.pay-fine').innerText(), /every 30 days/);
-  await p.waitForTimeout(500);
-  await p.screenshot({ path: OUT + '/vip.png' });
-  await sheet(p).locator('.pay-go').click();
-  await sheet(p).locator('.pay-done-h', { hasText: 'Welcome to VIP' }).waitFor();
+  assert.equal(await sheet(p).locator('.pay-packs').count(), 0);
+  assert.equal(await p.evaluate(() => window.__expressCheckout.buttonTheme.applePay), 'white', 'white Apple Pay on the dark sheet');
+  await shot(p, 'vip');
+  await sheet(p).locator('.fake-ece').click();
+  await sheet(p).locator('.pay-yours-h').waitFor();
+  assert.match(await sheet(p).locator('.pay-yours-s').innerText(), /VIP/);
+  await shot(p, 'vip-done');
   await c.close();
 
-  // ---- clothing (after the drop: the clock is moved to Sep 12 2027) ----
-  c = await context(browser, (mask) => {
+  // ---- one clothing item: Showcase (after the drop: the clock is moved to Sep 12 2027) ----
+  const afterDrop = (a) => {
     const off = Date.parse('2027-09-12T12:00:00-04:00') - Date.now(), RealDate = Date;
     Date.now = () => RealDate.prototype.getTime.call(new RealDate()) + off;
-    localStorage.setItem('mp_cart', JSON.stringify([{ key: mask + ':one', id: mask, name: 'V_V Mask', price: 160, size: 'one', qty: 1 }]));
-  }, MASK);
+    localStorage.setItem('mp_cart', JSON.stringify(a.cart));
+    if (a.ship) localStorage.setItem('mp_ship', JSON.stringify(a.ship));
+  };
+  const openBag = async (p) => {
+    await p.goto(ORIGIN + '/#cart');
+    await ready(p);
+    await p.evaluate(() => { MPNav.show && MPNav.show('cart'); MPShop.renderCartPanel(); });
+    await p.locator('#checkout-btn:not(.is-soon)').waitFor({ timeout: 10000 });
+    await p.locator('#checkout-btn').click();
+  };
+  c = await context(browser, afterDrop, { cart: [{ key: MASK + ':one', id: MASK, name: 'V_V Mask', price: 160, size: 'one', qty: 1 }] });
   p = await c.newPage(); p.on('pageerror', (e) => errors.push(String(e)));
-  await p.goto(ORIGIN + '/#cart');
-  await p.waitForFunction(() => window.MPShop && window.MP && MP.PRODUCTS && Object.keys(MP.PRODUCTS).length > 2, null, { timeout: 20000 });
-  await p.evaluate(() => { MPNav.show && MPNav.show('cart'); MPShop.renderCartPanel(); });
-  await p.locator('#checkout-btn:not(.is-soon)').waitFor({ timeout: 10000 });
-  await p.locator('#checkout-btn').click();
-  await sheet(p).locator('[name="email"]').waitFor({ timeout: 10000 });
+  await openBag(p);
+  await sheet(p).locator('[name="line1"]').waitFor({ state: 'visible', timeout: 10000 });
   assert.equal((await p.locator('.mp-ntf-morph .mp-profile-bar-head>strong').innerText()).trim(), 'Checkout');
-  assert.match(await sheet(p).locator('.pay-items').innerText(), /V_V Mask[\s\S]*CA\$160/);
-  assert.equal((await sheet(p).locator('.pay-go').innerText()).trim(), 'Add your address');
-  await sheet(p).locator('[name="email"]').fill('ana@example.com');
+  assert.equal(await sheet(p).locator('.pay-hero.is-show').count(), 1, 'one item gets the Showcase look');
+  assert.match(await text(sheet(p).locator('.pay-show-t')), /V_V Mask One size · ships September 2027 CA\$160/);
+  assert.match(await text(sheet(p).locator('.pay-totals')), /Shipping After address/);
+  assert.equal(await sheet(p).locator('.pay-wallet').evaluate((n) => n.classList.contains('is-off')), true, 'wallet waits for a price');
+  await shot(p, 'clothing-address');
   await sheet(p).locator('[name="name"]').fill('Ana B');
   await sheet(p).locator('[name="line1"]').fill('1 King St W');
   await sheet(p).locator('[name="city"]').fill('Toronto');
   await sheet(p).locator('select[name="state"]').selectOption('ON');
   await sheet(p).locator('[name="postal_code"]').fill('M5H 1A1');
-  await sheet(p).locator('.pay-rate.is-on').waitFor({ timeout: 8000 });
-  assert.equal((await sheet(p).locator('.pay-go').innerText()).trim(), 'Pay CA$180.80');
+  await sheet(p).locator('.pay-drow[data-k="ship"]:not([hidden])').waitFor({ timeout: 8000 });
+  await sheet(p).locator('[name="line1"]').waitFor({ state: 'hidden' });
+  assert.match(await text(sheet(p).locator('.pay-drow[data-k="addr"]')), /1 King St W Ana B · Toronto · ON · M5H 1A1 Edit/);
+  assert.match(await text(sheet(p).locator('.pay-drow[data-k="ship"]')), /Free Standard 3–7 business days Free/);
+  assert.equal(await big(sheet(p).locator('.pay-totals .is-total .pay-big')), 'CA$180.80');
   assert.equal(await p.evaluate(() => window.__el.mode), 'payment');
+  await sheet(p).locator('.pay-drow[data-k="ship"]').click();
   await sheet(p).locator('.pay-rate', { hasText: 'Express' }).click();
-  await sheet(p).locator('.pay-go', { hasText: 'CA$203.40' }).waitFor();
+  await sheet(p).locator('.pay-totals .is-total', { hasText: 'CA$203.40' }).waitFor();
   assert.equal(await p.evaluate(() => window.__amount), 20340, 'Payment Element amount follows the quote');
   assert.equal(calls.filter((x) => x.path === '/api/stripe/quote').at(-1).body.rate, 'shr_exp');
-  await p.waitForTimeout(400);
-  await p.screenshot({ path: OUT + '/clothing.png' });
+  await shot(p, 'clothing');
+  await sheet(p).locator('.pay-drow[data-k="addr"]').click();
   await sheet(p).locator('select[name="country"]').selectOption('FR');
   await sheet(p).locator('[name="state"]').fill('IDF');
   await sheet(p).locator('.pay-err', { hasText: "don't ship" }).waitFor();
-  assert.equal(await sheet(p).locator('.pay-go').isDisabled(), true);
+  assert.equal(await sheet(p).locator('.pay-wallet').evaluate((n) => n.classList.contains('is-off')), true);
   await sheet(p).locator('select[name="country"]').selectOption('CA');
   await sheet(p).locator('select[name="state"]').selectOption('ON');
-  await sheet(p).locator('.pay-go:not([disabled])').waitFor();
+  await sheet(p).locator('.pay-wallet:not(.is-off)').waitFor();
+  await sheet(p).locator('.pay-alt').click();
   await sheet(p).locator('.pay-go').click();
-  await sheet(p).locator('.pay-done-h', { hasText: 'Order confirmed' }).waitFor();
+  await sheet(p).locator('.pay-err', { hasText: 'email' }).waitFor();
+  await sheet(p).locator('[name="email"]').fill('ana@example.com');
+  await sheet(p).locator('.pay-go').click();
+  await sheet(p).locator('.pay-yours-h').waitFor();
   const intent = calls.filter((x) => x.path === '/api/stripe/intent').at(-1);
   assert.deepEqual(intent.body, { quote: 'a'.repeat(32), email: 'ana@example.com' });
   assert.equal(await p.evaluate(() => window.__confirm.clientSecret), 'pi_c_secret');
+  assert.match(await sheet(p).locator('.pay-yours-s').innerText(), /V_V Mask is yours and ships September 2027/);
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('mp_cart')).length), 0, 'bag emptied');
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('mp_ship')).postal_code), 'M5H 1A1', 'address remembered on this device');
+  await shot(p, 'clothing-done');
+  await p.locator('.mp-ntf-morph .pay-close').click();
   await p.waitForTimeout(700);
   assert.equal(await p.locator('#checkout-btn').isVisible(), false, 'no Purchase button on an empty bag');
-  await p.screenshot({ path: OUT + '/clothing-done.png' });
+  await c.close();
+
+  // ---- several items: Big number, saved address, paid with the wallet (email from the wallet) ----
+  c = await context(browser, afterDrop, {
+    cart: [{ key: MASK + ':one', id: MASK, name: 'V_V Mask', price: 160, size: 'one', qty: 1 }, { key: BEANIE + ':one', id: BEANIE, name: 'Enraged Beanie', price: 40, size: 'one', qty: 2 }],
+    ship: { name: 'Ana B', line1: '1 King St W', city: 'Toronto', state: 'ON', postal_code: 'M5H 1A1', country: 'CA' }
+  });
+  p = await c.newPage(); p.on('pageerror', (e) => errors.push(String(e)));
+  await openBag(p);
+  await sheet(p).locator('.pay-wallet:not(.is-off)').waitFor({ timeout: 10000 });
+  assert.equal(await sheet(p).locator('.pay-hero.is-big').count(), 1, 'several items get the Big number look');
+  assert.equal(await sheet(p).locator('.pay-totals').isVisible(), false);
+  assert.equal(await sheet(p).locator('.pay-th img').count(), 2);
+  assert.match(await sheet(p).locator('.pay-kick').innerText(), /3 ITEMS/i);
+  assert.equal(await big(sheet(p).locator('.pay-big')), 'CA$271.20');
+  assert.match(await sheet(p).locator('.pay-hero .pay-sub').innerText(), /V_V Mask 160 · 2 × Enraged Beanie 80 · Free Standard free · tax 31\.20/);
+  assert.equal(await sheet(p).locator('[name="line1"]').isVisible(), false, 'saved address: no editor');
+  await shot(p, 'multi');
+  await p.evaluate(() => { window.__walletEmail = 'ana@example.com'; });
+  await sheet(p).locator('.fake-ece').click();
+  assert.deepEqual(await p.evaluate(() => window.__resolve), { emailRequired: true }, 'wallet asks for the email when none is typed');
+  await sheet(p).locator('.pay-yours-h').waitFor();
+  assert.equal(calls.filter((x) => x.path === '/api/stripe/intent').at(-1).body.email, 'ana@example.com');
+  assert.match(await sheet(p).locator('.pay-yours-s').innerText(), /3 pieces are yours/);
+  await shot(p, 'multi-done');
+  await c.close();
+
+  // ---- light theme: art on its navy tile, black Apple Pay ----
+  c = await context(browser, () => { localStorage.setItem('theme', 'light'); document.documentElement && document.documentElement.setAttribute('data-theme', 'light'); });
+  p = await c.newPage(); p.on('pageerror', (e) => errors.push(String(e)));
+  await p.emulateMedia({ colorScheme: 'light' });
+  await p.goto(ORIGIN + '/#shop');
+  await ready(p);
+  await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+  await p.evaluate((id) => MPShop.openProduct(id), STARS);
+  await p.locator('#stars-buy').click();
+  await sheet(p).locator('.fake-ece').waitFor({ timeout: 10000 });
+  assert.equal(await p.evaluate(() => window.__expressCheckout.buttonTheme.applePay), 'black');
+  await shot(p, 'stars-light');
   await c.close();
 
   // ---- clothing before the drop: the bag button stays a countdown, no sheet ----
