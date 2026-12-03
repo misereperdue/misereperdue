@@ -1048,22 +1048,19 @@
       }).catch(function () { p.watching = !next; paintBell(b, p); toast("Couldn't update. Try again."); });
     };
   }
-  /* the reply pill sits right above the nav, the nav's width and height (per dc, #467); while typing it rides on the
-     keyboard instead */
+  /* the reply pill sits right above the nav, the nav's width and height (per dc, #467) */
   var barFrame = 0, barTimer = 0;
   function replyBar(f) {
     function place() {
       barFrame = 0;
       if (!f.isConnected) return;
       var d = document.getElementById("mp-dock"), dr = d && d.getClientRects().length ? d.getBoundingClientRect() : null;
-      var vv = window.visualViewport, kb = vv ? Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0)) : 0;
       var w = dr && dr.width > 120 ? dr.width : Math.min(window.innerWidth - 32, 400);
-      /* sticky: always right above the nav (the nav stays put on Globe), it does not chase the keyboard (per dc) */
-      var bottom = dr ? window.innerHeight - dr.top + 8 : 16;
-      if (f._bottom !== void 0 && Math.abs(f._bottom - bottom) < 2) return;
-      f._bottom = bottom;
-      f.style.setProperty("--rb-w", Math.round(w) + "px");
-      f.style.setProperty("--rb-b", Math.round(bottom) + "px");
+      /* its height above the nav is set in CSS from the nav's own position (dc, Dec 3: measuring the nav while the page
+         scrolled let the pill drift up); only the width is matched here */
+      if (f._w === Math.round(w)) return;
+      f._w = Math.round(w);
+      f.style.setProperty("--rb-w", f._w + "px");
     }
     function soon() { if (!barFrame) barFrame = requestAnimationFrame(place); }
     function follow() { clearInterval(barTimer); var n = 0; barTimer = setInterval(function () { place(); if (++n > 20 || !f.isConnected) clearInterval(barTimer); }, 30); }
