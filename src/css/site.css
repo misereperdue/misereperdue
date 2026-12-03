@@ -13532,7 +13532,8 @@ html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat
 html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-heart{--t:#8e8e93}
 html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-07 .chat-verified .seal{fill:#2b3a8f!important;stroke:none!important}html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-07 .chat-verified .vcheck{stroke:#fff!important}
 /* Everypower is holographic (per dc, Dec 3): the planet and its pill shift through a slow rainbow foil, with a light sweep across the pill */
-@keyframes mpHolo{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+@property --mp-holo{syntax:"<percentage>";inherits:false;initial-value:0%}
+@keyframes mpHolo{0%{--mp-holo:0%}100%{--mp-holo:300%}}
 @keyframes mpHoloSweep{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
 html body .chat-badge.chat-badge-every .cbe.cbe{background:linear-gradient(115deg,#8d6bff,#5ee7ff,#ff8fd6,#ffe68f,#8d6bff)!important;background-size:300% 100%!important;animation:mpHolo 4s linear infinite!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill{position:relative!important;overflow:hidden!important;isolation:isolate;background:linear-gradient(115deg,rgba(141,107,255,.34),rgba(94,231,255,.24),rgba(255,143,214,.3),rgba(255,230,143,.22),rgba(141,107,255,.34))!important;background-size:300% 100%!important;animation:mpHolo 6s linear infinite!important;box-shadow:inset 0 0 0 .5px rgba(200,180,255,.55)!important;color:#fff!important}
@@ -13546,3 +13547,5 @@ html body .chat-badge.chat-badge-member svg,html body .chat-badge.chat-badge-eve
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill>:is(.chat-badge-member,.chat-badge-every){transform:none}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-badge-every .cbe.cbe{width:18px!important;height:18px!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-badge-member svg{width:17px!important;height:17px!important}
+/* the foil moves through --mp-holo, because the !important backgrounds above pin background-position and an animation cannot override that (Safari) */
+html body .chat-badge.chat-badge-every .cbe.cbe,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill,html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill{background-position:var(--mp-holo) 50%!important}
