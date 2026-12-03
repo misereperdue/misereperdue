@@ -292,7 +292,7 @@
       : "robot" === e
         ? '<span class="chat-badge" title="Bot" aria-label="Bot badge">🤖</span>'
         : "member" === e
-          ? '<span class="chat-badge chat-badge-member" title="VIP" aria-label="VIP badge">⭐</span>'
+          ? '<span class="chat-badge chat-badge-member" title="VIP" aria-label="VIP badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11l4 5.2h-19Z" fill="#ffe08a"/><path d="M9 4h6l1.8 5.2H7.2Z" fill="#fff4cc"/><path d="M2.5 9.2h4.7L12 21Z" fill="#f5b82e"/><path d="M7.2 9.2h9.6L12 21Z" fill="#ffcf4d"/><path d="M16.8 9.2h4.7L12 21Z" fill="#d98a0b"/><path d="M6.5 4h11l4 5.2L12 21 2.5 9.2Z" fill="none" stroke="#a86400" stroke-width=".8" stroke-linejoin="round"/></svg></span>'
           : "heart" === e
             ? '<span class="chat-badge" title="" aria-label="Heart badge"><span class="b-dark">🤍</span><span class="b-light">🖤</span></span>'
             : "kitty" === e
@@ -318,12 +318,16 @@
     var t = N(e);
     return t && !A(e.username, t) ? "" : t ? M(t) : "";
   }
-  var I = { member: "VIP", verified: "07", kitty: "<3", every: "Everypower" },
+  var I = { member: "VIP", verified: "07", kitty: "<3", every: "Everypower", mask: "Sleep", heart: "Heart", 100: "100", robot: "Bot" },
     q = {
       member: "chat-badge-pill-vip",
       verified: "chat-badge-pill-07",
       kitty: "chat-badge-pill-kitty",
       every: "chat-badge-pill-every",
+      mask: "chat-badge-pill-mask",
+      heart: "chat-badge-pill-heart",
+      100: "chat-badge-pill-100",
+      robot: "chat-badge-pill-bot",
     };
   function O(e) {
     var t = N(e),
@@ -1311,7 +1315,7 @@
     u.member && have.indexOf("member") < 0 && have.push("member");
     /* no VIP pill on dc's own profile (per dc) */
     var noVip = u.owner || String(u.username || "").toLowerCase() === "dc";
-    ["verified", "member", "kitty", "every"].forEach(function (id) { have.indexOf(id) >= 0 && !(noVip && id === "member") && A(u.username, id) && (out += O(Object.assign({}, u, { activeBadge: id }))); });
+    ["verified", "member", "kitty", "mask", "heart", "100", "robot", "every"].forEach(function (id) { have.indexOf(id) >= 0 && !(noVip && id === "member") && A(u.username, id) && (out += O(Object.assign({}, u, { activeBadge: id }))); });
     return out;
   }
   function pbEvery(u) { return u && (u.badges || []).indexOf("every") >= 0 && pbPill(u).indexOf("chat-badge-pill-every") < 0 ? O(Object.assign({}, u, { activeBadge: "every" })) : ""; }
