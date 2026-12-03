@@ -384,7 +384,7 @@
     /* live: the song (with its E tag) over the artist; off air it reads "fm is off air" (per dc, Dec 3) */
     var name = live ? (tr && tr.title) || "misery fm" : "fm is off air", sub = live ? (tr && tr.artist) || "misery fm" : "";
     if (fmName && fmName.textContent !== name) fmName.textContent = name;
-    if (fmName && !fmE) { fmE = document.createElement("span"); fmE.className = "nv-fm-e"; fmE.setAttribute("role", "img"); fmE.setAttribute("aria-label", "Explicit"); fmE.textContent = "E"; fmName.insertAdjacentElement("afterend", fmE); }
+    if (fmName && !fmE) { fmE = document.createElement("span"); fmE.className = "fm-e nv-fm-e"; /* the explicit icon used across the site */ fmE.setAttribute("role", "img"); fmE.setAttribute("aria-label", "Explicit"); fmE.textContent = "E"; fmName.insertAdjacentElement("afterend", fmE); }
     if (fmE) fmE.hidden = !(live && tr && tr.explicit);
     /* the live mark: a pill that bends around the top of the album circle with LIVE written along it */
     if (fmLive && !fmLive.querySelector("[font-style]")) fmLive.innerHTML = '<svg viewBox="-50 -50 100 100" aria-hidden="true" focusable="false" data-ph="skip"><path id="nv-live-arc" d="M-27.64 -32.94A43 43 0 0 1 27.64 -32.94" fill="none"/><use href="#nv-live-arc" class="nv-live-glow"/><use href="#nv-live-arc" class="nv-live-fill"/><path id="nv-live-base" d="M-30.42 -23.76A38.6 38.6 0 0 1 30.42 -23.76" fill="none"/><text class="nv-live-tx" font-family="ui-rounded, \u0027SF Pro Rounded\u0027, \u0027SF Compact Rounded\u0027, Inter, system-ui, sans-serif" font-size="12.5" font-weight="800" font-style="normal"><textPath href="#nv-live-base" startOffset="50%" text-anchor="middle">LIVE</textPath></text></svg>';
