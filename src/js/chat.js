@@ -57,7 +57,7 @@
       function place() {
         try {
           var d = document.getElementById("mp-dock"), r = d && d.getClientRects().length && !d.classList.contains("mpd-away") ? d.getBoundingClientRect() : null;
-          var rb = document.querySelector(".fd-rbar"), rr = rb && rb.isConnected && rb.getClientRects().length ? rb.getBoundingClientRect() : null;
+          var rb = document.querySelector(".fd-rbar") || document.querySelector("#cart.on #checkout-row"), rr = rb && rb.isConnected && rb.getClientRects().length ? rb.getBoundingClientRect() : null;
           if (rr && (rr.width < 2 || rr.top >= window.innerHeight)) rr = null;
           var top = r ? r.top : window.innerHeight; if (rr && rr.top < top) top = rr.top;
           var b = Math.round(window.innerHeight - top + 10) + "px", w = r && r.width > 120 ? Math.round(r.width) + "px" : "";

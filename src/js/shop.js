@@ -1580,7 +1580,7 @@ var MPShop = (function () {
           ((o += T("Shipping", "…") + T("Taxes", "…")),
             (o += T("Total", MP.money(t), !0)),
             (o += '<div class="tnote">Estimating shipping &amp; taxes…</div>'));
-        ((e.innerHTML = o),
+        ((e.innerHTML = o), cartBarTotal(),
           (function () {
             if (!E) {
               E = !0;
@@ -1640,27 +1640,18 @@ var MPShop = (function () {
             o = parseInt(t.qty, 10) || 0;
           a += n * o;
           var i = t.size && "one" !== t.size ? '<div class="meta">' + l(t.size) + "</div>" : "";
+          /* Gallery bag (dc, Dec 3, pick 2): each item is a card in a row you swipe through */
           return (
-            '<div class="line">' +
-            lineArt(e, t) +
-            '<div class="line-mid"><strong>' +
-            l(t.name) +
-            "</strong>" +
-            i +
-            '<div class="qty"><button type="button" data-dec="' +
-            l(t.key) +
-            '" aria-label="Decrease">−</button><span>' +
-            o +
-            '</span><button type="button" data-inc="' +
-            l(t.key) +
-            '" aria-label="Increase">+</button></div></div><div><div>' +
-            MP.money(n * o) +
-            '</div><button type="button" class="del" data-del="' +
-            l(t.key) +
-            '">Remove</button></div></div>'
+            '<div class="cg-card"><div class="cg-art">' + lineArt(e, t) +
+            '<button type="button" class="cg-del" data-del="' + l(t.key) + '" aria-label="Remove ' + l(t.name) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>' +
+            '<div class="cg-info"><div class="cg-txt"><strong>' + l(t.name) + "</strong>" + i + '<div class="cg-pr">' + MP.money(n * o) + '</div></div>' +
+            '<div class="qty"><button type="button" data-dec="' + l(t.key) + '" aria-label="Decrease">−</button><span>' + o +
+            '</span><button type="button" data-inc="' + l(t.key) + '" aria-label="Increase">+</button></div></div></div>'
           );
         })
         .join("")),
+        (t.innerHTML = '<div class="cg-rail">' + t.innerHTML + "</div>" + (n.length > 1 ? '<div class="cg-dots" aria-hidden="true">' + n.map(function (x, k) { return "<i" + (k ? "" : ' class="on"') + "></i>"; }).join("") + "</div>" : "")),
+        cartRail(t),
         e && z(a),
         t.querySelectorAll("[data-inc]").forEach(function (t) {
           t.onclick = function () {
@@ -1694,10 +1685,35 @@ var MPShop = (function () {
       }
     }
   }
+  /* the dots follow the card in view; the payment badges move under the totals and the bar shows the total */
+  function cartRail(box) {
+    var rail = box.querySelector(".cg-rail"), dots = box.querySelectorAll(".cg-dots i");
+    /* changing a quantity redraws the bag; it keeps its place in the row */
+    if (rail) { rail.scrollLeft = box._sl || 0; rail.addEventListener("scroll", function () { box._sl = rail.scrollLeft; }, { passive: true }); }
+    if (rail && dots.length) rail.addEventListener("scroll", function () {
+      var w = rail.firstElementChild ? rail.firstElementChild.offsetWidth + 12 : 1, k = Math.round(rail.scrollLeft / w);
+      if (rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 4) k = dots.length - 1;
+      dots.forEach(function (d, j) { d.classList.toggle("on", j === k); });
+    }, { passive: true });
+    var badges = document.querySelector("#checkout-row .pay-badges"), tot = document.getElementById("cart-total");
+    if (badges && tot) tot.insertAdjacentElement("afterend", badges);
+    var row = document.getElementById("checkout-row");
+    if (row && !document.getElementById("cg-total")) row.insertAdjacentHTML("afterbegin", '<div class="cg-tot"><small>Total CAD</small><b id="cg-total"></b></div>');
+  }
+  function cartBarTotal() {
+    var g = document.querySelector("#cart-total .trow.grand span:last-child"), b = document.getElementById("cg-total");
+    if (b) b.textContent = g ? g.textContent : "";
+  }
   /* Bag title (per dc): "x items in your cart", kept current wherever the bag renders or changes */
   function cartTitle() {
     var ttl = document.querySelector("#cart .mp-page-title");
-    if (ttl) { var cn = MP.cartCount(); ttl.textContent = cn + (cn === 1 ? " item" : " items") + " in your cart"; }
+    if (ttl) {
+      /* Gallery bag (dc, Dec 3): "Your bag" with the count under it */
+      var cn = MP.cartCount(), sub = document.getElementById("cart-sub");
+      ttl.textContent = "Your bag";
+      if (!sub) { sub = document.createElement("p"); sub.id = "cart-sub"; sub.className = "cg-sub"; ttl.insertAdjacentElement("afterend", sub); }
+      sub.textContent = cn ? cn + (cn === 1 ? " item" : " items") + (MP.readCart().length > 1 ? " · swipe to see each" : "") : "";
+    }
   }
   function q() {
     cartTitle();
