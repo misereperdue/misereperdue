@@ -846,20 +846,15 @@
       ro.observe(sh.body); [].forEach.call(sh.body.children, function (c) { ro.observe(c); });
       new MutationObserver(function (m) { m.forEach(function (x) { [].forEach.call(x.addedNodes, function (n) { n.nodeType === 1 && ro.observe(n); }); }); }).observe(sh.body, { childList: true });
     }
-    /* the keyboard scrolls the page on iOS, which pushed the sheet's top (and its search field) off screen
-       (dc, Dec 3): while the sheet is open it rides the visible area, and its height fits above the keyboard */
-    var vv = window.visualViewport, bar = sh && sh.bar;
-    if (sh && vv && bar) {
-      var last = -1, follow = function () {
-        if (!sh.body.isConnected) { vv.removeEventListener("resize", follow); vv.removeEventListener("scroll", follow); bar.style.translate = ""; return; }
-        var y = Math.max(0, Math.round(vv.offsetTop || 0));
-        if (y === last) return;
-        last = y; bar.style.translate = y ? "0 " + y + "px" : "";
-        sh.resize && sh.resize();
+    /* the keyboard (dc, Dec 3): the nav the sheet grows from rides on top of it (dock.js), so the sheet only
+       has to refit its height whenever the visible area changes */
+    var vv = window.visualViewport;
+    if (sh && vv && sh.resize) {
+      var raf = 0, refit = function () {
+        if (!sh.body.isConnected) { vv.removeEventListener("resize", refit); vv.removeEventListener("scroll", refit); return; }
+        cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { sh.resize(); });
       };
-      vv.addEventListener("resize", follow); vv.addEventListener("scroll", follow);
-      var mo = new MutationObserver(function () { if (!sh.body.isConnected) { mo.disconnect(); follow(); } });
-      mo.observe(bar, { childList: true });
+      vv.addEventListener("resize", refit); vv.addEventListener("scroll", refit);
     }
     return sh;
   }
@@ -878,24 +873,39 @@
     var st = el("p", "fd-mstatus"), ul = el("div", "fd-mlist");
     sh.body.append(lab, st, ul);
     var t = 0, ac = null, epoch = 0;
+    function row(m) {
+      var b = btn("fd-mrow"), art = el("span", "fd-music-art", I.music);
+      if (m.art) { var im = el("img"); im.src = m.art; im.alt = ""; im.loading = "lazy"; im.onerror = function () { im.remove(); }; art.appendChild(im); }
+      var tx = el("span", "fd-music-tx"); tx.append(el("b", "", esc(m.title) + (m.explicit ? ' <i class="fd-e" aria-label="Explicit">E</i>' : "")), el("span", "", esc(m.artist || "") + (m.np ? " · Now Playing" : "")));
+      b.append(art, tx);
+      b.addEventListener("click", function () {
+        MPChat.musicRecentAdd && MPChat.musicRecentAdd(m);
+        onPick({ url: m.url, title: m.title, artist: m.artist || "", art: m.art || null }); sh.close();
+      });
+      return b;
+    }
+    /* before you type: the songs you picked lately, in Chat or as your Now Playing (dc, Dec 3) */
+    function recent() {
+      ul.innerHTML = "";
+      var list = MPChat.musicRecent ? MPChat.musicRecent() : [];
+      st.textContent = list.length ? "Recent" : "Find a song to share";
+      st.classList.toggle("is-label", !!list.length);
+      list.forEach(function (m) { ul.appendChild(row(m)); });
+      sh.resize && sh.resize();
+    }
     function find() {
       var q = inp.value.trim(), my = ++epoch;
       if (ac) { try { ac.abort(); } catch (e) {} }
-      if (q.length < 2) { ul.innerHTML = ""; st.textContent = "Find a song to share"; sh.resize && sh.resize(); return; }
+      if (q.length < 2) { recent(); return; }
       ac = window.AbortController ? new AbortController() : null;
-      st.textContent = "Searching…";
+      st.textContent = "Searching…"; st.classList.remove("is-label");
       MPChat.musicSearch(q, ac && ac.signal).then(function (list) {
         if (my !== epoch) return;
         ul.innerHTML = "";
         list = (list || []).filter(function (m) { return m.url && m.title; }).slice(0, 25);
         st.textContent = list.length ? "" : "No songs found";
         list.forEach(function (m) {
-          var b = btn("fd-mrow"), art = el("span", "fd-music-art", I.music);
-          if (m.art) { var im = el("img"); im.src = m.art; im.alt = ""; im.loading = "lazy"; im.onerror = function () { im.remove(); }; art.appendChild(im); }
-          var tx = el("span", "fd-music-tx"); tx.append(el("b", "", esc(m.title) + (m.explicit ? ' <i class="fd-e" aria-label="Explicit">E</i>' : "")), el("span", "", esc(m.artist || "")));
-          b.append(art, tx);
-          b.addEventListener("click", function () { onPick({ url: m.url, title: m.title, artist: m.artist || "", art: m.art || null }); sh.close(); });
-          ul.appendChild(b);
+          ul.appendChild(row(m));
         });
         sh.resize && sh.resize();
       }).catch(function (e) { if (my === epoch && (!e || e.name !== "AbortError")) st.textContent = "Couldn't reach Apple Music. Try again."; });

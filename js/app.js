@@ -515,7 +515,9 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
 (function(){
   var badges = {
     paypal: "images/pay-paypal.png?v=1",
-    visa: "images/pay-visa.png?v=1"
+    visa: "images/pay-visa.png?v=1",
+    applepay: "images/pay-applepay.png?v=1",
+    mastercard: "images/pay-mastercard.png?v=1"
   };
   // Load Bag-only artwork on entry, including pushState/programmatic routes.
   var done = false, badgeObserver, bag = document.getElementById("cart");
