@@ -673,6 +673,26 @@
       f._target(null);
       f.insertBefore(prev, f.firstChild);
       f.addEventListener("focusout", function () { setTimeout(function () { if (!f.contains(document.activeElement) && !ta.value.trim()) f._target(null); }, 200); });
+      /* the bar is fixed to the bottom, so on phones the keyboard covered it (dc, Dec 3): while it's focused
+         it rides on top of the keyboard, measured from the visual viewport */
+      var vv = window.visualViewport, kbOn = false;
+      var lift = function () {
+        var k = vv ? Math.round(window.innerHeight - vv.height - (vv.offsetTop || 0)) : 0;
+        if (k > 80) { f.style.bottom = k + 8 + "px"; f.classList.add("is-kb"); }
+        else { f.style.bottom = ""; f.classList.remove("is-kb"); }
+      };
+      f.addEventListener("focusin", function () {
+        if (!vv || kbOn) return;
+        kbOn = true; vv.addEventListener("resize", lift); vv.addEventListener("scroll", lift);
+        lift(); setTimeout(lift, 300); setTimeout(lift, 700);
+      });
+      f.addEventListener("focusout", function () {
+        setTimeout(function () {
+          if (!kbOn || f.contains(document.activeElement)) return;
+          kbOn = false; vv.removeEventListener("resize", lift); vv.removeEventListener("scroll", lift);
+          f.style.bottom = ""; f.classList.remove("is-kb");
+        }, 150);
+      });
     }
     var photos = [];
     function setExtra(kind, val) {
