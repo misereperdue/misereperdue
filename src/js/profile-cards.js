@@ -41,15 +41,12 @@
   function details(user, options) {
     var out = el('div', 'mp-profile-details'), song = user.listening;
     if (song && song.title && song.artist) {
-      var music = el('section', 'mp-profile-section mp-profile-np'), card = el('div', 'mp-profile-song'); /* dc: no "Listening" title; the sheet moves it above the powers row */
-      var cov = el('span', 'mp-profile-song-art'), art = artUrl(song.art);
-      if (art) { mountArt(cov, art); songTone(art, card); } else cov.classList.add('is-empty');
-      cov.appendChild(el('span', 'mp-profile-song-note', '\u266B'));
-      card.appendChild(cov);
-      window.MPPreview && MPPreview.attach(cov, song);
-      var copy=el('span','mp-profile-song-copy'),title=el('span','mp-profile-song-title');title.appendChild(el('strong','',song.title));if(song.explicit===true){var explicit=el('span','mp-profile-explicit fm-e','E');explicit.setAttribute('aria-label','Explicit');explicit.setAttribute('role','img');title.appendChild(explicit);}copy.appendChild(title);if(song.album)copy.appendChild(el('span','mp-profile-song-album',song.album));
-      var artist=el('span','mp-profile-song-artist'),avatar=el('span','mp-profile-artist-avatar'),artistImage=artUrl(song.artistArt);avatar.setAttribute('aria-hidden','true');avatar.appendChild(el('span','',Array.from(song.artist.trim())[0]||'♪'));if(artistImage){var artistImg=el('img');artistImg.src=artistImage;artistImg.alt='';artistImg.loading='lazy';artistImg.onerror=function(){artistImg.remove();};avatar.appendChild(artistImg);}artist.appendChild(avatar);artist.appendChild(el('span','mp-profile-artist-name',song.artist));copy.appendChild(artist);card.appendChild(copy);
-      var eq = el('span', 'mp-profile-eq mp-am-np'); eq.setAttribute('aria-hidden', 'true'); eq.innerHTML = amNote(); card.appendChild(eq);
+      /* Now Playing as the Ticker (per dc, Dec 3): live bars, title, explicit tag and artist on one line, preview play button */
+      var music = el('section', 'mp-profile-section mp-profile-np'), card = el('div', 'mp-profile-song mp-tick'), art = artUrl(song.art);
+      var bars = el('span', 'mp-tick-bars'); bars.setAttribute('aria-hidden', 'true'); bars.innerHTML = '<i></i><i></i><i></i>'; card.appendChild(bars);
+      var copy=el('span','mp-profile-song-copy mp-tick-line');copy.appendChild(el('strong','mp-tick-t',song.title));if(song.explicit===true){var explicit=el('span','mp-profile-explicit fm-e','E');explicit.setAttribute('aria-label','Explicit');explicit.setAttribute('role','img');copy.appendChild(explicit);}copy.appendChild(el('span','mp-tick-a',song.artist));card.appendChild(copy);
+      var play = el('span', 'mp-tick-play'); card.appendChild(play);
+      window.MPPreview && MPPreview.attach(play, song);
       music.appendChild(card); out.appendChild(music);
       if(options.resolve&&song.url&&(song.artistArt===undefined||song.explicit===undefined||song.album===undefined)){cachedResolve(song.url,options.resolve).then(function(metadata){if(out.isConnected&&user.listening===song){Object.assign(song,metadata);options.enriched&&options.enriched();}}).catch(function(){});}
     }
@@ -340,6 +337,9 @@
       phase=next;root.dataset.phase=next;root.replaceChildren(backdrop);bar.classList.toggle('is-profile-expanded',next!=='compact');
       var u=current();Object.assign(user,u);
       var avatar=options.avatar(u),image=avatar.querySelector('img');
+      var band=backdrop.querySelector('.mp-profile-band'),bandArt=next!=='compact'&&u.listening&&u.listening.title&&artUrl(u.listening.art);
+      /* banner in the song's colours, never the cover itself (per dc, Dec 3) */
+      if(bandArt&&window.mpNPGrad){if(!band){band=el('i','mp-profile-band');band.setAttribute('aria-hidden','true');backdrop.appendChild(band);}window.mpNPGrad(bandArt,function(g){if(g&&band.isConnected)band.style.background=g;});}else if(band)band.remove();
       if(image){var art=backdrop.querySelector('img');if(!art){art=el('img');art.alt='';backdrop.appendChild(art);}if(art.src!==image.src)art.src=image.src;art.onerror=function(){art.remove();};}else backdrop.replaceChildren();
       root.setAttribute('aria-label',u.username.toLowerCase()+"'s profile");
       if(next==='compact'){

@@ -82,7 +82,7 @@ var row=button('',function(){sheet.close(true);location.hash='globe/'+encodeURIC
   var folPending={};function fetchFol(u){var k=folKey(u);if(!k||folPending[k])return;folPending[k]=1;api('/api/social?user='+encodeURIComponent(k)).then(function(r){setFollowers(k,r.followers);},function(){}).then(function(){setTimeout(function(){delete folPending[k];},30000);});}
   function paintFol(chip){var n=folCache[folKey(chip.dataset.user)];if(n==null){fetchFol(chip.dataset.user);return;}chip.querySelector('.mp-fol-n').textContent=folText(n);chip.setAttribute('aria-label',n+(n===1?' follower':' followers'));chip.title=chip.getAttribute('aria-label');chip.hidden=false;}
   function setFollowers(u,n){if(typeof n!=='number')return;folCache[folKey(u)]=n;document.querySelectorAll('.mp-profile-summary-fol').forEach(function(c){if(folKey(c.dataset.user)===folKey(u))paintFol(c);});}
-  function mountProfile(options){var avatar=options.avatar,root=options.root,username=options.username,own=options.own,orbit=el('div','mp-social-orbit');avatar.before(orbit);orbit.appendChild(avatar);
+  function mountProfile(options){var flat=options.statsRow||null,avatar=options.avatar,root=options.root,username=options.username,own=options.own,orbit=el('div','mp-social-orbit');avatar.before(orbit);orbit.appendChild(avatar);
     /* Followers / following (per dc): one line of text curving along the bottom of the avatar ring, outside it with a
        clear gap, so it never covers the photo. Each half is a tap target for its list. */
     var NS='http://www.w3.org/2000/svg',arc=document.createElementNS(NS,'svg'),pid='mp-social-arc-'+(++labelId);
@@ -91,10 +91,10 @@ var row=button('',function(){sheet.close(true);location.hash='globe/'+encodeURIC
     function fmt(v){return v===undefined?'\u2014':new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1}).format(v);}
     var counts={};
     /* the original curve (per dc): text hugging the bottom half of the ring, centred on the avatar */
-    function paintArc(){var w=avatar.offsetWidth;if(!w)return;var pad=40,box=w+pad*2,c=box/2,R=w/2+17;arc.style.width=arc.style.height=box+'px';arc.setAttribute('viewBox','0 0 '+box+' '+box);
+    function paintArc(){if(flat)return;var w=avatar.offsetWidth;if(!w)return;var pad=40,box=w+pad*2,c=box/2,R=w/2+17;arc.style.width=arc.style.height=box+'px';arc.setAttribute('viewBox','0 0 '+box+' '+box);
       arc.innerHTML='<defs><path id="'+pid+'" d="M'+(c-R)+' '+c+'A'+R+' '+R+' 0 0 0 '+(c+R)+' '+c+'"/></defs><text><textPath href="#'+pid+'" startOffset="50%" text-anchor="middle"><tspan class="n">'+fmt(counts.followers)+'</tspan> FOLLOWERS<tspan class="dot"> \u00b7 </tspan><tspan class="n">'+fmt(counts.following)+'</tspan> FOLLOWING</textPath></text>';}
-    function bubble(b,name,value){counts[name.toLowerCase()]=value;b.setAttribute('aria-label',name+', '+(value===undefined?'loading':value));paintArc();}
-    orbit.append(arc,followers,following);bubble(followers,'Followers');bubble(following,'Following');requestAnimationFrame(paintArc);
+    function bubble(b,name,value){counts[name.toLowerCase()]=value;b.setAttribute('aria-label',name+', '+(value===undefined?'loading':value));if(flat){b.innerHTML='<b>'+fmt(value)+'</b> '+name.toLowerCase();}else paintArc();}
+    if(flat){followers.classList.add('is-flat');following.classList.add('is-flat');flat.prepend(followers,following);}else orbit.append(arc,followers,following);bubble(followers,'Followers');bubble(following,'Following');requestAnimationFrame(paintArc);
     /* the profile is built before it's on screen, so redraw once the avatar has its real size (was off-centre) */
     if(window.ResizeObserver){new ResizeObserver(function(){paintArc();}).observe(avatar);}var follow=null;
     if(!own&&me()){follow=button('Follow',function(){if(follow.disabled||follow._busy)return;var on=follow.dataset.following!=='true',n0=counts.followers;follow._busy=true;follow.dataset.following=String(on);MPFollowSwap(follow,on);if(typeof n0==='number')setCount(Math.max(0,n0+(on?1:-1)));api('/api/social/follow',{method:'POST',body:{username:username,follow:on}}).then(function(r){paintCounts(r);document.dispatchEvent(new CustomEvent('mp-social-updated'));}).catch(function(e){follow.dataset.following=String(!on);MPFollowSwap(follow,!on);if(typeof n0==='number')setCount(n0);status.textContent=e.message;}).finally(function(){follow._busy=false;});},'mp-social-follow');follow.disabled=true;options.tools.prepend(follow);}
@@ -102,7 +102,7 @@ var row=button('',function(){sheet.close(true);location.hash='globe/'+encodeURIC
        the old digits flip up and away and the new ones flip in, then the real text shows again */
     function setCount(n){var prev=counts.followers;setFollowers(username,n);bubble(followers,'Followers',n);if(typeof prev==='number'&&prev!==n)flipNum(fmt(prev),fmt(n));}
     function flipNum(from,to){
-      if(!arc.animate||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;
+      if(flat||!arc.animate||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;
       var t=arc.querySelector('text'),ts=arc.querySelector('tspan.n');if(!t||!ts||!to.length)return;
       try{var a=t.getStartPositionOfChar(0),b=t.getEndPositionOfChar(to.length-1),mid=Math.floor((to.length-1)/2),rot=t.getRotationOfChar(mid);}catch(e){return;}
       var cs=getComputedStyle(ts),or=orbit.getBoundingClientRect(),ar=arc.getBoundingClientRect(),k=ar.width/(parseFloat(arc.getAttribute('viewBox').split(' ')[2])||ar.width);

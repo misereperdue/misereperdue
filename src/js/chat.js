@@ -1176,10 +1176,9 @@
     var meta = [n.createdAt ? "joined " + new Date(n.createdAt).toLocaleDateString(void 0, { month: "short", year: "numeric" }).toLowerCase() : ""].filter(Boolean).join(" · ");
     meta && n2.insertAdjacentHTML("beforeend", '<span class="mp-pb-meta"></span>');
     meta && (n2.lastChild.textContent = meta);
-    nm.appendChild(n2);
-    /* stars sit under the join date (per dc) */
+    /* profile redesign (per dc, Dec 3): no joined line; badge pill under the name, then followers / following / stars */
     var n3 = document.createElement("div");
-    n3.className = "mp-pb-starsline";
+    n3.className = "mp-pb-starsline mp-pb-meta-row";
     n3.innerHTML = mpPbStars(n);
     nm.appendChild(n3);
     hd.appendChild(nm);
@@ -1200,8 +1199,7 @@
       });
       br.childNodes.length && st.appendChild(br);
     }
-    /* badge pills sit right under the stars line (per dc) */
-    n3.after(st);
+    n3.before(st);
     var pw = powRow(n);
     pw && body.appendChild(pw);
     var bio = document.createElement("div");
@@ -1272,7 +1270,7 @@
     }
     ac.childNodes.length && body.appendChild(ac);
     nm.appendChild(tools);
-    if(window.MPSocial)MPSocial.mountProfile({avatar:avw,root:b,username:n.username,own:me,tools:tools});
+    if(window.MPSocial)MPSocial.mountProfile({avatar:avw,root:b,username:n.username,own:me,tools:tools,statsRow:n3});
     /* other people's profiles: Follow and Share take the place of the "Profile" title too (per dc) */
     if (!me && tools.childElementCount) { headPills = document.createElement("div"); headPills.className = "mp-pb-headpills is-other"; [].slice.call(tools.children).forEach(function (k) { headPills.appendChild(k); }); }
     hd.classList.add("has-tools-" + tools.childNodes.length);
@@ -1290,7 +1288,7 @@
       sync:function(user){
         var opw=body.querySelector('.mp-pb-pow'),npw=powRow(user);opw&&opw.remove();var npx=body.querySelector(':scope>.mp-profile-np-wrap');npw&&hd.parentNode&&hd.parentNode.insertBefore(npw,(npx||hd).nextSibling);
         mpPwApply(n1,user.username,mpPwFromProfile(user));var ib=avw.querySelector('.mp-pb-ib')||n1.querySelector('.mp-pb-ib');if(ib)ib.remove();var pill=pbPill(user),badge=pill?'':P(user);if(badge)avw.insertAdjacentHTML('beforeend','<span class="mp-pb-ib mp-pb-av-badge">'+badge+'</span>');
-        st.innerHTML=pbAllPills(user);var sl=body.querySelector('.mp-pb-starsline');sl&&(sl.innerHTML=mpPbStars(user));
+        st.innerHTML=pbAllPills(user);var sl=body.querySelector('.mp-pb-starsline');if(sl){var op=sl.querySelector('.mp-pb-pts');op&&op.remove();sl.insertAdjacentHTML('beforeend',mpPbStars(user));}
         if(user.badges&&user.badges.length){var badges=document.createElement('span');badges.className='mp-pb-badges';user.badges.forEach(function(id){if(A(user.username,id)&&!((badge||pill)&&id===pbPillBadge(user))){var mark=document.createElement('span');mark.className='mp-pb-badge'+(user.activeBadge===id?' on':'');mark.innerHTML=M(id);badges.appendChild(mark);}});if(badges.childElementCount)st.appendChild(badges);}
         mpPwApply(avw,user.username,mpPwFromProfile(user));if(!avw.classList.contains('is-owner')){var ring=pbRing(user);['is-vip','is-kitty','is-verified'].forEach(function(c){avw.classList.toggle(c,ring===' '+c);});}
       },
@@ -1303,7 +1301,7 @@
   function pbHas07(u) { return !!(u && (u.verified || (u.badges || []).indexOf("verified") >= 0)); }
   function pbVip(u) { return !!(u && (u.member || (u.badges || []).indexOf("member") >= 0)) && !pbHas07(u); }
   function pbPillBadge(u) { return pbVip(u) ? "member" : N(u); }
-  function mpPbStars(u) { var n = u.points || 0; return '<span class="mp-pb-pts" aria-label="' + x(n) + ' stars">' + mpStar() + ' <b>' + x(n) + "</b> " + (n === 1 ? "star" : "stars") + "</span>"; }
+  function mpPbStars(u) { var n = u.points || 0; return '<span class="mp-pb-pts" role="img" aria-label="' + x(n) + (n === 1 ? " star" : " stars") + '">' + mpStar() + '<b>' + x(n) + "</b></span>"; }
   /* Everypower pill (per dc): shown next to the other pill whenever the badge is earned */
   /* all badge pills (per dc): 07, VIP, <3, then Everypower; one per badge the user has */
   function pbAllPills(u) {
@@ -3941,6 +3939,7 @@
   }
   /* Cover gradient (per dc): 3 vibrant colours from a 24px canvas sample, cached per cover. */
   var mpNPgc = Object.create(null);
+  window.mpNPGrad = function (u, cb) { return mpNPGrad(u, cb); };
   function mpNPGrad(u, cb) {
     var k = "mp-npg:" + u;
     if (mpNPgc[u]) return cb(mpNPgc[u]);
