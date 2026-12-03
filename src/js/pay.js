@@ -249,31 +249,36 @@
 
     /* Tax follows the buyer's billing country + postal code (IP location is unreliable, e.g. iCloud Private Relay).
        Remembered on this device; paying waits until it is filled in. */
-    var loc = savedLoc();
+    var loc = savedLoc(), code = "", codeErr = "";
     function start(p) {
       var my = ++gen, body = vip ? { product: "vip" } : { product: "stars", pack: p };
       if (locOk(loc)) body.loc = loc;
+      if (code) body.code = code;
       return call("intent", body, true).then(function (r) {
         if (my !== gen || !b.isConnected) return;
+        if (r.status === 400 && r.j && r.j.promo === "invalid") { codeErr = "That code isn't valid"; code = ""; return start(p); }
         if (r.status !== 200 || !r.j.clientSecret) return failView(sh, r.status === 401 ? "Sign in, then try again." : r.j.error);
         render(r.j, p);
       });
     }
     function render(d, p) {
       var name = vip ? "VIP" : Number(p).toLocaleString("en-US") + " Stars";
-      var sub = vip ? money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "") + " · renews every 30 days"
-                    : money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "");
+      var off = d.code && d.discount ? " · " + d.code + " −" + money(d.discount) : "";
+      var sub = vip ? money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "") + off + " · renews every 30 days"
+                    : money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "") + off;
       b.innerHTML =
         '<div class="pay-hero is-glass">' + stage(vip ? cutImg("vip") : starsImg(p), (vip ? "is-vip" : "is-stars") + " is-cut") +
           '<p class="pay-kick">' + esc(name) + "</p>" + bigNum(d.total) + '<p class="pay-sub">' + esc(sub) + "</p></div>" +
         (vip ? "" : '<div class="pay-packs" role="radiogroup" aria-label="Pack">' + PACKS.map(function (n) {
           return '<button type="button" role="radio" aria-checked="' + (n === p) + '" class="' + (n === p ? "is-on" : "") + '" data-pack="' + n + '">' + n.toLocaleString("en-US") + "</button>";
         }).join("") + "</div>") +
-        locHtml(loc) +
+        locHtml(loc) + codeHtml(d.code || "", codeErr) +
         (vip ? '<p class="pay-fine">Renews automatically at ' + money(d.total) + " every 30 days until you cancel. Cancel anytime from your profile; VIP stays on until the end of the period you paid for.</p>" : "") +
         PAY_HTML;
       var have = locOk(loc);
       addFlag(b, have ? loc.country : "");
+      codeErr = "";
+      wireCode(b, function (c) { code = c; var big = b.querySelector(".pay-big"); if (big) big.outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>'; start(p); });
       wireLoc(b, loc, function (next) { loc = next; saveLoc(next); var big = b.querySelector(".pay-big"); if (big) big.outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>'; start(p); });
       b.querySelectorAll("[data-pack]").forEach(function (el) {
         el.onclick = function () {
@@ -311,6 +316,24 @@
       block.ready(have);
       sh.resize();
     }
+  }
+  /* Promotion code (made in Stripe): a quiet link that opens a field */
+  function codeHtml(applied, msg) {
+    if (applied) return '<div class="pay-code is-on"><span>Code <b>' + esc(applied) + '</b> applied</span><button type="button" class="pay-code-x">Remove</button></div>';
+    return '<div class="pay-code"' + (msg ? ' data-open="1"' : "") + '><button type="button" class="pay-code-open"' + (msg ? " hidden" : "") + '>Have a code?</button>' +
+      '<div class="pay-code-row"' + (msg ? "" : " hidden") + '><input type="text" class="pay-code-in" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Promo code" aria-label="Promo code"><button type="button" class="pay-code-go">Apply</button></div>' +
+      (msg ? '<p class="pay-code-err" role="alert">' + esc(msg) + "</p>" : "") + "</div>";
+  }
+  function wireCode(b, onSet) {
+    var box = b.querySelector(".pay-code");
+    if (!box) return;
+    var x = box.querySelector(".pay-code-x");
+    if (x) { x.onclick = function () { haptic(8); onSet(""); }; return; }
+    var open = box.querySelector(".pay-code-open"), row = box.querySelector(".pay-code-row"), inp = box.querySelector(".pay-code-in"), go = box.querySelector(".pay-code-go");
+    open.onclick = function () { open.hidden = true; row.hidden = false; inp.focus(); };
+    function apply() { var c = inp.value.trim().toUpperCase(); if (/^[A-Za-z0-9_-]{2,40}$/.test(c)) { haptic(8); onSet(c); } }
+    go.onclick = apply;
+    inp.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); apply(); } };
   }
   function savedLoc() { try { var v = JSON.parse(localStorage.getItem("mp_taxloc") || "null"); return v && typeof v === "object" ? { country: String(v.country || ""), postal: String(v.postal || "") } : { country: "", postal: "" }; } catch (e) { return { country: "", postal: "" }; } }
   function saveLoc(v) { try { localStorage.setItem("mp_taxloc", JSON.stringify(v)); } catch (e) {} }
