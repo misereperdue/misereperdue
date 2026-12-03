@@ -318,7 +318,7 @@
     var t = N(e);
     return t && !A(e.username, t) ? "" : t ? M(t) : "";
   }
-  var I = { member: "VIP", verified: "07", kitty: "<3", every: "Everypower", mask: "Sleep", heart: "Heart", 100: "100", robot: "Bot" },
+  var I = { member: "VIP", verified: "07", kitty: "<3", every: "Everypower", mask: "V_V", heart: "Heart", 100: "100", robot: "Bot" },
     q = {
       member: "chat-badge-pill-vip",
       verified: "chat-badge-pill-07",

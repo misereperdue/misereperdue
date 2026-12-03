@@ -13493,11 +13493,6 @@ html body .mp-badge-mark .chat-badge-every .cbe{width:24px;height:24px}
 html body .chat-badge-pill-every .chat-badge-every{width:20px!important;height:20px!important;margin:0!important}
 html body .chat-badge-pill-every .chat-badge-every .cbe{display:grid!important;place-items:center;width:20px!important;height:20px!important;border-radius:50%!important;-webkit-mask:none!important;mask:none!important;filter:none!important;background:rgba(255,255,255,.2)!important}
 html body .chat-badge-pill-every .chat-badge-every .cbe svg{display:block!important;width:15px!important;height:15px!important}
-/* Globe (per dc): no borders on the post action pill or the composer, only their soft shadow */
-html body .fd-acts{box-shadow:0 6px 14px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.28)!important}
-html body .fd-compose{box-shadow:0 12px 32px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.24)!important}
-html[data-theme="light"] body .fd-acts{box-shadow:0 6px 14px rgba(10,18,48,.12),0 1px 3px rgba(10,18,48,.1)!important}
-html[data-theme="light"] body .fd-compose{box-shadow:0 10px 30px rgba(10,18,48,.14),0 2px 6px rgba(10,18,48,.08)!important}
 /* fm off air: just the OFF AIR tag, centred in the space between the closed eyes and the right edge of the bubble (per dc, Dec 3) */
 html body .nv-fm.is-off .nv-tx{left:calc(var(--h,56px) - 4px);right:0;align-items:center;justify-content:center;text-align:center}
 html body .nv-fm.is-off .nv-tx b{justify-content:center;overflow:visible}
@@ -13549,3 +13544,9 @@ html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-ba
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-badge-member svg{width:17px!important;height:17px!important}
 /* the foil moves through --mp-holo, because the !important backgrounds above pin background-position and an animation cannot override that (Safari) */
 html body .chat-badge.chat-badge-every .cbe.cbe,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill,html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill{background-position:var(--mp-holo) 50%!important}
+/* V_V (the Sleep Mask pill, per dc, Dec 3): soft clouds drift slowly through the pill */
+@keyframes mpCloudDrift{0%{background-position:0 0}100%{background-position:-48px 0}}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask.chat-badge-pill{position:relative!important;overflow:hidden!important;isolation:isolate;background-color:color-mix(in srgb,var(--t) 26%,rgba(255,255,255,.04))!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='26' viewBox='0 0 48 26'%3E%3Cg fill='%23fff' fill-opacity='.3'%3E%3Cpath transform='translate%280 5%29 scale%28.75%29' d='M8 20a3.5 3.5 0 0 1 1.2-6.8 5 5 0 0 1 9.4-1.2 3.8 3.8 0 0 1 4.4 3.7A3.2 3.2 0 0 1 22.6 20Z'/%3E%3Cpath transform='translate%2824 -3%29 scale%28.55%29' d='M8 20a3.5 3.5 0 0 1 1.2-6.8 5 5 0 0 1 9.4-1.2 3.8 3.8 0 0 1 4.4 3.7A3.2 3.2 0 0 1 22.6 20Z'/%3E%3C/g%3E%3C/svg%3E")!important;background-size:48px 26px!important;background-repeat:repeat-x!important;animation:mpCloudDrift 10s linear infinite!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask.chat-badge-pill>*{position:relative;z-index:1}
+html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask.chat-badge-pill{background-color:#d8d3ee!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='26' viewBox='0 0 48 26'%3E%3Cg fill='%23fff' fill-opacity='.95'%3E%3Cpath transform='translate%280 5%29 scale%28.75%29' d='M8 20a3.5 3.5 0 0 1 1.2-6.8 5 5 0 0 1 9.4-1.2 3.8 3.8 0 0 1 4.4 3.7A3.2 3.2 0 0 1 22.6 20Z'/%3E%3Cpath transform='translate%2824 -3%29 scale%28.55%29' d='M8 20a3.5 3.5 0 0 1 1.2-6.8 5 5 0 0 1 9.4-1.2 3.8 3.8 0 0 1 4.4 3.7A3.2 3.2 0 0 1 22.6 20Z'/%3E%3C/g%3E%3C/svg%3E")!important;color:#3f3866!important}
+@media (prefers-reduced-motion:reduce){html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask.chat-badge-pill{animation:none!important}}
