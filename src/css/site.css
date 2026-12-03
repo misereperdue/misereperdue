@@ -13397,5 +13397,7 @@ html body #cart.on #checkout-row{bottom:calc(var(--mpd-edge,16px) + 56px + var(-
 /* bag total: "Total" with the currency's flag (the price already says CAD) */
 #cart .cg-tot small{display:flex;align-items:center;gap:var(--s-1)}
 #cart .cg-flag{display:block;flex:none;width:14px;height:14px}
-/* Now Playing: the play button sits further right (dc, Dec 3) */
-html body .mp-profile-details .mp-profile-song>.mp-profile-eq.mp-am-np{margin-right:calc(var(--s-1) * -1)!important}
+/* Now Playing (dc, Dec 3): the play button sits centred in the space between the end of the text and the card's right edge */
+html body .mp-profile-details .mp-profile-song,html body .mp-profile-song{padding-right:0!important}
+html body .mp-profile-details .mp-profile-song>.mp-profile-song-copy{flex:0 1 auto!important;min-width:0}
+html body .mp-profile-details .mp-profile-song>.mp-profile-eq.mp-am-np,html body .mp-profile-song>.mp-profile-eq.mp-am-np{margin-left:auto!important;margin-right:auto!important}
