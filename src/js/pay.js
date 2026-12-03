@@ -64,9 +64,11 @@
         fontSizeBase: "16px", fontWeightNormal: "400", fontWeightMedium: "600", spacingUnit: "4px", borderRadius: "14px", gridRowSpacing: "12px", gridColumnSpacing: "8px"
       },
       rules: {
-        ".Input": { backgroundColor: fill, border: "none", boxShadow: "none" },
-        ".Input:focus": { boxShadow: "0 0 0 2px " + line },
-        ".Input--invalid": { boxShadow: "0 0 0 2px " + (dark ? "#ff5a5f" : "#e5484d") },
+        /* a transparent border, not "none": Stripe's Link sign-up box otherwise draws its own blue outline (per dc, Dec 3) */
+        ".Input": { backgroundColor: fill, border: "1px solid transparent", boxShadow: "none" },
+        ".Input:focus": { border: "1px solid transparent", boxShadow: "0 0 0 2px " + line },
+        ".Input--invalid": { border: "1px solid transparent", boxShadow: "0 0 0 2px " + (dark ? "#ff5a5f" : "#e5484d") },
+        ".Badge": { border: "1px solid transparent", backgroundColor: fill, boxShadow: "none" },
         ".Tab": { backgroundColor: fill, border: "none", boxShadow: "none" },
         ".Tab--selected, .Tab--selected:hover, .Tab--selected:focus": { backgroundColor: ink, color: bg, boxShadow: "none" },
         ".TabIcon--selected": { fill: bg },
