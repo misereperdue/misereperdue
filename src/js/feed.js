@@ -328,6 +328,68 @@
     if (p.music) into.appendChild(musicCard(p.music));
     var en = p.embed && !(p.music && p.embed.url === p.music.url) && embedCard(p.embed); en && into.appendChild(en);
   }
+  /* thread rails (dc, Dec 3): one SVG per thread, drawn from avatar to avatar and stopping 6px short of each one.
+     A reply to a reply branches off its parent's rail with a rounded elbow. Redrawn whenever the thread resizes. */
+  var RAIL_GAP = 6, SVGNS = "http://www.w3.org/2000/svg";
+  function railsMount(root, links) {
+    var svg = root.querySelector(":scope > svg.fd-rails");
+    if (!svg) { svg = document.createElementNS(SVGNS, "svg"); svg.setAttribute("class", "fd-rails"); svg.setAttribute("aria-hidden", "true"); svg.appendChild(document.createElementNS(SVGNS, "path")); root.appendChild(svg); }
+    function draw() {
+      if (!root.isConnected) return;
+      var R = root.getBoundingClientRect(), d = "";
+      links().forEach(function (k) {
+        if (!k[0] || !k[1] || !k[0].isConnected || !k[1].isConnected) return;
+        var a = k[0].getBoundingClientRect(), b = k[1].getBoundingClientRect();
+        if (!a.width || !b.width) return;
+        var x = Math.round(a.left + a.width / 2 - R.left), y1 = Math.round(a.bottom - R.top + RAIL_GAP);
+        if (k[2]) {
+          var cy = Math.round(b.top + b.height / 2 - R.top), x2 = Math.round(b.left - R.left - RAIL_GAP), r = Math.min(12, (x2 - x) / 2, (cy - y1) / 2);
+          if (x2 - x < 6 || cy - y1 < 6) return;
+          d += "M" + x + " " + y1 + "V" + (cy - r) + "Q" + x + " " + cy + " " + (x + r) + " " + cy + "H" + x2;
+        } else {
+          var y2 = Math.round(b.top - R.top - RAIL_GAP);
+          if (y2 - y1 < 4) return;
+          d += "M" + x + " " + y1 + "V" + y2;
+        }
+      });
+      svg.firstChild.setAttribute("d", d);
+    }
+    if (!root._railRO && window.ResizeObserver) { root._railRO = new ResizeObserver(function () { requestAnimationFrame(draw); }); root._railRO.observe(root); }
+    root._rails = draw;
+    requestAnimationFrame(draw);
+    return draw;
+  }
+  function avOf(row) { return row && row.querySelector(":scope > .fd-railcol > .fd-av"); }
+  /* feed: the post's avatar to its top reply (and any replies you just sent) */
+  function feedRails(a) {
+    return railsMount(a, function () {
+      var av = [avOf(a)].concat([].slice.call(a.querySelectorAll(":scope > .fd-tr")).map(avOf)), out = [];
+      for (var i = 0; i + 1 < av.length; i++) out.push([av[i], av[i + 1]]);
+      return out;
+    });
+  }
+  /* post page: replies chain down the left; a reply that opens with @name sits under that person's latest reply */
+  function placeReply(box, row, r) {
+    var m = /^@([A-Za-z0-9_]{1,30})\b/.exec(String(r.text || "").trim()), parent = null;
+    if (m) {
+      var rows = box.querySelectorAll(":scope > .fd-r");
+      for (var i = rows.length - 1; i >= 0; i--) if (rows[i]._author === lc(m[1])) { parent = rows[i]; break; }
+    }
+    if (!parent) { box.appendChild(row); return; }
+    var top = parent._top || parent, at = top.nextElementSibling;
+    while (at && at.classList.contains("is-child")) at = at.nextElementSibling;
+    row.classList.add("is-child"); row._top = top;
+    var av = avOf(row); av && av.classList.add("is-sm");
+    box.insertBefore(row, at);
+  }
+  function replyRails(box) {
+    return railsMount(box, function () {
+      var rows = [].slice.call(box.querySelectorAll(":scope > .fd-r")), tops = rows.filter(function (x) { return !x.classList.contains("is-child"); }), out = [];
+      for (var i = 0; i + 1 < tops.length; i++) out.push([avOf(tops[i]), avOf(tops[i + 1])]);
+      rows.forEach(function (x) { if (x.classList.contains("is-child") && x._top && x._top.isConnected) out.push([avOf(x._top), avOf(x), 1]); });
+      return out;
+    });
+  }
   /* a reply shown under its post in the feed (Threads style): the top reply, and replies you just sent */
   function feedReply(p, r, a) {
     var row = el("div", "fd-r fd-tr"); row.dataset.id = r.id; row.dataset.pid = p.id;
@@ -373,6 +435,7 @@
           var rail = a.querySelector(":scope > .fd-railcol"); if (rail && !rail.querySelector(".fd-rail")) rail.appendChild(el("i", "fd-rail"));
           a.insertBefore(row, box);
           box.remove();
+          (a._rails || feedRails(a))();
           moreReplies(p, a);
           toast("Reply sent");
         });
@@ -396,6 +459,7 @@
     body.appendChild(actions(p, function () { inlineReply(p, a); }));
     a.append(rail, body);
     if (t) a.appendChild(feedReply(p, t, a));
+    if (t) feedRails(a);
     moreReplies(p, a);
     a.addEventListener("click", function (e) {
       var at = e.target.closest(".fd-at"), tg = e.target.closest(".fd-tag");
@@ -555,6 +619,7 @@
         var open = f.classList.contains("is-open");
         if (open === wasOpen) return;
         var from = f.offsetHeight; wasOpen = open;
+        grow(); /* dc, Dec 3: the field kept its closed-pill height on opening, cutting off "Reply to …" */
         if (RM.matches || !f.animate) return;
         requestAnimationFrame(function () {
           var to = f.offsetHeight;
@@ -939,7 +1004,7 @@
   var replyForm = null;
   function focusReply() { replyForm && replyForm._focus && replyForm._focus(); }
   function replyRow(p, r) {
-    var row = el("div", "fd-r"); row.dataset.id = r.id; row.dataset.pid = p.id;
+    var row = el("div", "fd-r"); row.dataset.id = r.id; row.dataset.pid = p.id; row._author = lc(r.author);
     var railc = el("div", "fd-railcol"); railc.appendChild(avButton(r.author, r.authorInfo));
     var body = el("div", "fd-body");
     body.appendChild(head(r.author, r.authorInfo, r.createdAt, function (b) {
@@ -972,7 +1037,7 @@
     api("/api/feed/post/" + encodeURIComponent(p.id) + "/replies/" + encodeURIComponent(r.id), { method: "DELETE" }).then(function (x) {
       if (!(x && x.ok)) throw new Error();
       p.replies = (p.replies || []).filter(function (q) { return q.id !== r.id; }); setReplyCount(p.id, p.replies.length);
-      row.classList.add("is-out"); setTimeout(function () { row.remove(); }, RM.matches ? 0 : 260);
+      row.classList.add("is-out"); setTimeout(function () { var box = row.parentNode; row.remove(); box && box._rails && box._rails(); }, RM.matches ? 0 : 260);
     }).catch(function () { toast("Couldn't delete. Try again."); });
   }
   function setReplyCount(id, n) {
@@ -1027,13 +1092,14 @@
         return api("/api/feed/post/" + encodeURIComponent(p.id) + "/replies", { method: "POST", body: body }).then(function (x) {
           if (!(x && x.ok && x.reply)) throw new Error((x && x.error) || "Couldn't reply. Try again.");
           (p.replies = p.replies || []).push(x.reply); setReplyCount(p.id, x.replyCount);
-          var rr = replyRow(p, x.reply); rr.classList.add("is-new"); replies.appendChild(rr);
+          var rr = replyRow(p, x.reply); rr.classList.add("is-new"); placeReply(replies, rr, x.reply); replies._rails && replies._rails();
           var nr = holder.querySelector(".fd-noreplies"); nr && nr.remove();
         });
       } });
       wrap.appendChild(replyForm);
       replyBar(replyForm);
-      (p.replies || []).forEach(function (x) { replies.appendChild(replyRow(p, x)); });
+      (p.replies || []).forEach(function (x) { placeReply(replies, replyRow(p, x), x); });
+      replyRails(replies);
       if (!(p.replies || []).length) replies.appendChild(el("div", "fd-noreplies", "No replies yet. Start the conversation."));
       holder.appendChild(replies);
       if (focus) setTimeout(focusReply, 80);
