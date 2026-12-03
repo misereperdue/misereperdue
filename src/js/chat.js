@@ -46,18 +46,28 @@
       if (old) { clearTimeout(old._t); old.remove(); }
       var t = document.createElement("div"); t.className = "mp-toast"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite");
       var ic = document.createElement("i"); ic.className = "mp-toast-i"; ic.setAttribute("aria-hidden", "true");
-      ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v5.5"/><path d="M12 7.6v.01"/></svg>';
+      ic.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.1" r="1.55"/><path d="M10.1 10.4h2.6c.44 0 .8.36.8.8v5.6h.9a.85.85 0 0 1 0 1.7h-4.3a.85.85 0 0 1 0-1.7h.9v-4.7h-.9a.85.85 0 0 1 0-1.7Z"/></svg>';
       var sp = document.createElement("span"); sp.className = "mp-toast-t"; sp.textContent = msg;
       t.append(ic, sp);
       if (undo) { var b = document.createElement("button"); b.type = "button"; b.textContent = "Undo"; b.addEventListener("click", function (e) { e.stopPropagation(); undo(); hide(); }); t.appendChild(b); }
-      /* match the nav: its width, sitting just above it (or near the bottom edge when the nav is away) */
-      try {
-        var d = document.getElementById("mp-dock"), r = d && d.getClientRects().length && !d.classList.contains("mpd-away") ? d.getBoundingClientRect() : null;
-        /* above the Globe reply pill when it is on screen (#467) */
-        var rb = document.querySelector(".fd-rbar"), rr = rb && rb.getClientRects().length ? rb.getBoundingClientRect() : null;
-        var top = r ? r.top : window.innerHeight; if (rr && rr.top < top) top = rr.top;
-        if (r && r.width > 120) { t.style.width = Math.round(r.width) + "px"; t.style.bottom = Math.round(window.innerHeight - top + 10) + "px"; }
-      } catch (e) {}
+      /* match the nav: its width, sitting just above it (or near the bottom edge when the nav is away), and above
+         the Globe reply pill when it is on screen (#467). It follows whichever bar is there while it shows, so it
+         glides to the new spot when the page changes under it (dc, Dec 3). */
+      var lastB = "", lastW = "";
+      function place() {
+        try {
+          var d = document.getElementById("mp-dock"), r = d && d.getClientRects().length && !d.classList.contains("mpd-away") ? d.getBoundingClientRect() : null;
+          var rb = document.querySelector(".fd-rbar"), rr = rb && rb.isConnected && rb.getClientRects().length ? rb.getBoundingClientRect() : null;
+          if (rr && (rr.width < 2 || rr.top >= window.innerHeight)) rr = null;
+          var top = r ? r.top : window.innerHeight; if (rr && rr.top < top) top = rr.top;
+          var b = Math.round(window.innerHeight - top + 10) + "px", w = r && r.width > 120 ? Math.round(r.width) + "px" : "";
+          if (!r && !rr) b = "";
+          if (b !== lastB) { t.style.bottom = b; lastB = b; }
+          if (w !== lastW) { t.style.width = w; lastW = w; }
+        } catch (e) {}
+      }
+      place();
+      (function follow() { if (t._gone || !t.isConnected && t._shown) return; t._shown = t.isConnected || t._shown; place(); requestAnimationFrame(follow); })();
       function hide() {
         if (t._gone) return; t._gone = true; clearTimeout(t._t);
         t.classList.remove("is-in"); t.classList.add("is-out");
