@@ -1278,7 +1278,7 @@
       edit:function(show, back){mpProfileSheet(false,{show:show,back:back});},
       close:function(){mpPBclose();},
       sync:function(user){
-        var opw=body.querySelector('.mp-pb-pow'),npw=powRow(user);opw&&opw.remove();npw&&hd.parentNode&&hd.parentNode.insertBefore(npw,hd.nextSibling);
+        var opw=body.querySelector('.mp-pb-pow'),npw=powRow(user);opw&&opw.remove();var npx=body.querySelector(':scope>.mp-profile-np-wrap');npw&&hd.parentNode&&hd.parentNode.insertBefore(npw,(npx||hd).nextSibling);
         mpPwApply(n1,user.username,mpPwFromProfile(user));var ib=avw.querySelector('.mp-pb-ib')||n1.querySelector('.mp-pb-ib');if(ib)ib.remove();var pill=pbPill(user),badge=pill?'':P(user);if(badge)avw.insertAdjacentHTML('beforeend','<span class="mp-pb-ib mp-pb-av-badge">'+badge+'</span>');
         st.innerHTML=pbAllPills(user);var sl=body.querySelector('.mp-pb-starsline');sl&&(sl.innerHTML=mpPbStars(user));
         if(user.badges&&user.badges.length){var badges=document.createElement('span');badges.className='mp-pb-badges';user.badges.forEach(function(id){if(A(user.username,id)&&!((badge||pill)&&id===pbPillBadge(user))){var mark=document.createElement('span');mark.className='mp-pb-badge'+(user.activeBadge===id?' on':'');mark.innerHTML=M(id);badges.appendChild(mark);}});if(badges.childElementCount)st.appendChild(badges);}

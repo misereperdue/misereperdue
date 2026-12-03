@@ -13186,6 +13186,26 @@ html[data-theme="light"] .fd-compose.fd-rbar{--rb-send:url("data:image/svg+xml,%
 .fd-thbell.is-jingle svg{transform-origin:50% 8%;animation:fd-bell-swing var(--bell-d) var(--bell-e)}
 .fd-thbell.is-jingle svg path:last-child{animation:fd-bell-clap var(--bell-d) var(--bell-e) var(--bell-lag,50ms)}
 @media (prefers-reduced-motion:reduce){.fd-thbell.is-jingle,.fd-thbell.is-jingle svg,.fd-thbell.is-jingle svg path:last-child{animation:none}}
-/* dc, Dec 3: the Stars count in the small profile view is a tight chip so the name and song get the room */
-html body .mp-profile-bar .mp-profile-summary-score{height:20px;min-height:20px;padding:0 var(--s-1);gap:2px;background:none;box-shadow:none;font-size:var(--t-caption)}
-html body .mp-profile-bar .mp-profile-summary-score svg{width:10px;height:10px}
+/* dc, Dec 3: the Stars count in the small profile view is a small circle again (star over the number), and the number
+   is sized by its length so it never spills out of the circle */
+html body .mp-profile-bar .mp-profile-summary-score{--t-score-xs:8px;flex-direction:column;justify-content:center;gap:0;width:30px;min-width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;overflow:hidden;font-size:var(--t-caption);line-height:1}
+html body .mp-profile-bar .mp-profile-summary-score svg{width:10px;height:10px;margin-bottom:1px}
+html body .mp-profile-bar .mp-profile-summary-score>span{max-width:26px;line-height:1;letter-spacing:-.02em;text-align:center}
+html body .mp-profile-bar .mp-profile-summary-score>span[data-len="3"]{font-size:var(--t-micro)}
+html body .mp-profile-bar .mp-profile-summary-score>span[data-len="4"],html body .mp-profile-bar .mp-profile-summary-score>span[data-len="5"]{font-size:var(--t-score-xs);letter-spacing:-.04em}
+/* dc, Dec 3 (option D + C): Globe posts are told apart by tinted rows (every other post gets a faint full-width tint,
+   no divider); replies hang off a thread rail that runs from avatar to avatar */
+:root{--fd-tint:rgba(10,18,48,.035);--fd-rail-c:rgba(10,18,48,.16)}
+[data-theme="dark"]{--fd-tint:rgba(169,215,245,.07);--fd-rail-c:rgba(169,215,245,.24)}
+.fd-list>.fd-post::before{display:none}
+.fd-list>.fd-post{padding-top:var(--s-4);padding-bottom:var(--s-3)}
+.fd-list>.fd-post:nth-of-type(odd){background:var(--fd-tint);box-shadow:0 0 0 100vmax var(--fd-tint);clip-path:inset(0 -100vmax)}
+.fd-post.has-thread .fd-rail,.fd-post .fd-rail{width:2px;background:var(--fd-rail-c)}
+.fd-replies .fd-r::before{display:none}
+.fd-replies .fd-r:not(:last-child)>.fd-railcol::after{content:"";display:block;flex:1;align-self:center;width:2px;min-height:14px;margin:6px 0 -32px;border-radius:var(--r-1);background:var(--fd-rail-c)}
+.fd-list>.fd-post .fd-rail{margin-bottom:-12px}
+/* dc, Dec 3: Now Playing on the profile card: the play button sits a little further right */
+.mp-profile-details .mp-profile-song>.mp-profile-eq.mp-am-np{margin-right:calc(var(--s-1) * -1)!important}
+/* Now Playing now sits above the powers row, under the name */
+.mp-pb-body>.mp-profile-np-wrap{margin-top:var(--s-3)}
+.mp-pb-body>.mp-profile-np-wrap .mp-profile-section{margin:0;padding:0}
