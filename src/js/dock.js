@@ -662,6 +662,8 @@
     state: function (s) { if (s) setState(s); return state; },
     online: function (n) { onlineN = Math.max(0, Number(n) || 0); soon(); },
     fm: fmPaint,
+    /* re-place the nav/sheet against the keyboard now (checkout calls this once the keyboard has settled) */
+    kb: function () { vv(); place(); },
     topInset: function () { var p = document.getElementById("mpd-probe"); return p ? p.getBoundingClientRect().height : 0; }
   };
   avatar();
