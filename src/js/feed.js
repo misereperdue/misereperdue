@@ -58,9 +58,9 @@
     }
     return (out + esc(text.slice(last))).replace(/\n/g, "<br>");
   }
-  var IC = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  var IC = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip"';
   /* post actions (star, reply, save, share): one 24 grid, the same optical size and stroke (dc, Dec 3) */
-  var ACT = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  var ACT = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip"';
   var I = {
     reply: '<svg ' + ACT + '><path d="M20 11.6a8 8 0 0 1-11.5 7.2L4.2 20l1.3-4.1A8 8 0 1 1 20 11.6Z"/></svg>',
     /* share (per dc, #462: nicer): the iOS share mark, a box with an arrow rising out of it */
@@ -73,7 +73,7 @@
     bell: '<svg ' + IC + '><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>',
     save: '<svg ' + ACT + '><path d="M6.5 5.6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14.6l-5.5-3.7-5.5 3.7Z"/></svg>',
     more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
-    photo: '<svg ' + IC + '><path d="M2.5 12c0-4.48 0-6.72 1.39-8.11C5.28 2.5 7.52 2.5 12 2.5s6.72 0 8.11 1.39C21.5 5.28 21.5 7.52 21.5 12s0 6.72-1.39 8.11C18.72 21.5 16.48 21.5 12 21.5s-6.72 0-8.11-1.39C2.5 18.72 2.5 16.48 2.5 12Z"/><circle cx="16.5" cy="7.5" r="1.5"/><path d="M16 22c-.62-2.78-2.08-5.25-4.11-7.08C9.38 12.67 6.07 11.6 2.5 12.01"/><path d="M13 18c1.7-1.69 3.95-2.74 6.42-2.74.71 0 1.41.09 2.08.25"/></svg>',
+    photo: '<svg ' + IC + '><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="9.5" r="1.6"/><path d="M21 15.5l-4.6-4.6a1.6 1.6 0 0 0-2.3 0L6.6 18.4"/></svg>',
     at: '<svg ' + IC + '><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>',
     hash: '<svg ' + IC + '><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>',
     close: '<svg ' + IC + '><path d="M18 6 6 18M6 6l12 12"/></svg>',
@@ -200,6 +200,8 @@
      name powers by the name. authorInfo.pw comes from the Worker; without it chat's own map is used. */
   function look(info) { return info && Object.prototype.hasOwnProperty.call(info, "pw") ? info.pw || null : void 0; }
   function wear(node, name, info) { try { if (window.MPChat && MPChat.pwApply) MPChat.pwApply(node, name, look(info)); } catch (e) {} }
+  /* post and reply text wears the message powers too (dc, Dec 3): Bubble, Aura and Echo, as in chat */
+  function textBox(t, name, info) { var d = el("div", "fd-text fd-pwtext", rich(t)); wear(d, name, info); return d; }
   function head(name, info, ts, onMore, withFollow) {
     var hd = el("div", "fd-head fd-pwname");
     var nm = btn("fd-name"); nm.textContent = lc(name);
@@ -230,6 +232,8 @@
     hd.appendChild(tm);
     if (onMore) { var mo = btn("fd-more", I.more, "More"); mo.addEventListener("click", function (e) { e.stopPropagation(); onMore(mo); }); hd.appendChild(mo); }
     wear(hd, name, info);
+    /* Melt (dc, Dec 3): the gooey copy of the name and its drips sit behind the post's text and pictures */
+    if (hd.classList.contains("pw-melt")) { var mc = el("span", "fd-melt"); mc.setAttribute("aria-hidden", "true"); mc.textContent = lc(name); nm.appendChild(mc); }
     return hd;
   }
   function avButton(name, info, small) {
@@ -396,7 +400,7 @@
     var railc = el("div", "fd-railcol"); railc.appendChild(avButton(r.author, r.authorInfo, true));
     var body = el("div", "fd-body");
     body.appendChild(head(r.author, r.authorInfo, r.createdAt, null));
-    if (r.text) body.appendChild(el("div", "fd-text", rich(r.text)));
+    if (r.text) body.appendChild(textBox(r.text, r.author, r.authorInfo));
     if (r.media && r.media.length) body.appendChild(photoGrid(r.media, function (i) { viewer(r.media, i); }));
     var ren = r.embed && embedCard(r.embed); ren && body.appendChild(ren);
     var acts = el("div", "fd-acts");
@@ -453,7 +457,7 @@
     if (t) rail.appendChild(el("i", "fd-rail"));
     var body = el("div", "fd-body");
     body.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }, true));
-    if (p.text) body.appendChild(el("div", "fd-text", rich(p.text)));
+    if (p.text) body.appendChild(textBox(p.text, p.author, p.authorInfo));
     if (p.media && p.media.length) body.appendChild(photoGrid(p.media, function (i) { viewer(p.media, i); }));
     attachments(p, body);
     body.appendChild(actions(p, function () { inlineReply(p, a); }));
@@ -629,15 +633,33 @@
       new MutationObserver(function () {
         var open = f.classList.contains("is-open");
         if (open === wasOpen) return;
-        var from = f.offsetHeight; wasOpen = open;
+        wasOpen = open;
+        if (RM.matches || !f.animate) { grow(); return; }
+        /* the observer runs after the class changed, so the old size is read by flipping it back for a moment
+           (dc, Dec 3: it was read after the change, so nothing ever animated); all before the next paint */
+        f.classList.toggle("is-open", !open); grow(); var from = f.offsetHeight;
+        f.classList.toggle("is-open", open);
         grow(); /* dc, Dec 3: the field kept its closed-pill height on opening, cutting off "Reply to …" */
-        if (RM.matches || !f.animate) return;
-        requestAnimationFrame(function () {
-          var to = f.offsetHeight;
-          if (Math.abs(to - from) < 2) return;
-          f.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 320, easing: "cubic-bezier(.32,.72,0,1)" });
-          if (open) [].forEach.call(f.querySelectorAll(".fd-rprev,.fd-c-bar,.fd-cpill .fd-c-name"), function (n) { n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 80, easing: "cubic-bezier(.32,.72,0,1)", fill: "backwards" }); });
-        });
+        var to = f.offsetHeight;
+        if (Math.abs(to - from) < 2) return;
+        var EZ = "cubic-bezier(.32,.72,0,1)";
+        if (pm) {
+          /* the feed composer (dc, Dec 3): the pill springs open into the card, corners easing from round to soft,
+             then the name, the field and the tool strip rise in one after another; closing runs it back */
+          var r0 = getComputedStyle(f).borderTopLeftRadius;
+          f.animate([{ height: from + "px", borderRadius: open ? "28px" : r0 }, { height: to + "px", borderRadius: open ? r0 : "28px" }], { duration: open ? 460 : 340, easing: open ? "cubic-bezier(.2,.9,.25,1.08)" : EZ });
+          if (open) {
+            var nm2 = f.querySelector(".fd-c-name"), tray2 = f.querySelector(".fd-c-bar");
+            nm2 && nm2.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 60, easing: EZ, fill: "backwards" });
+            tray2 && tray2.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: 90, easing: EZ, fill: "backwards" });
+            [].forEach.call(f.querySelectorAll(".fd-c-tray .fd-tool, .fd-c-post"), function (n, i) { n.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 120 + i * 28, easing: "cubic-bezier(.2,.9,.25,1.2)", fill: "backwards" }); });
+            var av2 = f.querySelector(".fd-av");
+            av2 && av2.animate([{ transform: "scale(.89)" }, { transform: "none" }], { duration: 420, easing: EZ });
+          }
+          return;
+        }
+        f.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 320, easing: EZ });
+        if (open) [].forEach.call(f.querySelectorAll(".fd-rprev,.fd-c-bar"), function (n) { n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 80, easing: EZ, fill: "backwards" }); });
       }).observe(f, { attributes: true, attributeFilter: ["class"] });
     }
     if (opts.bar) {
@@ -1025,7 +1047,7 @@
       if (canRemove(r.author, p.author)) items.push({ label: "Delete reply", icon: I.trash, danger: true, armed: "Tap again to delete", run: function () { removeReply(p, r, row); } });
       openMenu(b, items);
     }));
-    if (r.text) body.appendChild(el("div", "fd-text", rich(r.text)));
+    if (r.text) body.appendChild(textBox(r.text, r.author, r.authorInfo));
     if (r.media && r.media.length) body.appendChild(photoGrid(r.media, function (i) { viewer(r.media, i); }));
     var ren2 = r.embed && embedCard(r.embed); ren2 && body.appendChild(ren2);
     var acts = el("div", "fd-acts");
@@ -1065,7 +1087,7 @@
     who.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }, true));
     top.append(who);
     a.appendChild(top);
-    if (p.text) a.appendChild(el("div", "fd-text", rich(p.text)));
+    if (p.text) a.appendChild(textBox(p.text, p.author, p.authorInfo));
     if (p.media && p.media.length) a.appendChild(photoGrid(p.media, function (i) { viewer(p.media, i); }));
     attachments(p, a);
     var tm = el("time", "fd-dtime"), dd = new Date(p.createdAt || 0); tm.dateTime = dd.toISOString(); tm.title = fullTime(p.createdAt);

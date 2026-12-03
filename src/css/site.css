@@ -13206,7 +13206,7 @@ html body .mp-profile-bar .mp-profile-summary-score>span[data-len="4"],html body
 .fd-replies .fd-r:not(:last-child)>.fd-railcol::after{content:"";display:block;flex:1;align-self:center;width:2px;min-height:14px;margin:6px 0 -32px;border-radius:var(--r-1);background:var(--fd-rail-c)}
 .fd-list>.fd-post .fd-rail{margin-bottom:-12px}
 /* dc, Dec 3: Now Playing on the profile card: the play button sits a little further left */
-.mp-profile-details .mp-profile-song>.mp-profile-eq.mp-am-np{margin-right:var(--s-2)!important;margin-left:var(--s-2)}
+.mp-profile-details .mp-profile-song>.mp-profile-eq.mp-am-np{margin-right:var(--s-1)!important;margin-left:var(--s-2)}
 /* Now Playing now sits above the powers row, under the name */
 .mp-pb-body>.mp-profile-np-wrap{margin-top:var(--s-3)}
 .mp-pb-body>.mp-profile-np-wrap .mp-profile-section{margin:0;padding:0}
@@ -13289,3 +13289,36 @@ html .mp-toast{--tst-in:420ms}
 html .mp-toast.is-in{transition:transform var(--tst-in) var(--spring),opacity var(--d-base) var(--ease),bottom var(--d-move) var(--ease),width var(--d-move) var(--ease)}
 .mp-toast-i{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 20%,transparent),color-mix(in srgb,var(--ink) 9%,transparent));box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 16%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 14%,transparent)}
 .mp-toast-i svg{width:18px;height:18px}
+
+/* ---- dc, Dec 3: smaller post options bar ---- */
+.fd{--fa-p:3px;--fa-p2:2px;--fa-badge-h:13px}
+.fd .fd-acts .fd-act{width:32px;min-width:32px;height:30px}
+html body .fd .fd-acts .fd-act svg,html body .fd .fd-acts .fd-act .fd-star-ic{width:17px;height:17px}
+.fd .fd-acts .fd-act .fd-n{top:-1px;right:-3px}
+.fd .fd-r .fd-acts .fd-act,.fd .fd-tr .fd-acts .fd-act{width:28px;min-width:28px;height:26px}
+html body .fd .fd-r .fd-acts .fd-act svg,html body .fd .fd-tr .fd-acts .fd-act svg,html body .fd .fd-r .fd-acts .fd-act .fd-star-ic{width:16px;height:16px}
+.fd .fd-acts.has-time{width:fit-content;max-width:100%;margin:var(--s-3) 0 var(--s-1)}
+.fd .fd-acts.has-time .fd-dtime{height:30px;margin-left:var(--s-1);padding:0 var(--s-2);font-size:var(--t-caption)}
+.fd .fd-acts.has-time .fd-dtime svg{width:12px;height:12px}
+
+/* ---- dc, Dec 3: every cosmetic power on Globe. Ink colours the name; Bubble, Aura and Echo dress the post text
+   the way they dress a chat message ---- */
+.fd-pwname.pw-ink .fd-name{color:var(--pw-ink)!important}
+.fd-pwtext.pw-bubble,.fd-pwtext.pw-aura{width:fit-content;max-width:100%;box-sizing:border-box;margin-top:var(--s-1);padding:var(--s-2) var(--s-3);border-radius:var(--r-4)}
+.fd-pwtext.pw-bubble{background:color-mix(in srgb,var(--pw-bubble) 72%,#0b1022);color:#fff;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-bubble) 80%,#fff 20%),0 2px 10px color-mix(in srgb,var(--pw-bubble) 35%,transparent)}
+html[data-theme="light"] .fd-pwtext.pw-bubble{background:color-mix(in srgb,var(--pw-bubble) 78%,#fff);color:#0b1022}
+.fd-pwtext.pw-aura{box-shadow:0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)}
+.fd-pwtext.pw-aura.pw-bubble{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-bubble) 80%,#fff 20%),0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)}
+.fd-pwtext.pw-echo{--echo-pr:1em;padding-right:var(--echo-pr);text-shadow:.24em -.06em 0 color-mix(in srgb,currentColor 34%,transparent),.52em -.12em .4px color-mix(in srgb,currentColor 18%,transparent),.84em -.18em .8px color-mix(in srgb,currentColor 9%,transparent)}
+
+/* ---- dc, Dec 3: Melt drips behind everything. A gooey copy of the name carries the drips one layer down, under
+   the post's text and pictures; the real name stays on top and tappable ---- */
+.fd-post,.fd-r,.fd-tr{isolation:isolate}
+.fd .fd-pwname.pw-melt .fd-name{filter:none!important}
+.fd .fd-pwname.pw-melt .fd-name::before,.fd .fd-pwname.pw-melt .fd-name::after{content:none!important;animation:none!important}
+.fd-melt{--melt-a:2.8s;--melt-b:3.3s;--melt-dl:1.3s;--r-melt:40% 40% 50% 50%;position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;padding-bottom:var(--s-3);z-index:-1;pointer-events:none;white-space:nowrap;color:inherit;font:inherit;filter:url(#mp-goo)}
+.fd-melt::before,.fd-melt::after{content:"";position:absolute;top:52%;left:22%;width:.3em;height:.3em;border-radius:var(--r-melt);background:currentColor;animation:mpDrip var(--melt-a) var(--ease) infinite}
+.fd-melt::after{left:64%;width:.26em;animation-duration:var(--melt-b);animation-delay:var(--melt-dl)}
+.fd-pwname.pw-melt.pw-rgb .fd-melt::before,.fd-pwname.pw-melt.pw-rgb .fd-melt::after{background:linear-gradient(90deg,#ff004c,#ffb800,#3bff8f,#00c8ff,#b44cff,#ff004c);background-size:600% 100%}
+@media (prefers-reduced-motion:reduce){.fd-melt::before,.fd-melt::after{animation:none}}
+html.mp-morphing .fd-melt::before,html.mp-morphing .fd-melt::after{animation-play-state:paused}
