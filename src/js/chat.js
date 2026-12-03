@@ -9855,6 +9855,22 @@
     (window.MPChat.gifPicker = function (box, close, onPick) { box.innerHTML = mpGifForm(); mpGifWire(box, close, onPick); }),
     (window.MPChat.gifEl = mpGifEl),
     (window.MPChat.musicSearch = function (q, signal) { return mpMusicSearch(q, signal).then(function (list) { return (list || []).map(function (t) { var o = mpNPOut(t); o.explicit = t.trackExplicitness === "explicit"; return o; }); }); }),
+    /* recently picked songs for other pickers (Globe): what you shared in Chat, then your Now Playing; a pick there joins the list */
+    (window.MPChat.musicRecent = function () {
+      var out = [], seen = {};
+      function add(o) { if (o && o.url && o.title && !seen[o.url]) { seen[o.url] = 1; out.push(o); } }
+      var np = s && s.listening;
+      if (np && np.url && np.title && /music\.apple\.com/.test(np.url)) {
+        var npArt = np.art || "";
+        try { var ref = mpMusicRef(np.url), c = ref && JSON.parse(localStorage.getItem("mp-music-v1:" + ref.key) || "null"); if (!npArt && c && c.art) npArt = c.art; } catch (e) {}
+        add({ title: np.title, artist: np.artist || "", art: npArt, url: np.url, explicit: !!np.explicit, np: true });
+      }
+      mpMusicRecent().forEach(function (t) { var o = mpNPOut(t); o.explicit = t.trackExplicitness === "explicit"; add(o); });
+      return out.slice(0, 10);
+    }),
+    (window.MPChat.musicRecentAdd = function (m) {
+      if (m && m.url && m.title) mpMusicRecentAdd({ trackName: m.title, artistName: m.artist || "", trackViewUrl: m.url, artworkUrl100: m.art || "", trackExplicitness: m.explicit ? "explicit" : "notExplicit" });
+    }),
     (window.MPChat.getMe = function () {
       return s;
     }),

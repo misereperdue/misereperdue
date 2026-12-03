@@ -13395,3 +13395,5 @@ html body #cart.on #checkout-row{bottom:calc(var(--mpd-edge,16px) + 56px + var(-
 /* bag total: "Total" with the currency's flag (the price already says CAD) */
 #cart .cg-tot small{display:flex;align-items:center;gap:var(--s-1)}
 #cart .cg-flag{display:block;flex:none;width:14px;height:14px}
+/* Globe music picker: "Recent" heads the songs you picked lately */
+.fd-mstatus.is-label{margin:var(--s-1) 0 0;padding:0 var(--s-2);text-align:left;font-size:var(--t-caption);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
