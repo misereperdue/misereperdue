@@ -933,17 +933,31 @@ var MPShop = (function () {
   }
   function P(t, e) {
     var n = document.getElementById("bag-action");
-    function a() {
+    /* Add to bag (dc, Dec 3: the transition was broken): the pill morphs into a check circle, then the
+       "In your bag" stepper fades up in its place. Driven by the Web Animations API so global button
+       transition rules can't flatten it. */
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function a(fadeIn) {
       ((n.innerHTML = M(t, e())),
+        fadeIn && !still && n.firstElementChild && n.firstElementChild.animate &&
+          n.firstElementChild.animate([{ opacity: 0, transform: "translateY(6px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.32,.72,0,1)" }),
         (function () {
           var o = document.getElementById("add-bag");
           o &&
             (o.onclick = function () {
-              (window.haptic && window.haptic(20),
-                MP.addItem(t.id, e()),
-                q(),
-                o.classList.add("done"),
-                setTimeout(a, 900));
+              if (o.classList.contains("done")) return;
+              window.haptic && window.haptic(20);
+              MP.addItem(t.id, e());
+              q();
+              var r = o.getBoundingClientRect();
+              o.classList.add("done");
+              if (still || !o.animate) { setTimeout(function () { a(); }, 600); return; }
+              o.animate([{ width: r.width + "px", height: r.height + "px", borderRadius: r.height / 2 + "px" }, { width: "52px", height: "52px", borderRadius: "26px" }], { duration: 420, easing: "cubic-bezier(.32,.72,0,1)" });
+              var lb = o.querySelector(".lbl"); lb && lb.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: "ease-out", fill: "forwards" });
+              setTimeout(function () {
+                if (!o.isConnected) return;
+                o.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(.85)" }], { duration: 160, easing: "ease-in", fill: "forwards" }).onfinish = function () { a(true); };
+              }, 820);
             });
           n.querySelectorAll("[data-step]").forEach(function (n) {
             n.onclick = function () {
