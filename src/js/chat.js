@@ -9132,12 +9132,11 @@
     lay.setAttribute("aria-live", "polite");
     if (info.site) av = '<span class="mp-ntf-av is-site"><img src="/img/favicon-eyes-96.png?v=17" alt=""></span>';
     else { var c = Je[String(n.from).toLowerCase()] || {}, a = J(n.from, c.avatar, "sm", c.hasImg ? c.imgV : void 0); av = '<span class="mp-ntf-av"></span>'; }
-    lay.innerHTML = av + '<span class="mp-ntf-tx"><b></b><small></small></span><span class="mp-ntf-chip"></span>';
+    lay.innerHTML = av + '<span class="mp-ntf-tx"><b></b><small></small></span>';
     if (!info.site) lay.querySelector(".mp-ntf-av").appendChild(a);
     lay.querySelector("b").textContent = info.title;
     lay.querySelector("small").textContent = info.sub;
     lay.querySelector("small").hidden = !info.sub;
-    lay.querySelector(".mp-ntf-chip").textContent = info.chip;
     lay.addEventListener("click", function (e) {
       e.stopPropagation();
       var bell = document.querySelector(".panel.on #chat-bell, .panel.on #forum-bell, #chat-bell, #forum-bell");

@@ -62,7 +62,7 @@ const notices=[
   await p.waitForFunction(()=>document.querySelector('#chat-bell-badge')?.classList.contains('hidden'));assert.equal(readCalls,1,'only opening notifications marks read');
   const chips=(await menu.locator('.mp-ntf-chip').allInnerTexts()).map(s=>s.trim());
   // Today newest-first, then Earlier: gift, gift, halo, globe-like, globe-reply, whisper / mention, follow, vip
-  assert.deepEqual(chips,['Gift','Gift','Gift','Globe','Globe','Whisper','Mention','Globe','VIP']);
+  assert.deepEqual(chips,[],'no type chips on notifications (dc, Dec 3)');
   assert.deepEqual((await menu.locator('.mp-ntf-h').allTextContents()).map(s=>s.trim()),['Today','Earlier']);
   assert.ok(await menu.locator('.mp-ntf-row.is-unread').count()>=1);
   assert.equal(await p.locator('.nav.is-ntf-bar, .nav .mp-ntf-morph').count(),0,'not on the shop nav');

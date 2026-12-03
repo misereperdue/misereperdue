@@ -712,8 +712,15 @@
 
   /* ---------- GIF and music pickers (sheets from the nav) ---------- */
   function sheet(title, cls) {
-    if (window.MPProfiles && MPProfiles.openSheet) { var sh = MPProfiles.openSheet({ title: title, owner: "fd-pick", bodyClass: "fd-pick " + cls, maxHeight: 600 }); if (sh) return sh; }
-    return null;
+    if (!(window.MPProfiles && MPProfiles.openSheet)) return null;
+    var sh = MPProfiles.openSheet({ title: title, owner: "fd-pick", bodyClass: "fd-pick " + cls, maxHeight: 600 });
+    /* the sheet follows its content (dc, Dec 3: the GIF sheet kept the loading line's height once the GIFs came in) */
+    if (sh && sh.resize && window.ResizeObserver) {
+      var t = 0, ro = new ResizeObserver(function () { clearTimeout(t); t = setTimeout(function () { if (sh.body.isConnected) sh.resize(); else ro.disconnect(); }, 60); });
+      ro.observe(sh.body); [].forEach.call(sh.body.children, function (c) { ro.observe(c); });
+      new MutationObserver(function (m) { m.forEach(function (x) { [].forEach.call(x.addedNodes, function (n) { n.nodeType === 1 && ro.observe(n); }); }); }).observe(sh.body, { childList: true });
+    }
+    return sh;
   }
   function openGifs(onPick) {
     if (!(window.MPChat && MPChat.gifPicker)) { toast("GIFs aren't ready yet. Try again in a moment."); return; }

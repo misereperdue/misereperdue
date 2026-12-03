@@ -633,12 +633,7 @@
     row.appendChild(tx);
     var meta = document.createElement("span");
     meta.className = "mp-ntf-row-meta";
-    if (info.chip) {
-      var chip = document.createElement("span");
-      chip.className = "mp-ntf-chip";
-      chip.textContent = info.chip;
-      meta.appendChild(chip);
-    }
+    /* no type chip (Globe, Purchase, Powers...): the row says what it is (dc, Dec 3) */
     var time = document.createElement("time");
     time.className = "mp-ntf-row-when";
     time.textContent = k(n.ts);
