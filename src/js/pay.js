@@ -124,7 +124,7 @@
   function doneView(sh, o) {
     haptic(30);
     sh.body.innerHTML = '<div class="pay-yours">' +
-      '<div class="pay-ring">' + (o.img ? stage(o.img, "pay-ring-img") : "") + '<span class="pay-ok">' + I.check + "</span></div>" +
+      '<div class="pay-ring">' + (o.img ? stage(o.img, "pay-ring-img" + (o.cut ? " is-cut" : "")) : "") + '<span class="pay-ok">' + I.check + "</span></div>" +
       '<p class="pay-yours-h">It’s yours.</p><p class="pay-yours-s">' + esc(o.text) + "</p>" +
       (o.ref ? '<p class="pay-ref">ORDER ' + esc(o.ref) + (o.total != null ? " · " + esc(money(o.total)) : "") + "</p>" : "") +
       '<button class="btn pay-close" type="button">Done</button></div>';
@@ -228,7 +228,9 @@
   }
 
   /* ---- Stars and VIP: "Night glass" ---- */
-  function starsImg(pack) { return "/img/products/stars-" + pack + ".jpg"; }
+  /* Cut-out renders of the real 3D models, no backdrop (per dc, Dec 3); tools: render from js/stars3d.js + js/vip3d.js */
+  function cutImg(name) { return "/img/products/cut/" + name + "-" + (isDark() ? "dark" : "light") + ".webp?v=1"; }
+  function starsImg(pack) { return cutImg("stars-" + pack); }
   function digital(product, pack, onDone) {
     if (!tok()) { window.MPNav && MPNav.show && MPNav.show("journal"); return; }
     var vip = product === "vip";
@@ -255,7 +257,7 @@
       var sub = vip ? money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "") + " · renews every 30 days"
                     : money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "");
       b.innerHTML =
-        '<div class="pay-hero is-glass">' + stage(vip ? "/img/products/vip.png" : starsImg(p), vip ? "is-vip" : "is-stars") +
+        '<div class="pay-hero is-glass">' + stage(vip ? cutImg("vip") : starsImg(p), (vip ? "is-vip" : "is-stars") + " is-cut") +
           '<p class="pay-kick">' + esc(name) + "</p>" + bigNum(d.total) + '<p class="pay-sub">' + esc(sub) + "</p></div>" +
         (vip ? "" : '<div class="pay-packs" role="radiogroup" aria-label="Pack">' + PACKS.map(function (n) {
           return '<button type="button" role="radio" aria-checked="' + (n === p) + '" class="' + (n === p ? "is-on" : "") + '" data-pack="' + n + '">' + n.toLocaleString("en-US") + "</button>";
@@ -285,7 +287,7 @@
             if (out.error) { err.textContent = payError(out.error); block.busy(false); sh.resize(); return false; }
             var st = out.paymentIntent && out.paymentIntent.status;
             if (st === "succeeded" || st === "processing") {
-              doneView(sh, { img: vip ? "/img/products/vip.png" : starsImg(p), text: vip ? "Your VIP badge and perks turn on in a moment. Thank you for being here." : name + " land on your account in a moment.", ref: orderRef(out.paymentIntent), total: d.total });
+              doneView(sh, { cut: true, img: vip ? cutImg("vip") : starsImg(p), text: vip ? "Your VIP badge and perks turn on in a moment. Thank you for being here." : name + " land on your account in a moment.", ref: orderRef(out.paymentIntent), total: d.total });
               onDone && onDone(st);
               return true;
             }
