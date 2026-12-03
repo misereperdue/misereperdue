@@ -13035,3 +13035,16 @@ html body input.chat-gp-q{box-sizing:border-box;width:100%;height:44px;--sb-pad:
 html body input.chat-gp-q:focus{box-shadow:inset 0 0 0 1px var(--sb-focus),0 0 0 4px var(--sb-halo)!important}
 html body input.chat-gp-q::placeholder{color:var(--muted);opacity:1}
 html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search) input::-webkit-search-decoration,html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search) input::-webkit-search-cancel-button,html body input.chat-gp-q::-webkit-search-decoration,html body input.chat-gp-q::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+/* Follow -> Following (MPFollowSwap): the word swap, the check, the width ease */
+html body :is(.fd-follow,.mp-social-follow){position:relative;white-space:nowrap}
+html body :is(.fd-follow,.mp-social-follow).fs-run{overflow:hidden}
+.fs-new{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.fs-ck{flex:none;width:12px;height:12px}
+.fs-old{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+/* the follower count flip on profiles */
+.mp-social-orbit{position:relative}
+.mp-fol-flip{position:absolute;z-index:3;display:grid;pointer-events:none;white-space:nowrap;perspective:160px;transform-origin:50% 78%}
+.mp-fol-flip>span{grid-area:1/1;display:block;text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+/* post actions: one size and weight, a touch smaller */
+html body .fd-act svg,html body .fd-act .fd-star-ic{width:18px;height:18px}
+.fd-star.is-on .fd-star-ic path{fill:currentColor}

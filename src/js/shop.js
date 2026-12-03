@@ -347,10 +347,11 @@ var MPShop = (function () {
     var h = Math.floor((t % 86400) / 3600);
     var m = Math.floor((t % 3600) / 60);
     function unit(n, one, many) { return n + " " + (1 === n ? one : many); }
-    if (d >= 7) return unit(d, "day", "days");
-    if (d >= 1) return unit(d, "day", "days") + " " + unit(h, "hour", "hours");
-    if (h >= 1) return unit(h, "hour", "hours") + " " + unit(m, "minute", "minutes");
-    return unit(Math.max(1, m), "minute", "minutes");
+    /* "In 281 days" (dc, Dec 3) */
+    if (d >= 7) return "In " + unit(d, "day", "days");
+    if (d >= 1) return "In " + unit(d, "day", "days") + " " + unit(h, "hour", "hours");
+    if (h >= 1) return "In " + unit(h, "hour", "hours") + " " + unit(m, "minute", "minutes");
+    return "In " + unit(Math.max(1, m), "minute", "minutes");
   }
   function checkoutGate() {
     if (coTimer) (clearTimeout(coTimer), (coTimer = null));
