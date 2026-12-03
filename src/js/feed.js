@@ -64,7 +64,7 @@
   var I = {
     reply: '<svg ' + ACT + '><path d="M20 11.6a8 8 0 0 1-11.5 7.2L4.2 20l1.3-4.1A8 8 0 1 1 20 11.6Z"/></svg>',
     /* share (per dc, #462: nicer): the iOS share mark, a box with an arrow rising out of it */
-    share: '<svg ' + ACT + '><path d="M13.5 5.2 20 11.4l-6.5 6.1v-3.4c-4.3 0-7.2 1.3-9.5 4.4.6-5 3.3-8.8 9.5-9.3Z"/></svg>',
+    share: '<svg ' + ACT + '><path d="M9.39584 4.5H8.35417C5.40789 4.5 3.93475 4.5 3.01946 5.37868C2.10417 6.25736 2.10417 7.67157 2.10417 10.5V14.5C2.10417 17.3284 2.10417 18.7426 3.01946 19.6213C3.93475 20.5 5.40789 20.5 8.35417 20.5H12.5608C15.5071 20.5 16.9802 20.5 17.8955 19.6213C18.4885 19.052 18.6973 18.2579 18.7708 17"/><path d="M16.1667 7V3.85355C16.1667 3.65829 16.3316 3.5 16.535 3.5C16.6326 3.5 16.7263 3.53725 16.7954 3.60355L21.5275 8.14645C21.7634 8.37282 21.8958 8.67986 21.8958 9C21.8958 9.32014 21.7634 9.62718 21.5275 9.85355L16.7954 14.3964C16.7263 14.4628 16.6326 14.5 16.535 14.5C16.3316 14.5 16.1667 14.3417 16.1667 14.1464V11H13.1157C8.875 11 7.3125 14.5 7.3125 14.5V12C7.3125 9.23858 9.64435 7 12.5208 7H16.1667Z"/></svg>', /* same Share icon as the profile sheet (per dc) */
     gif: '<svg ' + IC + '><rect x="2.75" y="5" width="18.5" height="14" rx="4"/><path d="M9.5 10.25H8.4c-.9 0-1.4.6-1.4 1.75s.5 1.75 1.4 1.75h1.1V12.2H8.6"/><path d="M12 10.25v3.5"/><path d="M17 10.25h-2.25v3.5M14.75 12h1.75"/></svg>',
     poll: '<svg ' + IC + '><path d="M4 19.5h16"/><rect x="5" y="11" width="3.2" height="6" rx="1"/><rect x="10.4" y="5" width="3.2" height="12" rx="1"/><rect x="15.8" y="8.5" width="3.2" height="8.5" rx="1"/></svg>',
     music: '<svg ' + IC + '><circle cx="6.5" cy="17.5" r="2.75"/><circle cx="17.5" cy="15.5" r="2.75"/><path d="M9.25 17.5V6.75l11-2.25v11"/><path d="M9.25 10.25l11-2.25"/></svg>',
@@ -547,6 +547,8 @@
     f.append(railc, main);
     /* what you're replying to (per dc, #467): shown above the field while the pill is open */
     if (opts.bar) {
+      /* the closed pill is one target (dc, Dec 3): a tap anywhere on it, the send circle included, opens the reply */
+      f.addEventListener("click", function (e) { if (!f.classList.contains("is-open") && e.target !== ta) ta.focus(); });
       /* the reply menu grows out of its own bar (per dc): height animates from the pill, content fades in */
       var wasOpen = false;
       new MutationObserver(function () {
@@ -822,7 +824,8 @@
       if (!b || !b.offsetWidth) return;
       ink.style.transition = anim && !RM.matches ? "" : "none";
       ink.style.width = b.offsetWidth + "px";
-      ink.style.transform = "translate3d(" + b.offsetLeft + "px,0,0)";
+      ink.style.height = b.offsetHeight + "px";
+      ink.style.transform = "translate3d(" + b.offsetLeft + "px," + b.offsetTop + "px,0)"; /* match the pill exactly (dc: it sat 2px high) */
     }
     requestAnimationFrame(function () {
       var from = items[prev], to = items[S.feed];
@@ -1052,7 +1055,7 @@
       if (!meKey()) { toast("Sign in to get reply notifications"); return; }
       var next = !p.watching; p.watching = next; paintBell(b, p); haptic(8);
       b.classList.remove("is-jingle"); void b.offsetWidth; b.classList.add("is-jingle");
-      setTimeout(function () { b.classList.remove("is-jingle"); }, 800);
+      setTimeout(function () { b.classList.remove("is-jingle"); }, 1100);
       toast(next ? "You'll be notified about replies" : "Reply notifications off");
       api("/api/feed/post/" + encodeURIComponent(p.id) + "/watch", { method: "POST", body: { on: next } }).then(function (r) {
         if (!(r && r.ok)) throw new Error();
