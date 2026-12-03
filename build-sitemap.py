@@ -117,8 +117,9 @@ PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{page_title}</title>
 <meta name="description" content="{desc}">
+<meta name="robots" content="noindex, follow">
 <link rel="canonical" href="{url}">
-<link rel="icon" href="/favicon.ico?v=17" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=17"><link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-eyes-96.png?v=17"><link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-eyes-192.png?v=17"><link rel="apple-touch-icon" href="/img/app-icon-tint-180.png?v=23">
+<link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-eyes-48.png?v=18"><link rel="icon" href="/favicon.ico?v=18" sizes="16x16 32x32 48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=18"><link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-eyes-96.png?v=18"><link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-eyes-192.png?v=18"><link rel="apple-touch-icon" href="/img/app-icon-tint-180.png?v=23">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Mis&egrave;re Perdue (Misery)">
 <meta property="og:title" content="{page_title}">
@@ -153,7 +154,7 @@ nav.crumbs a{{color:#666}}
 <body>
 <header><a href="/">MIS&Egrave;RE PERDUE</a></header>
 <main>
-<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/globe">Misery Globe</a></nav>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/globe">Globe</a></nav>
 <article>
 <h1>{title}</h1>
 <p class="meta">By {author} &middot; {date}</p>
@@ -200,7 +201,7 @@ STATIC_HEAD = """<!DOCTYPE html>
 <title>{title}</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
-<link rel="icon" href="/favicon.ico?v=17" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=17"><link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-eyes-96.png?v=17"><link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-eyes-192.png?v=17"><link rel="apple-touch-icon" href="/img/app-icon-tint-180.png?v=23">
+<link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-eyes-48.png?v=18"><link rel="icon" href="/favicon.ico?v=18" sizes="16x16 32x32 48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=18"><link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-eyes-96.png?v=18"><link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-eyes-192.png?v=18"><link rel="apple-touch-icon" href="/img/app-icon-tint-180.png?v=23">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mis&egrave;re Perdue (Misery)">
 <meta property="og:title" content="{title}">
@@ -354,17 +355,17 @@ def home_page(threads_out):
             + "<h1>Misère Perdue (Misery)</h1>\n"
             + '<p class="lede">The official website of merchandise brand Misère Perdue (Misery), and Misery Globe.</p>\n'
             + "<p>Misère Perdue is an independent clothing and merch brand with a community around it: "
-              '<a href="/globe">Misery Globe</a>, a discussion board for fashion, music and local finds, and '
-              '<a href="/chat">Misery Chat</a>, a live chat where members share songs, send stars and use powers. '
+              '<a href="/globe">Globe</a>, a discussion board for fashion, music and local finds, and '
+              '<a href="/chat">Chat</a>, a live chat where members share songs, send stars and use powers. '
               "All sales are final.</p>\n"
             + '<h2><a href="/shop" style="color:inherit;text-decoration:none">Shop</a></h2>\n<div class="products">\n' + cards + "</div>\n"
             + '<a class="cta" href="/shop">See the shop &rarr;</a>\n'
-            + '<h2><a href="/globe" style="color:inherit;text-decoration:none">Misery Globe</a></h2>\n'
+            + '<h2><a href="/globe" style="color:inherit;text-decoration:none">Globe</a></h2>\n'
             + "<p>Discover the best the world has to offer.</p>\n" + threads
-            + '<a class="cta" href="/globe">Open Misery Globe &rarr;</a>\n'
-            + '<h2><a href="/chat" style="color:inherit;text-decoration:none">Misery Chat</a></h2>\n'
+            + '<a class="cta" href="/globe">Open Globe &rarr;</a>\n'
+            + '<h2><a href="/chat" style="color:inherit;text-decoration:none">Chat</a></h2>\n'
             + "<p>Chat live with the Misère Perdue community, share what you're listening to and show off your powers.</p>\n"
-            + '<a class="cta" href="/chat">Open Misery Chat &rarr;</a>\n'
+            + '<a class="cta" href="/chat">Open Chat &rarr;</a>\n'
             + "</main>\n<footer><span>Misère Perdue (Misery)</span>"
               '<a href="https://x.com/misereperdue" rel="me noopener">X @misereperdue</a>'
               '<a href="https://www.instagram.com/misereperdue/" rel="me noopener">Instagram @misereperdue</a>'
@@ -398,9 +399,7 @@ def write_sitemap(threads, threads_out):
         add(f"{SITE}/p/{fn[:-5]}", path, imgs)
     add(f"{SITE}/globe", os.path.join(OUT, "globe.html"))
     add(f"{SITE}/chat", os.path.join(OUT, "chat.html"))
-    for t in threads:
-        if t.get("_lastmod"):
-            entries.append((f"{SITE}/t/{t['id']}", t["_lastmod"], []))
+    # thread pages are noindex (per dc: sitelinks should be only Shop, Info, Globe and Chat), so none go in the sitemap
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
           'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
