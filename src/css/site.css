@@ -13726,9 +13726,11 @@ html body .chat-avatar-wrap>.chat-verified{translate:-2px -3px}
    starfield with the same band, in both themes. */
 html:root:root:root body .chat-badge.chat-badge-every .cbe.cbe{background:#fff!important;animation:none!important}
 html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill{background:radial-gradient(circle at 12% 30%,#fff 0 .6px,transparent 1.1px),radial-gradient(circle at 27% 72%,#fff 0 .5px,transparent 1px),radial-gradient(circle at 44% 22%,rgba(255,255,255,.9) 0 .7px,transparent 1.2px),radial-gradient(circle at 58% 80%,#fff 0 .5px,transparent 1px),radial-gradient(circle at 71% 35%,#fff 0 .8px,transparent 1.3px),radial-gradient(circle at 86% 68%,rgba(255,255,255,.85) 0 .6px,transparent 1.1px),radial-gradient(circle at 93% 20%,#fff 0 .5px,transparent 1px),radial-gradient(circle at 36% 50%,rgba(255,255,255,.7) 0 .4px,transparent .9px),#070b24!important;color:#fff!important;box-shadow:inset 0 0 0 .5px rgba(190,200,255,.35),0 2px 12px rgba(10,16,60,.5)!important;animation:none!important;border:0!important}
-/* Everypower badge on avatars is just the infinity: black in light theme, white in dark (per dc, Dec 4) */
-html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every{background:none!important;box-shadow:none!important;border-radius:0!important;filter:none!important;width:13px!important;height:13px!important}
-html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{width:13px!important;height:13px!important;background:#000!important}
+/* Everypower badge on avatars is just the infinity: black in light theme, white in dark, larger with a thin contrasting halo
+   so it reads over any photo (per dc, Dec 4) */
+html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every{background:none!important;box-shadow:none!important;border-radius:0!important;width:17px!important;height:17px!important;filter:drop-shadow(0 0 .6px #fff) drop-shadow(0 0 .6px #fff) drop-shadow(0 0 1.5px rgba(255,255,255,.9))!important}
+html[data-theme="dark"]:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every{filter:drop-shadow(0 0 .6px #000) drop-shadow(0 0 .6px #000) drop-shadow(0 0 2px rgba(220,225,255,.55))!important}
+html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{width:17px!important;height:17px!important;background:#000!important}
 html[data-theme="dark"]:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{background:#fff!important}
 /* Everypower pill, a living night sky (per dc, Dec 4): stars drift slowly past, twinkle, a shooting star crosses every few
    seconds while the band of starlight sways; the infinity glows softly. Still under reduced motion */
