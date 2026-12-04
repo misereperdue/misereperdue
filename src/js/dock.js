@@ -57,11 +57,19 @@
     e.classList.toggle("nv-off", !show);
     e.inert = !show;
   }
+  /* the width you can actually see: on iPhone, anything poking past the right edge widens innerWidth, and the dock
+     and every sheet that grows out of it came out too wide on the right (per dc, Dec 4) */
+  function viewW() {
+    var w = window.innerWidth, c = document.documentElement.clientWidth, v = window.visualViewport && visualViewport.width;
+    if (c && c < w) w = c;
+    if (v && v < w) w = v;
+    return w;
+  }
   function layout() {
     /* 88% of the screen width (per dc), the same as the chat bar under it. Under 90% matters in Safari: Safari 26
        treats a fixed element spanning 90%+ of the width at the bottom edge as a toolbar bar and fills the area
        behind its URL bar with a flat colour. */
-    var W = Math.min(Math.floor(window.innerWidth * 0.88), 430), y = (H - S) / 2;
+    var W = Math.min(Math.floor(viewW() * 0.88), 430), y = (H - S) / 2;
     dock.style.width = W + "px";
     /* Keep width in sync while a sheet is open so the reverse morph does not jump after a resize. */
     if (menuOpen()) return;
@@ -305,7 +313,7 @@
     if (changed) { dock.classList.add("nv-paging"); clearTimeout(sync._pg); sync._pg = setTimeout(function () { dock.classList.remove("nv-paging"); }, 400); }
     // a tab change glides from the old tab: take the lens out of its resting CSS box before the re-layout moves it
     if (changed && prev && cur !== prev && state === "tabs") restMode(false);
-    var sig = [state, el.back.hidden, el.bag.hidden, signedIn, window.innerWidth].join("|");
+    var sig = [state, el.back.hidden, el.bag.hidden, signedIn, viewW()].join("|");
     if (changed || sig !== lastSig) { lastSig = sig; layout(); }
     syncClone();
     if (changed && cur !== prev && prev && state === "tabs") glide(cur);
@@ -573,7 +581,7 @@
     box.innerHTML = MPFM.emojis().map(function (e) { return '<button type="button" data-e="' + e + '" aria-label="React ' + e + '">' + e + "</button>"; }).join("");
     document.body.appendChild(box);
     var w = box.offsetWidth, h = box.offsetHeight;
-    box.style.left = Math.round(Math.min(innerWidth - w - 12, Math.max(12, r.left + r.width / 2 - w / 2))) + "px";
+    box.style.left = Math.round(Math.min(viewW() - w - 12, Math.max(12, r.left + r.width / 2 - w / 2))) + "px";
     box.style.top = Math.round(r.top - h - 12) + "px";
     box.style.transformOrigin = Math.round(r.left + r.width / 2 - parseFloat(box.style.left)) + "px 100%";
     requestAnimationFrame(function () { box.classList.add("is-on"); });
@@ -705,6 +713,7 @@
     var hidden = Math.round(window.innerHeight - (v.offsetTop + v.height));
     var lift = menuOpen() && hidden > 80 && dock.contains(document.activeElement) ? hidden + 10 : 0;
     if (lift !== kbLift) { kbLift = lift; place(); }
+    if (Math.min(Math.floor(viewW() * 0.88), 430) + "px" !== dock.style.width) layout();
   }
   if (window.visualViewport) { visualViewport.addEventListener("resize", vv); visualViewport.addEventListener("scroll", vv); }
 
