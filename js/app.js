@@ -531,10 +531,19 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
   function go(){if(done||!bag||!bag.classList.contains("on"))return;done=true;if(badgeObserver)badgeObserver.disconnect();Object.keys(badges).forEach(load);}
   if(bag){badgeObserver=new MutationObserver(go);badgeObserver.observe(bag,{attributes:true,attributeFilter:["class"]});go();}
   function load(k){
-    var el = document.querySelector('img[data-paybadge="' + k + '"]');
-    if (el) { el.decoding="async";el.src = badges[k]; }
+    [].forEach.call(document.querySelectorAll('img[data-paybadge="' + k + '"]'), function (el) { el.decoding = "async"; el.src = badges[k]; });
   }
 })();
+
+// Cart: the payment methods card unfolds into the full list (per dc, Dec 4, style C)
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest(".pay-sk");
+  if (!b) return;
+  var open = b.getAttribute("aria-expanded") !== "true", all = document.getElementById("pay-all");
+  b.setAttribute("aria-expanded", open ? "true" : "false");
+  all && all.classList.toggle("is-open", open);
+  window.haptic && window.haptic(6);
+});
 
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register(MP_PIN("sw.js")).catch(function () {}); }); }
 
