@@ -4701,7 +4701,7 @@
       var recent = mpMusicRecent();
       if (!recent.length) { status.textContent = ""; return state("No recently played songs", ""); }
       list.innerHTML = ""; menu.classList.add("has-results"); menu.classList.add("is-recent"); fit(); mountBrand();
-      status.textContent = "RECENT";
+      status.textContent = ""; // no "Recent" label over the list (per dc, Dec 4)
       rows(recent);
     }
     function rows(tracks) {
