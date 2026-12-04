@@ -545,6 +545,34 @@ document.addEventListener("click", function (e) {
   window.haptic && window.haptic(6);
 });
 
+// Updates reach the home-screen app (per dc, Dec 4): iOS resumes the app from memory instead of reloading it, so a
+// new release could stay hidden for days. Whenever the app comes back to the front (and once after launch), ask the
+// server for the current release; if it is newer than this page, reload into it, unless you are mid-checkout or typing.
+(function () {
+  var mine = +(((typeof MP_PIN === "function" ? MP_PIN("sw.js") : "") || "").match(/v=(\d+)/) || [])[1] || 0;
+  if (!mine || !window.fetch) return;
+  var last = 0;
+  function busy() {
+    var a = document.activeElement;
+    return !!(document.querySelector(".mp-pay-sheet, .is-profile-bar, .nv-rx") || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || (a && a.isContentEditable));
+  }
+  function check() {
+    if (Date.now() - last < 60000) return;
+    last = Date.now();
+    fetch("/sw.js?check=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+      var m = t.match(/SW_VERSION = (\d+)/), v = m ? +m[1] : 0;
+      if (!v || v <= mine) return;
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (g) { g && g.update(); }).catch(function () {});
+      if (busy()) { last = 0; return; }
+      try { if (sessionStorage.getItem("mp-upd") === String(v)) return; sessionStorage.setItem("mp-upd", String(v)); } catch (e) {}
+      location.reload();
+    }).catch(function () {});
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") check(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { last = 0; check(); } });
+  setTimeout(check, 5000);
+})();
+
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register(MP_PIN("sw.js")).catch(function () {}); }); }
 
 // Footer links are real URLs for crawlers (static pages); in the app they
