@@ -1756,7 +1756,8 @@ var MPShop = (function () {
     if (!ship && !tax) return;
     var IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
     var truck = IC + '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17.5" cy="17.5" r="1.6"/></svg>';
-    var tag = IC + '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>';
+    /* tax: a receipt with a percent sign (per dc, Dec 4; was a price tag) */
+    var tag = IC + '<path d="M6 3h12v18l-2.25-1.5L13.5 21 12 20l-1.5 1-2.25-1.5L6 21z"/><path d="m9.5 14.5 5-5"/><circle cx="9.75" cy="9.75" r=".9" fill="currentColor" stroke="none"/><circle cx="14.25" cy="14.25" r=".9" fill="currentColor" stroke="none"/></svg>';
     function card(cls, ic, t, sub) { return '<div class="cg-note ' + cls + '"><span class="cg-note-ic">' + ic + '</span><div class="cg-note-tx"><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>'; }
     var sv = ship ? ship.lastChild.textContent : "", sk = ship ? ship.firstChild.textContent : "";
     var st = sv === "Free" ? "Free shipping to Canada" : sv === "Canada only" ? "Ships within Canada only" : sv === "\u2014" ? "Nothing to ship" : sv === "At checkout" ? "Shipping calculated at checkout" : sv === "\u2026" ? "Estimating shipping\u2026" : /^Shipping to /.test(sk) ? "Shipping to Canada " + sv : sk + " " + sv;
