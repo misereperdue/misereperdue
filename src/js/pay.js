@@ -74,6 +74,8 @@
         ".TabIcon--selected": { fill: bg },
         ".TabLabel--selected": { color: bg },
         ".Block": { backgroundColor: fill, border: "none", boxShadow: "none" },
+        /* the Link box's row dividers came out as thin navy lines (per dc, Dec 4) */
+        ".BlockDivider": { backgroundColor: "transparent" },
         ".Label": { color: muted, fontWeight: "500" },
         ".AccordionItem": { backgroundColor: fill, border: "none", boxShadow: "none" }
       }
