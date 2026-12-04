@@ -13644,3 +13644,5 @@ html[data-theme="dark"] body .pay-ticket{background:rgba(255,255,255,.06)}
 .pay-pow-chip.is-own .pay-pow-ico,.pay-pow-chip.is-own b{opacity:.5}
 @keyframes pay-pow-in{from{opacity:0;transform:translateY(4px)}}
 @media (prefers-reduced-motion:reduce){.pay-pow-chip{animation:none}}
+/* Badges sit above hats (per dc, Dec 4: the Chanel hat covered the badge) */
+html body :is(.chat-avatar-wrap,.mp-pb-av,.mpd-av)>:is(.chat-badge,.chat-verified,.chat-badge-kitty,.chat-badge-mask,.chat-badge-every,.mp-pb-av-badge){z-index:8!important}
