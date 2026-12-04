@@ -1682,7 +1682,9 @@ var MPShop = (function () {
             var e = MP.readCart().find(function (e) {
               return e.key === t.dataset.inc;
             });
+            var was = e ? e.qty : 0;
             (e && MP.setQty(e.key, e.qty + 1), q(), B());
+            e && qtyFx(e.key, was, 1);
           };
         }),
         t.querySelectorAll("[data-dec]").forEach(function (t) {
@@ -1690,7 +1692,9 @@ var MPShop = (function () {
             var e = MP.readCart().find(function (e) {
               return e.key === t.dataset.dec;
             });
+            var was = e ? e.qty : 0;
             (e && MP.setQty(e.key, e.qty - 1), q(), B());
+            e && qtyFx(e.key, was, -1);
           };
         }),
         t.querySelectorAll("[data-del]").forEach(function (t) {
@@ -1708,6 +1712,24 @@ var MPShop = (function () {
           checkoutGate());
       }
     }
+  }
+  /* +/− in the bag (per dc, Dec 4): the old count rolls away as the new one rolls in, the price and card give a soft pop */
+  function qtyFx(key, was, dir) {
+    var b = [].filter.call(document.querySelectorAll("#cart-lines [data-inc]"), function (x) { return x.dataset.inc === key; })[0];
+    if (!b) return;
+    var card = b.closest(".cg-card"), num = b.parentNode.querySelector("span"), pr = card && card.querySelector(".cg-pr");
+    var tap = b.parentNode.querySelector(dir > 0 ? "[data-inc]" : "[data-dec]");
+    function play(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); el.addEventListener("animationend", function f(ev) { if (ev.target !== el) return; el.classList.remove(cls); el.removeEventListener("animationend", f); }); }
+    if (num && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      var now = num.textContent;
+      num.classList.add("qfx-roll", dir > 0 ? "is-up" : "is-down");
+      num.innerHTML = '<i class="qfx-old" aria-hidden="true">' + was + '</i><i class="qfx-new">' + now + "</i>";
+      setTimeout(function () { if (num.isConnected) { num.classList.remove("qfx-roll", "is-up", "is-down"); num.textContent = now; } }, 420);
+    }
+    play(tap, "qfx-tap");
+    play(pr, "qfx-pop");
+    play(card, "qfx-card");
+    play(document.getElementById("cg-total"), "qfx-pop");
   }
   /* the dots follow the card in view; the payment badges move under the totals and the bar shows the total */
   function cartRail(box) {

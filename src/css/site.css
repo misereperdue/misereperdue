@@ -13651,3 +13651,23 @@ html body #cart>.pay-badges{flex-wrap:wrap;justify-content:center;gap:var(--s-2)
 html body #cart>.pay-badges .pay-badge{width:30px;height:30px}
 html body #cart>.pay-badges .pay-check,html body #cart>.pay-badges .pay-check svg{width:13px;height:13px}
 html body #cart>.pay-badges .pay-check{left:-4px;bottom:-4px}
+/* Bag +/− (per dc, Dec 4): count rolls, price and card pop */
+#cart .cg-card .qty span.qfx-roll{position:relative;display:inline-grid;overflow:hidden;height:1.3em;line-height:1.3em}
+#cart .cg-card .qty span.qfx-roll>i{grid-area:1/1;font-style:normal}
+#cart .cg-card .qty span.is-up>.qfx-old{animation:qfx-out-up 380ms var(--spring,cubic-bezier(.32,.72,0,1)) forwards}
+#cart .cg-card .qty span.is-up>.qfx-new{animation:qfx-in-up 380ms var(--spring,cubic-bezier(.32,.72,0,1)) both}
+#cart .cg-card .qty span.is-down>.qfx-old{animation:qfx-out-down 380ms var(--spring,cubic-bezier(.32,.72,0,1)) forwards}
+#cart .cg-card .qty span.is-down>.qfx-new{animation:qfx-in-down 380ms var(--spring,cubic-bezier(.32,.72,0,1)) both}
+@keyframes qfx-out-up{to{transform:translateY(-110%);opacity:0}}
+@keyframes qfx-in-up{from{transform:translateY(110%);opacity:0}}
+@keyframes qfx-out-down{to{transform:translateY(110%);opacity:0}}
+@keyframes qfx-in-down{from{transform:translateY(-110%);opacity:0}}
+#cart .cg-card .qty button.qfx-tap{animation:qfx-tap 320ms var(--ease,ease)}
+@keyframes qfx-tap{40%{transform:scale(.78)}100%{transform:scale(1)}}
+.qfx-pop{display:inline-block;animation:qfx-pop 420ms var(--spring,cubic-bezier(.32,.72,0,1))}
+@keyframes qfx-pop{35%{transform:scale(1.08)}100%{transform:scale(1)}}
+#cart .cg-card.qfx-card{animation:qfx-card 420ms var(--spring,cubic-bezier(.32,.72,0,1))}
+@keyframes qfx-card{35%{transform:scale(.985)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#cart .cg-card.qfx-card,.qfx-pop,#cart .cg-card .qty button.qfx-tap{animation:none}}
+/* OFF AIR centred on the whole pill, not just the space beside the eyes (per dc, Dec 4) */
+html body .nv-fm.is-off .nv-tx{left:0;right:0}
