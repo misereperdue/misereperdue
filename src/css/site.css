@@ -13598,6 +13598,7 @@ html body .pay-loc-p{flex:1;min-width:0;height:44px;padding:0 var(--s-3);border:
 html body .pay-loc-p::placeholder{text-transform:none;color:var(--muted)}
 html body .pay-loc-p:focus,html body .pay-loc-c:focus-within{box-shadow:inset 0 0 0 1.5px var(--ink)}
 html body .pay-loc-p.is-bad{box-shadow:inset 0 0 0 1.5px #ff453a}
+html body .pay-loc-p.pay-mail{flex:none;text-transform:none}
 html[data-theme="dark"] body .pay-loc-c,html[data-theme="dark"] body .pay-loc-p{background:rgba(255,255,255,.06)}
 html body .pay-loc-note{margin:var(--s-1) 0 0;color:var(--muted);font-size:var(--t-caption);text-align:left}
 /* Checkout spacing: postal row and its note are one block; the wallet slot takes no room until a wallet exists */
