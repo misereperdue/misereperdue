@@ -13708,17 +13708,17 @@ html body #cart>.pay-badges.pay-sk-wrap{display:block;max-width:none;margin:var(
 @media (prefers-reduced-motion:reduce){.pay-all,.pay-more svg,.pay-sk{transition:none}}
 /* nothing may widen the page sideways: on iPhone it stretches the dock and its sheets past the right edge (per dc, Dec 4) */
 html,body{overflow-x:clip}
-/* 07 badge, Classic blue (per dc, Dec 4): bright blue seal with a white check; the 07 pill is solid blue with a white
-   seal and blue check, everywhere (chat, profile, pickers), in both themes */
-html:root body .chat-verified{animation:none}
-html:root body .chat-verified .seal{fill:#1d8cff!important;stroke:none!important}
-html:root body .chat-verified .vcheck{stroke:#fff!important}
-html:root body .chat-verified svg{filter:drop-shadow(0 1px 2px rgba(0,60,140,.35))}
-html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07,html:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-07{background:#0a84ff!important;color:#fff!important;border:0!important;box-shadow:0 2px 8px rgba(10,132,255,.3)!important;text-shadow:none!important}
-html:root body .chat-badge-pill.chat-badge-pill-07::before,html:root body .chat-badge-pill.chat-badge-pill-07::after{content:none!important;display:none!important}
-html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07>.chat-verified{background:none!important}
-html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified .seal{fill:#fff!important}
-html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified .vcheck{stroke:#0a84ff!important}
-html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified svg{filter:none}
+/* 07 badge, Glossy black (per dc, Dec 4): black seal with a white check and a fine white rim; the 07 pill is glossy
+   black with a white seal and black check, everywhere (chat, profile, pickers), in both themes */
+html:root:root:root body .chat-verified{animation:none}
+html:root:root:root body .chat-verified .seal{fill:#0b0b0d!important;stroke:none!important;animation:none}
+html:root:root:root body .chat-verified .vcheck{stroke:#fff!important}
+html:root:root:root body .chat-verified svg{filter:drop-shadow(0 0 0 1px rgba(255,255,255,.55)) drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-07{background:linear-gradient(180deg,#3a3a3e 0%,#0b0b0d 52%,#000 100%)!important;color:#fff!important;border:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 3px 10px rgba(0,0,0,.4)!important;text-shadow:none!important}
+html:root:root:root body .chat-badge-pill.chat-badge-pill-07::before,html:root:root:root body .chat-badge-pill.chat-badge-pill-07::after{content:none!important;display:none!important}
+html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07>.chat-verified{background:none!important}
+html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified .seal{fill:#fff!important}
+html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified .vcheck{stroke:#000!important}
+html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified svg{filter:none}
 /* 07 seal on avatars sits a little higher and further left (per dc, Dec 4) */
 html body .chat-avatar-wrap>.chat-verified{translate:-2px -3px}
