@@ -13708,3 +13708,15 @@ html body #cart>.pay-badges.pay-sk-wrap{display:block;max-width:none;margin:var(
 @media (prefers-reduced-motion:reduce){.pay-all,.pay-more svg,.pay-sk{transition:none}}
 /* nothing may widen the page sideways: on iPhone it stretches the dock and its sheets past the right edge (per dc, Dec 4) */
 html,body{overflow-x:clip}
+/* 07 badge, Classic blue (per dc, Dec 4): bright blue seal with a white check; the 07 pill is solid blue with a white
+   seal and blue check, everywhere (chat, profile, pickers), in both themes */
+html:root body .chat-verified{animation:none}
+html:root body .chat-verified .seal{fill:#1d8cff!important;stroke:none!important}
+html:root body .chat-verified .vcheck{stroke:#fff!important}
+html:root body .chat-verified svg{filter:drop-shadow(0 1px 2px rgba(0,60,140,.35))}
+html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07,html:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-07{background:#0a84ff!important;color:#fff!important;border:0!important;box-shadow:0 2px 8px rgba(10,132,255,.3)!important;text-shadow:none!important}
+html:root body .chat-badge-pill.chat-badge-pill-07::before,html:root body .chat-badge-pill.chat-badge-pill-07::after{content:none!important;display:none!important}
+html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07>.chat-verified{background:none!important}
+html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified .seal{fill:#fff!important}
+html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified .vcheck{stroke:#0a84ff!important}
+html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified svg{filter:none}
