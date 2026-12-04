@@ -13706,3 +13706,5 @@ html body #cart>.pay-badges.pay-sk-wrap{display:block;max-width:none;margin:var(
 .pay-gi{display:flex;align-items:center;gap:var(--s-2);min-width:0;padding:var(--s-2);border-radius:var(--r-2);background:color-mix(in srgb,var(--ink) 5%,transparent);font-size:var(--t-small);font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pay-gi img{width:26px;height:26px;flex:none;border-radius:50%}
 @media (prefers-reduced-motion:reduce){.pay-all,.pay-more svg,.pay-sk{transition:none}}
+/* nothing may widen the page sideways: on iPhone it stretches the dock and its sheets past the right edge (per dc, Dec 4) */
+html,body{overflow-x:clip}
