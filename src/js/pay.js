@@ -384,16 +384,31 @@
       var elements = stripe.elements({ clientSecret: d.clientSecret, appearance: appearance() });
       var label = vip ? "Subscribe · " + money(d.total) : "Pay " + money(d.total);
       var err = b.querySelector(".pay-err");
+      var mailIn = b.querySelector(".pay-mail");
+      if (mailIn) mailIn.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); mailIn.blur(); } });
       var block = payBlock(b, sh, elements, {
-        pay: function (kind) {
+        clickOptions: function () { return okMail(mailIn && mailIn.value.trim()) ? {} : { emailRequired: true }; },
+        pay: function (kind, ev) {
           err.textContent = "";
+          var mail = (mailIn && mailIn.value.trim()) || (ev && ev.billingDetails && ev.billingDetails.email) || "";
+          if (!okMail(mail)) {
+            err.textContent = "Add your email for the receipt.";
+            if (mailIn) { mailIn.classList.add("is-bad"); mailIn.focus({ preventScroll: true }); }
+            sh.resize();
+            return Promise.resolve(false);
+          }
+          if (mailIn) mailIn.classList.remove("is-bad");
+          saveMail(mail);
           haptic(12);
           block.busy(true);
-          return stripe.confirmPayment({ elements: elements, confirmParams: { return_url: returnUrl(vip ? "vip" : "stars") }, redirect: "if_required" }).then(function (out) {
+          /* the receipt address is saved first; a hiccup there never blocks the payment */
+          return call("receipt", { email: mail }, true).then(function () {
+            return stripe.confirmPayment({ elements: elements, confirmParams: { return_url: returnUrl(vip ? "vip" : "stars") }, redirect: "if_required" });
+          }).then(function (out) {
             if (out.error) { err.textContent = payError(out.error); block.busy(false); sh.resize(); return false; }
             var st = out.paymentIntent && out.paymentIntent.status;
             if (st === "succeeded" || st === "processing") {
-              doneView(sh, { cut: true, img: vip ? cutImg("vip") : starsImg(p), text: vip ? "Your VIP badge and perks turn on in a moment. Thank you for being here." : name + " land on your account in a moment.", ref: orderRef(out.paymentIntent), total: d.total });
+              doneView(sh, { cut: true, img: vip ? cutImg("vip") : starsImg(p), text: (vip ? "Your VIP badge and perks turn on in a moment." : name + " land on your account in a moment.") + " Your receipt is on its way to " + mail + ".", ref: orderRef(out.paymentIntent), total: d.total });
               onDone && onDone(st);
               return true;
             }
@@ -444,7 +459,8 @@
     return '<div class="pay-locbox"><div class="pay-loc"><label class="pay-loc-c"><span class="pay-loc-flag" aria-hidden="true">' + flagOf(cc) + '</span><select aria-label="Billing country">' +
       COUNTRIES.map(function (c) { return '<option value="' + c + '"' + (c === cc ? " selected" : "") + ">" + esc(countryName(c)) + "</option>"; }).join("") +
       '</select></label><input class="pay-loc-p" type="text" inputmode="text" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="Postal code" aria-label="Billing postal code" value="' + esc(v.postal || "") + '"></div>' +
-      '<p class="pay-loc-note">Tax is based on your billing postal code.</p></div>';
+      '<input class="pay-loc-p pay-mail" type="email" inputmode="email" autocomplete="email" spellcheck="false" maxlength="200" placeholder="Email for your receipt" aria-label="Email for your receipt" value="' + esc(savedMail()) + '">' +
+      '<p class="pay-loc-note">Tax is based on your billing postal code. Your receipt goes to this email.</p></div>';
   }
   function wireLoc(b, v, onSet) {
     var sel = b.querySelector(".pay-loc select"), inp = b.querySelector(".pay-loc-p"), fl = b.querySelector(".pay-loc-flag"), t = 0, fired = false;
@@ -467,6 +483,10 @@
   var COUNTRIES = ["CA", "US", "AU", "AT", "BE", "BR", "CH", "DE", "DK", "ES", "FI", "FR", "GB", "HK", "IE", "IT", "JP", "KR", "MX", "NL", "NO", "NZ", "PT", "SE", "SG"];
   var PROVINCES = { AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick", NL: "Newfoundland and Labrador", NS: "Nova Scotia", NT: "Northwest Territories", NU: "Nunavut", ON: "Ontario", PE: "Prince Edward Island", QC: "Quebec", SK: "Saskatchewan", YT: "Yukon" };
   function countryName(cc) { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(cc) || cc; } catch (e) { return cc; } }
+  /* the receipt address for Stars / VIP (the clothing checkout's saved email counts too) */
+  function okMail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e || ""); }
+  function savedMail() { try { return localStorage.getItem("mp_receipt") || savedShip().email || ""; } catch (e) { return ""; } }
+  function saveMail(v) { try { localStorage.setItem("mp_receipt", v); } catch (e) {} }
   function savedShip() { try { return JSON.parse(localStorage.getItem("mp_ship") || "null") || {}; } catch (e) { return {}; } }
   function saveShip(v) { try { localStorage.setItem("mp_ship", JSON.stringify(v)); } catch (e) {} }
   function shipsLabel(p) {
