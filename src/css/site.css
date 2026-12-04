@@ -13646,3 +13646,8 @@ html[data-theme="dark"] body .pay-ticket{background:rgba(255,255,255,.06)}
 @media (prefers-reduced-motion:reduce){.pay-pow-chip{animation:none}}
 /* Badges sit above hats (per dc, Dec 4: the Chanel hat covered the badge) */
 html body :is(.chat-avatar-wrap,.mp-pb-av,.mpd-av)>:is(.chat-badge,.chat-verified,.chat-badge-kitty,.chat-badge-mask,.chat-badge-every,.mp-pb-av-badge){z-index:8!important}
+/* Cart: every accepted payment method (per dc, Dec 4), two neat rows of small discs */
+html body #cart>.pay-badges{flex-wrap:wrap;justify-content:center;gap:var(--s-2);max-width:220px;margin:var(--s-3) auto 0;transform:none}
+html body #cart>.pay-badges .pay-badge{width:30px;height:30px}
+html body #cart>.pay-badges .pay-check,html body #cart>.pay-badges .pay-check svg{width:13px;height:13px}
+html body #cart>.pay-badges .pay-check{left:-4px;bottom:-4px}
