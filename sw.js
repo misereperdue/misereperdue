@@ -4,7 +4,7 @@
 // Cache-first for static assets, network-first for HTML (so updates land fast).
 
 /* P-H1: CACHE derives from a single version constant matching the sw.js ?v= in index.html */
-var SW_VERSION = 832;
+var SW_VERSION = 833;
 var CACHE = "mp-shell-v" + SW_VERSION;
 // Emoji images (/emoji/<set>/<key>.svg, Twemoji, see js/emoji.js) live in
 // their own cache: filled on first use (never precached: ~4,000 files), kept
@@ -21,7 +21,7 @@ var SHELL = [
   "/js/emoji.js?v=2",
   "/js/boot-head.js?v=4",
   "/js/beacon.js?v=1",
-  "/js/app.js?v=28",
+  "/js/app.js?v=29",
   "/js/pull-refresh.js?v=3",
   "/js/feed.js?v=21",
   "/js/dock.js?v=41",
@@ -90,6 +90,8 @@ self.addEventListener("fetch", function (e) {
   if (url.pathname.indexOf("/api/") === 0) return;
   if (e.request.method !== "GET") return;
   if (url.origin !== self.location.origin) return;
+  // the app's update check reads the live worker file; never answer it from a cache
+  if (url.pathname === "/sw.js") return;
 
   // Emoji images: the set folder is immutable, so cache-first with no
   // background revalidation (one network fetch per emoji, ever).
