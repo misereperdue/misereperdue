@@ -1651,9 +1651,26 @@ var MPShop = (function () {
         var ob = document.getElementById("checkout-btn"), orow = document.getElementById("checkout-row");
         ob && (ob.style.display = "none");
         orow && (orow.style.display = "none");
+        t._sig = "";
         return ((t.innerHTML = '<p class="empty">Bag is empty.</p>'), void z(0));
       }
       var a = 0;
+      /* same items, only a count changed (+/−): update the numbers in place instead of rebuilding the bag, so the
+         photos don't blank out and flash back on every tap (per dc, Dec 4) */
+      var sig = n.map(function (x) { return x.key; }).join("\n"), cards = t.querySelectorAll(".cg-card");
+      if (t._sig === sig && cards.length === n.length) {
+        n.forEach(function (x, k) {
+          var p = MP.PRODUCTS[x.id], u = p && p.priceBySize && x.size && null != p.priceBySize[x.size] ? p.priceBySize[x.size] : x.price, qn = parseInt(x.qty, 10) || 0;
+          a += u * qn;
+          var sp = cards[k].querySelector(".qty span"), pr = cards[k].querySelector(".cg-pr");
+          if (sp && sp.textContent !== String(qn)) { sp.classList.remove("qfx-roll", "is-up", "is-down"); sp.textContent = qn; }
+          if (pr) pr.textContent = MP.money(u * qn);
+        });
+        e && z(a);
+        checkoutGate();
+        return;
+      }
+      t._sig = sig;
       ((t.innerHTML = n
         .map(function (t) {
           var e = MP.PRODUCTS[t.id],
@@ -1721,7 +1738,7 @@ var MPShop = (function () {
     var tap = b.parentNode.querySelector(dir > 0 ? "[data-inc]" : "[data-dec]");
     function play(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); el.addEventListener("animationend", function f(ev) { if (ev.target !== el) return; el.classList.remove(cls); el.removeEventListener("animationend", f); }); }
     if (num && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
-      var now = num.textContent;
+      var now = String(was + dir);
       num.classList.add("qfx-roll", dir > 0 ? "is-up" : "is-down");
       num.innerHTML = '<i class="qfx-old" aria-hidden="true">' + was + '</i><i class="qfx-new">' + now + "</i>";
       setTimeout(function () { if (num.isConnected) { num.classList.remove("qfx-roll", "is-up", "is-down"); num.textContent = now; } }, 420);
