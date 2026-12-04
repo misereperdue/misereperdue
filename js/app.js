@@ -514,10 +514,17 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
 
 (function(){
   var badges = {
-    paypal: "images/pay-paypal.png?v=1",
-    visa: "images/pay-visa.png?v=1",
     applepay: "images/pay-applepay.png?v=1",
-    mastercard: "images/pay-mastercard.png?v=1"
+    googlepay: "images/pay-googlepay.png?v=1",
+    visa: "images/pay-visa.png?v=1",
+    mastercard: "images/pay-mastercard.png?v=1",
+    amex: "images/pay-amex.png?v=1",
+    discover: "images/pay-discover.png?v=1",
+    jcb: "images/pay-jcb.png?v=1",
+    diners: "images/pay-diners.png?v=1",
+    link: "images/pay-link.png?v=1",
+    klarna: "images/pay-klarna.png?v=1",
+    afterpay: "images/pay-afterpay.png?v=1"
   };
   // Load Bag-only artwork on entry, including pushState/programmatic routes.
   var done = false, badgeObserver, bag = document.getElementById("cart");
