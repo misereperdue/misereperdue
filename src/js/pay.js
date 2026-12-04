@@ -295,18 +295,24 @@
     setTimeout(function () { powP = null; }, 120e3);
     return powP;
   }
+  /* every power the pack's Stars could buy; ones already owned stay in the row, marked Owned */
   function powHtml(stars, j) {
     if (!j) return "";
     var owned = {};
     (j.owned || []).forEach(function (id) { owned[typeof id === "string" ? id : id && id.id] = 1; });
-    var left = j.catalog.filter(function (x) { return !owned[x.id]; });
-    var can = left.filter(function (x) { return Number(x.price) <= stars; }).sort(function (a, b) { return a.price - b.price; });
+    var can = j.catalog.filter(function (x) { return Number(x.price) <= stars; })
+      .sort(function (a, b) { return (owned[a.id] ? 1 : 0) - (owned[b.id] ? 1 : 0) || a.price - b.price; });
     if (!can.length) return "";
+    var left = j.catalog.filter(function (x) { return !owned[x.id]; }).length;
+    var buy = can.filter(function (x) { return !owned[x.id]; }).length;
+    var count = !left ? "All owned" : buy === left ? "All " + left : buy + " of " + left;
     var star = '<svg viewBox="2.3 2.3 19.4 18.5" aria-hidden="true"><path fill="currentColor" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/></svg>';
-    return '<p class="pay-pow-h">Enough to purchase these powers<span>' + (can.length === left.length ? "All " + left.length : can.length + " of " + left.length) + "</span></p>" +
+    var tick = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    return '<p class="pay-pow-h">Enough to purchase these powers<span>' + count + "</span></p>" +
       '<div class="pay-pow-row">' + can.map(function (x) {
-        var ico = (window.MPPowerIcon && MPPowerIcon(x.id)) || esc(x.icon || "");
-        return '<span class="pay-pow-chip" data-pw="' + esc(x.id) + '"><span class="pay-pow-ico">' + ico + "</span><b>" + esc(x.name) + "</b><small>" + star + Number(x.price).toLocaleString("en-US") + "</small></span>";
+        var ico = (window.MPPowerIcon && MPPowerIcon(x.id)) || esc(x.icon || ""), own = !!owned[x.id];
+        return '<span class="pay-pow-chip' + (own ? " is-own" : "") + '" data-pw="' + esc(x.id) + '"><span class="pay-pow-ico">' + ico + "</span><b>" + esc(x.name) + "</b><small>" +
+          (own ? tick + "Owned" : star + Number(x.price).toLocaleString("en-US")) + "</small></span>";
       }).join("") + "</div>";
   }
   function cutImg(name) { return "/img/products/cut/" + name + "-" + (isDark() ? "dark" : "light") + ".webp?v=1"; }
