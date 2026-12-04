@@ -57,7 +57,7 @@
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebSite","@id":"https://misereperdue.com/#website","name":"Misère Perdue (Misery)","alternateName":["Misère Perdue","Misere Perdue","Misery"],"url":"https://misereperdue.com/","image":["https://misereperdue.com/img/og/default.jpg?v=1","https://misereperdue.com/img/og/default-square.jpg?v=1"],"inLanguage":"en","publisher":{"@id":"https://misereperdue.com/#org"}}
   </script>
-  <link rel="stylesheet" href="css/site.css?v=1137">
+  <link rel="stylesheet" href="css/site.css?v=1138">
   <script src="js/theme.js?v=13"></script>
   <script src="js/emoji.js?v=2" defer></script>
   <script src="js/rain.js?v=25" defer></script>
@@ -124,40 +124,9 @@
       <div class="meta" id="cart-total"></div>
       <div class="row checkout-row" id="checkout-row">
         <button class="btn accent" id="checkout-btn" type="button">Purchase</button>
-        <div class="pay-badges" aria-label="Accepted payment methods">
-          <span class="pay-badge" title="Apple Pay" role="img" aria-label="Apple Pay accepted">
-            <img data-paybadge="applepay" alt="" aria-hidden="true">
-          </span>
-          <span class="pay-badge" title="Google Pay" role="img" aria-label="Google Pay accepted">
-            <img data-paybadge="googlepay" alt="" aria-hidden="true">
-          </span>
-          <span class="pay-badge" title="Visa" role="img" aria-label="Visa accepted">
-            <img data-paybadge="visa" alt="" aria-hidden="true">
-          </span>
-          <span class="pay-badge" title="Mastercard" role="img" aria-label="Mastercard accepted">
-            <img data-paybadge="mastercard" alt="" aria-hidden="true">
-          </span>
-          <span class="pay-badge" title="American Express" role="img" aria-label="American Express accepted">
-            <img data-paybadge="amex" alt="" aria-hidden="true">
-          </span>
-          <span class="pay-badge" title="Discover" role="img" aria-label="Discover accepted">
-            <img data-paybadge="discover" alt="" aria-hidden="true">
-          </span>
-          <span class="pay-badge" title="JCB" role="img" aria-label="JCB accepted">
-            <img data-paybadge="jcb" alt="" aria-hidden="true">
-          </span>
-          <span class="pay-badge" title="Diners Club" role="img" aria-label="Diners Club accepted">
-            <img data-paybadge="diners" alt="" aria-hidden="true">
-          </span>
-          <span class="pay-badge" title="Link" role="img" aria-label="Link accepted">
-            <img data-paybadge="link" alt="" aria-hidden="true">
-          </span>
-          <span class="pay-badge" title="Klarna" role="img" aria-label="Klarna accepted">
-            <img data-paybadge="klarna" alt="" aria-hidden="true">
-          </span>
-          <span class="pay-badge" title="Afterpay" role="img" aria-label="Afterpay accepted">
-            <img data-paybadge="afterpay" alt="" aria-hidden="true">
-          </span>
+        <div class="pay-badges pay-sk-wrap" aria-label="Accepted payment methods">
+          <button type="button" class="pay-sk" aria-expanded="false" aria-controls="pay-all"><span class="pay-stk"><img class="pay-st" data-paybadge="applepay" alt="" aria-hidden="true"><img class="pay-st" data-paybadge="googlepay" alt="" aria-hidden="true"><img class="pay-st" data-paybadge="visa" alt="" aria-hidden="true"><img class="pay-st" data-paybadge="mastercard" alt="" aria-hidden="true"></span><span class="pay-sk-tx"><b>Apple Pay, cards &amp; more</b><small>11 ways to pay</small></span><span class="pay-more">+7<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button>
+          <div class="pay-all" id="pay-all" role="list"><span class="pay-gi" role="listitem"><img data-paybadge="applepay" alt="" aria-hidden="true">Apple Pay</span><span class="pay-gi" role="listitem"><img data-paybadge="googlepay" alt="" aria-hidden="true">Google Pay</span><span class="pay-gi" role="listitem"><img data-paybadge="visa" alt="" aria-hidden="true">Visa</span><span class="pay-gi" role="listitem"><img data-paybadge="mastercard" alt="" aria-hidden="true">Mastercard</span><span class="pay-gi" role="listitem"><img data-paybadge="amex" alt="" aria-hidden="true">American Express</span><span class="pay-gi" role="listitem"><img data-paybadge="discover" alt="" aria-hidden="true">Discover</span><span class="pay-gi" role="listitem"><img data-paybadge="jcb" alt="" aria-hidden="true">JCB</span><span class="pay-gi" role="listitem"><img data-paybadge="diners" alt="" aria-hidden="true">Diners Club</span><span class="pay-gi" role="listitem"><img data-paybadge="link" alt="" aria-hidden="true">Link</span><span class="pay-gi" role="listitem"><img data-paybadge="klarna" alt="" aria-hidden="true">Klarna</span><span class="pay-gi" role="listitem"><img data-paybadge="afterpay" alt="" aria-hidden="true">Afterpay</span></div>
         </div>
       </div>
       <p class="meta" id="checkout-err" style="margin-top:12px"></p>
@@ -172,8 +141,8 @@
   <script src="js/menu-tabs.js?v=1"></script>
   <script src="js/sphere-orb.js?v=8" defer></script>
   <script src="js/misery-fm.js?v=35"></script>
-  <script type="application/json" id="mp-pins">{"js/forum-mount-patch.js": "js/forum-mount-patch.js?v=1081","js/dashboard-v2.js": "js/dashboard-v2.js?v=74","js/social-logos.js": "js/social-logos.js?v=2","js/ph-icons.js": "js/ph-icons.js?v=10","js/shopify.js": "js/shopify.js?v=17","js/cart.js": "js/cart.js?v=3","js/shop.js": "js/shop.js?v=193","js/pay.js": "js/pay.js?v=19","js/forum3.js": "js/forum3.js?v=1198","sw.js": "/sw.js?v=826"}</script>
-  <script src="js/app.js?v=27"></script>
+  <script type="application/json" id="mp-pins">{"js/forum-mount-patch.js": "js/forum-mount-patch.js?v=1081","js/dashboard-v2.js": "js/dashboard-v2.js?v=74","js/social-logos.js": "js/social-logos.js?v=2","js/ph-icons.js": "js/ph-icons.js?v=10","js/shopify.js": "js/shopify.js?v=17","js/cart.js": "js/cart.js?v=3","js/shop.js": "js/shop.js?v=193","js/pay.js": "js/pay.js?v=19","js/forum3.js": "js/forum3.js?v=1198","sw.js": "/sw.js?v=827"}</script>
+  <script src="js/app.js?v=28"></script>
   <script src="js/pull-refresh.js?v=3"></script>
   <script src="js/feed.js?v=21"></script>
   <script src="js/dock.js?v=40"></script>

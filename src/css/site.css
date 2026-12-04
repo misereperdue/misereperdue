@@ -13688,3 +13688,21 @@ html[data-theme="light"] .nv-rx{background:rgba(255,255,255,.82)}
 .nv-rx button.is-hov{transform:translateY(-12px) scale(1.5);background:color-mix(in srgb,var(--nv-ink,#fff) 10%,transparent)}
 .nv-rx button.is-sent{transform:translateY(-20px) scale(1.7);opacity:0;transition:transform 250ms var(--ease),opacity 250ms}
 @media (prefers-reduced-motion:reduce){.nv-rx,.nv-rx button,.nv-fm-pp{transition:none;animation:none}.nv-rx button.is-hov{transform:scale(1.2)}}
+/* Cart payment methods, style C (per dc, Dec 4): a card with four overlapped badges and "+7"; tap to unfold the full list */
+html body #cart>.pay-badges.pay-sk-wrap{display:block;max-width:none;margin:var(--s-3) 0 0;transform:none}
+.pay-sk{display:flex;align-items:center;gap:var(--s-3);width:100%;padding:var(--s-3) var(--s-4);border:0;border-radius:var(--r-3);background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 250ms var(--ease)}
+.pay-sk:active{transform:scale(.98)}
+.pay-stk{display:flex;flex:none}
+.pay-st{width:32px;height:32px;border-radius:50%;margin-left:-10px;position:relative;box-shadow:0 0 0 2px var(--bg,#fff)}
+.pay-st:first-child{margin-left:0;z-index:4}.pay-st:nth-child(2){z-index:3}.pay-st:nth-child(3){z-index:2}.pay-st:nth-child(4){z-index:1}
+.pay-sk-tx{display:flex;flex-direction:column;min-width:0}
+.pay-sk-tx b{font-size:var(--t-small);font-weight:700}
+.pay-sk-tx small{font-size:var(--t-caption);color:var(--muted)}
+.pay-more{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:var(--t-small);font-weight:600;color:var(--muted);white-space:nowrap}
+.pay-more svg{width:16px;height:16px;transition:transform 420ms var(--spring,var(--ease))}
+.pay-sk[aria-expanded="true"] .pay-more svg{transform:rotate(90deg)}
+.pay-all{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-2);max-height:0;margin-top:0;overflow:hidden;opacity:0;transition:max-height 420ms var(--spring,var(--ease)),opacity 250ms var(--ease),margin-top 250ms var(--ease)}
+.pay-all.is-open{max-height:420px;margin-top:var(--s-2);opacity:1}
+.pay-gi{display:flex;align-items:center;gap:var(--s-2);min-width:0;padding:var(--s-2);border-radius:var(--r-2);background:color-mix(in srgb,var(--ink) 5%,transparent);font-size:var(--t-small);font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pay-gi img{width:26px;height:26px;flex:none;border-radius:50%}
+@media (prefers-reduced-motion:reduce){.pay-all,.pay-more svg,.pay-sk{transition:none}}
