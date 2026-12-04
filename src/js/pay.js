@@ -73,7 +73,8 @@
         ".Tab--selected, .Tab--selected:hover, .Tab--selected:focus": { backgroundColor: ink, color: bg, boxShadow: "none" },
         ".TabIcon--selected": { fill: bg },
         ".TabLabel--selected": { color: bg },
-        ".Block": { backgroundColor: fill, border: "none", boxShadow: "none" },
+        /* the Link box: no fill so its Email field (same fill as every other field) shows inside it (per dc, Dec 4) */
+        ".Block": { backgroundColor: "transparent", border: "1px solid " + line, boxShadow: "none" },
         /* the Link box's row dividers came out as thin navy lines (per dc, Dec 4) */
         ".BlockDivider": { backgroundColor: "transparent" },
         ".Label": { color: muted, fontWeight: "500" },
