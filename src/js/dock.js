@@ -408,8 +408,14 @@
     el.fm.classList.toggle("is-live", live);
     el.fm.classList.toggle("is-off", !live);
     el.fm.classList.toggle("has-art", !!(live && src));
+    var lis = live && !!(F && F.listening && F.listening());
+    el.fm.classList.toggle("is-listening", lis);
+    if (typeof fmPP !== "undefined" && fmPP && fmPP._s !== lis) {
+      fmPP._s = lis;
+      fmPP.innerHTML = lis ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.8" height="14" rx="1.3"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.3"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.3 0-1.7l-10-6.4c-.7-.5-1.6 0-1.6.8z"/></svg>';
+    }
     var aria = live ? "misery fm is live" + (tr && tr.title ? ". " + tr.title + (tr.artist ? " by " + tr.artist : "") : "") : (sub && sub !== "is off air" ? "misery fm is off air. " + sub : "misery fm is off air");
-    el.fm.setAttribute("aria-label", aria);
+    el.fm.setAttribute("aria-label", aria + (live ? (lis ? ". Playing, tap to pause" : ". Tap to play") + ". Hold to react" : ""));
   }
   setInterval(fmPaint, 1500);
 
@@ -526,10 +532,103 @@
   });
   el.back.addEventListener("click", function () { var b = contentBack(); b && b.click(); });
   el.home.addEventListener("click", function () { setState("tabs"); });
-  el.fm.addEventListener("click", function () {
-    if (state === "fm") { openFm(); return; }
-    setState("fm");
+  /* fm bar (per dc, Dec 4): when live, a tap plays / pauses the station for you (the round button on the right shows
+     which), a tap on the album art opens misery fm, and holding the bar brings up the reaction picker. */
+  var fmPP = document.createElement("span");
+  fmPP.className = "nv-fm-pp";
+  fmPP.setAttribute("aria-hidden", "true");
+  el.fm.appendChild(fmPP);
+  function fmOn() { return !!(window.MPFM && MPFM.listening && MPFM.listening()); }
+  function fmIsLive() { var F = window.MPFM, st = F && F.menuStatus ? F.menuStatus() : null; return !!(st && st.live); }
+  var fmHoldT = 0, fmHeld = 0, fmX0 = 0, fmY0 = 0;
+  el.fm.addEventListener("click", function (e) {
+    if (Date.now() < fmHeld) return;
+    if (state !== "fm") { setState("fm"); return; }
+    if (!fmIsLive() || e.target.closest(".nv-fm-in")) { openFm(); return; }
+    MPFM.listen(!fmOn());
+    window.haptic && window.haptic(8);
+    fmPaint();
+    fmPP.classList.remove("is-tap"); void fmPP.offsetWidth; fmPP.classList.add("is-tap");
   });
+  el.fm.addEventListener("pointerdown", function (e) {
+    if (state !== "fm" || !fmIsLive() || (e.pointerType === "mouse" && e.button)) return;
+    fmX0 = e.clientX; fmY0 = e.clientY;
+    clearTimeout(fmHoldT);
+    fmHoldT = setTimeout(function () { fmHeld = Date.now() + 700; rxOpen(e.pointerId); }, 420);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { el.fm.addEventListener(t, function () { clearTimeout(fmHoldT); }); });
+  el.fm.addEventListener("pointermove", function (e) { if (Math.abs(e.clientX - fmX0) + Math.abs(e.clientY - fmY0) > 10) clearTimeout(fmHoldT); });
+  el.fm.addEventListener("contextmenu", function (e) { if (state === "fm") e.preventDefault(); });
+
+  /* the picker: a glass pill of emoji over the fm bar. Keep the finger down and slide to one, let go to send;
+     or lift and tap one. Tapping anywhere else closes it. */
+  var rx = null;
+  function rxOpen(pid) {
+    if (rx || !window.MPFM || !MPFM.emojis) return;
+    window.haptic && window.haptic(12);
+    var r = el.fm.getBoundingClientRect(), box = document.createElement("div");
+    box.className = "nv-rx";
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "Send a reaction");
+    box.innerHTML = MPFM.emojis().map(function (e) { return '<button type="button" data-e="' + e + '" aria-label="React ' + e + '">' + e + "</button>"; }).join("");
+    document.body.appendChild(box);
+    var w = box.offsetWidth, h = box.offsetHeight;
+    box.style.left = Math.round(Math.min(innerWidth - w - 12, Math.max(12, r.left + r.width / 2 - w / 2))) + "px";
+    box.style.top = Math.round(r.top - h - 12) + "px";
+    box.style.transformOrigin = Math.round(r.left + r.width / 2 - parseFloat(box.style.left)) + "px 100%";
+    requestAnimationFrame(function () { box.classList.add("is-on"); });
+    rx = { box: box, btns: [].slice.call(box.querySelectorAll("button")), i: -1, pid: pid, down: true };
+    document.addEventListener("pointermove", rxMove, true);
+    document.addEventListener("pointerup", rxUp, true);
+    document.addEventListener("pointercancel", rxClose, true);
+    document.addEventListener("pointerdown", rxDown, true);
+  }
+  function rxHit(x, y) {
+    if (!rx) return -1;
+    var r = rx.box.getBoundingClientRect();
+    if (y < r.top - 50 || y > r.bottom + 16 || x < r.left - 10 || x > r.right + 10) return -1;
+    var bi = -1, bd = 1e9;
+    rx.btns.forEach(function (b, k) { var q = b.getBoundingClientRect(), d = Math.abs(x - (q.left + q.width / 2)); if (d < bd) { bd = d; bi = k; } });
+    return bi;
+  }
+  function rxSet(i) {
+    if (!rx || i === rx.i) return;
+    rx.i = i;
+    rx.btns.forEach(function (b, k) { b.classList.toggle("is-hov", k === i); b.classList.toggle("is-near", i >= 0 && Math.abs(k - i) === 1); });
+    i >= 0 && window.haptic && window.haptic(5);
+  }
+  function rxMove(e) { if (rx && rx.down) rxSet(rxHit(e.clientX, e.clientY)); }
+  function rxSend(b) {
+    var q = b.getBoundingClientRect();
+    MPFM.react(b.getAttribute("data-e"), q.left + q.width / 2, q.top);
+    b.classList.add("is-sent");
+    setTimeout(rxClose, 160);
+  }
+  function rxUp(e) {
+    if (!rx || !rx.down) return;
+    rx.down = false;
+    var i = rxHit(e.clientX, e.clientY);
+    e.preventDefault(); e.stopPropagation();
+    if (i >= 0 && (rx.i >= 0)) rxSend(rx.btns[i]); else rxSet(-1);
+  }
+  function rxDown(e) {
+    if (!rx || rx.down) return;
+    var b = e.target.closest && e.target.closest(".nv-rx button");
+    e.preventDefault(); e.stopPropagation();
+    if (b) rxSend(b); else rxClose();
+  }
+  function rxClose() {
+    if (!rx) return;
+    var box = rx.box;
+    rx = null;
+    fmHeld = Date.now() + 400;
+    document.removeEventListener("pointermove", rxMove, true);
+    document.removeEventListener("pointerup", rxUp, true);
+    document.removeEventListener("pointercancel", rxClose, true);
+    document.removeEventListener("pointerdown", rxDown, true);
+    box.classList.remove("is-on");
+    setTimeout(function () { box.remove(); }, 260);
+  }
   el.me.addEventListener("click", function (e) {
     if (e.target.closest(".nv-mini")) return;
     if (!signedIn) return void go("journal");

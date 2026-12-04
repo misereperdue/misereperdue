@@ -456,15 +456,17 @@
 
 
   /* ---------- floating reactions (everyone sees them) ---------- */
-  function float(e, fromX) {
+  function float(e, fromX, fromY) {
     if (EMO.indexOf(e) < 0) return;
     var box = q(".fm-floats");
     if (!box) { box = document.createElement("div"); box.className = "fm-floats"; box.setAttribute("aria-hidden", "true"); document.body.appendChild(box); }
     if (box.childElementCount > 24) box.firstChild.remove();
     var s = document.createElement("span"), anchor = sheet && q(".fm-reacts", sheet), r = anchor ? anchor.getBoundingClientRect() : null;
+    /* sheet closed: reactions shoot up out of the fm bar in the nav (per dc, Dec 4) */
+    if (!r || !r.width) { var nv = document.querySelector("#mp-dock .nv-fm"); r = nv ? nv.getBoundingClientRect() : null; if (r && !r.width) r = null; }
     s.className = "fm-float";
     s.textContent = e;
-    var x = fromX != null ? fromX - 15 + (Math.random() - 0.5) * 16 : r ? r.left + Math.random() * r.width : innerWidth - 40 - Math.random() * 60, y = r ? r.top - (fromX != null ? 30 : 0) : innerHeight - 120;
+    var x = fromX != null ? fromX - 15 + (Math.random() - 0.5) * 16 : r ? r.left + Math.random() * r.width : innerWidth - 40 - Math.random() * 60, y = fromY != null ? fromY - 30 : r ? r.top - (fromX != null ? 30 : 0) : innerHeight - 120;
     s.style.left = Math.round(x) + "px";
     s.style.top = Math.round(y) + "px";
     s.style.setProperty("--dx", Math.round((Math.random() - 0.5) * 70) + "px");
@@ -473,11 +475,11 @@
     setTimeout(function () { s.remove(); }, RM.matches ? 1300 : 2600);
   }
   function pop(b) { b.classList.remove("is-pop"); void b.offsetWidth; b.classList.add("is-pop"); setTimeout(function () { b.classList.remove("is-pop"); }, 420); }
-  function react(e, fromX) {
+  function react(e, fromX, fromY) {
     if (Date.now() - lastReact < 650) return !1;
     lastReact = Date.now();
     sentE[e + "|"] = Date.now();
-    float(e, fromX);
+    float(e, fromX, fromY);
     api("/api/fm/react", { e: e }).then(function (r) { r && !r.ok && r.error && toast(r.error === "slow down" ? "Easy, one at a time" : r.error); });
     return !0;
   }
@@ -652,7 +654,7 @@
     if (c) {
       h += listenHTML();
       h += '<div class="fm-reacts" role="group" aria-label="Send a reaction">' + EMO.map(function (e) { return '<button type="button" data-a="react" data-e="' + e + '" aria-label="React ' + e + '">' + e + "</button>"; }).join("") + "</div>";
-      if (c.up.length) h += '<h3 class="fm-h">Up next' + (S.shuffle ? " · shuffled" : "") + '</h3><ol class="fm-list">' + c.up.slice(0, 3).map(function (t) { return li(t, '<span class="fm-dur">' + fmt(t.dur) + "</span>"); }).join("") + "</ol>";
+      /* no Up next list on Now (per dc, Dec 4); the Queue tab has it */
     }
     return h;
   }
@@ -1349,6 +1351,7 @@
     deco();
     chatBar();
     menuPill();
+    window.MPDock && MPDock.fm && MPDock.fm();
     if (morph) { var inn = q(".fm-m-in", morph); if (inn) inn.outerHTML = morphHTML(); }
     renderSheet();
     if (sheet) { var lc = lcEl(); lc && (lc.innerHTML = lcText()); }
@@ -1404,6 +1407,9 @@
     /* song previews pause the station while they play */
     listening: function () { return !!on; },
     listen: function (v) { listen(v); },
+    /* the nav's fm bar sends reactions too (hold it for the picker) */
+    emojis: function () { return EMO.slice(); },
+    react: function (e, x, y) { return react(e, x, y); },
     artUrl: artUrl,
     _calc: calc
   };

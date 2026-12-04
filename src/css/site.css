@@ -13671,3 +13671,20 @@ html body #cart>.pay-badges .pay-check{left:-4px;bottom:-4px}
 @media (prefers-reduced-motion:reduce){#cart .cg-card.qfx-card,.qfx-pop,#cart .cg-card .qty button.qfx-tap{animation:none}}
 /* OFF AIR centred on the whole pill, not just the space beside the eyes (per dc, Dec 4) */
 html body .nv-fm.is-off .nv-tx{left:0;right:0}
+/* fm bar (per dc, Dec 4): play / pause button on the right while live, tap to play, hold to react */
+.nv-fm-pp{display:none}
+html body .nv-fm.is-live.nv-wide .nv-fm-pp{position:absolute;right:var(--s-2);top:50%;width:34px;height:34px;margin-top:-17px;display:grid;place-items:center;border-radius:50%;background:var(--nv-in);color:var(--nv-ink);pointer-events:none;transition:transform 250ms var(--nv-spring,var(--ease))}
+.nv-fm-pp svg{width:16px;height:16px;fill:currentColor;display:block}
+.nv-fm-pp.is-tap{animation:nv-pp-tap 380ms var(--nv-spring,var(--ease))}
+@keyframes nv-pp-tap{35%{transform:scale(.8)}100%{transform:scale(1)}}
+html body .nv-fm.is-live.nv-wide .nv-tx{right:52px}
+html body .nv-fm.is-live.nv-wide{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.nv-rx{position:fixed;z-index:90;display:flex;gap:2px;padding:var(--s-1);border-radius:999px;background:var(--nv-glass,var(--glass-regular-tint));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--nv-rim,var(--line)),var(--nv-shadow,var(--e-2));opacity:0;transform:translateY(10px) scale(.6);transition:opacity 250ms var(--ease),transform 420ms var(--nv-spring,var(--ease));touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html[data-theme="light"] .nv-rx{background:rgba(255,255,255,.82)}
+[data-theme="dark"] .nv-rx{background:rgba(22,28,52,.82)}
+.nv-rx.is-on{opacity:1;transform:none}
+.nv-rx button{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;font-size:var(--t-title);line-height:1;touch-action:none;transform-origin:50% 70%;transition:transform 420ms var(--nv-spring,var(--ease)),background-color 250ms;-webkit-tap-highlight-color:transparent}
+.nv-rx button.is-near{transform:translateY(-3px) scale(1.12)}
+.nv-rx button.is-hov{transform:translateY(-12px) scale(1.5);background:color-mix(in srgb,var(--nv-ink,#fff) 10%,transparent)}
+.nv-rx button.is-sent{transform:translateY(-20px) scale(1.7);opacity:0;transition:transform 250ms var(--ease),opacity 250ms}
+@media (prefers-reduced-motion:reduce){.nv-rx,.nv-rx button,.nv-fm-pp{transition:none;animation:none}.nv-rx button.is-hov{transform:scale(1.2)}}
