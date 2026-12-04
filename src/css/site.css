@@ -13720,3 +13720,5 @@ html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07>.chat-verifie
 html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified .seal{fill:#fff!important}
 html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified .vcheck{stroke:#0a84ff!important}
 html:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified svg{filter:none}
+/* 07 seal on avatars sits a little higher and further left (per dc, Dec 4) */
+html body .chat-avatar-wrap>.chat-verified{translate:-2px -3px}
