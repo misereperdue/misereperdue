@@ -281,10 +281,11 @@
     closeMenu();
     var m = el("div", "fd-menu"); m.setAttribute("role", "menu");
     items.forEach(function (it) {
-      var b = btn("fd-mi" + (it.danger ? " is-danger" : ""), it.icon + "<span>" + esc(it.label) + "</span>"); b.setAttribute("role", "menuitem");
+      var b = btn("fd-mi" + (it.danger ? " is-danger" : ""), '<i class="fd-mi-ic">' + it.icon + "</i><span>" + esc(it.label) + "</span>"); b.setAttribute("role", "menuitem");
+      it.danger && m.childElementCount && !m.querySelector(".fd-mi-sep") && m.appendChild(el("div", "fd-mi-sep"));
       b.addEventListener("click", function (e) {
         e.stopPropagation();
-        if (it.danger) { if (window.mpTwoTap) mpTwoTap(b, it.armed || "Tap again", function () { closeMenu(); it.run(); }); else { closeMenu(); it.run(); } return; }
+        if (it.danger) { closeMenu(); it.run(); return; } /* per dc, Dec 6: no second tap (only Sign out has one) */
         closeMenu(); it.run();
       });
       m.appendChild(b);
@@ -297,6 +298,8 @@
     m.style.transformOrigin = (r.top > top ? "bottom" : "top") + " right";
     menuEl = m;
     requestAnimationFrame(function () { m.classList.add("is-in"); });
+    /* rows settle in one after another (per dc, Dec 6: a rounder, nicer menu) */
+    RM.matches || [].forEach.call(m.querySelectorAll(".fd-mi"), function (b, i) { b.animate && b.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 250, delay: 30 + i * 30, easing: "cubic-bezier(.32,.72,0,1)", fill: "backwards" }); });
     setTimeout(function () { document.addEventListener("pointerdown", outside, true); document.addEventListener("keydown", menuKey); window.addEventListener("scroll", closeMenu, true); }, 0);
   }
   function postMenu(p, anchor) {
@@ -574,7 +577,9 @@
     if (p.text) body.appendChild(textBox(p.text, p.author, p.authorInfo));
     if (p.media && p.media.length) body.appendChild(photoGrid(p, function (i) { viewer(p, i); }));
     attachments(p, body);
-    body.appendChild(actions(p, function () { inlineReply(p, a); }));
+    /* per dc, Dec 6: Reply in the feed opens the post page with its reply composer focused. iPhone only raises the
+       keyboard for a focus inside the tap, so a throwaway field takes focus now and hands it to the composer. */
+    body.appendChild(actions(p, function () { keyboardBridge(); openPost(p.id, true); }));
     a.append(rail, body);
     if (t) a.appendChild(feedReply(p, t, a));
     if (t) feedRails(a);
@@ -599,6 +604,21 @@
       moreReplies(p, c);
     });
   }
+  /* per dc, Dec 6: giving a Star bursts: a gold ring swells out and small stars fly off and fade around the icon */
+  function starBurst(sb) {
+    if (RM.matches || !sb) return;
+    var ic = sb.querySelector(".fd-star-ic") || sb, r = ic.getBoundingClientRect();
+    var fx = el("span", "fd-burst"); fx.style.left = r.left + r.width / 2 + "px"; fx.style.top = r.top + r.height / 2 + "px";
+    fx.appendChild(el("i", "fd-burst-ring"));
+    for (var i = 0; i < 8; i++) {
+      var a = (i / 8) * Math.PI * 2 + (i % 2 ? 0.2 : 0), d = i % 2 ? 18 : 26, sp = el("i", "fd-burst-p" + (i % 2 ? " is-dot" : ""));
+      sp.innerHTML = i % 2 ? "" : star("fd-burst-s");
+      fx.appendChild(sp);
+      sp.animate && sp.animate([{ transform: "translate(-50%,-50%) scale(.2)", opacity: 1 }, { transform: "translate(calc(-50% + " + (Math.cos(a) * d).toFixed(1) + "px),calc(-50% + " + (Math.sin(a) * d).toFixed(1) + "px)) scale(1)", opacity: 1, offset: 0.6 }, { transform: "translate(calc(-50% + " + (Math.cos(a) * d * 1.25).toFixed(1) + "px),calc(-50% + " + (Math.sin(a) * d * 1.25).toFixed(1) + "px)) scale(.4)", opacity: 0 }], { duration: 620, easing: "cubic-bezier(.32,.72,0,1)", fill: "forwards" });
+    }
+    document.body.appendChild(fx);
+    setTimeout(function () { fx.remove(); }, 700);
+  }
   function giveStar(p, reply, sb) {
     var target = reply || p, mine = meKey() && meKey() === lc(target.author);
     if (!meKey()) { toast("Sign in to give Stars"); return; }
@@ -614,7 +634,7 @@
     }
     var before = target.stars || 0;
     if (undo) set(false, Math.max(0, before - 1));
-    else { set(true, before + 1); sb.classList.add("is-pop"); setTimeout(function () { sb.classList.remove("is-pop"); }, 500); }
+    else { set(true, before + 1); sb.classList.add("is-pop"); setTimeout(function () { sb.classList.remove("is-pop"); }, 700); starBurst(sb); }
     haptic(10);
     api("/api/feed/post/" + encodeURIComponent(p.id) + "/star", { method: "POST", body: reply ? { replyId: reply.id } : {} }).then(function (r) {
       if (r && r.ok) { set(r.starred === void 0 ? !undo : !!r.starred, r.stars); return; }
@@ -1200,7 +1220,15 @@
 
   /* ---------- a post with replies ---------- */
   var replyForm = null;
-  function focusReply() { replyForm && replyForm._focus && replyForm._focus(); }
+  function focusReply() { replyForm && replyForm._focus && replyForm._focus(); var kb = document.getElementById("fd-kb"); kb && setTimeout(function () { kb.remove(); }, 0); }
+  function keyboardBridge() {
+    var kb = document.getElementById("fd-kb") || el("input");
+    kb.id = "fd-kb"; kb.setAttribute("aria-hidden", "true"); kb.tabIndex = -1;
+    kb.style.cssText = "position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;pointer-events:none";
+    document.body.appendChild(kb);
+    try { kb.focus({ preventScroll: true }); } catch (e) {}
+    setTimeout(function () { kb.isConnected && document.activeElement === kb && (kb.blur(), kb.remove()); }, 2500);
+  }
   function replyRow(p, r) {
     var row = el("div", "fd-r"); row.dataset.id = r.id; row.dataset.pid = p.id; row._author = lc(r.author);
     var railc = el("div", "fd-railcol"); railc.appendChild(avButton(r.author, r.authorInfo));

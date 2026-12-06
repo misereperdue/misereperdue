@@ -6,9 +6,16 @@
   if (window.mpTwoTap) return;
   window.mpTwoTap = function (k, armed, go) {
     var t = k.querySelector("span") || k;
+    /* per dc, Dec 6 (polish): the label cross-fades, the pill fills red and a bar along its foot counts the 3s down */
+    function swap(txt, html) {
+      var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      html ? (t.innerHTML = txt) : (t.textContent = txt);
+      !rm && t.animate && t.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 250, easing: "cubic-bezier(.32,.72,0,1)" });
+    }
     if (!k.classList.contains("is-confirm")) {
-      k._mpIdle = t.innerHTML; k.classList.add("is-confirm"); t.textContent = armed; clearTimeout(k._t);
-      k._t = setTimeout(function () { k.classList.remove("is-confirm"); t.innerHTML = k._mpIdle; }, 3000);
+      k._mpIdle = t.innerHTML; k.classList.add("is-confirm"); swap(armed); clearTimeout(k._t);
+      try { window.haptic && window.haptic(8); } catch (e) {}
+      k._t = setTimeout(function () { k.classList.remove("is-confirm"); swap(k._mpIdle, !0); }, 3000);
       return;
     }
     clearTimeout(k._t); k.classList.remove("is-confirm"); t.innerHTML = k._mpIdle; go();
@@ -57,7 +64,7 @@
       function place() {
         try {
           var d = document.getElementById("mp-dock"), r = d && d.getClientRects().length && !d.classList.contains("mpd-away") ? d.getBoundingClientRect() : null;
-          var rb = document.querySelector(".fd-rbar") || document.querySelector("#cart.on #checkout-row"), rr = rb && rb.isConnected && rb.getClientRects().length ? rb.getBoundingClientRect() : null;
+          var rb = document.querySelector(".fd-rbar") || document.querySelector("body:has(#cart.on)>#checkout-row"), rr = rb && rb.isConnected && rb.getClientRects().length ? rb.getBoundingClientRect() : null;
           if (rr && (rr.width < 2 || rr.top >= window.innerHeight)) rr = null;
           var top = r ? r.top : window.innerHeight; if (rr && rr.top < top) top = rr.top;
           var b = Math.round(window.innerHeight - top + 10) + "px", w = r && r.width > 120 ? Math.round(r.width) + "px" : "";
@@ -8816,19 +8823,7 @@
           });
         return;
       }
-      /* Two taps to buy: the first asks, the second spends. */
-      if (!btn.classList.contains("is-confirm")) {
-        body.querySelectorAll(".pow-tile.is-confirm").forEach(function (t) {
-          t.classList.remove("is-confirm");
-          t.querySelector(".pow-price").innerHTML = mpStar() + " " + x(t.getAttribute("data-price"));
-        });
-        btn.setAttribute("data-price", (st.catalog.find(function (p) { return p.id === id; }) || {}).price);
-        btn.classList.add("is-confirm");
-        btn.querySelector(".pow-price").textContent = "Buy?";
-        clearTimeout(confirmT);
-        confirmT = setTimeout(function () { btn.isConnected && btn.classList.contains("is-confirm") && !busy && render(); }, 3500);
-        return;
-      }
+      /* one tap buys (per dc, Dec 6: only Sign out asks twice) */
       clearTimeout(confirmT);
       busy = !0;
       btn.disabled = !0;
