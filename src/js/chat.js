@@ -2485,21 +2485,26 @@
        edge (what the visual viewport reports, pan included), only once that edge has settled (no chasing the
        in-between values), and the messages keep their bottom room by the same amount. */
     var r = 0,
-      /* gap: how far the box's bottom sits from the top of the iOS bar over the keyboard (that bar's glass pill has
-         its own margin, so a little under it still reads as just above; per dc, Dec 6h: closer to the keyboard) */
-      KB = { shift: 0, rest: 18, gap: -4, t: 0, last: -1 };
+      /* gap: space between the box and the top of the iOS bar over the keyboard, the same as between the nav and the box */
+      KB = { shift: 0, rest: 18, gap: 12, t: 0, last: -1 };
     function kbRow() { return c.querySelector(".chat-inputrow"); }
     kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
     /* how far the box sits above its resting spot: the part of the screen hidden under the keyboard, plus a gap */
     function kbWant() {
-      var v = window.visualViewport;
-      if (!v || document.activeElement !== a) return 0;
-      /* the keyboard's top edge (the iOS bar above it included) measured from the layout bottom; after iOS slides the
-         page it can sit below the box's resting spot, so the box may also come down to it (per dc: gap above the bar) */
-      if (v.height > window.innerHeight - 120) return 0; // no on-screen keyboard (hardware keyboard, desktop)
-      var k = window.innerHeight - (v.offsetTop || 0) - v.height;
-      var w = Math.round(k + KB.gap - KB.rest);
-      w = Math.max(-KB.rest - 24, w);
+      var v = window.visualViewport, row = kbRow();
+      if (!v || !row || document.activeElement !== a) return 0;
+      /* no on-screen keyboard (hardware keyboard, desktop) */
+      var full = Math.max(window.innerHeight, (window.screen && screen.height) || 0);
+      if (v.height > full - 150) return 0;
+      /* Measured on screen, not worked out from window sizes (per dc, Dec 6i: the box never moved on the iPhone, the
+         window numbers there don't add up the way they do elsewhere). The bottom edge of the area the box is pinned
+         to = the box's bottom on screen + its current CSS bottom (true mid-slide too); the keyboard's top edge (the
+         iOS bar over it included) = the visible area's bottom. The box sits KB.gap above that edge, the same gap as
+         between the nav and the box. */
+      var r = row.getBoundingClientRect(), cb = parseFloat(getComputedStyle(row).bottom) || 0;
+      var edge = r.bottom + cb, kbTop = (v.offsetTop || 0) + v.height;
+      var w = Math.round(edge - kbTop + KB.gap - KB.rest);
+      w = Math.max(-KB.rest - 40, Math.min(w, full));
       return Math.abs(w) <= 2 ? 0 : w;
     }
     function kbApply(shift, anim) {
@@ -2510,7 +2515,7 @@
       var rm = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
       row.style.transform = "";
       row.style.transition = anim && !rm ? "bottom 250ms cubic-bezier(.32,.72,0,1)" : "none";
-      row.style.bottom = shift ? Math.max(KB.rest + shift, -24) + "px" : "";
+      row.style.bottom = shift ? Math.max(KB.rest + shift, -40) + "px" : "";
       list.style.transition = "none";
       list.style.transform = "";
       list.style.setProperty("--kb-shift", shift + "px");
