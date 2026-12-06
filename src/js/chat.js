@@ -2288,7 +2288,17 @@
     var e = document.getElementById("react-sheet");
     e && e.remove();
   }
+  /* reaction picker redesign (per dc, Dec 6f): the pressed message stays in focus while the rest fades back */
+  var mpRF = null, mpRSlide = !1, mpRHov = null;
+  function mpReactUnfocus() {
+    mpRF && mpRF.classList.remove("is-react-focus"); mpRF = null; mpRSlide = !1; mpRHov = null;
+    var h = document.documentElement;
+    if (!h.classList.contains("mp-reacting")) return;
+    h.classList.remove("mp-reacting"); h.classList.add("mp-react-out");
+    clearTimeout(mpReactUnfocus.t); mpReactUnfocus.t = setTimeout(function () { h.classList.remove("mp-react-out"); }, 260);
+  }
   function xe() {
+    mpReactUnfocus();
     if (
       (me && (me.classList.remove("chat-react-target"), (me = null)),
       de && (clearTimeout(de), (de = null)),
@@ -2318,8 +2328,9 @@
           var t = document.createElement("button");
           ((t.type = "button"),
             (t.className = "chat-react-opt" + (r === e ? " on" : "")),
+            t.style.setProperty("--i", String(o.children.length)),
             t.setAttribute("aria-label", "React " + (oe[e] || "")),
-            (t.innerHTML = se(e, 24)),
+            (t.innerHTML = se(e, 28)),
             t.addEventListener("click", function (a) {
               (a.stopPropagation(),
                 t.classList.add("pop"),
@@ -2349,7 +2360,7 @@
           if (!s || !s.owner) return;
           var divider=document.createElement("span");divider.className="chat-react-divider";divider.setAttribute("role","separator");o.appendChild(divider);
           var button=document.createElement("button");button.type="button";button.className="chat-react-delete";button.setAttribute("aria-label","Delete message");
-          button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+          button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v1.5M6.5 6.5l.8 12a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12M10 10.5v6M14 10.5v6"/></svg>';button.style.setProperty("--i",String(o.children.length));
           /* iOS: show the soft glow while the finger is down (no :hover on touch). */
           var press=function(on){button.classList.toggle("is-press",on);};button.addEventListener("pointerdown",function(){press(true);});["pointerup","pointercancel","pointerleave"].forEach(function(type){button.addEventListener(type,function(){press(false);});});
           button.addEventListener("click",function(event){event.stopPropagation();if(button.disabled)return;button.disabled=true;E("/api/delete",{method:"POST",body:{id:n}}).then(function(result){if(!result||!result.ok)throw new Error(result&&result.error||"Couldn’t delete message");Ze(n);Ue=Ue.filter(function(message){return message.id!==n;});xe();}).catch(function(error){button.disabled=false;mpToast(error.message);});});o.appendChild(button);
@@ -2359,8 +2370,9 @@
         l = o.offsetHeight || 48,
         d = t.classList.contains("mine"),
         u = !1,
-        m = i.top - l - 4;
-      m < 70 && ((m = i.bottom + 4), (u = !0));
+        m = Math.min(i.top, t.getBoundingClientRect().top) - l - 8;
+      m < 70 && ((m = i.bottom + 8), (u = !0));
+      mpRF = t; t.classList.add("is-react-focus"); document.documentElement.classList.add("mp-reacting");
       var p = d ? i.right - c : i.left;
       ((p = Math.max(8, Math.min(window.innerWidth - c - 8, p))),
         (o.style.left = p + "px"),
@@ -2380,7 +2392,7 @@
           (fe = n.clientY),
           pe && clearTimeout(pe),
           (pe = setTimeout(function () {
-            ((pe = null), !ge && he && Ee(he));
+            ((pe = null), !ge && he && (Ee(he), (mpRSlide = !!e.touches), window.haptic && window.haptic(12)));
           }, 450)));
       }
     }
@@ -2411,6 +2423,27 @@
         { passive: !0 },
       ),
       document.addEventListener("touchmove", At, { passive: !0 }),
+      /* hold and slide (per dc, Dec 6f): after the long press, slide onto a reaction and let go to pick it */
+      document.addEventListener("touchmove", function (e) {
+        if (!mpRSlide || !le) return;
+        e.cancelable && e.preventDefault();
+        var tt = e.touches[0], hit = document.elementFromPoint(tt.clientX, tt.clientY);
+        hit = hit && hit.closest && hit.closest(".chat-react-opt,.chat-react-delete");
+        hit = hit && le.contains(hit) ? hit : null;
+        if (hit === mpRHov) return;
+        mpRHov && mpRHov.classList.remove("is-hover");
+        mpRHov = hit;
+        hit && (hit.classList.add("is-hover"), window.haptic && window.haptic(8));
+      }, { passive: !1 }),
+      document.addEventListener("touchend", function (e) {
+        if (!mpRSlide) return;
+        mpRSlide = !1;
+        var h = mpRHov; mpRHov = null;
+        if (!h) return; // let go on nothing: the picker stays open for a tap
+        h.classList.remove("is-hover");
+        e.cancelable && e.preventDefault();
+        h.classList.contains("chat-react-delete") ? h.focus() : h.click(); // delete still wants its own tap
+      }, { passive: !1 }),
       document.addEventListener("touchend", Nt, { passive: !0 }),
       document.addEventListener("touchcancel", Nt, { passive: !0 }),
       document.addEventListener("mousedown", function (e) {
