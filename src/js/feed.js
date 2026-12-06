@@ -110,7 +110,7 @@
   function autoplay(v) {
     if (RM.matches || !window.IntersectionObserver) return;
     vio = vio || new IntersectionObserver(function (es) {
-      es.forEach(function (e) { var x = e.target; if (e.intersectionRatio >= 0.6) { var p = x.play(); p && p.catch && p.catch(function () {}); } else x.pause(); });
+      es.forEach(function (e) { var x = e.target; if (e.intersectionRatio >= 0.6) { var p = x.play(); p && p.catch && p.catch(function () {}); } else { x.pause(); x.muted = true; } });
     }, { threshold: [0, 0.6] });
     vio.observe(v);
   }
@@ -126,6 +126,26 @@
       var img = el("img"); img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.src = media(id);
       img.onload = function () { b.classList.add("is-in"); if (n === 1 && img.naturalWidth) b.style.aspectRatio = Math.max(0.8, Math.min(1.9, img.naturalWidth / img.naturalHeight)).toFixed(3); };
       b.appendChild(img);
+    }
+    if (vid) {
+      /* videos play right in the feed (per dc, Dec 6): a tap turns the sound on (or plays), the next tap pauses;
+         the corner button opens it full screen */
+      b.insertAdjacentHTML("beforeend", '<span class="fd-ph-snd" aria-hidden="true"></span><span class="fd-ph-exp" role="button" tabindex="0" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg></span>');
+      var paint = function () { b.classList.toggle("is-paused", v.paused); b.classList.toggle("is-sound", !v.muted && !v.paused); };
+      ["play", "pause", "volumechange"].forEach(function (ev) { v.addEventListener(ev, paint); });
+      b.setAttribute("aria-label", "Play video " + (i + 1) + " of " + n);
+      b.querySelector(".fd-ph-exp").addEventListener("click", function (e) { e.stopPropagation(); if (b.closest(".fd-car") && b.closest(".fd-car")._dragged) return; v.pause(); onOpen(i); });
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (b.closest(".fd-car") && b.closest(".fd-car")._dragged) return;
+        [].forEach.call(document.querySelectorAll(".fd-ph video"), function (o2) { o2 !== v && (o2.muted = true); });
+        if (v.paused) { v.muted = false; var pp = v.play(); pp && pp.catch && pp.catch(function () { v.muted = true; v.play().catch(function () {}); }); }
+        else if (v.muted) v.muted = false;
+        else v.pause();
+        haptic(6);
+      });
+      paint();
+      return b;
     }
     b.addEventListener("click", function (e) { e.stopPropagation(); if (b.closest(".fd-car") && b.closest(".fd-car")._dragged) return; onOpen(i); });
     return b;
@@ -201,14 +221,17 @@
     deck.addEventListener("pointercancel", function (e) { if (pid === e.pointerId) { pid = null; drag && lay(true); car._dragged = false; } });
     return car;
   }
+  window.MPMediaViewer = function (o, start) { return viewer(o, start || 0); };
   function viewer(o, start) {
     var ids = (o && o.media || []).slice();
     var v = el("div", "fd-viewer"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Photo");
     var strip = el("div", "fd-v-strip");
     ids.forEach(function (id) {
       var f = el("div", "fd-v-frame");
-      if (isVid(o, id)) { var vd = el("video"); vd.controls = true; vd.playsInline = true; vd.setAttribute("playsinline", ""); vd.preload = "metadata"; vd.src = media(id); f.appendChild(vd); }
-      else { var img = el("img"); img.alt = ""; img.decoding = "async"; img.src = media(id); f.appendChild(img); }
+      var src = o.srcs && o.srcs[id] || media(id), kd = o.mk && o.mk[id];
+      if (kd === "gif") { var gv = el("video"); gv.muted = true; gv.loop = true; gv.autoplay = true; gv.playsInline = true; gv.setAttribute("playsinline", ""); gv.setAttribute("muted", ""); gv.src = src; f.appendChild(gv); }
+      else if (isVid(o, id)) { var vd = el("video"); vd.controls = true; vd.playsInline = true; vd.setAttribute("playsinline", ""); vd.preload = "metadata"; vd.src = src; o.at && o.at[id] && (vd.currentTime = o.at[id]); f.appendChild(vd); }
+      else { var img = el("img"); img.alt = ""; img.decoding = "async"; img.src = src; f.appendChild(img); }
       strip.appendChild(f);
     });
     var x = btn("fd-v-x", I.close, "Close");
@@ -223,17 +246,29 @@
       info.replaceChildren();
       var who = btn("fd-v-who", "", "Open " + lc(o.author) + "’s profile");
       who.appendChild(avatarNode(o.author, o.authorInfo, "sm"));
-      who.appendChild(el("span", "fd-v-meta", "<b>" + esc(lc(o.author)) + "</b><small>" + esc((cr ? "Posted " : "First posted ") + fullTime(o.createdAt)) + "</small>"));
+      who.appendChild(el("span", "fd-v-meta", "<b>" + esc(lc(o.author)) + "</b><small>" + esc(o.times ? "Sent " + fullTime(o.times[id] || o.createdAt) : (cr ? "Posted " : "First posted ") + fullTime(o.createdAt)) + "</small>"));
       who.addEventListener("click", function () { close(); openProfile(o.author); });
-      var st = el("span", "fd-v-stars", star("fd-v-star") + "<b>" + (o.stars || 0) + "</b>");
-      st.setAttribute("aria-label", plural(o.stars || 0, "Star", "Stars"));
-      info.append(who, st);
+      info.append(who);
+      /* Follow right in the viewer (per dc, Dec 6); the state is looked up when the post or chat didn't carry it */
+      if (meKey() && lc(o.author) !== meKey()) {
+        var fslot = el("span", "fd-v-follow"); info.appendChild(fslot);
+        var putF = function () { o.authorInfo = o.authorInfo || {}; fslot.replaceChildren(followBtn(o.author, o.authorInfo)); var b0 = fslot.firstChild; o.authorInfo.following && (b0.classList.add("is-on"), b0.textContent = "Following"); };
+        if (o.authorInfo && typeof o.authorInfo.following === "boolean") putF();
+        else api("/api/social?user=" + encodeURIComponent(lc(o.author))).then(function (r) { if (r && r.ok) { o.authorInfo = Object.assign({}, o.authorInfo, { following: !!r.isFollowing }); fslot.isConnected && putF(); } }).catch(function () {});
+      }
+      if (o.stars != null) {
+        var st = el("span", "fd-v-stars", star("fd-v-star") + "<b>" + (o.stars || 0) + "</b>");
+        st.setAttribute("aria-label", plural(o.stars || 0, "Star", "Stars"));
+        info.appendChild(st);
+      }
       if (cr) {
         var c = btn("fd-v-credit", "", "Open the original post");
         c.innerHTML = "<span>Originally posted by <b>" + esc(lc(cr.author)) + "</b> · " + esc(fullTime(cr.at)) + "</span>" + I.back.replace("<svg ", '<svg style="transform:scaleX(-1)" ');
         c.addEventListener("click", function () { close(); openPost(cr.post); });
         info.appendChild(c);
       }
+      /* the photo or video sits between the top buttons and the info card, so neither covers the video controls */
+      requestAnimationFrame(function () { v.style.setProperty("--fd-v-ib", info.offsetHeight + "px"); });
     }
     function mark() {
       var i = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth));
@@ -367,6 +402,24 @@
   function wear(node, name, info) { try { if (window.MPChat && MPChat.pwApply) MPChat.pwApply(node, name, look(info)); } catch (e) {} }
   /* post and reply text wears the message powers too (dc, Dec 3): Bubble, Aura and Echo, as in chat */
   function textBox(t, name, info) { var d = el("div", "fd-text fd-pwtext", rich(t)); wear(d, name, info); return d; }
+  /* Follow / Following pill, shared by post heads and the full-screen viewer */
+  function followBtn(name, info) {
+      var fb = btn("fd-follow", "Follow"); fb.dataset.u = lc(name);
+    fb.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (fb._busy) return;
+      /* optimistic: the button turns to Following straight away with its transition, and turns back if it fails */
+      var on = !fb.classList.contains("is-on"), all = document.querySelectorAll('.fd-follow[data-u="' + lc(name) + '"]');
+      function paint(v) { [].forEach.call(all, function (x) { window.MPFollowSwap ? MPFollowSwap(x, v) : (x.classList.toggle("is-on", v), x.textContent = v ? "Following" : "Follow"); }); }
+      fb._busy = true; haptic(8); paint(on);
+      api("/api/social/follow", { method: "POST", body: { username: name, follow: on } }).then(function (r) {
+        if (r && r.ok === false) throw new Error(r.error || "");
+        info.following = on;
+        try { document.dispatchEvent(new CustomEvent("mp-social-updated")); } catch (e2) {}
+      }).catch(function () { paint(!on); toast(on ? "Couldn't follow. Try again." : "Couldn't unfollow. Try again."); }).then(function () { fb._busy = false; });
+    });
+    return fb;
+  }
   function head(name, info, ts, onMore, withFollow) {
     var hd = el("div", "fd-head fd-pwname");
     var nm = btn("fd-name"); nm.textContent = lc(name);
@@ -374,20 +427,7 @@
     hd.appendChild(nm);
     /* Follow next to the name and gem (per dc, #467): only for people you don't follow yet */
     if (withFollow && info && info.following === false && meKey() && lc(name) !== meKey()) {
-      var fb = btn("fd-follow", "Follow"); fb.dataset.u = lc(name);
-      fb.addEventListener("click", function (e) {
-        e.stopPropagation();
-        if (fb._busy) return;
-        /* optimistic: the button turns to Following straight away with its transition, and turns back if it fails */
-        var on = !fb.classList.contains("is-on"), all = document.querySelectorAll('.fd-follow[data-u="' + lc(name) + '"]');
-        function paint(v) { [].forEach.call(all, function (x) { window.MPFollowSwap ? MPFollowSwap(x, v) : (x.classList.toggle("is-on", v), x.textContent = v ? "Following" : "Follow"); }); }
-        fb._busy = true; haptic(8); paint(on);
-        api("/api/social/follow", { method: "POST", body: { username: name, follow: on } }).then(function (r) {
-          if (r && r.ok === false) throw new Error(r.error || "");
-          info.following = on;
-          try { document.dispatchEvent(new CustomEvent("mp-social-updated")); } catch (e2) {}
-        }).catch(function () { paint(!on); toast(on ? "Couldn't follow. Try again." : "Couldn't unfollow. Try again."); }).then(function () { fb._busy = false; });
-      });
+      var fb = followBtn(name, info);
       /* name · gem · #id · Follow · time */
       setTimeout(function () { var tm2 = hd.querySelector(".fd-time"); hd.insertBefore(fb, tm2 || null); }, 0);
     }
