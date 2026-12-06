@@ -95,38 +95,139 @@
   function curKey() { return S.feed === "tag" ? "tag:" + S.tag : S.feed; }
   function eachCopy(id, fn) { Object.keys(F).forEach(function (k) { F[k].posts.forEach(function (p) { if (p.id === id) fn(p); }); }); if (S.post && S.post.id === id) fn(S.post); }
 
-  /* ---------- photos ---------- */
-  function photoGrid(ids, onOpen) {
-    var n = Math.min(4, ids.length), g = el("div", "fd-media n" + n);
-    ids.slice(0, 4).forEach(function (id, i) {
-      var b = btn("fd-ph", "", "Open photo " + (i + 1) + " of " + n);
+  /* ---------- photos + videos ---------- */
+  /* per dc, Dec 6: Globe posts carry videos too; more than one item swipes like an iMessage photo stack (the next one
+     peeking, the rest settling back as you swipe); tapping opens the viewer with who posted it, its Stars, when it was
+     first posted, and credit to the original post when the same photo was posted before. o = the post or reply. */
+  function isVid(o, id) { return !!(o && o.mk && o.mk[id] === "video"); }
+  function vidNode(id, cls) {
+    var v = el("video", cls || "");
+    v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("muted", "");
+    v.preload = "metadata"; v.src = media(id) + "#t=0.1";
+    return v;
+  }
+  var vio = null;
+  function autoplay(v) {
+    if (RM.matches || !window.IntersectionObserver) return;
+    vio = vio || new IntersectionObserver(function (es) {
+      es.forEach(function (e) { var x = e.target; if (e.intersectionRatio >= 0.6) { var p = x.play(); p && p.catch && p.catch(function () {}); } else x.pause(); });
+    }, { threshold: [0, 0.6] });
+    vio.observe(v);
+  }
+  function tile(o, id, i, n, onOpen) {
+    var vid = isVid(o, id);
+    var b = btn("fd-ph" + (vid ? " is-vid" : ""), "", "Open " + (vid ? "video " : "photo ") + (i + 1) + " of " + n);
+    if (vid) {
+      var v = vidNode(id);
+      v.addEventListener("loadeddata", function () { b.classList.add("is-in"); if (n === 1 && v.videoWidth) b.style.aspectRatio = Math.max(0.8, Math.min(1.9, v.videoWidth / v.videoHeight)).toFixed(3); }, { once: true });
+      b.appendChild(v); b.insertAdjacentHTML("beforeend", '<span class="fd-ph-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg></span>');
+      autoplay(v);
+    } else {
       var img = el("img"); img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.src = media(id);
       img.onload = function () { b.classList.add("is-in"); if (n === 1 && img.naturalWidth) b.style.aspectRatio = Math.max(0.8, Math.min(1.9, img.naturalWidth / img.naturalHeight)).toFixed(3); };
-      b.appendChild(img); b.addEventListener("click", function (e) { e.stopPropagation(); onOpen(i); }); g.appendChild(b);
-    });
-    return g;
+      b.appendChild(img);
+    }
+    b.addEventListener("click", function (e) { e.stopPropagation(); if (b.closest(".fd-car") && b.closest(".fd-car")._dragged) return; onOpen(i); });
+    return b;
   }
-  function viewer(ids, start) {
+  function photoGrid(o, onOpen) {
+    var ids = (o && o.media || []).slice(0, 4), n = ids.length;
+    if (n < 2) { var g = el("div", "fd-media n1"); ids.forEach(function (id, i) { g.appendChild(tile(o, id, i, n, onOpen)); }); return g; }
+    var car = el("div", "fd-car"), strip = el("div", "fd-car-strip"), dots = el("div", "fd-car-dots");
+    ids.forEach(function (id, i) { var c = el("div", "fd-car-cell"); c.appendChild(tile(o, id, i, n, onOpen)); strip.appendChild(c); dots.appendChild(el("i", i ? "" : "on")); });
+    car.append(strip, dots);
+    /* scroll-linked: the centred item full size, its neighbours a little smaller, tipped and dimmer, like a stack */
+    var raf = 0;
+    function feel() {
+      raf = 0;
+      var w = strip.clientWidth || 1, mid = strip.scrollLeft + w / 2, best = 0, bd = 1e9;
+      [].forEach.call(strip.children, function (c, i) {
+        var cx = c.offsetLeft + c.offsetWidth / 2, d = (cx - mid) / c.offsetWidth, k = Math.min(1, Math.abs(d));
+        Math.abs(cx - mid) < bd && (bd = Math.abs(cx - mid), best = i);
+        if (!RM.matches) c.style.transform = "scale(" + (1 - 0.07 * k).toFixed(3) + ") rotate(" + (d * 2.5).toFixed(2) + "deg)", c.style.opacity = (1 - 0.35 * k).toFixed(3);
+      });
+      [].forEach.call(dots.children, function (d, j) { d.classList.toggle("on", j === best); });
+    }
+    strip.addEventListener("scroll", function () { car._dragged = true; clearTimeout(car._dt); car._dt = setTimeout(function () { car._dragged = false; }, 120); raf || (raf = requestAnimationFrame(feel)); }, { passive: true });
+    requestAnimationFrame(feel);
+    return car;
+  }
+  function viewer(o, start) {
+    var ids = (o && o.media || []).slice();
     var v = el("div", "fd-viewer"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Photo");
     var strip = el("div", "fd-v-strip");
-    ids.forEach(function (id) { var f = el("div", "fd-v-frame"), img = el("img"); img.alt = ""; img.decoding = "async"; img.src = media(id); f.appendChild(img); strip.appendChild(f); });
+    ids.forEach(function (id) {
+      var f = el("div", "fd-v-frame");
+      if (isVid(o, id)) { var vd = el("video"); vd.controls = true; vd.playsInline = true; vd.setAttribute("playsinline", ""); vd.preload = "metadata"; vd.src = media(id); f.appendChild(vd); }
+      else { var img = el("img"); img.alt = ""; img.decoding = "async"; img.src = media(id); f.appendChild(img); }
+      strip.appendChild(f);
+    });
     var x = btn("fd-v-x", I.close, "Close");
+    var count = el("span", "fd-v-n");
     var dots = el("div", "fd-v-dots");
     if (ids.length > 1) ids.forEach(function () { dots.appendChild(el("i")); });
-    v.append(strip, x, dots); document.body.appendChild(v);
-    function mark() { var i = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth)); [].forEach.call(dots.children, function (d, j) { d.classList.toggle("on", j === i); }); }
+    var info = el("div", "fd-v-info");
+    v.append(strip, x, count, dots, info); document.body.appendChild(v);
+    var cur = -1;
+    function paintInfo(i) {
+      var id = ids[i], cr = o.credit && o.credit[id];
+      info.replaceChildren();
+      var who = btn("fd-v-who", "", "Open " + lc(o.author) + "’s profile");
+      who.appendChild(avatarNode(o.author, o.authorInfo, "sm"));
+      who.appendChild(el("span", "fd-v-meta", "<b>" + esc(lc(o.author)) + "</b><small>" + esc((cr ? "Posted " : "First posted ") + fullTime(o.createdAt)) + "</small>"));
+      who.addEventListener("click", function () { close(); openProfile(o.author); });
+      var st = el("span", "fd-v-stars", star("fd-v-star") + "<b>" + (o.stars || 0) + "</b>");
+      st.setAttribute("aria-label", plural(o.stars || 0, "Star", "Stars"));
+      info.append(who, st);
+      if (cr) {
+        var c = btn("fd-v-credit", "", "Open the original post");
+        c.innerHTML = "<span>Originally posted by <b>" + esc(lc(cr.author)) + "</b> · " + esc(fullTime(cr.at)) + "</span>" + I.back.replace("<svg ", '<svg style="transform:scaleX(-1)" ');
+        c.addEventListener("click", function () { close(); openPost(cr.post); });
+        info.appendChild(c);
+      }
+    }
+    function mark() {
+      var i = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth));
+      if (i === cur) return; cur = i;
+      [].forEach.call(dots.children, function (d, j) { d.classList.toggle("on", j === i); });
+      count.textContent = ids.length > 1 ? i + 1 + " of " + ids.length : "";
+      [].forEach.call(strip.querySelectorAll("video"), function (vd) { var mine = vd.parentNode === strip.children[i]; if (!mine) vd.pause(); else if (!RM.matches) { var p = vd.play(); p && p.catch && p.catch(function () {}); } });
+      paintInfo(i);
+    }
     strip.addEventListener("scroll", mark, { passive: true });
     requestAnimationFrame(function () { strip.scrollLeft = start * strip.clientWidth; mark(); v.classList.add("is-in"); });
-    function close() { v.classList.remove("is-in"); document.removeEventListener("keydown", key); setTimeout(function () { v.remove(); }, RM.matches ? 0 : 220); }
+    function close() { v.classList.remove("is-in"); document.removeEventListener("keydown", key); [].forEach.call(strip.querySelectorAll("video"), function (vd) { vd.pause(); }); setTimeout(function () { v.remove(); }, RM.matches ? 0 : 220); }
     function key(e) { if (e.key === "Escape") close(); }
     document.addEventListener("keydown", key);
     x.addEventListener("click", close);
     v.addEventListener("click", function (e) { if (e.target === v || e.target.classList.contains("fd-v-frame")) close(); });
   }
+  /* a 64-bit difference hash of a photo (9x8 greys, each pixel brighter than its right neighbour?): the same picture
+     re-saved or resized gives the same hash, so the Globe can credit the first post of it */
+  function dhash(dataUrl) {
+    return new Promise(function (res) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas"); c.width = 9; c.height = 8;
+          var x = c.getContext("2d"); x.drawImage(img, 0, 0, 9, 8);
+          var d = x.getImageData(0, 0, 9, 8).data, bits = "", hex = "";
+          for (var y = 0; y < 8; y++) for (var i = 0; i < 8; i++) {
+            var a = (y * 9 + i) * 4, b = a + 4;
+            bits += (d[a] * 0.299 + d[a + 1] * 0.587 + d[a + 2] * 0.114) > (d[b] * 0.299 + d[b + 1] * 0.587 + d[b + 2] * 0.114) ? "1" : "0";
+          }
+          for (var k = 0; k < 64; k += 4) hex += parseInt(bits.slice(k, k + 4), 2).toString(16);
+          res(hex);
+        } catch (e) { res(""); }
+      };
+      img.onerror = function () { res(""); };
+      img.src = dataUrl;
+    });
+  }
   /* same compression as chat photos: longest side 1600px, JPEG 0.85 */
   function readPhoto(file) {
     return new Promise(function (res, rej) {
-      if (!file || !/^image\//.test(file.type) || /svg/.test(file.type)) return rej(new Error("Photos only"));
+      if (!file || !/^image\//.test(file.type) || /svg/.test(file.type)) return rej(new Error("Photos and videos only"));
       var fr = new FileReader();
       fr.onerror = function () { rej(new Error("Couldn't read that photo")); };
       fr.onload = function () {
@@ -145,8 +246,21 @@
       fr.readAsDataURL(file);
     });
   }
-  function upload(dataUrl) {
-    return api("/api/media", { method: "POST", body: { dataUrl: dataUrl, kind: "image" } }).then(function (r) {
+  /* videos go up as they are, within the upload limit (20 MB for VIP, 8 MB otherwise) */
+  function readVideo(file) {
+    return new Promise(function (res, rej) {
+      var u = me(), mb = u && (u.member || u.owner) ? 20 : 8;
+      if (file.size > mb * 1024 * 1024) return rej(new Error("Videos can be up to " + mb + " MB" + (mb < 20 ? " (20 MB with VIP)" : "")));
+      var fr = new FileReader();
+      fr.onerror = function () { rej(new Error("Couldn't read that video")); };
+      fr.onload = function () { res(String(fr.result || "")); };
+      fr.readAsDataURL(file);
+    });
+  }
+  function upload(dataUrl, kind, ph) {
+    var body = { dataUrl: dataUrl, kind: kind || "image" };
+    ph && (body.ph = ph);
+    return api("/api/media", { method: "POST", body: body }).then(function (r) {
       if (r && r.ok && r.id) return r.id; throw new Error((r && r.error) || "Upload failed");
     });
   }
@@ -401,7 +515,7 @@
     var body = el("div", "fd-body");
     body.appendChild(head(r.author, r.authorInfo, r.createdAt, null));
     if (r.text) body.appendChild(textBox(r.text, r.author, r.authorInfo));
-    if (r.media && r.media.length) body.appendChild(photoGrid(r.media, function (i) { viewer(r.media, i); }));
+    if (r.media && r.media.length) body.appendChild(photoGrid(r, function (i) { viewer(Object.assign({ author: r.author }, r), i); }));
     var ren = r.embed && embedCard(r.embed); ren && body.appendChild(ren);
     var acts = el("div", "fd-acts");
     var rb = btn("fd-act fd-reply", I.reply, "Reply to " + lc(r.author)); rb.addEventListener("click", function (e) { e.stopPropagation(); inlineReply(p, a, r.author); });
@@ -458,7 +572,7 @@
     var body = el("div", "fd-body");
     body.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }, true));
     if (p.text) body.appendChild(textBox(p.text, p.author, p.authorInfo));
-    if (p.media && p.media.length) body.appendChild(photoGrid(p.media, function (i) { viewer(p.media, i); }));
+    if (p.media && p.media.length) body.appendChild(photoGrid(p, function (i) { viewer(p, i); }));
     attachments(p, body);
     body.appendChild(actions(p, function () { inlineReply(p, a); }));
     a.append(rail, body);
@@ -588,10 +702,10 @@
     var ac = el("div", "fd-ac"); ac.setAttribute("role", "listbox"); ac.hidden = true;
     var thumbs = el("div", "fd-c-thumbs");
     var bar = el("div", "fd-c-bar");
-    var pick = btn("fd-tool", I.photo, "Add a photo");
+    var pick = btn("fd-tool", I.photo, opts.reply ? "Add a photo or video" : "Add photos or videos");
     var atb = btn("fd-tool", I.at, "Mention someone");
     var hsb = btn("fd-tool", I.hash, "Add a tag");
-    var file = el("input"); file.type = "file"; file.accept = "image/*"; file.multiple = maxPh > 1; file.hidden = true;
+    var file = el("input"); file.type = "file"; file.accept = "image/*,video/*"; file.multiple = maxPh > 1; file.hidden = true;
     var count = el("span", "fd-ring");
     var post = el("button", "fd-c-post", opts.reply ? "Reply" : "Post"); post.type = "submit"; post.disabled = true;
     /* posts can carry a GIF, a poll or a song (per dc, #462); one of those at a time */
@@ -813,7 +927,12 @@
         var x = btn("fd-c-th-x", I.close, "Remove photo");
         x.addEventListener("click", function () { photos = photos.filter(function (q) { return q !== ph; }); ph.el.remove(); refresh(); });
         ph.el.appendChild(x); thumbs.appendChild(ph.el); photos.push(ph); refresh();
-        readPhoto(fl).then(function (d) { ph.el.style.backgroundImage = "url(" + d + ")"; return upload(d); }).then(function (id) {
+        var vid = /^video\//.test(fl.type || "");
+        (vid ? readVideo(fl).then(function (d) {
+          var pv = el("video", "fd-c-th-v"); pv.muted = true; pv.playsInline = true; pv.setAttribute("playsinline", ""); pv.preload = "metadata"; pv.src = URL.createObjectURL(fl) + "#t=0.1";
+          ph.el.insertBefore(pv, x); ph.el.classList.add("is-vid");
+          return upload(d, "video");
+        }) : readPhoto(fl).then(function (d) { ph.el.style.backgroundImage = "url(" + d + ")"; return dhash(d).then(function (h) { return upload(d, "image", h); }); })).then(function (id) {
           ph.id = id; ph.pending = false; ph.el.classList.remove("is-busy"); refresh();
         }).catch(function (e) { toast(e && e.message ? e.message : "Upload failed"); photos = photos.filter(function (q) { return q !== ph; }); ph.el.remove(); refresh(); });
       });
@@ -1092,7 +1211,7 @@
       openMenu(b, items);
     }));
     if (r.text) body.appendChild(textBox(r.text, r.author, r.authorInfo));
-    if (r.media && r.media.length) body.appendChild(photoGrid(r.media, function (i) { viewer(r.media, i); }));
+    if (r.media && r.media.length) body.appendChild(photoGrid(r, function (i) { viewer(Object.assign({ author: r.author }, r), i); }));
     var ren2 = r.embed && embedCard(r.embed); ren2 && body.appendChild(ren2);
     var acts = el("div", "fd-acts");
     var rb = btn("fd-act fd-reply", I.reply, "Reply to " + lc(r.author)); rb.addEventListener("click", function () { mentionReply(r.author, r); });
@@ -1107,7 +1226,7 @@
   }
   function mentionReply(name, r) {
     if (!replyForm || !replyForm._focus) return;
-    replyForm._target && replyForm._target(r ? { author: r.author, text: r.text || (r.media && r.media.length ? "a photo" : "") } : null);
+    replyForm._target && replyForm._target(r ? { author: r.author, text: r.text || (r.media && r.media.length ? (isVid(r, r.media[0]) ? "a video" : "a photo") : "") } : null);
     var ta = replyForm.querySelector(".fd-c-text"), tag = "@" + lc(name) + " ";
     if (ta && lc(name) !== meKey() && ta.value.indexOf(tag) < 0) { ta.value = tag + ta.value; ta.dispatchEvent(new Event("input")); }
     focusReply();
@@ -1132,7 +1251,7 @@
     top.append(who);
     a.appendChild(top);
     if (p.text) a.appendChild(textBox(p.text, p.author, p.authorInfo));
-    if (p.media && p.media.length) a.appendChild(photoGrid(p.media, function (i) { viewer(p.media, i); }));
+    if (p.media && p.media.length) a.appendChild(photoGrid(p, function (i) { viewer(p, i); }));
     attachments(p, a);
     var tm = el("time", "fd-dtime"), dd = new Date(p.createdAt || 0); tm.dateTime = dd.toISOString(); tm.title = fullTime(p.createdAt);
     /* "Dec 3 · 11:58 AM" (the year joins when it isn't this year) in a capsule at the end of the bar (dc, Dec 3) */
@@ -1172,7 +1291,7 @@
       paintBell(bell, p);
       holder.appendChild(detail(p));
       var replies = el("div", "fd-replies");
-      replyForm = composer({ reply: true, bar: true, target: { author: p.author, text: p.text || (p.media && p.media.length ? "a photo" : "") }, placeholder: "Reply to " + lc(p.author) + "…", send: function (body) {
+      replyForm = composer({ reply: true, bar: true, target: { author: p.author, text: p.text || (p.media && p.media.length ? (isVid(p, p.media[0]) ? "a video" : "a photo") : "") }, placeholder: "Reply to " + lc(p.author) + "…", send: function (body) {
         return api("/api/feed/post/" + encodeURIComponent(p.id) + "/replies", { method: "POST", body: body }).then(function (x) {
           if (!(x && x.ok && x.reply)) throw new Error((x && x.error) || "Couldn't reply. Try again.");
           (p.replies = p.replies || []).push(x.reply); setReplyCount(p.id, x.replyCount);
