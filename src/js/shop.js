@@ -76,11 +76,12 @@ var MPShop = (function () {
     STARS_PACK_IMGS = [100, 500, 1000, 1100, 2400, 2500, 6500],
     STARS_VARIANT_IMGS = [500, 1100, 2400, 6500];
   // Stars art: hero coin, or the stack for a pack size, in the current theme (falls back to the hero).
+  // AVIF; js/theme.js swaps in the .jpg twin if the browser can't decode it.
   // variant: the cart's photo, matching the Shopify variant images (no amount, stack centred).
   function starsImg(size, variant) {
     var n = parseInt(String(size == null ? "" : size).replace(/[^\d]/g, ""), 10);
-    if (variant && STARS_VARIANT_IMGS.indexOf(n) > -1) return "img/stars-variant-" + n + "-" + (r() ? "light" : "dark") + ".jpg?v=2";
-    return "img/stars-" + (STARS_PACK_IMGS.indexOf(n) > -1 ? n + "-" : "") + (r() ? "light" : "dark") + ".jpg?v=11";
+    if (variant && STARS_VARIANT_IMGS.indexOf(n) > -1) return "img/stars-variant-" + n + "-" + (r() ? "light" : "dark") + ".avif?v=2";
+    return "img/stars-" + (STARS_PACK_IMGS.indexOf(n) > -1 ? n + "-" : "") + (r() ? "light" : "dark") + ".avif?v=11";
   }
   function r() {
     var t = document.documentElement.getAttribute("data-theme");
@@ -848,7 +849,7 @@ var MPShop = (function () {
             (f
               ? '<p class="meta" style="margin-top:10px;font-size:12px">Note: ' + l(f) + "</p>"
               : "")),
-          polarStatus(),
+          checkoutStatus(),
           t.querySelectorAll("[data-product]").forEach(function (t) {
             ((t.onclick = function () {
               __mpShopFromList = !0;
@@ -1225,7 +1226,7 @@ var MPShop = (function () {
           };
         });
       }
-      n(i) ? (vipAction(p, i), polarStatus().then(function () { if (polarOn) applyPolarVipCopy(); })) : B();
+      n(i) ? (vipAction(p, i), checkoutStatus().then(function () { if (checkoutOn) applyVipCopy(); })) : B();
       var k = p.querySelector(".shop-share");
       if (
         (k &&
@@ -1284,7 +1285,7 @@ var MPShop = (function () {
       if (sk) {
         var sx = p.querySelector(".stars-3d .vip-3d-stage"),
           sh = p.querySelector(".stars-3d .vip-3d-hint");
-        if (sx && ((t = lazy3d("MPStars3D", "js/stars3d.js?v=16", sx)), sh)) {
+        if (sx && ((t = lazy3d("MPStars3D", "js/stars3d.js?v=17", sx)), sh)) {
           var sT = 0,
             sz = function () {
               (sT && clearTimeout(sT),
@@ -1332,15 +1333,15 @@ var MPShop = (function () {
   }
   /* Checkout (dc, Dec 2026): Stripe for everything, in our own sheet (js/pay.js, loaded on first use).
      VIP and Stars buy from their product pages; clothing from the bag once the CD_END countdown ends. */
-  var polarCfg = null, polarOn = false;
-  function polarStatus() {
-    return polarCfg || (polarCfg = fetch("https://api.misereperdue.com/api/stripe/config", { cache: "no-store" })
+  var checkoutCfg = null, checkoutOn = false;
+  function checkoutStatus() {
+    return checkoutCfg || (checkoutCfg = fetch("https://api.misereperdue.com/api/stripe/config", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : { enabled: false }; })
-      .then(function (d) { polarOn = !!(d && d.enabled === true); if (polarOn) applyPolarVipCopy(); return d || { enabled: false }; })
-      .catch(function () { polarCfg = null; return { enabled: false }; }));
+      .then(function (d) { checkoutOn = !!(d && d.enabled === true); if (checkoutOn) applyVipCopy(); return d || { enabled: false }; })
+      .catch(function () { checkoutCfg = null; return { enabled: false }; }));
   }
-  function applyPolarVipCopy() {
-    if (!polarOn) return;
+  function applyVipCopy() {
+    if (!checkoutOn) return;
     document.querySelectorAll(".product-card.is-vip .meta").forEach(function (el) { el.textContent = cad(4.99) + " every 30 days"; });
     var terms = document.querySelector(".vip-terms"), vip = null;
     if (window.MP && MP.PRODUCTS) {
@@ -1349,7 +1350,7 @@ var MPShop = (function () {
     if (terms && vip) terms.outerHTML = vipTerms(vip);
   }
   /* Back from a payment that needed a redirect (bank page): ?paid=stars|vip|order&redirect_status=... */
-  function polarDonePending() {
+  function paidReturn() {
     try {
       var u = new URL(location.href), kind = u.searchParams.get("paid");
       if (!kind) return false;
@@ -1365,7 +1366,7 @@ var MPShop = (function () {
   setTimeout(function () {
     try {
       if (!/[?&]paid=order\b/.test(location.search)) return;
-      var ok = polarDonePending();
+      var ok = paidReturn();
       q();
       window.mpHide && mpHide.toast && mpHide.toast(ok ? "Order confirmed. Your receipt is on its way." : "Payment didn't go through.");
     } catch (e) {}
@@ -1387,7 +1388,7 @@ var MPShop = (function () {
   document.addEventListener("pointerdown", function (e) {
     if (e.target && e.target.closest && e.target.closest("#bag-action, #cart, #cart-btn, #checkout-btn, .vip-buy")) warmPay();
   }, { capture: true, passive: true });
-  function goToPolarCheckout(btn, product, pack) {
+  function openCheckout(btn, product, pack) {
     var box = (btn && btn.closest && btn.closest("#bag-action")) || document.getElementById("bag-action");
     var err = (box && box.querySelector(".vip-err")) || document.getElementById("checkout-err");
     if (!err && box) {
@@ -1417,9 +1418,9 @@ var MPShop = (function () {
   function starsAction(p, i, pack) {
     var box = p.querySelector("#bag-action");
     if (!box) return;
-    polarStatus().then(function (polar) {
+    checkoutStatus().then(function (cfg) {
       if (!box.isConnected) return;
-      if (!polar || !polar.enabled) {
+      if (!cfg || !cfg.enabled) {
         box.innerHTML = '<p class="vip-err" role="alert">Stars checkout isn\'t available right now.</p>';
         return;
       }
@@ -1428,7 +1429,7 @@ var MPShop = (function () {
         box.querySelector("button").onclick = function () { y("journal"); };
         return;
       }
-      var done = polarDonePending();
+      var done = paidReturn();
       box.innerHTML = (done ? '<div class="vip-status"><p class="vip-status-h">You\u2019re all set</p><p class="vip-status-s">Your Stars will appear on your account shortly.</p></div>' : "") +
         '<button class="btn accent vip-buy" id="stars-buy" type="button">Purchase Stars</button><p class="vip-err" role="alert"></p>';
       warmPay();
@@ -1436,7 +1437,7 @@ var MPShop = (function () {
         var n = parseInt(String(pack()).replace(/,/g, ""), 10);
         if (!n) return;
         window.haptic && window.haptic(12);
-        goToPolarCheckout(this, "stars", n);
+        openCheckout(this, "stars", n);
       };
     });
   }
@@ -1445,7 +1446,7 @@ var MPShop = (function () {
       return parseFloat(String(a).replace(/,/g, "")) - parseFloat(String(b).replace(/,/g, ""));
     });
   }
-  /* VIP terms: Polar is a flat CA$4.99 every 30 days. */
+  /* VIP terms: a flat CA$4.99 every 30 days (Stripe). */
   function vipTerms(i) {
     function ico(d) {
       return '<span class="vt-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg></span>";
@@ -1486,7 +1487,7 @@ var MPShop = (function () {
         if (!box.isConnected) return;
         if (v.unavailable) { var retry = btn("Check VIP status again"); retry.onclick = function () { vipAction(p, i); }; return; }
         if (v.signedOut) return void (btn("Sign in to upgrade").onclick = function () { y("journal"); });
-        var returned = polarDonePending();
+        var returned = paidReturn();
         if (v.vip) {
           var when = v.paidThrough ? new Date(v.paidThrough).toLocaleDateString(void 0, { month: "short", day: "numeric", year: "numeric" }) : "";
           box.innerHTML = '<div class="vip-status"><p class="vip-status-h">You\u2019re already subscribed</p><p class="vip-status-s">' +
@@ -1508,11 +1509,11 @@ var MPShop = (function () {
         if (returned && !v.vip) {
           box.innerHTML = '<div class="vip-status"><p class="vip-status-h">You\u2019re all set</p><p class="vip-status-s">Your VIP will appear on your account shortly.</p></div>' +
             '<button class="btn accent vip-buy" id="vip-buy" type="button">Purchase VIP</button><p class="vip-err" id="vip-err" role="alert"></p>';
-          box.querySelector("#vip-buy").onclick = function () { goToPolarCheckout(this, "vip"); };
+          box.querySelector("#vip-buy").onclick = function () { openCheckout(this, "vip"); };
           return;
         }
         var b = btn("Purchase VIP");
-        b.onclick = function () { goToPolarCheckout(b, "vip"); };
+        b.onclick = function () { openCheckout(b, "vip"); };
         warmPay();
       });
   }
@@ -1531,7 +1532,7 @@ var MPShop = (function () {
         if (vipState.vip || vipState.status === "active") throw new Error("You already have VIP. Manage your subscription from your profile.");
         if (MP.readCart().length !== 1) throw new Error("Please check out with VIP separately. Your other items will stay in your bag.");
         if (t) { t.disabled = false; t.removeAttribute("aria-busy"); }
-        goToPolarCheckout(t, "vip");
+        openCheckout(t, "vip");
         return;
       } catch (error) {
         if (e) e.textContent = error.message || "VIP checkout is unavailable.";
@@ -1539,7 +1540,7 @@ var MPShop = (function () {
         return;
       }
     }
-    goToPolarCheckout(t, "clothing");
+    openCheckout(t, "clothing");
   }
   var C = null,
     E = !1,

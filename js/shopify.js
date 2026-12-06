@@ -1,7 +1,7 @@
-/* MISERY product catalog. Per dc, Shopify is retired. Globe & Chat payments run on Polar; clothing checkout is offline until Stripe. The shop reads the
- * site's own data/catalog.json (same shape the Storefront API returned, so the shop code is unchanged).
+/* MISERY product catalog. Shopify is retired; the shop reads the site's own data/catalog.json
+ * (same shape the Storefront API returned, so the shop code is unchanged).
  * The global keeps its old name (MPShopify) for the existing callers; MPCatalog is the new alias.
- * There is no cart checkout here: VIP and Stars open Polar checkout from their product pages. Clothing checkout opens soon. */
+ * Checkout is Stripe, in js/pay.js; nothing here takes payment. */
 var MPShopify = (function () {
   "use strict";
 
@@ -130,11 +130,6 @@ var MPShopify = (function () {
     return vs.length ? vs[0].id : null;
   }
 
-  // Shopify checkout is retired: nothing in the shop is paid through a cart checkout any more.
-  function createCheckout() {
-    return Promise.reject(new Error("checkout retired"));
-  }
-
-  return { CONFIG: CONFIG, configured: configured, fetchProducts: fetchProducts, money: money, variantIdFor: variantIdFor, createCheckout: createCheckout };
+  return { CONFIG: CONFIG, configured: configured, fetchProducts: fetchProducts, money: money, variantIdFor: variantIdFor };
 })();
 var MPCatalog = MPShopify;

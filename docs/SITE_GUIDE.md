@@ -20,8 +20,8 @@ when taking over from the previous bot (Muse, git author "Ryuk").
 | Hosting | **Cloudflare Pages** project `misereperdue`, Git-connected to this repo | `misereperdue.pages.dev`, `misereperdue.com`, `www.misereperdue.com` |
 | Deploy | Every push to `main` goes live in ~15 s. Every other branch gets a **preview** at `<branch>.misereperdue.pages.dev` | Cloudflare dashboard → Pages → misereperdue |
 | Backend API | Cloudflare **Worker** `misery-chat` with one **Durable Object** (`ChatRoom`, SQLite-backed). Handles accounts, chat, forum, notifications, push, analytics and the Shopify webhook | `https://api.misereperdue.com` (also `misery-chat.freeglory416.workers.dev`) |
-| Shop | Shopify (headless). Catalog comes from the Storefront API, checkout happens on Shopify | `shop.misereperdue.com` |
-| Email | iCloud Mail (MX/SPF/DKIM), Shopify mailers, DMARC quarantine, BIMI logo | DNS zone `misereperdue.com` |
+| Shop | Self-hosted catalog (`data/catalog.json`); checkout is Stripe in our own sheet (`js/pay.js`) via the Worker. Shopify, Seal and Polar are retired | `misereperdue.com` |
+| Email | iCloud Mail (MX/SPF/DKIM), Stripe and Cloudflare Email sending, DMARC quarantine, BIMI logo | DNS zone `misereperdue.com` |
 | GitHub Pages | Turned off 2026-10-22 (CNAME file removed). Cloudflare serves the site | — |
 
 Cloudflare account: **misereperdue**. Zones: `misereperdue.com` (the site) and
@@ -36,7 +36,7 @@ The main site is a **single-page app** in `index.html`. Hash routes swap the "pa
 | Route | Panel | Purpose |
 |---|---|---|
 | `/` or `/#shop` | `#shop` | **Shop** (default tab): Misery Globe promo tile + 2-column photobook product grid |
-| `/#product-<id>` | `#product` | Product detail (from Shopify) |
+| `/#product-<id>` | `#product` | Product detail (from `data/catalog.json`) |
 | `/#cart` | `#cart` | Bag + Checkout button + Shopify/PayPal/Visa badges |
 | `/#globe`, `/#globe/<threadId>` | `#forum` | **Misery Globe** forum (categories, search, threads, replies). `#thread/<id>` is an old alias |
 | `/#journal` | `#journal` | **Chat**: live chat room. Logged-out users see the auth card (Sign in / Sign up + Continue with X) |
@@ -125,15 +125,15 @@ Load order (`index.html`):
 | `js/forum3.js` | — | The Misery Globe forum: `/api/forum/threads`, `/thread/<id>`, `/categories`, `/tags`, editor, replies, media upload (`/api/media`) |
 | `js/forum-mount-patch.js` | — | Small fixes on top of forum3 (editor mount, loading spinner) |
 | `js/dashboard-v2.js` | — | Owner/admin dashboard pieces (stats, moderation) using `MPChat.api` |
-| `js/shopify.js` *(readable, edit in place)* | `MPShopify` | Storefront API client for `shop.misereperdue.com`. The **public** Storefront token is public by design |
+| `js/shopify.js` *(readable, edit in place)* | `MPShopify` / `MPCatalog` | Catalog loader for `data/catalog.json` (old name kept for callers). No payment code |
 | `js/cart.js` | `MP` | Cart in `localStorage.mp_cart`, money formatting (CAD) |
-| `js/shop.js` | `MPShop` | Shop grid (photobook + Globe tile), product view, bag panel, checkout. It creates a Shopify cart and redirects only to `shop.misereperdue.com`, `*.myshopify.com` or `checkout.shopify.com` |
+| `js/shop.js` | `MPShop` | Shop grid (photobook + Globe tile), product view, bag panel, checkout. Checkout opens the Stripe sheet in `js/pay.js` (loaded on first use) |
 | `js/mask3d.js`, `js/vip3d.js` | `MPMask3D`, `MPVip3D` | Inline 3D product previews |
 | `js/theme.js`, `js/ph-icons.js`, `js/social-logos.js` *(readable)* | | Theme, icon sets |
 | `sw.js` *(readable)* | | Service worker (below) |
 
-**Membership/VIP**: buying the VIP product on Shopify triggers the webhook
-`POST /api/shopify/order-paid` (HMAC verified with `SHOPIFY_WEBHOOK_SECRET`). The Worker then upgrades the account and sends a "VIP" push.
+**Membership/VIP**: VIP and Stars are paid through Stripe (`/api/stripe/*`); the Stripe webhook (signature verified) upgrades the account
+and sends a "VIP" push. VIP plans stored from former providers (Seal, Whop, Polar) are honoured until they run out and cancel in place.
 
 ### Service worker and versioning (critical)
 
@@ -242,12 +242,12 @@ pages in `p/` are hand-edited. Keep their `<title>`, canonical, `og:url` and JSO
 - **three.js 0.160.0 is self-hosted** in `vendor/three-0.160.0/` (the official npm `three.module.min.js`; addon imports rewritten to `../../../build/three.module.min.js` and imported with `?v=2`). No importmaps. jsDelivr is not in the CSP any more.
 - **TipTap 2.11.5 is self-hosted** in `vendor/tiptap-2.11.5/tiptap.min.js`: one esbuild bundle (Editor, Node, StarterKit, Placeholder, Link, Image) with every `@tiptap/*` pinned to 2.11.5. Recipe + package list in `vendor/tiptap-2.11.5/BUILD.md`. esm.sh is no longer loaded or allowed by the CSP.
 - **Turnstile** loads only when the Chat sign-in card scrolls into view (IntersectionObserver), not on every page load.
-- **Product pages**: `python3 tools/build-products.py` regenerates `p/<handle>.html` and `shop.html` from the Storefront API with Product JSON-LD. Re-run after any price/product change in Shopify, then commit.
+- **Product pages**: `python3 tools/build-products.py` regenerates `p/<handle>.html` and `shop.html` from `data/catalog.json` with Product JSON-LD. Re-run after any price/product change in the catalog, then commit.
 
 ## 10. SEO (2026-10-22)
 
 - Crawlable static URLs: `/`, `/shop`, `/globe` (Misery Globe landing, generated), `/p/<handle>` (products), `/t/<id>` (public threads). The homepage footer (shown under the shop grid) links them with plain `<a href>`; in the app `data-spa` makes those links switch views instead of leaving.
-- One command refreshes everything: `python3 tools/build-products.py` (Shopify → `p/*`, `shop.html`) then runs `build-sitemap.py` (forum → `t/*`, `globe.html`, `sitemap.xml`). Run it after product changes or new public threads, then commit. Sitemap lastmod = last git commit of the page (threads: last activity), product images included, noindex pages excluded.
+- One command refreshes everything: `python3 tools/build-products.py` (catalog → `p/*`, `shop.html`) then runs `build-sitemap.py` (forum → `t/*`, `globe.html`, `sitemap.xml`). Run it after product changes or new public threads, then commit. Sitemap lastmod = last git commit of the page (threads: last activity), product images included, noindex pages excluded.
 - Titles ≤60 / descriptions ≤155. Product search titles live in `SEO_TITLE` in `tools/build-products.py`. `refreshTitle()` in `app.js` keeps the `<title>` from `index.html` for every view.
 - Cloudflare: www → apex 301 (Redirect Rule), Always Use HTTPS on, Crawler Hints (IndexNow) on. `*.pages.dev` sends `X-Robots-Tag: noindex`. `/mask-3d` and `/vip-card` are noindex.
 - Cache: `/js/*`, `/css/*`, `/vendor/*` are immutable for 1 year, so **always bump `?v=`** (or the versioned path) when one changes. Images and video are cached for 1 day.
