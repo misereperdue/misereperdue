@@ -597,10 +597,20 @@
     var a = el("a", "fd-music"); a.href = m.url; a.target = "_blank"; a.rel = "noopener noreferrer";
     var art = el("span", "fd-music-art", I.music);
     if (m.art) { var im = el("img"); im.src = m.art; im.alt = ""; im.loading = "lazy"; im.referrerPolicy = "no-referrer"; im.onerror = function () { im.remove(); }; art.appendChild(im); }
-    var tx = el("span", "fd-music-tx");
-    tx.append(el("b", "", esc(m.title)), el("span", "", esc([m.artist, musicProvider(m.url)].filter(Boolean).join(" · "))));
-    a.append(art, tx, el("span", "fd-music-go", '<svg ' + IC + '><path d="M8 5.5v13l10.5-6.5Z"/></svg>'));
+    /* Ticker (dc picked style 4, Dec 6g): a slim pill with moving bars and the song scrolling by when it doesn't fit */
+    var eq = el("span", "fd-music-eq", "<i></i><i></i><i></i><i></i>"); eq.setAttribute("aria-hidden", "true");
+    var mq = el("span", "fd-music-mq"), line = el("span", "fd-music-line", "<b>" + esc(m.title) + "</b>" + [m.artist, musicProvider(m.url)].filter(Boolean).map(function (x) { return " · " + esc(x); }).join(""));
+    mq.appendChild(line);
+    a.setAttribute("aria-label", [m.title, m.artist, musicProvider(m.url)].filter(Boolean).join(", "));
+    a.append(art, eq, mq, el("span", "fd-music-go", '<svg ' + IC + '><path d="M8 5.5v13l10.5-6.5Z"/></svg>'));
     a.addEventListener("click", function (e) { e.stopPropagation(); });
+    /* scroll only when the line is longer than its room */
+    requestAnimationFrame(function check() {
+      if (!a.isConnected) return void setTimeout(function () { a.isConnected && check(); }, 300);
+      var over = line.scrollWidth - mq.clientWidth;
+      a.classList.toggle("is-long", over > 2);
+      if (over > 2) { mq.style.setProperty("--fd-mq-d", Math.max(6, Math.round((line.scrollWidth + 48) / 30)) + "s"); line.setAttribute("data-copy", line.textContent); }
+    });
     return a;
   }
   function embedCard(e) {
