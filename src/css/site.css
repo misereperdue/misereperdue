@@ -13350,14 +13350,14 @@ html.mp-bnav #cart-lines,#cart-lines{display:block;margin-top:0!important}
 #cart .cg-dots i.on{width:18px;background:var(--ink)}
 #cart #cart-total{margin:var(--s-2) 0 0;padding:var(--s-3) var(--s-4);border-radius:var(--r-4);background:color-mix(in srgb,var(--ink) 6%,transparent)}
 #cart>.pay-badges{justify-content:center;gap:var(--s-2);margin:var(--s-3) 0 0;transform:scale(.8)}
-#cart.on #checkout-row{position:fixed;left:50%;bottom:calc(var(--mpd-clear,calc(env(safe-area-inset-bottom,0px) + 80px)) + var(--s-1));z-index:45;width:min(370px,calc(100% - 32px));box-sizing:border-box;display:flex;align-items:center;gap:var(--s-3);margin:0;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4);border-radius:28px;transform:translateX(-50%);background-color:var(--nv-glass,var(--glass-regular-tint));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--nv-rim,var(--line)),var(--nv-shadow,var(--e-2))}
-[data-theme="dark"] #cart.on #checkout-row{background-color:rgba(22,28,52,.72)}
-html[data-theme="light"] #cart.on #checkout-row{background-color:rgba(255,255,255,.78)}
-#cart .cg-tot{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
-#cart .cg-tot small{color:var(--muted);font-size:var(--t-caption)}
-#cart .cg-tot b{font-size:var(--t-headline);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-#cart .cg-tot b:empty::before{content:"—"}
-#cart.on #checkout-row .btn{flex:none;height:46px;padding:0 var(--s-5);border-radius:var(--r-pill)}
+body:has(#cart.on)>#checkout-row{position:fixed;left:50%;bottom:calc(var(--mpd-clear,calc(env(safe-area-inset-bottom,0px) + 80px)) + var(--s-1));z-index:45;width:min(370px,calc(100% - 32px));box-sizing:border-box;display:flex;align-items:center;gap:var(--s-3);margin:0;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4);border-radius:28px;transform:translateX(-50%);background-color:var(--nv-glass,var(--glass-regular-tint));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--nv-rim,var(--line)),var(--nv-shadow,var(--e-2))}
+[data-theme="dark"] body:has(#cart.on)>#checkout-row{background-color:rgba(22,28,52,.72)}
+html[data-theme="light"] body:has(#cart.on)>#checkout-row{background-color:rgba(255,255,255,.78)}
+#checkout-row .cg-tot{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+#checkout-row .cg-tot small{color:var(--muted);font-size:var(--t-caption)}
+#checkout-row .cg-tot b{font-size:var(--t-headline);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#checkout-row .cg-tot b:empty::before{content:"—"}
+body:has(#cart.on)>#checkout-row .btn{flex:none;height:46px;padding:0 var(--s-5);border-radius:var(--r-pill)}
 #cart #checkout-err:not(:empty){margin-top:var(--s-3)}
 /* ===== dc, Dec 3 pm ===== */
 /* misery fm pill: the song over the artist with an E tag; LIVE written along a pill bent around the top of the cover */
@@ -13393,10 +13393,10 @@ html body .nv-fm .nv-tx b{font-size:var(--t-small);justify-content:flex-start;ma
 html body .nv-fm .nv-tx small{font-size:var(--t-caption);max-width:100%}
 /* bag total bar: pinned the same way as the reply bar. It read --mpd-clear, which other pages (Chat) leave set
    and which updates late, so the bar jumped after arriving on the bag */
-html body #cart.on #checkout-row{bottom:calc(var(--mpd-edge,16px) + 56px + var(--s-1));transition:none}
+html body body:has(#cart.on)>#checkout-row{bottom:calc(var(--mpd-edge,16px) + 56px + var(--s-1));transition:none}
 /* bag total: "Total" with the currency's flag (the price already says CAD) */
-#cart .cg-tot small{display:flex;align-items:center;gap:var(--s-1)}
-#cart .cg-flag{display:block;flex:none;width:14px;height:14px}
+#checkout-row .cg-tot small{display:flex;align-items:center;gap:var(--s-1)}
+#checkout-row .cg-flag{display:block;flex:none;width:14px;height:14px}
 /* Now Playing (dc, Dec 3): the play button sits centred in the space between the end of the text and the card's right edge */
 html body .mp-profile-details .mp-profile-song,html body .mp-profile-song{padding-right:0!important}
 html body .mp-profile-details .mp-profile-song>.mp-profile-song-copy{flex:0 1 auto!important;min-width:0}
@@ -13874,3 +13874,54 @@ html:root body .dz .dz-search{flex-direction:row;background:var(--dz-box)!import
 .fd-v-credit svg{flex:none;width:16px;height:16px}
 .fd-v-dots{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
 @media (prefers-reduced-motion:reduce){.fd-car-cell{transform:none!important;opacity:1!important}}
+/* Sign out's second tap (per dc, Dec 6: polish): solid red, white label and icon, a bar counting down the 3s */
+html body .mp-profile-bar .mp-profile-signout{position:relative;overflow:hidden;transition:background 250ms,color 250ms}
+html body .mp-profile-bar .mp-profile-signout.is-confirm{background:var(--danger)!important;color:#fff!important}
+html body .mp-profile-bar .mp-profile-signout.is-confirm svg{color:#fff}
+html body .mp-profile-bar .mp-profile-signout.is-confirm::after{content:"";position:absolute;left:12px;right:12px;bottom:4px;height:2px;border-radius:999px;background:rgba(255,255,255,.75);transform-origin:left;animation:mpSoCount 3s linear forwards}
+@keyframes mpSoCount{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){html body .mp-profile-bar .mp-profile-signout.is-confirm::after{animation:none}}
+/* Star burst (per dc, Dec 6) */
+.fd-burst{position:fixed;z-index:220;width:0;height:0;pointer-events:none}
+.fd-burst>i{position:absolute;left:0;top:0;transform:translate(-50%,-50%)}
+.fd-burst-ring{width:36px;height:36px;border-radius:50%;border:2px solid var(--fd-gold,#e9b23c);animation:fdRing .55s cubic-bezier(.32,.72,0,1) forwards}
+@keyframes fdRing{0%{transform:translate(-50%,-50%) scale(.3);opacity:.9}100%{transform:translate(-50%,-50%) scale(1.5);opacity:0;border-width:0}}
+.fd-burst-p{display:block;width:9px;height:9px;color:var(--fd-gold,#e9b23c)}
+.fd-burst-p.is-dot{width:4px;height:4px;border-radius:50%;background:var(--fd-gold,#e9b23c)}
+.fd-burst-s,.fd-burst-p svg{display:block;width:100%;height:100%}
+.fd-burst-p svg path{fill:currentColor}
+.fd-star.is-pop .fd-star-ic{animation:fd-pop2 .65s cubic-bezier(.3,1.25,.4,1)}
+@keyframes fd-pop2{0%{transform:scale(.4) rotate(-30deg)}50%{transform:scale(1.35) rotate(10deg)}75%{transform:scale(.92) rotate(-3deg)}100%{transform:none}}
+/* Globe post menu (per dc, Dec 6): rounder, frosted, icons in soft round chips, Delete set apart */
+html body .fd-menu{min-width:220px;padding:8px;border-radius:28px;background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:0 18px 50px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12);transform:scale(.86);transition:opacity 150ms ease,transform 420ms cubic-bezier(.3,1.25,.4,1)}
+html body .fd-menu.is-in{transform:none}
+html[data-theme="dark"] body .fd-menu{background:rgba(28,34,62,.72);box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.08)}
+html body .fd-mi{gap:12px;height:48px;padding:0 12px 0 8px;border-radius:22px;font-size:16px;font-weight:600;transition:background 150ms ease}
+html body .fd-mi:active{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.fd-mi-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+html body .fd-mi .fd-mi-ic svg{width:18px;height:18px;color:var(--ink)}
+html body .fd-mi.is-danger .fd-mi-ic{background:color-mix(in srgb,#ff453a 16%,transparent)}
+html body .fd-mi.is-danger .fd-mi-ic svg{color:#ff453a}
+.fd-mi-sep{height:1px;margin:4px 12px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
+/* bag total bar lives outside #cart (a direct child of body): pull-to-refresh and page transitions transform #cart,
+   which made the fixed bar slide with the page (per dc, Dec 6: "still moves sometimes") */
+html body:not(:has(#cart.on))>#checkout-row{display:none!important}
+/* Dashboard, Dec 6 (dc): compact rectangular charts that draw in as they scroll into view */
+html body .dz .dz-chart{padding:12px 16px 4px;border-radius:16px}
+.dz-ch-top{margin:0}
+.dz-ch-big b{font-size:22px}
+.dz-ch-plot{height:120px}
+.dz-charts,.dz-more{gap:8px}
+.dz-skel-chart{height:172px;border-radius:16px}
+.dz-chart.is-wait .dz-ch-plot,.dz-chart.is-wait .dz-ch-big b{opacity:0}
+.dz-ch-halo{transform-box:fill-box;transform-origin:center;animation:dzHalo 2.4s ease-in-out infinite}
+@keyframes dzHalo{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.25);opacity:.55}}
+.dz-chart.is-scrub .dz-ch-halo{animation:none}
+@media (prefers-reduced-motion:reduce){.dz-ch-halo{animation:none}}
+/* frosted boxes: dark glass in dark mode, light glass in light mode (per dc, Dec 6; was flat black or white) */
+.dz{--dz-box:rgba(255,255,255,.62);--dz-solid:#f2f2f5}
+html[data-theme="dark"] .dz{--dz-box:rgba(28,28,32,.55);--dz-solid:#141418}
+html:root body .dz :is(.dz-card,.dz-chart,.dz-person,.dz-head,.dz-segc,.dz-search,.dz-skel-row,.dz-skel-chart){-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06)}
+html[data-theme="dark"] body .dz :is(.dz-card,.dz-chart,.dz-person,.dz-head,.dz-segc,.dz-search,.dz-skel-row,.dz-skel-chart){box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}
+.dz-chart,html[data-theme="dark"] .dz-chart{--ch-bg:var(--dz-solid)}
+html body .dz .dz-chart{background:var(--dz-box)}

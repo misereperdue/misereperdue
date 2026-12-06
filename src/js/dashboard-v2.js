@@ -22,8 +22,8 @@
     try { return new Intl.NumberFormat(void 0, { style: "currency", currency: (cur || "CAD").toUpperCase(), currencyDisplay: "narrowSymbol", maximumFractionDigits: v >= 1e3 ? 0 : 2 }).format(v || 0); }
     catch (e) { return "$" + Math.round(v || 0); }
   }
-  /* Sign out's two-tap confirm (window.mpTwoTap in chat.js), per dc: no popups. */
-  function twoTap(b, armed, go) { window.mpTwoTap && window.mpTwoTap(b, armed, go); } /* never runs an action without its confirm tap */
+  /* per dc, Dec 6: only Sign out asks for a second tap; dashboard actions run on the first */
+  function twoTap(b, armed, go) { go(); }
   /* Runs an action on a button: spinner text, then the result in the shared status line. */
   function run(b, status, req, okMsg, after) {
     if (b.disabled) return;
@@ -123,7 +123,7 @@
       card.classList.toggle("is-scrub", !latest);
     }
     function draw(animate) {
-      var W = Math.round(plot.clientWidth) || 320, H = 168, R = 40, T = 26, B = H - 30, L = 0, PW = W - R - L;
+      var W = Math.round(plot.clientWidth) || 320, H = 120, R = 36, T = 20, B = H - 24, L = 0, PW = W - R - L;
       var n = o.pts.length, vals = o.pts.map(function (p) { return p.v; });
       var fut = o.fut ? forecast(vals, o.fut) : [];
       var slots = n + fut.length, step = PW / Math.max(1, slots - 1);
@@ -195,13 +195,13 @@
       if (pts.length > 2) {
         var pk = 0; pts.forEach(function (q, i) { q.v > pts[pk].v && (pk = i); });
         if (pk < pts.length - 2 && pts[pk].v > 0 && o.kind !== "dash") {
-          sv("circle", { cx: pts[pk].x, cy: pts[pk].y, r: 6, class: "dz-ch-peak" }, peakG);
-          var pl = sv("text", { x: Math.max(14, pts[pk].x), y: pts[pk].y - 14, class: "dz-ch-pv", "text-anchor": "middle" }, peakG); pl.textContent = short(pts[pk].v);
+          sv("circle", { cx: pts[pk].x, cy: pts[pk].y, r: 5, class: "dz-ch-peak" }, peakG);
+          var pl = sv("text", { x: Math.max(14, pts[pk].x), y: pts[pk].y - 11, class: "dz-ch-pv", "text-anchor": "middle" }, peakG); pl.textContent = short(pts[pk].v);
         }
       }
       var nowG = sv("g", { class: "dz-ch-now" }, svg);
       sv("line", { y1: T - 8, y2: B, class: "dz-ch-nowl" }, nowG);
-      var halo = sv("circle", { r: 18, class: "dz-ch-halo" }, nowG), dot = sv("circle", { r: 7, class: "dz-ch-dot" }, nowG);
+      var halo = sv("circle", { r: 13, class: "dz-ch-halo" }, nowG), dot = sv("circle", { r: 6, class: "dz-ch-dot" }, nowG);
       var nl = sv("text", { class: "dz-ch-pv", "text-anchor": "middle" }, nowG);
       /* x labels: about five, the latest last and brightest */
       var every = Math.max(1, Math.ceil(n / 5));
@@ -215,7 +215,7 @@
         var q = pts[i];
         nowG.setAttribute("transform", "translate(" + q.x + " 0)");
         halo.setAttribute("cy", q.y); dot.setAttribute("cy", q.y);
-        nl.setAttribute("y", q.y - 26); nl.setAttribute("x", Math.max(14 - q.x, Math.min(0, L + PW - 8 - q.x)));
+        nl.setAttribute("y", q.y - 20); nl.setAttribute("x", Math.max(14 - q.x, Math.min(0, L + PW - 8 - q.x)));
         nl.textContent = scrub ? short(q.v) : "";
         big(scrub ? i : null, !scrub && animate);
       }
@@ -340,7 +340,21 @@
     se.note && kids.unshift(el("p", "dz-note", esc(se.note)));
     box.replaceChildren.apply(box, kids);
     var redraw = function (a) { cards.forEach(function (c) { c.isConnected && c._draw(a); }); };
-    requestAnimationFrame(function () { redraw(animate); });
+    /* each chart draws itself in as it scrolls into view (per dc, Dec 6: animated), not all at once off screen */
+    box._io && box._io.disconnect();
+    requestAnimationFrame(function () {
+      if (!animate || still() || !window.IntersectionObserver) return redraw(animate);
+      redraw(!1);
+      cards.forEach(function (c) { c.classList.add("is-wait"); });
+      box._io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          box._io.unobserve(e.target); e.target.classList.remove("is-wait");
+          e.target.isConnected && e.target._draw(!0);
+        });
+      }, { rootMargin: "0px 0px -12% 0px" });
+      cards.forEach(function (c) { box._io.observe(c); });
+    });
     box._ro && box._ro.disconnect();
     if (window.ResizeObserver) { var lw = box.clientWidth; box._ro = new ResizeObserver(function () { var w = box.clientWidth; w && w !== lw && (lw = w, redraw(!1)); }); box._ro.observe(box); }
   }
@@ -909,7 +923,9 @@
 
   /* ---------- Shell ---------- */
   /* tab bar: text labels in the shared segmented style (per dc, Dec 6; was icons only) */
-  var TABS = [["overview", "Overview"], ["forum", "Forum"], ["people", "People"], ["tools", "Tools"]];
+  /* tab bar: icons only (per dc, Dec 6), Hugeicons from js/ph-icons.js, in the shared segmented style */
+  var TABS = [["overview", "Overview", "dashboard"], ["forum", "Categories", "layers"], ["people", "People", "users"], ["tools", "Tools", "wrench"]];
+  function tabIcon(k) { var h = window.PHIcon ? window.PHIcon(k, "dz-tab-ico") : ""; return h.replace("<svg ", '<svg width="18" height="18" style="display:block" '); }
 
   function build(stats) {
     var h = host();
@@ -919,7 +935,7 @@
     var ctx = { stats: stats, paint: null, range: savedRange() };
     /* menus (per dc, Dec 6): one segmented control style for the tabs and the range switch, labels not bare icons */
     var panes = {}, made = {};
-    var seg = segment(TABS.map(function (t) { return [t[0], t[1]]; }), "overview", function (id) { ctx.go(id); }, "dz-tabs");
+    var seg = segment(TABS.map(function (t) { return [t[0], t[1], "", tabIcon(t[2])]; }), "overview", function (id) { ctx.go(id); }, "dz-tabs");
     TABS.forEach(function (t) {
       var p = el("div", "dz-pane");
       p.setAttribute("role", "tabpanel"); p.hidden = !0;
