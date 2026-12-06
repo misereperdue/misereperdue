@@ -14045,3 +14045,5 @@ html body .mp-profile-bar .mp-settings-content .sig-bubble{border:0;border-radiu
    and the media keeps clear of that row, so a video's timeline can never cover them */
 html body .fd-v-dots{bottom:calc(env(safe-area-inset-bottom,0px) + 44px + var(--fd-v-ib,96px) + 12px);pointer-events:none}
 html body .fd-viewer:has(.fd-v-dots i){--fd-v-pb:calc(env(safe-area-inset-bottom,0px) + var(--fd-v-ib,96px) + 44px + 12px + 6px + 16px)}
+/* typing in Chat (per dc, Dec 6e): the nav is away, so the messages take its room right above the box */
+html.mp-bnav .chat-msgs.is-typing{--mpd-chat:-10px}
