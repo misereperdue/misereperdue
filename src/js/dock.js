@@ -15,7 +15,7 @@
   var q = function (s) { return dock.querySelector(s); };
   var el = { back: q(".nv-back"), tabs: q(".nv-tabs"), bag: q(".nv-tab-bag"), rg: q(".nv-rg"), home: q(".nv-home"), fm: q(".nv-fm"), me: q(".nv-me") };
   var lens = q(".nv-lens"), tabBtns = [].slice.call(dock.querySelectorAll(".nv-tab"));
-  var homeIc = q(".nv-home-ic"), fmIn = q(".nv-fm-in"), fmSub = q(".nv-fm-sub"), fmTag = q(".nv-fm-tag"), fmLive = q(".nv-live"), fmArt = q(".nv-fm-art"), fmIc = q(".nv-fm-ic"), fmEyes = q(".nv-fm-eyes"), fmLogo = q(".nv-fm-logo"), fmName = q(".nv-fm-name"), fmE = null;
+  var homeIc = q(".nv-home-ic"), fmSub = q(".nv-fm-sub"), fmTag = q(".nv-fm-tag"), fmLive = q(".nv-live"), fmArt = q(".nv-fm-art"), fmIc = q(".nv-fm-ic"), fmEyes = q(".nv-fm-eyes"), fmLogo = q(".nv-fm-logo"), fmName = q(".nv-fm-name"), fmE = null;
   var meAv = q(".mpd-av"), meName = q(".nv-name"), meSt = q(".nv-st"), sBadge = q(".nv-sbadge"), sBtn = q(".nv-sbtn"), bell = q(".nv-bell"), unread = q(".mpd-unread");
   var menu = q(".nv-smenu"), rows = [].slice.call(dock.querySelectorAll(".nv-srow"));
   var onlineB = q(".nv-online"), bagCount = q(".nv-count");
@@ -494,7 +494,6 @@
     });
   });
   /* status picker (per dc): a sheet that morphs out of the nav pill, like notifications and misery fm */
-  var CHK = '<svg class="mp-st-chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   /* the four statuses as a 2x2 grid of chips (per dc, #460) */
   function openStatusSheet() {
     if (!signedIn || !window.MPProfiles || !MPProfiles.openSheet) return false;

@@ -4,12 +4,6 @@
   var KEY = "mp_hidden_v1";
   function all() { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } }
   function vk() { return H.viewer || "anon"; }
-  function mpName(u) {
-    return (window.mpName || function (x) { return String(x == null ? "" : x).replace(/^@+/, "").toLowerCase(); })(u);
-  }
-  function mpAt(u) {
-    return (window.mpAt || function (x) { var n = mpName(x); return n ? "@" + n : ""; })(u);
-  }
   function load() { var a = all()[vk()]; return Array.isArray(a) ? a : []; }
   function save(a) { try { var o = all(); o[vk()] = a; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
   function low(u) { return String(u || "").replace(/^@/, "").toLowerCase(); }
@@ -1301,22 +1295,6 @@ Array.prototype.slice.call(r.attributes).forEach(function (e) {
     }
   }
   var J = null;
-  var ee = [
-      { act: "bold", label: "B", cls: "tb-bold" },
-      { act: "italic", label: "I", cls: "tb-italic" },
-      { act: "strike", label: "S", cls: "tb-strike" },
-      { act: "code", label: "<>", cls: "tb-code" },
-      { act: "h3", label: "H", cls: "" },
-      { act: "bullet", label: "•≡", cls: "" },
-      { act: "ordered", label: "1.≡", cls: "" },
-      { act: "quote", label: "”", cls: "" },
-      { act: "lock", label: "🔒", cls: "" },
-    ],
-    te = [
-      { act: "image", label: "📷", member: !1, title: "Upload media" },
-      { act: "link", label: "🔗", member: !1, title: "Attach URL" },
-      { act: "embed", label: "📺", member: !0, title: "Media embed" },
-    ];
   function re(e) {
     e = e || {};
     var t =

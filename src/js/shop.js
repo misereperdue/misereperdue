@@ -929,10 +929,6 @@ var MPShop = (function () {
     };
   }
   /* Clothing (per dc t695u): add to bag as usual; payment waits on the CD_END countdown. */
-  function shipsLabel(t) {
-    var d = t.shipsAt ? new Date(t.shipsAt + "T12:00:00") : null;
-    return d && !isNaN(d) ? d.toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "at launch";
-  }
   function M(t, e) {
     var note = "";
     if (!1 === t.available && !t.preorder) return '<span class="pill-soon">' + soonLabel() + "</span>";
@@ -1307,7 +1303,6 @@ var MPShop = (function () {
           e.preventDefault();
           var fromList = __mpShopFromList;
           __mpShopFromList = !1;
-          var prevHash = "";
           try {
             /* history.back when the previous entry is shop */
             if (fromList && window.history.length > 1) {

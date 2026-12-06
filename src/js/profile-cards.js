@@ -143,7 +143,7 @@
     if(!bar)return null;
     if(bar._mpCommitExit)bar._mpCommitExit();
     if(bar._profileExit){try{bar._profileExit.cancel()}catch(e){}bar._profileExit=null;}
-    var style=bar.getAttribute('style'), barRect=bar.getBoundingClientRect(), baseHeight=barRect.height, baseWidth=barRect.width, animation=null, closed=false, committed=false, fades=[], entryTimer;
+    var style=bar.getAttribute('style'), barRect=bar.getBoundingClientRect(), baseHeight=barRect.height, animation=null, closed=false, committed=false, fades=[], entryTimer;
     var root=el('div','mp-profile-bar mp-ntf-morph'+(opts.compact?' is-compact':''));
     root.setAttribute('role','dialog');
     root.setAttribute('aria-label',opts.title||'Menu');
@@ -165,7 +165,7 @@
     }
     function size(animate){
       if(closed||committed)return;
-      var before=bar.getBoundingClientRect(), beforeH=pendingFrom||before.height, beforeW=before.width;pendingFrom=0;
+      var before=bar.getBoundingClientRect(), beforeH=pendingFrom||before.height;pendingFrom=0;
       if(animation){animation.cancel();animation=null;}
       var available=room(bar);
       var scroll=root.querySelector('.mp-profile-bar-scroll'),content=scroll&&scroll.firstElementChild,cs=scroll?getComputedStyle(scroll):null,ms=content?getComputedStyle(content):null,head=root.querySelector('.mp-profile-bar-head');
