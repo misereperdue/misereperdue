@@ -594,27 +594,19 @@
   function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
   function musicProvider(u) { var h = hostOf(u); return h === "music.apple.com" ? "Apple Music" : h === "open.spotify.com" ? "Spotify" : /soundcloud\.com$/.test(h) ? "SoundCloud" : h; }
   function musicCard(m) {
+    /* Minimal chip (dc picked it, Dec 6k): moving bars and "Title · Artist" on one line, scrolling only when it doesn't fit */
     var a = el("a", "fd-music"); a.href = m.url; a.target = "_blank"; a.rel = "noopener noreferrer";
-    var art = el("span", "fd-music-art", I.music);
-    if (m.art) { var im = el("img"); im.src = m.art; im.alt = ""; im.loading = "lazy"; im.referrerPolicy = "no-referrer"; im.onerror = function () { im.remove(); }; art.appendChild(im); }
-    /* Ticker (dc picked style 4, Dec 6g): a slim pill with moving bars and the song scrolling by when it doesn't fit */
     var eq = el("span", "fd-music-eq", "<i></i><i></i><i></i><i></i>"); eq.setAttribute("aria-hidden", "true");
-    /* per dc (Dec 6j): title on its own line, artist muted under it, and a small Apple Music mark instead of the word */
-    var prov = musicProvider(m.url), apple = prov === "Apple Music";
-    var mq = el("span", "fd-music-mq"), line = el("span", "fd-music-line", esc(m.title));
-    var sub = el("span", "fd-music-sub", esc(m.artist || (apple ? "" : prov)));
-    if (apple) { var mk = el("i", "fd-music-am"); mk.setAttribute("aria-hidden", "true"); sub.appendChild(mk); }
-    else if (m.artist && prov) sub.appendChild(el("span", "fd-music-prov", esc(prov)));
-    var top = el("span", "fd-music-top"); top.appendChild(line); mq.append(top, sub);
-    a.setAttribute("aria-label", [m.title, m.artist, prov].filter(Boolean).join(", "));
-    a.append(art, eq, mq, el("span", "fd-music-go", '<svg ' + IC + '><path d="M8 5.5v13l10.5-6.5Z"/></svg>'));
+    var mq = el("span", "fd-music-mq"), line = el("span", "fd-music-line", "<b>" + esc(m.title) + "</b>" + (m.artist ? " · " + esc(m.artist) : ""));
+    mq.appendChild(line);
+    a.setAttribute("aria-label", [m.title, m.artist, musicProvider(m.url)].filter(Boolean).join(", "));
+    a.append(eq, mq);
     a.addEventListener("click", function (e) { e.stopPropagation(); });
-    /* scroll only when the line is longer than its room */
     requestAnimationFrame(function check() {
       if (!a.isConnected) return void setTimeout(function () { a.isConnected && check(); }, 300);
-      var over = line.scrollWidth - top.clientWidth;
+      var over = line.scrollWidth - mq.clientWidth;
       a.classList.toggle("is-long", over > 2);
-      if (over > 2) { top.style.setProperty("--fd-mq-d", Math.max(6, Math.round((line.scrollWidth + 48) / 30)) + "s"); line.setAttribute("data-copy", line.textContent); }
+      if (over > 2) { mq.style.setProperty("--fd-mq-d", Math.max(6, Math.round((line.scrollWidth + 40) / 30)) + "s"); line.setAttribute("data-copy", line.textContent); }
     });
     return a;
   }
