@@ -2671,6 +2671,32 @@
       if (KB.seen) { KB.seen = 0; a.blur(); }
     }
     window.visualViewport && window.visualViewport.addEventListener("resize", function () { setTimeout(kbGoneCheck, 160); });
+    /* Keyboard readout (Dec 6k): typing "kb?" in the box shows the numbers the box is placed from, so the iPhone
+       layout can be measured on the phone itself. Nothing is sent; type it again to hide it. */
+    window.__kbInst = (window.__kbInst || 0) + 1;
+    var kbInst = window.__kbInst;
+    a.addEventListener("input", function () {
+      if (a.value.trim().toLowerCase() !== "kb?") return;
+      a.value = "";
+      var hud = document.getElementById("mp-kbhud");
+      if (hud) { clearInterval(hud._t); hud.remove(); return; }
+      hud = document.createElement("pre"); hud.id = "mp-kbhud";
+      hud.style.cssText = "position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:2147483647;margin:0;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.82);color:#7CFC9A;font:11px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;pointer-events:none";
+      document.body.appendChild(hud);
+      var paint = function () {
+        var v = window.visualViewport || {}, row = kbRow(), rr = row ? row.getBoundingClientRect() : {}, bar = document.getElementById("mp-dock"), br = bar ? bar.getBoundingClientRect() : {};
+        var ua = (navigator.userAgent.match(/(iPhone OS|Version)\/? ?[\d_.]+/g) || []).join(" ");
+        hud.textContent = [
+          "ua " + ua + " sa " + (navigator.standalone ? 1 : 0) + " inst " + kbInst + "/" + window.__kbInst,
+          "inner " + window.innerHeight + " outer " + window.outerHeight + " screen " + (screen && screen.height) + " doc " + document.documentElement.clientHeight,
+          "vv h " + Math.round(v.height) + " top " + Math.round(v.offsetTop || 0) + " pageTop " + Math.round(v.pageTop || 0) + " scrollY " + Math.round(window.scrollY),
+          "row top " + Math.round(rr.top) + " bot " + Math.round(rr.bottom) + " css " + (row && row.style.bottom || "-") + " comp " + (row && getComputedStyle(row).bottom),
+          "dock top " + Math.round(br.top) + " bot " + Math.round(br.bottom),
+          "gap " + KB.gap + " shift " + KB.shift + " last " + KB.last + " want " + kbWant() + " focus " + (document.activeElement === a ? 1 : 0)
+        ].join("\n");
+      };
+      paint(); hud._t = setInterval(paint, 250);
+    });
     (a.addEventListener("focus", i),
       a.addEventListener("blur", function () { KB.seen = 0; clearTimeout(KB.t); kbApply(0, !0); }),
       window.visualViewport && window.visualViewport.addEventListener("resize", i),
