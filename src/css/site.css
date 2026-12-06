@@ -14047,3 +14047,6 @@ html body .fd-v-dots{bottom:calc(env(safe-area-inset-bottom,0px) + 44px + var(--
 html body .fd-viewer:has(.fd-v-dots i){--fd-v-pb:calc(env(safe-area-inset-bottom,0px) + var(--fd-v-ib,96px) + 44px + 12px + 6px + 16px)}
 /* typing in Chat (per dc, Dec 6e): the nav is away, so the messages take its room right above the box */
 html.mp-bnav .chat-msgs.is-typing{--mpd-chat:-10px}
+/* Globe tiles in the shop (dc picked A, Dec 6): frosted glass with a hairline rim and a soft shadow, no border */
+html body #shop-grid .product-card:is(.is-vip,.is-stars){border:0;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08),0 12px 32px rgba(0,0,0,.14)}
+html[data-theme="dark"] body #shop-grid .product-card:is(.is-vip,.is-stars){background:rgba(28,28,32,.55);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1),0 12px 32px rgba(0,0,0,.4)}
