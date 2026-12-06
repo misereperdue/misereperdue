@@ -2484,6 +2484,7 @@
     function kbRM() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
     function kbCoarse() { return !!(window.matchMedia && matchMedia("(pointer:coarse)").matches); }
     function kbRow() { return c.querySelector(".chat-inputrow"); }
+    kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
     /* keyboard overlap from the layout bottom -> how far the bar/list move (the old formula: bar at overlap - 36, list padding bar - 18) */
     function kbShiftFor(k) { return Math.max(0, Math.round(k - 36 - KB.rest)); }
     function kbGuess() {
@@ -2499,16 +2500,42 @@
       add && window.scrollBy(0, add);
       KB.settled = KB.shift;
     }
+    /* the row's current on-screen offset from its layout spot (mid-animation) */
+    function kbTy(el) {
+      var t = getComputedStyle(el).transform;
+      if (!t || t === "none") return 0;
+      var m = t.match(/matrix(3d)?\(([^)]+)\)/); if (!m) return 0;
+      var v = m[2].split(",");
+      return parseFloat(m[1] ? v[13] : v[5]) || 0;
+    }
+    /* The box and the messages move together (per dc: keyboard glitchy). Both now ride a transform on the same
+       curve, so iOS runs them off the main thread in step; the box used to animate `bottom` on the main thread
+       while the list used a transform, and the two drifted apart while the keyboard was coming up. The box's
+       `bottom` jumps straight to its new spot and a transform carries it there from where it is on screen. */
+    function kbRowTo(row, bottom, anim) {
+      var from = (row.style.bottom ? parseFloat(row.style.bottom) : KB.rest) - (anim ? kbTy(row) : 0);
+      clearTimeout(KB.rowT);
+      row.style.transition = "none";
+      row.style.bottom = bottom > KB.rest ? bottom + "px" : "";
+      if (anim && Math.abs(from - bottom) > 0.5) {
+        row.style.transform = "translate3d(0," + (bottom - from).toFixed(1) + "px,0)";
+        row.offsetWidth;
+        row.style.transition = "transform " + KB_MS + "ms " + KB_EASE;
+        row.style.transform = "";
+        KB.rowT = setTimeout(function () { row.style.transition = ""; }, KB_MS + 40);
+      } else row.style.transform = "";
+      window.MPDock && MPDock.kb && MPDock.kb();
+    }
     function kbTo(shift, animate) {
       var row = kbRow(), list = Le();
       if (!row || !list) return;
       shift = Math.max(0, Math.round(shift));
       var anim = !!animate && !kbRM();
       KB.panned = false;
-      row.style.transition = anim ? "bottom " + KB_MS + "ms " + KB_EASE : "none";
-      row.style.bottom = shift ? KB.rest + shift + "px" : "";
+      kbRowTo(row, shift ? KB.rest + shift : KB.rest, anim);
       if (shift >= KB.settled) {
-        /* opening (or growing): the list rides up with a transform, then settles into padding + scroll */
+        /* opening (or growing): the list rides up with a transform (a change mid-way carries on from where it
+           is), then settles into padding + scroll */
         KB.shift = shift;
         list.style.transition = anim ? "transform " + KB_MS + "ms " + KB_EASE : "none";
         list.style.transform = shift > KB.settled ? "translate3d(0," + -(shift - KB.settled) + "px,0)" : "";
@@ -2516,15 +2543,18 @@
         if (anim) KB.timer = setTimeout(kbSettle, KB_MS + 30); else kbSettle();
       } else {
         /* closing (or shrinking): finish any rise first, move the padding back into a transform, then slide down */
-        if (KB.timer) kbSettle();
+        var ty = 0, add = 0;
+        if (KB.timer) { ty = anim ? kbTy(list) : 0; add = KB.shift - KB.settled; kbSettle(); }
         var before = window.scrollY;
         list.style.transition = "none";
         list.style.setProperty("--kb-shift", shift + "px");
         window.scrollTo(0, Math.max(0, before - (KB.settled - shift)));
         var moved = before - window.scrollY;
         KB.shift = KB.settled = shift;
-        if (anim && moved > 0) {
-          list.style.transform = "translate3d(0," + -moved + "px,0)";
+        /* a close that interrupts the rise starts from where the messages are on screen, not from the top */
+        var start = ty + add - moved;
+        if (anim && Math.abs(start) > 0.5) {
+          list.style.transform = "translate3d(0," + start.toFixed(1) + "px,0)";
           list.offsetWidth;
           list.style.transition = "transform " + KB_MS + "ms " + KB_EASE;
           list.style.transform = "";
@@ -2537,7 +2567,7 @@
       if (!row || !list) return;
       clearTimeout(KB.timer); KB.timer = 0;
       var bar = Math.max(0, k - 36), sh = Math.max(0, bar - KB.rest);
-      row.style.transition = "none"; row.style.bottom = bar ? bar + "px" : "";
+      kbRowTo(row, Math.max(bar, KB.rest), false);
       list.style.transition = "none"; list.style.transform = "";
       list.style.setProperty("--kb-shift", sh + "px");
       KB.shift = KB.settled = sh; KB.panned = true;
@@ -2661,6 +2691,8 @@
         KB.panned = false;
       }),
       window.visualViewport && window.visualViewport.addEventListener("resize", i),
+      /* a pan while typing (scrolling past the end) moves the keyboard edge too: the box follows it */
+      window.visualViewport && window.visualViewport.addEventListener("scroll", function () { (KB.open || KB.shift) && i(); }),
       i(),
       window.addEventListener("pageshow", i),
       n.addEventListener("submit", function (e) {
