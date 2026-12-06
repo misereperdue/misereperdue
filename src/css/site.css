@@ -13966,3 +13966,12 @@ html body .mp-profile-bar .mp-settings-content .sig-ep-field input{flex:1;min-wi
 .sig-ep-acts{display:flex;gap:8px}
 .sig-ep-acts .btn{flex:1;min-height:40px}
 .sig-chip svg{width:14px;height:14px;vertical-align:-2px}
+/* Powers & Stars (dc, Dec 6): a 2 by 2 of big numbers that always fit */
+html body .dz .dz-mini{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html body .dz .dz-mini>span{gap:2px;padding:12px 16px;border-radius:16px}
+html body .dz .dz-mini b{font-size:22px;line-height:1.1;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis}
+html body .dz .dz-mini small{font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* chart key: what the shaded band and the markers mean, under the plot */
+.dz-ch-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 8px;font-size:13px;font-weight:600;color:var(--ch-lab)}
+.dz-ch-key>span{display:inline-flex;align-items:center;gap:8px}
+.dz-ch-sw{display:inline-block;width:16px;height:8px;border-radius:999px;background:color-mix(in srgb,var(--ac) 35%,transparent)}
