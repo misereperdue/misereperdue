@@ -12122,10 +12122,13 @@ html.mp-bnav.mpd-is-menu:has(#mp-profile-bar[data-phase="compact"]) #mpd-scrim{o
 .fd-music-eq i:nth-child(3){animation-delay:-600ms}
 .fd-music-eq i:nth-child(4){animation-delay:-150ms}
 @keyframes fdEq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
-.fd-music-mq{--fd-mq-gap:48px;flex:1;min-width:0;overflow:hidden;white-space:nowrap;font-size:15px}
-.fd-music-line{display:inline-block}
-.fd-music-line b{font-weight:600}
-.fd-music.is-long .fd-music-mq{-webkit-mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 16px),transparent)}
+.fd-music-mq{--fd-mq-gap:40px;flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;white-space:nowrap;line-height:1.2}
+.fd-music-top{overflow:hidden}
+.fd-music-line{display:inline-block;font-size:14.5px;font-weight:600;letter-spacing:-.01em}
+.fd-music-sub{display:flex;align-items:center;gap:6px;min-width:0;color:var(--fd-soft);font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+.fd-music-am{flex:none;width:39px;height:12px;margin-left:auto;background:currentColor;opacity:.55;-webkit-mask:url(/assets/apple-music/wordmark-mask.png?v=1) center/contain no-repeat;mask:url(/assets/apple-music/wordmark-mask.png?v=1) center/contain no-repeat}
+.fd-music-prov{margin-left:auto;opacity:.7}
+.fd-music.is-long .fd-music-top{-webkit-mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 16px),transparent)}
 .fd-music.is-long .fd-music-line{padding-right:var(--fd-mq-gap);animation:fdMq var(--fd-mq-d,10s) linear infinite}
 .fd-music.is-long .fd-music-line::after{content:attr(data-copy);padding-right:var(--fd-mq-gap)}
 @keyframes fdMq{to{transform:translateX(-50%)}}
@@ -12170,7 +12173,8 @@ html.mp-bnav.mpd-is-menu:has(#mp-profile-bar[data-phase="compact"]) #mpd-scrim{o
 .fd-msearch input{flex:1;min-width:0;padding:12px 0;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;outline:0;-webkit-appearance:none;appearance:none}
 .fd-mstatus{margin:2px 0 0;color:var(--muted);font-size:13px;text-align:center}
 .fd-mstatus:empty{display:none}
-.fd-mlist{display:flex;flex-direction:column;max-height:min(50vh,420px);overflow-y:auto;overscroll-behavior:contain}
+.fd-mbox{display:flex;flex-direction:column;height:min(52vh,440px)}
+.fd-mlist{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
 .fd-mrow{display:flex;align-items:center;gap:12px;width:100%;padding:8px 8px;border:0;border-radius:var(--r-2);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .fd-mrow:active{background:var(--fill)}
 .fd-mrow .fd-music-art{width:44px;height:44px;border-radius:var(--r-1)}
@@ -12670,7 +12674,7 @@ html.mp-bnav #cart-lines,#cart-lines{display:block;margin-top:0!important}
 #cart .cg-dots i{width:6px;height:6px;border-radius:var(--r-pill);background:var(--hairline,var(--line));transition:width var(--d-base) var(--ease),background-color var(--d-base) var(--ease)}
 #cart .cg-dots i.on{width:18px;background:var(--ink)}
 #cart #cart-total{margin:var(--s-2) 0 0;padding:var(--s-3) var(--s-4);border-radius:var(--r-4);background:color-mix(in srgb,var(--ink) 6%,transparent)}
-body:has(#cart.on)>#checkout-row{position:fixed;left:50%;z-index:45;width:min(370px,calc(100% - 32px));box-sizing:border-box;display:flex;align-items:center;gap:var(--s-3);margin:0;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4);border-radius:28px;transform:translateX(-50%);background-color:var(--nv-glass,var(--glass-regular-tint));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--nv-rim,var(--line)),var(--nv-shadow,var(--e-2))}
+body:has(#cart.on)>#checkout-row{position:fixed;left:50%;bottom:calc(var(--mpd-clear,calc(env(safe-area-inset-bottom,0px) + 80px)) + var(--s-1));z-index:45;width:min(370px,calc(100% - 32px));box-sizing:border-box;display:flex;align-items:center;gap:var(--s-3);margin:0;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4);border-radius:28px;transform:translateX(-50%);background-color:var(--nv-glass,var(--glass-regular-tint));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--nv-rim,var(--line)),var(--nv-shadow,var(--e-2))}
 [data-theme="dark"] body:has(#cart.on)>#checkout-row{background-color:rgba(22,28,52,.72)}
 html[data-theme="light"] body:has(#cart.on)>#checkout-row{background-color:rgba(255,255,255,.78)}
 #checkout-row .cg-tot{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
@@ -12713,7 +12717,6 @@ html body .nv-fm .nv-tx b{font-size:var(--t-small);justify-content:flex-start;ma
 html body .nv-fm .nv-tx small{font-size:var(--t-caption);max-width:100%}
 /* bag total bar: pinned the same way as the reply bar. It read --mpd-clear, which other pages (Chat) leave set
    and which updates late, so the bar jumped after arriving on the bag */
-html body body:has(#cart.on)>#checkout-row{bottom:calc(var(--mpd-edge,16px) + 56px + var(--s-1));transition:none}
 /* bag total: "Total" with the currency's flag (the price already says CAD) */
 #checkout-row .cg-tot small{display:flex;align-items:center;gap:var(--s-1)}
 #checkout-row .cg-flag{display:block;flex:none;width:14px;height:14px}
@@ -13004,27 +13007,27 @@ html body .chat-avatar-wrap>.chat-verified{translate:-2px -3px}
 html:root:root:root body .chat-badge.chat-badge-every .cbe.cbe{background:#fff!important;animation:none!important}
 /* Everypower badge on avatars is just the infinity: black in light theme, white in dark, larger, glossy (a lit top and a shine line), no outline or glow
    so it reads over any photo (per dc, Dec 4) */
-html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every{background:none!important;box-shadow:none!important;border-radius:0!important;width:17px!important;height:17px!important;filter:none!important}
+html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every{background:none!important;box-shadow:none!important;border-radius:0!important;width:15px!important;height:15px!important;filter:none!important}
 html[data-theme="dark"]:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every{filter:none!important}
-html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{width:17px!important;height:17px!important;background:linear-gradient(180deg,#6b6b72 0%,#1c1c1f 46%,#000 54%,#26262a 100%)!important}
+html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{width:15px!important;height:15px!important;background:linear-gradient(180deg,#6b6b72 0%,#1c1c1f 46%,#000 54%,#26262a 100%)!important}
 html[data-theme="dark"]:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{background:linear-gradient(180deg,#fff 0%,#f1f2f5 44%,#b8bcc6 54%,#eef0f4 100%)!important}
 /* Everypower pill (per dc, Dec 6): a small night-sky pill. Two star layers drift past at different speeds, a third layer
    twinkles, and two shooting stars cross at different times. A soft static gloss sits on top; no shine sweep.
    Everything is still under reduced motion */
-.chat-badge-pill.chat-badge-pill-every,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill{position:relative!important;isolation:isolate;overflow:hidden!important;height:22px!important;min-height:22px!important;padding:0 8px 0 2px!important;gap:2px!important;border:0!important;font-size:11px!important;color:#fff!important;text-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:radial-gradient(120% 140% at 18% 0%,#1d2a6b 0%,transparent 60%),radial-gradient(90% 120% at 100% 100%,#2a1550 0%,transparent 65%),#070b24!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 2px rgba(150,170,255,.3),inset 0 0 0 .5px rgba(205,215,255,.5),0 2px 10px rgba(30,40,130,.45)!important;animation:none!important}
+.chat-badge-pill.chat-badge-pill-every,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill{position:relative!important;isolation:isolate;overflow:hidden!important;height:26px!important;min-height:26px!important;padding:0 var(--s-3) 0 var(--s-1)!important;gap:var(--s-1)!important;border:0!important;font:600 var(--t-small)/1 var(--font-rounded)!important;color:#fff!important;text-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:radial-gradient(120% 140% at 18% 0%,#1d2a6b 0%,transparent 60%),radial-gradient(90% 120% at 100% 100%,#2a1550 0%,transparent 65%),#060a20!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 .5px rgba(205,215,255,.45),0 2px 10px rgba(30,40,130,.45)!important;animation:none!important}
 .chat-badge-pill.chat-badge-pill-every>:not(.pill-ring),html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill>:not(.pill-ring){position:relative;z-index:2}
-.chat-badge-pill.chat-badge-pill-every .pill-ring,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring{content:"";display:block!important;position:absolute!important;inset:0!important;z-index:0!important;padding:0!important;border-radius:inherit;pointer-events:none;filter:none!important;-webkit-mask:none!important;mask:none!important;opacity:1;background:radial-gradient(circle,#fff 0 .7px,transparent 1.3px) 0 4px/41px 22px,radial-gradient(circle,rgba(215,225,255,.85) 0 .5px,transparent 1px) 17px 13px/29px 22px,radial-gradient(circle,rgba(255,255,255,.7) 0 .45px,transparent .9px) 6px 17px/23px 22px;animation:mpEvDrift 7s linear infinite!important}
-.chat-badge-pill.chat-badge-pill-every::after,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:0!important;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,#fff 0 .9px,rgba(200,215,255,.5) 1.2px,transparent 1.8px) 9px 6px/53px 22px,radial-gradient(circle,#fff 0 .8px,transparent 1.5px) 34px 15px/47px 22px;animation:mpEvTwinkle 2.4s ease-in-out infinite alternate,mpEvDriftSlow 16s linear infinite!important}
-.chat-badge-pill.chat-badge-pill-every::before,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::before{content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:1!important;border-radius:inherit;pointer-events:none;opacity:1!important;filter:none!important;animation:none!important;background:linear-gradient(180deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,.1) 45%,rgba(255,255,255,0) 52%)!important}
-.chat-badge-pill.chat-badge-pill-every .pill-ring::before,.chat-badge-pill.chat-badge-pill-every .pill-ring::after{content:"";position:absolute;left:0;width:26px;height:1.5px;border-radius:999px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(210,220,255,.6) 65%,#fff);box-shadow:0 0 4px rgba(255,255,255,.85);opacity:0}
-.chat-badge-pill.chat-badge-pill-every .pill-ring::before{top:20%;animation:mpEvShoot 3.6s linear infinite}
-.chat-badge-pill.chat-badge-pill-every .pill-ring::after{top:55%;animation:mpEvShoot 5.4s linear 1.8s infinite}
-.chat-badge-pill.chat-badge-pill-every .chat-badge-every,.chat-badge-pill.chat-badge-pill-every .chat-badge-every .cbe.cbe,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill>.chat-badge-every,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill .chat-badge-every .cbe.cbe{width:16px!important;height:16px!important;overflow:visible!important;animation:none!important;filter:none!important}
-.chat-badge-pill.chat-badge-pill-every .chat-badge-every .cbe svg,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill .chat-badge-every .cbe svg{width:13px!important;height:13px!important}
-@keyframes mpEvDrift{to{background-position:-82px 4px,-58px 13px,-23px 17px}}
-@keyframes mpEvDriftSlow{to{background-position:-44px 6px,-13px 15px}}
-@keyframes mpEvTwinkle{0%{opacity:.2}100%{opacity:1}}
-@keyframes mpEvShoot{0%,55%{transform:translate(-30px,-4px) rotate(14deg);opacity:0}60%{opacity:1}78%,100%{transform:translate(130px,8px) rotate(14deg);opacity:0}}
+.chat-badge-pill.chat-badge-pill-every .pill-ring,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring{content:"";display:block!important;position:absolute!important;inset:0!important;z-index:0!important;padding:0!important;border-radius:inherit;pointer-events:none;filter:none!important;-webkit-mask:none!important;mask:none!important;opacity:1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='26'%3E%3Ccircle cx='4' cy='5' r='0.9' fill='white' fill-opacity='1'/%3E%3Ccircle cx='15' cy='19' r='0.6' fill='white' fill-opacity='0.7'/%3E%3Ccircle cx='23' cy='9' r='0.5' fill='white' fill-opacity='0.6'/%3E%3Ccircle cx='31' cy='15' r='1' fill='white' fill-opacity='0.95'/%3E%3Ccircle cx='40' cy='4' r='0.55' fill='white' fill-opacity='0.6'/%3E%3Ccircle cx='47' cy='21' r='0.7' fill='white' fill-opacity='0.8'/%3E%3Ccircle cx='56' cy='11' r='0.5' fill='white' fill-opacity='0.55'/%3E%3Ccircle cx='61' cy='18' r='0.45' fill='white' fill-opacity='0.5'/%3E%3Ccircle cx='10' cy='13' r='0.45' fill='white' fill-opacity='0.5'/%3E%3Ccircle cx='36' cy='23' r='0.4' fill='white' fill-opacity='0.45'/%3E%3C/svg%3E") 0 0/64px 26px repeat-x;animation:mpEvDrift 9s linear infinite!important}
+.chat-badge-pill.chat-badge-pill-every::after,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:0!important;border-radius:inherit;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='26'%3E%3Cpath d='M12 4.6Q12 8 15.4 8Q12 8 12 11.4Q12 8 8.6 8Q12 8 12 4.6Z' fill='white'/%3E%3Cpath d='M52 14.4Q52 17 54.6 17Q52 17 52 19.6Q52 17 49.4 17Q52 17 52 14.4Z' fill='white'/%3E%3Cpath d='M79 3.8Q79 6 81.2 6Q79 6 79 8.2Q79 6 76.8 6Q79 6 79 3.8Z' fill='white'/%3E%3Ccircle cx='12' cy='8' r='1.1' fill='white'/%3E%3C/svg%3E") 0 0/92px 26px repeat-x;filter:drop-shadow(0 0 2px rgba(190,210,255,.9));animation:mpEvTwinkle 1.6s ease-in-out infinite alternate,mpEvDriftSlow 18s linear infinite!important}
+.chat-badge-pill.chat-badge-pill-every::before,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::before{content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:1!important;border-radius:inherit;pointer-events:none;opacity:1!important;filter:none!important;animation:none!important;background:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.06) 45%,rgba(255,255,255,0) 52%)!important}
+.chat-badge-pill.chat-badge-pill-every .pill-ring::before,.chat-badge-pill.chat-badge-pill-every .pill-ring::after{content:"";position:absolute;left:0;width:34px;height:2px;border-radius:999px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(200,215,255,.55) 60%,#fff);box-shadow:0 0 6px 1px rgba(220,230,255,.8);opacity:0}
+.chat-badge-pill.chat-badge-pill-every .pill-ring::before{top:15%;animation:mpEvShoot 3.2s cubic-bezier(.3,0,.7,1) infinite}
+.chat-badge-pill.chat-badge-pill-every .pill-ring::after{top:45%;animation:mpEvShoot 4.6s cubic-bezier(.3,0,.7,1) 1.7s infinite}
+.chat-badge-pill.chat-badge-pill-every .chat-badge-every,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill .chat-badge-every,.chat-badge-pill.chat-badge-pill-every .chat-badge-every .cbe.cbe,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill .chat-badge-every .cbe.cbe{width:18px!important;height:18px!important;overflow:visible!important;animation:none!important;filter:none!important}
+.chat-badge-pill.chat-badge-pill-every .chat-badge-every .cbe svg,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill .chat-badge-every .cbe svg{width:14px!important;height:14px!important}
+@keyframes mpEvDrift{to{background-position:-64px 0}}
+@keyframes mpEvDriftSlow{to{background-position:-92px 0}}
+@keyframes mpEvTwinkle{0%{opacity:.25}100%{opacity:1}}
+@keyframes mpEvShoot{0%,50%{transform:translate(-40px,-6px) rotate(16deg);opacity:0}56%{opacity:1}74%,100%{transform:translate(150px,14px) rotate(16deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.chat-badge-pill.chat-badge-pill-every .pill-ring,.chat-badge-pill.chat-badge-pill-every::after,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{animation:none!important}.chat-badge-pill.chat-badge-pill-every .pill-ring::before,.chat-badge-pill.chat-badge-pill-every .pill-ring::after{display:none}}
 /* Dashboard charts (dc, Dec 6): black cards in dark, white in light, one accent each (--ac) */
 .dz-delta{flex:none;white-space:nowrap}
@@ -13137,7 +13140,7 @@ html:root body .dz .dz-search{flex-direction:row;background:var(--dz-box)!import
 .fd-v-meta{display:flex;flex-direction:column;min-width:0}
 .fd-v-meta b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fd-v-meta small{font-size:var(--t-small);color:rgba(255,255,255,.7);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fd-v-stars{display:inline-flex;align-items:center;gap:4px;flex:none;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.12);font-size:var(--t-small);font-variant-numeric:tabular-nums}
+.fd-v-stars{display:inline-flex;align-items:center;gap:4px;flex:none;box-sizing:border-box;height:26px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.12);font-size:var(--t-small);font-variant-numeric:tabular-nums}
 .fd-v-stars .fd-v-star{width:14px;height:14px;color:#ffd60a}
 .fd-v-credit{display:flex;align-items:center;gap:8px;width:100%;margin-top:4px;padding:8px 12px;border:0;border-radius:var(--r-2);background:rgba(255,255,255,.1);color:rgba(255,255,255,.9);font:inherit;font-size:var(--t-small);text-align:left;cursor:pointer}
 .fd-v-credit span{flex:1;min-width:0}
@@ -13260,8 +13263,7 @@ html body .fd-car .fd-ph{width:100%;height:100%;aspect-ratio:auto;border-radius:
 .fd-v-frame{box-sizing:border-box;padding:var(--fd-v-pt) 0 var(--fd-v-pb)}
 .fd-v-frame img,.fd-v-frame video{max-height:100%;max-width:100%}
 .fd-v-follow{display:inline-flex;margin-left:auto}
-.fd-v-follow .fd-follow{min-height:32px}
-html body .fd-v-follow .fd-follow{background:#fff;color:#000}
+html body .fd-v-follow .fd-follow.fd-follow{height:26px!important;line-height:26px;background:#fff;color:#000}
 html body .fd-v-follow .fd-follow.is-on{background:rgba(255,255,255,.16);color:#fff}
 /* Globe photo stack (dc, Dec 6b): the photos underneath peek out on the right like a deck, and a slim track
    beside them shows where you are, sliding as you flick (no dots, no chevron bubble) */

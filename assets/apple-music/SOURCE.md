@@ -16,3 +16,7 @@ Loop v1 (picker footer): frames 0–22 of official-icon.mp4 (the glass icon befo
 it collapses), scaled to 112px, played forward then reversed without duplicate
 end frames, H.264 → official-icon-loop.mp4. official-icon-still.webp is frame 8
 at 112px. All films are luma-keyed to alpha in a canvas at runtime (chat.js).
+
+wordmark-mask.png: official-wordmark.webp luma-keyed to alpha, cropped to the
+mark and scaled to 48px high; used as a CSS mask for the subtle logo on Globe
+music embeds.

@@ -144,6 +144,9 @@ const sheet = (p) => p.locator('.mp-ntf-morph .pay');
     await ready(p);
     await p.evaluate(() => { MPNav.show && MPNav.show('cart'); MPShop.renderCartPanel(); });
     await p.locator('#checkout-btn:not(.is-soon)').waitFor({ timeout: 10000 });
+    /* the total bar floats at the bottom over the nav, never at the top (dc, Dec 6j) */
+    const bar = await p.evaluate(() => { const r = document.getElementById('checkout-row').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight }; });
+    assert.ok(bar.top > bar.vh / 2 && bar.bottom < bar.vh, 'total bar sits at the bottom: ' + JSON.stringify(bar));
     await p.locator('#checkout-btn').click();
   };
   c = await context(browser, afterDrop, { cart: [{ key: MASK + ':one', id: MASK, name: 'V_V Mask', price: 160, size: 'one', qty: 1 }] });

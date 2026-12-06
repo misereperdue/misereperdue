@@ -599,17 +599,22 @@
     if (m.art) { var im = el("img"); im.src = m.art; im.alt = ""; im.loading = "lazy"; im.referrerPolicy = "no-referrer"; im.onerror = function () { im.remove(); }; art.appendChild(im); }
     /* Ticker (dc picked style 4, Dec 6g): a slim pill with moving bars and the song scrolling by when it doesn't fit */
     var eq = el("span", "fd-music-eq", "<i></i><i></i><i></i><i></i>"); eq.setAttribute("aria-hidden", "true");
-    var mq = el("span", "fd-music-mq"), line = el("span", "fd-music-line", "<b>" + esc(m.title) + "</b>" + [m.artist, musicProvider(m.url)].filter(Boolean).map(function (x) { return " · " + esc(x); }).join(""));
-    mq.appendChild(line);
-    a.setAttribute("aria-label", [m.title, m.artist, musicProvider(m.url)].filter(Boolean).join(", "));
+    /* per dc (Dec 6j): title on its own line, artist muted under it, and a small Apple Music mark instead of the word */
+    var prov = musicProvider(m.url), apple = prov === "Apple Music";
+    var mq = el("span", "fd-music-mq"), line = el("span", "fd-music-line", esc(m.title));
+    var sub = el("span", "fd-music-sub", esc(m.artist || (apple ? "" : prov)));
+    if (apple) { var mk = el("i", "fd-music-am"); mk.setAttribute("aria-hidden", "true"); sub.appendChild(mk); }
+    else if (m.artist && prov) sub.appendChild(el("span", "fd-music-prov", esc(prov)));
+    var top = el("span", "fd-music-top"); top.appendChild(line); mq.append(top, sub);
+    a.setAttribute("aria-label", [m.title, m.artist, prov].filter(Boolean).join(", "));
     a.append(art, eq, mq, el("span", "fd-music-go", '<svg ' + IC + '><path d="M8 5.5v13l10.5-6.5Z"/></svg>'));
     a.addEventListener("click", function (e) { e.stopPropagation(); });
     /* scroll only when the line is longer than its room */
     requestAnimationFrame(function check() {
       if (!a.isConnected) return void setTimeout(function () { a.isConnected && check(); }, 300);
-      var over = line.scrollWidth - mq.clientWidth;
+      var over = line.scrollWidth - top.clientWidth;
       a.classList.toggle("is-long", over > 2);
-      if (over > 2) { mq.style.setProperty("--fd-mq-d", Math.max(6, Math.round((line.scrollWidth + 48) / 30)) + "s"); line.setAttribute("data-copy", line.textContent); }
+      if (over > 2) { top.style.setProperty("--fd-mq-d", Math.max(6, Math.round((line.scrollWidth + 48) / 30)) + "s"); line.setAttribute("data-copy", line.textContent); }
     });
     return a;
   }
@@ -746,10 +751,35 @@
     row.append(railc, body);
     return row;
   }
+  /* per dc, Dec 6: a post with replies always shows its thread rail and its most popular reply, never a bare
+     "1 reply". The feed sends that reply (topReply), but a reply that arrives live, or one sent from the post page,
+     leaves the copy here without it: fetch the post once and use its most-starred reply. */
+  var topFetch = {};
+  function fillTopReply(p) {
+    if (topFetch[p.id]) return;
+    topFetch[p.id] = 1;
+    api("/api/feed/post/" + encodeURIComponent(p.id)).then(function (r) {
+      delete topFetch[p.id];
+      var rs = (r && r.ok && r.post && r.post.replies) || [], best = null;
+      rs.forEach(function (q) { if (!best || (q.stars || 0) > (best.stars || 0)) best = q; });
+      if (!best) return;
+      eachCopy(p.id, function (x) { x.topReply = x.topReply || best; x.replyCount = r.post.replyCount; });
+      document.querySelectorAll('.fd-post[data-id="' + p.id + '"]:not(.is-detail)').forEach(function (a) {
+        if (a.querySelector(":scope > .fd-tr")) return;
+        a.classList.add("has-thread");
+        var rail = a.querySelector(":scope > .fd-railcol"); if (rail && !rail.querySelector(".fd-rail")) rail.appendChild(el("i", "fd-rail"));
+        var row = feedReply(p, best, a), box = a.querySelector(":scope > .fd-inline, :scope > .fd-allr");
+        box ? a.insertBefore(row, box) : a.appendChild(row);
+        (a._rails || feedRails(a))();
+        moreReplies(p, a);
+      });
+    }).catch(function () { delete topFetch[p.id]; });
+  }
   function moreReplies(p, a) {
     var old = a.querySelector(":scope > .fd-allr"); old && old.remove();
     var shown = a.querySelectorAll(":scope > .fd-tr").length;
     if ((p.replyCount || 0) <= shown) return;
+    if (!shown) { fillTopReply(p); return; }
     var more = btn("fd-allr"); more.textContent = shown ? "View all " + plural(p.replyCount, "reply", "replies") : plural(p.replyCount, "reply", "replies");
     more.addEventListener("click", function (e) { e.stopPropagation(); openPost(p.id); });
     var box = a.querySelector(":scope > .fd-inline");
@@ -1230,8 +1260,9 @@
     var sh = sheet("Add a song", "fd-pick-music"); if (!sh) { toast("Music isn't available here"); return; }
     var lab = el("label", "fd-msearch", I.search), inp = el("input"); inp.type = "search"; inp.placeholder = "Search Apple Music"; inp.setAttribute("aria-label", "Search Apple Music"); inp.enterKeyHint = "search";
     lab.appendChild(inp);
-    var st = el("p", "fd-mstatus"), ul = el("div", "fd-mlist");
-    sh.body.append(lab, st, ul);
+    /* a fixed-height results box like the GIF grid (dc, Dec 6j), so the sheet doesn't jump when the keyboard opens */
+    var st = el("p", "fd-mstatus"), ul = el("div", "fd-mlist"), box = el("div", "fd-mbox");
+    box.append(st, ul); sh.body.append(lab, box);
     var t = 0, ac = null, epoch = 0;
     function row(m) {
       var b = btn("fd-mrow"), art = el("span", "fd-music-art", I.music);
@@ -1540,7 +1571,7 @@
     var holder = el("div", "fd-post-holder"); holder.appendChild(skeleton()); wrap.appendChild(holder);
     root.appendChild(wrap);
     window.scrollTo(0, 0);
-    api("/api/feed/post/" + encodeURIComponent(id)).then(function (r) {
+    return api("/api/feed/post/" + encodeURIComponent(id)).then(function (r) {
       if (S.view !== "post" || S.postId !== id) return;
       holder.innerHTML = "";
       if (!(r && r.ok && r.post)) { holder.appendChild(el("div", "fd-empty", "<p>This post isn't here anymore</p><small>It may have been deleted.</small>")); return; }
@@ -1715,9 +1746,10 @@
     if (!root.firstChild || r.view === "post" || S.view === "post" || r.feed !== S.feed || (r.tag || "") !== S.tag) showFromHash();
   }
   if (window.MPPullRefresh) MPPullRefresh.attach({
-    isActive: function () { return !!document.querySelector("#forum.on") && S.view === "list" && MPPullRefresh.isStandalone(); },
+    /* the feed and, per dc (Dec 6), a post page too: pulling there reloads the post and its replies */
+    isActive: function () { return !!document.querySelector("#forum.on") && (S.view === "list" || (S.view === "post" && !!S.postId)) && MPPullRefresh.isStandalone(); },
     content: function () { return document.querySelector("#forum.on"); },
-    refresh: reload
+    refresh: function () { return S.view === "post" ? (renderPost(S.postId) || Promise.resolve()) : reload(); }
   });
   window.MPFeed = {
     render: render, route: render, openPost: openPost, openTag: openTag, reload: reload,
