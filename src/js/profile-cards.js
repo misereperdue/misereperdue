@@ -17,27 +17,6 @@
   function reduced() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function section(title) { var box = el('section', 'mp-profile-section'); box.appendChild(el('h3', '', title)); return box; }
   // Profile details contain listening only; pinned photos are retired.
-  /* Album art (per dc: covers sometimes didn't load). Eager, up to 3 tries with a stall watchdog, then a
-     smaller size; a cover that loaded once is reused on every re-render (the card re-renders when song
-     details arrive, which used to restart the download). 'is-loaded' fades it in and forces a repaint. */
-  var ART_OK = Object.create(null);
-  function mountArt(cov, art) {
-    var img = el('img'), sep = art.indexOf('?') < 0 ? '?' : '&', small = art.replace(/\/\d+x\d+bb\./, '/300x300bb.'), timer = 0;
-    var queue = ART_OK[art] ? [ART_OK[art], art] : [art];
-    queue.push(art + sep + 'r=' + Date.now()); if (small !== art) queue.push(small);
-    img.alt = ''; img.decoding = 'async'; img.setAttribute('fetchpriority', 'high'); img.referrerPolicy = 'no-referrer';
-    function next() {
-      clearTimeout(timer);
-      if (!img.isConnected && img.src) return;
-      var u = queue.shift();
-      if (!u) { img.remove(); cov.classList.add('is-empty'); return; }
-      img.src = u;
-      timer = setTimeout(function () { if (img.isConnected && !(img.complete && img.naturalWidth)) next(); }, 6000);
-    }
-    img.onload = function () { if (!img.naturalWidth) return next(); clearTimeout(timer); ART_OK[art] = img.src; cov.classList.add('is-loaded'); };
-    img.onerror = function () { setTimeout(next, 400); };
-    cov.appendChild(img); next();
-  }
   function details(user, options) {
     var out = el('div', 'mp-profile-details'), song = user.listening;
     if (song && song.title && song.artist) {
@@ -62,21 +41,6 @@
   }
   var resolvedSongs=new Map();
   function cachedResolve(url,resolve){var hit=resolvedSongs.get(url);if(hit&&Date.now()-hit.t<300000)return hit.p;var p=resolve(url).then(function(value){return value.listening||value;}).catch(function(e){resolvedSongs.delete(url);throw e;});if(resolvedSongs.size>100)resolvedSongs.clear();resolvedSongs.set(url,{t:Date.now(),p:p});return p;}
-  /* Now playing (per dc): the Apple Music note bouncing, with synth bubbles bouncing up behind it. */
-  /* Now playing (per dc): the Apple Account dot rings. 4 offset rings of 24 dots that grow outward,
-     coloured clockwise teal > cyan > blue > violet > magenta > pink > coral > peach; built once. */
-  var AM_DOTS=(function(){var stops=[[0,[159,191,196]],[40,[76,195,236]],[90,[91,143,240]],[130,[143,108,240]],[165,[200,74,224]],[195,[232,63,168]],[230,[240,87,122]],[270,[247,136,120]],[315,[237,180,138]],[360,[159,191,196]]];
-    function col(a){for(var k=1;k<stops.length;k++)if(a<=stops[k][0]){var A=stops[k-1],B=stops[k],t=(a-A[0])/(B[0]-A[0]);return 'rgb('+A[1].map(function(v,n){return Math.round(v+(B[1][n]-v)*t);}).join(',')+')';}return 'rgb(159,191,196)';}
-    var rings=[[53,2.8,0],[64,3.3,-6],[77,3.9,-12],[92,4.6,-18]],out='';
-    /* One <svg> per ring so each ring is its own GPU layer: the ripple and the turn are composited. */
-    rings.forEach(function(r,ri){var g='';for(var d=0;d<24;d++){var a=(7.5+r[2]+d*15+360)%360,rad=(a-90)*Math.PI/180;g+='<circle cx="'+(r[0]*Math.cos(rad)).toFixed(1)+'" cy="'+(r[0]*Math.sin(rad)).toFixed(1)+'" r="'+r[1]+'" fill="'+col(a)+'"/>';}out+='<svg class="mp-am-ring" style="--r:'+ri+'" viewBox="-100 -100 200 200">'+g+'</svg>';});
-    return '<span class="mp-am-dots" aria-hidden="true">'+out+'</span>';})();
-  /* Song text adapts to the album cover (per dc): the cover fades out before the text, so text sits on the
-     card in theme colours, and the album/artist lines take a tint of the cover's colour (greys skipped).
-     Needs a CORS image; otherwise plain theme colours. */
-  function songTone(src,card){try{var im=new Image();im.crossOrigin='anonymous';im.decoding='async';im.onload=function(){try{var c=document.createElement('canvas');c.width=c.height=12;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,12,12);var d=x.getImageData(6,0,6,12).data,r=0,g=0,b=0,k=0;for(var i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];k++;}r/=k;g/=k;b/=k;
-      var m=Math.max(r,g,b),n=Math.min(r,g,b);if(m-n<18){card.style.removeProperty('--song-tint');return;}card.style.setProperty('--song-tint','rgb('+Math.round(r)+','+Math.round(g)+','+Math.round(b)+')');}catch(e){}};im.src=src;}catch(e){}}
-  function amNote(){return AM_DOTS+'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M19.2 3.1 9.6 5.2c-.5.1-.9.6-.9 1.1v9.4a3.1 3.1 0 1 0 1.6 2.7V9.6l8.1-1.8v6.1a3.1 3.1 0 1 0 1.6 2.7V4.1c0-.7-.6-1.2-1.3-1Z"/></svg>';}
   function synth(){return svg('M4 9v6M8 5v14M12 8v8M16 3v18M20 7v10');}
   function svg(path) {return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';}
   function badgePicker(user, options) {

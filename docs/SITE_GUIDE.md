@@ -155,13 +155,12 @@ Pin counters on 2026-10-23 (Grim): css `600`, chat `294`, forum3 `1112`, shop `8
 
 ## 5. Backend: the `misery-chat` Worker
 
-- A backup of its config is in `worker/misery-chat/wrangler.toml`: Durable Object `CHAT_ROOM` → class `ChatRoom` (SQLite), custom domain `api.misereperdue.com`, compatibility date `2024-01-01`, no crons/KV/D1/R2.
-- Secrets (names only): `AGENT_KEY`, `GROQ_API_KEY`, `OWNER_SECRET`, `SHOPIFY_WEBHOOK_SECRET`, `TURNSTILE_SECRET`, `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `X_CLIENT_ID`, `X_CLIENT_SECRET`.
+- Its source and `wrangler.toml` live in `misereperdue/misery-worker` (the old config backup and code excerpts that used to sit in `worker/` here were removed; they had drifted from live). Durable Object `CHAT_ROOM` → class `ChatRoom` (SQLite), custom domain `api.misereperdue.com`, compatibility date `2024-01-01`.
+- Secrets: names are listed in the Worker repo's `wrangler.toml`; dc sets the values in Cloudflare.
 - Main routes: `/api/register|login|logout|me|profile|password`, `/api/x/*` (X OAuth), `/api/ws`, `/api/ws-ticket`, `/api/messages|send|react|delete`, `/api/forum/*`, `/api/media/*`, `/api/notifications*`, `/api/push/*`, `/api/analytics`, `/api/shopify/order-paid`, `/api/agent/*` (bot actions with `X-Agent-Key`), plus owner/admin routes (`ban`, `badge`, `chat/pause`, …).
 - CORS allows only `https://misereperdue.com` and `https://www.misereperdue.com`. **Pages previews (`*.pages.dev`) cannot log in or post.** On a preview, check anything that needs the API on production after merge, or test against production with local files (see §7).
 - Source lives in the private repo `misereperdue/misery-worker`; it is deployed with the Cloudflare API (multipart PUT, `keep_bindings: ["secret_text"]`), last on 2026-10-23. It is **not** deployed from this repo. Never redeploy it without dc's explicit OK.
 - 2026-10-23 hardening (Grim, per dc): login lockout is per IP+account (5/15 min) plus 20/15 min per IP and 100/hour per account, so nobody can lock another person out; `/api/media` caps are 8 MB (everyone) / 20 MB (VIP/owner), checked from Content-Length before parsing; sign-out calls `/api/push/unsubscribe` (this device) and `/api/logout`; expired sessions, rate-limit buckets, WS tickets and OAuth handshakes are swept every 6 h; dead routes `/api/grim-reset`, `/api/clean-test`, `/api/push/debug`, `/api/agent/push/inspect`, `/api/forum/migrate-thread-ids` are gone; the `workers.dev` URL is off (API only at `api.misereperdue.com`).
-- `worker/legacy/comments.js` is the original Oct-8 backend. It is not deployed; it's kept for history.
 
 ---
 
@@ -181,7 +180,6 @@ build-sitemap.py      regenerates t/*.html + sitemap.xml from the live forum API
 sw.js                 service worker (readable)
 _headers              Pages headers
 img/, images/, video/ assets (images/pay-*.png are the checkout badges)
-worker/misery-chat/   backup of the live API Worker config
 docs/SITE_GUIDE.md    this file
 .github/workflows/check.yml   checks on push to main + PRs (deploys nothing)
 ```

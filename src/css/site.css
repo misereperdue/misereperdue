@@ -695,15 +695,6 @@ textarea {
   -webkit-backdrop-filter: var(--glass-regular);
   backdrop-filter: var(--glass-regular);
 }
-.line-mid {
-  display: grid;
-  gap: 8px;
-  align-content: center;
-  min-width: 0;
-}
-.line-mid .qty {
-  margin-top: 0;
-}
 .ok {
   color: var(--accent);
   margin-top: 10px;
@@ -1700,16 +1691,6 @@ body {
 .page {
   flex: 1 0 auto;
 }
-@keyframes menuIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 .qty {
   display: inline-flex;
   align-items: center;
@@ -1908,17 +1889,6 @@ body {
 }
 .chat-online[hidden] {
   display: none;
-}
-@keyframes chat-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.5;
-    transform: scale(1.25);
-  }
 }
 .chat-online-num {
   font-size: var(--t-body);
@@ -4992,18 +4962,6 @@ body.home:has(#product.on) {
 .forum-admin > * {
   flex: none;
 }
-@keyframes memberBump {
-  0% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scale(1.22);
-    color: #7db1ff;
-  }
-  100% {
-    transform: scale(1);
-  }
-}
 .member-segs {
   display: flex;
   gap: 8px;
@@ -6541,12 +6499,6 @@ html.rc-lock body {
 }
 /* Dashboard as a tall bottom sheet, same glass as the profile sheet. */
 
-@keyframes dashSheetUp {
-  from {
-    transform: translateY(40px);
-  }
-}
-
 /* Drop countdown (per dc): one small etched line under the Globe tile.
    Low-contrast accent text with the same etched lip as the site ending
    (dark edge above, faint light edge below). Changed digits roll in from
@@ -7217,10 +7169,6 @@ svg[data-hi].hi-play {
   70% { opacity: 0.85; scale: 1.02; }
 }
 /* Keep old names as aliases so existing data-hi values still pulse */
-@keyframes mp-icon-pulse-loop {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.94); }
-}
 @media (prefers-reduced-motion: reduce) {
   svg[data-hi].hi-play { animation: none !important; }
 }
@@ -10823,7 +10771,6 @@ html.mp-noscroll,html.mp-noscroll body{overscroll-behavior:none}
 .mp-pb .mp-profile-empty p{margin:0;max-width:220px;font-size:13px;line-height:1.4;color:var(--muted)}
 .mp-pb .mp-profile-details>.mp-profile-button{width:100%;min-height:42px;margin:0;border-radius:999px;background:var(--pb-chip);box-shadow:inset 0 0 0 1px var(--pb-line);font-size:var(--t-small)}
 .mp-pb .mp-profile-details>.mp-profile-button+.mp-profile-button{margin-top:-10px}
-@keyframes mpPbReveal{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.mp-pb-av.is-owner .mp-pb-ring,.mp-profile-eq i{animation:none}.mp-profile-eq i{transform:scaleY(.6)}}
 /* Grim #74: Hugeicons Free (Stroke Rounded, MIT) glyph replacements. Former text glyphs (← × ✕ 🔒 💬) are now inline icons */
 .mp-gl-ico{width:1.05em;height:1.05em;flex:none;display:inline-block;vertical-align:-.17em}
@@ -11172,7 +11119,6 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 
 /* tabs: segmented control */
 .msg-popup.is-embedded .dash-tabs{width:100%!important;box-sizing:border-box;background:var(--fill)!important;border:1px solid color-mix(in srgb,var(--ink) 7%,transparent)!important;box-shadow:none!important}
-.msg-popup.is-embedded .dash-tab-ind{background:color-mix(in srgb,var(--accent) 16%,var(--fill))!important;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)!important;box-shadow:none!important}
 /* section labels */
 
 /* tiles: headline + members share one look */
@@ -11285,11 +11231,6 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 /* Album under the song title in the profile music box */
 .mp-profile-song-album{display:block;font-size:var(--t-small);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Dashboard: Powers & Stars */
-.msg-popup.is-embedded .dash-feat{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
-.dash-feat-list{margin-top:8px}
-.dash-feat-row{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent);font-size:13px}
-.dash-feat-row:first-child{border-top:0}
-.dash-feat-row span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
 
 /* ===== #129 fixes (per dc) ===== */
 /* Echo: clearly visible layers in the text colour */
@@ -11441,7 +11382,6 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .vt-step{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
 .vt-amt{font-size:var(--t-display);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .vt-when{font-size:var(--t-small);opacity:.6}
-.vt-arrow{width:20px;height:20px;flex:none;opacity:.45}
 .vt-arrow svg,.vt-ico svg{width:100%;height:100%}
 .vip-terms ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
 .vip-terms li{display:flex;align-items:flex-start;gap:12px}
@@ -11494,16 +11434,6 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 @media (prefers-reduced-motion:reduce){.pw-sphere .chat-avatar-wrap,.pw-sphere .chat-avatar-wrap>*,.pw-sphere .chat-avatar-wrap::before,.mp-pb-av.pw-sphere{animation:none!important}}
 @media (prefers-reduced-motion:reduce){.pw-melt .chat-msg-head strong::after,.pw-melt .mp-pb-name-t::after{animation:none!important}}
 
-/* Now playing (per dc): Apple Account-style dot rings around the Apple Music note. The rings turn
-   slowly while a ripple runs outward and around them (each dot swells and brightens in turn). */
-.mp-profile-eq.mp-am-np{position:relative;width:52px;height:52px;display:block;flex:none;align-self:center;overflow:visible;margin-right:4px!important}
-.mp-am-np .mp-am-dots{position:absolute;inset:0;display:block;will-change:transform;animation:mpDotsTurn 40s linear infinite}
-.mp-am-np .mp-am-ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible;opacity:.75;transform:scale(.94);will-change:transform,opacity;animation:mpRingWave 3.6s var(--ease) infinite;animation-delay:calc(var(--r) * .3s - 3.6s)}
-.mp-am-np>svg:not(.mp-am-ring){position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;z-index:2;color:var(--ink);filter:none;transform-origin:50% 50%;will-change:transform;animation:mpNoteBreath 3.6s ease-in-out infinite}
-@keyframes mpRingWave{0%,100%{opacity:.72;transform:scale(.94)}25%{opacity:1;transform:scale(1.07)}50%{opacity:.85;transform:scale(.98)}}
-@keyframes mpDotsTurn{to{transform:rotate(360deg)}}
-@keyframes mpNoteBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-@media (prefers-reduced-motion:reduce){.mp-am-np .mp-am-dots,.mp-am-np .mp-am-ring,.mp-am-np>svg{animation:none!important}.mp-am-np .mp-am-ring{opacity:.9;transform:none}}
 /* Sphere: badges inside the avatar sit above the glass */
 :is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav).pw-sphere .chat-avatar-wrap>:not(img):not(.chat-avatar){z-index:4!important}
 /* the live orb stays under the badges and the hat (they share that rule's layer otherwise and the canvas came last) */
@@ -11512,15 +11442,12 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
    card (white corners); clip-path clips it everywhere. */
 .mp-profile-details .mp-profile-song{clip-path:inset(0 round 15px)}
 
-/* Listening text follows the album cover (profile-cards songTone): the cover is fully faded before the
-   text starts, title in the theme ink, album/artist tinted toward the cover colour; no shadows. */
+/* Listening text: the cover is fully faded before the text starts, title in the theme ink; no shadows. */
 .mp-profile-details .mp-profile-song-art{-webkit-mask-image:linear-gradient(to right,#000 25%,transparent 72%)!important;mask-image:linear-gradient(to right,#000 25%,transparent 72%)!important}
 .mp-profile-details .mp-profile-song-copy strong{color:var(--ink)}
-.mp-profile-details .mp-profile-song[style*="--song-tint"] .mp-profile-song-copy strong{color:color-mix(in srgb,var(--song-tint) 30%,var(--ink))}
-.mp-profile-details .mp-profile-song[style*="--song-tint"] :is(.mp-profile-song-album,.mp-profile-song-artist,.mp-profile-song-artist>span:last-child){color:color-mix(in srgb,var(--song-tint) 38%,var(--muted))}
 .mp-profile-details .mp-profile-song :is(.mp-profile-song-copy,.mp-profile-song-copy *){text-shadow:none!important}
 /* Smoothness: always-on decorations pause while a morph runs (html.mp-morphing, set in profile-cards). */
-html.mp-morphing :is(.mp-am-np .mp-am-dots,.mp-am-np .mp-am-ring,.mp-am-np>svg,.mp-pb-av.pw-sphere,.mp-pb-av.is-owner .mp-pb-ring,.chat-verified,.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-rgb .chat-msg-head strong,.pw-rgb .mp-pb-name-t,.pw-glitch .chat-msg-head strong,.pw-glitch .mp-pb-name-t,:is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav).pw-sphere .chat-avatar-wrap),
+html.mp-morphing :is(.mp-pb-av.pw-sphere,.mp-pb-av.is-owner .mp-pb-ring,.chat-verified,.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-rgb .chat-msg-head strong,.pw-rgb .mp-pb-name-t,.pw-glitch .chat-msg-head strong,.pw-glitch .mp-pb-name-t,:is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav).pw-sphere .chat-avatar-wrap),
 html.mp-morphing :is(.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-glitch .chat-msg-head strong,.pw-glitch .mp-pb-name-t,:is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav).pw-sphere .chat-avatar-wrap)::before,
 html.mp-morphing :is(.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-glitch .chat-msg-head strong,.pw-glitch .mp-pb-name-t)::after{animation-play-state:paused!important}
 /* ===== Powers menu v2 (per dc): rows with switches, a settings page per power, shop carousel ===== */
@@ -11617,8 +11544,6 @@ html.mp-morphing :is(.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-g
 [data-pw="louis"]:is(.pow-ico,.pw-ico,i){background:radial-gradient(circle at 40% 30%,#45454c,#1a1a1e 60%,#060607)!important;color:#f2f2f4!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)!important}
 
 /* Clothing: add to bag as usual; payment waits on the drop countdown. */
-#preorder-btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
-.preorder-chip{display:inline-flex;align-items:center;gap:8px;margin:4px 0 10px;padding:8px 12px 8px 8px;border-radius:999px;background:color-mix(in srgb,var(--ink,#1c1c1e) 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink,#1c1c1e) 10%,transparent);font-size:var(--t-small);font-weight:600;line-height:1;color:var(--ink,#1c1c1e);letter-spacing:-.005em}.preorder-chip svg{width:14px;height:14px;flex:none;opacity:.75}.preorder-chip span{opacity:.6;font-weight:500}
 /* Notification avatars open that person's profile */
 .mp-ntf-row-av.is-tap{cursor:pointer;transition:transform 150ms ease}
 .mp-ntf-row-av.is-tap:active{transform:scale(.92)}
@@ -11679,7 +11604,6 @@ html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-sc
 @media (prefers-reduced-motion:reduce){.mp-pv.is-loading .mp-pv-ring{animation:none}.mp-pv-g,.mp-pv-disc{transition:none}}
 
 /* Cart (per dc): the pack size sits right under the product title. */
-.line-mid strong+.meta{margin-top:-5px}
 /* Owner Manage sheet (per dc): no hint line, badges sit right under the Badges heading. */
 .mp-profile-bar [data-phase="manage"] .mp-badge-picker{gap:0}
 /* Charm gate (per dc): gem charms in the shop stay locked until you own the Charm power. */
@@ -11852,7 +11776,6 @@ html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-sc
   border:0!important;border-radius:999px!important;
 }
 .chat-gp-tabs>.seg,.chat-tabs>.chat-tabs-slider{top:3px;left:3px}
-.dash-tabs>.dash-tab-ind{top:3px!important;bottom:3px!important;left:3px!important;width:calc((100% - 6px)/3)!important}
 /* One spring timing for every menu's moving selection, including legacy sliders. */
 .chat-tabs>.chat-tabs-slider,.dash-tabs>.dash-tab-ind,.mp-menu-tab-ind{
   transition:transform 420ms var(--spring)!important;
@@ -12181,9 +12104,6 @@ html.mp-bnav main.page .forum-head:not(:has(>:not(.forum-back))){display:none!im
 .dz-pane{display:flex;flex-direction:column;gap:12px}
 .dz-pane[hidden]{display:none}
 .dz-seg{position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:4px;border-radius:999px;background:var(--glass-clear-tint);-webkit-backdrop-filter:var(--glass-clear);backdrop-filter:var(--glass-clear);border:var(--glass-hairline);box-shadow:var(--glass-spec)}
-.dz-seg-ind{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/4);border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,var(--bg));box-shadow:0 1px 6px rgba(0,0,0,.12);transition:transform 420ms cubic-bezier(.32,.72,0,1);pointer-events:none}
-.dz-seg-b{position:relative;z-index:1;height:34px;border:0;background:none;color:var(--muted);font:inherit;font-size:var(--t-small);font-weight:600;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color 250ms}
-.dz-seg-b.is-sel{color:var(--ink)}
 .dz-card{padding:12px 16px;border-radius:var(--r-4);background:var(--glass-regular-tint);-webkit-backdrop-filter:var(--glass-regular);backdrop-filter:var(--glass-regular);border:var(--glass-hairline);box-shadow:var(--glass-spec)}
 .dz-card[hidden]{display:none}
 .dz-h{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -12191,14 +12111,9 @@ html.mp-bnav main.page .forum-head:not(:has(>:not(.forum-back))){display:none!im
 .dz-h small{font-size:var(--t-small);font-weight:600;letter-spacing:0;text-transform:none}
 .dz-link{border:0;background:none;padding:0;color:var(--accent);font:inherit;font-size:var(--t-small);font-weight:600;letter-spacing:0;text-transform:none;cursor:pointer}
 .dz-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.dz-live{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 4px 0 2px;font-size:var(--t-body);font-weight:600}
 .dz-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.5}
 .dz-dot.is-on{background:#34c759;opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,#34c759 22%,transparent)}
-.dz-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .dz-stat{display:flex;flex-direction:column;gap:2px;min-width:0;padding:12px 16px;border-radius:var(--r-3);background:var(--glass-regular-tint);-webkit-backdrop-filter:var(--glass-regular);backdrop-filter:var(--glass-regular);border:var(--glass-hairline);box-shadow:var(--glass-spec)}
-.dz-stat-l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.dz-stat-v{font-size:var(--t-display);line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dz-stat-s{font-size:var(--t-small);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dz-btn,.dz-chip{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid transparent;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);font:inherit;font-size:var(--t-small);font-weight:600;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 250ms,border-color 250ms,opacity 250ms}
 .dz-chip{min-height:32px;padding:0 12px;font-size:var(--t-small)}
 .dz-btn:disabled,.dz-chip:disabled{opacity:.5;cursor:default}
@@ -12223,10 +12138,7 @@ html.mp-bnav main.page .forum-head:not(:has(>:not(.forum-back))){display:none!im
 .dz-tags{display:flex;gap:4px;flex:none}
 .dz-tag{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:color-mix(in srgb,var(--accent) 14%,var(--fill))}
 .dz-search{display:flex;flex-direction:column;gap:8px}
-.dz-filters{display:flex;gap:8px}
 .dz-count{margin:-2px 4px;font-size:var(--t-small);color:var(--muted)}
-.dz-pane-sub{display:flex;flex-direction:column;gap:12px}
-.dz-tools{scroll-margin-top:12px}
 /* People as bubbles (per dc): one glass card per member, gaps instead of dividers; actions open inside the bubble. */
 .dz-people{display:flex;flex-direction:column;gap:8px}
 .dz-people>.pow-note{margin:6px 4px}
@@ -12245,7 +12157,6 @@ html.mp-bnav main.page .forum-head:not(:has(>:not(.forum-back))){display:none!im
 .dz-danger{padding-top:12px;border-top:1px solid transparent;border-image:var(--mp-div) 1}
 .dz-acts>.pow-status:empty{display:none}
 .dz-acts-box{will-change:height}
-.dz .dash-tabs>.dash-tab-ind{width:calc((100% - 6px)/4)!important}
 .dz-line{display:flex;align-items:center;gap:8px}
 .dz-line.dz-wrap{flex-wrap:wrap}
 .dz-line-l{flex:none;width:44px;font-size:var(--t-small);font-weight:600;color:var(--muted)}
@@ -12275,7 +12186,6 @@ html.mp-bnav main.page .forum-head:not(:has(>:not(.forum-back))){display:none!im
 .dz-sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .dz-sheet-head h3{margin:0;font-size:var(--t-title);font-weight:700}
 .dz-x{display:flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:999px;border:var(--glass-hairline);background:var(--glass-clear-tint);color:var(--ink);cursor:pointer}
-@media (prefers-reduced-motion:reduce){.dz-seg-ind{transition:none}}
 .dz-pane>.pow-status:empty{display:none}
 .dz-btn.is-confirm{color:var(--dz-danger)}
 .dz-mv.dz-del.is-confirm{width:auto;height:24px;padding:0 12px;border-radius:999px;color:var(--dz-danger);font:inherit;font-size:var(--t-small);font-weight:600;white-space:nowrap}
@@ -12429,11 +12339,11 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .mp-pb-name .mp-pb-st.nv-s-idle,
 .mp-profile-summary-title .mp-pb-st.nv-s-idle{background:var(--sheet-bg,var(--bg))}
 
-/* Liquid Glass lens (js/nv-glass.js): labels keep a soft lift for legibility over bent content */
+/* Nav labels keep a soft lift for legibility over the glass */
 .nv-tx b{text-shadow:0 0 6px var(--nv-glass)}
 /* Old pill skin on the new nav (per dc): every bubble wears the old pill's moulded glass (the shared
    .glassbar recipe: tint, top sheen, 20px blur, bright top rim, deep shadow) and the selected tab sits
-   in the old glass orb with its blue rim glow. Remove the nv-skin-old class to go back to Liquid Glass (js/nv-glass.js then runs the lens). */
+   in the old glass orb with its blue rim glow. */
 #mp-dock.nv-skin-old .nv-glass{background-color:var(--lg-tint);background-image:var(--lg-sheen);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-shadow)}
 #mp-dock.nv-skin-old .nv-glass::before{background:var(--lg-rim)}
 #mp-dock.nv-skin-old .nv-tab:not(.on){color:var(--lg-icon)!important}
@@ -12441,12 +12351,6 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 #mp-dock.nv-skin-old .nv-in{background:var(--orb-chip);box-shadow:var(--orb-chip-shadow)}
 #mp-dock.nv-skin-old .nv-me .mpd-av{background:var(--orb-chip)}
 #mp-dock.nv-skin-old .nv-mini:not(.nv-sbtn){background:var(--orb-chip);box-shadow:var(--orb-chip-shadow)}
-/* Safari/iPhone: the bent copy of what's under the bar, clipped to the glass shapes, beneath them */
-.nv-mirror{position:absolute;left:0;top:0;z-index:0;pointer-events:none;overflow:hidden;opacity:1;transition:opacity .2s ease}
-.nv-mirror-room{display:grid;overflow:hidden}
-#mp-dock.nv-morphing .nv-mirror,#mp-dock.nv-paging .nv-mirror,#mp-dock.is-profile-bar .nv-mirror,#mp-dock.mpd-away .nv-mirror{opacity:0}
-/* Chromium: while a shape morphs its lens map is stale, so plain glass shows until it is rebuilt */
-html.nv-lens-live #mp-dock.nv-morphing .nv-el{backdrop-filter:blur(4px) saturate(190%)!important}
 
 /* misery fm inside the dock sheet (MPProfiles.openSheet): its own header is the sheet's header now */
 .fm-dock{position:relative;display:flex;flex-direction:column;gap:12px;padding:2px 2px 8px;color:var(--ink)}
@@ -12461,8 +12365,6 @@ html.nv-lens-live #mp-dock.nv-morphing .nv-el{backdrop-filter:blur(4px) saturate
 .feed{padding:0 0 calc(var(--mpd-clear,70px) + 24px)}
 .feed,.fd-menu,.fd-pick{--fd-line:color-mix(in srgb,var(--ink) 11%,transparent);--fd-soft:color-mix(in srgb,var(--ink) 55%,var(--bg));--fd-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;--fd-gold:#e9b23c}
 .fd{display:flex;flex-direction:column}
-.fd-top{padding:4px 2px 0}
-.fd-top .mp-page-title{margin:0 0 10px}
 /* hairline: dc's divider, fading at both ends */
 .fd-post::before,.fd-r::before,.fd-compose::after,.fd-stats::before,.fd-stats::after{content:"";position:absolute;left:0;right:0;height:2px;background:var(--mp-dots);-webkit-mask:var(--mp-dot-fade);mask:var(--mp-dot-fade);pointer-events:none}
 /* tabs */
@@ -13206,7 +13108,6 @@ html body .mp-profile-bar .mp-profile-summary-score>span[data-len="4"],html body
 .fd-replies .fd-r:not(:last-child)>.fd-railcol::after{content:"";display:block;flex:1;align-self:center;width:2px;min-height:14px;margin:6px 0 -32px;border-radius:var(--r-1);background:var(--fd-rail-c)}
 .fd-list>.fd-post .fd-rail{margin-bottom:-12px}
 /* dc, Dec 3: Now Playing on the profile card: the play button sits a little further left */
-.mp-profile-details .mp-profile-song>.mp-profile-eq.mp-am-np{margin-right:var(--s-1)!important;margin-left:var(--s-2)}
 /* Now Playing now sits above the powers row, under the name */
 .mp-pb-body>.mp-profile-np-wrap{margin-top:var(--s-3)}
 .mp-pb-body>.mp-profile-np-wrap .mp-profile-section{margin:0;padding:0}
@@ -13400,7 +13301,6 @@ html body body:has(#cart.on)>#checkout-row{bottom:calc(var(--mpd-edge,16px) + 56
 /* Now Playing (dc, Dec 3): the play button sits centred in the space between the end of the text and the card's right edge */
 html body .mp-profile-details .mp-profile-song,html body .mp-profile-song{padding-right:0!important}
 html body .mp-profile-details .mp-profile-song>.mp-profile-song-copy{flex:0 1 auto!important;min-width:0}
-html body .mp-profile-details .mp-profile-song>.mp-profile-eq.mp-am-np,html body .mp-profile-song>.mp-profile-eq.mp-am-np{margin-left:auto!important;margin-right:auto!important}
 /* Latest / Saved: the icon and the word are one group, centred in the pill */
 html body .fd-tab{display:inline-grid;place-items:center;padding:0 var(--s-4)}
 .fd-tab-c{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-1);line-height:1}
@@ -13744,12 +13644,9 @@ html:root:root:root body .chat-badge-pill.chat-badge-pill-every .chat-badge.chat
 @keyframes mpSkyTwinkle{0%{opacity:.35}50%{opacity:1}100%{opacity:.55}}
 @keyframes mpSkyShoot{0%,58%{transform:translate(-40px,-5px) rotate(12deg);opacity:0}62%{opacity:1}74%,100%{transform:translate(150px,9px) rotate(12deg);opacity:0}}
 @keyframes mpSkyBand{from{background-position:100% 0}to{background-position:0 0}}
-@keyframes mpMwGlow{0%,100%{filter:drop-shadow(0 0 1px rgba(220,225,255,.45))}50%{filter:drop-shadow(0 0 3.5px rgba(220,225,255,.95))}}
 @media (prefers-reduced-motion:reduce){html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring::after,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring::after{display:none!important}html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after,html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring,html:root:root:root body .chat-badge-pill.chat-badge-pill-every .chat-badge.chat-badge-every{animation:none!important}}
 html:root:root:root body .chat-badge-pill.chat-badge-pill-every .chat-badge.chat-badge-every .cbe.cbe{background:#fff!important;animation:none!important}
 /* Dashboard charts (dc, Dec 6): black cards in dark, white in light, one accent each (--ac) */
-.dz-stat-l{display:flex;align-items:baseline;gap:8px}
-.dz-stat-l>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dz-delta{flex:none;white-space:nowrap}
 .dz-delta{font-style:normal;font-size:11px;letter-spacing:0;font-weight:700;color:var(--muted)}
 .dz-delta.is-up{color:#1f9d4c}
@@ -13847,15 +13744,10 @@ html:root body .dz .dz-search{flex-direction:row;background:var(--dz-box)!import
 .fd-ph-play{position:absolute;left:8px;bottom:8px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none}
 .fd-ph-play svg{width:14px;height:14px;margin-left:2px}
 .fd-car{position:relative;margin:10px -16px 2px}
-.fd-car-strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;padding:0 16px;scrollbar-width:none;overscroll-behavior-x:contain}
-.fd-car-strip::-webkit-scrollbar{display:none}
 .fd-car-cell{flex:none;width:78%;scroll-snap-align:center;transform-origin:50% 100%;will-change:transform}
 .fd-car-cell:first-child{scroll-snap-align:start}
 .fd-car-cell:last-child{scroll-snap-align:end}
 .fd-car .fd-ph{aspect-ratio:4/5;border-radius:var(--r-3)}
-.fd-car-dots{display:flex;justify-content:center;gap:4px;margin-top:8px}
-.fd-car-dots i{width:6px;height:6px;border-radius:50%;background:color-mix(in srgb,var(--ink) 22%,transparent);transition:background 250ms ease}
-.fd-car-dots i.on{background:var(--ink)}
 .fd-r .fd-car{max-width:none}
 .fd-c-th.is-vid{background:#000}
 .fd-c-th-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -13899,7 +13791,6 @@ html body .fd-mi:active{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 html body .fd-mi .fd-mi-ic svg{width:18px;height:18px;color:var(--ink)}
 html body .fd-mi.is-danger .fd-mi-ic{background:color-mix(in srgb,#ff453a 16%,transparent)}
 html body .fd-mi.is-danger .fd-mi-ic svg{color:#ff453a}
-.fd-mi-sep{height:1px;margin:4px 12px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
 /* bag total bar lives outside #cart (a direct child of body): pull-to-refresh and page transitions transform #cart,
    which made the fixed bar slide with the page (per dc, Dec 6: "still moves sometimes") */
 html body:not(:has(#cart.on))>#checkout-row{display:none!important}
@@ -13925,7 +13816,6 @@ html body .dz .dz-chart{background:var(--dz-box)}
 /* composer: a video thumb says it's a video (a first frame looks just like a photo) */
 .fd-c-th.is-vid::after{content:"";position:absolute;left:8px;bottom:8px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 7v10l8-5z' fill='%23fff'/%3E%3C/svg%3E") center/14px no-repeat;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none}
 /* post menu (dc, Dec 6): no divider above Delete, icon bubbles without any ring */
-html body .fd-menu .fd-mi-sep{display:none}
 html body .fd-mi .fd-mi-ic,html body .fd-mi .fd-mi-ic svg{border:0;outline:0;box-shadow:none}
 /* Settings (dc, Dec 6): an icon beside each section title */
 .mp-settings-group>summary>.mp-set-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
@@ -13980,7 +13870,6 @@ html body .fd-car-cell{position:absolute;inset:0;width:auto;transform-origin:50%
 html body .fd-car .fd-ph{width:100%;height:100%;aspect-ratio:auto;border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .fd-car-cell:not(.is-top) .fd-ph{filter:brightness(.82)}
 .fd-car .fd-ph img,.fd-car .fd-ph video{-webkit-user-drag:none;pointer-events:none}
-html body .fd-car-dots{margin-top:12px}
 /* Globe videos in the feed: play/pause and sound in place, a corner button for full screen (dc, Dec 6) */
 .fd-ph.is-vid .fd-ph-play{opacity:0;transition:opacity 150ms ease}
 .fd-ph.is-vid.is-paused .fd-ph-play{opacity:1}

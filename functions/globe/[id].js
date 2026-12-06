@@ -78,7 +78,9 @@ export function renderPost(p) {
   const para = (t) => esc(t).replace(/\n/g, "<br>");
   const tags = (p.tags || []).map((t) => '<a href="/#globe/tag/' + esc(encodeURIComponent(t)) + '">#' + esc(t) + "</a>").join(" ");
   const media = postImg ? '<p><img src="' + esc(img) + '" alt="' + esc(imgAlt) + '" style="max-width:100%;height:auto;border-radius:14px" loading="lazy"></p>' : "";
-  const music = p.music && p.music.title ? '<p>&#9835; <a href="' + esc(p.music.url) + '" rel="nofollow noopener">' + esc(p.music.title) + (p.music.artist ? " &middot; " + esc(p.music.artist) : "") + "</a></p>" : "";
+  const musicText = p.music && p.music.title ? esc(p.music.title) + (p.music.artist ? " &middot; " + esc(p.music.artist) : "") : "";
+  // only https song links become links (a stored javascript:/data: URL renders as plain text)
+  const music = musicText ? "<p>&#9835; " + (/^https:\/\//i.test(p.music.url || "") ? '<a href="' + esc(p.music.url) + '" rel="nofollow noopener">' + musicText + "</a>" : musicText) + "</p>" : "";
   const poll = p.poll && p.poll.options ? "<ul>" + p.poll.options.map((o, i) => "<li>" + esc(o) + " (" + ((p.poll.counts || [])[i] || 0) + ")</li>").join("") + "</ul>" : "";
   const rs = replies.map((r) => '<li><p><strong>@' + esc(r.author) + '</strong> <time datetime="' + iso(r.createdAt) + '">' + day(r.createdAt) + "</time></p>" + (r.text ? "<p>" + para(r.text) + "</p>" : "") + "</li>").join("");
   const sizes = w && h ? '<meta property="og:image:width" content="' + w + '">\n<meta property="og:image:height" content="' + h + '">\n' : "";

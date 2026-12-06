@@ -32,6 +32,9 @@
 /video/*
   ! Cache-Control
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 # Keep the pages.dev copies (production alias + previews) out of search.
 https://:project.pages.dev/*
@@ -40,5 +43,5 @@ https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex
 
 # Note: only the public site is deployed (tools/pages-build.mjs copies it into
-# dist/), so src/, docs/, tools/ and worker/ are not served at all.
+# dist/), so src/, docs/ and tools/ are not served at all.
 # HSTS is set at the Cloudflare zone (SSL/TLS > Edge Certificates), not here.

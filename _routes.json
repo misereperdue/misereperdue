@@ -20,6 +20,10 @@
     "/robots.txt",
     "/sitemap.xml",
     "/llms.txt",
-    "/.well-known/*"
+    "/.well-known/*",
+    "/assets/*",
+    "/data/*",
+    "/favicon.svg",
+    "/merchant-feed.xml"
   ]
 }
