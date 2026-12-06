@@ -2590,8 +2590,29 @@
         }
       }
     }
-    (a.addEventListener("focus", i),
-      a.addEventListener("blur", function () { clearTimeout(KB.t); kbApply(0, !0); }),
+    /* typing (per dc, Dec 6e): the nav steps aside, so the messages slide down into its room right above the box;
+       they slide back up when the keyboard closes and the nav returns */
+    function kbRoom(on) {
+      var list = Le();
+      if (!list || list.classList.contains("is-typing") === on) return;
+      var ms = list.querySelectorAll(".chat-msg"), m = ms[ms.length - 1], pinned = Se();
+      var before = m ? m.getBoundingClientRect().top : 0;
+      clearTimeout(list._kbRoomT);
+      list.style.transition = "none"; // measure the real end spot (the list's padding normally eases)
+      list.classList.toggle("is-typing", on);
+      pinned && window.scrollTo(0, document.documentElement.scrollHeight);
+      var d = m ? before - m.getBoundingClientRect().top : 0;
+      list._kbRoomT = setTimeout(function () { list.style.transition = ""; }, 300);
+      if (!d || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+      list.style.transition = "none";
+      list.style.transform = "translate3d(0," + d.toFixed(1) + "px,0)";
+      list.offsetWidth;
+      list.style.transition = "transform 250ms cubic-bezier(.32,.72,0,1)";
+      list.style.transform = "";
+      qe();
+    }
+    (a.addEventListener("focus", function () { kbRoom(!0); i(); }),
+      a.addEventListener("blur", function () { clearTimeout(KB.t); kbApply(0, !0); setTimeout(function () { document.activeElement !== a && kbRoom(!1); }, 60); }),
       window.visualViewport && window.visualViewport.addEventListener("resize", i),
       window.visualViewport && window.visualViewport.addEventListener("scroll", function () { (document.activeElement === a || KB.shift) && i(); }),
       i(),
