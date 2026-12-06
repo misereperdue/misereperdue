@@ -348,7 +348,7 @@ var MPShop = (function () {
    * shop drop ticker and catalog launchAt/shipsAt). The pay button is replaced
    * by a live countdown that collapses units as the date gets closer. VIP and
    * Stars are bought on their own pages. */
-  var coTimer = null, cartCatalogLoading = null;
+  var coTimer = null, cartCatalogLoading = null, cartCatalogTried = false;
   function vipOnlyCart() {
     var cart = MP.readCart();
     return cart.length > 0 && cart.every(function (line) {
@@ -1640,8 +1640,11 @@ var MPShop = (function () {
     if (t) {
       var n = MP.readCart();
       // A direct visit to the bag may precede the first catalog load.
-      if (n.length && n.some(function (line) { return !MP.PRODUCTS[line.id]; }) && !cartCatalogLoading) {
-        cartCatalogLoading = m().then(checkoutGate).finally(function () { cartCatalogLoading = null; });
+      /* once the catalog is in, the bag is drawn again with the real photos (dc, Dec 6: it kept the emoji placeholder);
+         tried once per visit, so an item that is no longer sold can't reload it in a loop */
+      if (n.length && n.some(function (line) { return !MP.PRODUCTS[line.id]; }) && !cartCatalogLoading && !cartCatalogTried) {
+        cartCatalogTried = true;
+        cartCatalogLoading = m().then(function () { checkoutGate(); B(); }).finally(function () { cartCatalogLoading = null; });
       }
       if (!n.length) {
         var ob = document.getElementById("checkout-btn"), orow = document.getElementById("checkout-row");
@@ -1653,7 +1656,7 @@ var MPShop = (function () {
       var a = 0;
       /* same items, only a count changed (+/−): update the numbers in place instead of rebuilding the bag, so the
          photos don't blank out and flash back on every tap (per dc, Dec 4) */
-      var sig = n.map(function (x) { return x.key; }).join("\n"), cards = t.querySelectorAll(".cg-card");
+      var sig = n.map(function (x) { return x.key + (MP.PRODUCTS[x.id] ? "" : "?"); }).join("\n"), cards = t.querySelectorAll(".cg-card");
       if (t._sig === sig && cards.length === n.length) {
         n.forEach(function (x, k) {
           var p = MP.PRODUCTS[x.id], u = p && p.priceBySize && x.size && null != p.priceBySize[x.size] ? p.priceBySize[x.size] : x.price, qn = parseInt(x.qty, 10) || 0;
