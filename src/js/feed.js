@@ -292,6 +292,8 @@
       }
       /* the photo or video sits between the top buttons and the info card, so neither covers the video controls */
       requestAnimationFrame(function () { v.style.setProperty("--fd-v-ib", info.offsetHeight + "px"); });
+      /* keep the room under the media right when the info card's height settles (fonts, Follow, wrapping) */
+      if (!v._ibRO && window.ResizeObserver) { v._ibRO = new ResizeObserver(function () { info.offsetHeight && v.style.setProperty("--fd-v-ib", info.offsetHeight + "px"); }); v._ibRO.observe(info); }
     }
     function mark() {
       var i = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth));
