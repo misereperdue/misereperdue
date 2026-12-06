@@ -327,7 +327,6 @@
     for (var i = n - 1; i >= 0; i--) { cum[i] = { v: m, label: P[i].label, long: P[i].long }; m -= P[i].newUsers || 0; }
     var msgs = col("messages"), srt = msgs.slice(0, -1).map(function (q) { return q.v; }).sort(function (a, b) { return a - b; });
     var marks = []; P.forEach(function (b, j) { b.forumPosts > 0 && marks.push(j); });
-    var activeAvgPrev = prev.active != null && se.prev ? prev.active / Math.max(1, n) : null;
     var recentN = se.unit === "hour" ? 6 : se.unit === "day" ? Math.min(7, Math.floor(n / 2)) : Math.min(4, Math.floor(n / 2));
     var recentNew = P.slice(-recentN).reduce(function (a, b) { return a + (b.newUsers || 0); }, 0);
     var recentWord = se.unit === "hour" ? "6h" : se.unit === "day" ? (recentN === 7 ? "this week" : recentN + "d") : se.unit === "week" ? recentN + " wks" : recentN + " mo";

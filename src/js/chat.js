@@ -3631,8 +3631,7 @@
      glass card with the song resolved client-side via the iTunes Search API.
      Derived from the text, so it looks the same for everyone. */
   var mpNP = Object.create(null);
-  var mpNPv = Object.create(null),
-    mpNPio = null; // resolved results, so re-renders paint the card instantly
+  var mpNPv = Object.create(null); // resolved results, so re-renders paint the card instantly
   function mpNPq(e) {
     return String(e || "").toLowerCase().replace(/\s*[(\[].*$/, "").split(" / ")[0].replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
   }
@@ -5042,7 +5041,6 @@
     pl.o.forEach(function (o, i) {
       var b = rows[i]; if (!b) return;
       var pct = tot ? Math.round((counts[i] / tot) * 100) : 0, on = mine.indexOf(i) !== -1, w1 = show ? pct : 0;
-      var was = b.classList.contains("is-mine");
       b.classList.toggle("is-mine", on);
       b.querySelector(".chat-poll-bar").style.width = w1 + "%";
       b.querySelector(".fg").style.strokeDasharray = (w1 * 0.597).toFixed(1) + " 59.7";
