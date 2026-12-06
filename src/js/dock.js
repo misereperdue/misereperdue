@@ -704,8 +704,8 @@
     clearTimeout(awayT);
     if (away) return;
     var t = e.target;
-    /* the message box: step aside at once, as the box starts rising (a 90 ms wait let the box slide through the nav) */
-    if (t.closest && t.closest("#journal .chat-inputbar")) return void setAway(true);
+    /* the message box: the nav stays, riding just above the box while you type (per dc, Dec 6g) */
+    if (t.closest && t.closest("#journal .chat-inputbar")) { requestAnimationFrame(place); return; }
     awayT = setTimeout(function () { if (document.activeElement === t) setAway(true); }, 90);
   });
   document.addEventListener("focusout", function (e) {
