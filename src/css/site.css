@@ -11352,10 +11352,8 @@ html.mp-bnav .chat-inputrow .chat-plus{width:44px;height:44px;background-color:v
 .chat-skel{display:grid;gap:16px;padding:16px 4px}
 .chat-skel-row{display:flex;align-items:flex-end;gap:8px}
 .chat-skel-row.is-r{flex-direction:row-reverse}
-.chat-skel-av{width:34px;height:34px;border-radius:50%;flex:none;background:color-mix(in srgb,var(--ink) 9%,transparent)}
-.chat-skel-b{display:block;height:36px;border-radius:var(--r-3);background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 7%,transparent) 0%,color-mix(in srgb,var(--ink) 13%,transparent) 40%,color-mix(in srgb,var(--ink) 7%,transparent) 80%);background-size:300% 100%;animation:mp-skel 1.2s ease-in-out infinite}
-@keyframes mp-skel{from{background-position:100% 0}to{background-position:0 0}}
-@media (prefers-reduced-motion:reduce){.chat-skel-b{animation:none}}
+.chat-skel-av{width:34px;height:34px;border-radius:50%;flex:none}
+.chat-skel-b{display:block;height:36px;border-radius:var(--r-3)}
 /* Unconfirmed sends (per dc): the message stays, dimmed, with a retry */
 .chat-msg.is-failed .chat-bubble{opacity:.55}
 .chat-failed{display:block;margin:4px 2px 0 auto;padding:0;border:0;background:none;color:#e5484d;font:600 12px/1.3 -apple-system,system-ui,sans-serif;cursor:pointer;text-align:right}
@@ -11960,9 +11958,9 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .fd-sentinel{height:1px}
 .fd-skel{display:flex;flex-direction:column;padding:16px 2px}
 .fd-skel-row{display:grid;grid-template-columns:38px 1fr;gap:12px}
-.fd-skel-row i{width:38px;height:38px;border-radius:50%;background:var(--fill)}
+.fd-skel-row i{width:38px;height:38px;border-radius:50%}
 .fd-skel-row span{display:flex;flex-direction:column;gap:8px;padding-top:4px}
-.fd-skel-row b{display:block;height:11px;border-radius:var(--r-1);background:var(--fill)}
+.fd-skel-row b{display:block;height:11px;border-radius:var(--r-1)}
 /* photo viewer */
 .fd-viewer{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.94);opacity:0;transition:opacity 250ms ease}
 .fd-viewer.is-in{opacity:1}
@@ -12058,8 +12056,8 @@ html[data-theme="light"] #mp-dock.nv-skin-old .nv-tabs .nv-tab::before{box-shado
 .fd-compose.fd-inline .fd-c-text{min-height:28px;padding-top:4px}
 .fd-c-cancel{height:34px;margin-right:6px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--fd-soft);font:inherit;font-size:var(--t-body);font-weight:600;cursor:pointer}
 /* while chat is still signing you in */
-.fd-compose.is-pending .fd-skav{display:block;width:38px;height:38px;border-radius:50%;background:var(--fill)}
-.fd-skline{display:block;height:11px;width:30%;margin:5px 0 9px;border-radius:var(--r-1);background:var(--fill)}
+.fd-compose.is-pending .fd-skav{display:block;width:38px;height:38px;border-radius:50%}
+.fd-skline{display:block;height:11px;width:30%;margin:5px 0 9px;border-radius:var(--r-1)}
 .fd-skline.is-2{width:62%}
 
 /* ===== dc #462: toast: slim glass pill matching the nav (width, height, glass), above it, info bubble on the left ===== */
@@ -12453,12 +12451,17 @@ html.mp-bnav main.page .forum-head.shop-product-head{display:flex!important}
 #product .shop-product-head .shop-back:active{transform:scale(.94)}
 #product .shop-product-head .shop-back svg{width:21px;height:21px}
 
-/* Globe loading: the skeleton sits still in the post layout (the shared shimmer keyframe moved the bars themselves) */
-.fd-skel-row b,.fd-skline{animation:none!important;transform:none!important}
 .fd-skel{gap:var(--s-6)}
 .fd-skel-row b:nth-child(1){width:28%}.fd-skel-row b:nth-child(2){width:88%}.fd-skel-row b:nth-child(3){width:56%}
-@media (prefers-reduced-motion:no-preference){.fd-skel,.fd-compose.is-pending .fd-c-main{animation:fd-skel-in var(--d-move) var(--ease) both}}
-@keyframes fd-skel-in{from{opacity:0}to{opacity:1}}
+/* Loading skeletons (Globe, Chat, Dashboard; dc, Dec 6k): rows rise in one after another and a soft light
+   sweeps over them, each row a beat after the one above, so the shimmer rolls down the list */
+:root{--sk:color-mix(in srgb,var(--ink) 7%,transparent);--sk-hi:color-mix(in srgb,var(--ink) 15%,transparent)}
+:is(.fd-skel-row,.chat-skel-row,.dz-skel-row):nth-child(2){--skd:.08s}:is(.fd-skel-row,.chat-skel-row,.dz-skel-row):nth-child(3){--skd:.16s}:is(.fd-skel-row,.chat-skel-row,.dz-skel-row):nth-child(4){--skd:.24s}:is(.fd-skel-row,.chat-skel-row,.dz-skel-row):nth-child(5){--skd:.32s}:is(.fd-skel-row,.chat-skel-row,.dz-skel-row):nth-child(6){--skd:.4s}:is(.fd-skel-row,.chat-skel-row,.dz-skel-row):nth-child(n+7){--skd:.48s}
+.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.chat-skel-av,.chat-skel-b,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart{background:linear-gradient(100deg,transparent 30%,var(--sk-hi) 50%,transparent 70%) -320px 0/320px 100% no-repeat,var(--sk);animation:mp-skel 1.8s cubic-bezier(.45,0,.25,1) var(--skd,0s) infinite}
+:is(.fd-skel-row,.chat-skel-row,.dz-skel-row),.fd-compose.is-pending .fd-c-main{animation:mp-skel-in .5s var(--ease) var(--skd,0s) both}
+@keyframes mp-skel{0%{background-position:-320px 0}75%,100%{background-position:420px 0}}
+@keyframes mp-skel-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.chat-skel-av,.chat-skel-b,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart{animation:none}:is(.fd-skel-row,.chat-skel-row,.dz-skel-row),.fd-compose.is-pending .fd-c-main{animation:none}}
 /* Notifications: no type chip; the time sits on its own */
 /* ===== Search bar (dc, Dec 3): one design everywhere. A soft tinted pill, magnifier on the left, 16px text,
    a quiet ring when focused. GIFs, Apple Music (chat, Globe, misery fm), Globe post search, members, forum. ===== */
@@ -13078,8 +13081,6 @@ html:not([data-theme="dark"]) .dz-ch-dot{fill:var(--acx);stroke:#fff}
 
 /* Dashboard, Dec 6 pass (per dc): every box shares one background and no borders; one segmented style for the tabs and
    the range switch; placeholders that shimmer while lists load instead of "Loading..." */
-.dz{--dz-sk:color-mix(in srgb,var(--ink) 8%,transparent)}
-html[data-theme="dark"] .dz{--dz-sk:rgba(255,255,255,.09)}
 html:root body .dz :is(.dz-card,.dz-chart,.dz-person,.dz-head){background:var(--dz-box);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 html:root body .dz-sheet .dz-x{border:0;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 html:root body .dz .dz-acts{border:0;background:color-mix(in srgb,var(--ink) 5%,transparent)}
@@ -13101,18 +13102,16 @@ html:root body .dz .dz-search{flex-direction:row;background:var(--dz-box)!import
 .dz-note{margin:0 4px;font-size:var(--t-small);color:var(--muted)}
 .dz-ch-big small{display:flex;align-items:center;gap:8px;min-width:0}
 .dz-ch-big small>span{overflow:hidden;text-overflow:ellipsis}
-@keyframes mpDzSk{0%{background-position:100% 0}100%{background-position:-100% 0}}
 .dz-skel{display:flex;flex-direction:column}
 .dz-skel-row{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 0}
 .dz-skel-av{flex:none;width:32px;height:32px;border-radius:50%}
 .dz-skel-row>span{display:flex;flex-direction:column;gap:8px;flex:1}
 .dz-skel-row>span>i{display:block;height:10px;border-radius:999px}
-.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart{background:linear-gradient(90deg,var(--dz-sk) 0%,color-mix(in srgb,var(--dz-sk) 40%,transparent) 50%,var(--dz-sk) 100%);background-size:200% 100%;animation:mpDzSk 1.3s linear infinite}
 .dz-skel-plain .dz-skel-av{display:none}
 .dz-skel-people{gap:8px}
 .dz-skel-people .dz-skel-row{padding:8px 16px;border-radius:var(--r-4);background:var(--dz-box)}
 .dz-skel-chart{background-color:var(--dz-box)}
-@media (prefers-reduced-motion:reduce){.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart{animation:none}.dz-segc-ind{transition:none}}
+@media (prefers-reduced-motion:reduce){.dz-segc-ind{transition:none}}
 .dz-count{margin:0 4px}
 /* Globe media (per dc, Dec 6): videos, an iMessage-style swipe stack for several items, and a viewer that says who posted
    it, its Stars, when it was first posted and who posted it first */
