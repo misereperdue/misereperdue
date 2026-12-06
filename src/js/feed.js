@@ -1052,7 +1052,7 @@
          it rides on top of the keyboard, measured from the visual viewport */
       var vv = window.visualViewport, kbOn = false;
       var lift = function () {
-        var k = vv ? Math.round(window.innerHeight - vv.height - (vv.offsetTop || 0)) : 0;
+        var k = vv ? Math.round(window.innerHeight - vv.height - Math.max(0, Math.min(vv.offsetTop || 0, window.innerHeight - vv.height))) : 0;
         if (k > 80) { f.style.bottom = k + 8 + "px"; f.classList.add("is-kb"); }
         else { f.style.bottom = ""; f.classList.remove("is-kb"); }
       };
