@@ -53,24 +53,265 @@
     }, 800);
   }
 
+  /* ---------- Charts (per dc, Dec 6: in the style of the energy-app cards he sent) ----------
+     A black card per metric, one accent each: a big current value on the left, "30 days · what ›" on the right,
+     dashed guides with their values on the right edge, the past drawn solid with a soft fill, the next days
+     dotted (a forecast from the same weekday over the past four weeks), a ringed dot on today and a hollow
+     marker with its value on the peak. Drag across a chart to read any day; let go and it settles back on today. */
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function sv(tag, attrs, parent) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) attrs[k] != null && n.setAttribute(k, attrs[k]);
+    parent && parent.appendChild(n);
+    return n;
+  }
+  function niceCeil(v) {
+    if (!(v > 0)) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p;
+    return (f <= 1 ? 1 : f <= 1.5 ? 1.5 : f <= 2 ? 2 : f <= 3 ? 3 : f <= 4 ? 4 : f <= 5 ? 5 : f <= 6 ? 6 : f <= 8 ? 8 : 10) * p;
+  }
+  function short(v) {
+    v = Number(v) || 0;
+    return Math.abs(v) >= 1e4 ? (v / 1e3).toFixed(0) + "k" : Math.abs(v) >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, "") + "k" : v % 1 ? v.toFixed(1) : String(Math.round(v));
+  }
+  function dayLabel(ds, withMonth) {
+    var d = new Date(ds + "T12:00:00Z");
+    return withMonth ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : String(d.getUTCDate());
+  }
+  /* the next n days: the mean of the same weekday over the past four weeks */
+  function forecast(vals, n) {
+    var out = [];
+    for (var i = 1; i <= n; i++) {
+      var s = 0, c = 0;
+      for (var w = 1; w <= 4; w++) { var j = vals.length - 1 + i - 7 * w; j >= 0 && j < vals.length - 1 && (s += vals[j], c++); }
+      out.push(c ? s / c : vals[vals.length - 1] || 0);
+    }
+    return out;
+  }
+  function pct(sorted, q) { if (!sorted.length) return 0; var i = (sorted.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo); }
+  /* o: { key, accent, title, unit, kind: "step"|"smooth"|"line"|"dash", vals (oldest first, last = today), dates,
+          fut (forecast count), avg, band: [lo, hi, label], region: [fromIdx, label], marks: [idx], under (grey step vals),
+          lo (axis floor), peak (bool), endLabel (bool), big, bigSub, fmt } */
+  function chartCard(o) {
+    var card = el("section", "dz-chart");
+    card.style.setProperty("--ac", o.accent);
+    card.innerHTML = '<div class="dz-ch-top"><div class="dz-ch-big"><b></b><small></small></div><button type="button" class="dz-ch-h"><span></span>' +
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div><div class="dz-ch-plot"></div>';
+    var plot = card.querySelector(".dz-ch-plot"), bigB = card.querySelector(".dz-ch-big b"), bigS = card.querySelector(".dz-ch-big small"), hT = card.querySelector(".dz-ch-h span");
+    var range = 30, svg = null, nowG = null, pts = [], fmt = o.fmt || function (v) { return num(v); };
+    function head() { hT.innerHTML = esc(range + " days \u00b7 ") + (o.marks ? '<i class="dz-ch-tri"></i> ' + esc(o.marksLabel) : esc(o.title)); }
+    function big(i) {
+      var today = i == null || i === pts.length - 1;
+      bigB.textContent = fmt(today ? o.big : pts[i].v);
+      bigS.textContent = today ? o.bigSub : dayLabel(pts[i].d, !0);
+      card.classList.toggle("is-scrub", !today);
+    }
+    function draw() {
+      var W = Math.round(plot.clientWidth) || 320, H = 168, R = 40, T = 26, B = H - 30, L = 0, PW = W - R - L;
+      var n = Math.min(range, o.vals.length), vals = o.vals.slice(-n), dates = o.dates.slice(-n), under = o.under ? o.under.slice(-n) : null;
+      var fut = o.fut ? forecast(o.vals, o.fut) : [];
+      var slots = n + fut.length, step = PW / Math.max(1, slots - 1);
+      var all = vals.concat(fut), hi = Math.max.apply(null, all.concat(o.band ? [o.band[1]] : [], o.avg != null ? [o.avg] : []));
+      var lo = o.lo != null ? o.lo : 0;
+      if (o.lo === "auto") { var mn = Math.min.apply(null, all); lo = Math.max(0, Math.floor((mn - (hi - mn) * 0.35) / 1) ); }
+      var top = o.lo === "auto" ? Math.ceil(hi + (hi - lo) * 0.15) : niceCeil(hi * 1.08);
+      if (top <= lo) top = lo + 1;
+      var X = function (i) { return L + i * step; }, Y = function (v) { return B - (v - lo) / (top - lo) * (B - T); };
+      plot.replaceChildren();
+      svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, class: "dz-ch-svg", role: "img", "aria-label": o.title + " over the last " + n + " days" }, plot);
+      /* guides: top and middle dashed, the floor solid */
+      var mid = lo + (top - lo) / 2;
+      sv("line", { x1: L, x2: L + PW, y1: Y(top), y2: Y(top), class: "dz-ch-grid" }, svg);
+      sv("line", { x1: L, x2: L + PW, y1: Y(mid), y2: Y(mid), class: "dz-ch-grid" }, svg);
+      sv("line", { x1: L, x2: L + PW, y1: B, y2: B, class: "dz-ch-floor" }, svg);
+      var lab = function (y, t, cls) { var e = sv("text", { x: W - 2, y: y + 5, class: "dz-ch-ax" + (cls ? " " + cls : ""), "text-anchor": "end" }, svg); e.textContent = t; };
+      lab(Y(top), short(top)); lab(B, short(lo));
+      if (o.avg == null && !o.band) lab(Y(mid), short(mid));
+      /* band (normal range) */
+      if (o.band) {
+        sv("rect", { x: L, y: Y(o.band[1]), width: PW, height: Math.max(1, Y(o.band[0]) - Y(o.band[1])), class: "dz-ch-band" }, svg);
+        var bl = sv("text", { x: L + 4, y: Y(o.band[0]) - 6, class: "dz-ch-acl" }, svg); bl.textContent = o.band[2] || "normal";
+        lab(Y((o.band[0] + o.band[1]) / 2), short((o.band[0] + o.band[1]) / 2));
+      }
+      /* region (e.g. this week) */
+      if (o.region && n > o.region[0]) {
+        var rx = X(n - o.region[0] - 0.5);
+        sv("rect", { x: rx, y: Y(top), width: X(n - 1) - rx, height: B - Y(top), class: "dz-ch-region" }, svg);
+        var rl = sv("text", { x: rx + (X(n - 1) - rx) / 2, y: Y(mid) + 16, class: "dz-ch-acl", "text-anchor": "middle" }, svg); rl.textContent = o.region[1];
+      }
+      /* average */
+      if (o.avg != null) {
+        sv("line", { x1: L, x2: L + PW, y1: Y(o.avg), y2: Y(o.avg), class: "dz-ch-avg" }, svg);
+        lab(Y(o.avg), "avg", "is-avg");
+      }
+      /* grey companion (daily signups under the members line), scaled to its own height */
+      if (under) {
+        var um = Math.max.apply(null, under.concat([1])), UY = function (v) { return B - v / um * (B - T) * 0.55; }, ud = "";
+        under.forEach(function (v, i) { var x0 = i ? X(i - 0.5) : X(0), x1 = i === n - 1 ? X(i) : X(i + 0.5); ud += (i ? "L" : "M") + x0 + " " + UY(v) + "L" + x1 + " " + UY(v); });
+        sv("path", { d: ud, class: "dz-ch-under" }, svg);
+      }
+      pts = vals.map(function (v, i) { return { x: X(i), y: Y(v), v: v, d: dates[i] }; });
+      var futPts = fut.map(function (v, i) { return { x: X(n + i), y: Y(v), v: v }; });
+      function path(p, kind) {
+        if (!p.length) return "";
+        if (kind === "step") {
+          var d = "M" + p[0].x + " " + p[0].y;
+          for (var i = 1; i < p.length; i++) { var mx = (p[i - 1].x + p[i].x) / 2; d += "H" + mx + "V" + p[i].y; }
+          return d + "H" + p[p.length - 1].x;
+        }
+        if (kind === "smooth") {
+          var s = "M" + p[0].x + " " + p[0].y;
+          for (var j = 0; j < p.length - 1; j++) {
+            var p0 = p[j - 1] || p[j], p1 = p[j], p2 = p[j + 1], p3 = p[j + 2] || p2;
+            var c1y = p1.y + (p2.y - p0.y) / 6, c2y = p2.y - (p3.y - p1.y) / 6;
+            var ylo = Math.min(p1.y, p2.y), yhi = Math.max(p1.y, p2.y);
+            c1y = Math.max(ylo, Math.min(yhi, c1y)); c2y = Math.max(ylo, Math.min(yhi, c2y));
+            s += "C" + (p1.x + (p2.x - p0.x) / 6) + " " + c1y + " " + (p2.x - (p3.x - p1.x) / 6) + " " + c2y + " " + p2.x + " " + p2.y;
+          }
+          return s;
+        }
+        return p.map(function (q, i) { return (i ? "L" : "M") + q.x + " " + q.y; }).join("");
+      }
+      var kind = o.kind === "dash" ? "line" : o.kind;
+      var line = path(pts, kind);
+      o.kind !== "dash" && o.kind !== "line" && sv("path", { d: line + "L" + pts[pts.length - 1].x + " " + B + "L" + pts[0].x + " " + B + "Z", class: "dz-ch-fill" }, svg);
+      sv("path", { d: line, class: "dz-ch-line" + (o.kind === "dash" ? " is-dash" : "") }, svg);
+      futPts.length && sv("path", { d: path([pts[pts.length - 1]].concat(futPts), kind), class: "dz-ch-fut" }, svg);
+      /* markers on the floor */
+      (o.marks || []).forEach(function (i) {
+        var k = i - (o.vals.length - n); if (k < 0 || k >= n) return;
+        sv("path", { d: "M" + (X(k) - 6) + " " + B + "L" + X(k) + " " + (B - 10) + "L" + (X(k) + 6) + " " + B + "Z", class: "dz-ch-mark" }, svg);
+      });
+      /* peak */
+      if (o.peak !== !1 && pts.length > 2) {
+        var pk = 0; pts.forEach(function (q, i) { q.v > pts[pk].v && (pk = i); });
+        if (pk < pts.length - 2) {
+          sv("circle", { cx: pts[pk].x, cy: pts[pk].y, r: 6, class: "dz-ch-peak" }, svg);
+          var pl = sv("text", { x: Math.max(14, pts[pk].x), y: pts[pk].y - 14, class: "dz-ch-pv", "text-anchor": "middle" }, svg); pl.textContent = short(pts[pk].v);
+        }
+      }
+      if (o.endLabel && futPts.length) {
+        var lp = futPts[futPts.length - 1];
+        sv("circle", { cx: lp.x, cy: lp.y, r: 6, class: "dz-ch-peak" }, svg);
+      }
+      /* today (or the scrubbed day) */
+      nowG = sv("g", { class: "dz-ch-now" }, svg);
+      sv("line", { y1: T - 8, y2: B, class: "dz-ch-nowl" }, nowG);
+      sv("circle", { r: 18, class: "dz-ch-halo" }, nowG);
+      sv("circle", { r: 7, class: "dz-ch-dot" }, nowG);
+      var nl = sv("text", { class: "dz-ch-pv dz-ch-nowv", "text-anchor": "middle" }, nowG);
+      /* x labels: every 7 days back from today, today last and brightest */
+      for (var k = n - 1; k >= 0; k -= range > 7 ? 7 : 2) {
+        var t = sv("text", { x: Math.min(X(k), L + PW - 4), y: H - 6, class: "dz-ch-ax" + (k === n - 1 ? " is-now" : ""), "text-anchor": k === n - 1 ? "end" : "middle" }, svg);
+        t.textContent = k === n - 1 ? "Today" : dayLabel(dates[k], k - (range > 7 ? 7 : 2) < 0);
+      }
+      function place(i, scrub) {
+        var q = pts[i];
+        nowG.setAttribute("transform", "translate(" + q.x + " 0)");
+        nowG.querySelector(".dz-ch-halo").setAttribute("cy", q.y);
+        nowG.querySelector(".dz-ch-dot").setAttribute("cy", q.y);
+        nl.setAttribute("y", q.y - 26); nl.setAttribute("x", Math.max(14 - q.x, 0));
+        nl.textContent = scrub ? short(q.v) : "";
+        big(scrub ? i : null);
+      }
+      place(pts.length - 1, !1);
+      var back = 0;
+      function at(e) {
+        var r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * (W / r.width);
+        return Math.max(0, Math.min(pts.length - 1, Math.round((x - L) / step)));
+      }
+      svg.addEventListener("pointerdown", function (e) { clearTimeout(back); svg.setPointerCapture && svg.setPointerCapture(e.pointerId); place(at(e), !0); });
+      svg.addEventListener("pointermove", function (e) { if (e.buttons || e.pointerType === "touch") { clearTimeout(back); place(at(e), !0); } });
+      var settle = function () { clearTimeout(back); back = setTimeout(function () { place(pts.length - 1, !1); }, 1400); };
+      svg.addEventListener("pointerup", settle); svg.addEventListener("pointercancel", settle); svg.addEventListener("pointerleave", settle);
+    }
+    card.querySelector(".dz-ch-h").addEventListener("click", function () { range = range === 30 ? 7 : 30; head(); draw(); });
+    head();
+    card._draw = draw;
+    return card;
+  }
+  /* builds the chart cards from /api/analytics/stats (days newest first) */
+  function paintCharts(box, s) {
+    var days = (s && s.days || []).slice().reverse();
+    if (days.length < 3) { box.replaceChildren(); return; }
+    var col = function (k) { return days.map(function (d) { return Number(d[k]) || 0; }); };
+    var dates = days.map(function (d) { return d.date; });
+    var visitors = col("visitors"), active = col("active"), msgs = col("messages"), signups = col("newUsers");
+    var mean = function (a) { return a.reduce(function (x, y) { return x + y; }, 0) / (a.length || 1); };
+    var members = Number(s.summary && s.summary.members) || 0, cum = [], m = members;
+    for (var i = days.length - 1; i >= 0; i--) { cum[i] = m; m -= signups[i]; }
+    var srt = msgs.slice(0, -1).sort(function (a, b) { return a - b; });
+    var week = signups.slice(-7).reduce(function (a, b) { return a + b; }, 0);
+    var marks = []; days.forEach(function (d, i) { (Number(d.forumPosts) || 0) > 0 && marks.push(i); });
+    var cards = [
+      chartCard({ key: "visitors", accent: "#ff7a45", title: "visitors", kind: "step", vals: visitors, dates: dates, fut: 4, avg: mean(visitors.slice(0, -1)), big: visitors[visitors.length - 1], bigSub: "visitors today" }),
+      chartCard({ key: "active", accent: "#ffc542", title: "active members", kind: "smooth", vals: active, dates: dates, fut: 4, big: active[active.length - 1], bigSub: "active today" }),
+      chartCard({ key: "members", accent: "#ff7fc8", title: "members", kind: "dash", vals: cum, dates: dates, under: signups, lo: "auto", peak: !1, region: [7, week ? "+" + week : "none new"], big: members, bigSub: week ? "+" + week + " this week" : "members" }),
+      chartCard({ key: "messages", accent: "#c4f25a", title: "messages", kind: "line", vals: msgs, dates: dates, band: [pct(srt, 0.25), pct(srt, 0.75), "normal"], marks: marks, marksLabel: "posts", big: msgs[msgs.length - 1], bigSub: "messages today" })
+    ];
+    if (s.shop && s.shop.connected) {
+      var rev = col("revenue");
+      cards.push(chartCard({ key: "revenue", accent: "#5ac8fa", title: "revenue", kind: "step", vals: rev, dates: dates, avg: mean(rev), big: rev.reduce(function (a, b) { return a + b; }, 0), bigSub: "revenue · 30 days", fmt: function (v) { return money(v, s.shop.currency); } }));
+    }
+    box.replaceChildren.apply(box, cards);
+    var redraw = function () { cards.forEach(function (c) { c.isConnected && c._draw(); }); };
+    requestAnimationFrame(redraw);
+    box._ro && box._ro.disconnect();
+    if (window.ResizeObserver) { var lw = 0; box._ro = new ResizeObserver(function () { var w = box.clientWidth; w && w !== lw && (lw = w, redraw()); }); box._ro.observe(box); }
+  }
+  /* "Where members are" and "Powers": compact bar lists */
+  function flag(cc) { return /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint.apply(null, cc.split("").map(function (c) { return 127397 + c.charCodeAt(0); })) : "🌐"; }
+  function ccName(cc) { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(cc) || cc; } catch (e) { return cc; } }
+  function bars(rows, total) {
+    var list = el("div", "dz-bars");
+    rows.forEach(function (r) {
+      var w = total ? Math.max(4, Math.round(r[2] * 100 / total)) : 0;
+      list.appendChild(el("div", "dz-bar", '<span class="dz-bar-l">' + r[0] + " " + esc(r[1]) + '</span><span class="dz-bar-t"><i style="width:' + w + '%"></i></span><b>' + num(r[2]) + "</b>"));
+    });
+    return list;
+  }
+  function paintMore(box, s) {
+    box.replaceChildren();
+    var mc = (s && s.summary && s.summary.memberCountries) || {}, keys = Object.keys(mc).sort(function (a, b) { return mc[b] - mc[a]; });
+    if (keys.length) {
+      var c = section("Where members are", '<small>' + num(keys.length) + " countries</small>"), top = mc[keys[0]];
+      c.appendChild(bars(keys.slice(0, 5).map(function (k) { return [flag(k), ccName(k), mc[k]]; }), top));
+      box.appendChild(c);
+    }
+    var f = s && s.features;
+    if (f && f.owned) {
+      var ok = Object.keys(f.owned).sort(function (a, b) { return f.owned[b] - f.owned[a]; });
+      var p = section("Powers", '<small>★ ' + num(f.stars) + " in circulation</small>");
+      p.appendChild(el("div", "dz-mini", '<span><b>' + num(f.packs) + "</b>packs sold</span><span><b>" + num(f.spentStars) + "</b>Stars spent</span><span><b>" + num(f.gifts) + "</b>gifts</span>"));
+      ok.length && p.appendChild(bars(ok.slice(0, 5).map(function (k) {
+        var ico = window.MPPowerIcon ? MPPowerIcon(k) : "";
+        return ['<i class="dz-bar-ico">' + ico + "</i>", k.charAt(0).toUpperCase() + k.slice(1).replace(/[-_]/g, " "), f.owned[k]];
+      }), f.owned[ok[0]]));
+      box.appendChild(p);
+    }
+  }
+
   /* ---------- Overview ---------- */
-  function statTile(label, value, sub) {
+  /* d: change vs the 30 days before, in % (null hides it) */
+  function statTile(label, value, sub, d) {
     var t = el("div", "dz-stat");
-    t.innerHTML = '<span class="dz-stat-l">' + esc(label) + '</span><b class="dz-stat-v">' + esc(value) + '</b><span class="dz-stat-s">' + esc(sub || "") + "</span>";
+    var chip = d == null || !isFinite(d) ? "" : '<i class="dz-delta ' + (d > 0 ? "is-up" : d < 0 ? "is-down" : "") + '">' + (d > 0 ? "\u25b2" : d < 0 ? "\u25bc" : "") + Math.abs(Math.round(d)) + "%</i>";
+    t.innerHTML = '<span class="dz-stat-l"><span>' + esc(label) + "</span>" + chip + '</span><b class="dz-stat-v">' + esc(value) + '</b><span class="dz-stat-s">' + esc(sub || "") + "</span>";
     return t;
   }
   function paintStats(box, s) {
     s = s || {};
-    var days = s.days || [], sm = s.summary || {}, today = days[0] || {};
+    var days = s.days || [], sm = s.summary || {}, today = days[0] || {}, pv = s.prev || {};
     var sum = function (k, n) { return days.slice(0, n || 30).reduce(function (a, d) { return a + (Number(d[k]) || 0); }, 0); };
+    var dl = function (k, pk) { var b = Number(pv[pk || k]); return b > 0 ? (sum(k) - b) * 100 / b : null; };
     var act7 = sum("active", 7) / 7, new7 = sum("newUsers", 7);
     box.replaceChildren(
-      statTile("Members", num(sm.members), new7 ? "+" + num(new7) + " this week" : "none new this week"),
+      statTile("Members", num(sm.members), new7 ? "+" + num(new7) + " this week" : "none new this week", dl("newUsers")),
       statTile("VIP", num(sm.vip), sm.members ? Math.round((sm.vip || 0) * 100 / sm.members) + "% of members" : ""),
-      statTile("Active today", num(today.active), "7-day avg " + act7.toFixed(1)),
+      statTile("Active", num(today.active), "today \u00b7 7-day avg " + act7.toFixed(1), dl("active")),
       s.shop && s.shop.connected
-        ? statTile("Revenue", money(sum("revenue"), s.shop.currency), num(sum("orders")) + " orders \u00b7 30 days")
-        : statTile("Visitors", num(sum("visitors", 7)), num(sum("views", 7)) + " views \u00b7 7 days")
+        ? statTile("Revenue", money(sum("revenue"), s.shop.currency), num(sum("orders")) + " orders \u00b7 30d", dl("revenue"))
+        : statTile("Visitors", num(sum("visitors")), num(sum("views")) + " views \u00b7 30d", dl("visitors"))
     );
   }
   function liveLine(box, s) {
@@ -98,7 +339,9 @@
     pane.appendChild(top);
     var stats = el("div", "dz-stats");
     pane.appendChild(stats);
-    ctx.paint = function (s) { paintStats(stats, s); liveLine(live, s); };
+    var charts = el("div", "dz-charts"), more = el("div", "dz-more");
+    pane.append(charts, more);
+    ctx.paint = function (s) { paintStats(stats, s); liveLine(live, s); paintCharts(charts, s); paintMore(more, s); };
     ctx.paint(ctx.stats);
     var status = el("p", "pow-status"); status.setAttribute("role", "status");
     pane.appendChild(status);
