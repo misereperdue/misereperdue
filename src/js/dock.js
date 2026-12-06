@@ -717,7 +717,7 @@
   function vv() {
     var v = window.visualViewport;
     if (!v) return;
-    var hidden = Math.round(window.innerHeight - (v.offsetTop + v.height));
+    var hidden = Math.round(window.innerHeight - (Math.max(0, Math.min(v.offsetTop || 0, window.innerHeight - v.height)) + v.height));
     var lift = menuOpen() && hidden > 80 && dock.contains(document.activeElement) ? hidden + 10 : 0;
     if (lift !== kbLift) { kbLift = lift; place(); }
     if (Math.min(Math.floor(viewW() * 0.88), 430) + "px" !== dock.style.width) layout();

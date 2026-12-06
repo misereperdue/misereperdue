@@ -2516,33 +2516,15 @@
        it behind the bar above the keyboard. Now iOS's own slide does the work: the box follows the real keyboard
        edge (what the visual viewport reports, pan included), only once that edge has settled (no chasing the
        in-between values), and the messages keep their bottom room by the same amount. */
-    function kbIosBar() {
-      try {
-        var ua = navigator.userAgent || "", n = navigator;
-        /* Any iPhone: WebKit (Apple vendor) with touch on a phone-sized screen. This holds in Safari, in the home-screen
-           app and with "Request Desktop Website" (which reports a Mac), so no user-agent guessing. */
-        var apple = /Apple/.test(n.vendor || "") || /iPhone|iPod/.test(ua);
-        var touch = (n.maxTouchPoints || 0) > 1;
-        var phone = Math.min((window.screen && screen.width) || 9999, (window.screen && screen.height) || 9999) < 600;
-        if (!apple || !touch || !phone) return 0; // iPad, Android, desktop: the bar (if any) is part of the keyboard
-        /* Before iOS 18.6 the ⌃ ⌄ ✓ bar was part of the keyboard, outside the visible area. (iOS 26 still reports
-           "iPhone OS 18_6" in its user agent.) */
-        var m = ua.match(/iPhone OS (\d+)_(\d+)/);
-        if (m && (+m[1] < 18 || (+m[1] === 18 && +m[2] < 6))) return 0;
-        /* iOS 26: the bar floats inside the visible area, and the visible area ends about 33pt below the keyboard's
-           top edge (under its rounded glass top). Measured from dc's screenshot (Dec 6, 10:53): the bar's top edge is
-           95pt above the visible area's bottom, so the box clears it by the usual 12px gap. */
-        return 95;
-      } catch (_) { return 0; }
-    }
+    /* The visible area's offset from the top of the window. iOS 26 (home-screen app) shrinks the window itself to the
+       part above the keyboard and its ⌃ ⌄ ✓ bar, yet reports an offset as if it hadn't (measured on dc's phone,
+       Dec 6k: window 407, visible area 407, offset 355). The offset can never be more than the window minus the
+       visible area, so it is held to that. */
+    function vvTop(v) { return Math.max(0, Math.min(v.offsetTop || 0, window.innerHeight - v.height)); }
     var r = 0,
-      /* gap: the box sits 12px above the keyboard's top edge, the same as between the nav and the box, on every
-         phone and tablet (Android, iPad, older iPhones: the visible area ends where the keyboard starts). On an
-         iPhone (iOS 26 and later) does the ⌃ ⌄ ✓ bar float inside the visible area instead of being part of the
-         keyboard, about 43px tall (measured from dc's screenshots, Dec 6j), so there the box also clears that bar.
-         (A feature check for iOS 26 failed on dc's phone in the home-screen app, so every iPhone gets the room; on an
-         older iPhone that only means a slightly larger gap.) */
-      KB = { shift: 0, rest: 18, gap: 12 + kbIosBar(), t: 0, last: -1 };
+      /* gap: the box sits 12px above the keyboard's top edge (the ⌃ ⌄ ✓ bar on an iPhone sits outside the visible
+         area, so that edge is the bar's), the same as between the nav and the box */
+      KB = { shift: 0, rest: 18, gap: 12, t: 0, last: -1 };
     function kbRow() { return c.querySelector(".chat-inputrow"); }
     kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
     /* how far the box sits above its resting spot: the part of the screen hidden under the keyboard, plus a gap */
@@ -2558,7 +2540,9 @@
          iOS bar over it included) = the visible area's bottom. The box sits KB.gap above that edge, the same gap as
          between the nav and the box. */
       var r = row.getBoundingClientRect(), cb = parseFloat(getComputedStyle(row).bottom) || 0;
-      var edge = r.bottom + cb, kbTop = (v.offsetTop || 0) + v.height;
+      var edge = r.bottom + cb, kbTop = vvTop(v) + v.height;
+      /* the window already ends at the keyboard (iOS 26 shrinks it): the box's resting spot is above it, so it stays */
+      if (kbTop >= window.innerHeight - 1) return 0;
       var w = Math.round(edge - kbTop + KB.gap - KB.rest);
       w = Math.max(-KB.rest - 40, Math.min(w, full));
       return Math.abs(w) <= 2 ? 0 : w;
@@ -2689,7 +2673,7 @@
         hud.textContent = [
           "ua " + ua + " sa " + (navigator.standalone ? 1 : 0) + " inst " + kbInst + "/" + window.__kbInst,
           "inner " + window.innerHeight + " outer " + window.outerHeight + " screen " + (screen && screen.height) + " doc " + document.documentElement.clientHeight,
-          "vv h " + Math.round(v.height) + " top " + Math.round(v.offsetTop || 0) + " pageTop " + Math.round(v.pageTop || 0) + " scrollY " + Math.round(window.scrollY),
+          "vv h " + Math.round(v.height) + " top " + Math.round(v.offsetTop || 0) + "/" + (v.height ? vvTop(v) : "-") + " pageTop " + Math.round(v.pageTop || 0) + " scrollY " + Math.round(window.scrollY),
           "row top " + Math.round(rr.top) + " bot " + Math.round(rr.bottom) + " css " + (row && row.style.bottom || "-") + " comp " + (row && getComputedStyle(row).bottom),
           "dock top " + Math.round(br.top) + " bot " + Math.round(br.bottom),
           "gap " + KB.gap + " shift " + KB.shift + " last " + KB.last + " want " + kbWant() + " focus " + (document.activeElement === a ? 1 : 0)
@@ -4830,7 +4814,7 @@
       cancelAnimationFrame(sizeFrame);
       sizeFrame = requestAnimationFrame(function () {
         if (dead || !menu.isConnected) return;
-        var viewport = window.visualViewport, top = viewport ? viewport.offsetTop : 0;
+        var viewport = window.visualViewport, top = viewport ? Math.max(0, Math.min(viewport.offsetTop || 0, window.innerHeight - viewport.height)) : 0;
         var parent = menu.parentElement.getBoundingClientRect();
         var bottom = Math.min(parent.top - 8, top + (viewport ? viewport.height : window.innerHeight) - 12);
         var space = bottom - top - 16;

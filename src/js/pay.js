@@ -137,7 +137,9 @@
       window.dispatchEvent(new Event("resize"));
       var el = document.activeElement, sc = scroller(el); if (!sc) return;
       var r = el.getBoundingClientRect(), s = sc.getBoundingClientRect(), vv = window.visualViewport;
-      var top = Math.max(s.top, vv ? vv.offsetTop : 0) + 16, bottom = Math.min(s.bottom, vv ? vv.offsetTop + vv.height : innerHeight) - 16;
+      /* iOS 26 can report an offset larger than the window allows (it shrinks the window for the keyboard); hold it to that */
+      var vt = vv ? Math.max(0, Math.min(vv.offsetTop || 0, innerHeight - vv.height)) : 0;
+      var top = Math.max(s.top, vt) + 16, bottom = Math.min(s.bottom, vv ? vt + vv.height : innerHeight) - 16;
       if (r.bottom > bottom) sc.scrollTop += Math.min(r.bottom - bottom, r.top - top);
       else if (r.top < top) sc.scrollTop -= top - r.top;
     }

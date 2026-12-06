@@ -107,8 +107,9 @@
   }
   /* Room a menu may grow into: down to the keyboard for a top bar, up to the status bar for the dock. */
   function room(bar) {
-    var r=bar.getBoundingClientRect(),vv=window.visualViewport,bottom=vv?vv.offsetTop+vv.height:innerHeight;
-    if(bar.id==='mp-dock'){/* with the keyboard up the nav rides on it (dock.js), so the room runs from the visible top to the keyboard, not from the nav's resting place */var off=vv?(vv.offsetTop||0):0,kb=vv?innerHeight-(off+vv.height):0,top=off+(window.MPDock&&MPDock.topInset?MPDock.topInset():0)+12,b=kb>80?off+vv.height-10:r.bottom;return Math.max(100,b-top);}
+    /* iOS 26 can report a visible-area offset larger than the window allows (it shrinks the window for the keyboard); held to that */
+    var r=bar.getBoundingClientRect(),vv=window.visualViewport,vt=vv?Math.max(0,Math.min(vv.offsetTop||0,innerHeight-vv.height)):0,bottom=vv?vt+vv.height:innerHeight;
+    if(bar.id==='mp-dock'){/* with the keyboard up the nav rides on it (dock.js), so the room runs from the visible top to the keyboard, not from the nav's resting place */var off=vt,kb=vv?innerHeight-(off+vv.height):0,top=off+(window.MPDock&&MPDock.topInset?MPDock.topInset():0)+12,b=kb>80?off+vv.height-10:r.bottom;return Math.max(100,b-top);}
     return Math.max(100,bottom-r.top-16);
   }
   function commitPendingExit(bar) {
