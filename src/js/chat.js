@@ -2478,151 +2478,51 @@
       a = n.querySelector("input");
     a.addEventListener("input", rt);
     mpMention(a);
-    /* Keyboard in chat (per dc, #460: "the chat page shifts up when opening the keyboard").
-       iOS slid the whole page up (a visual-viewport pan) to reveal the bottom-pinned field, then the bar and the
-       list moved again. Now a tap on the field focuses it with preventScroll, so iOS does not slide the page,
-       and the bar and the messages rise together with the keyboard in one motion (same curve), then settle into
-       real padding + scroll so nothing jumps. If iOS pans anyway, the old layout (bar at the keyboard edge,
-       padding, scroll to the end) takes over, so it is never worse than before. */
+    /* Keyboard in chat (per dc, Dec 6d, from the screen recording). On the iPhone the page slides up by itself when
+       the keyboard opens (iOS pans the screen to the field) and that slide can't be switched off. Lifting the box
+       ourselves on top of that slide threw it to the top of the screen and then back down, and the old offset put
+       it behind the bar above the keyboard. Now iOS's own slide does the work: the box follows the real keyboard
+       edge (what the visual viewport reports, pan included), only once that edge has settled (no chasing the
+       in-between values), and the messages keep their bottom room by the same amount. */
     var r = 0,
-      KB = { shift: 0, settled: 0, open: false, panned: false, timer: 0, wait: 0, rest: 18 },
-      KB_MS = 380,
-      KB_EASE = "cubic-bezier(.32,.72,0,1)";
-    function kbRM() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
-    function kbCoarse() { return !!(window.matchMedia && matchMedia("(pointer:coarse)").matches); }
+      KB = { shift: 0, rest: 18, gap: 8, t: 0, last: -1 };
     function kbRow() { return c.querySelector(".chat-inputrow"); }
     kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
-    /* keyboard overlap from the layout bottom -> how far the bar/list move (the old formula: bar at overlap - 36, list padding bar - 18) */
-    function kbShiftFor(k) { return Math.max(0, Math.round(k - 36 - KB.rest)); }
-    function kbGuess() {
-      var k = 0; try { k = +localStorage.getItem("mp-kbh") || 0; } catch (_) {}
-      return k >= 150 && k <= window.innerHeight * 0.62 ? k : Math.round(window.innerHeight * 0.4);
+    /* how far the box sits above its resting spot: the part of the screen hidden under the keyboard, plus a gap */
+    function kbWant() {
+      var v = window.visualViewport;
+      if (!v || document.activeElement !== a) return 0;
+      var k = Math.max(0, window.innerHeight - (v.offsetTop || 0) - v.height);
+      if (k < 60) return 0; // iOS slid the page all the way: the box is already right above the keyboard
+      return Math.max(0, Math.round(k + KB.gap - KB.rest));
     }
-    function kbSettle() {
-      clearTimeout(KB.timer); KB.timer = 0;
-      var list = Le(); if (!list) return;
-      var add = KB.shift - KB.settled;
-      list.style.transition = "none"; list.style.transform = "";
-      list.style.setProperty("--kb-shift", KB.shift + "px");
-      add && window.scrollBy(0, add);
-      KB.settled = KB.shift;
-    }
-    /* the row's current on-screen offset from its layout spot (mid-animation) */
-    function kbTy(el) {
-      var t = getComputedStyle(el).transform;
-      if (!t || t === "none") return 0;
-      var m = t.match(/matrix(3d)?\(([^)]+)\)/); if (!m) return 0;
-      var v = m[2].split(",");
-      return parseFloat(m[1] ? v[13] : v[5]) || 0;
-    }
-    /* The box and the messages move together (per dc: keyboard glitchy). Both now ride a transform on the same
-       curve, so iOS runs them off the main thread in step; the box used to animate `bottom` on the main thread
-       while the list used a transform, and the two drifted apart while the keyboard was coming up. The box's
-       `bottom` jumps straight to its new spot and a transform carries it there from where it is on screen. */
-    function kbRowTo(row, bottom, anim) {
-      var from = (row.style.bottom ? parseFloat(row.style.bottom) : KB.rest) - (anim ? kbTy(row) : 0);
-      clearTimeout(KB.rowT);
-      row.style.transition = "none";
-      row.style.bottom = bottom > KB.rest ? bottom + "px" : "";
-      if (anim && Math.abs(from - bottom) > 0.5) {
-        row.style.transform = "translate3d(0," + (bottom - from).toFixed(1) + "px,0)";
-        row.offsetWidth;
-        row.style.transition = "transform " + KB_MS + "ms " + KB_EASE;
-        row.style.transform = "";
-        KB.rowT = setTimeout(function () { row.style.transition = ""; }, KB_MS + 40);
-      } else row.style.transform = "";
+    function kbApply(shift, anim) {
+      var row = kbRow(), list = Le();
+      if (!row || !list || shift === KB.shift) return;
+      var pinned = Se();
+      KB.shift = shift;
+      var rm = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+      row.style.transform = "";
+      row.style.transition = anim && !rm ? "bottom 250ms cubic-bezier(.32,.72,0,1)" : "none";
+      row.style.bottom = shift ? KB.rest + shift + "px" : "";
+      list.style.transition = "none";
+      list.style.transform = "";
+      list.style.setProperty("--kb-shift", shift + "px");
+      pinned && window.scrollTo(0, document.documentElement.scrollHeight);
       window.MPDock && MPDock.kb && MPDock.kb();
     }
-    function kbTo(shift, animate) {
-      var row = kbRow(), list = Le();
-      if (!row || !list) return;
-      shift = Math.max(0, Math.round(shift));
-      var anim = !!animate && !kbRM();
-      KB.panned = false;
-      kbRowTo(row, shift ? KB.rest + shift : KB.rest, anim);
-      if (shift >= KB.settled) {
-        /* opening (or growing): the list rides up with a transform (a change mid-way carries on from where it
-           is), then settles into padding + scroll */
-        KB.shift = shift;
-        list.style.transition = anim ? "transform " + KB_MS + "ms " + KB_EASE : "none";
-        list.style.transform = shift > KB.settled ? "translate3d(0," + -(shift - KB.settled) + "px,0)" : "";
-        clearTimeout(KB.timer);
-        if (anim) KB.timer = setTimeout(kbSettle, KB_MS + 30); else kbSettle();
-      } else {
-        /* closing (or shrinking): finish any rise first, move the padding back into a transform, then slide down */
-        var ty = 0, add = 0;
-        if (KB.timer) { ty = anim ? kbTy(list) : 0; add = KB.shift - KB.settled; kbSettle(); }
-        var before = window.scrollY;
-        list.style.transition = "none";
-        list.style.setProperty("--kb-shift", shift + "px");
-        window.scrollTo(0, Math.max(0, before - (KB.settled - shift)));
-        var moved = before - window.scrollY;
-        KB.shift = KB.settled = shift;
-        /* a close that interrupts the rise starts from where the messages are on screen, not from the top */
-        var start = ty + add - moved;
-        if (anim && Math.abs(start) > 0.5) {
-          list.style.transform = "translate3d(0," + start.toFixed(1) + "px,0)";
-          list.offsetWidth;
-          list.style.transition = "transform " + KB_MS + "ms " + KB_EASE;
-          list.style.transform = "";
-        } else list.style.transform = "";
-      }
-    }
-    /* iOS slid the page anyway: the old layout (bar at the keyboard edge, padding, scroll to the end) */
-    function kbPanned(k) {
-      var row = kbRow(), list = Le();
-      if (!row || !list) return;
-      clearTimeout(KB.timer); KB.timer = 0;
-      var bar = Math.max(0, k - 36), sh = Math.max(0, bar - KB.rest);
-      kbRowTo(row, Math.max(bar, KB.rest), false);
-      list.style.transition = "none"; list.style.transform = "";
-      list.style.setProperty("--kb-shift", sh + "px");
-      KB.shift = KB.settled = sh; KB.panned = true;
-      if (Se()) window.scrollTo(0, document.documentElement.scrollHeight);
-    }
-    function kbOpenStart() {
-      if (KB.open || !kbCoarse()) return;
-      KB.open = true; KB.started = Date.now();
-      kbTo(kbShiftFor(kbGuess()), true);
-      /* no on-screen keyboard came up (hardware keyboard): bring the bar back down */
-      clearTimeout(KB.wait);
-      KB.wait = setTimeout(function () {
-        var v = window.visualViewport, k = v ? window.innerHeight - v.height - (v.offsetTop || 0) : 0;
-        if (document.activeElement === a && k < 80) kbTo(0, true);
-      }, 900);
-    }
+    /* wait until the keyboard edge reads the same twice in a row (about 120 ms) before moving anything */
     function i() {
       r ||
         (r = requestAnimationFrame(function () {
           r = 0;
-          var v = window.visualViewport;
-          if (!v || document.activeElement !== a) return;
-          var k = Math.max(0, window.innerHeight - v.height - (v.offsetTop || 0));
-          /* the keyboard is still on its way right after the tap: keep the bar up (the 900 ms check decides) */
-          if (k < 80) { if (KB.shift && !KB.panned && Date.now() - (KB.started || 0) > 1000) kbTo(0, true); return; }
-          clearTimeout(KB.wait);
-          if ((v.offsetTop || 0) > 4) return void kbPanned(k);
-          /* remember the real keyboard (unpanned) for the next tap */
-          try { localStorage.setItem("mp-kbh", String(Math.round(k))); } catch (_) {}
-          KB.open = true;
-          var want = kbShiftFor(k);
-          if (Math.abs(want - KB.shift) > 2 || KB.panned) kbTo(want, true);
+          var w = kbWant();
+          clearTimeout(KB.t);
+          if (w === KB.shift) { KB.last = w; return; }
+          KB.last = w;
+          KB.t = setTimeout(function () { if (kbWant() === w) kbApply(w, !0); else i(); }, 120);
         }));
     }
-    /* a tap on the field: focus it ourselves with preventScroll so iOS does not slide the page */
-    var kbTouch = null;
-    a.addEventListener("touchstart", function (e) {
-      kbTouch = document.activeElement !== a && e.touches && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
-    }, { passive: !0 });
-    a.addEventListener("touchend", function (e) {
-      var t0 = kbTouch, ch = e.changedTouches && e.changedTouches[0];
-      kbTouch = null;
-      if (!t0 || document.activeElement === a || !ch || Date.now() - t0.t > 800) return;
-      if (Math.abs(ch.clientX - t0.x) > 10 || Math.abs(ch.clientY - t0.y) > 10) return;
-      e.preventDefault();
-      kbOpenStart();
-      try { a.focus({ preventScroll: !0 }); } catch (_) { a.focus(); }
-    }, { passive: !1 });
     function l() {
       var e = a.value.trim();
       if (H.some(function (e) { return e.uploading; })) return;
@@ -2690,16 +2590,10 @@
         }
       }
     }
-    (a.addEventListener("focus", function () { kbOpenStart(); i(); }),
-      a.addEventListener("blur", function () {
-        clearTimeout(KB.wait);
-        KB.open = false;
-        if (KB.shift || KB.settled) kbTo(0, !KB.panned);
-        KB.panned = false;
-      }),
+    (a.addEventListener("focus", i),
+      a.addEventListener("blur", function () { clearTimeout(KB.t); kbApply(0, !0); }),
       window.visualViewport && window.visualViewport.addEventListener("resize", i),
-      /* a pan while typing (scrolling past the end) moves the keyboard edge too: the box follows it */
-      window.visualViewport && window.visualViewport.addEventListener("scroll", function () { (KB.open || KB.shift) && i(); }),
+      window.visualViewport && window.visualViewport.addEventListener("scroll", function () { (document.activeElement === a || KB.shift) && i(); }),
       i(),
       window.addEventListener("pageshow", i),
       n.addEventListener("submit", function (e) {
