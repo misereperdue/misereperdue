@@ -10,14 +10,15 @@ URLs are clean (no .html): Cloudflare Pages serves /t/t29 from t/t29.html and
 clean form or Google sees a redirect for every entry.
 
 Also writes globe.html (/globe, crawlable Misery Globe landing) and sitemap.xml
-(/, /shop, /info, /globe, p/*, t/*; no noindex pages; git-based lastmod; product images).
+(/, /shop, /info, /globe, /globe/<post id>, p/*, public t/*; no noindex pages;
+git-based lastmod, or last activity for Globe posts; product images).
 tools/build-products.py runs this automatically after regenerating p/*.
 
 Usage:  python3 build-sitemap.py            # regenerate t/*.html + sitemap.xml
         python3 build-sitemap.py --dry-run  # print what would change
 Then review `git diff`, commit, and open a PR (see docs/SITE_GUIDE.md).
 """
-import json, re, html, urllib.request, os, sys
+import json, re, html, urllib.request, urllib.error, urllib.parse, os, sys
 from datetime import datetime, timezone
 
 WORKER = "https://api.misereperdue.com"  # misery-chat Worker (custom domain)
@@ -36,6 +37,50 @@ def get(path):
     req = urllib.request.Request(WORKER + path, headers={"User-Agent": "misereperdue-sitemap/1.0"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
+
+
+def get_public_posts():
+    """All public (non-deleted) Globe feed posts, paginated. Read-only."""
+    posts, before, seen = [], "", set()
+    for _ in range(200):
+        path = "/api/feed?limit=30" + (("&before=" + urllib.parse.quote(before)) if before else "")
+        data = get(path)
+        batch = [p for p in (data.get("posts") or []) if p and p.get("id") and not p.get("deleted")]
+        fresh = []
+        for p in batch:
+            pid = str(p["id"])
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", pid) or pid in seen:
+                continue
+            seen.add(pid)
+            fresh.append(p)
+        posts.extend(fresh)
+        nxt = data.get("next")
+        if not nxt or not fresh:
+            break
+        before = str(nxt)
+    return posts
+
+def post_headline(p, n=40):
+    t = re.sub(r"\s+", " ", (p.get("text") or "")).strip()
+    if not t and p.get("poll") and p["poll"].get("options"):
+        t = "Poll: " + " · ".join(p["poll"]["options"])
+    if not t and p.get("music") and p["music"].get("title"):
+        t = p["music"]["title"]
+    if not t:
+        t = "A post by @" + (p.get("author") or "anonymous")
+    if len(t) <= n:
+        return t
+    return t[:n - 1].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+
+def post_lastmod(p):
+    ts = p.get("createdAt") or 0
+    top = p.get("topReply") or {}
+    if top.get("createdAt"):
+        ts = max(ts, top["createdAt"])
+    for r in p.get("replies") or []:
+        if r.get("createdAt"):
+            ts = max(ts, r["createdAt"])
+    return iso(ts)
 
 def clean_text(h):
     h = re.sub(r'<div class="mp-locked"[^>]*>[\s\S]*?</div>', ' ', h or "")
@@ -117,7 +162,6 @@ PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{page_title}</title>
 <meta name="description" content="{desc}">
-<meta name="robots" content="noindex, follow">
 <link rel="canonical" href="{url}">
 <link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-eyes-48.png?v=18"><link rel="icon" href="/favicon.ico?v=18" sizes="16x16 32x32 48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=18"><link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-eyes-96.png?v=18"><link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-eyes-192.png?v=18"><link rel="apple-touch-icon" href="/img/app-icon-tint-180.png?v=23">
 <meta property="og:type" content="article">
@@ -241,25 +285,26 @@ h1{{font-size:26px;line-height:1.25}}
 
 EYES = [f"{SITE}/img/og/default.jpg?v=1", f"{SITE}/img/og/default-square.jpg?v=1"]  # wide + square eyes cards
 
-def globe_page(threads_out):
+def globe_page(items):
     url = f"{SITE}/globe"
     title = "Globe | Misère Perdue (Misery)"  # per dc
     # per dc: the Globe's line in search (and its sitelink under the home result) leads with this sentence
     desc = ("Discover the best the world has to offer. Misery Globe is the community board of "
             "Misère Perdue (Misery): fashion, music and local finds.")
-    items = sorted(threads_out, key=lambda t: t[3] or 0, reverse=True)
+    rows_items = sorted(items, key=lambda t: t[3] or 0, reverse=True)
     ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Misery Globe", "url": url, "image": EYES,
            "description": desc, "isPartOf": {"@id": f"{SITE}/#website"},
            "mainEntity": {"@type": "ItemList", "itemListElement": [
-               {"@type": "ListItem", "position": i + 1, "url": f"{SITE}/t/{t[0]}", "name": t[1]} for i, t in enumerate(items)]}},
+               {"@type": "ListItem", "position": i + 1, "url": t[6], "name": t[1]} for i, t in enumerate(rows_items)]}},
           {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
               {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{SITE}/"},
               {"@type": "ListItem", "position": 2, "name": "Misery Globe", "item": url}]}]
     rows = "".join(
-        f'<div class="thread"><h2><a href="/t/{t[0]}">{html.escape(t[1])}</a></h2>'
+        f'<div class="thread"><h2><a href="{html.escape(t[6][len(SITE):] if t[6].startswith(SITE) else t[6])}">{html.escape(t[1])}</a></h2>'
         f'<p class="meta">By {html.escape(t[2])} &middot; {date_long(t[3])}'
         + (f' &middot; {t[5]} repl{"y" if t[5] == 1 else "ies"}' if t[5] else "") + "</p>"
-        f'<p>{html.escape(t[4])}</p></div>\n' for t in items)
+        f'<p>{html.escape(t[4])}</p></div>\n' for t in rows_items)
+    heading = ("<h2>Latest public posts</h2>\n" + rows) if rows_items else ""
     return (STATIC_HEAD.format(title=html.escape(title), desc=html.escape(desc), url=url,
                                jsonld=json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"))
             + '<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; Misery Globe</nav>\n'
@@ -267,7 +312,7 @@ def globe_page(threads_out):
             + "<p>Misery Globe is a secure online discussion board run by Misère Perdue, a merchandise brand. "
               "Members discuss fashion, music and more. Posting and chatting earns stars, and VIP members get "
               "exclusive boards and perks (see <a href=\"/p/membership\">VIP</a>).</p>\n"
-            + "<h2>Latest public threads</h2>\n" + rows
+            + heading
             + f'<div class="cta"><a href="{SITE}/#globe">Open Misery Globe on misereperdue.com &rarr;</a></div>\n'
             + "</main>\n</body>\n</html>\n")
 
@@ -347,7 +392,7 @@ def home_page(threads_out):
         f'<div class="product"><a href="/p/{h}"><img src="{e(img)}" alt="{e(n)} by Misère Perdue" width="240" height="240" loading="lazy" decoding="async"></a>'
         f'<a href="/p/{h}">{e(n)}</a><span class="price">{e(pr)}</span><p>{e(ds)}</p></div>\n' for h, n, pr, ds, img in prods)
     latest = sorted(threads_out, key=lambda t: t[3] or 0, reverse=True)[:5]
-    threads = "".join(f'<div class="thread"><a href="/t/{t[0]}">{e(t[1])}</a><p>{e(t[4])}</p></div>\n' for t in latest)
+    threads = "".join(f'<div class="thread"><a href="{e(t[6][len(SITE):] if t[6].startswith(SITE) else t[6])}">{e(t[1])}</a><p>{e(t[4])}</p></div>\n' for t in latest)
     return ("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
             + "\n".join(keep) + "\n" + HOME_STYLE + "\n<script src=\"/js/emoji.js?v=2\" defer></script>\n</head>\n<body>\n"
@@ -371,16 +416,18 @@ def home_page(threads_out):
               '<a href="https://www.instagram.com/misereperdue/" rel="me noopener">Instagram @misereperdue</a>'
               '<a href="/info">Info &amp; Terms</a><span>&copy; 2026</span></footer>\n</body>\n</html>\n')
 
-def write_sitemap(threads, threads_out):
-    """Only canonical, indexable 200 URLs. lastmod = last git commit of the page
-    (threads: last forum activity). Product images from the page's Product JSON-LD."""
+def write_sitemap(threads, threads_out, posts, thread_images):
+    """Only canonical, indexable 200 URLs. lastmod = last git commit of a static
+    page, last activity for Globe posts, last forum activity for threads.
+    Product images from the page's Product JSON-LD."""
     entries = []
-    def add(loc, path, images=()):
+    def add(loc, path=None, images=(), lastmod=None):
         if path and os.path.exists(path):
             src = open(path, encoding="utf-8").read()
             if re.search(r'<meta name="robots" content="[^"]*noindex', src):
                 return
-        entries.append((loc, file_date(path) if path else iso(None), list(images)))
+            lastmod = lastmod or file_date(path)
+        entries.append((loc, lastmod or datetime.now(timezone.utc).strftime("%Y-%m-%d"), list(images)))
     add(f"{SITE}/", os.path.join(OUT, "index.html"))
     add(f"{SITE}/shop", os.path.join(OUT, "shop.html"))
     add(f"{SITE}/info", os.path.join(OUT, "info.html"))
@@ -399,7 +446,12 @@ def write_sitemap(threads, threads_out):
         add(f"{SITE}/p/{fn[:-5]}", path, imgs)
     add(f"{SITE}/globe", os.path.join(OUT, "globe.html"))
     add(f"{SITE}/chat", os.path.join(OUT, "chat.html"))
-    # thread pages are noindex (per dc: sitelinks should be only Shop, Info, Globe and Chat), so none go in the sitemap
+    for p in posts:
+        add(f"{SITE}/globe/{p['id']}", lastmod=post_lastmod(p))
+    for t in threads_out:
+        tid = t[0]
+        add(f"{SITE}/t/{tid}", os.path.join(OUT, "t", tid + ".html"),
+            thread_images.get(tid) or [], lastmod=t[7] if len(t) > 7 else None)
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
           'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
@@ -412,11 +464,16 @@ def write_sitemap(threads, threads_out):
     write(os.path.join(OUT, "sitemap.xml"), "\n".join(sm) + "\n")
     print(f"sitemap: {len(entries)} URLs", flush=True)
 
+def listing(id, title, author, created, desc, replies, url, lastmod=None):
+    return (id, title, author, created, desc, replies, url, lastmod)
+
 def main():
     data = get("/api/forum/threads")
     threads = [t for t in data.get("threads", [])
-               if not t.get("membersOnly") and not t.get("ownerOnly")]
+               if not t.get("membersOnly") and not t.get("ownerOnly") and not t.get("deleted") and not t.get("hidden")]
     print(f"found {len(threads)} public threads", flush=True)
+    posts = get_public_posts()
+    print(f"found {len(posts)} public Globe posts", flush=True)
 
     tdir = os.path.join(OUT, "t")
     os.makedirs(tdir, exist_ok=True)
@@ -478,11 +535,13 @@ def main():
             "articleBody": text[:2000],
             "comment": comments[:20],
         }], ensure_ascii=False).replace("</", "<\\/")
-        threads_out.append((tid, title, author, full.get("createdAt"), desc, len(replies)))
+        lastmod = iso(full.get("lastActivity") or full.get("createdAt"))
+        threads_out.append(listing(tid, title, author, full.get("createdAt"), desc, len(replies),
+                                   f"{SITE}/t/{tid}", lastmod))
 
-        # thread question first, then the board (per dc's SEO review); keep under ~60 characters
-        head_t = title if len(title) <= 45 else title[:44].rstrip() + "…"
-        pt = f"{head_t} | " + ("Misère Perdue (Misery)" if "misery globe" in title.lower() else "Misery Globe")
+        # Misère Perdue · <page> (per dc); keep under ~60 characters
+        head_t = title if len(title) <= 40 else title[:39].rstrip() + "…"
+        pt = "Misère Perdue · " + head_t
         # per dc: a thread shares its own thumbnail; threads without one use the white closed-eyes card
         # ...plus a square version wherever wide previews aren't allowed (per dc): a centred crop of the
         # thread's thumbnail, or the square eyes card
@@ -510,25 +569,39 @@ def main():
         write(os.path.join(tdir, f"{tid}.html"), page)
         t["_lastmod"] = iso(full.get("lastActivity") or full.get("createdAt"))
 
-    # threads that are gone or no longer public: remove their static page so search drops them.
-    # Only when the thread list loaded and has entries, so a bad API response can't wipe the board.
-    if threads and threads_out:
-        live = {t[0] for t in threads_out}
-        for fn in sorted(os.listdir(tdir)):
-            if fn.endswith(".html") and fn[:-5] not in live:
-                print(("would remove " if DRY else "removed ") + "t/" + fn, flush=True)
-                if not DRY:
-                    os.remove(os.path.join(tdir, fn))
-        for fn in sorted(os.listdir(SQ_DIR)) if os.path.isdir(SQ_DIR) else []:
-            if fn.endswith("-sq.jpg") and fn[:-7] not in {t for t in live if thread_images.get(t, [""])[-1].startswith(f"{SITE}/img/og/t/")}:
-                print(("would remove " if DRY else "removed ") + "img/og/t/" + fn, flush=True)
-                if not DRY:
-                    os.remove(os.path.join(SQ_DIR, fn))
-    write(os.path.join(OUT, "globe.html"), globe_page(threads_out))
+    # Threads gone or no longer public: drop their static page so search drops them.
+    # Reaching this point means /api/forum/threads answered; an empty public list is valid.
+    # A single thread GET that errors (not 403/404) leaves that file in place.
+    live = {t[0] for t in threads_out}
+    for fn in sorted(os.listdir(tdir)):
+        if not (fn.endswith(".html") and fn[:-5] not in live):
+            continue
+        tid, drop = fn[:-5], False
+        try:
+            get(f"/api/forum/thread/{tid}")
+            drop = True  # listed privately or otherwise not in the public set
+        except urllib.error.HTTPError as e:
+            drop = e.code in (403, 404)
+        except Exception as e:
+            print(f"keep t/{fn}: {e}", flush=True)
+        if drop:
+            print(("would remove " if DRY else "removed ") + "t/" + fn, flush=True)
+            if not DRY:
+                os.remove(os.path.join(tdir, fn))
+    live_sq = {t for t in live if (thread_images.get(t) or [""])[-1].startswith(f"{SITE}/img/og/t/")}
+    for fn in sorted(os.listdir(SQ_DIR)) if os.path.isdir(SQ_DIR) else []:
+        if fn.endswith("-sq.jpg") and fn[:-7] not in live_sq:
+            print(("would remove " if DRY else "removed ") + "img/og/t/" + fn, flush=True)
+            if not DRY:
+                os.remove(os.path.join(SQ_DIR, fn))
+    board = [listing(p["id"], post_headline(p), p.get("author") or "anonymous", p.get("createdAt"),
+                     post_headline(p, 155), p.get("replyCount") or 0, f"{SITE}/globe/{p['id']}",
+                     post_lastmod(p)) for p in posts] + threads_out
+    write(os.path.join(OUT, "globe.html"), globe_page(board))
     write(os.path.join(OUT, "chat.html"), chat_page())
-    write(os.path.join(OUT, "home.html"), home_page(threads_out))
-    write_sitemap(threads, threads_out)
-    print(f"done: {len(seen)} thread pages", flush=True)
+    write(os.path.join(OUT, "home.html"), home_page(board))
+    write_sitemap(threads, threads_out, posts, thread_images)
+    print(f"done: {len(posts)} Globe posts, {len(seen)} thread pages", flush=True)
 
 if __name__ == "__main__":
     main()

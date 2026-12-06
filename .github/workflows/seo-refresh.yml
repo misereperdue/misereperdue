@@ -1,6 +1,6 @@
 # Keeps search metadata current (per dc): every 6 hours, rebuild the static pages search engines read
 # (shop, product pages, Globe, public thread pages, sitemap.xml) from the site's catalog (data/catalog.json)
-# and the public Globe threads. Commits to main only when something changed and the site checks pass;
+# and public Globe posts. Commits to main only when something changed and the site checks pass;
 # Cloudflare Pages then deploys it like any other push. Run it by hand from the Actions tab too.
 name: seo-refresh
 on:
@@ -28,7 +28,7 @@ jobs:
           node-version: 20
       - name: Product share cards (product photo on its own background)
         run: pip install --quiet Pillow && python3 tools/build-og-products.py
-      - name: Rebuild shop, product, Globe and thread pages + sitemap
+      - name: Rebuild shop, product, Globe, post and thread pages + sitemap
         run: python3 tools/build-products.py
       - name: Site checks before committing
         run: |

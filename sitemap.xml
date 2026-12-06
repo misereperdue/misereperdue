@@ -2,11 +2,11 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://misereperdue.com/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-06</lastmod>
   </url>
   <url>
     <loc>https://misereperdue.com/shop</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-06</lastmod>
   </url>
   <url>
     <loc>https://misereperdue.com/info</loc>
@@ -21,7 +21,7 @@
   </url>
   <url>
     <loc>https://misereperdue.com/p/membership</loc>
-    <lastmod>2026-12-03</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <image:image><image:loc>https://misereperdue.com/img/og/membership-p.jpg?v=6e159acf</image:loc></image:image>
     <image:image><image:loc>https://misereperdue.com/img/og/membership-sq.jpg?v=64299c71</image:loc></image:image>
     <image:image><image:loc>https://misereperdue.com/img/products/vip.png</image:loc></image:image>
@@ -36,7 +36,7 @@
   </url>
   <url>
     <loc>https://misereperdue.com/p/stars</loc>
-    <lastmod>2026-12-03</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <image:image><image:loc>https://misereperdue.com/img/og/stars-p.jpg?v=23c3f557</image:loc></image:image>
     <image:image><image:loc>https://misereperdue.com/img/og/stars-sq.jpg?v=537ce5d9</image:loc></image:image>
     <image:image><image:loc>https://misereperdue.com/img/products/stars.jpg</image:loc></image:image>
@@ -47,10 +47,18 @@
   </url>
   <url>
     <loc>https://misereperdue.com/globe</loc>
-    <lastmod>2026-12-03</lastmod>
+    <lastmod>2026-12-06</lastmod>
   </url>
   <url>
     <loc>https://misereperdue.com/chat</loc>
     <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://misereperdue.com/globe/p7</loc>
+    <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://misereperdue.com/globe/p6</loc>
+    <lastmod>2026-12-06</lastmod>
   </url>
 </urlset>
