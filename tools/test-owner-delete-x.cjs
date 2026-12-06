@@ -19,7 +19,7 @@ for(const[theme,owner]of[['dark',true],['light',true],['dark',false]]){
  if(!owner){assert.equal(await del.count(),0,'non-owner must not get a delete button');console.log(JSON.stringify({theme,owner,passed:'no delete button'}));await c.close();continue;}
  assert.equal(await del.count(),1);
  const svg=await del.evaluate(b=>{const s=b.querySelector('svg'),pth=s.querySelector('path');return{d:pth.getAttribute('d'),sw:s.getAttribute('stroke-width'),cap:s.getAttribute('stroke-linecap'),w:s.getBoundingClientRect().width,label:b.getAttribute('aria-label')};});
- assert.equal(svg.d,'M7 7l10 10M17 7L7 17');assert.equal(svg.sw,'1.6');assert.equal(svg.cap,'round');assert.equal(svg.label,'Delete message');assert(Math.abs(svg.w-19)<0.6);
+ assert.equal(svg.d,'M4.5 6.5h15M9.5 6.5V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v1.5M6.5 6.5l.8 12a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12M10 10.5v6M14 10.5v6');assert.equal(svg.sw,'1.8');assert.equal(svg.cap,'round');assert.equal(svg.label,'Delete message');assert(Math.abs(svg.w-19)<0.6);
  const shadow=()=>del.evaluate(b=>getComputedStyle(b).boxShadow);
  assert.equal(await shadow(),'none','no glow at rest');
  const db=await del.boundingBox();await p.mouse.move(db.x+db.width/2,db.y+db.height/2);await p.waitForTimeout(350);

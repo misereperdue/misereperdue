@@ -1350,9 +1350,10 @@
     root.innerHTML = "";
     var wrap = el("div", "fd" + (S.feed === "tag" ? " fd-tagview" : ""));
     if (S.feed === "tag") {
-      /* the nav pill's Back button appears for a .forum-head > .forum-back in the page (dock contentBack) */
-      var bh = el("div", "forum-head fd-backhead"), back = btn("forum-back", "Back"); back.addEventListener("click", goBack); bh.appendChild(back); wrap.appendChild(bh);
+      /* a Back of its own (per dc, Dec 6f), the same circle as on a post page */
+      var tb = btn("fd-thb fd-thback fd-tagback", I.back, "Back"); tb.addEventListener("click", goBack);
       var th = el("div", "fd-taghead");
+      th.appendChild(tb);
       th.append(el("div", "fd-tag-big", "#" + esc(S.tag)), el("div", "fd-tag-sub", "Posts tagged #" + esc(S.tag)));
       wrap.appendChild(th);
     } else {

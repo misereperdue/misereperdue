@@ -13801,3 +13801,24 @@ html body .fd .fd-acts.is-slide{transform:scale(1.06)}
 html body .fd .fd-acts .fd-act{transition:transform 150ms cubic-bezier(.32,.72,0,1),background-color 150ms ease,color 150ms ease}
 html body .fd .fd-acts.is-slide .fd-act.is-hover{transform:scale(1.12);background:var(--fill);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){html body .fd .fd-acts,html body .fd .fd-acts .fd-act{transition:none}html body .fd .fd-acts.is-slide,html body .fd .fd-acts.is-slide .fd-act.is-hover{transform:none}}
+/* tag page Back (dc, Dec 6f): the post page's circle, above the big tag */
+html body .fd-taghead .fd-tagback{margin:0 0 var(--s-3)}
+/* Chat reaction picker, redesigned (dc, Dec 6f): the pressed message stays in focus while the rest fades back; a
+   glass pill sits above the whole message (clear of the name line) with bigger targets that pop in one by one, your
+   reaction in a filled circle, the one under your finger lifting while you hold and slide, and Delete as a red trash */
+html.mp-reacting #chat .chat-msg,html.mp-react-out #chat .chat-msg{transition:opacity 250ms ease}
+html.mp-reacting #chat .chat-msg:not(.is-react-focus){opacity:.32!important}
+html body .chat-react-picker{align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(20,24,46,.74)!important;-webkit-backdrop-filter:blur(24px) saturate(180%)!important;backdrop-filter:blur(24px) saturate(180%)!important;border:0!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.1),0 12px 32px rgba(0,0,0,.45)}
+html[data-theme="light"] body .chat-react-picker{background:rgba(255,255,255,.8)!important;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08),0 12px 32px rgba(20,30,60,.18)}
+html body .chat-react-picker .chat-react-opt{width:44px;height:44px;animation:mpReactIn 420ms cubic-bezier(.3,1.25,.4,1) backwards;animation-delay:calc(var(--i,0) * 40ms);transition:transform 250ms cubic-bezier(.3,1.25,.4,1),background-color 150ms ease}
+html body .chat-react-picker .chat-react-opt .chat-react-ico{width:28px;height:28px}
+html body .chat-react-picker .chat-react-opt.on{background:rgba(255,255,255,.16);box-shadow:none}
+html[data-theme="light"] body .chat-react-picker .chat-react-opt.on{background:rgba(0,0,0,.08)}
+html body .chat-react-picker .chat-react-opt.is-hover{transform:translateY(-8px) scale(1.32)}
+@media (hover:hover){html body .chat-react-picker .chat-react-opt:hover{transform:translateY(-4px) scale(1.18)}}
+html body .chat-react-picker .chat-react-opt.pop{animation:reactPressPop 380ms cubic-bezier(.3,1.25,.4,1)}
+html body .chat-react-picker .chat-react-divider{margin:8px 2px}
+html body .chat-react-picker .chat-react-delete{width:40px;height:40px;margin-right:2px;background:rgba(240,68,92,.14);animation:mpReactIn 420ms cubic-bezier(.3,1.25,.4,1) backwards;animation-delay:calc(var(--i,0) * 40ms)}
+html body .chat-react-picker .chat-react-delete.is-hover{background:rgba(240,68,92,.28);transform:scale(1.12)}
+@keyframes mpReactIn{from{opacity:0;transform:translateY(8px) scale(.4)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html body .chat-react-picker .chat-react-opt,html body .chat-react-picker .chat-react-delete{animation:none}html body .chat-react-picker .chat-react-opt.is-hover{transform:none;background:rgba(255,255,255,.16)}html.mp-reacting #chat .chat-msg,html.mp-react-out #chat .chat-msg{transition:none}}
