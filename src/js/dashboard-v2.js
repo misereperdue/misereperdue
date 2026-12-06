@@ -114,7 +114,11 @@
     card.innerHTML = '<div class="dz-ch-top"><div class="dz-ch-big"><b></b><small><span></span></small></div><div class="dz-ch-h"></div></div><div class="dz-ch-plot"></div>';
     var plot = card.querySelector(".dz-ch-plot"), bigB = card.querySelector(".dz-ch-big b"), bigS = card.querySelector(".dz-ch-big small span"), hT = card.querySelector(".dz-ch-h");
     var fmt = o.fmt || function (v) { return num(v); }, pts = [];
-    hT.innerHTML = o.marks ? esc(o.title) + ' · <i class="dz-ch-tri"></i> ' + esc(o.marksLabel) : esc(o.title);
+    hT.textContent = o.title;
+    /* what the band and the markers mean sits in a small key under the chart, not on top of the line (per dc, Dec 6) */
+    if (o.band || o.marks) {
+      card.insertAdjacentHTML("beforeend", '<div class="dz-ch-key">' + (o.band ? '<span><i class="dz-ch-sw"></i>' + esc(o.band[2]) + "</span>" : "") + (o.marks ? '<span><i class="dz-ch-tri"></i>' + esc(o.marksLabel) + "</span>" : "") + "</div>");
+    }
     card.querySelector(".dz-ch-big small").insertAdjacentHTML("beforeend", deltaHtml(o.delta, o.vs));
     function big(i, animate) {
       var latest = i == null;
@@ -139,13 +143,13 @@
       sv("line", { x1: L, x2: L + PW, y1: Y(top), y2: Y(top), class: "dz-ch-grid" }, svg);
       sv("line", { x1: L, x2: L + PW, y1: Y(mid), y2: Y(mid), class: "dz-ch-grid" }, svg);
       sv("line", { x1: L, x2: L + PW, y1: B, y2: B, class: "dz-ch-floor" }, svg);
-      var lab = function (y, t, cls) { var e = sv("text", { x: W - 2, y: y + 5, class: "dz-ch-ax" + (cls ? " " + cls : ""), "text-anchor": "end" }, svg); e.textContent = t; };
+      var used = [];
+      var lab = function (y, t, cls) { if (used.some(function (u) { return Math.abs(u - y) < 14; })) return; used.push(y); var e = sv("text", { x: W - 2, y: y + 5, class: "dz-ch-ax" + (cls ? " " + cls : ""), "text-anchor": "end" }, svg); e.textContent = t; };
       lab(Y(top), short(top)); lab(B, short(lo));
       o.avg == null && !o.band && lab(Y(mid), short(mid));
       var deco = sv("g", { class: "dz-ch-deco" }, svg);
       if (o.band) {
         sv("rect", { x: L, y: Y(o.band[1]), width: PW, height: Math.max(1, Y(o.band[0]) - Y(o.band[1])), class: "dz-ch-band" }, deco);
-        var bl = sv("text", { x: L + 4, y: Y(o.band[1]) - 6, class: "dz-ch-acl" }, deco); bl.textContent = o.band[2];
         lab(Y((o.band[0] + o.band[1]) / 2), short((o.band[0] + o.band[1]) / 2));
       }
       if (o.region && n > o.region[0]) {
@@ -331,7 +335,7 @@
       chartCard({ accent: "#ff7a45", title: "Visitors", kind: "step", pts: col("visitors"), fut: dayFut, avg: mean("visitors"), big: sum("visitors"), sub: RANGE_SUB[range], delta: chg(sum("visitors"), prev.visitors), vs: vs }),
       chartCard({ accent: "#ffc542", title: "Active", kind: "smooth", pts: col("active"), fut: dayFut, big: se.unit === "hour" ? sum("active") : mean("active"), sub: se.unit === "hour" ? "members · 24 hours" : "members " + unitWord + ", on average", delta: chg(sum("active"), prev.active), vs: vs, fmt: function (v) { return se.unit === "hour" || v >= 100 ? num(v) : (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, ""); } }),
       chartCard({ accent: "#ff7fc8", title: "Members", kind: "dash", pts: cum, under: P.map(function (b) { return b.newUsers || 0; }), lo: "auto", region: recentNew ? [recentN, "+" + recentNew + " " + recentWord] : null, big: sum("newUsers"), sub: "new · " + RANGE_SUB[range], delta: chg(sum("newUsers"), prev.newUsers), vs: vs, fmt: function (v) { return (v > 0 ? "+" : "") + num(v); } }),
-      chartCard({ accent: "#c4f25a", title: "Messages", kind: "line", pts: msgs, band: srt.length > 3 ? [pct(srt, 0.25), pct(srt, 0.75), "usual"] : null, marks: marks.length ? marks : null, marksLabel: "Globe posts", big: sum("messages"), sub: RANGE_SUB[range], delta: chg(sum("messages"), prev.messages), vs: vs })
+      chartCard({ accent: "#c4f25a", title: "Messages", kind: "line", pts: msgs, band: srt.length > 3 ? [pct(srt, 0.25), pct(srt, 0.75), "usual range"] : null, marks: marks.length ? marks : null, marksLabel: "Globe posts", big: sum("messages"), sub: RANGE_SUB[range], delta: chg(sum("messages"), prev.messages), vs: vs })
     ];
     if (s.shop && s.shop.connected) {
       cards.push(chartCard({ accent: "#5ac8fa", title: "Revenue", kind: "step", pts: col("revenue"), avg: mean("revenue"), big: sum("revenue"), sub: num(sum("orders")) + " orders · " + RANGE_SUB[range], delta: chg(sum("revenue"), prev.revenue), vs: vs, fmt: function (v) { return money(v, s.shop.currency); } }));
@@ -384,7 +388,9 @@
     if (f && f.owned) {
       var ok = Object.keys(f.owned).sort(function (a, b) { return f.owned[b] - f.owned[a]; });
       var p = section("Powers & Stars");
-      p.appendChild(el("div", "dz-mini", "<span><b>★ " + short(f.stars) + "</b>held</span><span><b>" + num(f.spentStars) + "</b>spent</span><span><b>" + num(f.packs) + "</b>packs</span><span><b>" + num(f.gifts) + "</b>gifts</span>"));
+      /* two by two, big numbers that fit (per dc, Dec 6: "119k" ran out of its box) */
+      var tile = function (v, l) { return "<span><b>" + v + "</b><small>" + l + "</small></span>"; };
+      p.appendChild(el("div", "dz-mini", tile(short(f.stars), "Stars held") + tile(short(f.spentStars), "Stars spent") + tile(short(f.packs), "Packs bought") + tile(short(f.gifts), "Gifts sent")));
       ok.length && p.appendChild(bars(ok.slice(0, 5).map(function (k) {
         var ico = window.MPPowerIcon ? MPPowerIcon(k) : "";
         return ['<i class="dz-bar-ico">' + ico + "</i>", k.charAt(0).toUpperCase() + k.slice(1).replace(/[-_]/g, " "), f.owned[k]];
@@ -895,7 +901,7 @@
     var cg = el("div", "dz-grid");
     var cst = el("p", "pow-status"); cst.setAttribute("role", "status");
     var purge = null;
-    var scan = btn("Find unused media", "", function () {
+    var scan = btn("Clear media", "", function () {
       run(scan, cst, function () { return api("/api/media/cleanup", { method: "POST", body: { confirm: !1 } }); }, function (j) {
         var n = (j.candidates || []).length;
         purge && purge.remove(); purge = null;
