@@ -2519,12 +2519,20 @@
     function kbIosBar() {
       try {
         var ua = navigator.userAgent || "", n = navigator;
-        /* An iPhone, even when it reports itself as a Mac (the home-screen app or "Request Desktop Website" do that, per
-           dc's Dec 6 screenshot: the box sat under the ⌃ ⌄ ✓ bar). A Mac has no touch; an iPad has a wide screen. */
-        var appleTouch = /iPhone|iPod/.test(ua) || ((/Macintosh|iPad/.test(ua) || n.platform === "MacIntel" || n.platform === "iPhone") && (n.maxTouchPoints || 0) > 1);
+        /* Any iPhone: WebKit (Apple vendor) with touch on a phone-sized screen. This holds in Safari, in the home-screen
+           app and with "Request Desktop Website" (which reports a Mac), so no user-agent guessing. */
+        var apple = /Apple/.test(n.vendor || "") || /iPhone|iPod/.test(ua);
+        var touch = (n.maxTouchPoints || 0) > 1;
         var phone = Math.min((window.screen && screen.width) || 9999, (window.screen && screen.height) || 9999) < 600;
-        if (!appleTouch || !phone) return 0; // iPad, Android, desktop: the bar (if any) is part of the keyboard
-        return 43;
+        if (!apple || !touch || !phone) return 0; // iPad, Android, desktop: the bar (if any) is part of the keyboard
+        /* Before iOS 18.6 the ⌃ ⌄ ✓ bar was part of the keyboard, outside the visible area. (iOS 26 still reports
+           "iPhone OS 18_6" in its user agent.) */
+        var m = ua.match(/iPhone OS (\d+)_(\d+)/);
+        if (m && (+m[1] < 18 || (+m[1] === 18 && +m[2] < 6))) return 0;
+        /* iOS 26: the bar floats inside the visible area, and the visible area ends about 33pt below the keyboard's
+           top edge (under its rounded glass top). Measured from dc's screenshot (Dec 6, 10:53): the bar's top edge is
+           95pt above the visible area's bottom, so the box clears it by the usual 12px gap. */
+        return 95;
       } catch (_) { return 0; }
     }
     var r = 0,
@@ -2649,8 +2657,22 @@
         }
       }
     }
+    /* The keyboard can go away while the field keeps focus (swiping it down, or iOS hiding it on its own). iOS 26
+       then leaves its ⌃ ⌄ ✓ bar floating over the box (per dc, Dec 6). Once the keyboard has been seen and the
+       visible area is back to full height with the field still focused, let go of the focus so the bar goes too. */
+    function kbGoneCheck() {
+      var v = window.visualViewport;
+      if (!v || document.activeElement !== a) { KB.seen = 0; return; }
+      /* full height = the tallest visible area seen at this width (Safari's own toolbars make the window shorter
+         than the screen, so the screen size can't be used) */
+      if (v.width !== KB.w) { KB.w = v.width; KB.max = 0; }
+      KB.max = Math.max(KB.max || 0, v.height, window.innerHeight);
+      if (v.height < KB.max - 150) { KB.seen = 1; return; }
+      if (KB.seen) { KB.seen = 0; a.blur(); }
+    }
+    window.visualViewport && window.visualViewport.addEventListener("resize", function () { setTimeout(kbGoneCheck, 160); });
     (a.addEventListener("focus", i),
-      a.addEventListener("blur", function () { clearTimeout(KB.t); kbApply(0, !0); }),
+      a.addEventListener("blur", function () { KB.seen = 0; clearTimeout(KB.t); kbApply(0, !0); }),
       window.visualViewport && window.visualViewport.addEventListener("resize", i),
       window.visualViewport && window.visualViewport.addEventListener("scroll", function () { (document.activeElement === a || KB.shift) && i(); }),
       i(),
