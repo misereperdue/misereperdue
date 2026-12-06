@@ -3414,6 +3414,21 @@
   }
   function mpPhotoViewer(e, t) {
     Ve();
+    /* chat opens the same full-screen viewer as the Globe (per dc, Dec 6): who sent it, when, Follow */
+    if (window.MPMediaViewer) {
+      var gv = { media: [], srcs: {}, mk: {}, at: {}, times: {}, author: (e[0] && e[0].getAttribute("data-user")) || "" };
+      e.forEach(function (m, k) {
+        var md = m.querySelector(".chat-photo-card .chat-media");
+        if (!md) return;
+        var key = "c" + k, isV = "VIDEO" === md.tagName;
+        gv.media.push(key);
+        gv.srcs[key] = String(md.getAttribute("src") || "").split("#")[0];
+        isV && (gv.mk[key] = md.classList.contains("chat-gif") ? "gif" : "video");
+        isV && md.currentTime > 0.3 && (gv.at[key] = md.currentTime, md.pause());
+        gv.times[key] = parseInt(m.getAttribute("data-ts") || "0", 10) || Date.now();
+      });
+      if (gv.media.length && gv.author) { gv.createdAt = gv.times.c0; return void MPMediaViewer(gv, Math.min(t, gv.media.length - 1)); }
+    }
     var n = e.map(function (e) {
         var t = e.querySelector(".chat-photo-card .chat-media");
         return t ? { src: String(t.getAttribute("src") || "").split("#")[0], v: "VIDEO" === t.tagName, gif: t.classList.contains("chat-gif"), at: "VIDEO" === t.tagName && t.currentTime > 0.3 ? t.currentTime : 0 } : { src: "" };
