@@ -83,11 +83,6 @@ html {
   html {
     background: transparent !important;
   }
-  body,
-  body.home {
-    background-color: transparent;
-    background-image: none;
-  }
   body::before {
     content: "";
     position: fixed;
@@ -252,7 +247,6 @@ a,
 .seg {
   position: absolute;
   transform: translateX(0);
-  transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 .nav .page-btn,
 .nav .split {
@@ -490,9 +484,6 @@ body.home:has(#cart.on) {
 [data-theme="light"] .split {
   background: rgba(7, 15, 41, 0.28);
 }
-.page {
-  padding-top: 0;
-}
 .mark,
 .nav svg {
   width: 22px;
@@ -679,9 +670,7 @@ textarea {
   border-radius: var(--r-3);
 }
 #cart-lines {
-  display: grid;
   gap: 8px;
-  margin-top: 4px;
 }
 .line img,
 .line .img-ph {
@@ -1512,15 +1501,6 @@ textarea {
   aspect-ratio: auto;
   border-radius: 50%;
   border: 0;
-  box-shadow:
-    0 0 0 1.5px rgba(169, 215, 245, 0.6),
-    0 6px 18px rgba(0, 0, 0, 0.3);
-}
-[data-theme="light"] .globe-promo .gp-me .chat-avatar-img {
-  box-shadow:
-    0 0 0 2px #fff,
-    0 0 0 2.5px rgba(10, 18, 48, 0.16),
-    0 6px 18px rgba(10, 18, 48, 0.16);
 }
 .globe-promo .gp-me:active {
   transform: scale(0.95);
@@ -1831,7 +1811,6 @@ body {
   left: 0;
   right: 0;
   margin-inline: auto;
-  width: min(760px, calc(100% - 32px));
   z-index: 29;
   display: flex;
   align-items: center;
@@ -2073,7 +2052,6 @@ svg.mp-star path{fill:currentColor!important;stroke:currentColor!important;strok
     rgba(60, 60, 70, 0.5)
   );
   border: 1.5px solid rgba(255, 255, 255, 0.35);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   color: #fff;
   font-weight: 700;
   overflow: hidden;
@@ -2096,7 +2074,6 @@ svg.mp-star path{fill:currentColor!important;stroke:currentColor!important;strok
   object-fit: cover;
   flex: none;
   border: 1.5px solid rgba(255, 255, 255, 0.35);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   background: linear-gradient(
     135deg,
     rgba(120, 120, 140, 0.5),
@@ -2237,9 +2214,6 @@ svg.mp-star path{fill:currentColor!important;stroke:currentColor!important;strok
   position: fixed;
   z-index: 3000;
   display: flex;
-  gap: 4px;
-  padding: 8px;
-  border-radius: var(--r-3);
   animation: reactPickerIn 0.5s var(--spring);
   will-change: transform, opacity;
 }
@@ -2335,12 +2309,10 @@ svg.mp-star path{fill:currentColor!important;stroke:currentColor!important;strok
   bottom: -4px;
   width: 15px;
   height: 15px;
-  animation: sealShine 2.8s ease-in-out infinite;
 }
 .chat-verified .seal {
   transform-box: fill-box;
   transform-origin: center;
-  animation: sealSpin 5s ease-in-out infinite;
 }
 @keyframes sealShine {
   0%,
@@ -2360,12 +2332,6 @@ svg.mp-star path{fill:currentColor!important;stroke:currentColor!important;strok
     transform: rotate(360deg);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .chat-verified,
-  .chat-verified .seal {
-    animation: none;
-  }
-}
 .chat-msg:not(.mine) .chat-verified {
   left: auto;
   right: -4px;
@@ -2374,13 +2340,6 @@ svg.mp-star path{fill:currentColor!important;stroke:currentColor!important;strok
   width: 100%;
   height: 100%;
   display: block;
-  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.3));
-}
-.chat-verified .seal {
-  fill: #111;
-}
-.chat-verified .vcheck {
-  stroke: #fff;
 }
 [data-theme="dark"] .chat-verified svg {
   filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.32));
@@ -3773,7 +3732,6 @@ html.mp-globe-pull body {
 
 .forum-post {
   border: var(--glass-hairline);
-  background: var(--glass-clear-tint);
   border-radius: var(--r-3);
   padding: 16px;
   margin-bottom: 12px;
@@ -4103,13 +4061,11 @@ body.home:has(#product.on) {
 .forum-replying-to {
   display: flex;
   align-items: center;
-  font-size: 13px;
 }
 .forum-replying-to b {
   color: var(--ink);
 }
 .forum-replying-to button {
-  margin-left: auto;
   background: 0 0;
   border: none;
   color: var(--muted);
@@ -4286,9 +4242,6 @@ body.home:has(#product.on) {
   border: var(--glass-hairline);
   font-size: var(--t-small);
 }
-.forum-linkbar.hidden {
-  display: none;
-}
 .forum-link-input {
   flex: 1;
   min-width: 0;
@@ -4323,9 +4276,6 @@ body.home:has(#product.on) {
   cursor: pointer;
   padding: 4px 8px;
   flex: none;
-}
-.forum-file-input.hidden {
-  display: none;
 }
 .forum-editor-input img,
 .forum-post-body img {
@@ -4913,9 +4863,6 @@ body.home:has(#product.on) {
     border-color 150ms ease,
     box-shadow 150ms ease;
 }
-.member-segs button.on {
-  border-color: var(--accent);
-}
 .mp-dialog-back {
   position: fixed;
   inset: 0;
@@ -5013,7 +4960,6 @@ body.home:has(#product.on) {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 8px;
 }
 .sig-chip {
   display: inline-flex;
@@ -5156,13 +5102,9 @@ body.home:has(#product.on) {
   cursor: pointer;
   padding: 2px 4px;
 }
-.sig-embed-btn {
-  margin-top: 10px;
-}
 .sig-embed-bar {
   display: flex;
   gap: 8px;
-  margin-top: 8px;
 }
 .sig-embed-input {
   flex: 1;
@@ -5214,17 +5156,11 @@ body.home:has(#product.on) {
 .sig-embed-bar {
   margin: 0 10px 10px;
 }
-.sig-embed-bar.hidden {
-  display: none;
-}
 .forum-embedbar {
   display: flex;
   gap: 8px;
   padding: 8px;
   border-bottom: var(--glass-hairline);
-}
-.forum-embedbar.hidden {
-  display: none;
 }
 .forum-embed-input {
   flex: 1;
@@ -5471,10 +5407,6 @@ html.mp-pr-hold #shop-grid .tile-wrap{-webkit-backdrop-filter:none!important;bac
   justify-content: center;
   padding: 0 4px;
 }
-.chat-bell-badge.hidden,
-.forum-bell-badge.hidden {
-  display: none;
-}
 .forum-notif-panel {
   position: fixed;
   top: 70px;
@@ -5547,14 +5479,7 @@ html.mp-pr-hold #shop-grid .tile-wrap{-webkit-backdrop-filter:none!important;bac
 }
 .chat-me-menu,
 .forum-notif-panel {
-  background-color: rgba(11, 18, 44, 0.78);
-  background-image: none;
   border-radius: var(--r-3);
-}
-[data-theme="light"] .chat-me-menu,
-[data-theme="light"] .forum-notif-panel {
-  background-color: rgba(255, 255, 255, 0.7);
-  background-image: none;
 }
 .forum-notif-panel {
   transform-origin: top right;
@@ -5567,9 +5492,6 @@ html.mp-pr-hold #shop-grid .tile-wrap{-webkit-backdrop-filter:none!important;bac
 .chat-bell:active,
 .forum-bell:active {
   transform: scale(0.88);
-}
-.chat-avatar-wrap {
-  position: relative;
 }
 .avatar-options-overlay {
   position: fixed;
@@ -5666,12 +5588,7 @@ html.mp-pr-hold #shop-grid .tile-wrap{-webkit-backdrop-filter:none!important;bac
 [data-theme="light"] .forum-thread-row.has-thumb .forum-admin {
   background-color: rgba(255, 255, 255, 0.42);
 }
-[data-theme="dark"] .btn.accent,
-[data-theme="dark"] .forum-cat.on,
-[data-theme="dark"] .forum-tag.on,
-[data-theme="dark"] .forum-tb.on,
-[data-theme="dark"] .member-segs button.on,
-[data-theme="dark"] .mp-dialog-grant {
+[data-theme="dark"] .btn.accent,[data-theme="dark"] .forum-tag.on,[data-theme="dark"] .forum-tb.on,[data-theme="dark"] .mp-dialog-grant {
   color: #0a1230;
 }
 
@@ -5738,7 +5655,7 @@ html.mp-pr-hold #shop-grid .tile-wrap{-webkit-backdrop-filter:none!important;bac
   50% { opacity: .14; transform: translateY(2px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mp-end-eyes, .mp-end-copy, .mp-end-tag, .mp-end-info { animation: none; }
+  .mp-end-eyes,.mp-end-copy,.mp-end-tag { animation: none; }
 }
 /* Twemoji credit (CC BY 4.0, per dc): only where the Twemoji images are
    actually drawn (js/emoji.js adds .mp-emoji-img; Apple devices keep native
@@ -5974,7 +5891,6 @@ html.rc-lock body {
 }
 .rc-code {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 4px;
@@ -6043,9 +5959,6 @@ html.rc-lock body {
   color: #f5f5f7;
   background: transparent;
   border-color: rgba(255, 255, 255, 0.16);
-}
-.rc-card .chat-field {
-  margin-bottom: 10px;
 }
 .rc-card .chat-field > span {
   color: rgba(214, 220, 236, 0.8);
@@ -6230,7 +6143,6 @@ html.rc-lock body {
 /* Light mode: frosted white glass, navy ink, etched navy code. */
 [data-theme="light"] .rc-card {
   color: #0a1230;
-  border-color: rgba(10, 18, 48, 0.1);
 }
 [data-theme="light"] .rc-eyebrow,
 [data-theme="light"] .rc-user,
@@ -6323,35 +6235,13 @@ html.rc-lock body {
   --sheet-shadow: var(--glass-spec), var(--shadow);
   --sheet-scrim: rgba(0, 0, 0, 0.45);
 }
-.msg-popup-inner,
-.chat-me-menu,
-[data-theme="light"] .chat-me-menu,
-.forum-notif-panel,
-[data-theme="light"] .forum-notif-panel,
-.avatar-options-menu,
-[data-theme="light"] .avatar-options-menu,
-.mp-dialog,
-.chat-react-picker,
-[data-theme="light"] .chat-react-picker,
-.forum-copy-dialog,
-.rc-card,
-[data-theme="light"] .rc-card {
+.msg-popup-inner,.chat-me-menu,[data-theme="light"] .chat-me-menu,.forum-notif-panel,[data-theme="light"] .forum-notif-panel,.avatar-options-menu,[data-theme="light"] .avatar-options-menu,.mp-dialog,[data-theme="light"] .chat-react-picker,.forum-copy-dialog,.rc-card,[data-theme="light"] .rc-card {
   background: var(--sheet-bg);
   -webkit-backdrop-filter: var(--sheet-blur);
   backdrop-filter: var(--sheet-blur);
   box-shadow: var(--sheet-shadow);
 }
-.msg-popup-inner,
-.chat-me-menu,
-[data-theme="light"] .chat-me-menu,
-.forum-notif-panel,
-[data-theme="light"] .forum-notif-panel,
-.avatar-options-menu,
-.mp-dialog,
-.chat-react-picker,
-.forum-copy-dialog,
-.rc-card,
-[data-theme="light"] .rc-card {
+.msg-popup-inner,.chat-me-menu,[data-theme="light"] .chat-me-menu,.avatar-options-menu,.mp-dialog,.forum-copy-dialog,.rc-card,[data-theme="light"] .rc-card {
   border: var(--sheet-border);
 }
 .mp-dialog,
@@ -7140,7 +7030,6 @@ svg[data-hi].hi-play {
 .mp-tbar .mp-tb-main .forum-tb{width:36px;height:36px;margin:0;border-radius:var(--r-2)}
 .mp-tbar .mp-tb-main{gap:2px}
 .mp-tbar .mp-tb-sep{height:22px;margin:0 4px}
-.mp-tbar .mp-ec-swatches.hidden{display:none}
 .mp-tbar .mp-ec-swatches{display:flex;justify-content:space-between;gap:4px;padding:2px 4px 4px}
 .mp-tbar .tc-sw{width:22px;height:22px;border-radius:50%;border:0;padding:0;background:var(--tc);box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);-webkit-tap-highlight-color:transparent}
 .mp-tbar .tc-sw.on{box-shadow:0 0 0 2px var(--tb-hl),0 0 0 3px var(--tb-ink)}
@@ -7508,7 +7397,7 @@ svg[data-hi].hi-play {
 .chat-np-av{border-radius:50%;object-fit:cover;flex:none}
 .chat-np-line{font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chat-np-line.s{font-weight:500;color:var(--muted)}
-.chat-np.is-loading .chat-np-art,.chat-np.is-loading .chat-np-line{min-height:14px;width:80%}
+.chat-np.is-loading .chat-np-art{min-height:14px}
 @keyframes chat-np-sk{to{background-position:-200% 0}}
 .chat-react-target .chat-np{transform:scale(.97)}
 /* Now listening: compact text groups left-aligned beside the cover. */
@@ -7592,7 +7481,7 @@ svg[data-hi].hi-play {
 .chat-plus-menu .chat-pmenu-row:not(:disabled):active,.chat-pbig .chat-pmenu-row:not(:disabled):active{background:rgba(127,127,127,.18);transform:scale(.97)}
 .chat-plus-menu .chat-pmenu-row:disabled{opacity:.4;cursor:default;pointer-events:none}
 .chat-plus-menu .chat-pmenu-row em{margin-left:auto;font-style:normal;font-size:11px;opacity:.8}
-.chat-plus-menu .chat-pmenu-sep,.mp-divider{height:1px;margin:6px 12px;border-radius:var(--r-1);background:var(--mp-div);flex:none}
+.chat-plus-menu .chat-pmenu-sep,.mp-divider{margin:6px 12px;border-radius:var(--r-1);flex:none}
 .chat-plus-menu .chat-misery-fm-logo{display:block;width:90px;height:20px;flex:none;background:currentColor;-webkit-mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat;mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat}
 .chat-plus-menu .chat-pmenu-row.chat-misery-fm:disabled{opacity:.65}
 @media (prefers-reduced-motion:reduce){.chat-plus-menu,.chat-plus svg{transition:none}}
@@ -7614,8 +7503,7 @@ svg[data-hi].hi-play {
 [data-theme="dark"] .chat-hide-btn{color:#ff6961}
 .chat-hide-btn.is-hidden{color:var(--ink)}
 .chat-hide-btn:active{transform:scale(.96)}
-.mp-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:2147483001;display:flex;align-items:center;gap:12px;padding:12px 16px 12px 16px;border-radius:999px;background:var(--sheet-bg);border:1px solid var(--sheet-border);box-shadow:var(--sheet-shadow);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);color:var(--ink);font-size:var(--t-body);font-weight:600;transform:translate(-50%,12px) scale(.96);opacity:0;transition:transform 250ms var(--spring),opacity 250ms}
-.mp-toast.is-in{transform:translate(-50%,0);opacity:1}
+.mp-toast{background:var(--sheet-bg)}
 .mp-hid > :not(.mp-hid-ph):not(.forum-nested):not(.forum-replies){display:none!important}
 .mp-hid-ph{display:flex;align-items:center;gap:8px;width:100%;padding:12px 16px;border:1px dashed var(--stroke,rgba(127,127,127,.3));border-radius:var(--r-3);background:var(--fill);color:var(--ink);opacity:.72;font:inherit;font-size:var(--t-small);font-style:italic;text-align:left;box-sizing:border-box}
 .mp-hid-ph svg{width:16px;height:16px;flex:none}
@@ -7880,17 +7768,11 @@ svg[data-hi].hi-play {
   /* glassbar recipe already supplies tint/blur/rim/shadow */
 .chat-gp-tabs > .seg{
   /* exact navbar droplet: --lg-drop / --lg-drop-shadow, spring transform (global .seg rules) */
-  top:4px;
-  left:4px;
   width:auto;
   height:auto;
-  border-radius:999px;
   pointer-events:none;
   z-index:0;
-  border:0 !important;
   outline:0 !important;
-  background: var(--lg-drop) !important;
-  box-shadow: var(--lg-drop-shadow) !important;
 }
 .chat-gp-tabs.glassbar::before{
   /* keep the bar rim; never let it paint onto the droplet */
@@ -8349,7 +8231,7 @@ html[data-gprows="r3"] .chat-gp-row.is-pinned .chat-gp-pin{display:flex}
 /* One menu glass for every menu/popover: the profile card's look (its glass over the .45 scrim) without needing a scrim (per dc) */
 [data-theme] { --menu-glass-bg: rgba(250, 250, 252, 0.78); --menu-glass-filter: blur(24px) saturate(160%); --menu-glass-border: rgba(0, 0, 0, 0.08); }
 [data-theme="dark"] { --menu-glass-bg: rgba(13, 13, 17, 0.72); --menu-glass-border: rgba(255, 255, 255, 0.1); }
-.chat-plus-menu, .mp-ctx-menu, .chat-mention-menu, .chat-me-menu, .online-dropdown, .avatar-options-menu, .chat-react-picker, .forum-mention-dropdown{
+.chat-plus-menu,.mp-ctx-menu,.chat-mention-menu,.chat-me-menu,.online-dropdown,.avatar-options-menu,.forum-mention-dropdown{
   background: var(--menu-glass-bg) !important;
   -webkit-backdrop-filter: var(--menu-glass-filter) !important;
   backdrop-filter: var(--menu-glass-filter) !important;
@@ -8492,32 +8374,29 @@ input[type=checkbox]:not(.mp-check-cb):not(.chat-poll-cb):focus-visible{outline:
 .chat-poll-q4 .chat-poll-voters{grid-column:2;grid-row:1;margin-right:6px}
 .chat-poll-q4 .chat-poll-pct{grid-column:3;grid-row:1;font-family:var(--font-mono);font-size:var(--t-small)}
 .chat-poll-q4 .chat-poll-bar{position:relative!important;grid-column:1/4;grid-row:2;height:2px;inset:auto!important;border-radius:0;background:currentColor!important;opacity:.85;min-width:2px}
-.chat-poll-q4 .chat-poll-opt::before{content:"";grid-column:1/4;grid-row:2;height:1px;align-self:center;background:currentColor;opacity:.18}
+.chat-poll-q4 .chat-poll-opt::before{content:"";grid-column:1/4;grid-row:2;align-self:center}
 .chat-poll-q4 .is-mine .chat-poll-lbl::before{content:"\2014\00a0"}
 .chat-poll-q4 .chat-poll-voters .poll-voter-avatar{filter:grayscale(1)}
 .chat-poll-q4 .chat-poll-ft{font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.08em;font-size:var(--t-caption)}
 .chat-poll-q4 .chat-poll-bar{justify-self:start}
 /* Q3 pattern variants (per dc): black gradient card + white stripes / dots, black in both themes */
 /* Q3 poll card themes (per dc): dark = site navy (--bg #070f29), light = airy pale glass */
-.chat-msg .chat-bubble.chat-poll-q3s,.chat-msg .chat-bubble.chat-poll-q3d{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(169,215,245,.14)!important;border-radius:var(--r-4)!important;background:linear-gradient(145deg,#0d1b40 0%,#070f29 55%,#040a1f 100%)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 10px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(169,215,245,.1)!important;color:#f5f5f7!important}
+.chat-msg .chat-bubble.chat-poll-q3s,.chat-msg .chat-bubble.chat-poll-q3d{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(169,215,245,.14)!important;background:linear-gradient(145deg,#0d1b40 0%,#070f29 55%,#040a1f 100%)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 10px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(169,215,245,.1)!important;color:#f5f5f7!important}
 .chat-msg .chat-bubble.chat-poll-q3s::before,.chat-msg .chat-bubble.chat-poll-q3d::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(135deg,#000 0%,rgba(0,0,0,.55) 45%,transparent 85%);mask-image:linear-gradient(135deg,#000 0%,rgba(0,0,0,.55) 45%,transparent 85%)}
 .chat-msg .chat-bubble.chat-poll-q3s::before{background:repeating-linear-gradient(135deg,rgba(169,215,245,.1) 0 1px,transparent 1px 7px)}
 .chat-msg .chat-bubble.chat-poll-q3d::before{background:radial-gradient(rgba(169,215,245,.22) .9px,transparent 1.3px) 0 0/8px 8px}
 .chat-poll-q3s .chat-poll-ring .fg,.chat-poll-q3d .chat-poll-ring .fg{stroke:rgba(245,245,247,.85)}
 .chat-poll-q3s .chat-poll-ring .bg,.chat-poll-q3d .chat-poll-ring .bg{stroke:rgba(169,215,245,.22)}
-.chat-poll-q3s .is-mine .chat-poll-ring .fg,.chat-poll-q3d .is-mine .chat-poll-ring .fg{stroke:#a9d7f5}
-.chat-poll-q3s .chat-poll-opt,.chat-poll-q3d .chat-poll-opt{border-bottom-color:rgba(169,215,245,.12)!important}
 .chat-poll-q3s .chat-poll-voters .poll-voter-avatar,.chat-poll-q3d .chat-poll-voters .poll-voter-avatar{border-color:#070f29!important}
 [data-theme="light"] .chat-msg .chat-bubble.chat-poll-q3s,[data-theme="light"] .chat-msg .chat-bubble.chat-poll-q3d{border:1px solid rgba(10,18,48,.1)!important;background:linear-gradient(160deg,#ffffff 0%,#f3f6fb 48%,#e6eef8 100%)!important;box-shadow:0 12px 28px rgba(10,18,48,.12),inset 0 1px 0 #fff!important;color:#0a1230!important}
 [data-theme="light"] .chat-msg .chat-bubble.chat-poll-q3s::before{background:repeating-linear-gradient(135deg,rgba(10,18,48,.08) 0 1px,transparent 1px 7px)}
 [data-theme="light"] .chat-msg .chat-bubble.chat-poll-q3d::before{background:radial-gradient(rgba(10,18,48,.14) .9px,transparent 1.3px) 0 0/8px 8px}
 [data-theme="light"] .chat-poll-q3s .chat-poll-ring .fg,[data-theme="light"] .chat-poll-q3d .chat-poll-ring .fg{stroke:rgba(10,18,48,.55)}
 [data-theme="light"] .chat-poll-q3s .chat-poll-ring .bg,[data-theme="light"] .chat-poll-q3d .chat-poll-ring .bg{stroke:rgba(10,18,48,.12)}
-[data-theme="light"] .chat-poll-q3s .is-mine .chat-poll-ring .fg,[data-theme="light"] .chat-poll-q3d .is-mine .chat-poll-ring .fg{stroke:#a9d7f5}
+[data-theme="light"] .chat-poll-q3d .is-mine .chat-poll-ring .fg{stroke:#a9d7f5}
 [data-theme="light"] .chat-poll-q3s .chat-poll-opt,[data-theme="light"] .chat-poll-q3d .chat-poll-opt{border-bottom-color:rgba(10,18,48,.08)!important}
 [data-theme="light"] .chat-poll-q3s .chat-poll-voters .poll-voter-avatar,[data-theme="light"] .chat-poll-q3d .chat-poll-voters .poll-voter-avatar{border-color:#fff!important}
 [data-theme="light"] .chat-poll-q3d .chat-poll-pct,[data-theme="light"] .chat-poll-q3s .chat-poll-pct,[data-theme="light"] .chat-poll-q3d .chat-poll-ft,[data-theme="light"] .chat-poll-q3s .chat-poll-ft{opacity:.7;color:#0a1230}
-[data-theme="light"] .chat-poll-q3d .chat-poll-opt:active{background-color:rgba(10,18,48,.05)!important}
 
 .chat-msg .chat-bubble.chat-poll-q3s{border-radius:var(--r-4)!important}
 .chat-poll-q3s .chat-poll-opt{background:none!important;border:0!important;box-shadow:none!important;padding:0 4px;min-height:36px;border-bottom:1px solid rgba(127,127,127,.15)!important;border-radius:0}
@@ -8530,9 +8409,9 @@ input[type=checkbox]:not(.mp-check-cb):not(.chat-poll-cb):focus-visible{outline:
 .chat-poll-q3s .is-mine .chat-poll-lbl{font-weight:600}
 
 .chat-msg .chat-bubble.chat-poll-q3d{border-radius:var(--r-4)!important}
-.chat-poll-q3d .chat-poll-opt{box-shadow:none!important;border-bottom:1px solid rgba(127,127,127,.15)!important}
+.chat-poll-q3d .chat-poll-opt{box-shadow:none!important}
 .chat-poll-q3d .chat-poll-opt:last-child{border-bottom:0!important}
-.chat-poll-q3d .chat-poll-bar,.chat-poll-q3d .chat-poll-ck,.chat-poll-q3d .chat-poll-pct{display:none}
+.chat-poll-q3d .chat-poll-bar,.chat-poll-q3d .chat-poll-ck{display:none}
 .chat-poll-q3d .chat-poll-ring{display:block;position:relative;flex:none}
 .chat-poll-ring circle{fill:none;stroke-width:3;stroke-linecap:round}
 .chat-poll-ring .bg{stroke:rgba(127,127,127,.25)}
@@ -8562,14 +8441,13 @@ input[type=checkbox]:not(.mp-check-cb):not(.chat-poll-cb):focus-visible{outline:
 @keyframes mp-dot-wave{0%{-webkit-mask-position:100% 100%;mask-position:100% 100%}100%{-webkit-mask-position:0% 0%;mask-position:0% 0%}}
 .chat-bubble.chat-poll-q3d.is-off::after{animation-play-state:paused}
 /* Globe picker: sliding segmented thumb */
-@media (prefers-reduced-motion:reduce){.chat-msg .chat-bubble.chat-poll-q3d::after{animation:none;display:none}.chat-poll-ring .fg,.chat-poll-ring .dot{transition:none}}
+@media (prefers-reduced-motion:reduce){.chat-msg .chat-bubble.chat-poll-q3d::after{animation:none}.chat-poll-ring .fg,.chat-poll-ring .dot{transition:none}}
 .chat-poll{position:relative;z-index:1}
 .chat-poll-q3d .chat-poll-opt::after{content:none!important}
 .chat-poll-q3d .chat-poll-pct{display:block!important;position:relative;font-size:var(--t-small);font-weight:600;opacity:.75;text-align:right}
 
 /* calmer rings (per dc): no size change, smooth sweep, gentle selected state */
 .chat-poll-q3d .chat-poll-opt,.chat-poll-q3d .chat-poll-opt:active{transform:none!important;transition:background-color 250ms ease}
-[data-theme="dark"] .chat-poll-q3d .chat-poll-opt:active{background-color:rgba(169,215,245,.08)!important}
 .chat-poll-q3d .chat-poll-ring{transform:none!important;animation:none!important}
 .chat-poll-q3d .chat-poll-ring .bg,.chat-poll-q3d .chat-poll-ring .fg{transform:rotate(-90deg);transform-box:fill-box;transform-origin:center}
 .chat-poll-q3d .chat-poll-ring .fg{transition:stroke-dasharray 420ms var(--ease),stroke 250ms ease}
@@ -8590,7 +8468,6 @@ input[type=checkbox]:not(.mp-check-cb):not(.chat-poll-cb):focus-visible{outline:
 .chat-poll-q3d .chat-poll-voters:empty{display:none}
 .chat-poll-q3d .chat-poll-pct{min-width:34px;padding-right:0;align-self:center;line-height:1}
 .chat-poll-q3d .chat-poll-ft{margin:10px 0 0;padding:0}
-.chat-poll-q3d .chat-poll-opt{padding-right:2px!important}
 
 /* dots card: static dots, row highlight pill hugs each option evenly (per dc) */
 .chat-poll-rip{display:none!important}
@@ -8772,7 +8649,7 @@ input[type=checkbox]:not(.mp-check-cb):not(.chat-poll-cb):focus-visible{outline:
 .mp-pb-ib{position:relative;flex:none;align-items:center;height:18px}
 /* every badge flavour is position:absolute for avatar overlays; inside the bubble they sit inline */
 .mp-pb-ib>*,.mp-pb-badge>*{position:static!important;inset:auto!important;transform:none!important;margin:0!important;animation:none}
-.mp-pb-ib .chat-badge,.mp-pb-badge .chat-badge{width:auto!important;height:auto!important;font-size:15px!important;line-height:1}
+.mp-pb-ib .chat-badge{width:auto!important;height:auto!important;font-size:15px!important;line-height:1}
 .mp-pb-ib .chat-badge-mask,.mp-pb-badge .chat-badge-mask{width:26px!important;height:13px!important}
 .mp-pb-ib .chat-badge-kitty,.mp-pb-badge .chat-badge-kitty,.mp-pb-ib .chat-verified,.mp-pb-badge .chat-verified{width:17px!important;height:17px!important}
 .mp-pb-ib img,.mp-pb-badge img{width:100%;height:100%;object-fit:contain;display:block}
@@ -8843,7 +8720,7 @@ input[type=checkbox]:not(.mp-check-cb):not(.chat-poll-cb):focus-visible{outline:
 .pow-get{display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin:16px 0 0;border:0;border-radius:999px;background:var(--accent);color:var(--bg);font:inherit;font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 150ms}
 .pow-get:active{transform:scale(.98)}
 .stars-bal{display:flex;align-items:baseline;justify-content:flex-start;gap:12px;margin:6px 2px 0;font-size:var(--t-display);line-height:1}
-.stars-ico{flex:none;width:.72em;height:.72em;width:1cap;height:1cap}
+.stars-ico{flex:none;width:1cap;height:1cap}
 .stars-bal b{font-size:1em;font-weight:700;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
 .gift-to{margin:2px 0 10px;text-align:center;font-size:13px;color:var(--muted)}
 .gift-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -9681,7 +9558,7 @@ html[data-gcards="g3"] .forum-thread-more {
 /* Background updates must not replay the page entrance or scroll animation. */
 .forum-live-paint .forum-anim, .forum-live-paint .forum-thread-row, .forum-live-paint .forum-post { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .forum-pullpost, .forum-pullpost-labels > span { transition: none !important; }
+  .forum-pullpost { transition: none !important; }
   .forum-pullpost-indicator, .forum-pullpost-labels > span { transform: none !important; animation: none !important; }
 }
 
@@ -9760,7 +9637,7 @@ html[data-gcards="g3"] .forum-thread-more {
 .chat-music-choice > svg { width:14px;height:14px; }
 .chat-music-track[aria-pressed="true"] .chat-music-choice { background:#fa243c;border-color:#fa243c;color:white; }
 .chat-music-empty { min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center; }
-.chat-music-orb {place-items:center;flex:none;margin-bottom:4px; }
+.chat-music-orb {place-items:center;flex:none; }
 .chat-music-orb > svg { width:28px;height:28px; }
 .chat-music-empty strong { font-size:15px;font-weight:600;letter-spacing:-.02em; }
 .chat-music-detail {color:var(--muted); }
@@ -9778,9 +9655,9 @@ html[data-gcards="g3"] .forum-thread-more {
 .forum-reply-node > .forum-post { margin-bottom:8px; }
 .forum-replies .forum-post { margin-top:0; }
 .chat-np.is-loading { overflow:hidden; }
-.chat-np.is-loading .chat-np-art,.chat-np.is-loading .chat-np-line { background:linear-gradient(100deg,var(--fill) 20%,var(--stroke) 45%,var(--fill) 70%);background-size:220% 100%;animation:music-load 1.6s ease-in-out infinite;border-radius:var(--r-1); }
+.chat-np.is-loading .chat-np-art,.chat-np.is-loading .chat-np-line { background:linear-gradient(100deg,var(--fill) 20%,var(--stroke) 45%,var(--fill) 70%);background-size:220% 100%;animation:music-load 1.6s ease-in-out infinite; }
 @keyframes music-load { to { background-position:-220% 0; } }
-@media(prefers-reduced-motion:reduce){.chat-np.is-loading *{animation:none!important}.forum-pullpost-indicator{transition:none}}
+@media(prefers-reduced-motion:reduce){.chat-np.is-loading *{animation:none!important}}
 
 /* Content stays below the fixed Globe chrome, even with transformed media. */
 /* The shared sky occludes scrolling content; no route-specific opaque underlay. */
@@ -9806,9 +9683,9 @@ html[data-gcards="g3"] .forum-thread-more {
 .forum-thread-row.is-misery-globe .forum-thread-bg { display:none; }
 .forum-thread-row.is-misery-globe { background:var(--fill); }
 .forum-thread-row.is-misery-globe .forum-thread { color:var(--ink); }
-@media(prefers-reduced-motion:reduce){.forum-pullpost path,.forum-pullpost-labels > span{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.forum-pullpost path{transition:none!important}}
 
-.chat-music-choice { color:var(--music-accent);border-color:color-mix(in srgb,var(--music-accent) 25%,transparent); }
+.chat-music-choice { color:var(--music-accent); }
 
 /* Smooth pull feedback beneath the shared sky fade. */
 .forum-pullpost .forum-pullpost-idle { opacity:var(--pull-idle,1);transform:none; }
@@ -10116,7 +9993,7 @@ html.fm-lock,html.fm-lock body{overflow:hidden;overscroll-behavior:none}
 .chat-plus-menu .chat-pmenu-row em.chat-fm-pill{opacity:1;padding:2px 8px;border-radius:999px;background:var(--fm-red);font-size:var(--t-caption);font-weight:700;letter-spacing:.08em}
 @media (prefers-reduced-motion:reduce){
   .fm-ring rect,.fm-hb-is i{animation:none}
-  .fm-on>:not(.fm-hb),.fm-hb-in,.fm-pbar i,.fm-li{transition:none}
+  .fm-pbar i,.fm-li{transition:none}
   .fm-float{animation:fmFade 1.3s ease forwards;transform:translate(-50%,-40px)}
 }
 /* FM: beat the generic .nav svg/button rules, keep the glass readable over busy pages */
@@ -10148,7 +10025,7 @@ html.fm-lock #chat .fm-bar,html.fm-morphing #chat .fm-bar{visibility:hidden}
 .fm-c .fm-ib{width:32px;height:32px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(127,127,127,.14);color:inherit}
 .fm-c .fm-ib svg{width:16px;height:16px}
 .fm-c .fm-x{width:30px;height:30px;background:rgba(127,127,127,.18)}
-.fm-c .fm-tabs{display:flex;flex:none;gap:0;height:30px;margin:0;padding:2px;box-sizing:border-box;border:0;border-radius:var(--r-1);background:rgba(127,127,127,.14);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.fm-c .fm-tabs{margin:0;background:rgba(127,127,127,.14)}
 .fm-c .fm-tab{flex:1;min-height:0;height:26px;padding:0;border:0;border-radius:var(--r-1);background:none;color:inherit;font:inherit;font-size:var(--t-small);font-weight:600;opacity:.72;box-shadow:none}
 .fm-c .fm-tab.is-on{opacity:1;background:rgba(255,255,255,.16);box-shadow:0 1px 3px rgba(0,0,0,.2)}
 [data-theme="light"] .fm-c .fm-tab.is-on{background:#fff;box-shadow:0 1px 3px rgba(10,18,48,.14)}
@@ -10160,7 +10037,7 @@ html.fm-lock #chat .fm-bar,html.fm-morphing #chat .fm-bar{visibility:hidden}
 .fm-c .fm-cover::after{display:none}
 .fm-c .fm-cover .fm-art{width:50px;height:50px;border-radius:var(--r-2);box-shadow:none}
 .fm-c .fm-cover .fm-gen .fm-emb{width:24px;height:24px}
-.fm-c .fm-paused{position:absolute;inset:auto -3px -3px auto;width:16px;height:16px;padding:0;display:grid;place-items:center;border-radius:50%;box-sizing:border-box;border:2px solid var(--sheet-border);font-size:0;letter-spacing:0;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+.fm-c .fm-paused{position:absolute;inset:auto -3px -3px auto;width:16px;height:16px;padding:0;display:grid;place-items:center;border-radius:50%;box-sizing:border-box;border:2px solid var(--sheet-border);font-size:0;letter-spacing:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 .fm-c .fm-paused{background:#3a3d4a}
 .fm-c .fm-paused svg{width:8px;height:8px;margin:0}
 .fm-c .fm-np-tx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
@@ -10190,7 +10067,7 @@ html.fm-lock #chat .fm-bar,html.fm-morphing #chat .fm-bar{visibility:hidden}
 .fm-c .fm-h small{font-size:var(--t-micro);font-weight:500;letter-spacing:.02em;text-transform:none;color:var(--muted)}
 .fm-c .fm-list{display:block;margin:0;padding:0;list-style:none}
 .fm-c .fm-li{position:relative;min-height:52px;gap:12px;border-radius:var(--r-2)}
-.fm-c .fm-li + .fm-li::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--fm-div);pointer-events:none}
+.fm-c .fm-li + .fm-li::before{content:"";position:absolute;left:12px;right:12px;top:0;pointer-events:none}
 .fm-c .fm-li.is-cur::before,.fm-c .fm-li.is-cur + .fm-li::before{opacity:0}
 .fm-c .fm-sm{width:40px;height:40px;border-radius:var(--r-1)}
 .fm-c .fm-li-1 b{font-size:13px;font-weight:600}
@@ -10277,7 +10154,7 @@ html.fm-lock #chat .fm-bar,html.fm-morphing #chat .fm-bar{visibility:hidden}
 .mp-profile-song > img,.mp-profile-song-note { flex:none;object-fit:cover; }
 .mp-profile-song-note { display:grid;place-items:center;background:rgba(239,45,78,.12); }
 .mp-profile-song-copy,.mp-profile-picked-copy { min-width:0;display:flex;flex-direction:column;gap:4px; }
-.mp-profile-song-copy strong,.mp-profile-song-copy span { white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--t-small); }
+.mp-profile-song-copy strong,.mp-profile-song-copy span { white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 .mp-profile-song-copy span { color:var(--muted); }
 .mp-profile-city { margin:0;overflow-wrap:anywhere; }
 .mp-profile-empty,.mp-profile-edit-hint { font-size:var(--t-small);line-height:1.45;color:var(--muted);margin:0; }
@@ -10312,16 +10189,10 @@ html.fm-lock #chat .fm-bar,html.fm-morphing #chat .fm-bar{visibility:hidden}
 }
 /* top-edge dividers */
 /* only the image changes: elements whose border is removed elsewhere (width 0/none) stay divider-free */
-.actions,#cart-total .trow.grand,.forum-sig,.chat-gp-pin,.chat-music-branding{border-image:var(--mp-div-in) 1}
 .chat-gp-pin{border-top-width:1px}
 /* bottom-edge dividers */
-.forum-toolbar:not(.mp-tbar),.sig-bubble .forum-toolbar:not(.mp-tbar),.forum-embedbar,html[data-gprows="s3"] .chat-gp-row{border-image:var(--mp-div-in) 1}
 html[data-gprows="s3"] .chat-gp-row,.forum-toolbar:not(.mp-tbar),.sig-bubble .forum-toolbar:not(.mp-tbar),.forum-embedbar{border-bottom-width:1px}
 /* poll rows reset borders with border:0!important, so the shared image needs !important too */
-/* inset list hairline after the thumb column */
-html:not([data-gprows]) .chat-gp-row + .chat-gp-row .chat-gp-body::before,html[data-gprows="s1"] .chat-gp-row + .chat-gp-row .chat-gp-body::before,html:not([data-gprows])[data-theme="light"] .chat-gp-row + .chat-gp-row .chat-gp-body::before,html[data-gprows="s1"][data-theme="light"] .chat-gp-row + .chat-gp-row .chat-gp-body::before{height:1px;background:var(--mp-div)}
-/* "or" rules: fade toward the outer edge */
-.rc-or::before,.rc-or::after{height:1px;background:linear-gradient(90deg,transparent,var(--mp-div-c) 30%)}
 /* vertical dividers */
 .mp-tbar .mp-tb-sep,.chat-react-divider{width:1px;background:var(--mp-div-v)}
 
@@ -10331,7 +10202,7 @@ html:not([data-gprows]) .chat-gp-row + .chat-gp-row .chat-gp-body::before,html[d
    Back/Close), with even insets and a reworked Station tab. */
 .fm-hd-logo{display:block;flex:none;background:currentColor;-webkit-mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat;mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat}
 .fm-on .fm-hb-in{color:var(--ink)}
-.fm-on .fm-hb-is{gap:0;color:inherit;font-size:inherit}
+.fm-on .fm-hb-is{gap:0;color:inherit}
 /* now playing: translucent fill sweeping the whole bar, on the bar's own rounded shape */
 .fm-hb-np .fm-m-fill{position:absolute;inset:0;z-index:0;display:block;width:auto;height:auto;margin:0;background:none;border-radius:var(--fm-R,22px);overflow:hidden;pointer-events:none}
 .fm-hb-np .fm-m-fill i{display:block;width:100%;height:100%;transform-origin:0 50%;background:color-mix(in srgb,var(--fm-red) 22%,transparent);transition:transform 1s linear;will-change:transform}
@@ -10352,12 +10223,12 @@ html:not([data-gprows]) .chat-gp-row + .chat-gp-row .chat-gp-body::before,html[d
 .fm-c .fm-h{margin:6px 4px -2px}
 .fm-c .fm-sh-body>.fm-h:first-child,.fm-c .fm-sh-body>.fm-hero:first-child{margin-top:0}
 .fm-c .fm-np{padding:0 4px;min-height:58px}
-.fm-c .fm-prog,.fm-c .fm-vol{padding:0 4px}
+.fm-c .fm-vol{padding:0 4px}
 .fm-c .fm-li{padding:8px 4px}
 /* Station: grouped compact rows (icon, label + status, control) with + menu dividers */
 .fm-c .fm-grp{display:flex;flex-direction:column}
 .fm-c .fm-sr{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 4px;box-sizing:border-box}
-.fm-c .fm-sr+.fm-sr::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--mp-div,var(--fm-div));pointer-events:none}
+.fm-c .fm-sr+.fm-sr::before{content:"";position:absolute;left:12px;right:12px;top:0;pointer-events:none}
 .fm-c .fm-sr-i{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:var(--r-1);background:rgba(127,127,127,.14);color:var(--muted)}
 .fm-c .fm-sr-i svg{width:16px;height:16px}
 .fm-c .fm-sr.is-live .fm-sr-i{background:color-mix(in srgb,var(--fm-red) 16%,transparent);color:var(--fm-red)}
@@ -10428,8 +10299,8 @@ html.mp-noscroll,html.mp-noscroll body{overscroll-behavior:none}
 .fm-c .fm-step-b:disabled{opacity:.32;cursor:default}
 .fm-c .fm-xf-v{min-width:34px;text-align:center;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 /* "is live": logo-matched stroke (weight set in JS from the measured stem), on the logo baseline */
-.fm-on .fm-hb-is{font-weight:inherit;white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.fm-c .fm-tpb,.fm-c .fm-step-b,.fm-c .fm-reacts button{transition:none}.fm-c .fm-tpb:active,.fm-c .fm-step-b:active:not(:disabled),.fm-c .fm-reacts button:active{transform:none}.fm-c .fm-reacts button.is-pop{animation:none}}
+.fm-on .fm-hb-is{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.fm-c .fm-tpb,.fm-c .fm-step-b{transition:none}.fm-c .fm-tpb:active,.fm-c .fm-step-b:active:not(:disabled){transform:none}.fm-c .fm-reacts button.is-pop{animation:none}}
 /* ===== t525u/t526u (dc): Misery FM accents in the site's Misère navy / light blue (--accent: navy in light,
    light blue in dark). The top bar's red dotted live border (--fm-dot) stays red; the E badge stays neutral. ===== */
 :root,[data-theme="light"]{--fm-red:var(--accent);--fm-on:#fff}
@@ -10487,7 +10358,7 @@ html.mp-noscroll,html.mp-noscroll body{overscroll-behavior:none}
 .mp-pb-full[aria-expanded="true"] svg{transform:rotate(-90deg)}
 .mp-profile-details{display:flex;flex-direction:column;gap:0;padding:0 0 8px}
 .mp-profile-section{position:relative}
-.mp-profile-section::before{content:"";position:absolute;left:2px;right:2px;top:0;height:1px;background:var(--mp-div,rgba(127,127,127,.2))}
+.mp-profile-section::before{content:"";position:absolute;left:2px;right:2px;top:0}
 .mp-profile-section h3{margin:0 2px 8px;font:inherit;font-size:var(--t-caption);font-weight:600;line-height:1.2;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .mp-profile-deck{margin:0 10px 10px;border-radius:var(--r-3)}
 .mp-profile-photo{border-radius:var(--r-3);background:rgba(127,127,127,.14)}
@@ -10504,7 +10375,7 @@ html.mp-noscroll,html.mp-noscroll body{overscroll-behavior:none}
 .mp-profile-song-copy span{font-size:var(--t-small)}
 .mp-profile-city{padding:8px 12px;border-radius:var(--r-2);background:var(--fill,rgba(128,128,128,.12));font-size:var(--t-small);line-height:1.35}
 .mp-profile-details>.mp-profile-empty{margin:0;padding:12px 2px 4px;position:relative;text-align:center}
-.mp-profile-details>.mp-profile-empty::before{content:"";position:absolute;left:2px;right:2px;top:0;height:1px;background:var(--mp-div,rgba(127,127,127,.2))}
+.mp-profile-details>.mp-profile-empty::before{content:"";position:absolute;left:2px;right:2px;top:0}
 .mp-profile-details>.mp-profile-button{width:100%;min-height:40px;margin:4px 0 0;padding:0 12px;border-radius:var(--r-2);background:var(--fill,rgba(128,128,128,.12));font-size:13px;font-weight:600}
 .mp-profile-details>.mp-profile-button:active{transform:scale(.98);background:rgba(128,128,128,.22)}
 /* profile editor (profile sheet): iOS zooms the page when a focused input is under 16px */
@@ -10537,13 +10408,11 @@ html.mp-noscroll,html.mp-noscroll body{overscroll-behavior:none}
 .fm-c .fm-off-act .fm-btn{flex:1;min-height:38px;border-radius:var(--r-2);font-size:13px;gap:4px}
 .fm-c .fm-off-act .fm-btn svg{width:14px;height:14px}
 .fm-c .fm-off-add{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink)}
-.fm-c .fm-off .fm-viz{left:0;right:0;bottom:0;pointer-events:none}
+.fm-c .fm-off .fm-viz{pointer-events:none}
 /* dc t533u: the E badge sits right after the title text (5px), the title ellipsizes before it */
 .fm-ttl,.fm-c .fm-ttl,.fm-li-1,.fm-c .fm-li-1,.fm-m-1,.fm-hb-np .fm-m-1{display:flex!important;align-items:center;justify-content:flex-start!important;gap:4px!important;min-width:0}
 .fm-ttl>b,.fm-li-1>b,.fm-m-1>.fm-m-t,.fm-hb-np .fm-m-t{flex:0 1 auto!important;width:auto!important;max-width:100%!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fm-ttl>.fm-e,.fm-li-1>.fm-e,.fm-m-1>.fm-e{flex:none!important;margin:0!important}
-.fm-c .fm-off{padding-bottom:32px}
-.fm-c .fm-off:has(.fm-off-act){padding-bottom:16px}
 /* Grim t536u: profile card. Pinned photos use the chat photo stack (same square size, radius, shadow,
    fan and dots as .chat-photo-stacked), Listening sits above them, no location, no dividers. */
 .mp-profile-section::before,.mp-profile-details>.mp-profile-empty::before{display:none}
@@ -10602,7 +10471,7 @@ html.mp-noscroll,html.mp-noscroll body{overscroll-behavior:none}
 [data-theme="light"] .mp-pb-aura img{opacity:.34;filter:blur(34px) saturate(1.5)}
 /* header */
 .mp-pb .mp-pb-hd{flex-direction:column;align-items:center;padding:4px 0 0;text-align:center}
-.mp-pb-av{position:relative;flex:none;width:76px;height:76px}
+.mp-pb-av{flex:none;width:76px;height:76px}
 .mp-pb-av::before{content:"";position:absolute;inset:8px;border-radius:50%;box-shadow:0 10px 30px color-mix(in srgb,var(--accent) 34%,transparent),0 2px 8px rgba(0,0,0,.25)}
 .mp-pb-ring{position:absolute;inset:0;border-radius:50%;padding:2px;background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 95%,#fff),color-mix(in srgb,var(--accent) 22%,transparent) 70%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .mp-pb-av.is-vip .mp-pb-ring{background:linear-gradient(150deg,#ffe9a6,#f5bf45 45%,rgba(201,138,27,.35) 85%)}
@@ -10722,7 +10591,7 @@ html.mp-noscroll,html.mp-noscroll body{overscroll-behavior:none}
 .chat-head.is-profile-bar,.nav.is-profile-bar{box-sizing:border-box;display:block!important;padding:0!important;overflow:hidden!important;isolation:isolate;z-index:60;border-radius:var(--r-5);min-height:0;max-height:none;transition:border-radius 420ms var(--ease)}
 .chat-head.is-profile-expanded,.nav.is-profile-expanded{border-radius:var(--r-5)}
 .is-profile-bar>:not(.mp-profile-bar){visibility:hidden!important;pointer-events:none!important}
-.is-profile-bar>.mp-profile-bar{position:absolute;inset:0;z-index:5;display:flex!important;flex-direction:column;color:var(--ink);opacity:1;transform:none;visibility:visible!important;pointer-events:auto!important;font:inherit;text-align:left;min-width:0}
+.is-profile-bar>.mp-profile-bar{position:absolute;inset:0;z-index:5;display:flex!important;flex-direction:column;color:var(--ink);visibility:visible!important;pointer-events:auto!important;font:inherit;text-align:left;min-width:0}
 .mp-profile-summary{display:flex;align-items:center;height:100%}
 .mp-profile-control{display:grid!important;place-items:center;width:34px!important;height:34px!important;min-width:34px;flex:none;border:0!important;border-radius:50%!important;background:var(--fill)!important;color:var(--ink)!important;padding:8px!important;box-shadow:none!important;cursor:pointer}
 .mp-profile-control svg{width:18px!important;height:18px!important;display:block;fill:none!important}
@@ -10744,11 +10613,11 @@ html.mp-noscroll,html.mp-noscroll body{overscroll-behavior:none}
 .mp-profile-bar .mp-pb-sub{display:flex;justify-content:center;max-width:100%;font-size:11px;color:var(--muted)}
 .mp-profile-bar .mp-pb-tools{position:static;display:flex;justify-content:center;order:3}
 .mp-profile-bar .mp-pb-tool{box-shadow:none}
-.mp-profile-bar .mp-pb-stats{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;margin:14px 0 0;font-size:11px}
+.mp-profile-bar .mp-pb-stats{align-items:center;font-size:11px}
 .mp-profile-bar .mp-pb-pts,.mp-profile-bar .mp-pb-badges{height:26px;box-shadow:none}
 .mp-profile-bar .mp-pb-bio{margin:14px auto 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.mp-profile-bar .mp-pb-acts{display:flex;justify-content:center}
-.mp-profile-bar .mp-pb-act{max-width:230px;box-shadow:none}
+.mp-profile-bar .mp-pb-acts{justify-content:center}
+.mp-profile-bar .mp-pb-act{box-shadow:none}
 .mp-profile-bar .mp-pb-aura{z-index:-1;opacity:.55}
 .mp-profile-bar .mp-profile-details{display:flex;flex-direction:column;margin:18px 0 0;padding:0;border:0}
 .mp-profile-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -10777,7 +10646,6 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 .mp-profile-bar .mp-pb-stats{padding:0;background:none;border-radius:0}
 .mp-profile-bar .mp-pb-pts,.mp-profile-bar .mp-pb-badges{display:inline-flex;align-items:center;gap:4px;padding:0 12px;border-radius:999px;background:var(--fill);white-space:nowrap}
 .mp-profile-bar .mp-pb-bio{display:block;-webkit-line-clamp:unset}
-.mp-profile-bar .mp-pb-act{flex-direction:row;border-radius:999px}
 .mp-profile-gallery:has(img:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
 
 /* #83: translucent frost plus the selected avatar's diffuse color in every phase. */
@@ -10800,7 +10668,7 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 .mp-profile-summary-title strong{min-width:0}
 .mp-profile-summary-score{white-space:nowrap;font-weight:600}
 .mp-profile-summary-copy small{flex:none}
-.mp-profile-summary-copy .mp-profile-summary-info{font-size:var(--t-micro);line-height:12px;color:color-mix(in srgb,var(--ink) 68%,transparent)}
+.mp-profile-summary-copy .mp-profile-summary-info{color:color-mix(in srgb,var(--ink) 68%,transparent)}
 
 /* #85: compact profile controls and the same visual rhythm in full/settings/manage. */
 .mp-profile-summary-open{align-items:center!important}
@@ -10823,11 +10691,10 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 .mp-profile-bar .mp-pb-tools{gap:8px;margin:3px 0 0}
 .mp-profile-bar .mp-pb-tool{width:32px;height:32px;padding:8px}
 .mp-profile-bar .mp-pb-tool>svg{display:block;flex:none;width:16px;height:16px}
-.mp-profile-bar .mp-pb-stats{margin-top:11px;gap:4px}
 .mp-profile-bar .mp-pb-stats>.chat-badge-pill{flex:none}
 .mp-profile-bar .mp-pb-bio{margin-top:12px;font-size:var(--t-small);line-height:1.5}
-.mp-profile-bar .mp-pb-acts{gap:8px;margin-top:12px;flex-wrap:wrap}
-.mp-profile-bar .mp-pb-act{flex:1 1 110px;min-height:34px;padding:8px 12px;gap:8px;font-size:var(--t-small)}
+.mp-profile-bar .mp-pb-acts{flex-wrap:wrap}
+.mp-profile-bar .mp-pb-act{flex:1 1 110px}
 .mp-profile-bar .mp-pb-act>svg{width:16px;height:16px;display:block;flex:none}
 .mp-profile-bar .mp-profile-details{margin-top:14px;gap:12px}
 .mp-profile-bar .mp-profile-song{gap:8px;border-radius:var(--r-3)}
@@ -10844,7 +10711,7 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 .mp-badge-picker{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;border:0}
 .mp-badge-picker h3,.mp-profile-management h3{margin:0;font-size:var(--t-small);font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0}
 .mp-badge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:8px}
-.mp-badge-choice{position:relative;align-items:center;justify-content:center;flex-direction:column;min-width:0;border:1px solid transparent;border-radius:var(--r-3);background:var(--fill);color:var(--ink);font:inherit;cursor:pointer;box-shadow:none}
+.mp-badge-choice{position:relative;justify-content:center;flex-direction:column;min-width:0;border:1px solid transparent;border-radius:var(--r-3);background:var(--fill);color:var(--ink);font:inherit;cursor:pointer;box-shadow:none}
 .mp-badge-choice.is-selected{border-color:color-mix(in srgb,var(--accent) 60%,transparent);background:color-mix(in srgb,var(--accent) 13%,var(--fill))}
 .mp-badge-choice:disabled{opacity:.55;cursor:default}
 .mp-badge-mark{position:relative;display:grid;place-items:center;width:24px;height:24px;flex:none;line-height:1}
@@ -10868,9 +10735,8 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 .mp-settings-group[open]>summary>svg{transform:rotate(180deg)}
 .mp-settings-content{padding:0 12px 12px;display:flex;flex-direction:column;gap:12px}
 .mp-profile-bar .mp-settings-content .chat-field{margin:0;gap:4px}
-.mp-profile-bar .mp-settings-content .chat-field>span{font-size:11px;color:var(--muted)}
 .mp-profile-bar .mp-settings-content input:not([type=file]),.mp-profile-bar .mp-settings-content textarea{padding:8px 12px;border-radius:var(--r-2);min-width:0;box-sizing:border-box;width:100%;font-size:16px!important}
-.mp-profile-bar .mp-settings-content .chat-pw-title{margin:0;font-size:11px;letter-spacing:0;text-transform:none}
+.mp-profile-bar .mp-settings-content .chat-pw-title{margin:0}
 .mp-profile-bar .mp-settings-content .chat-bio{resize:vertical;font-size:16px!important}
 .mp-profile-bar .mp-settings-content .chat-bio-count{margin:-6px 1px 0;font-size:var(--t-micro);text-align:right}
 .mp-profile-bar .mp-settings-content .chat-sheet-big{display:flex;align-items:center;justify-content:flex-start;gap:12px;margin:0 0 2px}
@@ -10909,13 +10775,13 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 .mp-profile-summary-copy{text-align:center;align-items:stretch}
 .mp-profile-summary-copy small{text-align:center}
 .mp-profile-summary-score,.mp-profile-summary-chevron{box-sizing:border-box;padding:0;flex:none;align-self:center;border-radius:50%}
-.mp-profile-summary-score{display:flex;flex-direction:column;gap:0}
+.mp-profile-summary-score{display:flex}
 .mp-profile-summary-score>span{display:block;white-space:nowrap}
 .mp-profile-bar .mp-pb-stats>.chat-badge-pill{height:26px;min-height:26px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 12px;margin:0;transform:none;line-height:1;font-size:11px;vertical-align:middle}
 
 .mp-profile-bar .mp-pb-stats>.chat-badge-pill .chat-verified{width:16px;height:16px;margin:0}
 .mp-profile-bar .mp-pb-stats>.chat-badge-pill svg{width:16px;height:16px;display:block;flex:none}
-.mp-profile-bar .chat-sheet>.chat-logout{display:flex;align-items:center;justify-content:center;width:100%;min-height:36px;padding:8px 16px;border:0;border-radius:999px;background:var(--fill);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 6%,transparent);color:#df596a}
+.mp-profile-bar .chat-sheet>.chat-logout{display:flex;align-items:center;justify-content:center;width:100%;padding:8px 16px;border:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 6%,transparent);color:#df596a}
 .mp-badge-choice{display:grid;place-items:center;min-height:48px;padding:12px;gap:0}
 .mp-badge-picker[data-mode="grant"] .mp-badge-choice{min-height:48px;padding:12px}
 
@@ -10939,7 +10805,7 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 .mp-profile-bar .mp-profile-song{display:flex;align-items:center;cursor:default;text-decoration:none}
 .mp-profile-bar .mp-profile-song-copy{display:flex;flex-direction:column;flex:1;min-width:0;gap:2px}
 .mp-profile-bar .mp-profile-song-copy strong,.mp-profile-bar .mp-profile-song-copy>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mp-profile-bar .mp-profile-eq{margin-left:auto;flex:none}
+.mp-profile-bar .mp-profile-eq{flex:none}
 /* #91: richer linked listening and a short compact bio. */
 .mp-profile-bar .mp-profile-song-title{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0}
 .mp-profile-song-title strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -10949,9 +10815,9 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 .mp-profile-artist-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .mp-profile-artist-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--muted)}
 .mp-profile-summary-info.is-listening{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mp-profile-summary-info.is-listening strong{font-size:var(--t-micro);font-weight:700}
-.mp-profile-summary-synth{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:4px}
-.mp-profile-summary-synth svg{display:block;width:12px;height:12px;stroke-width:2}
+.mp-profile-summary-info.is-listening strong{font-weight:700}
+.mp-profile-summary-synth{display:inline-block;vertical-align:-2px;margin-right:4px}
+.mp-profile-summary-synth svg{display:block;stroke-width:2}
 .mp-profile-bar .mp-pb-bio{padding:12px 12px;border-radius:var(--r-3);background:var(--fill);box-sizing:border-box;width:fit-content;max-width:100%;text-align:center}
 .mp-profile-bar .mp-pb-bio[hidden]{display:none}
 .fm-golive:not(:disabled){box-shadow:0 0 0 1px rgba(170,216,255,.28),0 0 18px rgba(145,199,249,.32);animation:fmGoGlow 2.6s ease-in-out infinite}
@@ -10960,7 +10826,7 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 
 /* Shared compact live branding on Chat/Globe and the Shop navbar. */
 .fm-on .fm-hb-in{gap:4px;font-size:16px;line-height:1}
-.fm-on .fm-hb-is{display:block;flex:none;line-height:1}
+.fm-on .fm-hb-is{display:block;flex:none}
 
 /* #95: quiet queue confirmation. */
 .fm-ib.is-queued:disabled{opacity:1;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
@@ -10992,7 +10858,7 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 /* ===== Dashboard inside the profile bar (per dc) =====
    The bar supplies header, Back/close, scrolling and the morph; the dashboard drops its own popup chrome
    and adopts the profile views' fills, radii and spacing. */
-.msg-popup.is-embedded{position:static;inset:auto;z-index:auto;display:block;padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none}
+.msg-popup.is-embedded{position:static;inset:auto;z-index:auto;display:block;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none}
 
 html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .msg-popup.is-embedded .msg-popup-close{display:none!important}
@@ -11006,7 +10872,7 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .msg-popup.is-embedded{--glass-clear-tint:var(--fill);--glass-hairline:1px solid color-mix(in srgb,var(--ink) 7%,transparent);--glass-clear:none;font-variant-numeric:tabular-nums}
 
 /* tabs: segmented control */
-.msg-popup.is-embedded .dash-tabs{width:100%!important;box-sizing:border-box;background:var(--fill)!important;border:1px solid color-mix(in srgb,var(--ink) 7%,transparent)!important;box-shadow:none!important}
+.msg-popup.is-embedded .dash-tabs{width:100%!important;background:var(--fill)!important}
 /* section labels */
 
 /* tiles: headline + members share one look */
@@ -11076,7 +10942,7 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .chat-np.show-am .chat-np-info{transform:translateY(-5px) scale(.98);filter:blur(4px)}
 .chat-np:not(.show-am) .chat-np-info{filter:blur(0)}
 .chat-np.show-am .chat-np-info,.chat-np:not(.show-am) .chat-np-am{transition-delay:150ms}
-@media (prefers-reduced-motion:reduce){.chat-np .chat-np-info,.chat-np .chat-np-am{transition:opacity 250ms linear;transform:none!important;filter:none!important}}
+@media (prefers-reduced-motion:reduce){.chat-np .chat-np-info,.chat-np .chat-np-am{transform:none!important;filter:none!important}}
 
 /* ===== #129: new powers, charms, owner powers, gift amount, album, feature stats ===== */
 /* Echo: faint duplicate layers behind your message text */
@@ -11085,7 +10951,7 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .chat-msg.pw-aura .chat-bubble:not(.chat-photo-only){box-shadow:0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)!important}
 .chat-msg.pw-aura.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-bubble) 45%,transparent),0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)!important}
 /* Name effects (chat + profile) */
-.chat-msg.pw-glitch .chat-msg-head strong,.mp-pb-name.pw-glitch .mp-pb-name-t,.chat-msg.pw-melt .chat-msg-head strong,.mp-pb-name.pw-melt .mp-pb-name-t,.fd-pwname.pw-melt .fd-name{display:inline-block}
+.chat-msg.pw-glitch .chat-msg-head strong,.mp-pb-name.pw-glitch .mp-pb-name-t{display:inline-block}
 .chat-msg.pw-glitch .chat-msg-head strong,.mp-pb-name.pw-glitch .mp-pb-name-t,.fd-pwname.pw-glitch .fd-name{animation:mpGlitch 3.4s steps(1,end) infinite}
 @keyframes mpGlitch{0%,86%,100%{text-shadow:none;transform:none;clip-path:none}88%{text-shadow:-2px 0 #ff2a6d,2px 0 #05d9e8;transform:translateX(1px) skewX(-8deg)}90%{text-shadow:2px 0 #ff2a6d,-2px 0 #05d9e8;transform:translateX(-2px);clip-path:inset(30% 0 20% 0)}92%{text-shadow:-1px 0 #05d9e8,1px 0 #ff2a6d;transform:translateX(1px) skewX(6deg);clip-path:inset(0 0 55% 0)}94%{text-shadow:none;transform:none;clip-path:none}96%{text-shadow:1px 0 #ff2a6d,-1px 0 #05d9e8;transform:translateY(-1px)}}
 .chat-msg.pw-melt .chat-msg-head strong,.mp-pb-name.pw-melt .mp-pb-name-t,.fd-pwname.pw-melt .fd-name{transform-origin:50% 0}
@@ -11109,7 +10975,6 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .gift-custom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 0;background:var(--fill);font-size:13px;font-weight:600;color:var(--muted)}
 .gift-custom input{background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink);font:inherit}
 /* Owner: powers in Manage user */
-.mp-own-pw{margin-top:8px}
 .mp-own-row{display:flex;align-items:center;border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent)}
 .mp-own-row:first-child{border-top:0}
 .mp-own-row b{flex:1;min-width:0;font-size:var(--t-small)}
@@ -11123,13 +10988,12 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 /* Echo: clearly visible layers in the text colour */
 .chat-msg.pw-echo .chat-bubble .chat-text{text-shadow:3px 3px 0 color-mix(in srgb,currentColor 48%,transparent),6px 6px 0 color-mix(in srgb,currentColor 28%,transparent),9px 9px 1px color-mix(in srgb,currentColor 14%,transparent)!important}
 /* Melt: wobbling letters + a dripping, stretched copy below */
-.chat-msg.pw-melt .chat-msg-head strong::after,.mp-pb-name.pw-melt .mp-pb-name-t::after{color:inherit;pointer-events:none;transform-origin:50% 0;-webkit-mask-image:linear-gradient(to bottom,transparent 38%,#000 55%,rgba(0,0,0,.55) 78%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 38%,#000 55%,rgba(0,0,0,.55) 78%,transparent 100%);animation:mpMeltDrip 3.8s var(--ease) infinite alternate}
+.chat-msg.pw-melt .chat-msg-head strong::after,.mp-pb-name.pw-melt .mp-pb-name-t::after{color:inherit;pointer-events:none;transform-origin:50% 0;-webkit-mask-image:linear-gradient(to bottom,transparent 38%,#000 55%,rgba(0,0,0,.55) 78%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 38%,#000 55%,rgba(0,0,0,.55) 78%,transparent 100%)}
 @keyframes mpMeltDrip{0%{transform:scaleY(1.25)}100%{transform:scaleY(2.1) translateY(1px)}}
 /* Colour picker: label above, swatches wrap evenly, custom swatch last */
 .pow-set-row{flex-direction:column;align-items:stretch;gap:8px}
 .pow-set-opts{justify-content:flex-start;gap:12px}
 .pow-sw{flex:none}
-.pow-sw-custom:not([style*="--sw"])::after{content:none}
 /* Sphere: a prominent, animated glass orb */
 /* Charms: uniform size, centred, consistent spacing */
 .mp-charms{gap:4px;margin-left:5px;vertical-align:middle}
@@ -11177,7 +11041,7 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .pow-cp input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .pow-cp-use{flex:none}
 /* Now playing: bouncing Apple Music note with synth bubbles */
-@media (prefers-reduced-motion:reduce){.pw-melt .chat-msg-head strong::before,.pw-melt .chat-msg-head strong::after,.pw-melt .mp-pb-name-t::before,.pw-melt .mp-pb-name-t::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.pw-melt .chat-msg-head strong::before,.pw-melt .mp-pb-name-t::before{animation:none!important}}
 
 /* ===== Notification popup in the top bar (per dc) ===== */
 .is-ntf>*:not(.mp-ntf){opacity:0!important;transform:scale(.97);transition:opacity 250ms cubic-bezier(.32,.72,0,1),transform 420ms cubic-bezier(.32,.72,0,1)}
@@ -11238,7 +11102,7 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 /* Melt + RGB: drips keep falling, filled with the same animated gradient */
 .chat-msg.pw-melt.pw-rgb .chat-msg-head strong::before,.chat-msg.pw-melt.pw-rgb .chat-msg-head strong::after,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::before,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::after,.fd-pwname.pw-melt.pw-rgb .fd-name::after{background:linear-gradient(90deg,#ff004c,#ffb800,#3bff8f,#00c8ff,#b44cff,#ff004c)!important;background-size:600% 100%!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:initial;animation:mpDrip 2.8s var(--ease) infinite,mpRgb 7s linear infinite!important}
 .chat-msg.pw-melt.pw-rgb .chat-msg-head strong::after,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::after,.fd-pwname.pw-melt.pw-rgb .fd-name::after{animation:mpDrip 3.3s var(--ease) 1.3s infinite,mpRgb 7s linear infinite!important}
-.chat-msg.pw-melt.pw-rgb .chat-msg-head strong,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t,.fd-pwname.pw-melt.pw-rgb .fd-name{animation:mpRgb 7s linear infinite!important}
+.chat-msg.pw-melt.pw-rgb .chat-msg-head strong,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t{animation:mpRgb 7s linear infinite!important}
 /* Bubble: a strong, clear tint */
 .chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){background:color-mix(in srgb,var(--pw-bubble) 72%,#0b1022)!important;background-image:none!important;color:#fff!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-bubble) 80%,#fff 20%),0 2px 10px color-mix(in srgb,var(--pw-bubble) 35%,transparent)!important}
 [data-theme=light] .chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){background:color-mix(in srgb,var(--pw-bubble) 78%,#fff)!important;color:#0b1022!important}
@@ -11331,7 +11195,6 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 
 /* Listening text: the cover is fully faded before the text starts, title in the theme ink; no shadows. */
 .mp-profile-details .mp-profile-song-art{-webkit-mask-image:linear-gradient(to right,#000 25%,transparent 72%)!important;mask-image:linear-gradient(to right,#000 25%,transparent 72%)!important}
-.mp-profile-details .mp-profile-song-copy strong{color:var(--ink)}
 .mp-profile-details .mp-profile-song :is(.mp-profile-song-copy,.mp-profile-song-copy *){text-shadow:none!important}
 /* Smoothness: always-on decorations pause while a morph runs (html.mp-morphing, set in profile-cards). */
 html.mp-morphing :is(.mp-pb-av.pw-sphere,.mp-pb-av.is-owner .mp-pb-ring,.chat-verified,.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-rgb .chat-msg-head strong,.pw-rgb .mp-pb-name-t,.pw-glitch .chat-msg-head strong,.pw-glitch .mp-pb-name-t,:is(.chat-msg,.mp-pb-av,.mpd-me,.fd-pwav).pw-sphere .chat-avatar-wrap),
@@ -11340,11 +11203,11 @@ html.mp-morphing :is(.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-g
 /* ===== Powers menu v2 (per dc): rows with switches, a settings page per power, shop carousel ===== */
 .pw-list{display:flex;flex-direction:column;border-radius:var(--r-3);overflow:hidden;background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
 .pw-row{position:relative;display:flex;align-items:center;gap:8px;min-height:60px;padding-right:12px}
-.pw-row+.pw-row::before{content:"";position:absolute;left:60px;right:0;top:0;height:1px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.pw-row+.pw-row::before{content:"";position:absolute;left:60px;right:0;top:0}
 .pw-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 4px 12px 12px;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pw-row:not(.has-set) .pw-open{cursor:default}
 .pw-open:active{opacity:.7}
-.pw-ico{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:var(--r-2);font-size:21px;line-height:1;background:color-mix(in srgb,var(--ink) 7%,transparent);transition:background 250ms ease}
+.pw-ico{flex:none;display:grid;place-items:center;width:38px;height:38px;font-size:21px;line-height:1;background:color-mix(in srgb,var(--ink) 7%,transparent);transition:background 250ms ease}
 .pw-row.is-on .pw-ico{background:color-mix(in srgb,var(--accent) 22%,transparent)}
 .pw-copy{min-width:0;display:flex;flex-direction:column;gap:2px}
 .pw-copy b{font-size:15px;font-weight:600;letter-spacing:-.01em}
@@ -11360,7 +11223,7 @@ html.mp-morphing :is(.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-g
 .pw-shop::-webkit-scrollbar{display:none}
 .pw-shop .pow-tile{flex:0 0 112px;aspect-ratio:auto;height:128px;scroll-snap-align:start}
 .pw-hero{display:flex;align-items:center;gap:16px;padding:16px;border-radius:var(--r-3);background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
-.pw-ico-lg{width:56px;height:56px;border-radius:var(--r-3);font-size:32px}
+.pw-ico-lg{width:56px;height:56px;font-size:32px}
 .pw-hero-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .pw-hero-copy b{font-size:var(--t-headline);font-weight:700;letter-spacing:-.02em}
 .pw-hero-copy span{font-size:13px;color:var(--muted);line-height:1.35}
@@ -11443,7 +11306,7 @@ html.mp-morphing :is(.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-g
 .chat-msg .chat-mention[data-u]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
 /* Profile Powers box: the +N is a round bubble the same size as the power bubbles */
-.mp-pb-pow-more{flex:none;width:28px;min-width:28px;height:28px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:var(--t-small);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)}
+.mp-pb-pow-more{flex:none;width:28px;min-width:28px;height:28px;padding:0;border-radius:50%;display:grid;place-items:center;font-variant-numeric:tabular-nums;color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)}
 /* Notifications use more of the menu's width (per dc): slimmer side padding inside the scroll area and rows. */
 .mp-ntf-morph .mp-profile-bar-scroll{padding:0 8px 8px}
 .mp-ntf-morph .mp-ntf-row{gap:12px}
@@ -11513,11 +11376,9 @@ html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-sc
 /* Everypower badge (per dc): black glass disc, a thin pearl-holographic edge and a white crown; a soft light
    sweep crosses it now and then. Only the edge carries colour, so it reads premium rather than rainbow. */
 .chat-badge-every{display:inline-grid!important;place-items:center;line-height:1}
-.chat-badge-every .cbe{position:relative;display:grid;place-items:center;width:1em;height:1em;border-radius:50%;overflow:hidden;border:1.5px solid transparent;background:radial-gradient(circle at 35% 28%,#2a2f4a,#0a0c1c 70%) padding-box,conic-gradient(from 210deg,#e9dcff,#a9d7f5,#ffe3f1,#fff6d8,#cfe9ff,#e9dcff) border-box;box-shadow:0 0 0 1.5px var(--bg,#fff),0 1px 4px rgba(0,0,0,.35),0 0 8px rgba(201,184,255,.35)}
-.chat-badge-every .cbe svg{position:relative;z-index:1;display:block;filter:drop-shadow(0 0 2px rgba(220,205,255,.55))}
-.chat-badge-every .cbe::after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-120%);animation:mpEverySweep 5.5s ease-in-out infinite}
-@keyframes mpEverySweep{0%,62%{transform:translateX(-120%)}82%,100%{transform:translateX(120%)}}
-@media (prefers-reduced-motion:reduce){.chat-badge-every .cbe::after,.chat-badge-pill-every::after{animation:none;display:none}}
+.chat-badge-every .cbe{position:relative;display:grid;place-items:center;width:1em;height:1em;border-radius:50%;overflow:hidden}
+.chat-badge-every .cbe svg{position:relative;z-index:1;display:block}
+.chat-badge-every .cbe::after{position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-120%)}
 .mp-badge-mark .chat-badge-every{position:static!important;inset:auto!important;transform:none!important;font-size:20px!important;background:none!important;border:0!important;box-shadow:none!important;margin:0!important}
 /* Profile: the display badge sits at the avatar's lower right, like in chat (per dc). */
 .mp-pb-av .mp-pb-av-badge{position:absolute;right:0;bottom:0;z-index:4;display:grid;place-items:center;line-height:1;pointer-events:none}
@@ -11525,25 +11386,12 @@ html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-sc
 .mp-pb-av .mp-pb-av-badge .chat-badge,.mp-pb-av .mp-pb-av-badge .chat-badge-every{font-size:22px!important}
 .mp-pb-av .mp-pb-av-badge .chat-badge-kitty,.mp-pb-av .mp-pb-av-badge .chat-badge-mask{width:26px!important;height:26px!important}
 .mp-pb-av .mp-pb-av-badge img{width:100%;height:100%;object-fit:contain;display:block}
-/* Everypower pill (per dc): black glass with the pearl-holographic edge, white crown and text, and the same
-   occasional light sweep as the badge. Same height as the VIP / 07 pills. */
-.chat-badge-pill-every{--neon-c:#cdbbff;overflow:hidden;color:#fff;border:1px solid transparent;background:linear-gradient(135deg,#1b1f36,#07091a 60%) padding-box,linear-gradient(110deg,#e9dcff,#a9d7f5 30%,#ffe3f1 55%,#fff6d8 75%,#cfe9ff) border-box;box-shadow:0 2px 10px rgba(0,0,0,.22),0 0 14px rgba(201,184,255,.28);text-shadow:0 0 8px rgba(220,205,255,.35);-webkit-backdrop-filter:none;backdrop-filter:none}
-.chat-badge-pill-every::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%);transform:translateX(-110%);animation:mpEverySweep 5.5s ease-in-out infinite}
-.chat-badge-pill-every .chat-badge-every{font-size:16px!important;line-height:18px!important}
-.chat-badge-pill-every .chat-badge-every .cbe::after{display:none}
 /* Profile: star count under the join date (per dc), plain text rather than a chip */
 .mp-pb-starsline{display:flex;justify-content:center;margin-top:2px}
 .mp-pb-starsline .mp-pb-pts,.mp-pb .mp-pb-starsline .mp-pb-pts,.mp-profile-bar .mp-pb-starsline .mp-pb-pts{display:inline-flex;align-items:center;gap:4px;height:auto;padding:0;background:none;box-shadow:none;font-size:var(--t-small);line-height:1.4;color:var(--muted)}
 .mp-pb-starsline .mp-pb-pts b{color:var(--ink);font-weight:700}
 .mp-pb-stats:empty{display:none}
-/* Everypower icon: infinity (per dc); it's wide, so it gets more of the circle */
-.chat-badge-every .cbe svg{width:80%!important;height:80%!important}
-/* Everypower pill (per dc): no orbiting line and no sheen; the icon inside is the real Everypower badge
-   (same disc, pearl edge, glow and white ring as on the avatar). The badge itself has no sheen either. */
-.chat-badge-pill-every .pill-ring{display:none!important}
-.chat-badge-pill-every::after,.chat-badge-every .cbe::after{content:none!important;display:none!important;animation:none!important}
-.chat-badge-pill-every .chat-badge-every .cbe{border-width:1.5px!important}
-.chat-badge-pill-every .chat-badge-every .cbe svg{width:80%!important;height:80%!important}
+.chat-badge-every .cbe::after{content:none!important;display:none!important;animation:none!important}
 /* Hats (per dc): drawn over the avatar, rising above the head, slight tilt. */
 .chat-avatar-wrap,.mp-pb-av{position:relative}
 .mp-hat{position:absolute;left:-20%;right:-20%;top:-45%;bottom:0;z-index:5;pointer-events:none;transform:rotate(-7deg);transform-origin:50% 66%}
@@ -11551,15 +11399,6 @@ html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-sc
 .mp-hat[data-hat="hat:headphones"]{transform:none}
 /* room above the profile avatar so a hat isn't cut off by the card's scroll edge */
 .mp-pb-hd:has(.mp-pb-av .mp-hat){padding-top:32px}
-/* Everypower pill (per dc): the icon is just a holographic infinity symbol, no disc. The pearl-holo gradient
-   is shown through an infinity-shaped mask. */
-.chat-badge-pill-every .chat-badge-every{width:22px!important;height:18px!important;margin-left:-2px}
-.chat-badge-pill-every .chat-badge-every .cbe{width:22px!important;height:18px!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;
-  background:linear-gradient(100deg,#f1e6ff 0%,#a9d7f5 22%,#ffe0ef 45%,#fff3c9 62%,#b9f0dd 80%,#d9c8ff 100%)!important;
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cpath d='M6.6 4.2c-2.2 0-3.9 1.7-3.9 3.8s1.7 3.8 3.9 3.8c3.6 0 7.2-7.6 10.8-7.6 2.2 0 3.9 1.7 3.9 3.8s-1.7 3.8-3.9 3.8c-3.6 0-7.2-7.6-10.8-7.6Z' fill='none' stroke='%23000' stroke-width='2.9' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cpath d='M6.6 4.2c-2.2 0-3.9 1.7-3.9 3.8s1.7 3.8 3.9 3.8c3.6 0 7.2-7.6 10.8-7.6 2.2 0 3.9 1.7 3.9 3.8s-1.7 3.8-3.9 3.8c-3.6 0-7.2-7.6-10.8-7.6Z' fill='none' stroke='%23000' stroke-width='2.9' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
-  filter:drop-shadow(0 0 3px rgba(210,195,255,.55))}
-.chat-badge-pill-every .chat-badge-every .cbe svg{display:none!important}
 /* pills under the stars line inside the name block */
 .mp-pb-nm>.mp-pb-stats{order:2;margin:8px 0 0;justify-content:center}
 .mp-pb-nm>.mp-pb-bio{order:4}
@@ -11575,14 +11414,14 @@ html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-sc
 .mp-st-row .mp-st-chk{flex:none;width:18px;height:18px;color:var(--accent);opacity:0;transform:scale(.6);transition:opacity 250ms ease,transform 250ms var(--nv-spring,ease)}
 .mp-st-row.is-on .mp-st-chk{opacity:1;transform:none}
 .mp-st-row+.mp-st-row{position:relative}
-.mp-st-row+.mp-st-row::before{content:"";position:absolute;left:42px;right:14px;top:0;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ink) 12%,transparent) 15%,color-mix(in srgb,var(--ink) 12%,transparent) 85%,transparent)} /* right after the bio (same order, later in the DOM), before the tools (5) */
+.mp-st-row+.mp-st-row::before{content:"";position:absolute;left:42px;right:14px;top:0} /* right after the bio (same order, later in the DOM), before the tools (5) */
 /* Social profiles and a shared Notifications / Activity hold stack. */
 .mp-pb-nm>.mp-pb-tools{order:5;flex-wrap:wrap;margin-top:10px}
 .mp-pb-nm>.mp-social-status{order:6}
 .mp-social-status{display:block;color:var(--muted);font-size:var(--t-caption);text-align:center;max-width:260px}
 .mp-social-status:empty{display:none}
 /* Orbit: 280 x 152px, with 36px visible counters and 44px touch targets on a 234 x 98px rail. */
-.mp-profile-bar .mp-social-orbit{width:min(280px,100%);place-items:center;align-self:center}
+.mp-profile-bar .mp-social-orbit{place-items:center;align-self:center}
 .mp-social-orbit:before{position:absolute;width:calc(100% - 46px);height:98px;border:1px solid var(--stroke);border-radius:50%;transform:rotate(23deg);z-index:-1;pointer-events:none}
 .mp-profile-bar .mp-social-orbit .mp-pb-av{margin:0!important}
 /* The frosted surface and rim lettering sit 4px inside the larger hit target. */
@@ -11597,7 +11436,7 @@ html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-sc
 .mp-social-follow[aria-pressed=false]{background:var(--ink);color:var(--bg)}
 .mp-social-follow:disabled,.mp-social-more:disabled{opacity:.5;cursor:wait}
 .mp-notice-stack{isolation:isolate;touch-action:none;background:none!important;border-color:transparent!important}
-.mp-stack-face,.mp-stack-peek{position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;border:1px solid var(--stroke);background:var(--bg);color:var(--ink);pointer-events:none}
+.mp-stack-face,.mp-stack-peek{position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;background:var(--bg);color:var(--ink);pointer-events:none}
 .mp-stack-face{z-index:1}
 .mp-stack-peek{z-index:0;background:color-mix(in srgb,var(--bg) 94%,var(--ink))}
 .mp-stack-face svg,.mp-stack-peek svg{width:18px;height:18px}
@@ -11642,7 +11481,7 @@ html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-sc
   display:flex;align-items:center;justify-content:center;gap:4px;
   box-sizing:border-box;height:32px!important;min-height:32px!important;
   padding:0 8px!important;margin:0;border:0;border-radius:999px!important;
-  font:600 11px/1.2 system-ui!important;color:var(--lg-icon);text-align:center;
+  font:600 11px/1.2 system-ui!important;text-align:center;
   background:transparent!important;box-shadow:none!important;cursor:pointer;
 }
 :is(.chat-gp-tabs,.mp-activity-tabs,.fm-tabs,.dash-tabs,.chat-tabs)>button svg{
@@ -11666,7 +11505,7 @@ html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-sc
   .chat-gp-tabs>.seg,.chat-tabs>.chat-tabs-slider,.mp-menu-tab-ind{transition:none!important}
 }
 /* Followers / following curved along the bottom of the avatar ring (per dc, replaces the orbit bubbles) */
-.mp-profile-bar .mp-social-orbit{position:relative;isolation:auto;width:fit-content!important;height:auto!important;min-height:0!important;display:block;margin:14px auto 26px!important;padding:0}
+.mp-profile-bar .mp-social-orbit{position:relative;isolation:auto;width:fit-content!important;height:auto!important;min-height:0!important;display:block;padding:0}
 .mp-social-orbit:before{content:none!important}
 .mp-social-thought{display:none!important}
 .mp-social-arc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;overflow:visible;pointer-events:none}
@@ -11841,7 +11680,6 @@ html[data-theme="light"] .nv-home-ic,[data-theme="light"] .nv-home-ic{color:#1a2
 html[data-theme="light"] .nv-home-ic svg,html[data-theme="light"] .nv-home-ic svg *,[data-theme="light"] .nv-home-ic svg,[data-theme="light"] .nv-home-ic svg *{stroke:url(#nv-sel-l)}
 .nv-tab:active .nv-ic{transform:scale(.9)}
 .nv-online{display:none!important}
-.nv-online[hidden]{display:none}
 .nv-lens{position:absolute;left:0;top:0;width:72px;height:42px;border-radius:999px;pointer-events:none;z-index:0;--l:0;will-change:transform,width,height}
 /* at rest: the tinted capsule; lifted (--l 0..1, set every frame): clear glass with a bright rim and chromatic edge */
 .nv-lens::before,.nv-lens::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
@@ -11883,7 +11721,6 @@ html[data-theme="light"] .nv-home-ic svg,html[data-theme="light"] .nv-home-ic sv
 .nv-fm-logo{display:block;width:54px;height:12px;flex:none;background:currentColor;-webkit-mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat;mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat}
 .nv-fm-logo[hidden]{display:none}
 .nv-tx{position:absolute;left:52px;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:0;min-width:0;opacity:0;pointer-events:none}
-.nv-wide>.nv-tx{filter:none}
 .nv-tx b{font-size:var(--t-body);font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nv-tx small{font-size:var(--t-small);color:var(--nv-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nv-fm-tag{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:var(--r-1);background:#ff375f;color:#fff;font-size:var(--t-micro);font-weight:700;letter-spacing:.08em}
@@ -11942,8 +11779,8 @@ html.mp-bnav.nv-menu-open #mpd-scrim{opacity:.35}
 html.mp-bnav #mp-dock.is-profile-bar{box-sizing:border-box;display:block!important;padding:0!important;overflow:hidden!important;isolation:isolate;z-index:60;border-radius:var(--r-5);background:var(--nv-glass);-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);box-shadow:var(--nv-shadow),inset 0 1px 0 var(--nv-rim)}
 html.mp-bnav #mp-dock.is-profile-expanded{border-radius:var(--r-5)}
 html.mp-bnav #mp-dock.is-profile-bar>.nv-el,html.mp-bnav #mp-dock.is-profile-bar>.nv-smenu{opacity:0!important}
-html.mp-bnav #mp-dock.is-profile-bar>.nv-el.nv-glass,html.mp-bnav #mp-dock.is-profile-bar>.nv-smenu{filter:none!important}
-@media (prefers-reduced-motion:reduce){.nv-el,.nv-in,.nv-tx,.nv-mini,.nv-sbadge{transition-duration:.01s!important}}
+html.mp-bnav #mp-dock.is-profile-bar>.nv-el.nv-glass{filter:none!important}
+@media (prefers-reduced-motion:reduce){.nv-in,.nv-mini,.nv-sbadge{transition-duration:.01s!important}}
 
 /* ---- the page around it: a slim sky band at the top, room at the bottom ---- */
 /* The sky is a backdrop, not a header (per dc): it sits behind the page (positioned z 0, painted before
@@ -11967,7 +11804,6 @@ html.mp-bnav .mp-offline-banner{bottom:calc(var(--mpd-clear) + 6px)}
 /* one start line on every page (the first card/row/text sits at --mpd-top) */
 html.mp-bnav #shop-grid{margin-top:0!important}
 html.mp-bnav #forum-root.forum{padding-top:0!important}
-html.mp-bnav #cart-lines{margin-top:0!important}
 html.mp-bnav #cart-lines>.empty:first-child{margin-top:0!important}
 html.mp-bnav main.page .forum-head:not(:has(>:not(.forum-back))){display:none!important}
 
@@ -12001,7 +11837,7 @@ html.mp-bnav main.page .forum-head:not(:has(>:not(.forum-back))){display:none!im
 .dz-list{display:flex;flex-direction:column}
 .dz-row{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 0}
 .dz-row.is-tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.dz-list>.dz-row+.dz-row{border-top:1px solid transparent;border-image:var(--mp-div-in) 1}
+.dz-list>.dz-row+.dz-row{border-top:1px solid transparent}
 .dz-row .chat-avatar-wrap{flex:none;width:32px;height:32px}
 .dz-row-main{display:flex;flex-direction:column;flex:1;min-width:0}
 .dz-row-main b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -12025,7 +11861,7 @@ html.mp-bnav main.page .forum-head:not(:has(>:not(.forum-back))){display:none!im
 .dz-acts .dz-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dz-acts .dz-grid .dz-btn{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 .dz-acts .dz-wrap{gap:8px}
-.dz-danger{padding-top:12px;border-top:1px solid transparent;border-image:var(--mp-div) 1}
+.dz-danger{padding-top:12px;border-top:1px solid transparent}
 .dz-acts>.pow-status:empty{display:none}
 .dz-acts-box{will-change:height}
 .dz-line{display:flex;align-items:center;gap:8px}
@@ -12035,17 +11871,17 @@ html.mp-bnav main.page .forum-head:not(:has(>:not(.forum-back))){display:none!im
 .dz-grid{display:grid;gap:8px}
 .dz-grid .dz-btn{width:100%;padding:0 12px}
 .dz-order{padding:8px 0}
-.dz-order+.dz-order{border-top:1px solid transparent;border-image:var(--mp-div-in) 1}
+.dz-order+.dz-order{border-top:1px solid transparent}
 .dz-order summary{display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer}
 .dz-order summary::-webkit-details-marker{display:none}
 .dz-order.is-refunded .dz-amt{text-decoration:line-through;color:var(--muted)}
 .dz-amt{flex:none;font-size:var(--t-body);font-weight:600;font-variant-numeric:tabular-nums}
 .dz-ship{margin:6px 0 0;font-size:13px;color:var(--muted);line-height:1.35}
 .dz-log-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:var(--t-small)}
-.dz-log-row+.dz-log-row{border-top:1px solid transparent;border-image:var(--mp-div-in) 1}
+.dz-log-row+.dz-log-row{border-top:1px solid transparent}
 .dz-log-row small{flex:none;color:var(--muted);font-size:var(--t-small)}
 .dz-cat{display:flex;align-items:center;gap:8px;padding:8px 0}
-.dz-cat+.dz-cat{border-top:1px solid transparent;border-image:var(--mp-div-in) 1}
+.dz-cat+.dz-cat{border-top:1px solid transparent}
 .dz-mvs{display:flex;flex-direction:column;flex:none}
 .dz-mv{display:flex;align-items:center;justify-content:center;width:30px;height:20px;padding:0;border:0;border-radius:var(--r-1);background:none;color:var(--muted);cursor:pointer}
 .dz-mv:disabled{opacity:.25;cursor:default}
@@ -12058,8 +11894,7 @@ html.mp-bnav main.page .forum-head:not(:has(>:not(.forum-back))){display:none!im
 .dz-sheet-head h3{margin:0;font-size:var(--t-title);font-weight:700}
 .dz-x{display:flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:999px;border:var(--glass-hairline);background:var(--glass-clear-tint);color:var(--ink);cursor:pointer}
 .dz-pane>.pow-status:empty{display:none}
-.dz-btn.is-confirm{color:var(--dz-danger)}
-.dz-mv.dz-del.is-confirm{width:auto;height:24px;padding:0 12px;border-radius:999px;color:var(--dz-danger);font:inherit;font-size:var(--t-small);font-weight:600;white-space:nowrap}
+.dz-mv.dz-del.is-confirm{width:auto;height:24px;padding:0 12px;border-radius:999px;font:inherit;font-size:var(--t-small);font-weight:600;white-space:nowrap}
 /* while a category delete is armed, its "Tap again to delete" takes the access chip's place */
 .dz-cat:has(.dz-del.is-confirm)>.dz-chip{display:none}
 /* per dc (t634u): the dock sits at the bottom now, so the profile view's expand chevron points up */
@@ -12078,7 +11913,7 @@ html.mp-bnav #mp-dock .mp-profile-summary-chevron svg{transform:rotate(180deg)}
 .mp-ntf-row{position:relative;border-radius:var(--r-3);padding:12px 12px;gap:12px;transition:background 250ms ease,transform 250ms cubic-bezier(.32,.72,0,1)}
 .mp-ntf-morph .mp-ntf-row{padding:12px 12px}
 .mp-ntf-row.is-unread{background:color-mix(in srgb,var(--accent) 9%,transparent)}
-.mp-ntf-row:not(.is-unread)+.mp-ntf-row:not(.is-unread)::before{content:"";position:absolute;left:62px;right:12px;top:-3px;height:1px;background:var(--mp-div);pointer-events:none}
+.mp-ntf-row:not(.is-unread)+.mp-ntf-row:not(.is-unread)::before{content:"";position:absolute;left:62px;right:12px;top:-3px;pointer-events:none}
 .mp-ntf-row-meta{align-self:stretch;justify-content:space-between;padding:2px 0}
 .mp-ntf-row-when{display:inline-flex;align-items:center;gap:4px}
 .mp-ntf-row.is-unread .mp-ntf-row-when::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
@@ -12120,9 +11955,6 @@ html.mp-bnav #mp-dock .mp-profile-summary-chevron svg{transform:rotate(180deg)}
 .mp-profile-summary-copy .mp-profile-summary-info,.mp-profile-summary-info.is-listening strong{font-size:var(--t-micro);line-height:11px}
 .mp-profile-summary-synth,.mp-profile-summary-synth svg{width:11px;height:11px}
 .mp-profile-summary-score,.mp-profile-summary-chevron{width:27px;height:27px;min-width:27px;min-height:27px}
-.mp-profile-summary-score{font-size:var(--t-micro);line-height:9px}
-.mp-profile-summary-score>span{line-height:9px;max-width:25px}
-.mp-profile-summary-score svg{width:9px;height:9px}
 .mp-profile-summary-chevron svg{width:15px;height:15px}
 
 /* per dc (t641u): New thread shows its own Back (the title autofocuses, so the dock steps aside and its Back with it) */
@@ -12216,9 +12048,9 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
    in the old glass orb with its blue rim glow. */
 #mp-dock.nv-skin-old .nv-glass::before{background:var(--lg-rim)}
 #mp-dock.nv-skin-old .nv-tab:not(.on){color:var(--lg-icon)!important}
-#mp-dock.nv-skin-old .nv-in{background:var(--orb-chip);box-shadow:var(--orb-chip-shadow)}
+#mp-dock.nv-skin-old .nv-in{background:var(--orb-chip)}
 #mp-dock.nv-skin-old .nv-me .mpd-av{background:var(--orb-chip)}
-#mp-dock.nv-skin-old .nv-mini:not(.nv-sbtn){background:var(--orb-chip);box-shadow:var(--orb-chip-shadow)}
+#mp-dock.nv-skin-old .nv-mini:not(.nv-sbtn){background:var(--orb-chip)}
 
 /* misery fm inside the dock sheet (MPProfiles.openSheet): its own header is the sheet's header now */
 .fm-dock{position:relative;display:flex;flex-direction:column;gap:12px;padding:2px 2px 8px;color:var(--ink)}
@@ -12334,7 +12166,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .fd-r .fd-media{max-width:280px}
 /* actions */
 .fd-acts{display:flex;align-items:center;margin:6px 0 0 -8px}
-.fd-act{display:inline-flex;align-items:center;border:0;border-radius:999px;background:none;color:var(--fd-soft);font-family:var(--font-mono);font-size:var(--t-small);font-variant-numeric:tabular-nums;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color 150ms ease}
+.fd-act{display:inline-flex;align-items:center;border:0;border-radius:999px;background:none;color:var(--fd-soft);font-variant-numeric:tabular-nums;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color 150ms ease}
 .fd-act svg{flex:none}
 .fd-act:active{background:var(--fill)}
 .fd-save.is-on{color:var(--ink)}
@@ -12345,9 +12177,9 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .fd-star.is-on svg.mp-star path{fill:currentColor!important}
 @keyframes fd-pop{0%{transform:scale(.55) rotate(-12deg)}55%{transform:scale(1.25) rotate(6deg)}100%{transform:none}}
 /* the ... menu */
-.fd-menu{position:fixed;z-index:210;min-width:208px;padding:4px;border-radius:var(--r-3);-webkit-backdrop-filter:var(--glass-regular);backdrop-filter:var(--glass-regular);box-shadow:var(--glass-spec),0 12px 36px rgba(0,0,0,.2),inset 0 0 0 1px var(--fd-line);opacity:0;transform:scale(.92);transition:opacity 150ms ease,transform 250ms var(--spring)}
-.fd-menu.is-in{opacity:1;transform:none}
-.fd-mi{display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 12px;border:0;border-radius:var(--r-2);background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer}
+.fd-menu{position:fixed;z-index:210;opacity:0}
+.fd-menu.is-in{opacity:1}
+.fd-mi{display:flex;align-items:center;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .fd-mi svg{width:19px;height:19px;flex:none;color:var(--fd-soft)}
 .fd-mi:active{background:var(--fill)}
 .fd-mi.is-danger,.fd-mi.is-danger svg{color:#ff453a}
@@ -12369,7 +12201,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .fd-stats{position:relative;display:flex;gap:16px;margin:12px 0 0;padding:12px 0;color:var(--fd-soft);font-size:var(--t-body)}
 .fd-stats::before{top:0}.fd-stats::after{bottom:0}
 .fd-stats span:first-letter{color:var(--ink);font-weight:700}
-.fd-post.is-detail .fd-acts{margin:4px 0 2px -8px;justify-content:space-between}
+.fd-post.is-detail .fd-acts{margin:4px 0 2px -8px}
 .fd-post.is-detail .fd-acts .fd-save{margin-left:0}
 .fd-replies{display:flex;flex-direction:column}
 .fd-r .fd-acts{gap:8px;margin-top:4px}
@@ -12387,20 +12219,20 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .fd-skel-row{display:grid;grid-template-columns:38px 1fr;gap:12px}
 .fd-skel-row i{width:38px;height:38px;border-radius:50%;background:var(--fill)}
 .fd-skel-row span{display:flex;flex-direction:column;gap:8px;padding-top:4px}
-.fd-skel-row b{display:block;height:11px;border-radius:var(--r-1);background:var(--fill);animation:forum-skel-shimmer 1.4s ease-in-out infinite}
+.fd-skel-row b{display:block;height:11px;border-radius:var(--r-1);background:var(--fill)}
 /* photo viewer */
 .fd-viewer{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.94);opacity:0;transition:opacity 250ms ease}
 .fd-viewer.is-in{opacity:1}
 .fd-v-strip{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x pinch-zoom}
 .fd-v-strip::-webkit-scrollbar{display:none}
 .fd-v-frame{flex:none;width:100%;height:100%;display:grid;place-items:center;scroll-snap-align:center}
-.fd-v-frame img{max-width:100%;max-height:100%;object-fit:contain}
+.fd-v-frame img{object-fit:contain}
 .fd-v-x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;width:40px;height:40px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
 .fd-v-x svg{width:20px;height:20px}
 .fd-v-dots{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:8px}
 .fd-v-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35);transition:background 250ms ease}
 .fd-v-dots i.on{background:#fff}
-@media (prefers-reduced-motion:reduce){.fd-post.is-new,.fd-r.is-new,.fd-star.is-pop .fd-star-ic{animation:none}.fd-viewer,.fd-menu{transition:none}}
+@media (prefers-reduced-motion:reduce){.fd-post.is-new,.fd-r.is-new{animation:none}.fd-viewer{transition:none}}
 
 /* ===== dc #460: profile pills (Settings, Share, Follow) and the user ID beside the name ===== */
 .mp-pb-tool.mp-pb-pill,.mp-profile-bar .mp-pb-tool.mp-pb-pill,.mp-pb .mp-pb-tool.mp-pb-pill,.mp-profile-bar .mp-pb-tools .mp-social-follow{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;height:30px;padding:0 12px 0 12px;border:1px solid var(--stroke);border-radius:999px;background:var(--fill);color:var(--ink);font:600 12.5px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.005em;box-shadow:none;white-space:nowrap}
@@ -12409,7 +12241,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .mp-pb-tool.mp-pb-pill>svg,.mp-profile-bar .mp-pb-tool.mp-pb-pill>svg{display:block;flex:none;width:15px;height:15px}
 .mp-pb-tool.mp-pb-pill:active{transform:scale(.95)}
 .mp-pb-headpills{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
-.mp-pb-id{flex:none;color:var(--muted);font-family:var(--font-mono);font-weight:500;letter-spacing:0;-webkit-text-fill-color:currentColor}
+.mp-pb-id{flex:none;color:var(--muted);-webkit-text-fill-color:currentColor}
 .mp-profile-summary-title .mp-pb-id{font-size:11px}
 /* compact status picker (per dc, #460) */
 .mp-profile-bar.is-compact>.mp-profile-bar-head{display:none}
@@ -12421,7 +12253,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .mp-st-x svg{width:15px;height:15px}
 .mp-st-x:active{transform:scale(.92)}
 .mp-st-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
-.mp-st-chip{position:relative;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:1px solid transparent;border-radius:var(--r-3);background:var(--fill);color:var(--ink);font:inherit;font-size:var(--t-body);font-weight:600;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 150ms ease,border-color 250ms ease,background-color 250ms ease}
+.mp-st-chip{position:relative;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid transparent;border-radius:var(--r-3);background:var(--fill);color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 150ms ease,border-color 250ms ease,background-color 250ms ease}
 .mp-st-chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mp-st-chip:active{transform:scale(.97)}
 .mp-st-chip.is-on{border-color:color-mix(in srgb,var(--ink) 22%,transparent);background:color-mix(in srgb,var(--ink) 9%,transparent);font-weight:600}
@@ -12451,15 +12283,14 @@ html[data-theme="light"] #mp-dock.nv-skin-old .nv-tabs .nv-tab::before{box-shado
 /* ===== dc #460: Globe, Threads cues ===== */
 /* Latest / Saved: left-aligned pills with icons; the raised pill (same recipe as the nav) slides between them */
 .fd-tabs{position:relative;display:flex;align-items:center;gap:8px;padding:8px 2px 12px}
-.fd-tab{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;height:36px;border:0;border-radius:999px;background:none;color:var(--fd-soft);font:inherit;font-size:var(--t-body);font-weight:600;letter-spacing:-.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color 250ms ease,box-shadow 250ms ease}
+.fd-tab{position:relative;z-index:1;gap:8px;height:36px;border:0;border-radius:999px;background:none;color:var(--fd-soft);font:inherit;font-size:var(--t-body);font-weight:600;letter-spacing:-.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color 250ms ease,box-shadow 250ms ease}
 .fd-tab svg{width:17px;height:17px;flex:none}
 .fd-tab.on{box-shadow:none}
 .fd-tab:active{transform:scale(.97)}
-.fd-tab-ink{position:absolute;left:0;height:36px;width:0;border-radius:999px;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.18),0 6px 14px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.28);transition:transform .46s cubic-bezier(.3,1.25,.4,1),width .46s cubic-bezier(.3,1.25,.4,1)}
+.fd-tab-ink{position:absolute;left:0;height:36px;width:0;border-radius:999px;pointer-events:none;opacity:0;transition:transform .46s cubic-bezier(.3,1.25,.4,1),width .46s cubic-bezier(.3,1.25,.4,1)}
 .fd-tabs.is-ready .fd-tab-ink{opacity:1}
-[data-theme="light"] .fd-tab-ink{background:linear-gradient(180deg,#fff,rgba(255,255,255,.85));box-shadow:inset 0 0 0 1px rgba(10,18,48,.08),inset 0 1px 0 #fff,0 6px 14px rgba(10,18,48,.12),0 1px 3px rgba(10,18,48,.1)}
 /* user ID by the name */
-.fd-id{flex:none;color:var(--fd-soft);font-family:var(--font-mono)}
+.fd-id{flex:none;color:var(--fd-soft)}
 .fd-head .mp-charms{flex:none}
 /* badges on the avatar sit bottom-right, like other people's in chat */
 .fd-pwav .chat-verified,.fd-pwav .chat-badge-kitty{left:auto;right:-4px}
@@ -12490,7 +12321,7 @@ html[data-theme="light"] #mp-dock.nv-skin-old .nv-tabs .nv-tab::before{box-shado
 .fd-c-cancel{height:34px;margin-right:6px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--fd-soft);font:inherit;font-size:var(--t-body);font-weight:600;cursor:pointer}
 /* while chat is still signing you in */
 .fd-compose.is-pending .fd-skav{display:block;width:38px;height:38px;border-radius:50%;background:var(--fill)}
-.fd-skline{display:block;height:11px;width:30%;margin:5px 0 9px;border-radius:var(--r-1);background:var(--fill);animation:forum-skel-shimmer 1.4s ease-in-out infinite}
+.fd-skline{display:block;height:11px;width:30%;margin:5px 0 9px;border-radius:var(--r-1);background:var(--fill)}
 .fd-skline.is-2{width:62%}
 
 /* ===== dc #462: toast: slim glass pill matching the nav (width, height, glass), above it, info bubble on the left ===== */
@@ -12505,7 +12336,7 @@ html .mp-toast.is-out{opacity:0;transform:translate(-50%,6px) scale(.97);transit
 html.mp-bnav.mpd-is-menu:has(#mp-profile-bar[data-phase="compact"]) #mpd-scrim{opacity:0}
 .mp-av-fly{position:fixed;z-index:2147483002;border-radius:50%;object-fit:cover;pointer-events:none;box-shadow:0 8px 22px rgba(0,0,0,.28);will-change:transform}
 /* dc #462: your Settings / Share pills match the round Back and Close beside them (same fill, height, no rim) */
-.mp-pb-headpills .mp-pb-tool.mp-pb-pill{height:34px;padding:0 16px 0 12px;border:0;background:var(--fill);box-shadow:none;font-size:13px;font-weight:600}
+.mp-pb-headpills .mp-pb-tool.mp-pb-pill{padding:0 16px 0 12px;border:0;background:var(--fill);box-shadow:none;font-weight:600}
 .mp-pb-headpills .mp-pb-tool.mp-pb-pill>svg{width:16px;height:16px}
 /* user ID: SF, not mono */
 .mp-pb-id,.fd-id{font-family:var(--font) !important;font-weight:500;letter-spacing:-.01em}
@@ -12517,8 +12348,6 @@ html.mp-bnav.mpd-is-menu:has(#mp-profile-bar[data-phase="compact"]) #mpd-scrim{o
 .fd-acts .fd-save{margin-left:0}
 .fd-post.is-detail .fd-acts{justify-content:flex-start;margin-top:10px}
 .fd-act{gap:4px;min-width:36px;height:36px;padding:0 8px;font:500 13.5px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.01em}
-.fd-act svg{width:20px;height:20px}
-.fd-act .fd-star-ic{width:21px;height:20px}
 .fd-act .fd-n:empty{display:none}
 /* post box and reply box: soft rounded boxes */
 .fd-compose{margin:8px 0 12px;padding:12px 16px 12px 12px;border-radius:var(--r-4);background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:inset 0 0 0 1px var(--fd-line)}
@@ -12529,7 +12358,7 @@ html.mp-bnav.mpd-is-menu:has(#mp-profile-bar[data-phase="compact"]) #mpd-scrim{o
 .fd-tool.is-on{color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .fd-compose:not(.is-open):not(.is-reply) .fd-c-bar .fd-tool:not(:first-child){opacity:1;pointer-events:auto}
 /* the thread line from a post down to its top reply */
-.fd-post.has-thread .fd-rail{background:color-mix(in srgb,var(--ink) 20%,transparent);margin-bottom:-2px}
+.fd-post.has-thread .fd-rail{margin-bottom:-2px}
 .fd-tr{padding-top:8px!important}
 /* poll */
 .fd-poll{display:flex;flex-direction:column;gap:8px;margin:10px 0 2px}
@@ -12545,7 +12374,24 @@ html.mp-bnav.mpd-is-menu:has(#mp-profile-bar[data-phase="compact"]) #mpd-scrim{o
 /* GIF, song, link card */
 .fd-gif{position:relative;margin:10px 0 2px;border-radius:var(--r-3);overflow:hidden;max-width:min(100%,340px);background:var(--fill);box-shadow:inset 0 0 0 1px var(--fd-line)}
 .fd-gif .chat-media{display:block;width:100%;height:auto;max-height:420px;object-fit:cover}
-.fd-music,.fd-embed{position:relative;display:flex;align-items:center;gap:12px;margin:10px 0 2px;padding:12px 12px 12px 12px;border-radius:var(--r-3);background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:inset 0 0 0 1px var(--fd-line);color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.fd-embed{position:relative;display:flex;margin:10px 0 2px;border-radius:var(--r-3);background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:inset 0 0 0 1px var(--fd-line);color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent}
+/* music card: Ticker (dc picked style 4, Dec 6g) */
+.fd-music{position:relative;display:flex;align-items:center;gap:12px;height:48px;margin:10px 0 2px;padding:0 8px 0 4px;border-radius:999px;background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:inset 0 0 0 1px var(--fd-line);color:var(--ink);text-decoration:none;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.fd-music .fd-music-art{width:40px;height:40px;border-radius:50%}
+.fd-music-eq{flex:none;display:flex;align-items:flex-end;gap:2px;height:16px}
+.fd-music-eq i{width:3px;height:100%;border-radius:999px;background:var(--accent,#e33a55);transform-origin:bottom;animation:fdEq 900ms ease-in-out infinite alternate}
+.fd-music-eq i:nth-child(2){animation-delay:-300ms}
+.fd-music-eq i:nth-child(3){animation-delay:-600ms}
+.fd-music-eq i:nth-child(4){animation-delay:-150ms}
+@keyframes fdEq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.fd-music-mq{--fd-mq-gap:48px;flex:1;min-width:0;overflow:hidden;white-space:nowrap;font-size:15px}
+.fd-music-line{display:inline-block}
+.fd-music-line b{font-weight:600}
+.fd-music.is-long .fd-music-mq{-webkit-mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 16px),transparent)}
+.fd-music.is-long .fd-music-line{padding-right:var(--fd-mq-gap);animation:fdMq var(--fd-mq-d,10s) linear infinite}
+.fd-music.is-long .fd-music-line::after{content:attr(data-copy);padding-right:var(--fd-mq-gap)}
+@keyframes fdMq{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.fd-music-eq i,.fd-music.is-long .fd-music-line{animation:none}.fd-music.is-long .fd-music-line::after{content:none}}
 .fd-music:active,.fd-embed:active{transform:scale(.99)}
 .fd-music-art{position:relative;flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:var(--r-2);overflow:hidden;background:var(--fill);color:var(--fd-soft)}
 .fd-music-art svg{width:22px;height:22px}
@@ -12631,7 +12477,6 @@ html[data-theme="light"] #mp-dock.nv-skin-old .nv-lens::before{background:var(--
 /* top bar: Back · "Post" + views · bell, glass pills that stay at the top */
 .fd-thbar{z-index:20;display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin:0 0 var(--s-3);pointer-events:none}
 .fd-thbar>*{pointer-events:auto}
-.fd-thb,.fd-thmid{background-color:var(--nv-glass,var(--glass-regular-tint));box-shadow:inset 0 0 0 .5px var(--nv-rim,var(--line)),var(--e-2)}
 .fd-thb{width:44px;height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--d-fast) var(--ease)}
 .fd-thb svg{width:21px;height:21px}
 .fd-thb:active{transform:scale(.94)}
@@ -12642,7 +12487,7 @@ html[data-theme="light"] #mp-dock.nv-skin-old .nv-lens::before{background:var(--
 .fd-thmid small{font-size:var(--t-caption);color:var(--muted);font-variant-numeric:tabular-nums}
 .fd-thbell.is-on{background-color:var(--ink)!important}
 /* the gem sits right by the name; Follow after it */
-.fd-follow{flex:none;height:26px;padding:0 var(--s-3);border:0;border-radius:var(--r-pill);background:var(--ink);color:var(--bg);font:600 var(--t-small)/1 var(--font);cursor:pointer;transition:transform var(--d-fast) var(--ease),background-color var(--d-base) var(--ease)}
+.fd-follow{flex:none;border:0;border-radius:var(--r-pill);background:var(--ink);color:var(--bg);font:600 var(--t-small)/1 var(--font);cursor:pointer;transition:transform var(--d-fast) var(--ease),background-color var(--d-base) var(--ease)}
 .fd-follow:active{transform:scale(.95)}
 .fd-follow.is-on{background:var(--fill);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 /* the reply pill: right above the nav, the nav's width and height; rides on the keyboard while typing */
@@ -12714,7 +12559,6 @@ html body :is(.chat-gp-tabs,.mp-activity-tabs,.fm-tabs,.dash-tabs,.chat-tabs)>bu
 /* post page top pills: see-through glass */
 [data-theme="dark"] .fd-thb,[data-theme="dark"] .fd-thmid{background-color:rgba(22,28,52,.32)}
 html[data-theme="light"] .fd-thb,html[data-theme="light"] .fd-thmid{background-color:rgba(255,255,255,.38)}
-.fd-thb,.fd-thmid{-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
 /* the bell jingles when pressed */
 @keyframes fd-jingle{0%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-7deg)}75%{transform:rotate(4deg)}100%{transform:rotate(0)}}
 /* nav profile view: the Stars count is a pill that fits any number */
@@ -12723,7 +12567,6 @@ html body .mp-profile-summary-score svg{width:13px;height:13px}
 html body .mp-profile-summary-score>span{max-width:none;line-height:1}
 /* nav fm: one line ("fm is offline") */
 .nv-fm-sub:empty{display:none}
-.nv-fm.is-off .nv-tx{justify-content:center}
 .fm-lc:empty{display:none}
 /* the reply menu (open bar): a quote of what you reply to across the top, then you and the field, tools + Reply */
 .fd-compose.fd-rbar>.fd-rprev{grid-column:1/-1;margin:0 0 var(--s-3);padding:var(--s-2) var(--s-3) var(--s-2) var(--s-3);border-radius:var(--r-2);background:color-mix(in srgb,var(--ink) 6%,transparent);position:relative}
@@ -12858,7 +12701,7 @@ html body .pay .pay-close{width:100%}
 /* Follow on Globe posts and replies: a small chip */
 html body .fd-follow.fd-follow{height:24px!important;padding:0 var(--s-3)!important;font-size:var(--t-small)!important;line-height:24px}
 /* Latest / Saved: text centred in the pill; the unselected tab is a quiet tinted pill */
-.fd-tab{justify-content:center;padding:0 var(--s-4);line-height:1}
+.fd-tab{justify-content:center;line-height:1}
 .fd-tab:not(.on){background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--fd-soft)}
 /* post page top pills: the nav's own glass (clear, light blur) so the sky shows through */
 html body .fd-thb,html body .fd-thmid{background:var(--nv-glass,rgba(24,30,54,.36));-webkit-backdrop-filter:blur(4px) saturate(190%) brightness(1.03);backdrop-filter:blur(4px) saturate(190%) brightness(1.03);box-shadow:var(--nv-shadow,var(--e-2)),inset 0 1px 0 var(--nv-rim,rgba(255,255,255,.16)),inset 0 -1px 0 var(--nv-rim2,rgba(255,255,255,.05))}
@@ -12888,14 +12731,13 @@ html.mp-bnav main.page .forum-head.shop-product-head{display:flex!important}
 /* ===== Search bar (dc, Dec 3): one design everywhere. A soft tinted pill, magnifier on the left, 16px text,
    a quiet ring when focused. GIFs, Apple Music (chat, Globe, misery fm), Globe post search, members, forum. ===== */
 :root{--sb-bg:color-mix(in srgb,var(--ink) 7%,transparent);--sb-rim:color-mix(in srgb,var(--ink) 6%,transparent);--sb-focus:color-mix(in srgb,var(--ink) 22%,transparent);--sb-halo:color-mix(in srgb,var(--ink) 6%,transparent)}
-html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search){display:flex;align-items:center;gap:var(--s-2);box-sizing:border-box;width:100%;height:44px;min-height:44px;margin:0;padding:0 var(--s-4);border:0!important;border-radius:var(--r-pill)!important;background:var(--sb-bg)!important;box-shadow:inset 0 0 0 1px var(--sb-rim)!important;color:var(--ink);transition:box-shadow var(--d-fast) var(--ease),background-color var(--d-fast) var(--ease)}
-html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search):focus-within{background:color-mix(in srgb,var(--ink) 9%,transparent)!important;box-shadow:inset 0 0 0 1px var(--sb-focus),0 0 0 4px var(--sb-halo)!important}
+html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search){display:flex;align-items:center;gap:var(--s-2);box-sizing:border-box;width:100%;height:44px;min-height:44px;margin:0;padding:0 var(--s-4);border-radius:var(--r-pill)!important;background:var(--sb-bg)!important;color:var(--ink);transition:box-shadow var(--d-fast) var(--ease),background-color var(--d-fast) var(--ease)}
+html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search):focus-within{background:color-mix(in srgb,var(--ink) 9%,transparent)!important}
 html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search)>svg{flex:none;width:18px!important;height:18px!important;color:var(--muted);opacity:1}
 html body .dz-search::before{content:"";flex:none;width:18px;height:18px;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.8-3.8'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.8-3.8'/%3E%3C/svg%3E") center/contain no-repeat}
 html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search) input{flex:1;min-width:0;width:auto;height:100%;margin:0;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:0;color:var(--ink);font:400 16px/1.2 var(--font)!important;-webkit-appearance:none;appearance:none}
 html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search) input::placeholder{color:var(--muted);opacity:1}
-html body input.chat-gp-q{box-sizing:border-box;width:100%;height:44px;--sb-pad:40px;padding:0 var(--s-4) 0 var(--sb-pad)!important;border:0!important;border-radius:var(--r-pill)!important;background:var(--sb-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.8-3.8'/%3E%3C/svg%3E") 14px 50%/18px 18px no-repeat!important;box-shadow:inset 0 0 0 1px var(--sb-rim)!important;outline:0;color:var(--ink);font:400 16px/1.2 var(--font)!important;-webkit-appearance:none;appearance:none;transition:box-shadow var(--d-fast) var(--ease)}
-html body input.chat-gp-q:focus{box-shadow:inset 0 0 0 1px var(--sb-focus),0 0 0 4px var(--sb-halo)!important}
+html body input.chat-gp-q{box-sizing:border-box;width:100%;height:44px;--sb-pad:40px;padding:0 var(--s-4) 0 var(--sb-pad)!important;border-radius:var(--r-pill)!important;background:var(--sb-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.8-3.8'/%3E%3C/svg%3E") 14px 50%/18px 18px no-repeat!important;color:var(--ink);font:400 16px/1.2 var(--font)!important;-webkit-appearance:none;appearance:none;transition:box-shadow var(--d-fast) var(--ease)}
 html body input.chat-gp-q::placeholder{color:var(--muted);opacity:1}
 html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search) input::-webkit-search-decoration,html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search) input::-webkit-search-cancel-button,html body input.chat-gp-q::-webkit-search-decoration,html body input.chat-gp-q::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 /* Follow -> Following (MPFollowSwap): the word swap, the check, the width ease */
@@ -12955,7 +12797,6 @@ html body .mp-profile-bar .mp-profile-summary-score>span[data-len="4"],html body
 /* tint bleeds to the screen edges with side shadows, not a clip-path: clipping every other post made animated charms flicker */
 .fd-list>.fd-post:nth-of-type(odd){background:var(--fd-tint);box-shadow:-280px 0 0 0 var(--fd-tint),280px 0 0 0 var(--fd-tint),-560px 0 0 0 var(--fd-tint),560px 0 0 0 var(--fd-tint),-840px 0 0 0 var(--fd-tint),840px 0 0 0 var(--fd-tint),-1120px 0 0 0 var(--fd-tint),1120px 0 0 0 var(--fd-tint),-1400px 0 0 0 var(--fd-tint),1400px 0 0 0 var(--fd-tint),-1680px 0 0 0 var(--fd-tint),1680px 0 0 0 var(--fd-tint),-1960px 0 0 0 var(--fd-tint),1960px 0 0 0 var(--fd-tint),-2240px 0 0 0 var(--fd-tint),2240px 0 0 0 var(--fd-tint)}
 .fd-post.has-thread .fd-rail,.fd-post .fd-rail{width:2px;background:var(--fd-rail-c)}
-.fd-replies .fd-r::before{display:none}
 .fd-replies .fd-r:not(:last-child)>.fd-railcol::after{content:"";display:block;flex:1;align-self:center;width:2px;min-height:14px;margin:6px 0 -32px;border-radius:var(--r-1);background:var(--fd-rail-c)}
 .fd-list>.fd-post .fd-rail{margin-bottom:-12px}
 /* dc, Dec 3: Now Playing on the profile card: the play button sits a little further left */
@@ -12998,13 +12839,13 @@ html.mp-morphing :is(.fd-pwname.pw-melt .fd-name,.fd-pwname.pw-glitch .fd-name,.
    on the post page the date rides at the end in its own tinted capsule ---- */
 .fd{--fa-g:2px;--fd-glass:rgba(22,28,52,.72);--cp-trp:1px}
 html[data-theme="light"] .fd{--fd-glass:rgba(255,255,255,.78)}
-.fd .fd-acts{display:flex;width:fit-content;max-width:100%;box-sizing:border-box;align-items:center;gap:var(--fa-g);margin:var(--s-2) 0 0;padding:var(--fa-p);border-radius:var(--r-pill);background-color:var(--fd-glass);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--nv-rim,var(--fd-line)),inset 0 1px 0 color-mix(in srgb,#fff 8%,transparent),var(--e-1)}
+.fd .fd-acts{display:flex;width:fit-content;max-width:100%;box-sizing:border-box;align-items:center;gap:var(--fa-g);margin:var(--s-2) 0 0;padding:var(--fa-p);border-radius:var(--r-pill)}
 .fd .fd-acts .fd-act{position:relative;justify-content:center;padding:0;gap:0;border-radius:var(--r-pill)}
 .fd .fd-acts .fd-save{margin-left:0}
 .fd .fd-acts .fd-act .fd-n{position:absolute;min-width:var(--fa-badge-h);height:var(--fa-badge-h);box-sizing:border-box;padding:0 var(--s-1);border-radius:var(--r-pill);display:grid;place-items:center;background:var(--ink);color:var(--bg);font-family:var(--font);font-size:var(--t-micro);font-weight:700;line-height:1;letter-spacing:0;box-shadow:0 0 0 2px var(--fd-glass)}
 .fd .fd-acts .fd-act .fd-n:empty{display:none}
 .fd .fd-r .fd-acts,.fd .fd-tr .fd-acts{margin-top:var(--s-1);padding:var(--fa-p2)}
-.fd .fd-acts.has-time{width:auto;justify-content:flex-start}
+.fd .fd-acts.has-time{justify-content:flex-start}
 .fd .fd-acts.has-time .fd-dtime{display:inline-flex;align-items:center;gap:var(--s-1);margin:0 0 0 auto;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);font-family:var(--font-mono);white-space:nowrap}
 .fd .fd-acts.has-time .fd-dtime svg{opacity:.7;flex:none}
 
@@ -13100,8 +12941,7 @@ html.mp-bnav #cart-lines,#cart-lines{display:block;margin-top:0!important}
 #cart .cg-dots i{width:6px;height:6px;border-radius:var(--r-pill);background:var(--hairline,var(--line));transition:width var(--d-base) var(--ease),background-color var(--d-base) var(--ease)}
 #cart .cg-dots i.on{width:18px;background:var(--ink)}
 #cart #cart-total{margin:var(--s-2) 0 0;padding:var(--s-3) var(--s-4);border-radius:var(--r-4);background:color-mix(in srgb,var(--ink) 6%,transparent)}
-#cart>.pay-badges{justify-content:center;gap:var(--s-2);margin:var(--s-3) 0 0;transform:scale(.8)}
-body:has(#cart.on)>#checkout-row{position:fixed;left:50%;bottom:calc(var(--mpd-clear,calc(env(safe-area-inset-bottom,0px) + 80px)) + var(--s-1));z-index:45;width:min(370px,calc(100% - 32px));box-sizing:border-box;display:flex;align-items:center;gap:var(--s-3);margin:0;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4);border-radius:28px;transform:translateX(-50%);background-color:var(--nv-glass,var(--glass-regular-tint));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--nv-rim,var(--line)),var(--nv-shadow,var(--e-2))}
+body:has(#cart.on)>#checkout-row{position:fixed;left:50%;z-index:45;width:min(370px,calc(100% - 32px));box-sizing:border-box;display:flex;align-items:center;gap:var(--s-3);margin:0;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4);border-radius:28px;transform:translateX(-50%);background-color:var(--nv-glass,var(--glass-regular-tint));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--nv-rim,var(--line)),var(--nv-shadow,var(--e-2))}
 [data-theme="dark"] body:has(#cart.on)>#checkout-row{background-color:rgba(22,28,52,.72)}
 html[data-theme="light"] body:has(#cart.on)>#checkout-row{background-color:rgba(255,255,255,.78)}
 #checkout-row .cg-tot{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
@@ -13202,46 +13042,23 @@ html body .mp-tick.has-art .mp-tick-play .mp-pv-disc{background:rgba(255,255,255
 html body .mp-pb-pow-more{font:700 var(--t-caption)/1 var(--font-rounded)!important;letter-spacing:0}
 /* Badge pills, redesigned (per dc): one height, the icon in a small round chip, SF Rounded label, a soft top light
    instead of the orbiting neon ring */
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill{position:relative;overflow:hidden;height:28px!important;min-height:28px!important;padding:0 var(--s-3) 0 var(--s-1)!important;gap:var(--s-1)!important;border:0!important;border-radius:var(--r-pill)!important;font:700 var(--t-small)/1 var(--font-rounded)!important;letter-spacing:.01em!important;text-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:none!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill .pill-ring{display:none!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill::before{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 60%)!important;filter:none!important;animation:none!important;pointer-events:none}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill{position:relative;overflow:hidden;letter-spacing:.01em!important;text-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:none!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill::before{position:absolute!important;inset:0!important;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 60%)!important;filter:none!important;animation:none!important;pointer-events:none}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-07::after{content:none!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill>span{position:relative;z-index:1}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill>:is(.chat-badge,.chat-badge-kitty,.chat-badge-mask,.chat-verified,.chat-badge-every){position:relative!important;inset:auto!important;z-index:1;display:grid!important;place-items:center;width:20px!important;height:20px!important;margin:0!important;border-radius:50%;background:rgba(255,255,255,.34);font-size:var(--t-caption)!important;line-height:20px!important;filter:none!important;animation:none!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill .chat-badge-kitty img{width:16px!important;height:16px!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill .chat-verified svg{width:14px!important;height:14px!important;filter:none!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill>:is(.chat-badge,.chat-badge-kitty,.chat-badge-mask,.chat-verified,.chat-badge-every){position:relative!important;inset:auto!important;z-index:1;display:grid!important;place-items:center;margin:0!important;filter:none!important;animation:none!important}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill .chat-verified svg{filter:none!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-vip{background:linear-gradient(135deg,#ffe28f,#f6b93b 55%,#e8960f)!important;color:#4a2800!important;box-shadow:0 2px 10px rgba(246,185,59,.35),inset 0 -1px 0 rgba(140,80,0,.25)!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-kitty{background:linear-gradient(135deg,#ffcbe3,#ff8cc2 55%,#f2609f)!important;color:#5c0d35!important;box-shadow:0 2px 10px rgba(255,140,194,.35),inset 0 -1px 0 rgba(150,20,80,.2)!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-07{background:linear-gradient(135deg,#232b5e,#080b22)!important;color:#eef2ff!important;box-shadow:inset 0 0 0 1px rgba(170,195,255,.3),0 2px 10px rgba(5,8,26,.4)!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-07::before{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 60%)!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-07>.chat-verified{background:rgba(255,255,255,.12)}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-every{border:1px solid transparent!important;color:#fff!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-every::before{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 60%)!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-every .cbe{width:20px!important;height:20px!important}
-/* Everypower pill remade as Galaxy (per dc): deep violet space with a pink glow, twinkling stars and a radiant orb
-   in the chip; no sheen. The stars ride on the (otherwise unused) ring element and ::after. */
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every{background:radial-gradient(90% 140% at 20% 20%,#6a3df0 0%,transparent 60%),radial-gradient(90% 140% at 90% 90%,#e0408f 0%,transparent 60%),#160a3a!important;border:0!important;color:#fff!important;box-shadow:0 2px 14px rgba(140,80,240,.5)!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every::before{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 60%)!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every .pill-ring,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every::after{content:""!important;display:block!important;position:absolute!important;inset:0!important;padding:0!important;border-radius:inherit;-webkit-mask:none!important;mask:none!important;filter:none!important;transform:none!important;z-index:0!important;pointer-events:none;animation:mpEvTwinkle 2.4s ease-in-out infinite!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every .pill-ring{background:radial-gradient(circle at 40% 24%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 86% 32%,#fff 0 .8px,transparent 1.3px),radial-gradient(circle at 70% 82%,#fff 0 .7px,transparent 1.2px)!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every::after{background:radial-gradient(circle at 60% 66%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 52% 18%,#fff 0 .7px,transparent 1.2px),radial-gradient(circle at 94% 70%,#fff 0 .8px,transparent 1.3px)!important;animation-delay:-1.2s!important}
-@keyframes mpEvTwinkle{0%,100%{opacity:.25}50%{opacity:1}}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-every>.chat-badge-every{background:rgba(255,255,255,.2)!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-every .cbe{border:0!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-every .cbe svg{width:15px!important;height:15px!important;filter:none!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-every .cbe::after{display:none!important}
-@media (prefers-reduced-motion:reduce){html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every .pill-ring,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every::after{animation:none!important;opacity:.8}}
 
 /* Everypower badge remade as Galaxy (per dc): the Bold ringed planet in white on deep violet with a pink glow; no sheen */
 html body .chat-badge-every .cbe{border:0!important;background:radial-gradient(90% 140% at 20% 20%,#6a3df0 0%,transparent 60%),radial-gradient(90% 140% at 90% 90%,#e0408f 0%,transparent 60%),#160a3a!important;box-shadow:0 0 0 1.5px var(--bg,#fff),0 1px 4px rgba(0,0,0,.35),0 0 8px rgba(140,80,240,.45)}
 html body .chat-badge-every .cbe::after{content:none!important;animation:none!important}
 html body .chat-badge-every .cbe svg{width:80%!important;height:80%!important;filter:none!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill-every .cbe{background:none!important;box-shadow:none!important}
 html body .mp-badge-mark .chat-badge-every .cbe{width:24px;height:24px}
-/* the pill's old infinity mask gives way to the planet (per dc) */
-html body .chat-badge-pill-every .chat-badge-every{width:20px!important;height:20px!important;margin:0!important}
-html body .chat-badge-pill-every .chat-badge-every .cbe{display:grid!important;place-items:center;width:20px!important;height:20px!important;border-radius:50%!important;-webkit-mask:none!important;mask:none!important;filter:none!important;background:rgba(255,255,255,.2)!important}
-html body .chat-badge-pill-every .chat-badge-every .cbe svg{display:block!important;width:15px!important;height:15px!important}
 /* fm off air: just the OFF AIR tag, centred in the space between the closed eyes and the right edge of the bubble (per dc, Dec 3) */
 html body .nv-fm.is-off .nv-tx{align-items:center;justify-content:center;text-align:center}
 html body .nv-fm.is-off .nv-tx b{justify-content:center;overflow:visible}
@@ -13262,35 +13079,24 @@ html body .chat-badge.chat-badge-every .cbe.cbe{display:inline-block!important;b
 html body .chat-badge.chat-badge-every .cbe.cbe svg{display:none!important}
 html body .chat-badge.chat-badge-every .cbe.cbe::before,html body .chat-badge.chat-badge-every .cbe.cbe::after{content:none!important}
 html body .chat-badge.chat-badge-every{background:none!important;box-shadow:none!important}
-html body .chat-badge.chat-badge-member svg{display:block;width:1em;height:1em}
+html body .chat-badge.chat-badge-member svg{display:block}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill{--t:#a3abc4;height:26px!important;min-height:26px!important;padding:0 var(--s-3) 0 var(--s-1)!important;gap:var(--s-1)!important;border:0!important;border-radius:var(--r-pill)!important;font:600 var(--t-small)/1 var(--font-rounded)!important;background:color-mix(in srgb,var(--t) 22%,rgba(255,255,255,.04))!important;color:color-mix(in srgb,var(--t) 35%,#fff)!important;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--t) 45%,transparent)!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill::before,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill::after,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .pill-ring{content:none!important;display:none!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill>:is(.chat-badge,.chat-badge-kitty,.chat-badge-mask,.chat-verified,.chat-badge-every){width:18px!important;height:18px!important;background:none!important;box-shadow:none!important;border-radius:0!important;font-size:var(--t-small)!important;line-height:1!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-verified svg{width:15px!important;height:15px!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-badge-kitty img{width:16px!important;height:16px!important;object-fit:contain}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-badge-mask img{width:18px!important;height:auto!important;max-height:18px;object-fit:contain}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-vip{--t:#f5b82e}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-07{--t:#8fa6ff}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-kitty{--t:#ff7fb8}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every{--t:#a66bff}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask{--t:#b9b2d6}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-heart{--t:#f2f2f7}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-100{--t:#ff4d3d}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-bot{--t:#7fb8d6}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-vip{--t:#f5b82e}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-07{--t:#8fa6ff}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-kitty{--t:#ff7fb8}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask{--t:#b9b2d6}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-heart{--t:#f2f2f7}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-100{--t:#ff4d3d}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-bot{--t:#7fb8d6}
 html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill{background:color-mix(in srgb,var(--t) 16%,#fff)!important;color:color-mix(in srgb,var(--t) 70%,#000)!important;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--t) 35%,transparent)!important}
 html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-heart{--t:#8e8e93}
 html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-07 .chat-verified .seal{fill:#2b3a8f!important;stroke:none!important}html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-07 .chat-verified .vcheck{stroke:#fff!important}
 /* Everypower is holographic (per dc, Dec 3): the planet and its pill shift through a slow rainbow foil, with a light sweep across the pill */
-@property --mp-holo{syntax:"<percentage>";inherits:false;initial-value:0%}
-@keyframes mpHolo{0%{--mp-holo:0%}100%{--mp-holo:300%}}
-@keyframes mpHoloSweep{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
-html body .chat-badge.chat-badge-every .cbe.cbe{background:linear-gradient(115deg,#8d6bff,#5ee7ff,#ff8fd6,#ffe68f,#8d6bff)!important;background-size:300% 100%!important;animation:mpHolo 4s linear infinite!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill{position:relative!important;overflow:hidden!important;isolation:isolate;background:linear-gradient(115deg,rgba(141,107,255,.34),rgba(94,231,255,.24),rgba(255,143,214,.3),rgba(255,230,143,.22),rgba(141,107,255,.34))!important;background-size:300% 100%!important;animation:mpHolo 6s linear infinite!important;box-shadow:inset 0 0 0 .5px rgba(200,180,255,.55)!important;color:#fff!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{position:absolute!important;inset:0!important;z-index:0;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%)!important}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill>*{position:relative;z-index:1}
-html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill{background:linear-gradient(115deg,rgba(141,107,255,.3),rgba(60,200,240,.24),rgba(255,110,200,.28),rgba(255,200,80,.26),rgba(141,107,255,.3))!important;background-size:300% 100%!important;color:#3d1d8a!important;box-shadow:inset 0 0 0 .5px rgba(141,107,255,.45)!important}
-@media (prefers-reduced-motion:reduce){html body .chat-badge.chat-badge-every .cbe.cbe,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{animation:none!important}}
 /* VIP and Everypower marks fill their badge and match Hello Kitty's size (per dc, Dec 3) */
 html body .chat-badge.chat-badge-member,html body .chat-badge.chat-badge-every{transform:scale(1.15);transform-origin:100% 100%}
 html body .chat-badge.chat-badge-member svg,html body .chat-badge.chat-badge-every .cbe.cbe{width:100%!important;height:100%!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill>:is(.chat-badge-member,.chat-badge-every){transform:none}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-badge-every .cbe.cbe{width:18px!important;height:18px!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-badge-member svg{width:17px!important;height:17px!important}
-/* the foil moves through --mp-holo, because the !important backgrounds above pin background-position and an animation cannot override that (Safari) */
-html body .chat-badge.chat-badge-every .cbe.cbe,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill,html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill{background-position:var(--mp-holo) 50%!important}
 /* V_V (the Sleep Mask pill, per dc, Dec 3): a rainy night inside the pill. Night sky, soft layered clouds drifting
    across the top, and thin rain falling at a slant. The scene is the same in light and dark: it is night either way. */
 @keyframes mpVvClouds{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
@@ -13313,8 +13119,6 @@ html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask.cha
 /* far rain: a fainter, slower layer behind the clouds, moved through --mp-rain (the !important background pins position) */
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask.chat-badge-pill,html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask.chat-badge-pill{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='41' height='30' viewBox='0 0 41 30'%3E%3Cg stroke='%23cfdcff' stroke-width='0.6' stroke-linecap='round' fill='none'%3E%3Cpath d='M8.7 17.4l-0.9 4.3' stroke-opacity='0.27'/%3E%3Cpath d='M8.7 -12.6l-0.9 4.3' stroke-opacity='0.27'/%3E%3Cpath d='M8.7 47.4l-0.9 4.3' stroke-opacity='0.27'/%3E%3Cpath d='M22.3 1.9l-0.7 3.1' stroke-opacity='0.24'/%3E%3Cpath d='M22.3 -28.1l-0.7 3.1' stroke-opacity='0.24'/%3E%3Cpath d='M22.3 31.9l-0.7 3.1' stroke-opacity='0.24'/%3E%3Cpath d='M27.2 12.8l-0.8 3.6' stroke-opacity='0.32'/%3E%3Cpath d='M27.2 -17.2l-0.8 3.6' stroke-opacity='0.32'/%3E%3Cpath d='M27.2 42.8l-0.8 3.6' stroke-opacity='0.32'/%3E%3Cpath d='M18.8 9.0l-1.0 4.6' stroke-opacity='0.34'/%3E%3Cpath d='M18.8 -21.0l-1.0 4.6' stroke-opacity='0.34'/%3E%3Cpath d='M18.8 39.0l-1.0 4.6' stroke-opacity='0.34'/%3E%3Cpath d='M11.0 17.2l-0.9 4.1' stroke-opacity='0.38'/%3E%3Cpath d='M11.0 -12.8l-0.9 4.1' stroke-opacity='0.38'/%3E%3Cpath d='M11.0 47.2l-0.9 4.1' stroke-opacity='0.38'/%3E%3Cpath d='M29.0 8.6l-1.1 5.0' stroke-opacity='0.22'/%3E%3Cpath d='M29.0 -21.4l-1.1 5.0' stroke-opacity='0.22'/%3E%3Cpath d='M29.0 38.6l-1.1 5.0' stroke-opacity='0.22'/%3E%3Cpath d='M17.5 22.7l-0.7 3.3' stroke-opacity='0.30'/%3E%3Cpath d='M17.5 -7.3l-0.7 3.3' stroke-opacity='0.30'/%3E%3Cpath d='M17.5 52.7l-0.7 3.3' stroke-opacity='0.30'/%3E%3Cpath d='M3.5 20.0l-1.0 4.5' stroke-opacity='0.31'/%3E%3Cpath d='M3.5 -10.0l-1.0 4.5' stroke-opacity='0.31'/%3E%3Cpath d='M3.5 50.0l-1.0 4.5' stroke-opacity='0.31'/%3E%3Cpath d='M34.4 9.4l-1.0 4.4' stroke-opacity='0.32'/%3E%3Cpath d='M34.4 -20.6l-1.0 4.4' stroke-opacity='0.32'/%3E%3Cpath d='M34.4 39.4l-1.0 4.4' stroke-opacity='0.32'/%3E%3C/g%3E%3C/svg%3E") -6px var(--mp-rain)/41px 30px repeat,radial-gradient(60% 120% at 82% -20%,rgba(150,170,230,.35),transparent 70%),linear-gradient(180deg,#141a33,#232a4a 70%,#2b3256)!important;animation:mpVvRainFar 1.4s linear infinite!important}
 @media (prefers-reduced-motion:reduce){html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask.chat-badge-pill,html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask.chat-badge-pill{animation:none!important}}
-/* no sheen on the Everypower pill (per dc, Dec 3); the foil still moves */
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{content:none!important;display:none!important;animation:none!important}
 /* VIP and Stars: compact full-width rectangles (picture left, name and price right) instead of tall tiles (per dc, Dec 3) */
 html body #shop-grid .product-card.is-vip,html body #shop-grid .product-card.is-stars{grid-column:1/-1;display:flex;align-items:center;gap:var(--s-3);padding:var(--s-2);border-radius:var(--r-4);background:var(--glass-regular-tint);border:var(--glass-hairline);box-shadow:var(--glass-spec);-webkit-backdrop-filter:var(--glass-regular);backdrop-filter:var(--glass-regular)}
 html body #shop-grid .product-card.is-stars{margin-top:calc(var(--s-2) - var(--s-5))}
@@ -13469,38 +13273,30 @@ html body .chat-avatar-wrap>.chat-verified{translate:-2px -3px}
 /* Everypower badge, Milky Way (per dc, Dec 4): white infinity on a navy disc with a band of starlight; the pill is a
    starfield with the same band, in both themes. */
 html:root:root:root body .chat-badge.chat-badge-every .cbe.cbe{background:#fff!important;animation:none!important}
-html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill{background:radial-gradient(circle at 12% 30%,#fff 0 .6px,transparent 1.1px),radial-gradient(circle at 27% 72%,#fff 0 .5px,transparent 1px),radial-gradient(circle at 44% 22%,rgba(255,255,255,.9) 0 .7px,transparent 1.2px),radial-gradient(circle at 58% 80%,#fff 0 .5px,transparent 1px),radial-gradient(circle at 71% 35%,#fff 0 .8px,transparent 1.3px),radial-gradient(circle at 86% 68%,rgba(255,255,255,.85) 0 .6px,transparent 1.1px),radial-gradient(circle at 93% 20%,#fff 0 .5px,transparent 1px),radial-gradient(circle at 36% 50%,rgba(255,255,255,.7) 0 .4px,transparent .9px),#070b24!important;color:#fff!important;box-shadow:inset 0 0 0 .5px rgba(190,200,255,.35),0 2px 12px rgba(10,16,60,.5)!important;animation:none!important;border:0!important}
 /* Everypower badge on avatars is just the infinity: black in light theme, white in dark, larger, glossy (a lit top and a shine line), no outline or glow
    so it reads over any photo (per dc, Dec 4) */
 html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every{background:none!important;box-shadow:none!important;border-radius:0!important;width:17px!important;height:17px!important;filter:none!important}
 html[data-theme="dark"]:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every{filter:none!important}
 html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{width:17px!important;height:17px!important;background:linear-gradient(180deg,#6b6b72 0%,#1c1c1f 46%,#000 54%,#26262a 100%)!important}
 html[data-theme="dark"]:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{background:linear-gradient(180deg,#fff 0%,#f1f2f5 44%,#b8bcc6 54%,#eef0f4 100%)!important}
-/* Everypower pill, a living night sky (per dc, Dec 4): stars drift slowly past, twinkle, a shooting star crosses every few
-   seconds while the band of starlight sways; the infinity glows softly. Still under reduced motion */
-html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill{position:relative!important;overflow:hidden!important;isolation:isolate},html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill{position:relative!important;overflow:hidden!important;isolation:isolate}
-html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring{content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:0!important;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,#fff 0 .7px,transparent 1.3px) 0 3px/41px 22px,radial-gradient(circle,rgba(215,225,255,.9) 0 .55px,transparent 1.1px) 17px 12px/57px 26px!important;animation:mpSkyDrift 22s linear infinite,mpSkyTwinkle 3.2s ease-in-out infinite alternate!important}
-html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:0!important;border-radius:inherit;pointer-events:none;background:linear-gradient(160deg,transparent 30%,rgba(190,200,255,.4) 44%,rgba(255,232,205,.3) 52%,rgba(190,200,255,.18) 58%,transparent 70%) no-repeat!important;background-size:260% 100%!important;animation:mpSkyBand 9s ease-in-out infinite alternate!important}
-html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring::after,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring::after{content:"";position:absolute;left:0;top:30%;width:30px;height:2px;border-radius:999px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(210,220,255,.55) 60%,#fff);box-shadow:0 0 4px rgba(255,255,255,.8);transform:translate(-40px,-4px) rotate(12deg);opacity:0;animation:mpSkyShoot 7s ease-out infinite}
-html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill>:not(.pill-ring),html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill>:not(.pill-ring){position:relative;z-index:1}
-html:root:root:root body .chat-badge-pill.chat-badge-pill-every .chat-badge.chat-badge-every{animation:none!important;filter:none!important}
-@keyframes mpSkyDrift{to{background-position:-41px 3px,-40px 12px}}
-@keyframes mpSkyTwinkle{0%{opacity:.35}50%{opacity:1}100%{opacity:.55}}
-@keyframes mpSkyShoot{0%,58%{transform:translate(-40px,-5px) rotate(12deg);opacity:0}62%{opacity:1}74%,100%{transform:translate(150px,9px) rotate(12deg);opacity:0}}
-@keyframes mpSkyBand{from{background-position:100% 0}to{background-position:0 0}}
-@media (prefers-reduced-motion:reduce){html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring::after,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring::after{display:none!important}html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after,html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring,html:root:root:root body .chat-badge-pill.chat-badge-pill-every .chat-badge.chat-badge-every{animation:none!important}}
-html:root:root:root body .chat-badge-pill.chat-badge-pill-every .chat-badge.chat-badge-every .cbe.cbe{background:#fff!important;animation:none!important}
-/* Everypower pill (dc, Dec 6e): a bit smaller, a real gloss (lit top half, bright rim, soft lower glow) and motion
-   you can see: a shine sweeps across every few seconds, the stars twinkle and a shooting star crosses more often */
-html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill{height:22px!important;min-height:22px!important;font-size:11px!important;padding:0 8px 0 2px!important;gap:2px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 2px rgba(150,170,255,.3),inset 0 0 0 .5px rgba(205,215,255,.5),0 2px 10px rgba(30,40,130,.45)!important}
-html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill::before,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill::before{content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:0!important;border-radius:inherit;pointer-events:none;opacity:1!important;background:linear-gradient(180deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,.12) 45%,rgba(255,255,255,0) 52%),radial-gradient(70% 60% at 50% 115%,rgba(150,175,255,.35),transparent 70%)!important}
-html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.6) 50%,transparent 70%) no-repeat!important;background-size:100% 100%!important;translate:-100% 0;mix-blend-mode:screen;animation:mpEvShine 3.8s cubic-bezier(.32,.72,0,1) infinite!important}
-html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring{animation:mpSkyDrift 14s linear infinite,mpSkyTwinkle 1.6s ease-in-out infinite alternate!important}
-html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring::after,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring::after{animation:mpSkyShoot 4.2s ease-out infinite}
-html:root:root:root body .chat-badge-pill.chat-badge-pill-every .chat-badge.chat-badge-every,html:root:root:root body .chat-badge-pill.chat-badge-pill-every .chat-badge.chat-badge-every .cbe.cbe{width:16px!important;height:16px!important}
-html:root:root:root body .chat-badge-pill.chat-badge-pill-every .chat-badge.chat-badge-every .cbe svg{width:13px!important;height:13px!important}
-@keyframes mpEvShine{0%{translate:-100% 0}38%,100%{translate:100% 0}}
-@media (prefers-reduced-motion:reduce){html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after,html:root:root:root body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{animation:none!important;translate:0 0;opacity:.35}}
+/* Everypower pill (per dc, Dec 6): a small night-sky pill. Two star layers drift past at different speeds, a third layer
+   twinkles, and two shooting stars cross at different times. A soft static gloss sits on top; no shine sweep.
+   Everything is still under reduced motion */
+.chat-badge-pill.chat-badge-pill-every,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill{position:relative!important;isolation:isolate;overflow:hidden!important;height:22px!important;min-height:22px!important;padding:0 8px 0 2px!important;gap:2px!important;border:0!important;font-size:11px!important;color:#fff!important;text-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:radial-gradient(120% 140% at 18% 0%,#1d2a6b 0%,transparent 60%),radial-gradient(90% 120% at 100% 100%,#2a1550 0%,transparent 65%),#070b24!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 2px rgba(150,170,255,.3),inset 0 0 0 .5px rgba(205,215,255,.5),0 2px 10px rgba(30,40,130,.45)!important;animation:none!important}
+.chat-badge-pill.chat-badge-pill-every>:not(.pill-ring),html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill>:not(.pill-ring){position:relative;z-index:2}
+.chat-badge-pill.chat-badge-pill-every .pill-ring,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring{content:"";display:block!important;position:absolute!important;inset:0!important;z-index:0!important;padding:0!important;border-radius:inherit;pointer-events:none;filter:none!important;-webkit-mask:none!important;mask:none!important;opacity:1;background:radial-gradient(circle,#fff 0 .7px,transparent 1.3px) 0 4px/41px 22px,radial-gradient(circle,rgba(215,225,255,.85) 0 .5px,transparent 1px) 17px 13px/29px 22px,radial-gradient(circle,rgba(255,255,255,.7) 0 .45px,transparent .9px) 6px 17px/23px 22px;animation:mpEvDrift 7s linear infinite!important}
+.chat-badge-pill.chat-badge-pill-every::after,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:0!important;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,#fff 0 .9px,rgba(200,215,255,.5) 1.2px,transparent 1.8px) 9px 6px/53px 22px,radial-gradient(circle,#fff 0 .8px,transparent 1.5px) 34px 15px/47px 22px;animation:mpEvTwinkle 2.4s ease-in-out infinite alternate,mpEvDriftSlow 16s linear infinite!important}
+.chat-badge-pill.chat-badge-pill-every::before,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::before{content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:1!important;border-radius:inherit;pointer-events:none;opacity:1!important;filter:none!important;animation:none!important;background:linear-gradient(180deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,.1) 45%,rgba(255,255,255,0) 52%)!important}
+.chat-badge-pill.chat-badge-pill-every .pill-ring::before,.chat-badge-pill.chat-badge-pill-every .pill-ring::after{content:"";position:absolute;left:0;width:26px;height:1.5px;border-radius:999px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(210,220,255,.6) 65%,#fff);box-shadow:0 0 4px rgba(255,255,255,.85);opacity:0}
+.chat-badge-pill.chat-badge-pill-every .pill-ring::before{top:20%;animation:mpEvShoot 3.6s linear infinite}
+.chat-badge-pill.chat-badge-pill-every .pill-ring::after{top:55%;animation:mpEvShoot 5.4s linear 1.8s infinite}
+.chat-badge-pill.chat-badge-pill-every .chat-badge-every,.chat-badge-pill.chat-badge-pill-every .chat-badge-every .cbe.cbe,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill>.chat-badge-every,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill .chat-badge-every .cbe.cbe{width:16px!important;height:16px!important;overflow:visible!important;animation:none!important;filter:none!important}
+.chat-badge-pill.chat-badge-pill-every .chat-badge-every .cbe svg,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill .chat-badge-every .cbe svg{width:13px!important;height:13px!important}
+@keyframes mpEvDrift{to{background-position:-82px 4px,-58px 13px,-23px 17px}}
+@keyframes mpEvDriftSlow{to{background-position:-44px 6px,-13px 15px}}
+@keyframes mpEvTwinkle{0%{opacity:.2}100%{opacity:1}}
+@keyframes mpEvShoot{0%,55%{transform:translate(-30px,-4px) rotate(14deg);opacity:0}60%{opacity:1}78%,100%{transform:translate(130px,8px) rotate(14deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.chat-badge-pill.chat-badge-pill-every .pill-ring,.chat-badge-pill.chat-badge-pill-every::after,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill .pill-ring,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-every.chat-badge-pill::after{animation:none!important}.chat-badge-pill.chat-badge-pill-every .pill-ring::before,.chat-badge-pill.chat-badge-pill-every .pill-ring::after{display:none}}
 /* Dashboard charts (dc, Dec 6): black cards in dark, white in light, one accent each (--ac) */
 .dz-delta{flex:none;white-space:nowrap}
 .dz-delta{font-style:normal;font-size:11px;letter-spacing:0;font-weight:700;color:var(--muted)}
@@ -13510,8 +13306,8 @@ html[data-theme="dark"] .dz-delta.is-up{color:#30d158}
 html[data-theme="dark"] .dz-delta.is-down{color:#ff6961}
 .dz-charts,.dz-more{display:flex;flex-direction:column}
 .dz-charts:empty,.dz-more:empty{display:none}
-.dz-chart{--ch-bg:var(--dz-box,#fff);--ch-grid:#d1d1d6;--ch-lab:#8e8e93;--ch-ink:#1c1c1e;--acx:color-mix(in srgb,var(--ac) 78%,#000);position:relative;padding:16px 16px 8px;border-radius:var(--r-4);background:var(--ch-bg);color:var(--ch-ink);border:1px solid color-mix(in srgb,var(--ink) 8%,transparent);box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05);overflow:hidden;-webkit-user-select:none;user-select:none}
-html[data-theme="dark"] .dz-chart{--ch-bg:var(--dz-box,#000);--ch-grid:#3a3a3c;--ch-lab:#8e8e93;--ch-ink:#fff;--acx:var(--ac);border-color:rgba(255,255,255,.07);box-shadow:none}
+.dz-chart{--ch-grid:#d1d1d6;--ch-lab:#8e8e93;--ch-ink:#1c1c1e;--acx:color-mix(in srgb,var(--ac) 78%,#000);position:relative;padding:16px 16px 8px;border-radius:var(--r-4);background:var(--ch-bg);color:var(--ch-ink);border:1px solid color-mix(in srgb,var(--ink) 8%,transparent);box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05);overflow:hidden;-webkit-user-select:none;user-select:none}
+html[data-theme="dark"] .dz-chart{--ch-grid:#3a3a3c;--ch-lab:#8e8e93;--ch-ink:#fff;--acx:var(--ac);border-color:rgba(255,255,255,.07);box-shadow:none}
 .dz-ch-top{display:flex;align-items:flex-start;gap:8px}
 .dz-ch-big{flex:1 0 auto;display:flex;flex-direction:column}
 .dz-ch-big b{line-height:1.05;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -13598,15 +13394,13 @@ html:root body .dz .dz-search{flex-direction:row;background:var(--dz-box)!import
 .fd-ph.is-in video{opacity:1}
 .fd-ph-play{position:absolute;left:8px;bottom:8px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none}
 .fd-ph-play svg{width:14px;height:14px;margin-left:2px}
-.fd-car{position:relative;margin:10px -16px 2px}
-.fd-car-cell{flex:none;width:78%;scroll-snap-align:center;transform-origin:50% 100%;will-change:transform}
+.fd-car-cell{flex:none;scroll-snap-align:center}
 .fd-car-cell:first-child{scroll-snap-align:start}
 .fd-car-cell:last-child{scroll-snap-align:end}
-.fd-car .fd-ph{aspect-ratio:4/5;border-radius:var(--r-3)}
 .fd-r .fd-car{max-width:none}
 .fd-c-th.is-vid{background:#000}
 .fd-c-th-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.fd-v-frame video{max-width:100%;max-height:100%;background:#000}
+.fd-v-frame video{background:#000}
 .fd-v-n{position:absolute;top:calc(env(safe-area-inset-top,0px) + 22px);left:0;right:0;text-align:center;color:rgba(255,255,255,.85);font-size:var(--t-small);font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none}
 .fd-v-info{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 44px);display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;border-radius:var(--r-4);background:rgba(20,20,22,.72);color:#fff;-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
 .fd-v-who{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -13619,7 +13413,6 @@ html:root body .dz .dz-search{flex-direction:row;background:var(--dz-box)!import
 .fd-v-credit{display:flex;align-items:center;gap:8px;width:100%;margin-top:4px;padding:8px 12px;border:0;border-radius:var(--r-2);background:rgba(255,255,255,.1);color:rgba(255,255,255,.9);font:inherit;font-size:var(--t-small);text-align:left;cursor:pointer}
 .fd-v-credit span{flex:1;min-width:0}
 .fd-v-credit svg{flex:none;width:16px;height:16px}
-.fd-v-dots{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
 @media (prefers-reduced-motion:reduce){.fd-car-cell{transform:none!important;opacity:1!important}}
 /* Sign out's second tap (per dc, Dec 6: polish): solid red, white label and icon, a bar counting down the 3s */
 html body .mp-profile-bar .mp-profile-signout{position:relative;overflow:hidden;transition:background 250ms,color 250ms}
@@ -13685,7 +13478,6 @@ html body .fd-mi .fd-mi-ic,html body .fd-mi .fd-mi-ic svg{border:0;outline:0;box
 html body .mp-settings-content .chat-bio-count{margin:0;text-align:left;font-size:13px;color:var(--muted)}
 /* Add embed picker: choose a service, then fill in the handle or link */
 .sig-embed-bar.sig-ep{display:block;margin:8px 0 0;padding:0}
-.sig-embed-bar.sig-ep.hidden{display:none}
 .sig-ep-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .sig-ep-grid[hidden],.sig-ep-form[hidden]{display:none}
 .sig-ep-opt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border:0;border-radius:16px;background:none;color:var(--ink);font:inherit;font-size:11px;font-weight:600;cursor:pointer}
@@ -13723,7 +13515,6 @@ html body .fd-car{margin:12px 0 2px;max-width:min(78%,340px)}
 html body .fd-car-cell{position:absolute;inset:0;width:auto;will-change:transform}
 .fd-car-cell:not(.is-top){pointer-events:none}
 html body .fd-car .fd-ph{width:100%;height:100%;aspect-ratio:auto;border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
-.fd-car-cell:not(.is-top) .fd-ph{filter:brightness(.82)}
 .fd-car .fd-ph img,.fd-car .fd-ph video{-webkit-user-drag:none;pointer-events:none}
 /* Globe videos in the feed: play/pause and sound in place, a corner button for full screen (dc, Dec 6) */
 .fd-ph.is-vid .fd-ph-play{opacity:0;transition:opacity 150ms ease}
