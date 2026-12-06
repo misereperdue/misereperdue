@@ -7282,11 +7282,11 @@
       if ("social" === e.kind) return ie(e.network) + " " + x(e.handle);
       var t = e.src || "";
       return /spotify/i.test(t)
-        ? "🎵 Spotify"
+        ? ie("spotify") + " Spotify"
         : /soundcloud/i.test(t)
-          ? "🎵 SoundCloud"
+          ? ie("soundcloud") + " SoundCloud"
           : /vimeo/i.test(t)
-            ? "🎬 Vimeo"
+            ? ie("vimeo") + " Vimeo"
             : "🔗 Embed";
     }
     function le() {
@@ -7435,31 +7435,86 @@
         });
       }
       if (W) {
+        /* Add embed opens a picker: choose a service, then fill in a handle or paste a link (per dc, Dec 6) */
         var n = V("button", "btn sig-embed-btn", Z, "＋ Add embed");
         n.type = "button";
-        var a = V("div", "sig-embed-bar hidden", Z);
-        ((a.innerHTML =
-          '<input type="text" class="sig-embed-input" placeholder="Paste a music link or a social profile link…"><button type="button" class="btn accent sig-embed-add">Add</button>'),
-          n.addEventListener("click", function () {
-            a.classList.toggle("hidden");
-          }),
-          a.querySelector(".sig-embed-add").addEventListener("click", function () {
-            var e = a.querySelector(".sig-embed-input"),
-              t = ue(e.value);
-            t
-              ? te.length >= 2
-                ? (K.textContent = "Two embeds max.")
-                : (te.push(t), (e.value = ""), a.classList.add("hidden"), le(), pe())
-              : (K.textContent =
-                  "That embed isn't supported — try a Spotify, SoundCloud, Vimeo or social profile link.");
-          }));
+        var a = V("div", "sig-embed-bar sig-ep hidden", Z),
+          EP = [
+            ["x", "X", "x.com/", "username"],
+            ["instagram", "Instagram", "instagram.com/", "username"],
+            ["tiktok", "TikTok", "tiktok.com/@", "username"],
+            ["youtube", "YouTube", "youtube.com/@", "channel"],
+            ["spotify", "Spotify", "", "Paste a Spotify song, album or playlist link"],
+            ["soundcloud", "SoundCloud", "", "Paste a SoundCloud track or playlist link"],
+            ["vimeo", "Vimeo", "", "Paste a Vimeo video link"],
+          ],
+          epK = null;
+        a.innerHTML =
+          '<div class="sig-ep-grid">' +
+          EP.map(function (q) {
+            return '<button type="button" class="sig-ep-opt" data-k="' + q[0] + '"><i class="sig-ep-ic is-' + q[0] + '">' + ie(q[0]) + "</i><span>" + q[1] + "</span></button>";
+          }).join("") +
+          '</div><div class="sig-ep-form" hidden><div class="sig-ep-head"><i class="sig-ep-ic"></i><b></b></div><label class="sig-ep-field"><span class="sig-ep-pre"></span><input type="text" class="sig-embed-input" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><div class="sig-ep-acts"><button type="button" class="btn sig-ep-back">Back</button><button type="button" class="btn accent sig-embed-add">Add</button></div></div>';
+        var epGrid = a.querySelector(".sig-ep-grid"),
+          epForm = a.querySelector(".sig-ep-form"),
+          epIn = a.querySelector(".sig-embed-input");
+        function epReset() {
+          epK = null;
+          epGrid.hidden = !1;
+          epForm.hidden = !0;
+          epIn.value = "";
+        }
+        n.addEventListener("click", function () {
+          if (a.classList.contains("hidden") && te.length >= 2) return void (K.textContent = "Two embeds max. Remove one to add another.");
+          K.textContent = "";
+          epReset();
+          a.classList.toggle("hidden");
+        });
+        a.querySelectorAll(".sig-ep-opt").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var q = EP.filter(function (x) { return x[0] === b.dataset.k; })[0];
+            epK = q;
+            epGrid.hidden = !0;
+            epForm.hidden = !1;
+            var hd = epForm.querySelector(".sig-ep-head");
+            hd.querySelector("i").className = "sig-ep-ic is-" + q[0];
+            hd.querySelector("i").innerHTML = ie(q[0]);
+            hd.querySelector("b").textContent = q[1];
+            epForm.querySelector(".sig-ep-pre").textContent = q[2];
+            epForm.querySelector(".sig-ep-pre").hidden = !q[2];
+            epIn.placeholder = q[3];
+            epIn.inputMode = q[2] ? "text" : "url";
+            epIn.focus({ preventScroll: !0 });
+          });
+        });
+        a.querySelector(".sig-ep-back").addEventListener("click", function () { K.textContent = ""; epReset(); });
+        function epAdd() {
+          if (!epK) return;
+          var v = epIn.value.trim(), t = null;
+          if (!v) return void epIn.focus();
+          if (epK[2]) {
+            var h = v.replace(/^https?:\/\/(www\.)?[^\/]+\//i, "").replace(/^@/, "").replace(/[\/?#].*$/, "");
+            t = h ? ue("https://" + epK[2] + h) : null;
+          } else {
+            t = ue(v);
+            var ok = { spotify: /spotify/i, soundcloud: /soundcloud/i, vimeo: /vimeo/i }[epK[0]];
+            t && ok && !ok.test(t.src || "") && (t = null);
+          }
+          if (!t) return void (K.textContent = epK[2] ? "That doesn't look like a " + epK[1] + " " + epK[3] + "." : "That isn't a " + epK[1] + " link.");
+          if (te.length >= 2) return void (K.textContent = "Two embeds max.");
+          te.push(t);
+          K.textContent = "";
+          a.classList.add("hidden");
+          epReset();
+          le();
+          pe();
+        }
+        a.querySelector(".sig-embed-add").addEventListener("click", epAdd);
+        epIn.addEventListener("keydown", function (e) { "Enter" === e.key && (e.preventDefault(), epAdd()); });
       }
     })();
-    var ve = V("div", null, o);
-    ((ve.style.cssText =
-      "display:flex;align-items:center;justify-content:space-between;margin:10px 0 8px;"),
-      (V("span", null, ve, "Show signatures").style.cssText =
-        "font-size:13px;opacity:.75;"));
+    var ve = V("div", "sig-show-row", o);
+    V("span", null, ve, "Show signatures");
     var fe = V("button", "btn", ve, "On");
     function ge() {
       var e = !0;
