@@ -661,18 +661,21 @@
   /* ---------- where it sits: above the message box in Chat, else the bottom edge ---------- */
   function place() {
     if (html.classList.contains("fm-lock")) return;
-    var b = null, v = panelView();
+    var b = null, v = panelView(), typing = false;
     if (kbLift) b = kbLift;
     else if (v === "journal") {
       var ir = document.querySelector("#journal .chat-inputrow");
-      if (ir && ir.style.bottom) return;
-      if (ir && ir.offsetHeight) b = Math.round((parseFloat(getComputedStyle(ir).bottom) || 0) + ir.offsetHeight + 10);
+      /* typing: the nav rides up with the box (it fades out on the way) instead of the box sliding through it */
+      if (ir && ir.style.bottom) { b = Math.round(parseFloat(ir.style.bottom) + ir.offsetHeight + 10); ir = null; typing = true; }
+      /* the box's resting spot, not its computed one: right after the keyboard closes the box is still sliding
+         down, and measuring it mid-slide parked the nav in the middle of the screen (per dc: nav breaks) */
+      if (ir && ir.offsetHeight) b = Math.round((+ir.getAttribute("data-rest") || parseFloat(getComputedStyle(ir).bottom) || 0) + ir.offsetHeight + 10);
     }
     var cur = parseFloat(html.style.getPropertyValue("--mpd-b")) || 0;
     if (b) { if (Math.abs(b - cur) > 1) html.style.setProperty("--mpd-b", b + "px"); }
     else if (cur) html.style.removeProperty("--mpd-b");
     /* Page room is worked out from where the pill is going, not where its slide currently is (no stale gap after a page change). */
-    if (!menuOpen() && !away) { if (b) html.style.setProperty("--mpd-clear", Math.round(b + H + 8) + "px"); else html.style.removeProperty("--mpd-clear"); }
+    if (!menuOpen() && !away && !typing) { if (b) html.style.setProperty("--mpd-clear", Math.round(b + H + 8) + "px"); else html.style.removeProperty("--mpd-clear"); }
   }
 
   /* ---------- typing: the bar steps aside ---------- */
@@ -701,11 +704,16 @@
     clearTimeout(awayT);
     if (away) return;
     var t = e.target;
+    /* the message box: step aside at once, as the box starts rising (a 90 ms wait let the box slide through the nav) */
+    if (t.closest && t.closest("#journal .chat-inputbar")) return void setAway(true);
     awayT = setTimeout(function () { if (document.activeElement === t) setAway(true); }, 90);
   });
   document.addEventListener("focusout", function (e) {
     if (!isField(e.target)) return;
-    awayT = setTimeout(function () { if (!isField(document.activeElement) || dock.contains(document.activeElement)) setAway(false); place(); }, 120);
+    /* Chat: back once the box has nearly finished sliding down (the nav already moved down with it, unseen) */
+    var chat = panelView() === "journal";
+    if (chat) requestAnimationFrame(place);
+    awayT = setTimeout(function () { if (!isField(document.activeElement) || dock.contains(document.activeElement)) setAway(false); place(); }, chat ? 240 : 120);
   });
   function vv() {
     var v = window.visualViewport;

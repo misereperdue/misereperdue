@@ -155,24 +155,43 @@
     if (n < 2) { var g = el("div", "fd-media n1"); ids.forEach(function (id, i) { g.appendChild(tile(o, id, i, n, onOpen)); }); return g; }
     /* a fanned stack you flick through (per dc, Dec 6): the top photo follows your finger and flies off,
        the next one rises from underneath; swipe left for the next, right to bring the last one back */
-    var car = el("div", "fd-car"), deck = el("div", "fd-car-deck"), dots = el("div", "fd-car-dots"), cards = [], cur = 0;
-    ids.forEach(function (id, i) { var c = el("div", "fd-car-cell"); c.appendChild(tile(o, id, i, n, onOpen)); deck.appendChild(c); cards.push(c); dots.appendChild(el("i", i ? "" : "on")); });
-    /* the page's tab swipe leaves the stack alone; a nudging chevron on the right says it swipes (no dots, per dc, Dec 6) */
+    var car = el("div", "fd-car"), deck = el("div", "fd-car-deck"), cards = [], cur = 0;
+    ids.forEach(function (id, i) { var c = el("div", "fd-car-cell"); c.appendChild(tile(o, id, i, n, onOpen)); deck.appendChild(c); cards.push(c); });
+    /* the page's tab swipe leaves the stack alone (per dc, Dec 6) */
     car.setAttribute("data-noswipe", "");
-    var hint = el("span", "fd-car-hint", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/><path d="m19 6-6 6 6 6" opacity=".45"/></svg>');
-    hint.setAttribute("aria-hidden", "true");
-    car.append(deck, hint);
-    var FAN = [[0, 0, 1], [14, 4, 0.95], [-12, -4, 0.9], [8, 2, 0.86]];
+    /* what says "swipe" (per dc, Dec 6b: the chevron bubble had to go): the photos underneath peek out on the right
+       like a deck, a slim track beside them shows where you are and slides as you flick, and the top photo nudges
+       once when it first comes into view */
+    var peek = Math.min(n - 1, 3) * 10;
+    var ind = el("span", "fd-car-ind"), fill = el("i");
+    ind.appendChild(fill); ind.setAttribute("aria-hidden", "true");
+    ind.style.right = -(peek + 14) + "px";
+    fill.style.height = 100 / n + "%";
+    car.append(deck, ind);
+    var FAN = [[0, 1, 1], [10, 0.94, 0.9], [20, 0.88, 0.78], [30, 0.82, 0.66]];
     function lay(anim) {
       cards.forEach(function (c, i) {
         var d = (i - cur + n) % n, f = FAN[Math.min(d, 3)];
         c.style.transition = anim && !RM.matches ? "transform 420ms cubic-bezier(.32,.72,0,1), opacity 250ms ease" : "none";
-        c.style.transform = "translateX(" + f[0] + "px) rotate(" + f[1] + "deg) scale(" + f[2] + ")";
+        c.style.transform = "translateX(" + f[0] + "px) scale(" + f[1] + ")";
         c.style.zIndex = String(n - d);
+        c.style.setProperty("--fd-dim", String(f[2]));
         c.style.opacity = d > 3 ? "0" : "1";
         c.classList.toggle("is-top", d === 0);
       });
-      [].forEach.call(dots.children, function (x, j) { x.classList.toggle("on", j === cur); });
+      fill.style.transform = "translateY(" + cur * 100 + "%)";
+    }
+    if (window.IntersectionObserver && !RM.matches) {
+      var seen = new IntersectionObserver(function (es) {
+        if (!es[0].isIntersecting) return;
+        seen.disconnect();
+        setTimeout(function () {
+          var top = cards[cur];
+          if (!top || drag || !top.animate) return;
+          top.animate([{ transform: "translateX(0) rotate(0)" }, { transform: "translateX(-22px) rotate(-2.5deg)", offset: 0.4 }, { transform: "translateX(0) rotate(0)" }], { duration: 900, easing: "cubic-bezier(.32,.72,0,1)" });
+        }, 450);
+      }, { threshold: 0.7 });
+      seen.observe(deck);
     }
     lay(false);
     var sx = 0, sy = 0, dx = 0, t0 = 0, drag = 0, pid = null;
@@ -205,7 +224,7 @@
       if (dx < 0) {
         /* next: the top photo flies off left, then tucks in at the back */
         top.style.transition = RM.matches ? "none" : "transform 250ms cubic-bezier(.32,.72,0,1)";
-        top.style.transform = "translateX(" + -w * 1.1 + "px) rotate(-14deg)";
+        top.style.transform = "translateX(" + -w * 1.15 + "px) rotate(-10deg)";
         cur = (cur + 1) % n;
         setTimeout(function () { lay(true); }, RM.matches ? 0 : 180);
       } else {
@@ -213,7 +232,7 @@
         cur = (cur - 1 + n) % n;
         var back = cards[cur];
         back.style.transition = "none";
-        back.style.transform = "translateX(" + w * 1.1 + "px) rotate(14deg)";
+        back.style.transform = "translateX(" + -w * 1.15 + "px) rotate(-10deg)";
         back.style.zIndex = String(n + 1);
         back.getBoundingClientRect();
         lay(true);

@@ -446,7 +446,6 @@
   function overview(pane, ctx) {
     /* the range switch: every chart and total below follows it */
     var rangeSeg = segment(RANGES, ctx.range, function (r) { ctx.setRange(r); }, "dz-range");
-    pane.appendChild(rangeSeg);
     /* headline: the numbers that are "now", once */
     var head = el("section", "dz-card dz-head");
     head.innerHTML = '<div class="dz-kpis"><div><small>Members</small><b data-k="members">–</b></div><div><small>VIP</small><b data-k="vip">–</b></div><div><small><i class="dz-dot"></i>Online</small><b data-k="online">–</b></div></div><div class="dz-status"></div>';
@@ -454,7 +453,9 @@
     var chatB = btn("Chat …", "dz-chip");
     var fmB = btn("FM …", "dz-chip");
     top.append(chatB, fmB);
+    /* the "now" box first, then the range switch right above the charts it drives (per dc, Dec 6b) */
     pane.appendChild(head);
+    pane.appendChild(rangeSeg);
     var charts = el("div", "dz-charts"), more = el("div", "dz-more");
     pane.append(charts, more);
     var painted = {};

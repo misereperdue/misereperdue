@@ -5797,7 +5797,7 @@ html.mp-pr-hold #shop-grid .tile-wrap{-webkit-backdrop-filter:none!important;bac
   -webkit-user-select: none;
   user-select: none;
 }
-.page:has(> #journal.on) + .mp-end {
+.page:has(> #journal.on) ~ .mp-end {
   display: none;
 }
 .mp-end-eyes {
@@ -7618,7 +7618,7 @@ svg[data-hi].hi-play {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + var(--cr-up, 8px));
   margin: 0;
   padding: 12px 12px;
   box-shadow: var(--sheet-shadow, var(--shadow));
@@ -7700,16 +7700,16 @@ svg[data-hi].hi-play {
 .chat-msg.chat-private .chat-photo-card,.chat-msg.chat-private .chat-np{box-shadow:0 0 0 1.5px rgba(140,120,255,.6),0 0 20px rgba(120,100,255,.35)}
 .chat-pm-cap{display:flex;align-items:center;gap:4px;margin-top:3px;font-size:var(--t-caption);font-weight:600;letter-spacing:.01em}
 .chat-msg.mine .chat-pm-cap{justify-content:flex-end}
-.chat-pm-chip{position:absolute;left:0;bottom:calc(100% + 8px);display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:8px 8px 8px 12px;border-radius:999px;font-size:13px;font-weight:600;background:var(--sheet-bg,var(--glass-regular-tint));border:1px dashed rgba(140,120,255,.7);-webkit-backdrop-filter:var(--sheet-blur,var(--glass-regular));backdrop-filter:var(--sheet-blur,var(--glass-regular));box-shadow:0 0 16px rgba(120,100,255,.3),var(--sheet-shadow,var(--shadow));animation:chat-msg-in .25s ease-out}
+.chat-pm-chip{position:absolute;left:0;bottom:calc(100% + var(--cr-up,8px));display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:8px 8px 8px 12px;border-radius:999px;font-size:13px;font-weight:600;background:var(--sheet-bg,var(--glass-regular-tint));border:1px dashed rgba(140,120,255,.7);-webkit-backdrop-filter:var(--sheet-blur,var(--glass-regular));backdrop-filter:var(--sheet-blur,var(--glass-regular));box-shadow:0 0 16px rgba(120,100,255,.3),var(--sheet-shadow,var(--shadow));animation:chat-msg-in .25s ease-out}
 .chat-pm-chip .chat-pm-ico{color:#8a7cff;flex:none}
 .chat-pm-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chat-pm-x{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:0;padding:0;cursor:pointer;color:var(--ink);background:rgba(128,128,128,.22)}
-.chat-inputrow:has(> .chat-attach:not([hidden])) > .chat-pm-chip{bottom:calc(100% + 16px + var(--tray-row-h,96px))}
+.chat-inputrow:has(> .chat-attach:not([hidden])) > .chat-pm-chip{bottom:calc(100% + 8px + var(--cr-up,8px) + var(--tray-row-h,96px))}
 .chat-inputrow.chat-pm-mode .chat-inputbar{box-shadow:0 0 0 1.5px rgba(140,120,255,.55),0 0 18px rgba(120,100,255,.25)}
 
 .chat-plus svg{transition:transform 250ms var(--spring)}
 .chat-plus.is-open svg{transform:rotate(45deg)}
-.chat-plus-menu{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;min-width:190px;padding:4px;border-radius:var(--r-3);border:1px solid var(--sheet-border);box-shadow:var(--sheet-shadow,0 12px 40px rgba(0,0,0,.35));color:var(--sheet-text,inherit);transform-origin:18px calc(100% + 22px);transform:scale(.6);opacity:0;transition:transform 420ms cubic-bezier(.32,.72,0,1),opacity 250ms cubic-bezier(.32,.72,0,1)}
+.chat-plus-menu{position:absolute;left:0;bottom:calc(100% + var(--cr-up,8px));z-index:30;min-width:190px;padding:4px;border-radius:var(--r-3);border:1px solid var(--sheet-border);box-shadow:var(--sheet-shadow,0 12px 40px rgba(0,0,0,.35));color:var(--sheet-text,inherit);transform-origin:18px calc(100% + 22px);transform:scale(.6);opacity:0;transition:transform 420ms cubic-bezier(.32,.72,0,1),opacity 250ms cubic-bezier(.32,.72,0,1)}
 .chat-plus-menu.is-in{transform:none;opacity:1}
 .chat-plus-menu.is-out{transform:scale(.7);opacity:0;transition-duration:150ms}
 .chat-plus-menu .chat-pmenu-row,.chat-pbig .chat-pmenu-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px;border:0;border-radius:var(--r-2);background:none;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 150ms,transform 150ms}
@@ -7762,7 +7762,7 @@ svg[data-hi].hi-play {
 .chat-mention-menu .chat-pmenu-row .chat-avatar-wrap,.chat-mention-menu .chat-pmenu-row img,.chat-mention-menu .chat-pmenu-row .chat-avatar{width:30px!important;height:30px!important;flex:none;border-radius:50%;object-fit:cover}
 .chat-mention-menu .chat-pmenu-row span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chat-mention-menu .chat-pmenu-row.is-sel{background:rgba(127,127,127,.18)}
-.chat-inputrow:has(> .chat-attach:not([hidden])) > .chat-mention-menu{bottom:calc(100% + 16px + var(--tray-row-h,96px))}
+.chat-inputrow:has(> .chat-attach:not([hidden])) > .chat-mention-menu{bottom:calc(100% + 8px + var(--cr-up,8px) + var(--tray-row-h,96px))}
 .chat-mention{font-weight:600;color:#7aa7ff}
 .chat-msg.mine .chat-mention{color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.45);text-underline-offset:2px}
 @media (prefers-reduced-motion:reduce){.chat-mention-menu{animation:none}}
@@ -14002,12 +14002,45 @@ html body .fd-car-dots{margin-top:12px}
 .fd-v-follow .fd-follow{min-height:32px}
 html body .fd-v-follow .fd-follow{background:#fff;color:#000}
 html body .fd-v-follow .fd-follow.is-on{background:rgba(255,255,255,.16);color:#fff}
-/* Globe photo stack: no dots; a chevron on the right nudges left to say "swipe" (dc, Dec 6) */
+/* Globe photo stack (dc, Dec 6b): the photos underneath peek out on the right like a deck, and a slim track
+   beside them shows where you are, sliding as you flick (no dots, no chevron bubble) */
 html body .fd-car{position:relative}
-.fd-car-hint{position:absolute;top:50%;right:-44px;display:grid;place-items:center;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);pointer-events:none;animation:fdHint 1.8s cubic-bezier(.32,.72,0,1) infinite}
-.fd-car-hint svg{width:18px;height:18px}
-@keyframes fdHint{0%,55%,100%{transform:translateX(0);opacity:.9}25%{transform:translateX(-6px);opacity:1}}
-@media (prefers-reduced-motion:reduce){.fd-car-hint{animation:none}}
+html body .fd-car-cell{transform-origin:100% 50%}
+html body .fd-car-cell:not(.is-top) .fd-ph{filter:brightness(var(--fd-dim,.82));box-shadow:0 4px 12px rgba(0,0,0,.22)}
+.fd-car-ind{position:absolute;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:999px;background:color-mix(in srgb,var(--ink) 16%,transparent);overflow:hidden;pointer-events:none}
+.fd-car-ind i{display:block;width:100%;border-radius:999px;background:var(--ink);opacity:.75;transition:transform 420ms cubic-bezier(.32,.72,0,1)}
 /* Trending: the most active place, with its flag (dc, Dec 6) */
 .fd-chip.fd-place{display:inline-flex;align-items:center;gap:8px;cursor:default}
 .fd-chip.fd-place img{display:block;flex:none;width:16px;height:16px}
+
+/* Chat (per dc): the + menu, photo tray and private-message chip open above the nav, not on top of it; while
+   typing the nav steps aside and they sit right on the box again */
+html.mp-bnav:not(.mpd-typing) #journal .chat-inputrow{--cr-up:66px}
+/* Settings like the dashboard (per dc, Dec 6b): each section is a frosted box (light glass in light mode, dark
+   glass in dark mode) with no outline, a tinted icon bubble, small uppercase labels and borderless filled fields */
+.mp-profile-bar{--set-box:rgba(255,255,255,.62);--set-solid:rgba(118,118,128,.12)}
+html[data-theme="dark"] .mp-profile-bar{--set-box:rgba(28,28,32,.55);--set-solid:rgba(255,255,255,.07)}
+html body .mp-profile-bar .mp-settings-group{margin:0 0 12px;border:0;border-radius:var(--r-4);background:var(--set-box);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06)}
+html[data-theme="dark"] body .mp-profile-bar .mp-settings-group{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}
+html body .mp-profile-bar .mp-settings-group>summary{gap:12px;padding:12px 16px;min-height:64px;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html body .mp-profile-bar .mp-settings-group>summary strong{font-size:15px;font-weight:700;letter-spacing:-.01em}
+html body .mp-profile-bar .mp-settings-group>summary small{font-size:13px}
+html body .mp-profile-bar .mp-settings-group>summary>span{gap:2px}
+html body .mp-profile-bar .mp-settings-group>summary>svg{width:16px;height:16px;padding:8px;border-radius:50%;background:var(--set-solid);color:var(--muted);box-sizing:content-box}
+.mp-profile-bar .mp-settings-group{--set-ac:#5ac8fa}
+.mp-profile-bar .mp-settings-group[data-settings="Signature"]{--set-ac:#ff7fc8}
+.mp-profile-bar .mp-settings-group[data-settings="Notifications"]{--set-ac:#ff7a45}
+.mp-profile-bar .mp-settings-group[data-settings="Account"]{--set-ac:#34c759}
+.mp-profile-bar .mp-settings-group[data-settings="VIP"]{--set-ac:#ffc542}
+html body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{width:36px;height:36px;background:color-mix(in srgb,var(--set-ac) 18%,transparent);color:var(--set-ac)}
+html[data-theme="light"] body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{color:color-mix(in srgb,var(--set-ac) 72%,#000)}
+html body .mp-profile-bar .mp-settings-content{gap:12px;padding:4px 16px 16px}
+html body .mp-profile-bar .mp-settings-content .chat-field>span,html body .mp-profile-bar .mp-settings-content .chat-pw-title{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+html body .mp-profile-bar .mp-settings-content input:not([type=file]):not([type=checkbox]):not([type=radio]),html body .mp-profile-bar .mp-settings-content textarea{padding:12px 16px;border:0;border-radius:var(--r-2);background:var(--set-solid);box-shadow:none;color:var(--ink)}
+html body .mp-profile-bar .mp-settings-content input:focus-visible,html body .mp-profile-bar .mp-settings-content textarea:focus-visible{outline:2px solid color-mix(in srgb,var(--set-ac) 60%,transparent);outline-offset:0}
+html body .mp-profile-bar .mp-settings-content .mp-badge-choice{border-color:transparent;background:var(--set-solid)}
+html body .mp-profile-bar .mp-settings-content .mp-badge-choice.is-selected{border-color:color-mix(in srgb,var(--set-ac) 60%,transparent);background:color-mix(in srgb,var(--set-ac) 14%,var(--set-solid))}
+html body .mp-profile-bar .mp-settings-content .chat-xbox{border:0;background:var(--set-solid)}
+html body .mp-profile-bar .mp-settings-content .mp-settings-photo{padding:12px;border-radius:var(--r-3);background:var(--set-solid)}
+html body .mp-profile-bar .chat-sheet>.chat-logout{min-height:48px;border-radius:var(--r-4)!important;background:var(--set-box)!important;-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+html body .mp-profile-bar .mp-settings-content .sig-bubble{border:0;border-radius:var(--r-3);background:var(--set-solid);box-shadow:none}
