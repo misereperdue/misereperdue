@@ -282,7 +282,6 @@
     var m = el("div", "fd-menu"); m.setAttribute("role", "menu");
     items.forEach(function (it) {
       var b = btn("fd-mi" + (it.danger ? " is-danger" : ""), '<i class="fd-mi-ic">' + it.icon + "</i><span>" + esc(it.label) + "</span>"); b.setAttribute("role", "menuitem");
-      it.danger && m.childElementCount && !m.querySelector(".fd-mi-sep") && m.appendChild(el("div", "fd-mi-sep"));
       b.addEventListener("click", function (e) {
         e.stopPropagation();
         if (it.danger) { closeMenu(); it.run(); return; } /* per dc, Dec 6: no second tap (only Sign out has one) */
