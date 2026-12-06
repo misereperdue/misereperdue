@@ -1,6 +1,6 @@
 // /globe/<post id>: the share link for a Globe post (per dc).
 // People are sent straight into the app on that post (/#globe/<id>). Search engines and link
-// previewers get a small page built from the post itself: "Misery Globe" as the title, the post
+// previewers get a small page built from the post itself: "Misère Perdue · …" as the title, the post
 // text as the description, the post's image (or the author's avatar when it has none) as the
 // preview image, plus the dates, author, Stars, replies and views.
 const SITE = "https://misereperdue.com";
@@ -44,10 +44,15 @@ function describe(p) {
   if (!d && p.gif) d = "A GIF from @" + p.author + ".";
   return clip(d || "A post by @" + p.author + " on Misery Globe.", 200);
 }
+function pageTitle(p) {
+  const head = clip(oneLine(p.text) || describe(p), 40) || "Globe";
+  return "Misère Perdue · " + head;
+}
 
 export function renderPost(p) {
   const url = SITE + "/globe/" + encodeURIComponent(p.id);
   const desc = describe(p);
+  const title = pageTitle(p);
   const [img, w, h, postImg] = pickImage(p);
   const replies = (p.replies || []).slice(0, 50);
   const last = replies.reduce((t, r) => Math.max(t, r.createdAt || 0), p.createdAt || 0);
@@ -89,14 +94,14 @@ export function renderPost(p) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Misery Globe</title>
+<title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
 <link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-eyes-48.png?v=18"><link rel="icon" href="/favicon.ico?v=18" sizes="16x16 32x32 48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=18">
 <link rel="apple-touch-icon" href="/img/app-icon-tint-180.png?v=23">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Mis&egrave;re Perdue (Misery)">
-<meta property="og:title" content="Misery Globe">
+<meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${esc(img)}">
@@ -108,7 +113,7 @@ ${sizes}<meta property="og:image:alt" content="${esc(imgAlt)}">
 ${(p.tags || []).map((t) => '<meta property="article:tag" content="' + esc(t) + '">').join("\n")}
 <meta name="author" content="@${esc(p.author)}">
 <meta name="twitter:card" content="${postImg ? "summary_large_image" : "summary"}">
-<meta name="twitter:title" content="Misery Globe">
+<meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(img)}">
 <meta name="twitter:image:alt" content="${esc(imgAlt)}">
@@ -128,7 +133,7 @@ a{color:#2b4eff}header{margin-bottom:28px;font-weight:800;letter-spacing:.14em;f
 <header><a href="/" style="color:inherit;text-decoration:none">MIS&Egrave;RE PERDUE</a></header>
 <nav class="meta" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/globe">Globe</a></nav>
 <article>
-<h1>Misery Globe</h1>
+<h1>${esc(title)}</h1>
 <p class="meta">Posted by <strong>@${esc(p.author)}</strong> on <time datetime="${iso(p.createdAt)}">${day(p.createdAt)}</time></p>
 ${p.text ? "<p>" + para(p.text) + "</p>" : ""}
 ${media}${music}${poll}${tags ? '<p class="meta">' + tags + "</p>" : ""}
@@ -155,9 +160,10 @@ export async function onRequestGet({ request, params, waitUntil }) {
     const r = await fetch(API + "/api/feed/post/" + encodeURIComponent(id), { headers: { accept: "application/json", "user-agent": "misereperdue-preview" } });
     if (r.ok) post = (await r.json()).post || null;
   } catch (e) {}
+  if (post && (post.deleted || post.hidden || post.membersOnly || post.ownerOnly || post.private || post.moderated)) post = null;
   if (!post) {
-    return new Response('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Misery Globe</title><p>This post isn\'t available. <a href="/globe">Open Misery Globe</a></p>',
-      { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+    return new Response('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>${esc(title)}</title><p>This post isn\'t available. <a href="/globe">Open Misery Globe</a></p>',
+      { status: 404, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } });
   }
   const res = new Response(renderPost(post), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=600", vary: "User-Agent" } });
   waitUntil(cache.put(key, res.clone()));

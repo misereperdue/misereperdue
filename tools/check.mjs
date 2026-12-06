@@ -53,6 +53,8 @@ function resolveLocal(fromFile, url) {
   const base = u.startsWith('/') ? ROOT : path.dirname(fromFile);
   let p = path.join(base, u);
   if (u.endsWith('/')) p = path.join(p, 'index.html');
+  // Public Globe posts are served by functions/globe/[id].js (no static file).
+  if (/^\/globe\/[A-Za-z0-9_-]{1,32}$/.test(u)) return true;
   return fs.existsSync(p) || fs.existsSync(p + '.html');
 }
 for (const page of pages) {
@@ -93,6 +95,8 @@ const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
 for (const [, loc] of sm.matchAll(/<loc>([^<]+)<\/loc>/g)) {
   const p = new URL(loc).pathname;
   if (p.endsWith('.html')) err(`sitemap.xml: ${loc} should be a clean URL`);
+  // /globe/<id> is served by functions/globe/[id].js (no static file)
+  if (/^\/globe\/[A-Za-z0-9_-]{1,32}$/.test(p)) continue;
   if (!resolveLocal(path.join(ROOT, 'index.html'), p)) err(`sitemap.xml: ${loc} -> no such file`);
 }
 
