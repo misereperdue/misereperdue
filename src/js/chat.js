@@ -2485,7 +2485,9 @@
        edge (what the visual viewport reports, pan included), only once that edge has settled (no chasing the
        in-between values), and the messages keep their bottom room by the same amount. */
     var r = 0,
-      KB = { shift: 0, rest: 18, gap: 8, t: 0, last: -1 };
+      /* gap: how far the box's bottom sits from the top of the iOS bar over the keyboard (that bar's glass pill has
+         its own margin, so a little under it still reads as just above; per dc, Dec 6h: closer to the keyboard) */
+      KB = { shift: 0, rest: 18, gap: -4, t: 0, last: -1 };
     function kbRow() { return c.querySelector(".chat-inputrow"); }
     kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
     /* how far the box sits above its resting spot: the part of the screen hidden under the keyboard, plus a gap */
