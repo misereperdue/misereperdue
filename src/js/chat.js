@@ -1,5 +1,5 @@
 /* mpTwoTap: the Sign out pattern (per dc), shared with the dashboard. First tap arms the button
-   ("Tap again to …", .is-confirm), a second tap within 3s runs go(); otherwise it resets. */
+   ("Tap again to …", .is-confirm), a second tap runs go(); a tap anywhere else resets it. */
 (function () {
   /* per dc (t648u): a sent GIF is a bare KLIPY media link; text-only places (notifications, activity) say "GIF" */
   window.mpMediaText = function (t) { return String(t == null ? "" : t).replace(/https:\/\/static\d?\.klipy\.com\/[^\s]+/g, "GIF"); };
@@ -12,13 +12,20 @@
       html ? (t.innerHTML = txt) : (t.textContent = txt);
       !rm && t.animate && t.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 250, easing: "cubic-bezier(.32,.72,0,1)" });
     }
+    /* per dc, Dec 6c: no countdown; it stays armed until a second tap, or a tap anywhere else puts it back */
+    function off() { document.removeEventListener("pointerdown", k._mpOut, true); k._mpOut = null; }
     if (!k.classList.contains("is-confirm")) {
       k._mpIdle = t.innerHTML; k.classList.add("is-confirm"); swap(armed); clearTimeout(k._t);
       try { window.haptic && window.haptic(8); } catch (e) {}
-      k._t = setTimeout(function () { k.classList.remove("is-confirm"); swap(k._mpIdle, !0); }, 3000);
+      k._mpOut = function (e) {
+        if (k.contains(e.target)) return;
+        off();
+        if (k.classList.contains("is-confirm")) { k.classList.remove("is-confirm"); k.isConnected && swap(k._mpIdle, !0); }
+      };
+      document.addEventListener("pointerdown", k._mpOut, true);
       return;
     }
-    clearTimeout(k._t); k.classList.remove("is-confirm"); t.innerHTML = k._mpIdle; go();
+    off(); clearTimeout(k._t); k.classList.remove("is-confirm"); t.innerHTML = k._mpIdle; go();
   };
 })();
 /* mpHide: per-viewer hidden users (localStorage; no Worker prefs endpoint exists) */

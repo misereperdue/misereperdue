@@ -13878,9 +13878,6 @@ html:root body .dz .dz-search{flex-direction:row;background:var(--dz-box)!import
 html body .mp-profile-bar .mp-profile-signout{position:relative;overflow:hidden;transition:background 250ms,color 250ms}
 html body .mp-profile-bar .mp-profile-signout.is-confirm{background:var(--danger)!important;color:#fff!important}
 html body .mp-profile-bar .mp-profile-signout.is-confirm svg{color:#fff}
-html body .mp-profile-bar .mp-profile-signout.is-confirm::after{content:"";position:absolute;left:12px;right:12px;bottom:4px;height:2px;border-radius:999px;background:rgba(255,255,255,.75);transform-origin:left;animation:mpSoCount 3s linear forwards}
-@keyframes mpSoCount{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-@media (prefers-reduced-motion:reduce){html body .mp-profile-bar .mp-profile-signout.is-confirm::after{animation:none}}
 /* Star burst (per dc, Dec 6) */
 .fd-burst{position:fixed;z-index:220;width:0;height:0;pointer-events:none}
 .fd-burst>i{position:absolute;left:0;top:0;transform:translate(-50%,-50%)}
@@ -14044,3 +14041,7 @@ html body .mp-profile-bar .mp-settings-content .chat-xbox{border:0;background:va
 html body .mp-profile-bar .mp-settings-content .mp-settings-photo{padding:12px;border-radius:var(--r-3);background:var(--set-solid)}
 html body .mp-profile-bar .chat-sheet>.chat-logout{min-height:48px;border-radius:var(--r-4)!important;background:var(--set-box)!important;-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
 html body .mp-profile-bar .mp-settings-content .sig-bubble{border:0;border-radius:var(--r-3);background:var(--set-solid);box-shadow:none}
+/* full-screen viewer (per dc, Dec 6c): the photo dots sit in their own row between the media and the info card,
+   and the media keeps clear of that row, so a video's timeline can never cover them */
+html body .fd-v-dots{bottom:calc(env(safe-area-inset-bottom,0px) + 44px + var(--fd-v-ib,96px) + 12px);pointer-events:none}
+html body .fd-viewer:has(.fd-v-dots i){--fd-v-pb:calc(env(safe-area-inset-bottom,0px) + var(--fd-v-ib,96px) + 44px + 12px + 6px + 16px)}
