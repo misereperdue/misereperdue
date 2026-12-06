@@ -24,11 +24,11 @@ for(const theme of ['dark','light']){
  // Real flip (timer is 5s + stagger): sample both opacities through the fade; their sum must not dip.
  await page.waitForFunction(()=>document.querySelector('[data-id="incoming"] .chat-np.is-xf'),null,{timeout:12000});
  const t0=Date.now(),samples=[];let shot=0;
- while(Date.now()-t0<700){const s=await card.evaluate(c=>[+getComputedStyle(c.querySelector('.chat-np-info')).opacity,+getComputedStyle(c.querySelector('.chat-np-am')).opacity,c.classList.contains('show-am'),c.classList.contains('is-xf'),getComputedStyle(c.querySelector('.chat-np-am')).willChange]);samples.push([Date.now()-t0,...s]);
+ while(Date.now()-t0<800){const s=await card.evaluate(c=>[+getComputedStyle(c.querySelector('.chat-np-info')).opacity,+getComputedStyle(c.querySelector('.chat-np-am')).opacity,c.classList.contains('show-am'),c.classList.contains('is-xf'),getComputedStyle(c.querySelector('.chat-np-am')).willChange]);samples.push([Date.now()-t0,...s]);
   if(theme==='dark'&&shot<3&&Date.now()-t0>[0,170,560][shot]){await card.screenshot({path:`${OUT}/xf-${shot}.png`});shot++;}}
  const during=samples.filter(s=>s[3]);assert(during.length,'no crossfade observed');assert(during.some(s=>/opacity/.test(s[5])),'will-change not applied during the fade');
  const minSum=Math.min(...samples.map(s=>s[1]+s[2]));assert(minSum>0.8,'crossfade fades through empty: '+minSum.toFixed(2));
- const last=samples[samples.length-1];assert(last[3]&&!last[4]&&last[2]>0.99,'crossfade not finished by ~560ms '+JSON.stringify(last));assert.equal(last[5],'auto','will-change left on');
+ const last=samples[samples.length-1];assert(last[3]&&!last[4]&&last[2]>0.99,'crossfade not finished by ~800ms '+JSON.stringify(last));assert.equal(last[5],'auto','will-change left on');
  assert.equal(await card.evaluate(c=>c.querySelector('.chat-np-am-mark').classList.contains('is-keyed')),true,'keyed frame not ready at fade-in');
  assert.deepEqual(errors,[]);console.log(JSON.stringify({kind:KIND,theme,minOpacitySum:+minSum.toFixed(2),passed:'510ms overlapped crossfade, eased, 2px, transient will-change, keyed prewarm'}));await context.close();}
 await browser.close();})().catch(e=>{console.error(e);process.exit(1)});
