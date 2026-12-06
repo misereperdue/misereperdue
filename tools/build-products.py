@@ -237,8 +237,6 @@ def main():
                  f'<meta name="twitter:label1" content="Price">\n'
                  f'<meta name="twitter:data1" content="{e(price_label(p))}">\n')
         out = head(title, meta_desc(p), url, share, "product", jsonld(p, url), alt, share_desc(p), extra) + body
-        if p["handle"] in ("membership", "stars"):
-            out = out.replace("</head>", '<script src="/js/polar-return.js?v=1" defer></script>\n</head>', 1)
         save(os.path.join(ROOT, "p", p["handle"] + ".html"), out)
         items.append((p, url))
         print("wrote p/%s.html  %s  %s" % (p["handle"], price_label(p), stock))

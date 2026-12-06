@@ -14,6 +14,11 @@
     /* Don't let the document canvas color become iOS's status-bar fill. */
     document.documentElement.style.background = "transparent";
   }
+  /* Stars stills are AVIF (speed pass, Dec 2026). A browser that can't decode AVIF fires error: load the .jpg twin. */
+  document.addEventListener("error", function (e) {
+    var t = e.target;
+    if (t && t.tagName === "IMG" && /\/img\/stars-[\w-]+\.avif(\?|$)/.test(t.src)) t.src = t.src.replace(/\.avif(\?|$)/, ".jpg$1");
+  }, true);
   apply();
   if (mq.addEventListener) mq.addEventListener("change", apply);
   else if (mq.addListener) mq.addListener(apply);
