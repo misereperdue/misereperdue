@@ -162,7 +162,7 @@ export async function onRequestGet({ request, params, waitUntil }) {
   } catch (e) {}
   if (post && (post.deleted || post.hidden || post.membersOnly || post.ownerOnly || post.private || post.moderated)) post = null;
   if (!post) {
-    return new Response('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>${esc(title)}</title><p>This post isn\'t available. <a href="/globe">Open Misery Globe</a></p>',
+    return new Response('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>Misère Perdue · Not found</title><p>This post isn\'t available. <a href="/globe">Open Misery Globe</a></p>',
       { status: 404, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } });
   }
   const res = new Response(renderPost(post), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=600", vary: "User-Agent" } });
