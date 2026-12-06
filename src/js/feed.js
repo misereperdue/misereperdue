@@ -310,6 +310,49 @@
     document.addEventListener("keydown", key);
     x.addEventListener("click", close);
     v.addEventListener("click", function (e) { if (e.target === v || e.target.classList.contains("fd-v-frame")) close(); });
+    /* swipe down to close (per dc, Dec 6e): the photo follows the finger and the dark behind it fades; a short or slow
+       pull springs back. Sideways swipes still move between photos. */
+    (function () {
+      var sx = 0, sy = 0, st = 0, axis = "x", dy = 0;
+      function back() {
+        strip.style.transition = "transform 280ms cubic-bezier(.32,.72,0,1)"; strip.style.transform = "";
+        v.style.transition = "opacity 250ms ease, background-color 280ms ease"; v.style.backgroundColor = ""; info.style.opacity = "";
+      }
+      v.addEventListener("touchstart", function (e) {
+        axis = "x";
+        if (e.touches.length !== 1 || (e.target.closest && e.target.closest(".fd-v-info,.fd-v-x"))) return;
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); axis = ""; dy = 0;
+      }, { passive: true });
+      v.addEventListener("touchmove", function (e) {
+        if (axis === "x" || e.touches.length !== 1) return;
+        var mx = e.touches[0].clientX - sx, my = e.touches[0].clientY - sy;
+        if (!axis) {
+          if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+          axis = my > 0 && Math.abs(my) > Math.abs(mx) * 1.2 ? "y" : "x";
+          if (axis === "x") return;
+          strip.style.transition = "none"; v.style.transition = "none";
+        }
+        e.cancelable && e.preventDefault();
+        dy = Math.max(0, my);
+        var k = Math.min(1, dy / 420);
+        strip.style.transform = "translate3d(0," + dy + "px,0) scale(" + (1 - k * 0.14).toFixed(3) + ")";
+        v.style.backgroundColor = "rgba(0,0,0," + (0.94 * (1 - k * 0.85)).toFixed(3) + ")";
+        info.style.opacity = String(Math.max(0, 1 - k * 2));
+      }, { passive: false });
+      function end() {
+        if (axis !== "y") return;
+        axis = "x";
+        var fast = dy > 40 && dy / Math.max(1, Date.now() - st) > 0.55;
+        if (dy > 110 || fast) {
+          strip.style.transition = RM.matches ? "none" : "transform 220ms cubic-bezier(.4,0,1,1)";
+          strip.style.transform = "translate3d(0," + Math.round(window.innerHeight * 0.55) + "px,0) scale(.82)";
+          v.style.transition = "opacity 220ms ease";
+          close();
+        } else back();
+      }
+      v.addEventListener("touchend", end);
+      v.addEventListener("touchcancel", end);
+    })();
   }
   /* a 64-bit difference hash of a photo (9x8 greys, each pixel brighter than its right neighbour?): the same picture
      re-saved or resized gives the same hash, so the Globe can credit the first post of it */
@@ -494,6 +537,59 @@
     row.append(starButton(p, null), rb, sv, sh);
     return row;
   }
+  /* Hold and slide on the action pill (per dc, Dec 6e): hold a moment, then slide across Star / Reply / Save / Share;
+     the one under your finger lifts, and letting go picks it. Moving before the hold kicks in scrolls the page as usual. */
+  (function () {
+    var row = null, hov = null, timer = 0, sx = 0, sy = 0, on = false, eat = 0;
+    function under(x, y) { var t = document.elementFromPoint(x, y), b = t && t.closest && t.closest(".fd-act"); return b && row && row.contains(b) && !b.disabled ? b : null; }
+    function mark(b) {
+      if (b === hov) return;
+      hov && hov.classList.remove("is-hover");
+      hov = b;
+      if (b) { b.classList.add("is-hover"); haptic(8); }
+    }
+    function stop() {
+      clearTimeout(timer);
+      if (row) row.classList.remove("is-slide");
+      hov && hov.classList.remove("is-hover");
+      row = null; hov = null; on = false;
+    }
+    document.addEventListener("touchstart", function (e) {
+      var r = e.target.closest && e.target.closest(".fd-acts");
+      stop(); eat = 0;
+      if (!r || e.touches.length !== 1) return;
+      row = r; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+      timer = setTimeout(function () {
+        if (!row) return;
+        on = true; row.classList.add("is-slide");
+        haptic(14);
+        mark(under(sx, sy));
+      }, 280);
+    }, { passive: true });
+    document.addEventListener("touchmove", function (e) {
+      if (!row) return;
+      var t = e.touches[0];
+      if (!on) { if (Math.abs(t.clientX - sx) > 8 || Math.abs(t.clientY - sy) > 8) stop(); return; }
+      e.cancelable && e.preventDefault(); // sliding: the page holds still
+      mark(under(t.clientX, t.clientY));
+    }, { passive: false });
+    document.addEventListener("touchend", function (e) {
+      if (!row) return;
+      if (on) {
+        var b = hov;
+        e.cancelable && e.preventDefault(); // no extra tap on whatever the finger started on
+        eat = Date.now();
+        stop();
+        b && b.click();
+        return;
+      }
+      stop();
+    }, { passive: false });
+    document.addEventListener("touchcancel", stop, { passive: true });
+    /* a long press must not also fire the button the finger started on, nor open the text menu */
+    document.addEventListener("click", function (e) { if (eat && Date.now() - eat < 400 && e.isTrusted && e.target.closest && e.target.closest(".fd-acts")) { e.preventDefault(); e.stopPropagation(); eat = 0; } }, true);
+    document.addEventListener("contextmenu", function (e) { if (e.target.closest && e.target.closest(".fd-acts")) e.preventDefault(); });
+  })();
   /* attachments (per dc, #462): poll, GIF, music card, link embed */
   function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
   function musicProvider(u) { var h = hostOf(u); return h === "music.apple.com" ? "Apple Music" : h === "open.spotify.com" ? "Spotify" : /soundcloud\.com$/.test(h) ? "SoundCloud" : h; }
@@ -1080,6 +1176,8 @@
       if (extra.poll) body.poll = { options: extra.poll.map(function (v) { return v.trim(); }).filter(Boolean) };
       f.classList.add("is-busy"); hideAc(); refresh();
       opts.send(body).then(function () {
+        /* a song in the post becomes your profile's now playing too (per dc, Dec 6e) */
+        try { body.music && body.music.url && window.MPChat && MPChat.listenFromSong && MPChat.listenFromSong(body.music.url); } catch (_) {}
         ta.value = opts.prefill || ""; grow(); photos = []; thumbs.innerHTML = ""; setExtra(null); ta.blur(); haptic(10);
       }).catch(function (er) { toast(er && er.message ? er.message : "Couldn't post. Try again."); }).then(function () { f.classList.remove("is-busy"); refresh(); });
     });

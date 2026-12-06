@@ -2485,8 +2485,12 @@
        in-between values), and the messages keep their bottom room by the same amount. */
     function kbIosBar() {
       try {
-        var ua = navigator.userAgent || "";
-        if (!/iPhone|iPod/.test(ua)) return 0; // iPad, Android, desktop: the bar (if any) is part of the keyboard
+        var ua = navigator.userAgent || "", n = navigator;
+        /* An iPhone, even when it reports itself as a Mac (the home-screen app or "Request Desktop Website" do that, per
+           dc's Dec 6 screenshot: the box sat under the ⌃ ⌄ ✓ bar). A Mac has no touch; an iPad has a wide screen. */
+        var appleTouch = /iPhone|iPod/.test(ua) || ((/Macintosh|iPad/.test(ua) || n.platform === "MacIntel" || n.platform === "iPhone") && (n.maxTouchPoints || 0) > 1);
+        var phone = Math.min((window.screen && screen.width) || 9999, (window.screen && screen.height) || 9999) < 600;
+        if (!appleTouch || !phone) return 0; // iPad, Android, desktop: the bar (if any) is part of the keyboard
         return 43;
       } catch (_) { return 0; }
     }
@@ -9853,6 +9857,7 @@
     /* Globe composer (#462): the chat GIF picker and music search, reused */
     (window.MPChat.gifPicker = function (box, close, onPick) { box.innerHTML = mpGifForm(); mpGifWire(box, close, onPick); }),
     (window.MPChat.gifEl = mpGifEl),
+    (window.MPChat.listenFromSong = function (url) { mpListenFromSong(url); }),
     (window.MPChat.musicSearch = function (q, signal) { return mpMusicSearch(q, signal).then(function (list) { return (list || []).map(function (t) { var o = mpNPOut(t); o.explicit = t.trackExplicitness === "explicit"; return o; }); }); }),
     /* recently picked songs for other pickers (Globe): what you shared in Chat, then your Now Playing; a pick there joins the list */
     (window.MPChat.musicRecent = function () {
