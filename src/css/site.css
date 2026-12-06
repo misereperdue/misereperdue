@@ -14002,3 +14002,12 @@ html body .fd-car-dots{margin-top:12px}
 .fd-v-follow .fd-follow{min-height:32px}
 html body .fd-v-follow .fd-follow{background:#fff;color:#000}
 html body .fd-v-follow .fd-follow.is-on{background:rgba(255,255,255,.16);color:#fff}
+/* Globe photo stack: no dots; a chevron on the right nudges left to say "swipe" (dc, Dec 6) */
+html body .fd-car{position:relative}
+.fd-car-hint{position:absolute;top:50%;right:-44px;display:grid;place-items:center;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);pointer-events:none;animation:fdHint 1.8s cubic-bezier(.32,.72,0,1) infinite}
+.fd-car-hint svg{width:18px;height:18px}
+@keyframes fdHint{0%,55%,100%{transform:translateX(0);opacity:.9}25%{transform:translateX(-6px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.fd-car-hint{animation:none}}
+/* Trending: the most active place, with its flag (dc, Dec 6) */
+.fd-chip.fd-place{display:inline-flex;align-items:center;gap:8px;cursor:default}
+.fd-chip.fd-place img{display:block;flex:none;width:16px;height:16px}
