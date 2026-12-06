@@ -2485,8 +2485,10 @@
        edge (what the visual viewport reports, pan included), only once that edge has settled (no chasing the
        in-between values), and the messages keep their bottom room by the same amount. */
     var r = 0,
-      /* gap: space between the box and the top of the iOS bar over the keyboard, the same as between the nav and the box */
-      KB = { shift: 0, rest: 18, gap: 12, t: 0, last: -1 };
+      /* gap: from the bottom of the visible area to the box. On the iPhone (iOS 26) the ⌃ ⌄ ✓ bar floats inside the
+         visible area, about 43px tall (measured from dc's screenshot, Dec 6j), so the box clears that bar and then
+         keeps the same 12px as between the nav and the box */
+      KB = { shift: 0, rest: 18, gap: 55, t: 0, last: -1 };
     function kbRow() { return c.querySelector(".chat-inputrow"); }
     kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
     /* how far the box sits above its resting spot: the part of the screen hidden under the keyboard, plus a gap */
