@@ -54,10 +54,11 @@
   }
 
   /* ---------- Charts (per dc, Dec 6: in the style of the energy-app cards he sent) ----------
-     A black card per metric, one accent each: a big current value on the left, "30 days · what ›" on the right,
-     dashed guides with their values on the right edge, the past drawn solid with a soft fill, the next days
-     dotted (a forecast from the same weekday over the past four weeks), a ringed dot on today and a hollow
-     marker with its value on the peak. Drag across a chart to read any day; let go and it settles back on today. */
+     One card per metric, one accent each: the range's total (or average) big on the left with its change against
+     the span before, dashed guides with their values on the right edge, the past solid with a soft fill, the next
+     days dotted (a forecast from the same weekday over the past four weeks; day views only), a ringed dot on the
+     latest point and a hollow marker on the peak. Drag across a chart to read any point; let go and it settles.
+     A range switch above (24H / Week / Month / Year / All) drives every chart and number at once (per dc, Dec 6). */
   var SVGNS = "http://www.w3.org/2000/svg";
   function sv(tag, attrs, parent) {
     var n = document.createElementNS(SVGNS, tag);
@@ -65,6 +66,8 @@
     parent && parent.appendChild(n);
     return n;
   }
+  function still() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
+  var EASE = "cubic-bezier(.32,.72,0,1)";
   function niceCeil(v) {
     if (!(v > 0)) return 1;
     var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p;
@@ -74,11 +77,6 @@
     v = Number(v) || 0;
     return Math.abs(v) >= 1e4 ? (v / 1e3).toFixed(0) + "k" : Math.abs(v) >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, "") + "k" : v % 1 ? v.toFixed(1) : String(Math.round(v));
   }
-  function dayLabel(ds, withMonth) {
-    var d = new Date(ds + "T12:00:00Z");
-    return withMonth ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : String(d.getUTCDate());
-  }
-  /* the next n days: the mean of the same weekday over the past four weeks */
   function forecast(vals, n) {
     var out = [];
     for (var i = 1; i <= n; i++) {
@@ -89,68 +87,82 @@
     return out;
   }
   function pct(sorted, q) { if (!sorted.length) return 0; var i = (sorted.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo); }
-  /* o: { key, accent, title, unit, kind: "step"|"smooth"|"line"|"dash", vals (oldest first, last = today), dates,
-          fut (forecast count), avg, band: [lo, hi, label], region: [fromIdx, label], marks: [idx], under (grey step vals),
-          lo (axis floor), peak (bool), endLabel (bool), big, bigSub, fmt } */
+  /* numbers count up to their value */
+  function countTo(node, to, fmt, animate) {
+    var from = Number(node._v) || 0;
+    node._v = to;
+    cancelAnimationFrame(node._raf || 0);
+    if (!animate || still() || from === to) { node.textContent = fmt(to); return; }
+    var t0 = performance.now(), D = 650;
+    (function step(t) {
+      var k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      node.textContent = fmt(from + (to - from) * e);
+      k < 1 && (node._raf = requestAnimationFrame(step));
+    })(t0);
+  }
+  function deltaHtml(d, vs) {
+    if (d == null || !isFinite(d)) return "";
+    var r = Math.round(d);
+    return '<i class="dz-delta ' + (r > 0 ? "is-up" : r < 0 ? "is-down" : "") + '" title="vs ' + esc(vs) + '">' + (r > 0 ? "▲" : r < 0 ? "▼" : "") + Math.abs(r) + "%</i>";
+  }
+  /* o: { accent, title, kind: "step"|"smooth"|"line"|"dash", pts [{v, label, long}] oldest first, fut (forecast count),
+          avg, band [lo, hi, label], region [count, label], marks [idx], marksLabel, under (grey vals), lo ("auto"),
+          big, sub, delta, vs, fmt } */
   function chartCard(o) {
     var card = el("section", "dz-chart");
     card.style.setProperty("--ac", o.accent);
-    card.innerHTML = '<div class="dz-ch-top"><div class="dz-ch-big"><b></b><small></small></div><button type="button" class="dz-ch-h"><span></span>' +
-      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div><div class="dz-ch-plot"></div>';
-    var plot = card.querySelector(".dz-ch-plot"), bigB = card.querySelector(".dz-ch-big b"), bigS = card.querySelector(".dz-ch-big small"), hT = card.querySelector(".dz-ch-h span");
-    var range = 30, svg = null, nowG = null, pts = [], fmt = o.fmt || function (v) { return num(v); };
-    function head() { hT.innerHTML = esc(range + " days \u00b7 ") + (o.marks ? '<i class="dz-ch-tri"></i> ' + esc(o.marksLabel) : esc(o.title)); }
-    function big(i) {
-      var today = i == null || i === pts.length - 1;
-      bigB.textContent = fmt(today ? o.big : pts[i].v);
-      bigS.textContent = today ? o.bigSub : dayLabel(pts[i].d, !0);
-      card.classList.toggle("is-scrub", !today);
+    card.innerHTML = '<div class="dz-ch-top"><div class="dz-ch-big"><b></b><small><span></span></small></div><div class="dz-ch-h"></div></div><div class="dz-ch-plot"></div>';
+    var plot = card.querySelector(".dz-ch-plot"), bigB = card.querySelector(".dz-ch-big b"), bigS = card.querySelector(".dz-ch-big small span"), hT = card.querySelector(".dz-ch-h");
+    var fmt = o.fmt || function (v) { return num(v); }, pts = [];
+    hT.innerHTML = o.marks ? esc(o.title) + ' · <i class="dz-ch-tri"></i> ' + esc(o.marksLabel) : esc(o.title);
+    card.querySelector(".dz-ch-big small").insertAdjacentHTML("beforeend", deltaHtml(o.delta, o.vs));
+    function big(i, animate) {
+      var latest = i == null;
+      if (latest) countTo(bigB, o.big, fmt, animate); else { cancelAnimationFrame(bigB._raf || 0); bigB.textContent = fmt(pts[i].v); bigB._v = pts[i].v; }
+      bigS.textContent = latest ? o.sub : pts[i].long;
+      card.classList.toggle("is-scrub", !latest);
     }
-    function draw() {
+    function draw(animate) {
       var W = Math.round(plot.clientWidth) || 320, H = 168, R = 40, T = 26, B = H - 30, L = 0, PW = W - R - L;
-      var n = Math.min(range, o.vals.length), vals = o.vals.slice(-n), dates = o.dates.slice(-n), under = o.under ? o.under.slice(-n) : null;
-      var fut = o.fut ? forecast(o.vals, o.fut) : [];
+      var n = o.pts.length, vals = o.pts.map(function (p) { return p.v; });
+      var fut = o.fut ? forecast(vals, o.fut) : [];
       var slots = n + fut.length, step = PW / Math.max(1, slots - 1);
-      var all = vals.concat(fut), hi = Math.max.apply(null, all.concat(o.band ? [o.band[1]] : [], o.avg != null ? [o.avg] : []));
-      var lo = o.lo != null ? o.lo : 0;
-      if (o.lo === "auto") { var mn = Math.min.apply(null, all); lo = Math.max(0, Math.floor((mn - (hi - mn) * 0.35) / 1) ); }
-      var top = o.lo === "auto" ? Math.ceil(hi + (hi - lo) * 0.15) : niceCeil(hi * 1.08);
+      var all = vals.concat(fut), hi = Math.max.apply(null, all.concat(o.band ? [o.band[1]] : [], o.avg != null ? [o.avg] : [], [0]));
+      var lo = 0;
+      if (o.lo === "auto") { var mn = Math.min.apply(null, all); lo = Math.max(0, Math.floor(mn - (hi - mn) * 0.35)); }
+      var top = o.lo === "auto" ? Math.ceil(hi + Math.max(1, (hi - lo) * 0.15)) : niceCeil(hi * 1.08);
       if (top <= lo) top = lo + 1;
       var X = function (i) { return L + i * step; }, Y = function (v) { return B - (v - lo) / (top - lo) * (B - T); };
       plot.replaceChildren();
-      svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, class: "dz-ch-svg", role: "img", "aria-label": o.title + " over the last " + n + " days" }, plot);
-      /* guides: top and middle dashed, the floor solid */
+      var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, class: "dz-ch-svg", role: "img", "aria-label": o.title }, plot);
       var mid = lo + (top - lo) / 2;
       sv("line", { x1: L, x2: L + PW, y1: Y(top), y2: Y(top), class: "dz-ch-grid" }, svg);
       sv("line", { x1: L, x2: L + PW, y1: Y(mid), y2: Y(mid), class: "dz-ch-grid" }, svg);
       sv("line", { x1: L, x2: L + PW, y1: B, y2: B, class: "dz-ch-floor" }, svg);
       var lab = function (y, t, cls) { var e = sv("text", { x: W - 2, y: y + 5, class: "dz-ch-ax" + (cls ? " " + cls : ""), "text-anchor": "end" }, svg); e.textContent = t; };
       lab(Y(top), short(top)); lab(B, short(lo));
-      if (o.avg == null && !o.band) lab(Y(mid), short(mid));
-      /* band (normal range) */
+      o.avg == null && !o.band && lab(Y(mid), short(mid));
+      var deco = sv("g", { class: "dz-ch-deco" }, svg);
       if (o.band) {
-        sv("rect", { x: L, y: Y(o.band[1]), width: PW, height: Math.max(1, Y(o.band[0]) - Y(o.band[1])), class: "dz-ch-band" }, svg);
-        var bl = sv("text", { x: L + 4, y: Y(o.band[0]) - 6, class: "dz-ch-acl" }, svg); bl.textContent = o.band[2] || "normal";
+        sv("rect", { x: L, y: Y(o.band[1]), width: PW, height: Math.max(1, Y(o.band[0]) - Y(o.band[1])), class: "dz-ch-band" }, deco);
+        var bl = sv("text", { x: L + 4, y: Y(o.band[1]) - 6, class: "dz-ch-acl" }, deco); bl.textContent = o.band[2];
         lab(Y((o.band[0] + o.band[1]) / 2), short((o.band[0] + o.band[1]) / 2));
       }
-      /* region (e.g. this week) */
       if (o.region && n > o.region[0]) {
         var rx = X(n - o.region[0] - 0.5);
-        sv("rect", { x: rx, y: Y(top), width: X(n - 1) - rx, height: B - Y(top), class: "dz-ch-region" }, svg);
-        var rl = sv("text", { x: rx + (X(n - 1) - rx) / 2, y: Y(mid) + 16, class: "dz-ch-acl", "text-anchor": "middle" }, svg); rl.textContent = o.region[1];
+        sv("rect", { x: rx, y: Y(top), width: X(n - 1) - rx, height: B - Y(top), class: "dz-ch-region" }, deco);
+        var rl = sv("text", { x: rx + (X(n - 1) - rx) / 2, y: Y(mid) + 16, class: "dz-ch-acl", "text-anchor": "middle" }, deco); rl.textContent = o.region[1];
       }
-      /* average */
       if (o.avg != null) {
-        sv("line", { x1: L, x2: L + PW, y1: Y(o.avg), y2: Y(o.avg), class: "dz-ch-avg" }, svg);
+        sv("line", { x1: L, x2: L + PW, y1: Y(o.avg), y2: Y(o.avg), class: "dz-ch-avg" }, deco);
         lab(Y(o.avg), "avg", "is-avg");
       }
-      /* grey companion (daily signups under the members line), scaled to its own height */
-      if (under) {
-        var um = Math.max.apply(null, under.concat([1])), UY = function (v) { return B - v / um * (B - T) * 0.55; }, ud = "";
-        under.forEach(function (v, i) { var x0 = i ? X(i - 0.5) : X(0), x1 = i === n - 1 ? X(i) : X(i + 0.5); ud += (i ? "L" : "M") + x0 + " " + UY(v) + "L" + x1 + " " + UY(v); });
-        sv("path", { d: ud, class: "dz-ch-under" }, svg);
+      if (o.under) {
+        var um = Math.max.apply(null, o.under.concat([1])), UY = function (v) { return B - v / um * (B - T) * 0.55; }, ud = "";
+        o.under.forEach(function (v, i) { var x0 = i ? X(i - 0.5) : X(0), x1 = i === n - 1 ? X(i) : X(i + 0.5); ud += (i ? "L" : "M") + x0 + " " + UY(v) + "L" + x1 + " " + UY(v); });
+        sv("path", { d: ud, class: "dz-ch-under" }, deco);
       }
-      pts = vals.map(function (v, i) { return { x: X(i), y: Y(v), v: v, d: dates[i] }; });
+      pts = o.pts.map(function (p, i) { return { x: X(i), y: Y(p.v), v: p.v, long: p.long }; });
       var futPts = fut.map(function (v, i) { return { x: X(n + i), y: Y(v), v: v }; });
       function path(p, kind) {
         if (!p.length) return "";
@@ -163,8 +175,7 @@
           var s = "M" + p[0].x + " " + p[0].y;
           for (var j = 0; j < p.length - 1; j++) {
             var p0 = p[j - 1] || p[j], p1 = p[j], p2 = p[j + 1], p3 = p[j + 2] || p2;
-            var c1y = p1.y + (p2.y - p0.y) / 6, c2y = p2.y - (p3.y - p1.y) / 6;
-            var ylo = Math.min(p1.y, p2.y), yhi = Math.max(p1.y, p2.y);
+            var c1y = p1.y + (p2.y - p0.y) / 6, c2y = p2.y - (p3.y - p1.y) / 6, ylo = Math.min(p1.y, p2.y), yhi = Math.max(p1.y, p2.y);
             c1y = Math.max(ylo, Math.min(yhi, c1y)); c2y = Math.max(ylo, Math.min(yhi, c2y));
             s += "C" + (p1.x + (p2.x - p0.x) / 6) + " " + c1y + " " + (p2.x - (p3.x - p1.x) / 6) + " " + c2y + " " + p2.x + " " + p2.y;
           }
@@ -172,152 +183,203 @@
         }
         return p.map(function (q, i) { return (i ? "L" : "M") + q.x + " " + q.y; }).join("");
       }
-      var kind = o.kind === "dash" ? "line" : o.kind;
-      var line = path(pts, kind);
-      o.kind !== "dash" && o.kind !== "line" && sv("path", { d: line + "L" + pts[pts.length - 1].x + " " + B + "L" + pts[0].x + " " + B + "Z", class: "dz-ch-fill" }, svg);
-      sv("path", { d: line, class: "dz-ch-line" + (o.kind === "dash" ? " is-dash" : "") }, svg);
-      futPts.length && sv("path", { d: path([pts[pts.length - 1]].concat(futPts), kind), class: "dz-ch-fut" }, svg);
-      /* markers on the floor */
+      var kind = o.kind === "dash" ? "line" : o.kind, line = path(pts, kind);
+      var fill = o.kind !== "dash" && o.kind !== "line" ? sv("path", { d: line + "L" + pts[n - 1].x + " " + B + "L" + pts[0].x + " " + B + "Z", class: "dz-ch-fill" }, svg) : null;
+      var stroke = sv("path", { d: line, class: "dz-ch-line" + (o.kind === "dash" ? " is-dash" : "") }, svg);
+      var futP = futPts.length ? sv("path", { d: path([pts[n - 1]].concat(futPts), kind), class: "dz-ch-fut" }, svg) : null;
+      var marks = sv("g", {}, svg);
       (o.marks || []).forEach(function (i) {
-        var k = i - (o.vals.length - n); if (k < 0 || k >= n) return;
-        sv("path", { d: "M" + (X(k) - 6) + " " + B + "L" + X(k) + " " + (B - 10) + "L" + (X(k) + 6) + " " + B + "Z", class: "dz-ch-mark" }, svg);
+        sv("path", { d: "M" + (X(i) - 6) + " " + B + "L" + X(i) + " " + (B - 10) + "L" + (X(i) + 6) + " " + B + "Z", class: "dz-ch-mark" }, marks);
       });
-      /* peak */
-      if (o.peak !== !1 && pts.length > 2) {
+      var peakG = sv("g", {}, svg);
+      if (pts.length > 2) {
         var pk = 0; pts.forEach(function (q, i) { q.v > pts[pk].v && (pk = i); });
-        if (pk < pts.length - 2) {
-          sv("circle", { cx: pts[pk].x, cy: pts[pk].y, r: 6, class: "dz-ch-peak" }, svg);
-          var pl = sv("text", { x: Math.max(14, pts[pk].x), y: pts[pk].y - 14, class: "dz-ch-pv", "text-anchor": "middle" }, svg); pl.textContent = short(pts[pk].v);
+        if (pk < pts.length - 2 && pts[pk].v > 0 && o.kind !== "dash") {
+          sv("circle", { cx: pts[pk].x, cy: pts[pk].y, r: 6, class: "dz-ch-peak" }, peakG);
+          var pl = sv("text", { x: Math.max(14, pts[pk].x), y: pts[pk].y - 14, class: "dz-ch-pv", "text-anchor": "middle" }, peakG); pl.textContent = short(pts[pk].v);
         }
       }
-      if (o.endLabel && futPts.length) {
-        var lp = futPts[futPts.length - 1];
-        sv("circle", { cx: lp.x, cy: lp.y, r: 6, class: "dz-ch-peak" }, svg);
-      }
-      /* today (or the scrubbed day) */
-      nowG = sv("g", { class: "dz-ch-now" }, svg);
+      var nowG = sv("g", { class: "dz-ch-now" }, svg);
       sv("line", { y1: T - 8, y2: B, class: "dz-ch-nowl" }, nowG);
-      sv("circle", { r: 18, class: "dz-ch-halo" }, nowG);
-      sv("circle", { r: 7, class: "dz-ch-dot" }, nowG);
-      var nl = sv("text", { class: "dz-ch-pv dz-ch-nowv", "text-anchor": "middle" }, nowG);
-      /* x labels: every 7 days back from today, today last and brightest */
-      for (var k = n - 1; k >= 0; k -= range > 7 ? 7 : 2) {
-        var t = sv("text", { x: Math.min(X(k), L + PW - 4), y: H - 6, class: "dz-ch-ax" + (k === n - 1 ? " is-now" : ""), "text-anchor": k === n - 1 ? "end" : "middle" }, svg);
-        t.textContent = k === n - 1 ? "Today" : dayLabel(dates[k], k - (range > 7 ? 7 : 2) < 0);
+      var halo = sv("circle", { r: 18, class: "dz-ch-halo" }, nowG), dot = sv("circle", { r: 7, class: "dz-ch-dot" }, nowG);
+      var nl = sv("text", { class: "dz-ch-pv", "text-anchor": "middle" }, nowG);
+      /* x labels: about five, the latest last and brightest */
+      var every = Math.max(1, Math.ceil(n / 5));
+      for (var k = n - 1; k >= 0; k -= every) {
+        if (k !== n - 1 && X(n - 1) - X(k) < 34) continue;
+        var edge = k !== n - 1 && X(k) < 24;
+        var t = sv("text", { x: k === n - 1 ? Math.min(X(k) + 10, L + PW + 4) : edge ? 0 : X(k), y: H - 6, class: "dz-ch-ax" + (k === n - 1 ? " is-now" : ""), "text-anchor": k === n - 1 ? "end" : edge ? "start" : "middle" }, svg);
+        t.textContent = o.pts[k].label;
       }
       function place(i, scrub) {
         var q = pts[i];
         nowG.setAttribute("transform", "translate(" + q.x + " 0)");
-        nowG.querySelector(".dz-ch-halo").setAttribute("cy", q.y);
-        nowG.querySelector(".dz-ch-dot").setAttribute("cy", q.y);
-        nl.setAttribute("y", q.y - 26); nl.setAttribute("x", Math.max(14 - q.x, 0));
+        halo.setAttribute("cy", q.y); dot.setAttribute("cy", q.y);
+        nl.setAttribute("y", q.y - 26); nl.setAttribute("x", Math.max(14 - q.x, Math.min(0, L + PW - 8 - q.x)));
         nl.textContent = scrub ? short(q.v) : "";
-        big(scrub ? i : null);
+        big(scrub ? i : null, !scrub && animate);
       }
-      place(pts.length - 1, !1);
+      place(n - 1, !1);
       var back = 0;
-      function at(e) {
+      function idx(e) {
         var r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * (W / r.width);
-        return Math.max(0, Math.min(pts.length - 1, Math.round((x - L) / step)));
+        return Math.max(0, Math.min(n - 1, Math.round((x - L) / step)));
       }
-      svg.addEventListener("pointerdown", function (e) { clearTimeout(back); svg.setPointerCapture && svg.setPointerCapture(e.pointerId); place(at(e), !0); });
-      svg.addEventListener("pointermove", function (e) { if (e.buttons || e.pointerType === "touch") { clearTimeout(back); place(at(e), !0); } });
-      var settle = function () { clearTimeout(back); back = setTimeout(function () { place(pts.length - 1, !1); }, 1400); };
+      svg.addEventListener("pointerdown", function (e) { clearTimeout(back); svg.setPointerCapture && svg.setPointerCapture(e.pointerId); place(idx(e), !0); });
+      svg.addEventListener("pointermove", function (e) { if (e.buttons || e.pointerType === "touch") { clearTimeout(back); place(idx(e), !0); } });
+      var settle = function () { clearTimeout(back); back = setTimeout(function () { animate = !1; place(n - 1, !1); }, 1400); };
       svg.addEventListener("pointerup", settle); svg.addEventListener("pointercancel", settle); svg.addEventListener("pointerleave", settle);
+      /* draw-in: the line traces left to right, the fill and markers fade up behind it, the dot lands last */
+      if (animate && !still() && stroke.getTotalLength && stroke.animate) {
+        var len = stroke.getTotalLength(), dash = o.kind === "dash";
+        if (!dash) {
+          stroke.style.strokeDasharray = len; stroke.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 900, easing: EASE, fill: "backwards" })
+            .onfinish = function () { stroke.style.strokeDasharray = ""; };
+        } else {
+          stroke.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 900, easing: EASE, fill: "backwards" });
+        }
+        fill && fill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 250, easing: "ease-out", fill: "backwards" });
+        [deco, marks, peakG].forEach(function (g, j) { g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 350 + j * 80, easing: "ease-out", fill: "backwards" }); });
+        futP && futP.animate([{ opacity: 0 }, { opacity: 0.75 }], { duration: 400, delay: 850, easing: "ease-out", fill: "backwards" });
+        nowG.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 800, easing: "ease-out", fill: "backwards" });
+        dot.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 450, delay: 800, easing: "cubic-bezier(.3,1.25,.4,1)", fill: "backwards" });
+      }
     }
-    card.querySelector(".dz-ch-h").addEventListener("click", function () { range = range === 30 ? 7 : 30; head(); draw(); });
-    head();
     card._draw = draw;
     return card;
   }
-  /* builds the chart cards from /api/analytics/stats (days newest first) */
-  function paintCharts(box, s) {
-    var days = (s && s.days || []).slice().reverse();
-    if (days.length < 3) { box.replaceChildren(); return; }
-    var col = function (k) { return days.map(function (d) { return Number(d[k]) || 0; }); };
-    var dates = days.map(function (d) { return d.date; });
-    var visitors = col("visitors"), active = col("active"), msgs = col("messages"), signups = col("newUsers");
-    var mean = function (a) { return a.reduce(function (x, y) { return x + y; }, 0) / (a.length || 1); };
-    var members = Number(s.summary && s.summary.members) || 0, cum = [], m = members;
-    for (var i = days.length - 1; i >= 0; i--) { cum[i] = m; m -= signups[i]; }
-    var srt = msgs.slice(0, -1).sort(function (a, b) { return a - b; });
-    var week = signups.slice(-7).reduce(function (a, b) { return a + b; }, 0);
-    var marks = []; days.forEach(function (d, i) { (Number(d.forumPosts) || 0) > 0 && marks.push(i); });
+
+  /* ---------- Ranges ---------- */
+  var RANGES = [["24h", "24H", "the 24 hours before"], ["7d", "Week", "the week before"], ["30d", "Month", "the 30 days before"], ["1y", "Year", "the year before"], ["all", "All", ""]];
+  var RANGE_SUB = { "24h": "24 hours", "7d": "7 days", "30d": "30 days", "1y": "12 months", all: "all time" };
+  var MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function dlong(ds) { var d = new Date(ds + "T12:00:00Z"); return MO[d.getUTCMonth()] + " " + d.getUTCDate() + (d.getUTCFullYear() !== new Date().getUTCFullYear() ? ", " + d.getUTCFullYear() : ""); }
+  function hourLabel(h) { return (h % 12 || 12) + (h < 12 ? "am" : "pm"); }
+  var F = ["views", "visitors", "messages", "newUsers", "active", "forumPosts", "revenue", "orders"];
+  function zero() { var o = {}; F.forEach(function (f) { o[f] = 0; }); return o; }
+  function addTo(o, d) { F.forEach(function (f) { o[f] += Number(d[f]) || 0; }); o.n = (o.n || 0) + 1; return o; }
+  /* the stats for a range as buckets, oldest first: hours (24H), days (Week, Month, short All), weeks (Year), months (long All) */
+  function series(s, range) {
+    var days = (s && s.days || []).slice(), served = s && s.range;
+    var out = { pts: [], unit: "day", cur: zero(), prev: null, note: "" };
+    if (range === "24h" && s && Array.isArray(s.hours) && s.hours.length) {
+      out.unit = "hour";
+      s.hours.slice().reverse().forEach(function (h) {
+        var d = new Date(h.t), b = addTo(zero(), h);
+        b.label = hourLabel(d.getHours()); b.long = hourLabel(d.getHours()) + ", " + dlong(d.toISOString().slice(0, 10));
+        out.pts.push(b); addTo(out.cur, h);
+      });
+      out.pts[out.pts.length - 1].label = "Now";
+      out.prev = s.prev || null;
+      s.hoursSince && Date.parse(s.hoursSince) > Date.now() - 864e5 && (out.note = "Hourly numbers started " + ago(Date.parse(s.hoursSince)) + " ago.");
+      return out;
+    }
+    var want = range === "24h" ? 7 : range === "7d" ? 7 : range === "30d" ? 30 : range === "1y" ? 365 : days.length;
+    if (range === "24h") out.note = "The 24-hour view starts after the next server update. Showing this week.";
+    else if (range !== "all" && served !== range && days.length < want) out.note = "Longer history arrives with the next server update. Showing " + days.length + " days.";
+    var cur = days.slice(0, want), prev = served === range ? null : days.slice(want, want * 2);
+    cur.forEach(function (d) { addTo(out.cur, d); });
+    out.prev = served === range ? s.prev : prev && prev.length === want ? prev.reduce(addTo, zero()) : null;
+    var asc = cur.slice().reverse();
+    var by = range === "1y" && asc.length > 60 ? "week" : range === "all" && asc.length > 180 ? "month" : range === "all" && asc.length > 60 ? "week" : "day";
+    out.unit = by;
+    if (by === "day") {
+      asc.forEach(function (d, i) { var b = addTo(zero(), d); b.label = i === asc.length - 1 ? "Today" : String(new Date(d.date + "T12:00:00Z").getUTCDate()); b.long = dlong(d.date); b.date = d.date; out.pts.push(b); });
+      if (asc.length > 7) out.pts.forEach(function (b, i) { i === 0 && (b.label = dlong(b.date).replace(/, \d+$/, "")); });
+      return out;
+    }
+    var cur2 = null, key = null;
+    asc.forEach(function (d) {
+      var dt = new Date(d.date + "T12:00:00Z"), k;
+      if (by === "week") { var mon = new Date(dt); mon.setUTCDate(dt.getUTCDate() - ((dt.getUTCDay() + 6) % 7)); k = mon.toISOString().slice(0, 10); }
+      else k = d.date.slice(0, 7);
+      if (k !== key) { cur2 && out.pts.push(cur2); key = k; cur2 = zero(); cur2.date = k; }
+      addTo(cur2, d);
+    });
+    cur2 && out.pts.push(cur2);
+    var full = by === "week" ? 7 : 28;
+    out.pts.length > 3 && out.pts[0].n < full && out.pts.shift();
+    out.perDay = !0;
+    out.pts.forEach(function (b, i) {
+      if (by === "week") { b.label = MO[+b.date.slice(5, 7) - 1]; b.long = "Week of " + dlong(b.date); }
+      else { b.label = MO[+b.date.slice(5, 7) - 1] + (b.date.slice(5, 7) === "01" || i === 0 ? " ’" + b.date.slice(2, 4) : ""); b.long = MO[+b.date.slice(5, 7) - 1] + " " + b.date.slice(0, 4); }
+    });
+    out.pts[out.pts.length - 1].label = by === "week" ? "This wk" : "Now";
+    return out;
+  }
+  function chg(cur, prev) { return prev > 0 ? (cur - prev) * 100 / prev : null; }
+
+  /* builds the chart cards for one range */
+  function paintCharts(box, s, range, animate) {
+    var se = series(s, range), P = se.pts, n = P.length;
+    if (n < 2) { box.replaceChildren(); return; }
+    /* week and month buckets plot a day's average, so this week or month (still partial) sits fairly beside full ones */
+    var col = function (k) { return P.map(function (b) { return { v: se.perDay ? (b[k] || 0) / Math.max(1, b.n) : b[k] || 0, label: b.label, long: se.perDay ? b.long + " · a day" : b.long }; }); };
+    var sum = function (k) { return se.cur[k] || 0; }, prev = se.prev || {}, vs = (RANGES.filter(function (r) { return r[0] === range; })[0] || [])[2] || "";
+    var unitWord = se.unit === "hour" ? "an hour" : "a day";
+    var mean = function (k) { var c = col(k); return c.length ? c.reduce(function (a, q) { return a + q.v; }, 0) / c.length : 0; };
+    var dayFut = se.unit === "day" && (range === "7d" || range === "30d") ? Math.min(4, Math.max(2, Math.round(n / 7))) : 0;
+    var members = Number(s && s.summary && s.summary.members) || 0, cum = [], m = members;
+    for (var i = n - 1; i >= 0; i--) { cum[i] = { v: m, label: P[i].label, long: P[i].long }; m -= P[i].newUsers || 0; }
+    var msgs = col("messages"), srt = msgs.slice(0, -1).map(function (q) { return q.v; }).sort(function (a, b) { return a - b; });
+    var marks = []; P.forEach(function (b, j) { b.forumPosts > 0 && marks.push(j); });
+    var activeAvgPrev = prev.active != null && se.prev ? prev.active / Math.max(1, n) : null;
+    var recentN = se.unit === "hour" ? 6 : se.unit === "day" ? Math.min(7, Math.floor(n / 2)) : Math.min(4, Math.floor(n / 2));
+    var recentNew = P.slice(-recentN).reduce(function (a, b) { return a + (b.newUsers || 0); }, 0);
+    var recentWord = se.unit === "hour" ? "6h" : se.unit === "day" ? (recentN === 7 ? "this week" : recentN + "d") : se.unit === "week" ? recentN + " wks" : recentN + " mo";
     var cards = [
-      chartCard({ key: "visitors", accent: "#ff7a45", title: "visitors", kind: "step", vals: visitors, dates: dates, fut: 4, avg: mean(visitors.slice(0, -1)), big: visitors[visitors.length - 1], bigSub: "visitors today" }),
-      chartCard({ key: "active", accent: "#ffc542", title: "active members", kind: "smooth", vals: active, dates: dates, fut: 4, big: active[active.length - 1], bigSub: "active today" }),
-      chartCard({ key: "members", accent: "#ff7fc8", title: "members", kind: "dash", vals: cum, dates: dates, under: signups, lo: "auto", peak: !1, region: [7, week ? "+" + week : "none new"], big: members, bigSub: week ? "+" + week + " this week" : "members" }),
-      chartCard({ key: "messages", accent: "#c4f25a", title: "messages", kind: "line", vals: msgs, dates: dates, band: [pct(srt, 0.25), pct(srt, 0.75), "normal"], marks: marks, marksLabel: "posts", big: msgs[msgs.length - 1], bigSub: "messages today" })
+      chartCard({ accent: "#ff7a45", title: "Visitors", kind: "step", pts: col("visitors"), fut: dayFut, avg: mean("visitors"), big: sum("visitors"), sub: RANGE_SUB[range], delta: chg(sum("visitors"), prev.visitors), vs: vs }),
+      chartCard({ accent: "#ffc542", title: "Active", kind: "smooth", pts: col("active"), fut: dayFut, big: se.unit === "hour" ? sum("active") : mean("active"), sub: se.unit === "hour" ? "members · 24 hours" : "members " + unitWord + ", on average", delta: chg(sum("active"), prev.active), vs: vs, fmt: function (v) { return se.unit === "hour" || v >= 100 ? num(v) : (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, ""); } }),
+      chartCard({ accent: "#ff7fc8", title: "Members", kind: "dash", pts: cum, under: P.map(function (b) { return b.newUsers || 0; }), lo: "auto", region: recentNew ? [recentN, "+" + recentNew + " " + recentWord] : null, big: sum("newUsers"), sub: "new · " + RANGE_SUB[range], delta: chg(sum("newUsers"), prev.newUsers), vs: vs, fmt: function (v) { return (v > 0 ? "+" : "") + num(v); } }),
+      chartCard({ accent: "#c4f25a", title: "Messages", kind: "line", pts: msgs, band: srt.length > 3 ? [pct(srt, 0.25), pct(srt, 0.75), "usual"] : null, marks: marks.length ? marks : null, marksLabel: "Globe posts", big: sum("messages"), sub: RANGE_SUB[range], delta: chg(sum("messages"), prev.messages), vs: vs })
     ];
     if (s.shop && s.shop.connected) {
-      var rev = col("revenue");
-      cards.push(chartCard({ key: "revenue", accent: "#5ac8fa", title: "revenue", kind: "step", vals: rev, dates: dates, avg: mean(rev), big: rev.reduce(function (a, b) { return a + b; }, 0), bigSub: "revenue · 30 days", fmt: function (v) { return money(v, s.shop.currency); } }));
+      cards.push(chartCard({ accent: "#5ac8fa", title: "Revenue", kind: "step", pts: col("revenue"), avg: mean("revenue"), big: sum("revenue"), sub: num(sum("orders")) + " orders · " + RANGE_SUB[range], delta: chg(sum("revenue"), prev.revenue), vs: vs, fmt: function (v) { return money(v, s.shop.currency); } }));
     }
-    box.replaceChildren.apply(box, cards);
-    var redraw = function () { cards.forEach(function (c) { c.isConnected && c._draw(); }); };
-    requestAnimationFrame(redraw);
+    var kids = cards.slice();
+    se.note && kids.unshift(el("p", "dz-note", esc(se.note)));
+    box.replaceChildren.apply(box, kids);
+    var redraw = function (a) { cards.forEach(function (c) { c.isConnected && c._draw(a); }); };
+    requestAnimationFrame(function () { redraw(animate); });
     box._ro && box._ro.disconnect();
-    if (window.ResizeObserver) { var lw = 0; box._ro = new ResizeObserver(function () { var w = box.clientWidth; w && w !== lw && (lw = w, redraw()); }); box._ro.observe(box); }
+    if (window.ResizeObserver) { var lw = box.clientWidth; box._ro = new ResizeObserver(function () { var w = box.clientWidth; w && w !== lw && (lw = w, redraw(!1)); }); box._ro.observe(box); }
   }
-  /* "Where members are" and "Powers": compact bar lists */
+  /* "Where members are" and "Powers": compact bar lists (right now, not per range) */
   function flag(cc) { return /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint.apply(null, cc.split("").map(function (c) { return 127397 + c.charCodeAt(0); })) : "🌐"; }
   function ccName(cc) { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(cc) || cc; } catch (e) { return cc; } }
-  function bars(rows, total) {
+  function bars(rows, total, animate) {
     var list = el("div", "dz-bars");
-    rows.forEach(function (r) {
+    rows.forEach(function (r, i) {
       var w = total ? Math.max(4, Math.round(r[2] * 100 / total)) : 0;
-      list.appendChild(el("div", "dz-bar", '<span class="dz-bar-l">' + r[0] + " " + esc(r[1]) + '</span><span class="dz-bar-t"><i style="width:' + w + '%"></i></span><b>' + num(r[2]) + "</b>"));
+      var row = el("div", "dz-bar", '<span class="dz-bar-l">' + r[0] + " " + esc(r[1]) + '</span><span class="dz-bar-t"><i style="width:' + w + '%"></i></span><b>' + num(r[2]) + "</b>");
+      list.appendChild(row);
+      var bar = row.querySelector(".dz-bar-t>i");
+      animate && !still() && bar.animate && bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, delay: 80 * i, easing: EASE, fill: "backwards" });
     });
     return list;
   }
-  function paintMore(box, s) {
+  function paintMore(box, s, animate) {
     box.replaceChildren();
     var mc = (s && s.summary && s.summary.memberCountries) || {}, keys = Object.keys(mc).sort(function (a, b) { return mc[b] - mc[a]; });
     if (keys.length) {
-      var c = section("Where members are", '<small>' + num(keys.length) + " countries</small>"), top = mc[keys[0]];
-      c.appendChild(bars(keys.slice(0, 5).map(function (k) { return [flag(k), ccName(k), mc[k]]; }), top));
+      var c = section("Where members are", "<small>" + num(keys.length) + (keys.length === 1 ? " country" : " countries") + "</small>");
+      c.appendChild(bars(keys.slice(0, 5).map(function (k) { return [flag(k), ccName(k), mc[k]]; }), mc[keys[0]], animate));
       box.appendChild(c);
     }
     var f = s && s.features;
     if (f && f.owned) {
       var ok = Object.keys(f.owned).sort(function (a, b) { return f.owned[b] - f.owned[a]; });
-      var p = section("Powers", '<small>★ ' + num(f.stars) + " in circulation</small>");
-      p.appendChild(el("div", "dz-mini", '<span><b>' + num(f.packs) + "</b>packs sold</span><span><b>" + num(f.spentStars) + "</b>Stars spent</span><span><b>" + num(f.gifts) + "</b>gifts</span>"));
+      var p = section("Powers & Stars");
+      p.appendChild(el("div", "dz-mini", "<span><b>★ " + short(f.stars) + "</b>held</span><span><b>" + num(f.spentStars) + "</b>spent</span><span><b>" + num(f.packs) + "</b>packs</span><span><b>" + num(f.gifts) + "</b>gifts</span>"));
       ok.length && p.appendChild(bars(ok.slice(0, 5).map(function (k) {
         var ico = window.MPPowerIcon ? MPPowerIcon(k) : "";
         return ['<i class="dz-bar-ico">' + ico + "</i>", k.charAt(0).toUpperCase() + k.slice(1).replace(/[-_]/g, " "), f.owned[k]];
-      }), f.owned[ok[0]]));
+      }), f.owned[ok[0]], animate));
       box.appendChild(p);
     }
   }
 
   /* ---------- Overview ---------- */
-  /* d: change vs the 30 days before, in % (null hides it) */
-  function statTile(label, value, sub, d) {
-    var t = el("div", "dz-stat");
-    var chip = d == null || !isFinite(d) ? "" : '<i class="dz-delta ' + (d > 0 ? "is-up" : d < 0 ? "is-down" : "") + '">' + (d > 0 ? "\u25b2" : d < 0 ? "\u25bc" : "") + Math.abs(Math.round(d)) + "%</i>";
-    t.innerHTML = '<span class="dz-stat-l"><span>' + esc(label) + "</span>" + chip + '</span><b class="dz-stat-v">' + esc(value) + '</b><span class="dz-stat-s">' + esc(sub || "") + "</span>";
-    return t;
-  }
-  function paintStats(box, s) {
-    s = s || {};
-    var days = s.days || [], sm = s.summary || {}, today = days[0] || {}, pv = s.prev || {};
-    var sum = function (k, n) { return days.slice(0, n || 30).reduce(function (a, d) { return a + (Number(d[k]) || 0); }, 0); };
-    var dl = function (k, pk) { var b = Number(pv[pk || k]); return b > 0 ? (sum(k) - b) * 100 / b : null; };
-    var act7 = sum("active", 7) / 7, new7 = sum("newUsers", 7);
-    box.replaceChildren(
-      statTile("Members", num(sm.members), new7 ? "+" + num(new7) + " this week" : "none new this week", dl("newUsers")),
-      statTile("VIP", num(sm.vip), sm.members ? Math.round((sm.vip || 0) * 100 / sm.members) + "% of members" : ""),
-      statTile("Active", num(today.active), "today \u00b7 7-day avg " + act7.toFixed(1), dl("active")),
-      s.shop && s.shop.connected
-        ? statTile("Revenue", money(sum("revenue"), s.shop.currency), num(sum("orders")) + " orders \u00b7 30d", dl("revenue"))
-        : statTile("Visitors", num(sum("visitors")), num(sum("views")) + " views \u00b7 30d", dl("visitors"))
-    );
-  }
-  function liveLine(box, s) {
-    var on = typeof window.MPOnlineCount === "number" ? window.MPOnlineCount : (s && s.summary && s.summary.online) || 0;
-    box.innerHTML = '<span class="dz-dot' + (on ? " is-on" : "") + '"></span>' + num(on) + " online";
-  }
   function section(title, extra) {
     var s = el("section", "dz-card");
     s.innerHTML = '<div class="dz-h"><span>' + esc(title) + "</span>" + (extra || "") + "</div>";
@@ -327,25 +389,68 @@
     var r = el("div", "dz-row");
     var av = M().avatarNode ? M().avatarNode(u.username, u.avatar, "sm", u.hasAvatarImg ? u.avatarV : void 0) : el("span", "chat-avatar-wrap");
     r.appendChild(av);
-    r.appendChild(el("span", "dz-row-main", '<b>' + esc(nm(u.username)) + "</b><small>" + esc(meta || "") + "</small>"));
+    r.appendChild(el("span", "dz-row-main", "<b>" + esc(nm(u.username)) + "</b><small>" + esc(meta || "") + "</small>"));
     return r;
   }
+  /* placeholder rows while a list loads: avatar disc + two bars, shimmering */
+  function skel(n, cls) {
+    var w = el("div", "dz-skel" + (cls ? " " + cls : ""));
+    w.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < n; i++) w.appendChild(el("div", "dz-skel-row", '<i class="dz-skel-av"></i><span><i style="width:' + [46, 62, 38, 54, 42][i % 5] + '%"></i><i style="width:' + [28, 22, 34, 26, 30][i % 5] + '%"></i></span>'));
+    return w;
+  }
+  function segment(items, sel, onPick, cls) {
+    var seg = el("div", "dz-segc" + (cls ? " " + cls : ""));
+    seg.setAttribute("role", "tablist");
+    seg.style.setProperty("--n", items.length);
+    var ind = el("span", "dz-segc-ind");
+    seg.appendChild(ind);
+    function mark(id, anim) {
+      items.forEach(function (it, i) {
+        var b = seg.children[i + 1], on = it[0] === id;
+        b.classList.toggle("is-sel", on); b.setAttribute("aria-selected", String(on));
+        on && (ind.style.transform = "translateX(" + i * 100 + "%)");
+      });
+      anim || (ind.style.transition = "none", ind.offsetWidth, ind.style.transition = "");
+    }
+    items.forEach(function (it) {
+      var b = el("button", "dz-segc-b", it[3] || esc(it[1]));
+      b.type = "button"; b.setAttribute("role", "tab"); it[3] && b.setAttribute("aria-label", it[1]);
+      b.addEventListener("click", function () { mark(it[0], !0); onPick(it[0]); });
+      seg.appendChild(b);
+    });
+    mark(sel, !1);
+    seg._mark = mark;
+    return seg;
+  }
   function overview(pane, ctx) {
-    var top = el("div", "dz-status");
-    var live = el("span", "dz-live");
-    var chatB = btn("Chat \u2026", "dz-chip");
-    var fmB = btn("FM \u2026", "dz-chip");
-    top.append(live, chatB, fmB);
-    pane.appendChild(top);
-    var stats = el("div", "dz-stats");
-    pane.appendChild(stats);
+    /* the range switch: every chart and total below follows it */
+    var rangeSeg = segment(RANGES, ctx.range, function (r) { ctx.setRange(r); }, "dz-range");
+    pane.appendChild(rangeSeg);
+    /* headline: the numbers that are "now", once */
+    var head = el("section", "dz-card dz-head");
+    head.innerHTML = '<div class="dz-kpis"><div><small>Members</small><b data-k="members">–</b></div><div><small>VIP</small><b data-k="vip">–</b></div><div><small><i class="dz-dot"></i>Online</small><b data-k="online">–</b></div></div><div class="dz-status"></div>';
+    var top = head.querySelector(".dz-status");
+    var chatB = btn("Chat …", "dz-chip");
+    var fmB = btn("FM …", "dz-chip");
+    top.append(chatB, fmB);
+    pane.appendChild(head);
     var charts = el("div", "dz-charts"), more = el("div", "dz-more");
     pane.append(charts, more);
-    ctx.paint = function (s) { paintStats(stats, s); liveLine(live, s); paintCharts(charts, s); paintMore(more, s); };
-    ctx.paint(ctx.stats);
+    var painted = {};
+    ctx.paint = function (s, range, animate) {
+      if (!s) { charts.replaceChildren(skel(0, "dz-skel-chart"), skel(0, "dz-skel-chart")); return; }
+      var sm = s.summary || {}, on = typeof window.MPOnlineCount === "number" ? window.MPOnlineCount : sm.online || 0;
+      countTo(head.querySelector('[data-k="members"]'), sm.members || 0, num, animate);
+      countTo(head.querySelector('[data-k="vip"]'), sm.vip || 0, num, animate);
+      countTo(head.querySelector('[data-k="online"]'), on, num, animate);
+      head.querySelector(".dz-dot").classList.toggle("is-on", on > 0);
+      paintCharts(charts, s, range || ctx.range, animate);
+      if (!painted.more || animate) { painted.more = 1; paintMore(more, s, animate); }
+    };
+    ctx.paint(ctx.stats, ctx.range, !0);
     var status = el("p", "pow-status"); status.setAttribute("role", "status");
     pane.appendChild(status);
-    /* Chat pause toggle */
     function paintChat(p) { chatB.textContent = p ? "Chat paused" : "Chat open"; chatB.classList.toggle("is-warn", !!p); chatB.setAttribute("aria-pressed", String(!!p)); }
     paintChat(M().isPaused ? M().isPaused() : !1);
     chatB.addEventListener("click", function () {
@@ -353,29 +458,31 @@
       run(chatB, status, function () { return api(p ? "/api/chat/unpause" : "/api/chat/pause", { method: "POST", body: {} }); },
         p ? "Chat resumed." : "Chat paused.", function (j) { M().setPaused && M().setPaused(!!j.paused); paintChat(!!j.paused); });
     });
-    /* misery fm status: tap jumps to Tools */
     api("/api/fm/state").then(function (j) {
       var f = j && j.fm;
-      fmB.textContent = !f ? "FM off" : f.live ? (f.paused ? "FM paused" : "FM live \u00b7 " + num(f.listeners)) : "FM off";
+      fmB.textContent = !f ? "FM off" : f.live ? (f.paused ? "FM paused" : "FM live · " + num(f.listeners)) : "FM off";
       fmB.classList.toggle("is-on", !!(f && f.live && !f.paused));
     }).catch(function () { fmB.textContent = "FM"; });
     fmB.addEventListener("click", function () { ctx.go("fm"); });
 
     var recent = section("New members", '<button type="button" class="dz-link">All</button>');
     recent.querySelector(".dz-link").onclick = function () { ctx.go("people"); };
-    var rl = el("div", "dz-list", '<p class="pow-note">Loading\u2026</p>');
+    var rl = el("div", "dz-list");
+    rl.appendChild(skel(3));
     recent.appendChild(rl);
     pane.appendChild(recent);
     api("/api/users/recent").then(function (j) {
-      rl.replaceChildren();
-      (j && j.users || []).forEach(function (u) {
-        var r = userRow(u, ago(u.createdAt) + (u.points ? " \u00b7 \u2605 " + num(u.points) : ""));
+      var kids = [];
+      (j && j.users || []).slice(0, 5).forEach(function (u) {
+        var r = userRow(u, "joined " + ago(u.createdAt) + (u.points ? " · ★ " + num(u.points) : ""));
         r.classList.add("is-tap"); r.tabIndex = 0;
         r.onclick = function () { ctx.go("people", u.username); };
-        rl.appendChild(r);
+        kids.push(r);
       });
-      rl.children.length || (rl.innerHTML = '<p class="pow-note">No members yet.</p>');
-    }).catch(function () { rl.innerHTML = '<p class="pow-note">Couldn\u2019t load.</p>'; });
+      rl.replaceChildren.apply(rl, kids);
+      fadeIn(kids);
+      kids.length || (rl.innerHTML = '<p class="pow-note">No members yet.</p>');
+    }).catch(function () { rl.innerHTML = '<p class="pow-note">Couldn’t load.</p>'; });
 
     /* Orders + preorders (needs Worker /api/admin/orders; hidden until it's live) */
     var ord = section("Orders");
@@ -384,15 +491,15 @@
     api("/api/admin/orders").then(function (j) {
       if (!j || !j.ok || !Array.isArray(j.orders)) return;
       var t = j.totals || {};
-      ord.querySelector(".dz-h").insertAdjacentHTML("beforeend", '<small>' + num(t.paid) + " paid" + (t.refunded ? " \u00b7 " + num(t.refunded) + " refunded" : "") + "</small>");
+      ord.querySelector(".dz-h").insertAdjacentHTML("beforeend", "<small>" + num(t.paid) + " paid" + (t.refunded ? " · " + num(t.refunded) + " refunded" : "") + "</small>");
       var list = el("div", "dz-list");
       j.orders.slice(0, 6).forEach(function (o) {
-        var what = o.item || (o.items || []).map(function (i) { return (i.qty > 1 ? i.qty + "\u00d7 " : "") + (i.title || i.name || "Item"); }).join(", ") || "Order";
+        var what = o.item || (o.items || []).map(function (i) { return (i.qty > 1 ? i.qty + "× " : "") + (i.title || i.name || "Item"); }).join(", ") || "Order";
         var ship = o.address || (o.ship ? [o.ship.name, o.ship.line1, o.ship.city, o.ship.region, o.ship.postal, o.ship.country].filter(Boolean).join(", ") : "");
         var amt = o.total && o.total.amount != null ? money(Number(o.total.amount), o.total.currency) : "";
         var r = el("details", "dz-order" + (o.status === "refunded" ? " is-refunded" : ""));
-        r.innerHTML = "<summary><span class=\"dz-row-main\"><b>" + esc(what) + "</b><small>" + esc((o.kind === "preorder" ? "Preorder" : "Order") + " \u00b7 " + ago(o.createdAt) + (o.username ? " \u00b7 " + at(o.username) : "") + (o.status === "refunded" ? " \u00b7 refunded" : "")) +
-          "</small></span><span class=\"dz-amt\">" + esc(amt) + "</span></summary>" + '<p class="dz-ship">' + esc(ship || "No shipping address on file.") + "</p>";
+        r.innerHTML = '<summary><span class="dz-row-main"><b>' + esc(what) + "</b><small>" + esc((o.kind === "preorder" ? "Preorder" : "Order") + " · " + ago(o.createdAt) + (o.username ? " · " + at(o.username) : "") + (o.status === "refunded" ? " · refunded" : "")) +
+          '</small></span><span class="dz-amt">' + esc(amt) + "</span></summary>" + '<p class="dz-ship">' + esc(ship || "No shipping address on file.") + "</p>";
         list.appendChild(r);
       });
       list.children.length || (list.innerHTML = '<p class="pow-note">No orders yet.</p>');
@@ -410,11 +517,16 @@
       j.entries.slice(0, 8).forEach(function (e) {
         var who = e.by && e.by !== "owner-secret" ? at(e.by) : e.by || "";
         var what = String(e.action || "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
-        list.appendChild(el("div", "dz-log-row", "<span>" + esc(what + (e.target ? " " + at(e.target) : "")) + "</span><small>" + esc((who ? who + " \u00b7 " : "") + ago(e.ts)) + "</small>"));
+        list.appendChild(el("div", "dz-log-row", "<span>" + esc(what + (e.target ? " " + at(e.target) : "")) + "</span><small>" + esc((who ? who + " · " : "") + ago(e.ts)) + "</small>"));
       });
       log.appendChild(list);
       log.hidden = !1;
     }).catch(function () {});
+  }
+  /* rows that arrive after a skeleton fade up in a short stagger */
+  function fadeIn(nodes) {
+    if (still()) return;
+    nodes.forEach(function (n, i) { n.animate && n.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: Math.min(i, 8) * 35, easing: EASE, fill: "backwards" }); });
   }
 
   /* ---------- People ---------- */
@@ -535,22 +647,14 @@
     q.type = "search"; q.placeholder = "Search members"; q.setAttribute("aria-label", "Search members");
     q.autocapitalize = "none"; q.autocomplete = "off"; q.spellcheck = !1;
     bar.appendChild(q);
-    var filt = el("div", "dz-filters");
-    var F = "all";
-    [["all", "All"], ["vip", "VIP"], ["banned", "Banned"]].forEach(function (f) {
-      var b = btn(f[1], "dz-chip" + (f[0] === F ? " is-sel" : ""), function () {
-        F = f[0];
-        filt.querySelectorAll(".dz-chip").forEach(function (c) { c.classList.toggle("is-sel", c === b); });
-        draw();
-      });
-      filt.appendChild(b);
-    });
-    bar.appendChild(filt);
     pane.appendChild(bar);
+    var F = "all";
+    pane.appendChild(segment([["all", "All"], ["vip", "VIP"], ["banned", "Banned"]], F, function (v) { F = v; draw(); }, "dz-range"));
     var count = el("div", "dz-count");
-    var list = el("div", "dz-people", '<p class="pow-note">Loading\u2026</p>');
+    var list = el("div", "dz-people");
+    list.appendChild(skel(6, "dz-skel-people"));
     pane.append(count, list);
-    var users = [], cats = [], open = null;
+    var users = [], cats = [], open = null, drawn = !1;
     function load() {
       return Promise.all([api("/api/users"), api("/api/forum/categories").catch(function () { return null; })]).then(function (r) {
         users = (r[0] && r[0].users) || [];
@@ -564,8 +668,10 @@
         return (!s || nm(u.username).indexOf(s) >= 0) && (F === "all" || (F === "vip" ? u.member : u.banned));
       });
       count.textContent = num(shown.length) + (shown.length === 1 ? " member" : " members") + (s || F !== "all" ? " of " + num(users.length) : "");
+      var first = !drawn; drawn = !0;
       list.replaceChildren();
-      shown.slice(0, 80).forEach(function (u) { list.appendChild(row(u)); });
+      var rows = shown.slice(0, 80).map(function (u) { var r = row(u); list.appendChild(r); return r; });
+      first && fadeIn(rows);
       shown.length || (list.innerHTML = '<p class="pow-note">No one matches.</p>');
       shown.length > 80 && list.appendChild(el("p", "pow-note", "Showing 80. Search to narrow it down."));
     }
@@ -634,7 +740,8 @@
   var ACCESS = [["public", "Public"], ["members", "VIP only"], ["private", "Private"]];
   function forum(pane) {
     var card = section("Categories");
-    var list = el("div", "dz-list dz-cats", '<p class="pow-note">Loading\u2026</p>');
+    var list = el("div", "dz-list dz-cats");
+    list.appendChild(skel(4, "dz-skel-plain"));
     var st = el("p", "pow-status"); st.setAttribute("role", "status");
     var add = el("div", "dz-line");
     var nin = el("input", "dz-in"); nin.placeholder = "New category"; nin.setAttribute("aria-label", "New category name"); nin.maxLength = 40;
@@ -801,31 +908,19 @@
   }
 
   /* ---------- Shell ---------- */
-  /* Restored tab bar (per dc); icons are real Hugeicons (per dc, t635u) from js/ph-icons.js:
-     DashboardSquare01, Layers01, UserMultiple, Wrench01 (Hugeicons Free, stroke rounded, MIT). */
-  var TABS = [["overview", "Overview", "dashboard"], ["forum", "Categories", "layers"], ["people", "People", "users"], ["tools", "Tools", "wrench"]];
-  function tabIcon(k) { var h = window.PHIcon ? window.PHIcon(k, "dz-tab-ico") : ""; return h.replace("<svg ", '<svg width="18" height="18" style="display:block" '); }
+  /* tab bar: text labels in the shared segmented style (per dc, Dec 6; was icons only) */
+  var TABS = [["overview", "Overview"], ["forum", "Forum"], ["people", "People"], ["tools", "Tools"]];
 
   function build(stats) {
     var h = host();
     if (h === !1) return null;
     var root = el("div", "dz");
     root.setAttribute("data-dz", "1");
-    var ctx = { stats: stats, paint: null };
-    var seg = el("div", "dash-tabs");
-    seg.setAttribute("role", "tablist");
-    seg.style.cssText = "position:relative;display:flex;gap:4px;background:rgba(120,120,128,0.12);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);border-radius:999px;padding:4px;border:var(--glass-hairline);";
-    var ind = el("span", "dash-tab-ind");
-    ind.style.cssText = "position:absolute;top:3px;bottom:3px;border-radius:999px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.25);box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 2px 8px rgba(0,0,0,0.25);pointer-events:none;left:3px;width:calc(25% - 3px);";
-    setTimeout(function () { ind.style.transition = "transform 0.35s cubic-bezier(0.32,0.72,0,1)"; }, 100);
-    seg.appendChild(ind);
+    var ctx = { stats: stats, paint: null, range: savedRange() };
+    /* menus (per dc, Dec 6): one segmented control style for the tabs and the range switch, labels not bare icons */
     var panes = {}, made = {};
+    var seg = segment(TABS.map(function (t) { return [t[0], t[1]]; }), "overview", function (id) { ctx.go(id); }, "dz-tabs");
     TABS.forEach(function (t) {
-      var b = el("button");
-      b.type = "button"; b.innerHTML = tabIcon(t[2]); b.setAttribute("aria-label", t[1]); b.setAttribute("role", "tab"); b.dataset.tab = t[0];
-      b.style.cssText = "position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;padding:8px 16px;border:none;border-radius:999px;cursor:pointer;background:transparent;color:var(--muted);transition:color .25s ease;";
-      b.onclick = function () { ctx.go(t[0]); };
-      seg.appendChild(b);
       var p = el("div", "dz-pane");
       p.setAttribute("role", "tabpanel"); p.hidden = !0;
       panes[t[0]] = p;
@@ -835,13 +930,8 @@
     ctx.go = function (id, user) {
       var toFm = id === "fm";
       toFm && (id = "tools");
-      TABS.forEach(function (t, i) {
-        var on = t[0] === id, b = seg.querySelector('[data-tab="' + t[0] + '"]');
-        b.setAttribute("aria-selected", String(on));
-        b.style.color = on ? "var(--ink)" : "var(--muted)";
-        panes[t[0]].hidden = !on;
-        on && (ind.style.transform = "translateX(" + i * 100 + "%)");
-      });
+      seg._mark(id, !0);
+      TABS.forEach(function (t) { panes[t[0]].hidden = t[0] !== id; });
       root.dataset.tab = id;
       if (!made[id]) {
         made[id] = !0;
@@ -879,21 +969,44 @@
     return root;
   }
   window.MPDash = { userActions: userActions };
+  /* per-range cache: the last numbers show at once, fresh ones swap in (per dc, Dec 6: the range switch) */
+  var CK = "mp-dash-cache-v2";
+  function savedRange() { try { var r = localStorage.getItem("mp-dash-range"); return RANGES.some(function (x) { return x[0] === r; }) ? r : "30d"; } catch (e) { return "30d"; } }
+  function cacheGet(r) { try { var c = JSON.parse(localStorage.getItem(CK) || "{}"); return c[r] && c[r].stats || null; } catch (e) { return null; } }
+  function cachePut(r, st) {
+    try {
+      var c = JSON.parse(localStorage.getItem(CK) || "{}");
+      c[r] = { ts: Date.now(), stats: r === "1y" || r === "all" ? Object.assign({}, st, { days: (st.days || []).map(function (d) { var o = Object.assign({}, d); delete o.countries; return o; }) }) : st };
+      localStorage.setItem(CK, JSON.stringify(c));
+    } catch (e) {}
+  }
   window.openAnalytics = function () {
-    var cached = null;
-    try { cached = JSON.parse(localStorage.getItem("mp-analytics-cache") || "null"); } catch (e) {}
-    var root = build(cached && cached.stats && typeof cached.stats === "object" ? cached.stats : null);
+    var r0 = savedRange();
+    var root = build(cacheGet(r0));
     if (!root) return;
-    api("/api/analytics/stats").then(function (j) {
-      if (!j || !j.ok) throw new Error((j && j.error) || "not allowed");
-      try { localStorage.setItem("mp-analytics-cache", JSON.stringify({ ts: Date.now(), stats: j.stats })); } catch (e) {}
-      /* Fresh numbers swap into the tiles in place; tabs, forms and scroll stay put. */
-      root._ctx.stats = j.stats;
-      root.isConnected && root._ctx.paint && root._ctx.paint(j.stats);
-    }).catch(function () {
-      if (!root.isConnected || (cached && cached.stats)) return;
-      root.replaceChildren(el("p", "pow-note", "Couldn\u2019t load the dashboard. Try again soon."));
-    });
+    var ctx = root._ctx, seq = 0;
+    function load(r, animate) {
+      var my = ++seq, had = cacheGet(r);
+      if (had) { ctx.stats = had; ctx.paint && ctx.paint(had, r, animate); }
+      else if (animate) ctx.paint && ctx.paint(null, r);
+      return api("/api/analytics/stats?range=" + r).then(function (j) {
+        if (!j || !j.ok) throw new Error((j && j.error) || "not allowed");
+        cachePut(r, j.stats);
+        if (my !== seq || !root.isConnected) return;
+        ctx.stats = j.stats;
+        ctx.paint && ctx.paint(j.stats, r, !had);
+      }).catch(function () {
+        if (my !== seq || !root.isConnected || had) return;
+        r === r0 && !ctx.stats ? root.replaceChildren(el("p", "pow-note", "Couldn\u2019t load the dashboard. Try again soon.")) : ctx.paint && ctx.paint(ctx.stats, ctx.range, !1);
+      });
+    }
+    ctx.setRange = function (r) {
+      if (r === ctx.range) return;
+      ctx.range = r;
+      try { localStorage.setItem("mp-dash-range", r); } catch (e) {}
+      load(r, !0);
+    };
+    load(r0, !1);
   };
   (function () {
     function check() {

@@ -51,7 +51,7 @@
 
   /* Stripe's boxes wear the site's tokens, light and dark. colorBackground is tuned, not the sheet colour: Stripe derives
      the Link box's "Optional" tag border from it (no rule reaches that tag), and these values make that border land on
-     the sheet's own colour so it disappears (per dc, Dec 4). Every visible surface sets its own background below. */
+     the sheet's own colour so it disappears (per dc, Dec 4; retuned Dec 6 against the real sheet). Every visible surface sets its own background below. */
   function appearance() {
     var dark = isDark();
     var ink = dark ? "#f5f5f7" : "#1c1c1e", bg = dark ? "#0b1433" : "#ffffff", muted = dark ? "#b7bdd0" : "#636366";
@@ -60,7 +60,7 @@
       theme: dark ? "night" : "stripe",
       labels: "floating",
       variables: {
-        colorPrimary: ink, colorBackground: dark ? "#191f30" : "#f1f3f8", colorText: ink, colorTextSecondary: muted, colorTextPlaceholder: muted,
+        colorPrimary: ink, colorBackground: dark ? "#050816" : "#fdfdfe", colorText: ink, colorTextSecondary: muted, colorTextPlaceholder: muted,
         colorDanger: dark ? "#ff5a5f" : "#e5484d", colorIcon: muted,
         fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif',
         fontSizeBase: "16px", fontWeightNormal: "400", fontWeightMedium: "600", spacingUnit: "4px", borderRadius: "14px", gridRowSpacing: "12px", gridColumnSpacing: "8px"
