@@ -2484,11 +2484,21 @@
        it behind the bar above the keyboard. Now iOS's own slide does the work: the box follows the real keyboard
        edge (what the visual viewport reports, pan included), only once that edge has settled (no chasing the
        in-between values), and the messages keep their bottom room by the same amount. */
+    function kbIosBar() {
+      try {
+        var ua = navigator.userAgent || "";
+        if (!/iPhone|iPod/.test(ua)) return 0; // iPad, Android, desktop: the bar (if any) is part of the keyboard
+        return window.CSS && CSS.supports && CSS.supports("anchor-name: --mp") ? 43 : 0;
+      } catch (_) { return 0; }
+    }
     var r = 0,
-      /* gap: from the bottom of the visible area to the box. On the iPhone (iOS 26) the ⌃ ⌄ ✓ bar floats inside the
-         visible area, about 43px tall (measured from dc's screenshot, Dec 6j), so the box clears that bar and then
-         keeps the same 12px as between the nav and the box */
-      KB = { shift: 0, rest: 18, gap: 55, t: 0, last: -1 };
+      /* gap: the box sits 12px above the keyboard's top edge, the same as between the nav and the box, on every
+         phone and tablet (Android, iPad, older iPhones: the visible area ends where the keyboard starts). Only on an
+         iPhone with iOS 26 or later does the ⌃ ⌄ ✓ bar float inside the visible area instead of being part of the
+         keyboard, about 43px tall (measured from dc's screenshots, Dec 6j), so there the box also clears that bar.
+         iOS 26 is told apart by a feature that first shipped in its Safari (CSS anchor positioning), since the
+         home-screen app's user agent doesn't carry the iOS version reliably. */
+      KB = { shift: 0, rest: 18, gap: 12 + kbIosBar(), t: 0, last: -1 };
     function kbRow() { return c.querySelector(".chat-inputrow"); }
     kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
     /* how far the box sits above its resting spot: the part of the screen hidden under the keyboard, plus a gap */
