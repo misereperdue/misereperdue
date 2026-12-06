@@ -16,7 +16,7 @@ const calls = [];
 
 async function context(browser, extraInit, arg) {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark', serviceWorkers: 'block' });
-  await c.addInitScript(() => { localStorage.setItem('chat_token', 'test-only'); localStorage.setItem('theme', 'dark'); document.documentElement && document.documentElement.setAttribute('data-theme', 'dark'); });
+  await c.addInitScript(() => { localStorage.setItem('chat_token', 'test-only'); localStorage.setItem('theme', 'dark'); localStorage.setItem('mp_receipt', 'buyer@example.com'); localStorage.setItem('mp_taxloc', JSON.stringify({ country: 'CA', postal: 'M5H 1A1' })); document.documentElement && document.documentElement.setAttribute('data-theme', 'dark'); });
   if (extraInit) await c.addInitScript(extraInit, arg);
   await c.routeWebSocket(/api\.misereperdue\.com/, (s) => { setTimeout(() => s.send(JSON.stringify({ t: 'hello', you: me, messages: [] })), 50); });
   await c.route('**/*', async (r) => {
@@ -93,8 +93,9 @@ const sheet = (p) => p.locator('.mp-ntf-morph .pay');
   await p.waitForFunction(() => window.__el.clientSecret === 'pi_s_secret_2400');
   await sheet(p).locator('.pay-sub', { hasText: 'CA$19.99' }).waitFor();
   assert.equal(calls.filter((x) => x.path === '/api/stripe/intent').at(-1).body.pack, 2400);
-  assert.equal(await sheet(p).locator('.pay-cardbox').isVisible(), false, 'card form waits behind "or pay with card"');
-  await sheet(p).locator('.pay-alt').click();
+  // card + other methods show straight away under the wallet button (per dc, Dec 3); "or pay with card" stays hidden
+  assert.equal(await sheet(p).locator('.pay-cardbox').isVisible(), true, 'card form shows straight away');
+  assert.equal(await sheet(p).locator('.pay-alt').isVisible(), false, 'no "or pay with card" link');
   await sheet(p).locator('.fake-pe').waitFor();
   assert.equal((await sheet(p).locator('.pay-go').innerText()).trim(), 'Pay CA$22.59');
   await p.evaluate(() => { window.__decline = true; });
@@ -180,7 +181,6 @@ const sheet = (p) => p.locator('.mp-ntf-morph .pay');
   await sheet(p).locator('select[name="country"]').selectOption('CA');
   await sheet(p).locator('select[name="state"]').selectOption('ON');
   await sheet(p).locator('.pay-wallet:not(.is-off)').waitFor();
-  await sheet(p).locator('.pay-alt').click();
   await sheet(p).locator('.pay-go').click();
   await sheet(p).locator('.pay-err', { hasText: 'email' }).waitFor();
   await sheet(p).locator('[name="email"]').fill('ana@example.com');

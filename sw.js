@@ -4,7 +4,7 @@
 // Cache-first for static assets, network-first for HTML (so updates land fast).
 
 /* P-H1: CACHE derives from a single version constant matching the sw.js ?v= in index.html */
-var SW_VERSION = 867;
+var SW_VERSION = 868;
 var CACHE = "mp-shell-v" + SW_VERSION;
 // Emoji images (/emoji/<set>/<key>.svg, Twemoji, see js/emoji.js) live in
 // their own cache: filled on first use (never precached: ~4,000 files), kept
@@ -28,7 +28,7 @@ var SHELL = [
   "/js/swipe-tabs.js?v=5",
   "/js/shopify.js?v=17",
   "/js/cart.js?v=3",
-  "/js/shop.js?v=196",
+  "/js/shop.js?v=197",
   "/js/social-logos.js?v=3",
   "/js/profile-cards.js?v=65",
   "/js/power-icons.js?v=13",
@@ -60,6 +60,22 @@ var SHELL = [
 // Offline screen: precached at its clean URL (Pages 308s /offline.html -> /offline,
 // and a redirected response cannot answer a navigation).
 var OFFLINE_URL = "/offline";
+// Pages and unpinned images cached as people browse are capped (oldest go first), so a long-lived
+// home screen app can't pile up copies of every page and post it ever opened. The shell is never trimmed.
+var DYN_MAX = 120;
+function trimDynamic(cache) {
+  var keep = {};
+  SHELL.concat(OFFLINE_URL).forEach(function (u) { keep[new URL(u, self.location.href).href] = 1; });
+  return cache.keys().then(function (keys) {
+    var dyn = keys.filter(function (k) { return !keep[k.url]; });
+    for (var i = 0; i < dyn.length - DYN_MAX; i++) cache.delete(dyn[i]);
+  }).catch(function () {});
+}
+function putDynamic(req, res) {
+  caches.open(CACHE).then(function (cache) {
+    return cache.put(req, res).then(function () { return trimDynamic(cache); });
+  }).catch(function () {});
+}
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
@@ -131,10 +147,8 @@ self.addEventListener("fetch", function (e) {
     var pre = isNav && e.preloadResponse ? Promise.resolve(e.preloadResponse).catch(function () {}) : Promise.resolve();
     e.respondWith(
       pre.then(function (hit) { return hit || fetch(e.request); }).then(function (res) {
-        if (res.ok) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(e.request, copy); });
-        }
+        // pages opened with a query (share sheet text, ?paid= returns) are not kept
+        if (res.ok && !url.search) putDynamic(e.request, res.clone());
         return res;
       }).catch(offline)
     );
@@ -157,10 +171,7 @@ self.addEventListener("fetch", function (e) {
   e.respondWith(
     caches.match(e.request).then(function (cached) {
       var network = fetch(e.request).then(function (res) {
-        if (res.ok) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(e.request, copy); });
-        }
+        if (res.ok) putDynamic(e.request, res.clone());
         return res;
       }).catch(function () { return cached; });
       return cached || network;

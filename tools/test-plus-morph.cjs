@@ -25,7 +25,7 @@ const T={'.html':'text/html','.js':'application/javascript','.css':'text/css','.
  await p.waitForTimeout(800);
  const tap=async sel=>{const b=await p.locator(sel).first().boundingBox();assert(b,'no '+sel);await p.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);};
  const times={};
- for(const k of ['music','globe','poll','fm']){
+ for(const k of ['music','gif','poll','fm']){
   await tap('.chat-plus');
   await p.waitForSelector('.chat-plus-menu.is-in:not(.chat-pbig)',{timeout:5000});
   await p.waitForTimeout(200);

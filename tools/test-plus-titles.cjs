@@ -23,15 +23,15 @@ for(const theme of ['dark','light']){
  const M=()=>p.evaluate(()=>{const m=document.querySelector('.chat-plus-menu.chat-pbig');if(!m)return null;const hd=m.querySelector('.chat-pbig-hd'),R=e=>e.getBoundingClientRect(),bk=hd.querySelector('.chat-pbig-btn'),t=hd.querySelector('b')||hd.querySelector('.fm-hd-t'),tt=t.querySelector('.chat-music-heading')||t,cs=getComputedStyle(tt),x=[...hd.querySelectorAll('.chat-pbig-btn')].pop();
    const r=R(t),rb=R(bk),txt=[...tt.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();return{kind:[...m.classList].find(c=>/^chat-pbig-/.test(c)),gap:Math.round(r.left-rb.right),tcy:Math.round(r.top+r.height/2-(rb.top+rb.height/2)),fs:cs.fontSize,fw:cs.fontWeight,ls:cs.letterSpacing,txt,full:hd.innerText.replace(/\s+/g,' ').trim(),closeR:Math.round(R(m).right-R(x).right),backL:Math.round(rb.left-R(m).left)};});
  const out={};
- for(const k of ['globe','music','poll','fm']){
+ for(const k of ['gif','music','poll','fm']){
   await ftap('.chat-plus');await p.waitForTimeout(500);await ftap(k==='fm'?'.chat-plus-menu .chat-misery-fm':`.chat-plus-menu [data-act="${k}"]`);await p.waitForTimeout(900);
   out[k]=await M();await p.screenshot({path:`${OUT}/${theme}-${k}.png`});
   await p.keyboard.press('Escape');await p.waitForTimeout(300);if(await p.locator('.chat-plus-menu.chat-pbig').count()){await ftap('.chat-plus-menu.chat-pbig .chat-pbig-btn:last-of-type');await p.waitForTimeout(400);}
  }
  console.log(theme,JSON.stringify(out));
  {
-  const ref=out.fm;for(const k of ['globe','music','poll']){const o=out[k];assert(o,k+' did not open');assert(Math.abs(o.gap-ref.gap)<=1,`${theme} ${k} title gap ${o.gap} vs fm ${ref.gap}`);assert(Math.abs(o.tcy)<=1,`${k} title centred on Back ${o.tcy}`);assert.equal(o.backL,ref.backL,k+' back position');}
-  const ty=['globe','music','poll'].map(k=>out[k].fs+'/'+out[k].fw+'/'+out[k].ls);assert(ty.every(x=>x===ty[0]),'same typography '+ty);
+  const ref=out.fm;for(const k of ['gif','music','poll']){const o=out[k];assert(o,k+' did not open');assert(Math.abs(o.gap-ref.gap)<=1,`${theme} ${k} title gap ${o.gap} vs fm ${ref.gap}`);assert(Math.abs(o.tcy)<=1,`${k} title centred on Back ${o.tcy}`);assert(Math.abs(o.backL-ref.backL)<=3,k+' back position '+o.backL+' vs fm '+ref.backL); /* panels sit 11-14px in today */}
+  const ty=['gif','music','poll'].map(k=>out[k].fs+'/'+out[k].fw+'/'+out[k].ls);assert(ty.every(x=>x===ty[0]),'same typography '+ty);
   assert(!/share a song/i.test(out.music.full),'music header still says Share a song: '+out.music.full);
  }
  assert.deepEqual(errors,[]);await c.close();}

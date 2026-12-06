@@ -1609,7 +1609,7 @@ var MPShop = (function () {
                   e = setTimeout(function () {
                     t.abort();
                   }, 6e3);
-                fetch("https://ipapi.co/json/", { signal: t.signal })
+                fetch("/api/geo", { signal: t.signal }) // country from Cloudflare (functions/api/geo.js), no third party
                   .then(function (t) {
                     return t.ok ? t.json() : null;
                   })
@@ -1617,7 +1617,7 @@ var MPShop = (function () {
                     (clearTimeout(e),
                       t &&
                         t.country_code &&
-                        (C = { code: t.country_code, name: t.country_name || t.country_code }),
+                        (C = { code: t.country_code, name: countryName(t.country_code) }),
                       n());
                   })
                   .catch(function () {
@@ -1785,6 +1785,10 @@ var MPShop = (function () {
     if (b) b.textContent = g ? g.textContent : "";
   }
   /* Bag title (per dc): "x items in your cart", kept current wherever the bag renders or changes */
+  // "CA" -> "Canada" (falls back to the code)
+  function countryName(cc) {
+    try { return (Intl.DisplayNames && new Intl.DisplayNames(["en"], { type: "region" }).of(cc)) || cc; } catch (e) { return cc; }
+  }
   function cartTitle() {
     var ttl = document.querySelector("#cart .mp-page-title");
     if (ttl) {

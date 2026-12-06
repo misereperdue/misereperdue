@@ -8,9 +8,9 @@ const products=[{id:'gid://shopify/Product/1',handle:'membership',name:'Membersh
 (async()=>{const KIND=process.env.MP_BROWSER||'webkit';const browser=await pw[KIND].launch(KIND==='chromium'?{executablePath:process.env.MP_CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--use-angle=swiftshader']}:{});
 for(const theme of ['dark','light']){
  const c=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,colorScheme:theme,serviceWorkers:'block'});
- await c.addInitScript(p=>{localStorage.setItem('mp_products_cache_v2',JSON.stringify(p));sessionStorage.setItem('rc_later','1');},products);
+ await c.addInitScript(p=>{localStorage.setItem('mp_products_cache_v4',JSON.stringify(p));sessionStorage.setItem('rc_later','1');},products);
  await c.routeWebSocket(/api\.misereperdue\.com/,()=>{});
- await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}return r.fulfill({json:u.hostname==='api.misereperdue.com'?{ok:true,user:null,messages:[],count:0}:{data:{products:{edges:[]}}},headers:{'access-control-allow-origin':'*'}});});
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){if(u.pathname==='/data/catalog.json')return r.fulfill({status:404,body:''}); /* keep the mocked catalog (seeded cache) */const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}return r.fulfill({json:u.hostname==='api.misereperdue.com'?{ok:true,user:null,messages:[],count:0}:{data:{products:{edges:[]}}},headers:{'access-control-allow-origin':'*'}});});
  const p=await c.newPage();await p.goto(ORIGIN+'/#shop');await p.locator('[data-product="membership"],[data-product="gid://shopify/Product/1"]').first().click();
  await p.locator('#product.on .vip-3d-hint').waitFor();await p.waitForTimeout(700);
  // Fully covered part of the header: down to the nav bottom; below that the sky fades (eased) over the content.
@@ -31,6 +31,6 @@ for(const theme of ['dark','light']){
    else if(r.y+r.h<=band+0.5||y>0)assert(!shows,`${theme}: ${sel} paints over the header band at scroll ${y}`);
   }}
  // Bag/checkout shares the same dark sky fade (light already fades through its rain mask).
- await p.goto(ORIGIN+'/#cart');await p.locator('#cart.on').waitFor();const m=await p.evaluate(()=>getComputedStyle(document.querySelector('.hero')).webkitMaskImage||getComputedStyle(document.querySelector('.hero')).maskImage);if(theme==='dark')assert(/linear-gradient/.test(m),'bag page lost the sky fade');
+ await p.goto(ORIGIN+'/#cart');await p.locator('#cart.on').waitFor();/* since #404 the fixed sky carries no CSS mask; the fade is painted by the .hero-fade overlay */const m=await p.evaluate(()=>{const f=document.querySelector('.hero-fade');return f?getComputedStyle(f).backgroundImage:'';});if(theme==='dark')assert(/linear-gradient/.test(m),'bag page lost the sky fade');
  console.log(JSON.stringify({kind:KIND,theme,passed:'Back visible at rest, Back and Drag to spin hidden under the header band at 30/80/200'}));await c.close();}
 await browser.close();})().catch(e=>{console.error(e);process.exit(1)});

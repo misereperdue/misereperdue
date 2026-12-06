@@ -1110,3 +1110,14 @@ Grim, `grok/155-back-info`. One PR. dc: remove the inline "< Powers" back and tr
 - Pins: site.css 886, chat.js 474, profile-cards.js 32, **SW 499**. ph-icons untouched (5/6 stay burned). `/info` added to the shell, sitemap, and `build-sitemap.py`.
 - Tests: `npm run check` and `npm run verify` pass. `test-powers-stars` updated for the row + settings-page layout and the one-level back, and passes (dark 390 + light 360). `test-info` covers the footer link, the /info copy, and the dark Powers → Bubble screenshot (no inline back). `test-profile-pop2` and `test-misery-fm` fail on main-era expectations (default `data-pop=2` popover; missing `.fm-bl`); `test-profile-cards` times out on a stale phase assertion. `test-header-height` remains a known pre-existing fail.
 
+
+## 2026-12-06: browser tests brought up to date (issue #437)
+
+Removed 14 tests whose UI no longer exists, each checked on the running page first:
+header-height, layout-polish, shop-header-spacing (top nav replaced by the bottom dock);
+back-x-menus, notif-bar-restore, social-activity (header #chat-bell is hidden, bell lives in the dock);
+notif-host (popup falls back to the dock by design); fm-wordmark (nav v3 dropped the live ring);
+globe-cats-pull, globe-polish, globe-replies, globe-avatar (forum3 Globe cards replaced by feed.js);
+dashboard-categories (dashboard redesign, no .dz-stat); profile-cards (old in-header compact phase).
+Updated the rest for the current design (dotted dividers, gif panel, one-tap power buy, 3-icon
+powers pill, light-blue profile star, all badge pills, postal code before Pay, catalog v4 cache, AVIF stars).

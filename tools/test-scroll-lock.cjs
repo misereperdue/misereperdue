@@ -28,7 +28,7 @@ for(const theme of ['dark','light']){
   ev('touchstart',y);const a=ev('touchmove',y+dy/2),b=ev('touchmove',y+dy);ev('touchend',y+dy);return a||b;},[sel,dy]);
  // a user's finger cancels the chat's stick-to-bottom-while-media-loads (as on a phone)
  await drag('[data-id="m40"] .chat-bubble',-60);
- const panels=[['menu',null],['music','[data-act="music"]'],['fm','.chat-misery-fm'],['poll','[data-act="poll"]'],['globe','[data-act="globe"]']];
+ const panels=[['menu',null],['music','[data-act="music"]'],['fm','.chat-misery-fm'],['poll','[data-act="poll"]'],['gif','[data-act="gif"]']];
  for(const[name,act]of panels){
   await p.evaluate(()=>window.scrollTo(0,Math.round((document.documentElement.scrollHeight-innerHeight)/2)));let y0=-1;for(let k=0;k<20;k++){await p.waitForTimeout(250);const y=await Y();if(y===y0)break;y0=y;}assert(y0>200,'chat must be scrollable '+y0);
   await ftap('.chat-plus');await p.waitForSelector('.chat-plus-menu.is-in');if(act){await ftap('.chat-plus-menu '+act);await p.waitForSelector('.chat-plus-menu.chat-pbig');}await p.waitForTimeout(500);
@@ -39,12 +39,14 @@ for(const theme of ['dark','light']){
   assert.equal(await drag('[data-id="m30"] .chat-bubble',160),true,name+': touch drag down on the chat must be cancelled');
   assert.equal(await p.evaluate(()=>{const e=new WheelEvent('wheel',{deltaY:400,bubbles:true,cancelable:true});document.querySelector('[data-id="m30"] .chat-bubble').dispatchEvent(e);return e.defaultPrevented;}),true,name+': wheel on the chat must be cancelled');
   // iOS may scroll to reveal a focused field in the panel (allowed while typing; touch is still blocked); otherwise any stray page scroll is pinned back
-  await p.evaluate(()=>{const a=document.activeElement;a&&a.blur&&a.blur();});  await p.evaluate(()=>window.scrollTo(0,0));await p.waitForTimeout(150);assert.equal(await Y(),y0,name+': stray scroll not pinned');
+  await p.evaluate(()=>{const a=document.activeElement;a&&a.blur&&a.blur();});  await p.evaluate(()=>window.scrollTo(0,0));
+  // the scroll event (and the pin) lands on the next frame; under CPU load a frame can take longer than a fixed wait
+  await p.waitForFunction(y=>Math.round(window.scrollY)===y,y0,{timeout:3000}).catch(()=>{});assert.equal(await Y(),y0,name+': stray scroll not pinned');
   // non-scrollable parts of the panel don't chain to the chat either
   assert.equal(await drag('.chat-plus-menu .chat-pbig-hd, .chat-plus-menu .chat-pmenu-row',-120),true,name+': drag on the panel chrome must not scroll the chat');
-  if(name==='fm'||name==='globe'){
+  if(name==='fm'){
    // the panel's own list still scrolls; at its top a downward drag doesn't chain to the page
-   const sc=name==='fm'?'.chat-plus-menu .fm-sh-body':'.chat-plus-menu .chat-gp-list';
+   const sc='.chat-plus-menu .fm-sh-body';
    if(name==='fm')await p.evaluate(s=>{const b=document.querySelector(s);for(let i=0;i<30;i++){const d=document.createElement('p');d.className='fm-hint';d.textContent='Filler row '+i;b.appendChild(d);}b.scrollTop=0;},sc);
    await p.waitForFunction(s=>{const b=document.querySelector(s);return b&&b.scrollHeight>b.clientHeight+40;},sc,{timeout:8000});
    assert.equal(await drag(sc,-120),false,name+': the panel list must stay scrollable');
@@ -53,7 +55,7 @@ for(const theme of ['dark','light']){
    await p.evaluate(s=>{const b=document.querySelector(s);b.scrollTop=40;},sc);assert.equal(await drag(sc,80),false,name+': scrolling back up inside the panel');
    assert.equal(await p.evaluate(s=>getComputedStyle(document.querySelector(s)).overscrollBehaviorY,sc),'contain');
   }
-  if(name==='fm'&&theme==='dark'||name==='music'&&theme==='light'||name==='globe')await p.screenshot({path:`${OUT}/lock-${theme}-${name}.png`});
+  if(name==='fm'&&theme==='dark'||name==='music'&&theme==='light'||name==='gif')await p.screenshot({path:`${OUT}/lock-${theme}-${name}.png`});
   // close (outside tap) → unlocked, position restored
   await p.touchscreen.tap(195,330);await p.waitForTimeout(450);
   if(await p.locator('.chat-plus-menu.is-in').count()){await p.keyboard.press('Escape');await p.waitForTimeout(400);}
@@ -68,5 +70,5 @@ for(const theme of ['dark','light']){
  await p.evaluate(()=>{const s=document.createElement('div');s.style.height='300px';s.id='grow';document.querySelector('#chat').appendChild(s);});
  await ftap('.chat-plus-menu [data-x="close"]');await p.waitForTimeout(400);
  assert(await p.evaluate(()=>Math.abs(window.scrollY+innerHeight-document.documentElement.scrollHeight)<4),'kept at the bottom');
- assert.deepEqual(errors,[]);console.log(JSON.stringify({engine:'webkit',device:'iPhone 14',theme,passed:'menu/music/fm/poll/globe: touch up+down and wheel on the chat cancelled, stray scroll pinned, panel chrome cancelled, panel lists scroll with edges contained, position restored on close, bottom kept'}));await c.close();}
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({engine:'webkit',device:'iPhone 14',theme,passed:'menu/music/fm/poll/gif: touch up+down and wheel on the chat cancelled, stray scroll pinned, panel chrome cancelled, panel lists scroll with edges contained, position restored on close, bottom kept'}));await c.close();}
 await browser.close();})().catch(e=>{console.error(e);process.exit(1)});

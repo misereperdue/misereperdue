@@ -188,7 +188,8 @@
     var n = Math.round(Number(c) || 0) / 100;
     return '<span class="pay-big is-plain">CA$' + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "</span>";
   }
-  /* Where the buyer is (tax follows it): a flag next to the price line. ipapi is already allowed by the CSP. */
+  /* Where the buyer is (tax follows it): a flag next to the price line. /api/geo (functions/api/geo.js) reads the
+     country from Cloudflare's request data, so the visitor's IP never goes to a third party. */
   var geoP = null;
   function flagOf(cc) { return /^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint.apply(null, cc.split("").map(function (ch) { return 127397 + ch.charCodeAt(0); })) : ""; }
   function geo() {
@@ -196,7 +197,7 @@
     try { var c = sessionStorage.getItem("mp-geo-cc"); if (c) return (geoP = Promise.resolve(c)); } catch (e) {}
     geoP = new Promise(function (res) {
       var t = setTimeout(function () { res(""); }, 5000);
-      fetch("https://ipapi.co/json/").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      fetch("/api/geo").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         clearTimeout(t);
         var cc = j && typeof j.country_code === "string" ? j.country_code.toUpperCase() : "";
         if (cc) try { sessionStorage.setItem("mp-geo-cc", cc); } catch (e) {}
