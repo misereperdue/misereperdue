@@ -35,8 +35,7 @@ animations; visual-viewport changes and content-size observation keep the bar
 within available space and let short views shrink.
 
 Run `npm run check`, `npm run verify`, `git diff --check`, and
-`MP_PROFILE_ENGINES=chromium node tools/test-profile-cards.cjs`. The established
-`test-profile-expanded.cjs` command aliases the new status-bar suite. Browser
+`MP_PROFILE_ENGINES=chromium node tools/test-profile-cards.cjs`. Browser
 checks mock account/catalog/upload/FM APIs, cover both phone widths/themes,
 reduced motion and desktop, real avatar taps, the same DOM bar through all phases,
 geometry/glass, no keyboard on entry, FM coexistence, no photo UI, avatar backdrop/frost/fade, music search,

@@ -38,7 +38,9 @@ jobs:
         run: |
           git add -A p t img/og shop.html globe.html chat.html home.html sitemap.xml
           if git diff --cached --quiet; then echo "No changes."; exit 0; fi
-          git -c user.name="seo-refresh[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "SEO pages: refresh from the catalog and Globe"
+          # identity for the commit and for the rebase below (a -c on commit alone fails the rebase when main moved)
+          git config user.name "seo-refresh[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "SEO pages: refresh from the catalog and Globe"
           git pull --rebase origin main
           git push origin HEAD:main

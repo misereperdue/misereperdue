@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Regenerate the static product pages (p/<handle>.html) and shop.html from the site's own catalog
-(data/catalog.json; Globe & Chat payments on Polar, clothing checkout offline until Stripe), with schema.org Product
+(data/catalog.json; VIP and Stars paid through Stripe, clothing checkout opens later), with schema.org Product
 JSON-LD (Google rich results: price, currency, availability, image, brand). Run: python3 tools/build-products.py
 Products no longer in the catalog are reported (their page is not touched)."""
 import hashlib, json, html, os, re, subprocess, sys, urllib.request
@@ -248,7 +248,7 @@ def main():
           crumbs([("Home", SITE + "/"), ("Shop", SITE + "/shop")])], ensure_ascii=False)
     names = [(SEO.get(p["handle"]) or (None, p["title"]))[1] for p, _ in items]
     listed = ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else "".join(names)
-    desc = f"Shop Misère Perdue (Misery): {listed}. VIP and Stars in CAD, paid through Polar. Clothing checkout opens soon."
+    desc = f"Shop Misère Perdue (Misery): {listed}. VIP and Stars in CAD, paid through Stripe. Clothing checkout opens soon."
     def thumb(p):
         fi = p.get("featuredImage") or {}
         return f"<a href=\"/p/{p['handle']}\"><img src=\"{e(fi['url'])}\" alt=\"{e(p['title'])} by Misère Perdue\" width=\"120\" height=\"120\" loading=\"lazy\" decoding=\"async\" style=\"object-fit:cover\"></a>" if fi.get("url") else ""
