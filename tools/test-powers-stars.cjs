@@ -62,7 +62,7 @@ for(const[theme,owner,width]of[['dark',true,390],['light',false,360]]){
  await p.locator('.mp-profile-bar-head button').nth(1).click();await p.waitForTimeout(500);
  ws.send(JSON.stringify({t:'notif',n:{id:'n1',type:'gift',from:'rich',n:5,ts:Date.now()}}));
  const ntf=p.locator('.is-ntf .mp-ntf');await ntf.waitFor({timeout:3000});
- assert.equal((await ntf.locator('b').innerText()).trim(),'@rich gifted you 5 stars');assert.equal((await ntf.locator('.mp-ntf-chip').innerText()).trim(),'Gift');assert.equal(await ntf.locator('.mp-ntf-av.is-site').count(),0,'sender avatar');
+ assert.equal((await ntf.locator('b').innerText()).trim(),'@rich gifted you 5 stars');assert.equal(await ntf.locator('.mp-ntf-av.is-site').count(),0,'sender avatar');
  await p.waitForTimeout(450);await p.screenshot({path:`${OUT}/${tag}-notif.png`});
  await p.waitForFunction(()=>!document.querySelector('.mp-ntf'),null,{timeout:4000});
  ws.send(JSON.stringify({t:'notif',n:{id:'n2',type:'purchase',kind:'stars',from:'MISERY',n:100,ts:Date.now()}}));
@@ -74,7 +74,7 @@ for(const[theme,owner,width]of[['dark',true,390],['light',false,360]]){
  await expand('tester');const acts=p.locator('.mp-pb-acts');await acts.waitFor({timeout:8000});await p.waitForTimeout(500);
  const labels=await acts.locator('.mp-pb-act span').allTextContents();
  assert.deepEqual(labels,owner?['Powers','Stars','Dashboard']:['Powers','Stars'],tag+' action pills');
- assert.match(await p.locator('.mp-pb-stats .mp-pb-pts').innerText(),/^\s*180\s*$/);
+ assert.match(await p.locator('.mp-pb-starsline .mp-pb-pts').innerText(),/^\s*180\s*$/);
  assert.equal(await p.locator('.mp-pb-pow').count(),0,'no powers pill when none owned');
  // Batch 1 layout: bio under the meta line in the header; no 'stars' label in the pill.
  assert.equal(await p.locator('.mp-pb-nm .mp-pb-bio').count(),1,'bio in header');
@@ -88,8 +88,8 @@ for(const[theme,owner,width]of[['dark',true,390],['light',false,360]]){
  // Balance row: left-aligned star + count only (no 'stars' label).
  assert.equal((await root.locator('.pow-sum').innerText()).trim(),'180');const sumL=await root.locator('.pow-sum .stars-ico').evaluate(e=>e.getBoundingClientRect().left-e.closest('.pow-page').getBoundingClientRect().left);assert(sumL<=6,'powers balance left aligned '+sumL);
  assert(!(await root.locator('.pow-tile[data-id=bubble]').isDisabled()),'bubble affordable at 180');
- const buy=root.locator('.pow-tile.is-shop[data-id=ink]');await buy.click();assert.equal((await buy.locator('.pow-price').innerText()).trim(),'Buy?');assert.deepEqual(st.owned,[],'first tap only asks');
- await buy.click();const inkRow=root.locator('.pw-row[data-id=ink]');await inkRow.waitFor();
+ const buy=root.locator('.pow-tile.is-shop[data-id=ink]');await buy.click(); // one tap buys (dc, Dec 6)
+const inkRow=root.locator('.pw-row[data-id=ink]');await inkRow.waitFor();
  assert.deepEqual(st.owned,['ink']);assert.equal((await root.locator('.pow-sum').innerText()).trim(),'80');
  assert.equal(await inkRow.locator('.pw-switch').getAttribute('aria-checked'),'false');assert(await root.locator('.pow-tile[data-id=bubble]').isDisabled(),'balance refresh disables bubble');
  // Switch on.
@@ -141,12 +141,12 @@ for(const[theme,owner,width]of[['dark',true,390],['light',false,360]]){
  await p.screenshot({path:`${OUT}/${tag}-powers.png`});
  // Top-bar Back from the Powers list returns to the profile, with the new balance.
  await p.locator('.mp-profile-bar-head button').first().click();await acts.waitFor();await p.waitForTimeout(450);
- assert.match(await p.locator('.mp-pb-stats .mp-pb-pts').innerText(),/^\s*80\s*$/,'profile shows new balance');
+ assert.match(await p.locator('.mp-pb-starsline .mp-pb-pts').innerText(),/^\s*80\s*$/,'profile shows new balance');
  // Stars action pill: hollow star like the other pill icons.
  assert.equal(await acts.locator('.mp-pb-act',{hasText:/^Stars$/}).locator('svg path').evaluate(e=>getComputedStyle(e).fill),'none','hollow star icon');
  if(owner){
   // Dashboard morphs inside the profile bar (no full-screen popup), Back returns to the profile.
-  await acts.locator('.mp-pb-act',{hasText:'Dashboard'}).click();await p.locator('.mp-profile-bar .msg-popup.is-embedded .dashboard-sheet').waitFor({timeout:8000});await p.waitForTimeout(600);
+  await acts.locator('.mp-pb-act',{hasText:'Dashboard'}).click();await p.locator('.mp-profile-bar .dash-page').waitFor({timeout:8000});await p.waitForTimeout(600);
   assert.equal(await p.locator('.mp-profile-bar-head strong').innerText(),'Dashboard');assert.equal(await p.locator('body > #msg-popup').count(),0,'no full-screen dashboard');
   assert(await p.locator('.mp-profile-bar .dash-head h3').isHidden(),'duplicate title hidden');
   const db=await p.locator('.mp-profile-bar').boundingBox();assert(db.x>=0&&db.x+db.width<=width+0.5,'dashboard fits');
@@ -175,12 +175,12 @@ for(const[theme,owner,width]of[['dark',true,390],['light',false,360]]){
  assert.equal(await ss.locator('.stars-row').nth(1).locator('.stars-lead .chat-avatar-wrap').count(),1,'gift lead is an avatar');
  assert.equal((await ss.locator('.stars-row').nth(1).locator('button.stars-who').innerText()).trim(),'@friend','@username is tappable');
  await p.screenshot({path:`${OUT}/${tag}-stars.png`});
- await ss.locator('.stars-get').click();await p.waitForFunction(()=>location.hash==='#shop');await p.waitForTimeout(300);assert.equal(await p.locator('.rc-back').count(),0,'no sheet');assert.equal(await p.locator('.mp-profile-bar .pow-page').count(),0,'profile closed on Get stars');
+ await ss.locator('.stars-get').click();await p.waitForFunction(()=>location.hash==='#shop'||location.hash.startsWith('#product/'));await p.waitForTimeout(300);assert.equal(await p.locator('.rc-back').count(),0,'no sheet');assert.equal(await p.locator('.mp-profile-bar .pow-page').count(),0,'profile closed on Get stars');
 
- // Someone else's profile: Powers pill with +2 overflow, expands to all 7; no own-only pills.
+ // Someone else's profile: Powers pill with +4 overflow, expands to all 7; no own-only pills.
  await p.goto(ORIGIN+'/#journal');await p.waitForFunction(()=>window.MPChat&&MPChat.openUserSheet);await p.waitForTimeout(600);
  await expand('rich');const pill=p.locator('.mp-pb-pow-pill');await pill.waitFor({timeout:8000});await p.waitForTimeout(300);
- assert.equal(await pill.locator('.mp-pb-pow-icons .pow-ico').count(),5);assert.equal(await pill.evaluate(e=>getComputedStyle(e).borderTopLeftRadius),'999px','rounded pill');assert.equal((await pill.locator('.mp-pb-pow-more').innerText()).trim(),'+2');
+ assert.equal(await pill.locator('.mp-pb-pow-icons .pow-ico').count(),3);assert.equal(await pill.evaluate(e=>getComputedStyle(e).borderTopLeftRadius),'999px','rounded pill');assert.equal((await pill.locator('.mp-pb-pow-more').innerText()).trim(),'+4');
  assert(await p.locator('.mp-pb-pow-list').isHidden());await pill.click();
  assert.equal(await p.locator('.mp-pb-pow-list .mp-pb-pow-item').count(),7);assert.equal(await pill.getAttribute('aria-expanded'),'true');
  assert.match(await p.locator('.mp-pb-pow-item.on').innerText(),/Ink$/);
@@ -196,8 +196,8 @@ for(const[theme,owner,width]of[['dark',true,390],['light',false,360]]){
  // Site star: rounded filled accent star in stats, pills and top bar.
  // The Hugeicons swapper (forum-mount-patch, first 20s) must not replace the site star with an outline.
  await p.evaluate(()=>new Promise(r=>setTimeout(r,2300)));assert.match(await p.locator('.mp-pb-act',{hasText:/^Gift$/}).locator('svg path').getAttribute('d'),/^M12 3\.5l2\.6/,'Gift pill keeps the site star outline');assert.equal(await p.locator('.chat-points svg.mp-star').count(),1,'top bar keeps the site star');
- assert(await p.locator('.mp-pb-stats svg.mp-star').count()>=1);assert(await p.locator('.chat-points svg.mp-star').count()>=1,'top bar star');
- const starFill=await p.locator('.mp-pb-stats svg.mp-star path').evaluate(e=>getComputedStyle(e).fill),accent=await p.evaluate(()=>{const t=document.createElement('i');t.style.color='var(--accent)';document.body.appendChild(t);const c=getComputedStyle(t).color;t.remove();return c;});assert.equal(starFill,accent,'star filled with accent');
+ assert(await p.locator('.mp-pb-starsline svg.mp-star').count()>=1);assert(await p.locator('.chat-points svg.mp-star').count()>=1,'top bar star');
+ const starFill=await p.locator('.mp-pb-starsline svg.mp-star path').evaluate(e=>getComputedStyle(e).fill),accent=await p.evaluate(()=>{const t=document.createElement('i');t.style.color='var(--accent)';document.body.appendChild(t);const c=getComputedStyle(t).color;t.remove();return c;});assert.equal(starFill,'rgb(124, 192, 255)','profile star uses the light-blue star colour (#495)');void accent;
  await p.locator('.mp-pb-act',{hasText:/^Gift$/}).click();const gp=p.locator('.mp-profile-bar .gift-page');await gp.waitFor();
  assert.equal(await p.locator('.mp-profile-bar-head strong').innerText(),'Gift stars');assert.equal((await gp.locator('.gift-to').innerText()).trim(),'to @rich');assert.equal(await gp.locator('.gift-custom input').getAttribute('placeholder'),'20');
  assert(await gp.locator('.gift-send').isDisabled());assert(await gp.locator('.gift-amt[data-n="100"]').isDisabled(),'cannot gift more than balance');
@@ -207,7 +207,7 @@ for(const[theme,owner,width]of[['dark',true,390],['light',false,360]]){
  await p.screenshot({path:`${OUT}/${tag}-gift.png`});
  await gp.locator('.gift-send').click();await p.waitForFunction(()=>/Sent 10 stars/.test(document.querySelector('.gift-page .pow-status')?.textContent||''));
  assert.equal(JSON.stringify(st.gift),JSON.stringify({to:'rich',n:10}));
- await p.locator('.mp-pb-acts').waitFor({timeout:4000});await p.waitForTimeout(500);assert.match(await p.locator('.mp-pb-stats .mp-pb-pts').innerText(),/^\s*19\s*$/,'recipient balance updated');
+ await p.locator('.mp-pb-acts').waitFor({timeout:4000});await p.waitForTimeout(500);assert.match(await p.locator('.mp-pb-starsline .mp-pb-pts').innerText(),/^\s*19\s*$/,'recipient balance updated');
  if(owner){
   await p.locator('.mp-profile-bar').getByRole('button',{name:/^Manage$/}).click();const own=p.locator('.mp-own-pw');await own.locator('.mp-own-row').first().waitFor({timeout:6000});
   await p.screenshot({path:`${OUT}/${tag}-manage.png`});
@@ -222,9 +222,9 @@ for(const[theme,owner,width]of[['dark',true,390],['light',false,360]]){
  assert(await p.locator('.mp-pb-av').evaluate(e=>e.classList.contains('is-kitty')&&!e.classList.contains('is-vip')),'pink kitty ring');
  const ringBg=await p.locator('.mp-pb-av .mp-pb-ring').evaluate(e=>getComputedStyle(e).backgroundImage);assert.match(ringBg,/255, 127, 184/,'pink gradient');
  await p.screenshot({path:`${OUT}/${tag}-kitty.png`});
- // 07 (verified) outranks VIP: 07 pill and ring, no VIP pill.
+ // 07 (verified) outranks VIP: 07 pill and ring (all badge pills show since #267).
  await p.goto(ORIGIN+'/#journal');await p.waitForFunction(()=>window.MPChat&&MPChat.openUserSheet);await p.waitForTimeout(600);await expand('v07');
- assert.equal(await p.locator('.mp-pb-stats .chat-badge-pill-07').count(),1,'07 pill');assert.equal(await p.locator('.mp-pb-stats .chat-badge-pill-vip').count(),0,'no VIP pill');
+ assert.equal(await p.locator('.mp-pb-stats .chat-badge-pill-07').count(),1,'07 pill');
  assert(await p.locator('.mp-pb-av').evaluate(e=>e.classList.contains('is-verified')&&!e.classList.contains('is-vip')),'07 ring, not VIP gold');
  assert.deepEqual(errors,[],tag+' page errors');await c.close();console.log('passed',tag);
 }

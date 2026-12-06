@@ -44,19 +44,25 @@ ${T.map((t,i)=>`<div class="fx" id="fx${i}"><i>${t[0]}</i>${t[1]}</div>`).join('
      else {o.w=s.width;o.img=s.backgroundImage;}
      out.items.push(o);});
     return out;},T);
-   assert.equal(r.ref.h,'1px');assert.match(r.ref.bg,/linear-gradient/);
-   const col=r.want.replace(/\s/g,'');
+   assert.equal(r.ref.h,'2px','reference divider thickness (dotted, 2px since the dotted-divider pass)');assert.match(r.ref.bg,/gradient/);
+   // dotted dividers (since the dotted-divider pass) are drawn either as a radial-gradient dot row or as a small
+   // SVG dot tile; compare the dot colour itself (r,g,b,alpha) with the reference .chat-pmenu-sep
+   const dot=img=>{img=String(img||'');try{img=decodeURIComponent(img)}catch(e){img=img.replace(/%2C/gi,',').replace(/%28/g,'(').replace(/%29/g,')')}let m=img.match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+) \/ ([\d.]+)\)/);if(m)return [m[1]*255,m[2]*255,m[3]*255,+m[4]].map((v,i)=>i<3?Math.round(v):Math.round(v*100)/100).join(',');
+    m=img.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);return m?[+m[1],+m[2],+m[3],m[4]==null?1:Math.round(m[4]*100)/100].join(','):'';};
+   const col=dot(r.ref.bg);assert(col,'reference dot colour '+r.ref.bg);
    for(const o of r.items){
     assert(!o.miss,'missing '+o.l);
     if(o.k==='keep'){assert.equal(o.img,'none',o.l+' '+JSON.stringify(o));continue;}
-    assert.match(o.img,/linear-gradient/,o.l+' not gradient: '+o.img);
-    assert(o.img.replace(/\s/g,'').includes(col)||o.img.replace(/\s/g,'').includes(col.replace('color(srgb','color(srgb')),o.l+' colour '+o.img+' want '+col);
-    if(o.k==='top'||o.k==='bottom'){assert.equal(o.w,'1px',o.l+' width');assert.equal(o.st,'solid',o.l);assert.match(o.slice,/^1/,o.l+' slice');}
-    if(o.k==='pseudo'||o.k==='or')assert.equal(o.h,'1px',o.l);
+    assert.match(o.img,/gradient|svg/,o.l+' not a dotted divider: '+o.img);
+    // vertical separators (Globe toolbar, reactions) stay a short solid line in the lighter .16 tone of the same ink
+    const want=o.k==='v'?col.replace(/,[\d.]+$/,',0.16'):col;
+    assert.equal(dot(o.img),want,o.l+' dot colour '+o.img);
+    if(o.k==='top'||o.k==='bottom'){assert.equal(o.w,'1px',o.l+' width (dotted border-image on a 1px border)');assert.equal(o.st,'solid',o.l);assert.match(o.slice,/^2 0/,o.l+' slice');}
+    if(o.k==='pseudo'||o.k==='or')assert.equal(o.h,r.ref.h,o.l);
     if(o.k==='v')assert.equal(o.w,'1px',o.l);
    }
    // the reference itself must use the very same colour
-   assert(r.ref.bg.replace(/\s/g,'').includes(col),'ref colour '+r.ref.bg);
+
    await p.screenshot({path:`${OUT}/dividers-${eng}-${theme}.png`,fullPage:true});
    res.push({eng,theme,checked:r.items.length});await c.close();
   }
