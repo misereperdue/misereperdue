@@ -2488,16 +2488,16 @@
       try {
         var ua = navigator.userAgent || "";
         if (!/iPhone|iPod/.test(ua)) return 0; // iPad, Android, desktop: the bar (if any) is part of the keyboard
-        return window.CSS && CSS.supports && CSS.supports("anchor-name: --mp") ? 43 : 0;
+        return 43;
       } catch (_) { return 0; }
     }
     var r = 0,
       /* gap: the box sits 12px above the keyboard's top edge, the same as between the nav and the box, on every
-         phone and tablet (Android, iPad, older iPhones: the visible area ends where the keyboard starts). Only on an
-         iPhone with iOS 26 or later does the ⌃ ⌄ ✓ bar float inside the visible area instead of being part of the
+         phone and tablet (Android, iPad, older iPhones: the visible area ends where the keyboard starts). On an
+         iPhone (iOS 26 and later) does the ⌃ ⌄ ✓ bar float inside the visible area instead of being part of the
          keyboard, about 43px tall (measured from dc's screenshots, Dec 6j), so there the box also clears that bar.
-         iOS 26 is told apart by a feature that first shipped in its Safari (CSS anchor positioning), since the
-         home-screen app's user agent doesn't carry the iOS version reliably. */
+         (A feature check for iOS 26 failed on dc's phone in the home-screen app, so every iPhone gets the room; on an
+         older iPhone that only means a slightly larger gap.) */
       KB = { shift: 0, rest: 18, gap: 12 + kbIosBar(), t: 0, last: -1 };
     function kbRow() { return c.querySelector(".chat-inputrow"); }
     kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
