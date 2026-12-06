@@ -133,23 +133,72 @@
   function photoGrid(o, onOpen) {
     var ids = (o && o.media || []).slice(0, 4), n = ids.length;
     if (n < 2) { var g = el("div", "fd-media n1"); ids.forEach(function (id, i) { g.appendChild(tile(o, id, i, n, onOpen)); }); return g; }
-    var car = el("div", "fd-car"), strip = el("div", "fd-car-strip"), dots = el("div", "fd-car-dots");
-    ids.forEach(function (id, i) { var c = el("div", "fd-car-cell"); c.appendChild(tile(o, id, i, n, onOpen)); strip.appendChild(c); dots.appendChild(el("i", i ? "" : "on")); });
-    car.append(strip, dots);
-    /* scroll-linked: the centred item full size, its neighbours a little smaller, tipped and dimmer, like a stack */
-    var raf = 0;
-    function feel() {
-      raf = 0;
-      var w = strip.clientWidth || 1, mid = strip.scrollLeft + w / 2, best = 0, bd = 1e9;
-      [].forEach.call(strip.children, function (c, i) {
-        var cx = c.offsetLeft + c.offsetWidth / 2, d = (cx - mid) / c.offsetWidth, k = Math.min(1, Math.abs(d));
-        Math.abs(cx - mid) < bd && (bd = Math.abs(cx - mid), best = i);
-        if (!RM.matches) c.style.transform = "scale(" + (1 - 0.07 * k).toFixed(3) + ") rotate(" + (d * 2.5).toFixed(2) + "deg)", c.style.opacity = (1 - 0.35 * k).toFixed(3);
+    /* a fanned stack you flick through (per dc, Dec 6): the top photo follows your finger and flies off,
+       the next one rises from underneath; swipe left for the next, right to bring the last one back */
+    var car = el("div", "fd-car"), deck = el("div", "fd-car-deck"), dots = el("div", "fd-car-dots"), cards = [], cur = 0;
+    ids.forEach(function (id, i) { var c = el("div", "fd-car-cell"); c.appendChild(tile(o, id, i, n, onOpen)); deck.appendChild(c); cards.push(c); dots.appendChild(el("i", i ? "" : "on")); });
+    car.append(deck, dots);
+    var FAN = [[0, 0, 1], [14, 4, 0.95], [-12, -4, 0.9], [8, 2, 0.86]];
+    function lay(anim) {
+      cards.forEach(function (c, i) {
+        var d = (i - cur + n) % n, f = FAN[Math.min(d, 3)];
+        c.style.transition = anim && !RM.matches ? "transform 420ms cubic-bezier(.32,.72,0,1), opacity 250ms ease" : "none";
+        c.style.transform = "translateX(" + f[0] + "px) rotate(" + f[1] + "deg) scale(" + f[2] + ")";
+        c.style.zIndex = String(n - d);
+        c.style.opacity = d > 3 ? "0" : "1";
+        c.classList.toggle("is-top", d === 0);
       });
-      [].forEach.call(dots.children, function (d, j) { d.classList.toggle("on", j === best); });
+      [].forEach.call(dots.children, function (x, j) { x.classList.toggle("on", j === cur); });
     }
-    strip.addEventListener("scroll", function () { car._dragged = true; clearTimeout(car._dt); car._dt = setTimeout(function () { car._dragged = false; }, 120); raf || (raf = requestAnimationFrame(feel)); }, { passive: true });
-    requestAnimationFrame(feel);
+    lay(false);
+    var sx = 0, sy = 0, dx = 0, t0 = 0, drag = 0, pid = null;
+    deck.addEventListener("pointerdown", function (e) {
+      if (e.button) return;
+      sx = e.clientX; sy = e.clientY; dx = 0; t0 = e.timeStamp; drag = 0; pid = e.pointerId;
+    });
+    deck.addEventListener("pointermove", function (e) {
+      if (pid !== e.pointerId) return;
+      var mx = e.clientX - sx, my = e.clientY - sy;
+      if (!drag) {
+        if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { pid = null; return; }
+        if (Math.abs(mx) < 8) return;
+        drag = 1; car._dragged = true;
+        try { deck.setPointerCapture(e.pointerId); } catch (x) {}
+      }
+      dx = mx;
+      var top = cards[cur];
+      top.style.transition = "none";
+      top.style.transform = "translateX(" + dx + "px) rotate(" + (dx / 18).toFixed(2) + "deg)";
+    });
+    function end(e) {
+      if (pid !== e.pointerId) return;
+      pid = null;
+      if (!drag) return;
+      var v = dx / Math.max(1, e.timeStamp - t0), w = deck.clientWidth || 300, top = cards[cur];
+      setTimeout(function () { car._dragged = false; }, 300);
+      if (Math.abs(dx) < w * 0.22 && Math.abs(v) < 0.45) return lay(true);
+      haptic && haptic(6);
+      if (dx < 0) {
+        /* next: the top photo flies off left, then tucks in at the back */
+        top.style.transition = RM.matches ? "none" : "transform 250ms cubic-bezier(.32,.72,0,1)";
+        top.style.transform = "translateX(" + -w * 1.1 + "px) rotate(-14deg)";
+        cur = (cur + 1) % n;
+        setTimeout(function () { lay(true); }, RM.matches ? 0 : 180);
+      } else {
+        /* previous: the last photo comes back on top */
+        cur = (cur - 1 + n) % n;
+        var back = cards[cur];
+        back.style.transition = "none";
+        back.style.transform = "translateX(" + w * 1.1 + "px) rotate(14deg)";
+        back.style.zIndex = String(n + 1);
+        back.getBoundingClientRect();
+        lay(true);
+      }
+    }
+    deck.addEventListener("pointerup", end);
+    /* letting go after a flick is not a tap: don't open the photo or the post */
+    car.addEventListener("click", function (e) { if (car._dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+    deck.addEventListener("pointercancel", function (e) { if (pid === e.pointerId) { pid = null; drag && lay(true); car._dragged = false; } });
     return car;
   }
   function viewer(o, start) {
