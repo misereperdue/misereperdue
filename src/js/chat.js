@@ -2492,9 +2492,13 @@
     function kbWant() {
       var v = window.visualViewport;
       if (!v || document.activeElement !== a) return 0;
-      var k = Math.max(0, window.innerHeight - (v.offsetTop || 0) - v.height);
-      if (k < 60) return 0; // iOS slid the page all the way: the box is already right above the keyboard
-      return Math.max(0, Math.round(k + KB.gap - KB.rest));
+      /* the keyboard's top edge (the iOS bar above it included) measured from the layout bottom; after iOS slides the
+         page it can sit below the box's resting spot, so the box may also come down to it (per dc: gap above the bar) */
+      if (v.height > window.innerHeight - 120) return 0; // no on-screen keyboard (hardware keyboard, desktop)
+      var k = window.innerHeight - (v.offsetTop || 0) - v.height;
+      var w = Math.round(k + KB.gap - KB.rest);
+      w = Math.max(-KB.rest - 24, w);
+      return Math.abs(w) <= 2 ? 0 : w;
     }
     function kbApply(shift, anim) {
       var row = kbRow(), list = Le();
@@ -2504,7 +2508,7 @@
       var rm = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
       row.style.transform = "";
       row.style.transition = anim && !rm ? "bottom 250ms cubic-bezier(.32,.72,0,1)" : "none";
-      row.style.bottom = shift ? KB.rest + shift + "px" : "";
+      row.style.bottom = shift ? Math.max(KB.rest + shift, -24) + "px" : "";
       list.style.transition = "none";
       list.style.transform = "";
       list.style.setProperty("--kb-shift", shift + "px");
