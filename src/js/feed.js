@@ -157,7 +157,11 @@
        the next one rises from underneath; swipe left for the next, right to bring the last one back */
     var car = el("div", "fd-car"), deck = el("div", "fd-car-deck"), dots = el("div", "fd-car-dots"), cards = [], cur = 0;
     ids.forEach(function (id, i) { var c = el("div", "fd-car-cell"); c.appendChild(tile(o, id, i, n, onOpen)); deck.appendChild(c); cards.push(c); dots.appendChild(el("i", i ? "" : "on")); });
-    car.append(deck, dots);
+    /* the page's tab swipe leaves the stack alone; a nudging chevron on the right says it swipes (no dots, per dc, Dec 6) */
+    car.setAttribute("data-noswipe", "");
+    var hint = el("span", "fd-car-hint", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/><path d="m19 6-6 6 6 6" opacity=".45"/></svg>');
+    hint.setAttribute("aria-hidden", "true");
+    car.append(deck, hint);
     var FAN = [[0, 0, 1], [14, 4, 0.95], [-12, -4, 0.9], [8, 2, 0.86]];
     function lay(anim) {
       cards.forEach(function (c, i) {
@@ -1146,14 +1150,23 @@
   function loadTrend() {
     if (Date.now() - S.trendAt < 60e3) return Promise.resolve(S.trend);
     S.trendAt = Date.now();
-    return api("/api/feed/tags").then(function (r) { S.trend = (r && r.ok && r.tags) || []; paintTrend(); return S.trend; }, function () { S.trendAt = 0; return S.trend; });
+    return api("/api/feed/tags").then(function (r) { S.trend = (r && r.ok && r.tags) || []; S.place = (r && r.ok && r.place) || null; paintTrend(); return S.trend; }, function () { S.trendAt = 0; return S.trend; });
   }
   function paintTrend() {
     var box = root && root.querySelector(".fd-trend"); if (!box) return;
     box.innerHTML = "";
-    if (!S.trend.length) { box.hidden = true; return; }
+    var pl = S.place && /^[A-Z]{2}$/.test(S.place.cc) ? S.place : null;
+    if (!S.trend.length && !pl) { box.hidden = true; return; }
     box.hidden = false;
     box.appendChild(el("span", "fd-trend-lbl", I.trend + "<span>Trending</span>"));
+    /* the most active place this week, with its flag (per dc, Dec 6): "City, Country", or the country alone */
+    if (pl) {
+      var cn = pl.cc; try { cn = new Intl.DisplayNames(["en"], { type: "region" }).of(pl.cc) || pl.cc; } catch (e) {}
+      var fl = pl.cc.split("").map(function (ch) { return (127397 + ch.charCodeAt(0)).toString(16); }).join("-");
+      var pc = el("span", "fd-chip fd-place", '<img src="/emoji/twemoji-17/' + fl + '.svg" alt="" width="16" height="16" decoding="async"><span>' + esc(pl.city ? pl.city + ", " + cn : cn) + "</span>");
+      pc.title = "Most active on the Globe this week";
+      box.appendChild(pc);
+    }
     S.trend.slice(0, 8).forEach(function (t) {
       var b = btn("fd-chip", "#" + esc(t.tag)); b.addEventListener("click", function () { openTag(t.tag); }); box.appendChild(b);
     });
