@@ -399,7 +399,9 @@
     if (fmSub.textContent !== sub) fmSub.textContent = sub;
     if (fmLogo) fmLogo.hidden = true;
     if (fmName) fmName.hidden = !live;
-    if (fmTag.textContent !== "OFF AIR") fmTag.textContent = "OFF AIR";
+    /* a scheduled go-live shows here and nowhere else (dc, Dec 7): OFF AIR · 3 DAYS */
+    var offTx = st && st.when ? "OFF AIR \u00b7 " + st.when : "OFF AIR";
+    if (fmTag.textContent !== offTx) fmTag.textContent = offTx;
     fmTag.hidden = !!live;
     fmLive.hidden = !live;
     if (fmArt) {
