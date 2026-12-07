@@ -12933,15 +12933,16 @@ html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07>.ch
 html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified .seal{fill:#fff!important}
 html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified .vcheck{stroke:#000!important}
 html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified svg{filter:none}
-/* 07 seal on avatars sits a little higher and further left (per dc, Dec 4) */
-html body .chat-avatar-wrap>.chat-verified{translate:-2px -3px}
+/* Avatar badges (per dc, Dec 7): every badge is the same 16px box in the same corner, with a ring in the page colour cut
+   around it so it reads over any photo. The mask is wider but sits on the same baseline. Locked against powers. */
+html:root:root:root body .chat-avatar-wrap>:is(.chat-badge,.chat-verified,.chat-badge-kitty,.chat-badge-mask){position:absolute!important;inset:auto -3px -3px auto!important;width:16px!important;height:16px!important;margin:0!important;padding:0!important;display:grid!important;place-items:center!important;transform:none!important;translate:none!important;font-size:13px!important;line-height:16px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;opacity:1!important;mix-blend-mode:normal!important;animation:none!important;filter:drop-shadow(1.25px 0 0 var(--bg)) drop-shadow(-1.25px 0 0 var(--bg)) drop-shadow(0 1.25px 0 var(--bg)) drop-shadow(0 -1.25px 0 var(--bg))!important}
+html:root:root:root body .chat-avatar-wrap>.chat-badge-mask{width:22px!important;right:-5px!important}
+html:root:root:root body .chat-avatar-wrap>:is(.chat-badge,.chat-verified,.chat-badge-kitty,.chat-badge-mask)>:is(img,svg){width:100%!important;height:100%!important;object-fit:contain;display:block;margin:0!important;transform:none!important;filter:none!important}
 /* Everypower badge, Milky Way (per dc, Dec 4): white infinity on a navy disc with a band of starlight; the pill is a
    starfield with the same band, in both themes. */
 html:root:root:root body .chat-badge.chat-badge-every .cbe.cbe{background:#fff!important;animation:none!important}
-/* Everypower badge on avatars (per dc, Dec 7, style 2): the infinity in the theme's ink, black in light and white in dark,
-   with a ring in the page colour so it reads over any photo. Locked: no power can recolour, animate, blend or fade it. */
-html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every{background:none!important;box-shadow:none!important;border-radius:0!important;width:15px!important;height:15px!important;opacity:1!important;mix-blend-mode:normal!important;animation:none!important;filter:drop-shadow(1.25px 0 0 var(--bg)) drop-shadow(-1.25px 0 0 var(--bg)) drop-shadow(0 1.25px 0 var(--bg)) drop-shadow(0 -1.25px 0 var(--bg))!important}
-html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{width:15px!important;height:15px!important;background:#000!important;opacity:1!important;mix-blend-mode:normal!important;animation:none!important;filter:none!important}
+/* Everypower on avatars (per dc, Dec 7, style 2): the infinity in the theme's ink, black in light and white in dark. */
+html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{width:16px!important;height:16px!important;background:#000!important;opacity:1!important;mix-blend-mode:normal!important;animation:none!important;filter:none!important}
 html[data-theme="dark"]:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{background:#fff!important}
 /* Everypower pill (per dc, Dec 6): a small night-sky pill. Two star layers drift past at different speeds, a third layer
    twinkles, and two shooting stars cross at different times. A soft static gloss sits on top; no shine sweep.
