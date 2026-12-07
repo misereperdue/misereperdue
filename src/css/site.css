@@ -12938,12 +12938,11 @@ html body .chat-avatar-wrap>.chat-verified{translate:-2px -3px}
 /* Everypower badge, Milky Way (per dc, Dec 4): white infinity on a navy disc with a band of starlight; the pill is a
    starfield with the same band, in both themes. */
 html:root:root:root body .chat-badge.chat-badge-every .cbe.cbe{background:#fff!important;animation:none!important}
-/* Everypower badge on avatars is just the infinity: black in light theme, white in dark, larger, glossy (a lit top and a shine line), no outline or glow
-   so it reads over any photo (per dc, Dec 4) */
-html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every{background:none!important;box-shadow:none!important;border-radius:0!important;width:15px!important;height:15px!important;filter:none!important}
-html[data-theme="dark"]:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every{filter:none!important}
-html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{width:15px!important;height:15px!important;background:linear-gradient(180deg,#6b6b72 0%,#1c1c1f 46%,#000 54%,#26262a 100%)!important}
-html[data-theme="dark"]:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{background:linear-gradient(180deg,#fff 0%,#f1f2f5 44%,#b8bcc6 54%,#eef0f4 100%)!important}
+/* Everypower badge on avatars (per dc, Dec 7, style 2): the infinity in the theme's ink, black in light and white in dark,
+   with a ring in the page colour so it reads over any photo. Locked: no power can recolour, animate, blend or fade it. */
+html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every{background:none!important;box-shadow:none!important;border-radius:0!important;width:15px!important;height:15px!important;opacity:1!important;mix-blend-mode:normal!important;animation:none!important;filter:drop-shadow(1.25px 0 0 var(--bg)) drop-shadow(-1.25px 0 0 var(--bg)) drop-shadow(0 1.25px 0 var(--bg)) drop-shadow(0 -1.25px 0 var(--bg))!important}
+html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{width:15px!important;height:15px!important;background:#000!important;opacity:1!important;mix-blend-mode:normal!important;animation:none!important;filter:none!important}
+html[data-theme="dark"]:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{background:#fff!important}
 /* Everypower pill (per dc, Dec 6): a small night-sky pill. Two star layers drift past at different speeds, a third layer
    twinkles, and two shooting stars cross at different times. A soft static gloss sits on top; no shine sweep.
    Everything is still under reduced motion */
