@@ -1,5 +1,5 @@
-// Chat reaction picker (dc, Dec 6f): long press a bubble, the rest of the chat fades back, the picker clears the name
-// line; hold and slide onto a reaction and let go picks it (POST /api/react). Also: a tag page has its own Back.
+// Chat reaction picker (dc, Dec 6f, Dec 7): long press a bubble, the rest of the chat fades back, a small picker sits
+// right on the bubble's edge; hold and slide onto a reaction and let go picks it (POST /api/react). Also: a tag page has its own Back.
 // Chromium with touch (CDP touch events). Local assets, mocked APIs/WebSockets only.
 // Run: node tools/test-chat-react.cjs
 const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
@@ -23,7 +23,7 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  const pk=p.locator('.chat-react-picker');await pk.waitFor({timeout:3000});await p.waitForTimeout(500);
  assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('mp-reacting')),true,'focus mode on');
  assert.equal(await p.locator('#chat .chat-msg[data-id=m2]').evaluate(e=>getComputedStyle(e).opacity),'0.32','other messages fade back');
- const head=await p.locator('#chat .chat-msg[data-id=m1]').boundingBox(),pb=await pk.boundingBox();assert(pb.y+pb.height<=head.y+0.5,'picker clears the name line');
+ const bb=await bub.boundingBox(),pb=await pk.boundingBox();const gap=bb.y-(pb.y+pb.height);assert(gap>=2&&gap<=12,'picker sits right above the bubble: '+gap);assert(pb.height<=42,'picker is small: '+pb.height);assert(Math.abs(pb.x-bb.x)<10,'picker lines up with the bubble edge: '+(pb.x-bb.x));
  const like=await pk.locator('.chat-react-opt').nth(1).boundingBox();
  for(let i=1;i<=8;i++){await touch('touchMove',b.x+20+(like.x+like.width/2-b.x-20)*i/8,b.y+b.height/2+(like.y+like.height/2-b.y-b.height/2)*i/8);await p.waitForTimeout(20);}
  assert.equal(await pk.locator('.chat-react-opt').nth(1).evaluate(e=>e.classList.contains('is-hover')),true,'reaction lifts under the finger');
