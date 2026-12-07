@@ -402,7 +402,6 @@
     /* a scheduled go-live shows here and nowhere else (dc, Dec 7): OFF AIR · 3 DAYS */
     var offTx = st && st.when ? "OFF AIR \u00b7 " + st.when : "OFF AIR";
     if (fmTag.textContent !== offTx) fmTag.textContent = offTx;
-    el.fm.classList.toggle("has-when", !live && !!(st && st.when));
     fmTag.hidden = !!live;
     fmLive.hidden = !live;
     if (fmArt) {
