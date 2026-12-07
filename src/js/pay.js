@@ -370,11 +370,13 @@
       b.innerHTML =
         '<div class="pay-hero is-glass">' + stage(vip ? cutImg("vip") : starsImg(p), (vip ? "is-vip" : "is-stars") + " is-cut") +
           '<p class="pay-kick">' + esc(name) + "</p>" + bigNum(d.total) + '<p class="pay-sub">' + esc(sub) + "</p></div>" +
+        /* the code box sits right under the price and tax line (dc, Dec 7) */
+        codeHtml(d.code || "", codeErr, d.discount) +
         (vip ? "" : '<div class="pay-packs" role="radiogroup" aria-label="Pack">' + PACKS.map(function (n) {
           return '<button type="button" role="radio" aria-checked="' + (n === p) + '" class="' + (n === p ? "is-on" : "") + '" data-pack="' + n + '">' + n.toLocaleString("en-US") + "</button>";
         }).join("") + "</div>") +
         (vip ? "" : '<div class="pay-pow" aria-live="polite">' + powHtml(p, powJ) + "</div>") +
-        locHtml(loc) + codeHtml(d.code || "", codeErr, d.discount) +
+        locHtml(loc) +
         (vip ? '<p class="pay-fine">Renews automatically at ' + money(d.total) + " every 30 days until you cancel. Cancel anytime from your profile; VIP stays on until the end of the period you paid for.</p>" : "") +
         PAY_HTML;
       if (!vip && !powJ) powersCat().then(function (j) { powJ = j; var box = b.querySelector(".pay-pow"); if (box && box.isConnected) { var on = b.querySelector("[data-pack].is-on"); box.innerHTML = powHtml(on ? +on.dataset.pack : p, j); sh.resize(); } });

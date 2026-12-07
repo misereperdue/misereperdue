@@ -36,11 +36,12 @@
   function q(sel, root) { return (root || document).querySelector(sel); }
   function countdown(){
     if(!S||live()||!S.sched)return '';
-    var seconds=Math.max(0,Math.ceil((S.sched-now())/1000));if(!seconds)return '0s';
-    var units=seconds>=86400?[Math.floor(seconds/86400),'d']:seconds>=3600?[Math.floor(seconds/3600),'h']:seconds>=60?[Math.floor(seconds/60),'m']:[seconds,'s'];
-    return units[0]+units[1];
+    var seconds=Math.max(0,Math.ceil((S.sched-now())/1000));if(!seconds)return '0 SEC';
+    /* shown only in the nav's OFF AIR tag (dc, Dec 7): "3 DAYS", "5 HRS", "12 MIN" */
+    var u=seconds>=86400?[Math.floor(seconds/86400),'DAY']:seconds>=3600?[Math.floor(seconds/3600),'HR']:seconds>=60?[Math.floor(seconds/60),'MIN']:[seconds,'SEC'];
+    return u[0]+' '+u[1]+(u[0]===1||u[1]==='MIN'||u[1]==='SEC'?'':'S');
   }
-  function menuStatus(){return {live:live(),scheduled:!!countdown(),text:live()?'LIVE':countdown()};}
+  function menuStatus(){return {live:live(),scheduled:!!countdown(),when:countdown(),text:live()?'LIVE':''};}
   function live() { return !!(S && S.live && S.list && S.list.length); }
   function owner() { return !!(me && me.owner); }
   function now() { return Date.now() + off; }
@@ -614,9 +615,9 @@
   function heroHTML(c, o) {
     if (!c) {
       /* dc t532u: polished off-air card — logo, Off air status, one short line, owner entry points */
-      var n = S && S.list ? S.list.length : 0, line = S && S.sched ? "Back on air " + esc(when(S.sched)) : o ? (n ? n + (n === 1 ? " song" : " songs") + " ready to play" : "Add a few songs to start your station") : "Nothing playing right now. Check back soon.";
+      var n = S && S.list ? S.list.length : 0, line = o ? (n ? n + (n === 1 ? " song" : " songs") + " ready to play" : "Add a few songs to start your station") : "Nothing playing right now. Check back soon.";
       return '<div class="fm-hero is-off"><div class="fm-off"><span class="fm-off-logo" role="img" aria-label="misery fm"></span>' +
-        '<div class="fm-off-status"><span class="fm-off-st"><i aria-hidden="true"></i>Off air</span><span class="fm-countdown"'+(countdown()?'':' hidden')+'>'+esc(countdown())+'</span></div>' +
+        '<div class="fm-off-status"><span class="fm-off-st"><i aria-hidden="true"></i>Off air</span></div>' +
         '<p class="fm-off-l">' + line + "</p>" +
         '<canvas class="fm-viz" aria-hidden="true"></canvas>' +
         (o ? '<div class="fm-off-act"><button type="button" class="fm-btn fm-primary fm-golive" data-a="golive" aria-label="Go live" title="Go live"' + (n ? "" : " disabled") + ">" + ico("golive") + "</button>" +
@@ -1341,9 +1342,8 @@
   var lastKey = "";
   function menuPill() {
     var status=menuStatus();
-    document.querySelectorAll('.chat-pmenu-row.chat-misery-fm em').forEach(function(em){em.textContent=status.text;em.className=status.text?'chat-fm-pill'+(status.scheduled?' is-scheduled':''):'';});
+    document.querySelectorAll('.chat-pmenu-row.chat-misery-fm em').forEach(function(em){em.textContent=status.text;em.className=status.text?'chat-fm-pill':'';});
     if (window.MPDock && MPDock.fm) MPDock.fm();
-    document.querySelectorAll('.fm-countdown').forEach(function(b){b.textContent=countdown();b.hidden=!b.textContent;});
   }
   function render() {
     var c = calc();
