@@ -2277,10 +2277,15 @@
     if (n) {
       var a = n.querySelector(".chat-bubble");
       if (a) {
-        var r = a.querySelector(".chat-react-badge");
-        r && r.remove();
-        var o = ye(e, t);
-        o && a.appendChild(o);
+        /* the badge pops in, bumps when it changes and shrinks away when the last reaction goes (dc, Dec 7) */
+        var r = a.querySelector(".chat-react-badge:not(.out)"),
+          o = ye(e, t);
+        if (r && o) {
+          if (r.innerHTML === o.innerHTML) return;
+          r.innerHTML = o.innerHTML; r.classList.remove("bump"); void r.offsetWidth; r.classList.add("bump");
+        } else if (r) {
+          r.classList.add("out"); setTimeout(function () { r.remove(); }, 210);
+        } else if (o) a.appendChild(o);
       }
     }
   }
@@ -2311,7 +2316,7 @@
         e.classList.add("closing"),
         (de = setTimeout(function () {
           (e.remove(), ue === e && (ue = null), (de = null));
-        }, 170)));
+        }, 190)));
     }
   }
   function Ee(e) {
@@ -2330,7 +2335,7 @@
             (t.className = "chat-react-opt" + (r === e ? " on" : "")),
             t.style.setProperty("--i", String(o.children.length)),
             t.setAttribute("aria-label", "React " + (oe[e] || "")),
-            (t.innerHTML = se(e, 28)),
+            (t.innerHTML = se(e, 22)),
             t.addEventListener("click", function (a) {
               (a.stopPropagation(),
                 t.classList.add("pop"),
@@ -2365,19 +2370,26 @@
           var press=function(on){button.classList.toggle("is-press",on);};button.addEventListener("pointerdown",function(){press(true);});["pointerup","pointercancel","pointerleave"].forEach(function(type){button.addEventListener(type,function(){press(false);});});
           button.addEventListener("click",function(event){event.stopPropagation();if(button.disabled)return;button.disabled=true;E("/api/delete",{method:"POST",body:{id:n}}).then(function(result){if(!result||!result.ok)throw new Error(result&&result.error||"Couldn’t delete message");Ze(n);Ue=Ue.filter(function(message){return message.id!==n;});xe();}).catch(function(error){button.disabled=false;mpToast(error.message);});});o.appendChild(button);
         })(), document.body.appendChild(o));
+      /* sits right on the bubble's edge (dc, Dec 7), above it, or below when there is no room, and grows out of it */
       var i = e.getBoundingClientRect(),
         c = o.offsetWidth || 128,
-        l = o.offsetHeight || 48,
+        l = o.offsetHeight || 40,
         d = t.classList.contains("mine"),
         u = !1,
-        m = Math.min(i.top, t.getBoundingClientRect().top) - l - 8;
-      m < 70 && ((m = i.bottom + 8), (u = !0));
+        m = i.top - l - 6;
+      m < 70 && ((m = i.bottom + 6), (u = !0));
       mpRF = t; t.classList.add("is-react-focus"); document.documentElement.classList.add("mp-reacting");
       var p = d ? i.right - c : i.left;
-      ((p = Math.max(8, Math.min(window.innerWidth - c - 8, p))),
-        (o.style.left = p + "px"),
+      p = Math.max(8, Math.min(window.innerWidth - c - 8, p));
+      var ox = Math.max(14, Math.min(c - 14, (d ? i.right - 18 : i.left + 18) - p));
+      /* reactions pop in starting from the bubble's side */
+      var kids = o.children, nk = 0;
+      for (var ki = 0; ki < kids.length; ki++) kids[ki].style.getPropertyValue("--i") !== "" && nk++;
+      for (var kj = 0, kn = 0; kj < kids.length; kj++) if (kids[kj].style.getPropertyValue("--i") !== "") { kids[kj].style.setProperty("--i", String(d ? nk - 1 - kn : kn)); kn++; }
+      ((o.style.left = p + "px"),
         (o.style.top = m + "px"),
-        (o.style.transformOrigin = (u ? "top " : "bottom ") + (d ? "right" : "left")),
+        o.style.setProperty("--rp-dy", (u ? -6 : 6) + "px"),
+        (o.style.transformOrigin = ox + "px " + (u ? "0" : "100%")),
         (le = o),
         (me = e),
         e.classList.add("chat-react-target"));
