@@ -43,7 +43,42 @@
   function cachedResolve(url,resolve){var hit=resolvedSongs.get(url);if(hit&&Date.now()-hit.t<300000)return hit.p;var p=resolve(url).then(function(value){return value.listening||value;}).catch(function(e){resolvedSongs.delete(url);throw e;});if(resolvedSongs.size>100)resolvedSongs.clear();resolvedSongs.set(url,{t:Date.now(),p:p});return p;}
   function synth(){return svg('M4 9v6M8 5v14M12 8v8M16 3v18M20 7v10');}
   function svg(path) {return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';}
+  /* Settings badge picker (dc picked design 4, Dec 8): tap badges in order; the first is your main badge (on your avatar),
+     the rest show after it on your profile. A live preview of your name sits on top; tapping a picked badge takes it out. */
+  function orderPicker(user, options) {
+    var root=section('Badges'),prev=el('div','mp-bo-prev'),hint=el('p','mp-bo-hint','Tap in order. Your first pick is your main badge.'),grid=el('div','mp-bo-grid'),status=el('p','mp-profile-edit-status'),t=0,busy=false,again=false;
+    root.classList.add('mp-badge-picker','mp-bo');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    root.append(prev,hint,grid,status);
+    var labels={'100':'100',heart:'Heart',member:'VIP',kitty:'Hello Kitty',mask:'Sleep mask',verified:'Verified',robot:'Bot',every:'Everypower'};
+    var star='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9Z"/></svg>';
+    function held(){return (user.badges||[]).filter(function(id){return options.allowed(user.username,id)&&String(options.art(id)||'').trim();});}
+    function current(){var h=held(),a=options.active(user),o=a&&h.indexOf(a)>=0?[a]:[];(user.shownBadges||[]).forEach(function(b){if(h.indexOf(b)>=0&&o.indexOf(b)<0&&o.length)o.push(b);});return o;}
+    var order=current(),saved=order.join(',');
+    function drawPrev(){prev.replaceChildren();prev.appendChild(el('b','',String(user.username||'').toLowerCase()));var row=el('span','mp-bo-prev-b');
+      if(!order.length)row.appendChild(el('small','','No badges'));
+      order.forEach(function(id,i){var s=el('span',i?'':'is-main');s.innerHTML=options.art(id);row.appendChild(s);});prev.appendChild(row);}
+    function paint(){var h=held();grid.replaceChildren();grid.dataset.n=h.length;
+      if(!h.length){hint.textContent='Badges you earn show up here.';}
+      h.forEach(function(id){var b=button('',function(){tap(id,b);},'mp-bo-t');b.dataset.badge=id;var m=el('span','mp-badge-mark');m.innerHTML=options.art(id);m.setAttribute('aria-hidden','true');b.appendChild(m);b.appendChild(el('i','mp-bo-num'));grid.appendChild(b);});
+      mark();}
+    function mark(){[].forEach.call(grid.children,function(b){var i=order.indexOf(b.dataset.badge),n=b.querySelector('.mp-bo-num');b.classList.toggle('is-on',i>=0);b.classList.toggle('is-main',i===0);
+      n.innerHTML=i===0?star:i>0?String(i+1):'';b.setAttribute('aria-pressed',String(i>=0));b.setAttribute('aria-label',(labels[b.dataset.badge]||b.dataset.badge)+(i===0?', main badge':i>0?', shown '+(i+1):', not shown'));});drawPrev();}
+    function tap(id,b){var i=order.indexOf(id);if(i>=0)order.splice(i,1);else order.push(id);mark();status.textContent='';
+      if(!reduced()&&b.animate){var m=b.querySelector('.mp-badge-mark'),n=b.querySelector('.mp-bo-num');
+        if(i<0){m.animate([{transform:'scale(.6) rotate(-12deg)'},{transform:'scale(1.22) rotate(5deg)',offset:.55},{transform:'none'}],{duration:480,easing:'cubic-bezier(.2,.8,.3,1)'});n.animate([{transform:'scale(0)'},{transform:'scale(1.3)',offset:.6},{transform:'none'}],{duration:380,easing:'ease-out'});
+          var r=el('span','mp-badge-burst');b.appendChild(r);r.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:.55},{transform:'translate(-50%,-50%) scale(2.2)',opacity:0}],{duration:560,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=function(){r.remove();};}
+        else m.animate([{transform:'scale(1.06)'},{transform:'scale(.86)',offset:.4},{transform:'none'}],{duration:300,easing:'ease-out'});
+        var pb=prev.querySelector('.mp-bo-prev-b');pb&&pb.animate([{transform:'scale(.96)'},{transform:'none'}],{duration:260,easing:'ease-out'});}
+      try{window.haptic&&window.haptic(8);}catch(e){}
+      clearTimeout(t);t=setTimeout(save,550);}
+    async function save(){if(order.join(',')===saved)return;if(busy){again=true;return;}busy=true;var want=order.slice();
+      try{var r=await options.api('/api/badge',{method:'POST',body:{badges:want,badge:want[0]||null}});if(!r||!r.ok||!r.user)throw Error(r&&r.error||'Could not update badges.');user=r.user;saved=want.join(',');options.changed(user);}
+      catch(e){order=saved?saved.split(','):[];mark();status.textContent=e.message||'Could not update badges.';if(!reduced()&&grid.animate)grid.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'none'}],{duration:300});}
+      finally{busy=false;if(again){again=false;save();}}}
+    paint();return root;
+  }
   function badgePicker(user, options) {
+    if(!options.grant)return orderPicker(user,options);
     var root=section(options.grant?'Badges':'Display badge'),grid=el('div','mp-badge-grid'),status=el('p','mp-profile-edit-status');
     root.classList.add('mp-badge-picker');root.dataset.mode=options.grant?'grant':'active';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     root.appendChild(grid);root.appendChild(status);

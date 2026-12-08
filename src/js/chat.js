@@ -1323,6 +1323,12 @@
     u.member && have.indexOf("member") < 0 && have.push("member");
     /* no VIP pill on dc's own profile (per dc) */
     var noVip = u.owner || String(u.username || "").toLowerCase() === "dc";
+    /* the badges you picked, in your order, main first (per dc, Dec 8) */
+    if (Array.isArray(u.shownBadges)) {
+      var main = N(u), pick = main ? [main].concat(u.shownBadges) : [];
+      pick.forEach(function (id, i) { pick.indexOf(id) === i && have.indexOf(id) >= 0 && !(noVip && id === "member") && A(u.username, id) && (out += O(Object.assign({}, u, { activeBadge: id }))); });
+      return out;
+    }
     ["verified", "member", "kitty", "mask", "robot", "every"].forEach(function (id) { have.indexOf(id) >= 0 && !(noVip && id === "member") && A(u.username, id) && (out += O(Object.assign({}, u, { activeBadge: id }))); });
     return out;
   }
