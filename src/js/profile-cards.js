@@ -55,8 +55,8 @@
     function current(){var h=held(),a=options.active(user),o=a&&h.indexOf(a)>=0?[a]:[];(user.shownBadges||[]).forEach(function(b){if(h.indexOf(b)>=0&&o.indexOf(b)<0&&o.length)o.push(b);});return o;}
     var order=current(),saved=order.join(',');
     function drawPrev(){prev.replaceChildren();prev.appendChild(el('b','',String(user.username||'').toLowerCase()));var row=el('span','mp-bo-prev-b');
-      if(!order.length)row.appendChild(el('small','','No badges'));
-      order.forEach(function(id,i){var s=el('span',i?'':'is-main');s.innerHTML=options.art(id);row.appendChild(s);});prev.appendChild(row);prev.appendChild(hint);}
+      order.forEach(function(id,i){var s=el('span',i?'':'is-main');s.innerHTML=options.art(id);row.appendChild(s);});
+      for(var k=order.length;k<3;k++){var e=el('span','mp-bo-slot'+(k?'':' is-main'));e.setAttribute('aria-hidden','true');row.appendChild(e);}prev.appendChild(row);prev.appendChild(hint);}
     function paint(){var h=held();grid.replaceChildren();grid.dataset.n=h.length;
       if(!h.length){hint.textContent='Earn badges to show them here';}
       h.forEach(function(id){var b=button('',function(){tap(id,b);},'mp-bo-t');b.dataset.badge=id;var m=el('span','mp-badge-mark');m.innerHTML=options.art(id);m.setAttribute('aria-hidden','true');b.appendChild(m);b.appendChild(el('i','mp-bo-num'));grid.appendChild(b);});
