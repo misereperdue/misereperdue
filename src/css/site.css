@@ -13453,3 +13453,69 @@ html body .pay-code.is-on{align-items:center}
 .fd-post.is-cc{position:relative;isolation:isolate}
 .fd-post.is-cc>.fd-cc{position:absolute;top:0;bottom:0;left:calc(50% - 50vw);width:100vw;z-index:-1;pointer-events:none;background:rgba(10,18,48,.075);-webkit-mask:url(../img/cc-tile.svg) 0 0/520px 520px repeat;mask:url(../img/cc-tile.svg) 0 0/520px 520px repeat}
 html[data-theme="dark"] .fd-post.is-cc>.fd-cc{background:rgba(169,215,245,.11)}
+
+/* ---------- places + brand tags (per dc, Dec 8) ---------- */
+/* the landmark tile, "Night": an ice silhouette glowing on a starry navy sky */
+.fd-lm{--cut:#122452;position:relative;display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;overflow:hidden;isolation:isolate;color:#cfeaff;background:radial-gradient(90% 70% at 50% 110%,rgba(169,215,245,.45),transparent 60%),linear-gradient(170deg,#2b4a8c,#0a1230 75%);box-shadow:inset 0 0 0 1px rgba(169,215,245,.28)}
+.fd-lm svg{position:relative;z-index:1;width:16px;height:16px;filter:drop-shadow(0 0 2px rgba(169,215,245,.75))}
+.fd-lm.is-big{width:44px;height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(169,215,245,.28),inset 0 1px 0 rgba(255,255,255,.18)}
+.fd-lm.is-big svg{width:34px;height:34px;filter:drop-shadow(0 0 3px rgba(169,215,245,.75))}
+.fd-lm.is-big::before{content:"";position:absolute;inset:0;background:radial-gradient(1px 1px at 18% 22%,#fff,transparent),radial-gradient(1px 1px at 78% 14%,#fff,transparent),radial-gradient(1.2px 1.2px at 64% 34%,#fff,transparent),radial-gradient(1px 1px at 30% 44%,#fff,transparent),radial-gradient(1px 1px at 86% 48%,#fff,transparent);opacity:.8}
+.fd-pl-ic{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:#0a1230;color:#a9d7f5}
+.fd-pl-ic svg{width:13px;height:13px}
+.fd-pl-ic.is-big{width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+.fd-pl-ic.is-big svg{width:22px;height:22px}
+/* the place pill under the name */
+.fd-plc{display:inline-flex;align-items:center;gap:var(--s-1);max-width:100%;height:24px;margin:var(--s-1) 0 2px;padding:0 var(--s-2) 0 2px;border:0;border-radius:999px;background:color-mix(in srgb,#2a5d8f 10%,transparent);color:var(--ink);font:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer;transition:transform 150ms ease}
+html[data-theme="dark"] .fd-plc{background:color-mix(in srgb,#a9d7f5 16%,transparent)}
+.fd-plc:active{transform:scale(.96)}
+.fd-plc>span:not([class]){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd-plc small{flex:none;font-size:13px;font-weight:500;opacity:.55}
+.fd-dwho .fd-plc{align-self:flex-start}
+/* in the viewer: glass, over the dark */
+.fd-v-tags{display:flex;flex-wrap:wrap;gap:var(--s-2);width:100%;margin-bottom:var(--s-2)}
+.fd-plc.is-glass,.fd-brand{height:28px;margin:0;color:#fff;background:rgba(10,18,48,.55);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+html[data-theme="dark"] .fd-plc.is-glass{background:rgba(10,18,48,.55)}
+.fd-plc.is-glass{padding-left:4px}
+/* brand tags: on the photo, bottom left */
+.fd-ph-brands{position:absolute;left:var(--s-2);bottom:var(--s-2);z-index:2;display:flex;flex-wrap:wrap;gap:var(--s-1);max-width:calc(100% - 56px);pointer-events:none}
+.fd-v-brands{display:contents}
+.fd-brand{display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-3) 0 var(--s-2);border-radius:999px;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;transition:opacity 250ms ease}
+.fd-ph-brands .fd-brand{height:24px;gap:var(--s-1);padding:0 var(--s-2) 0 4px;font-size:11px}
+.fd-brand.is-busy{opacity:.45;pointer-events:none}
+.fd-br-logo{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;background:#fff;color:#000}
+.fd-br-logo svg{width:12px;height:12px}
+.fd-br-logo.is-tag{background:#a9d7f5;color:#0a1230}
+.fd-ph-brands .fd-br-logo{width:16px;height:16px}
+.fd-ph-brands .fd-br-logo svg{width:11px;height:11px}
+.fd-br-eyes{display:block;flex:none;width:22px;height:12px;background:#a9d7f5;-webkit-mask:url(../img/splash-eyes.png) center/contain no-repeat;mask:url(../img/splash-eyes.png) center/contain no-repeat}
+.fd-brand-x{display:grid;place-items:center;width:20px;height:20px;margin-right:-4px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+.fd-brand-x svg{width:12px;height:12px}
+.fd-v-brands .fd-brand:has(.fd-brand-x){padding-right:var(--s-1)}
+/* trending place chips, after the city */
+.fd-chip.fd-plchip{display:inline-flex;align-items:center;gap:var(--s-1);padding-left:4px;white-space:nowrap}
+/* the composer: the chosen place, removable */
+.fd-c-place:empty{display:none}
+.fd-c-plsel{display:inline-flex;align-items:center;gap:var(--s-1);max-width:100%;height:28px;margin-top:var(--s-2);padding:0 4px;border-radius:999px;background:color-mix(in srgb,#a9d7f5 22%,transparent);color:var(--ink);font-size:13px;font-weight:600;line-height:1}
+.fd-c-plsel>span:not([class]){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd-c-plsel small{flex:none;font-size:13px;font-weight:500;opacity:.55}
+.fd-c-plx{display:grid;place-items:center;flex:none;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);cursor:pointer}
+.fd-c-plx svg{width:12px;height:12px}
+/* the location sheet */
+.fd-pl-near{display:flex;align-items:center;gap:var(--s-3);width:100%;margin-top:var(--s-2);padding:var(--s-3);border:0;border-radius:16px;background:color-mix(in srgb,#a9d7f5 18%,transparent);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:opacity 250ms ease,transform 150ms ease}
+.fd-pl-near:active{transform:scale(.98)}
+.fd-pl-near.is-busy{opacity:.6}
+.fd-pl-near>svg{flex:none;width:22px;height:22px;color:#2a5d8f}
+html[data-theme="dark"] .fd-pl-near>svg{color:#a9d7f5}
+.fd-pl-near b{display:block;font-size:15px}
+.fd-pl-near small{display:block;margin-top:2px;color:var(--muted);font-size:13px}
+.fd-pl-h{margin:var(--s-3) var(--s-1) var(--s-1);color:var(--muted);font:600 11px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase}
+.fd-pl-h:empty{display:none}
+.fd-pl-box{height:min(44vh,380px)}
+.fd-pl-row .fd-music-tx{flex:1;min-width:0}
+.fd-pl-n{flex:none;color:var(--muted);font-size:13px}
+.fd-pl-osm{margin:var(--s-2) 0 0;color:var(--muted);font-size:11px;text-align:center}
+.fd-pl-osm a{color:inherit}
+/* the place page head */
+.fd-pl-big{display:flex;align-items:center;gap:var(--s-3)}
+.fd-pl-big>span:last-child{min-width:0}
