@@ -1518,7 +1518,9 @@ var MPShop = (function () {
       e = document.getElementById("checkout-err");
     if (checkoutLocked()) {
       checkoutGate();
-      var soon = "These products are set to release " + checkoutCountdownLabel(CD_END - Date.now()).replace(/^In /, "in ");
+      /* "Purchase on 09/11/2027" (per dc, Dec 8): the drop date in Toronto time */
+      var dp = new Intl.DateTimeFormat("en-US", { timeZone: "America/Toronto", month: "2-digit", day: "2-digit", year: "numeric" }).formatToParts(new Date(CD_END)).reduce(function (o, x) { o[x.type] = x.value; return o; }, {});
+      var soon = "Purchase on " + dp.month + "/" + dp.day + "/" + dp.year;
       try { window.mpHide && mpHide.toast ? mpHide.toast(soon) : alert(soon); } catch (_) {}
       return;
     }
