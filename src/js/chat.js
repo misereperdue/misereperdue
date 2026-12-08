@@ -9972,7 +9972,7 @@
     if (done) return; done = true;
     if (mo) mo.disconnect();
     var s = document.createElement("script");
-    s.src = "js/chat-voice.js?v=1"; /* bump ?v= when src/js/chat-voice.js changes */
+    s.src = "js/chat-voice.js?v=2"; /* bump ?v= when src/js/chat-voice.js changes */
     s.async = true;
     document.head.appendChild(s);
   }
