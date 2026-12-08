@@ -13416,34 +13416,38 @@ html body .pay-code-go.is-busy{opacity:1}
 .pay-code-spin{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 30%,transparent);border-top:2px solid currentColor;box-sizing:border-box;animation:pay-code-spin .7s linear infinite}
 @keyframes pay-code-spin{to{transform:rotate(1turn)}}
 html body .pay-code-err{align-self:center;padding:0}
-/* the coupon: amount stub | perforation | code | remove, with notches cut where the perforation meets the edges */
-.pay-coupon{--cp-stub:96px;--cp-green:#1f9d4c;position:relative;display:flex;align-items:stretch;min-height:64px;border-radius:var(--r-3);background:linear-gradient(90deg,color-mix(in srgb,#30d158 12%,transparent) 0 var(--cp-stub),transparent 0),rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);overflow:hidden;
-  -webkit-mask:radial-gradient(circle 8px at var(--cp-stub) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 8px at var(--cp-stub) 100%,#0000 97%,#000) bottom/100% 51% no-repeat;
-  mask:radial-gradient(circle 8px at var(--cp-stub) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 8px at var(--cp-stub) 100%,#0000 97%,#000) bottom/100% 51% no-repeat}
-html[data-theme="dark"] .pay-coupon{--cp-green:#30d158;background:linear-gradient(90deg,color-mix(in srgb,#30d158 14%,transparent) 0 var(--cp-stub),transparent 0),rgba(255,255,255,.07)}
-.pay-cp-stub{position:relative;flex:none;width:var(--cp-stub);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--cp-green)}
-.pay-cp-stub::after{content:"";position:absolute;right:0;top:12px;bottom:12px;border-right:2px dotted color-mix(in srgb,var(--ink) 25%,transparent);transform-origin:50% 50%}
-.pay-cp-off{font:700 var(--t-headline)/1 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.pay-cp-stub small{font:600 var(--t-caption)/1 var(--font);text-transform:uppercase;letter-spacing:.08em;opacity:.8}
-.pay-cp-ico svg{width:24px;height:24px}
-.pay-cp-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:var(--s-1);padding:0 var(--s-4)}
-.pay-cp-main small{color:var(--muted);font:600 var(--t-caption)/1 var(--font);text-transform:uppercase;letter-spacing:.08em}
-.pay-cp-main b{overflow:hidden;font:700 var(--t-body)/1.2 var(--font-mono);letter-spacing:.1em;text-overflow:ellipsis;white-space:nowrap}
-.pay-coupon .pay-code-x{align-self:center;margin-right:var(--s-3);background:color-mix(in srgb,var(--ink) 7%,transparent)}
-/* materialize: grows out of the pill, comes into focus, one soft sheen, the perforation draws in */
-.pay-coupon.is-new{animation:pay-cp-in 720ms cubic-bezier(.32,.72,0,1) both}
-.pay-coupon.is-new::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:pay-cp-sheen 900ms cubic-bezier(.32,.72,0,1) 380ms both}
-.pay-coupon.is-new .pay-cp-stub::after{animation:pay-cp-perf 420ms cubic-bezier(.32,.72,0,1) 300ms both}
-.pay-coupon.is-new :is(.pay-cp-stub>*,.pay-cp-main>*,.pay-code-x){animation:pay-cp-rise 420ms cubic-bezier(.32,.72,0,1) both}
-.pay-coupon.is-new .pay-cp-main>small{animation-delay:260ms}
-.pay-coupon.is-new .pay-cp-main>b{animation-delay:320ms}
-.pay-coupon.is-new .pay-cp-stub>*{animation-delay:220ms}
-.pay-coupon.is-new .pay-code-x{animation-delay:420ms}
-@keyframes pay-cp-in{0%{opacity:0;filter:blur(10px);transform:scale(.96);clip-path:inset(20% 30% 20% 30% round 999px)}55%{opacity:1;filter:blur(0)}100%{opacity:1;filter:none;transform:none;clip-path:inset(0 0 0 0 round 16px)}}
-@keyframes pay-cp-sheen{to{transform:translateX(120%)}}
-@keyframes pay-cp-perf{from{transform:scaleY(0);opacity:0}}
-@keyframes pay-cp-rise{from{opacity:0;transform:translateY(5px)}}
-@media (prefers-reduced-motion:reduce){.pay-coupon.is-new,.pay-coupon.is-new::before,.pay-coupon.is-new *,.pay-coupon.is-new .pay-cp-stub::after{animation:none!important}.pay-coupon.is-new::before{display:none}}
+/* the coupon (per dc, Dec 8): the code pill morphs into a slim navy pill: eyes | code + ticket | amount | remove.
+   Fresh: it grows out of the pill's shape, a few ice sparks rise from the eyes, a light runs once round the edge and the amount comes into focus */
+.pay-coupon{position:relative;isolation:isolate;display:flex;align-items:center;gap:var(--s-3);min-height:56px;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4);border-radius:999px;color:#f2f8ff;background:#0f1a3d;box-shadow:0 12px 24px -14px rgba(10,18,48,.9),inset 0 1px 0 rgba(255,255,255,.12)}
+.pay-coupon::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;background:conic-gradient(from var(--cp-a,0deg),transparent 0 70%,#a9d7f5 85%,#fff 90%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:0;pointer-events:none}
+@property --cp-a{syntax:"<angle>";inherits:false;initial-value:0deg}
+.pay-cp-eyes{flex:none;width:30px;height:15px;background:#a9d7f5;-webkit-mask:url(../img/splash-eyes.png) center/contain no-repeat;mask:url(../img/splash-eyes.png) center/contain no-repeat;filter:drop-shadow(0 0 6px rgba(169,215,245,.6))}
+.pay-cp-main{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s-2)}
+.pay-cp-main b{overflow:hidden;font:600 var(--t-body)/1.2 var(--font-mono);letter-spacing:.06em;text-overflow:ellipsis;white-space:nowrap}
+.pay-cp-ico{display:grid;flex:none;color:#a9d7f5}
+.pay-cp-ico svg{width:18px;height:18px}
+.pay-cp-off{flex:none;font:700 var(--t-title)/1 var(--font);font-variant-numeric:tabular-nums;color:#a9d7f5}
+.pay-coupon .pay-code-x{flex:none;width:32px;height:32px;color:#f2f8ff;background:rgba(255,255,255,.1)}
+.pay-cp-sparks{position:absolute;left:31px;top:50%;width:0;height:0;pointer-events:none}
+.pay-cp-sparks i{position:absolute;width:4px;height:4px;margin:-2px;border-radius:50%;background:#dff1ff;box-shadow:0 0 6px #a9d7f5;opacity:0}
+.pay-coupon.is-new{animation:pay-cp-grow 560ms cubic-bezier(.32,.72,0,1) both}
+.pay-coupon.is-new::before{animation:pay-cp-trace 1400ms cubic-bezier(.32,.72,0,1) 300ms both}
+.pay-coupon.is-new>:not(.pay-cp-sparks){animation:pay-cp-rise 420ms cubic-bezier(.32,.72,0,1) 240ms both}
+.pay-coupon.is-new .pay-cp-off{animation:pay-cp-focus 700ms cubic-bezier(.32,.72,0,1) 300ms both}
+.pay-coupon.is-new .pay-cp-sparks i{animation:pay-cp-spark 1000ms cubic-bezier(.32,.72,0,1) 420ms both}
+.pay-cp-sparks i:nth-child(1){--dx:-14px;--dy:-26px}
+.pay-cp-sparks i:nth-child(2){--dx:4px;--dy:-32px;animation-delay:470ms!important}
+.pay-cp-sparks i:nth-child(3){--dx:20px;--dy:-24px;animation-delay:520ms!important}
+.pay-cp-sparks i:nth-child(4){--dx:-22px;--dy:-12px;animation-delay:450ms!important}
+.pay-cp-sparks i:nth-child(5){--dx:26px;--dy:-10px;animation-delay:490ms!important}
+.pay-cp-sparks i:nth-child(6){--dx:-6px;--dy:-38px;animation-delay:570ms!important}
+.pay-cp-sparks i:nth-child(7){--dx:12px;--dy:-40px;animation-delay:610ms!important}
+@keyframes pay-cp-grow{0%{clip-path:var(--cp-from,inset(0 30% round 999px));background-color:var(--cp-from-bg,#0f1a3d)}100%{clip-path:inset(0 round 999px);background-color:#0f1a3d}}
+@keyframes pay-cp-trace{0%{--cp-a:0deg;opacity:0}15%{opacity:1}85%{opacity:1}100%{--cp-a:360deg;opacity:0}}
+@keyframes pay-cp-rise{from{opacity:0;transform:translateY(4px)}}
+@keyframes pay-cp-focus{from{opacity:0;filter:blur(8px);transform:scale(1.15)}}
+@keyframes pay-cp-spark{0%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1)}}
+@media (prefers-reduced-motion:reduce){.pay-coupon.is-new,.pay-coupon.is-new::before,.pay-coupon.is-new *{animation:none!important}}
 .cg-cur{display:inline-flex;vertical-align:middle;line-height:0;margin-left:2px}
 .fd-place-fl{display:inline-flex;flex:none;line-height:0;margin-left:-4px}
 .fd-chip.fd-place{gap:var(--s-1)}
