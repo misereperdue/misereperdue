@@ -461,7 +461,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
     function routeFromHash() {
       var h = location.hash || "#";
       var m;
-      if (/^#globe\/(p\d+|saved|tag\/[A-Za-z0-9_]{1,30})$/.test(h)) { show("forum"); if (window.MPFeed) MPFeed.route(); return true; }
+      if (/^#globe\/(p\d+|saved|tag\/[A-Za-z0-9_]{1,30}|brand\/[a-z0-9]{1,30})$/.test(h)) { show("forum"); if (window.MPFeed) MPFeed.route(); return true; }
       if ((m = h.match(/^#globe\/(.+)$/)) || (m = h.match(/^#thread\/(.+)$/))) {
         var tid = decodeURIComponent(m[1]);
         show("forum");
