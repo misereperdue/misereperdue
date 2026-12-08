@@ -6857,17 +6857,30 @@
       e && e.stopPropagation();
       v.click();
     };
+    /* feedback lives on the avatar itself (per dc, Dec 8): a ring spins while it uploads, then a check pops;
+       removing is one tap and the avatar swaps straight away (put back if the server says no) */
+    var phAv = function () { return p && p.querySelector(".chat-avatar-wrap"); };
+    var phFx = function (st) {
+      var a = phAv(); if (!a) return;
+      a.classList.remove("is-ph-busy", "is-ph-done");
+      if (st) { void a.offsetWidth; a.classList.add("is-ph-" + st); }
+      if (st === "done") setTimeout(function () { var b = phAv(); b && b.classList.remove("is-ph-done"); }, 1300);
+    };
+    var phErr = function (msg) {
+      window.mpHide && mpHide.toast ? mpHide.toast(msg) : (be.textContent = msg);
+      var a = phAv(); a && a.animate && a.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 300 });
+    };
     var rmPhoto = function () {
-      ((be.textContent = ""),
-        E("/api/profile", { method: "POST", body: { removeAvatar: !0 } })
-          .then(function (e) {
-            e && e.ok && e.user
-              ? ((s = mpProfileSynced(rcKeep(e.user))), h(), (f.textContent = "Photo removed."))
-              : (be.textContent = (e && e.error) || "Couldn't remove.");
-          })
-          .catch(function () {
-            be.textContent = "Couldn't reach the chat server.";
-          }));
+      var keep = { hasAvatarImg: s.hasAvatarImg, avatarV: s.avatarV, url: window._myAvatarDataUrl };
+      be.textContent = "";
+      s.hasAvatarImg = !1; window._myAvatarDataUrl = null; h(); phSync();
+      var a = phAv(); a && a.animate && a.animate([{ transform: "scale(.7)", opacity: 0 }, { transform: "scale(1.06)", opacity: 1, offset: .6 }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.8,.3,1)" });
+      E("/api/profile", { method: "POST", body: { removeAvatar: !0 } })
+        .then(function (e) {
+          if (e && e.ok && e.user) { window._myAvatarDataUrl = null; s = mpProfileSynced(rcKeep(e.user)); h(); phSync(); }
+          else { s.hasAvatarImg = keep.hasAvatarImg; s.avatarV = keep.avatarV; window._myAvatarDataUrl = keep.url; h(); phSync(); phErr((e && e.error) || "Couldn't remove your photo"); }
+        })
+        .catch(function () { s.hasAvatarImg = keep.hasAvatarImg; s.avatarV = keep.avatarV; window._myAvatarDataUrl = keep.url; h(); phSync(); phErr("Couldn't reach the server"); });
     };
     var phActs = document.createElement("div");
     phActs.className = "mp-photo-acts";
@@ -6877,12 +6890,10 @@
     phChange.addEventListener("click", m);
     var phRm = document.createElement("button");
     phRm.type = "button"; phRm.className = "mp-photo-rm"; phRm.setAttribute("aria-label", "Remove photo");
-    phRm.innerHTML = '<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></span>';
-    phRm.addEventListener("click", function (e) { e.stopPropagation(); mpTwoTap(phRm, "Remove?", rmPhoto); });
+    phRm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+    phRm.addEventListener("click", function (e) { e.stopPropagation(); rmPhoto(); });
     phActs.append(phChange, phRm);
     var phSync = function () { phRm.hidden = !s.hasAvatarImg; };
-    var h0 = h;
-    h = function () { h0(); phSync(); };
     phSync();
     (d.addEventListener("click", m),
       d.addEventListener("keydown", function (e) {
@@ -6960,7 +6971,7 @@
                   URL.revokeObjectURL(t));
                 var i = a.toDataURL("image/jpeg", 0.85);
                 ((be.textContent = ""),
-                  (f.textContent = "Uploading..."),
+                  phFx("busy"),
                   E("/api/avatar", { method: "POST", body: { image: i } })
                     .then(function (e) {
                       e && e.ok
@@ -6968,11 +6979,12 @@
                           (s.avatarV = e.avatarV),
                           (window._myAvatarDataUrl = i),
                           h(),
-                          (f.textContent = "Photo updated."))
-                        : (be.textContent = (e && e.error) || "Couldn't upload.");
+                          phSync(),
+                          phFx("done"))
+                        : (phFx(null), phErr((e && e.error) || "Couldn't upload your photo"));
                     })
                     .catch(function () {
-                      be.textContent = "Couldn't reach the chat server.";
+                      phFx(null); phErr("Couldn't reach the server");
                     }));
               }),
                 (n.onerror = function () {
@@ -7018,31 +7030,34 @@
       (y.value = s.username),
       y.setAttribute("aria-label", "Username"),
       y.setAttribute("aria-describedby", "mp-un-msg"));
-    var unIc = document.createElement("i");
-    unIc.className = "mp-un-ic"; unIc.setAttribute("aria-hidden", "true");
-    var unCount = document.createElement("small");
-    unCount.className = "mp-un-count";
-    unBox.append(y, unCount, unIc);
-    var unRow = document.createElement("div");
-    unRow.className = "mp-un-row";
-    var unMsg = document.createElement("p");
-    unMsg.className = "mp-un-msg"; unMsg.id = "mp-un-msg"; unMsg.setAttribute("aria-live", "polite");
+    /* everything lives inside the field (per dc, Dec 8): a small tag on the right says why a name can't be used,
+       and when it can, that tag is the compact ★ 500 button; the full sentence is kept for screen readers */
+    var unTag = document.createElement("span");
+    unTag.className = "mp-un-tag"; unTag.setAttribute("aria-hidden", "true");
     var unGo = document.createElement("button");
     unGo.type = "button"; unGo.className = "mp-un-go"; unGo.hidden = !0;
-    unRow.append(unMsg, unGo);
-    g.append(unBox, unRow);
+    var unMsg = document.createElement("span");
+    unMsg.className = "mp-sr"; unMsg.id = "mp-un-msg"; unMsg.setAttribute("aria-live", "polite");
+    var unCount = document.createElement("small");
+    unCount.className = "mp-un-count";
+    unBox.append(y, unCount, unTag, unGo, unMsg);
+    g.append(unBox);
     o.appendChild(g);
     var UN_COST = 500, unT = 0, unSeq = 0, unState = "same";
-    var unSet = function (st, msg, html) {
+    var UN_TAG = { checking: "", invalid: "", taken: "Taken", same: "", done: "" };
+    var unSet = function (st, msg, html, tag) {
       unState = st; g.dataset.state = st;
       html ? (unMsg.innerHTML = msg) : (unMsg.textContent = msg);
+      unTag.textContent = tag != null ? tag : UN_TAG[st] || "";
+      if (st === "done") setTimeout(function () { unState === "done" && unCheck(); }, 1400);
       var can = st === "available";
       unGo.hidden = !can;
       if (can) {
         var free = y.value.trim().toLowerCase() === s.username.toLowerCase(), pts = s.points || 0, short = !free && pts < UN_COST;
         unGo.disabled = short;
         unGo.classList.remove("is-confirm");
-        unGo.innerHTML = free ? "<span>Save</span>" : short ? "<span>" + mpStar() + " " + UN_COST + " needed</span>" : "<span>Change for " + mpStar() + " " + UN_COST + "</span>";
+        unGo.innerHTML = free ? "<span>Save</span>" : "<span>" + mpStar() + " " + UN_COST + "</span>";
+        unGo.setAttribute("aria-label", free ? "Save" : short ? "You need " + UN_COST + " Stars to change your name" : "Change your name for " + UN_COST + " Stars");
       }
     };
     var unWhy = function (v) {
@@ -7054,9 +7069,9 @@
       var v = y.value.trim(), seq = ++unSeq;
       unCount.textContent = v.length + "/16";
       clearTimeout(unT);
-      if (v.toLowerCase() === s.username.toLowerCase()) return unSet(v === s.username ? "same" : "available", v === s.username ? "This is your name" : "Change the capitals (free)");
+      if (v.toLowerCase() === s.username.toLowerCase()) return unSet(v === s.username ? "same" : "available", v === s.username ? "Your current name" : "Change the capitals (free)");
       var why = unWhy(v);
-      if (why) return unSet("invalid", why);
+      if (why) return unSet("invalid", why, !1, v.length < 3 ? "3+ letters" : "a–z 0–9 _");
       unSet("checking", "Checking…");
       unT = setTimeout(function () {
         E("/api/username-check?u=" + encodeURIComponent(v))
@@ -7065,8 +7080,8 @@
             if (!r || !r.ok) return unSet("available", "@" + esc(mpName(v)) + " looks free", !0);
             if (typeof r.points === "number") s.points = r.points;
             if (r.state === "taken") unSet("taken", "@" + esc(mpName(v)) + " is taken", !0);
-            else if (r.state === "reserved") unSet("taken", "That name is reserved");
-            else if (r.state === "invalid") unSet("invalid", "3–16 letters, numbers or _");
+            else if (r.state === "reserved") unSet("taken", "That name is reserved", !1, "Reserved");
+            else if (r.state === "invalid") unSet("invalid", "3–16 letters, numbers or _", !1, "a–z 0–9 _");
             else if (r.state === "same") unSet("same", "This is your name");
             else unSet("available", "@" + esc(mpName(v)) + " is available", !0);
           })
@@ -7105,7 +7120,7 @@
                   }));
             } else {
               var er = (e && e.error) || "Couldn't save.";
-              /taken|reserved/.test(er) ? unSet("taken", er.charAt(0).toUpperCase() + er.slice(1)) : (unCheck(), (be.textContent = er));
+              /taken|reserved/.test(er) ? unSet("taken", er, !1, /reserved/.test(er) ? "Reserved" : "Taken") : /stars/.test(er) ? (unCheck(), window.mpHide && mpHide.toast && mpHide.toast("You need " + UN_COST + " Stars to change your name")) : (unCheck(), (be.textContent = er));
             }
           })
           .catch(function () {
@@ -7116,7 +7131,7 @@
       if (unState !== "available" || unGo.disabled) return;
       var v = y.value.trim();
       if (v.toLowerCase() === s.username.toLowerCase()) return w();
-      mpTwoTap(unGo, "Tap to confirm", w);
+      mpTwoTap(unGo, "Confirm", w);
     });
     y.addEventListener("input", unCheck);
     y.addEventListener("keydown", function (e) {

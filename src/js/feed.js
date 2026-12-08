@@ -1044,6 +1044,14 @@
         prev.innerHTML = "";
         if (!t) return;
         prev.append(el("small", "", 'Replying to <b>' + esc(lc(t.author)) + "</b>"), el("span", "", esc(String(t.text || "").replace(/\s+/g, " ").slice(0, 160))));
+        /* cancel the reply (per dc, Dec 8): clears what you wrote and closes the bar */
+        var cx = btn("fd-rprev-x", I.close, "Cancel reply");
+        cx.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+        cx.addEventListener("click", function (e) {
+          e.preventDefault(); e.stopPropagation();
+          ta.value = opts.prefill || ""; photos = []; thumbs.innerHTML = ""; setExtra(null); f._target(null); ta.blur(); grow(); refresh(); haptic(8);
+        });
+        prev.appendChild(cx);
       };
       f._target(null);
       f.insertBefore(prev, f.firstChild);
