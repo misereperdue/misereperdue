@@ -114,7 +114,8 @@
       if(node.matches('.chat-pw-title')){var title=node.textContent.trim();if(['Notifications','Signature','Change password','VIP'].indexOf(title)>=0){current=title==='Change password'?'Account':title;node.remove();return;}}
       group(current).appendChild(node);
     });
-    var photo=sheet.querySelector('.chat-sheet-big');if(photo){photo.classList.add('mp-settings-photo');var copy=el('span');copy.appendChild(el('strong','','Profile photo'));copy.appendChild(el('small','','Tap your avatar to change it'));photo.appendChild(copy);}
+    /* the photo row is just the avatar and its Change / remove chips (per dc, Dec 8) */
+    var photo=sheet.querySelector('.chat-sheet-big');if(photo)photo.classList.add('mp-settings-photo');
   }
   /* Bottom dock (dock.js): when it is on, every top-bar menu grows out of it instead (upward). */
   function dock() {
