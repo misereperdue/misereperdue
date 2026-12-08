@@ -806,10 +806,13 @@
     a.appendChild(box);
     box._focus();
   }
+  /* per dc, Dec 8: the owner's posts carry a faint tilted CC monogram behind them (only that account) */
+  function ccBg(a, p) { if (p && p.authorInfo && p.authorInfo.owner) { a.classList.add("is-cc"); a.appendChild(el("span", "fd-cc")); } }
   function card(p) {
     var t = p.topReply || null;
     var a = el("article", "fd-post" + (t ? " has-thread" : ""));
     a.dataset.id = p.id; a.tabIndex = 0;
+    ccBg(a, p);
     var rail = el("div", "fd-railcol");
     rail.appendChild(avButton(p.author, p.authorInfo));
     if (t) rail.appendChild(el("i", "fd-rail"));
@@ -1536,7 +1539,7 @@
     var s = document.querySelector(".fd-stats-replies"); if (s && S.post && S.post.id === id) s.textContent = plural(n, "reply", "replies");
   }
   function detail(p) {
-    var a = el("article", "fd-post is-detail"); a.dataset.id = p.id;
+    var a = el("article", "fd-post is-detail"); a.dataset.id = p.id; ccBg(a, p);
     var top = el("div", "fd-dhead");
     top.appendChild(avButton(p.author, p.authorInfo));
     var who = el("div", "fd-dwho");
