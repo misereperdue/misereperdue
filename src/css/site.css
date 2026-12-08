@@ -10565,7 +10565,8 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 #chat .chat-pbig-music .chat-music-track{min-height:58px;padding:8px 4px;gap:12px}
 #chat .chat-pbig-music .chat-music-copy{gap:2px}
 #chat .chat-pbig-music .chat-music-art{width:44px;height:44px;border-radius:var(--r-2)}
-#chat .chat-pbig-music .chat-music-branding{padding-top:8px;gap:8px}
+/* Apple Music credit on a tinted footer band that bleeds to the panel edges (per dc, Dec 8) */
+#chat .chat-pbig-music .chat-music-branding{gap:8px;margin:0 -12px -12px;padding:12px 0 14px;border:0;background:color-mix(in srgb,var(--ink) 5%,transparent)}
 
 /* Powers page balance: left-aligned star + count, like the Stars page (per dc). */
 .stars-bal.pow-sum{font-size:28px;margin:2px 2px 4px}
@@ -11935,7 +11936,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .chat-plus-menu .chat-pmenu-sep,.mp-divider,.chat-poll-q4 .chat-poll-opt::before,.fm-c .fm-li + .fm-li::before,.fm-c .fm-sr+.fm-sr::before,.mp-profile-section::before,.pw-row+.pw-row::before,.mp-ntf-row:not(.is-unread)+.mp-ntf-row:not(.is-unread)::before,html:not([data-gprows]) .chat-gp-row + .chat-gp-row .chat-gp-body::before,html[data-gprows="s1"] .chat-gp-row + .chat-gp-row .chat-gp-body::before,html:not([data-gprows])[data-theme="light"] .chat-gp-row + .chat-gp-row .chat-gp-body::before,html[data-gprows="s1"][data-theme="light"] .chat-gp-row + .chat-gp-row .chat-gp-body::before{height:2px;background:var(--mp-dots);opacity:1;-webkit-mask:var(--mp-dot-fade);mask:var(--mp-dot-fade)}
 .rc-or::before{height:2px;background:var(--mp-dots);-webkit-mask:linear-gradient(90deg,transparent,#000 30%);mask:linear-gradient(90deg,transparent,#000 30%)}
 .rc-or::after{height:2px;background:var(--mp-dots);-webkit-mask:linear-gradient(270deg,transparent,#000 30%);mask:linear-gradient(270deg,transparent,#000 30%)}
-.actions,#cart-total .trow.grand,.forum-sig,.chat-gp-pin,.chat-music-branding,.forum-toolbar:not(.mp-tbar),.sig-bubble .forum-toolbar:not(.mp-tbar),.forum-embedbar,html[data-gprows="s3"] .chat-gp-row,.forum-thread-row:not(:has(.forum-admin)) .forum-thread,.vt-price,.pow-set,.mp-own-row,.dz-list>.dz-row+.dz-row,.dz-danger,.dz-order+.dz-order,.dz-log-row+.dz-log-row,.dz-cat+.dz-cat{border-image:var(--mp-dot-img) 2 0 / 2 / 0 round}
+.actions,#cart-total .trow.grand,.forum-sig,.chat-gp-pin,.forum-toolbar:not(.mp-tbar),.sig-bubble .forum-toolbar:not(.mp-tbar),.forum-embedbar,html[data-gprows="s3"] .chat-gp-row,.forum-thread-row:not(:has(.forum-admin)) .forum-thread,.vt-price,.pow-set,.mp-own-row,.dz-list>.dz-row+.dz-row,.dz-danger,.dz-order+.dz-order,.dz-log-row+.dz-log-row,.dz-cat+.dz-cat{border-image:var(--mp-dot-img) 2 0 / 2 / 0 round}
 .chat-poll-q3 .chat-poll-opt,.chat-poll-q3s .chat-poll-opt,.chat-poll-q3d .chat-poll-opt{border-image:var(--mp-dot-img) 2 0 / 2 / 0 round!important}
 /* ===== dc #460: nav tab pills (from dc's reference): the selected tab is a soft raised pill with a hairline rim
    and a gentle drop shadow, the other tabs sit in faint outlined pills. No Liquid Glass lens; the pill springs
