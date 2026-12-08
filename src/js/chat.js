@@ -301,15 +301,11 @@
       L +
       '"/><path class="vcheck" d="M8.5 12.3l2.1 2 4.9-5.2" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function M(e) {
-    return "100" === e
-      ? '<span class="chat-badge" title="100" aria-label="100 badge">💯</span>'
-      : "robot" === e
+    return "robot" === e
         ? '<span class="chat-badge" title="Bot" aria-label="Bot badge">🤖</span>'
         : "member" === e
           ? '<span class="chat-badge chat-badge-member" title="VIP" aria-label="VIP badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11l4 5.2h-19Z" fill="#ffe08a"/><path d="M9 4h6l1.8 5.2H7.2Z" fill="#fff4cc"/><path d="M2.5 9.2h4.7L12 21Z" fill="#f5b82e"/><path d="M7.2 9.2h9.6L12 21Z" fill="#ffcf4d"/><path d="M16.8 9.2h4.7L12 21Z" fill="#d98a0b"/><path d="M6.5 4h11l4 5.2L12 21 2.5 9.2Z" fill="none" stroke="#a86400" stroke-width=".8" stroke-linejoin="round"/></svg></span>'
-          : "heart" === e
-            ? '<span class="chat-badge" title="" aria-label="Heart badge"><span class="b-dark">🤍</span><span class="b-light">🖤</span></span>'
-            : "kitty" === e
+          : "kitty" === e
               ? '<span class="chat-badge-kitty" title="Hello Kitty" aria-label="Hello Kitty badge"><img src="img/badge-kitty.png?v=2" alt=""></span>'
               : "mask" === e
                 ? '<span class="chat-badge-mask" title="Sleep Mask" aria-label="Sleep Mask badge"><img src="img/badge-mask.png?v=2" alt=""></span>'
@@ -332,15 +328,13 @@
     var t = N(e);
     return t && !A(e.username, t) ? "" : t ? M(t) : "";
   }
-  var I = { member: "VIP", verified: "07", kitty: "<3", every: "Everypower", mask: "V_V", heart: "Heart", 100: "100", robot: "Bot" },
+  var I = { member: "VIP", verified: "07", kitty: "<3", every: "Everypower", mask: "V_V", robot: "Bot" },
     q = {
       member: "chat-badge-pill-vip",
       verified: "chat-badge-pill-07",
       kitty: "chat-badge-pill-kitty",
       every: "chat-badge-pill-every",
       mask: "chat-badge-pill-mask",
-      heart: "chat-badge-pill-heart",
-      100: "chat-badge-pill-100",
       robot: "chat-badge-pill-bot",
     };
   function O(e) {
@@ -1329,7 +1323,7 @@
     u.member && have.indexOf("member") < 0 && have.push("member");
     /* no VIP pill on dc's own profile (per dc) */
     var noVip = u.owner || String(u.username || "").toLowerCase() === "dc";
-    ["verified", "member", "kitty", "mask", "heart", "100", "robot", "every"].forEach(function (id) { have.indexOf(id) >= 0 && !(noVip && id === "member") && A(u.username, id) && (out += O(Object.assign({}, u, { activeBadge: id }))); });
+    ["verified", "member", "kitty", "mask", "robot", "every"].forEach(function (id) { have.indexOf(id) >= 0 && !(noVip && id === "member") && A(u.username, id) && (out += O(Object.assign({}, u, { activeBadge: id }))); });
     return out;
   }
   function pbPill(u) { return pbVip(u) ? O(Object.assign({}, u, { activeBadge: "member" })) : pbHas07(u) && (N(u) === "member" || N(u) === "every" || !N(u)) ? O(Object.assign({}, u, { activeBadge: "verified" })) : O(u); }
@@ -4802,11 +4796,13 @@
         if (dead || !menu.isConnected) return;
         var viewport = window.visualViewport, top = viewport ? Math.max(0, Math.min(viewport.offsetTop || 0, window.innerHeight - viewport.height)) : 0;
         var parent = menu.parentElement.getBoundingClientRect();
-        var bottom = Math.min(parent.top - 8, top + (viewport ? viewport.height : window.innerHeight) - 12);
+        // sit above the dock like the other + panels (--cr-up), not on top of it
+        var lift = parseFloat(getComputedStyle(menu).getPropertyValue("--cr-up")) || 8;
+        var bottom = Math.min(parent.top - lift, top + (viewport ? viewport.height : window.innerHeight) - 12);
         var space = bottom - top - 16;
         // The search input owns the keyboard, so the ordinary chat input's
         // keyboard lift may be inactive. Anchor directly to the visible viewport.
-        menu.style.bottom = Math.max(parent.height + 8, parent.bottom - bottom) + "px";
+        menu.style.bottom = Math.max(parent.height + lift, parent.bottom - bottom) + "px";
         menu.classList.toggle("is-compact", space < 300);
         menu.style.maxHeight = Math.max(140,space) + "px";
         menu.style.height = Math.min(menu.classList.contains("has-results") ? 460 : 340, Math.max(140, space)) + "px";
