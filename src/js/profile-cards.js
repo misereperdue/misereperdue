@@ -234,7 +234,7 @@
     function size(animate){
       if(closed||committed)return;
       var before=bar.getBoundingClientRect(), beforeH=pendingFrom||before.height;pendingFrom=0;
-      if(animation){animation.cancel();animation=null;}
+      var running=animation;
       var available=room(bar);
       var scroll=root.querySelector('.mp-profile-bar-scroll'),content=scroll&&scroll.firstElementChild,cs=scroll?getComputedStyle(scroll):null,ms=content?getComputedStyle(content):null,head=root.querySelector('.mp-profile-bar-head');
       /* Natural height = the sheet's own padding + header + the real header-to-list gap + the list. */
@@ -243,7 +243,11 @@
       var natural=rootPad+(head?head.offsetHeight:0)+gap+(cs?(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0):0)+(content?content.offsetHeight+(ms?((parseFloat(ms.marginTop)||0)+(parseFloat(ms.marginBottom)||0)):0):0)+2;
       var cap=opts.maxHeight!=null?opts.maxHeight:480;
       var height=Math.min(available, cap, Math.max(baseHeight,natural||baseHeight));
+      /* already on its way to this height: let it finish instead of restarting (the checkout sheet jumped, dc Dec 8) */
+      if(running&&Math.abs((parseFloat(bar.style.height)||0)-height)<1)return;
+      if(running){running.cancel();animation=null;}
       bar.style.height=height+'px';
+      if(Math.abs(beforeH-height)<1)return;
       if(animate&&!reduced()&&bar.animate){animation=bar.animate([{height:beforeH+'px',borderRadius:beforeH<=baseHeight+1?pillR(baseHeight):'28px'},{height:height+'px',borderRadius:'28px'}],{duration:360,easing:MP_EASE});animation.onfinish=function(){animation=null;};}
     }
     function commitRestore(){
@@ -297,7 +301,9 @@
     function outside(e){if(e.target.closest('.avatar-options-overlay,.rc-back,.chat-alert-backdrop'))return;if(!bar.contains(e.target))close();}
     function key(e){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}}
     function navigate(){close(true);}
-    function resize(){size(false);}
+    /* the keyboard sliding fires a burst of viewport resizes; snapping the height on each one made the checkout sheet
+       jitter (dc, Dec 8). Wait for it to settle, then glide to the new height once. */
+    var rzT=0;function resize(){clearTimeout(rzT);rzT=setTimeout(function(){rzT=0;size(true);},90);}
     function onClaim(ev){if(committed)return;if(ev.detail&&ev.detail.owner&&ev.detail.owner!==(opts.owner||'sheet'))close(true);}
     var observer=new MutationObserver(function(){if(!bar.isConnected)close(true);});observer.observe(document.body,{childList:true,subtree:true});
     setTimeout(function(){if(!closed&&!committed)document.addEventListener('pointerdown',outside,true);},0);

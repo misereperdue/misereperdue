@@ -11735,7 +11735,8 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 
 /* ===== Globe (per dc, #456, #458): social feed. Clean Threads/X look: a flat list, hairline dividers that fade
    at both ends, avatar rails into the reply stack, quiet actions. SF for text, mono for small meta. ===== */
-.feed{padding:0 0 calc(var(--mpd-clear,70px) + 24px)}
+/* the footer under the feed already clears the dock, so the feed adds no room of its own (per dc, Dec 8: footer higher) */
+.feed{padding:0}
 .feed,.fd-menu,.fd-pick{--fd-line:color-mix(in srgb,var(--ink) 11%,transparent);--fd-soft:color-mix(in srgb,var(--ink) 55%,var(--bg));--fd-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;--fd-gold:#e9b23c}
 .fd{display:flex;flex-direction:column}
 /* hairline: dc's divider, fading at both ends */
@@ -11815,9 +11816,12 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .fd-head{display:flex;align-items:center;gap:8px;min-width:0;height:20px}
 .fd-name{min-width:0;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:600;letter-spacing:-.01em;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fd-time{flex:none;color:var(--fd-soft);font-family:var(--font-mono);font-size:var(--t-small)}
-.fd-more{flex:none;margin:0 -6px 0 auto;width:32px;height:32px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:none;color:var(--fd-soft);cursor:pointer}
+.fd-more{flex:none;margin:0 0 0 auto;width:32px;height:32px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:none;color:var(--fd-soft);cursor:pointer}
 .fd-more svg{width:18px;height:18px}
-.fd-more:active{background:var(--fill)}
+/* a circle around the ... with a pressed state, and it stays lit while its menu is open (per dc, Dec 8) */
+.fd-more{background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 1px var(--fd-line);transition:transform 150ms ease,background-color 150ms ease,color 150ms ease}
+.fd-more:active{transform:scale(.88);background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.fd-more.is-open{background:color-mix(in srgb,var(--ink) 14%,transparent);color:var(--ink)}
 .fd-text{margin:2px 0 0;font-size:15px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
 .fd-list .fd-text{display:-webkit-box;-webkit-line-clamp:12;-webkit-box-orient:vertical;overflow:hidden}
 .fd-text a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--fd-line);text-underline-offset:2px}
@@ -11864,7 +11868,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .fd-dhead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .fd-dwho{flex:1;min-width:0}
 .fd-dwho .fd-name{font-size:16px}
-.fd-dhead .fd-more{margin:0 -6px 0 auto}
+.fd-dhead .fd-more{margin:0 0 0 auto}
 .fd-post.is-detail .fd-text{font-size:var(--t-headline);line-height:1.42;letter-spacing:-.01em}
 .fd-post.is-detail .fd-media{margin-top:12px}
 .fd-dtime{display:block;margin:12px 0 0;color:var(--fd-soft);font-family:var(--font-mono);font-size:var(--t-small)}
@@ -13387,7 +13391,8 @@ html body .mp-profile-bar .mp-settings-content>*{margin-top:0;margin-bottom:0}
 .mp-settings-photo>.chat-avatar-wrap{flex:none}
 .mp-photo-acts{min-width:0;flex:none}
 /* badge preview: three dotted slots show where badges go; picked badges fill them in order (per dc, Dec 8) */
-.mp-bo-prev-b>span.mp-bo-slot{border-radius:50%;border:2px dotted color-mix(in srgb,var(--ink) 45%,transparent);box-sizing:border-box}
+/* empty places: an even ring of round dots (per dc, Dec 8), not the browser's square dotted border */
+.mp-bo-prev-b>span.mp-bo-slot{border-radius:50%;background:color-mix(in srgb,var(--ink) 50%,transparent);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='8.4' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' pathLength='20' stroke-dasharray='0 2'/%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='8.4' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' pathLength='20' stroke-dasharray='0 2'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .mp-bo-prev-b>span.mp-bo-slot.is-main{width:20px;height:20px}
 /* waving flag (checkout + bag only, per dc, Dec 8) */
 .mp-wflag{display:block}
@@ -13417,15 +13422,14 @@ html body .pay-code-go.is-busy{opacity:1}
 @keyframes pay-code-spin{to{transform:rotate(1turn)}}
 html body .pay-code-err{align-self:center;padding:0}
 /* the coupon (per dc, Dec 8): the code pill turns into a small navy pill the same size as the open field:
-   eyes | code + ticket | amount | remove. Fresh: it eases from the field's colour to navy, the contents come into focus,
+   ticket | code | amount | remove (the ticket replaced the eyes, per dc). Fresh: it eases from the field's colour to navy, the contents come into focus,
    the amount counts up and a few ice sparks drift out from around the whole pill */
 html body .pay-code.is-on{align-items:center}
 .pay-coupon{position:relative;display:flex;align-items:center;gap:var(--s-2);box-sizing:border-box;width:min(100%,264px);height:40px;padding:0 var(--s-1) 0 var(--s-3);border-radius:999px;color:#f2f8ff;background:#0f1a3d}
-.pay-cp-eyes{flex:none;width:24px;height:12px;background:#a9d7f5;-webkit-mask:url(../img/splash-eyes.png) center/contain no-repeat;mask:url(../img/splash-eyes.png) center/contain no-repeat}
 .pay-cp-main{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s-1)}
 .pay-cp-main b{overflow:hidden;font:600 var(--t-small)/1.2 var(--font-mono);letter-spacing:.06em;text-overflow:ellipsis;white-space:nowrap}
 .pay-cp-ico{display:grid;flex:none;color:#a9d7f5}
-.pay-cp-ico svg{width:16px;height:16px}
+.pay-cp-ico svg{width:18px;height:18px}
 .pay-cp-off{flex:none;font:700 var(--t-body)/1 var(--font);font-variant-numeric:tabular-nums;color:#a9d7f5}
 .pay-coupon .pay-code-x{flex:none;width:28px;height:28px;color:#f2f8ff;background:rgba(255,255,255,.1)}
 .pay-cp-sparks{position:absolute;inset:0;pointer-events:none}
@@ -13451,8 +13455,14 @@ html body .pay-code.is-on{align-items:center}
 .fd-chip.fd-place{gap:var(--s-1)}
 /* per dc, Dec 8: tilted CC monogram behind the owner's Globe posts, tinted per theme */
 .fd-post.is-cc{position:relative;isolation:isolate}
-.fd-post.is-cc>.fd-cc{position:absolute;top:0;bottom:0;left:calc(50% - 50vw);width:100vw;z-index:-1;pointer-events:none;background:rgba(10,18,48,.075);-webkit-mask:url(../img/cc-tile.svg) 0 0/520px 520px repeat;mask:url(../img/cc-tile.svg) 0 0/520px 520px repeat}
-html[data-theme="dark"] .fd-post.is-cc>.fd-cc{background:rgba(169,215,245,.11)}
+/* a plain pre-coloured tile, not a mask: iOS dropped the mask while a page swipe moved the feed and showed a solid
+   blue box where the post was (dc, Dec 8) */
+.fd-post.is-cc>.fd-cc{position:absolute;top:0;bottom:0;left:calc(50% - 50vw);width:100vw;z-index:-1;pointer-events:none;background:url(../img/cc-tile-light.svg) 0 0/520px 520px repeat}
+html[data-theme="dark"] .fd-post.is-cc>.fd-cc{background-image:url(../img/cc-tile-dark.svg)}
+/* the last post on the page fades into it (per dc, Dec 8) */
+.fd-list>.fd-post.is-cc:last-child>.fd-cc{background-image:linear-gradient(to bottom,transparent calc(100% - 160px),var(--bg)),url(../img/cc-tile-light.svg)}
+html[data-theme="dark"] .fd-list>.fd-post.is-cc:last-child>.fd-cc{background-image:linear-gradient(to bottom,transparent calc(100% - 160px),var(--bg)),url(../img/cc-tile-dark.svg)}
+.fd-list>.fd-post.is-cc:last-child>.fd-cc{background-size:100% 100%,520px 520px;background-repeat:no-repeat,repeat}
 
 /* ---------- places + brand tags (per dc, Dec 8) ---------- */
 /* the landmark tile, "Night": an ice silhouette glowing on a starry navy sky */

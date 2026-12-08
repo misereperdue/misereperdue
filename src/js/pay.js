@@ -452,8 +452,8 @@
       var fresh = applied === codeFresh; codeFresh = "";
       return '<div class="pay-code is-on"><div class="pay-coupon' + (fresh ? " is-new" : "") + '" role="group" aria-label="Code ' + esc(applied) + ' applied' + (discount ? ", " + money(discount) + " off" : "") + '">' +
         (fresh ? '<span class="pay-cp-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>' : "") +
-        '<i class="pay-cp-eyes" aria-hidden="true"></i>' +
-        '<div class="pay-cp-main"><b>' + esc(applied) + '</b><span class="pay-cp-ico">' + TICKET + "</span></div>" +
+        '<span class="pay-cp-ico" aria-hidden="true">' + TICKET + "</span>" +
+        '<div class="pay-cp-main"><b>' + esc(applied) + "</b></div>" +
         (discount ? '<b class="pay-cp-off" data-off="' + Math.round(discount) + '">−' + money(discount) + "</b>" : "") +
         '<button type="button" class="pay-code-x" aria-label="Remove code"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>';
     }
