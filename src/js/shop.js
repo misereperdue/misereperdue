@@ -386,8 +386,9 @@ var MPShop = (function () {
       return;
     }
     b.classList.add("is-soon");
-    b.disabled = !0;
-    b.setAttribute("aria-disabled", "true");
+    /* stays tappable: a tap explains the wait in an info pill (per dc, Dec 8) */
+    b.disabled = !1;
+    b.removeAttribute("aria-disabled");
     b.textContent = checkoutCountdownLabel(ms);
     var step = ms > 7 * 864e5 ? 6e4 : ms > 36e5 ? 1e3 : 1e3;
     coTimer = setTimeout(checkoutGate, step);
@@ -1515,7 +1516,12 @@ var MPShop = (function () {
   async function S() {
     var t = document.getElementById("checkout-btn"),
       e = document.getElementById("checkout-err");
-    if (checkoutLocked()) return void checkoutGate();
+    if (checkoutLocked()) {
+      checkoutGate();
+      var soon = "These products are set to release " + checkoutCountdownLabel(CD_END - Date.now()).replace(/^In /, "in ");
+      try { window.mpHide && mpHide.toast ? mpHide.toast(soon) : alert(soon); } catch (_) {}
+      return;
+    }
     var vipCart = MP.readCart().filter(function (entry) { return n(MP.PRODUCTS[entry.id]); });
     if (vipCart.length) {
       if (t && (t.disabled || t.getAttribute("aria-busy"))) return;
