@@ -13208,24 +13208,23 @@ html.mp-bnav:not(.mpd-typing) #journal .chat-inputrow{--cr-up:66px}
    glass in dark mode) with no outline, a tinted icon bubble, small uppercase labels and borderless filled fields */
 .mp-profile-bar{--set-box:rgba(255,255,255,.62);--set-solid:rgba(118,118,128,.12)}
 html[data-theme="dark"] .mp-profile-bar{--set-box:rgba(28,28,32,.55);--set-solid:rgba(255,255,255,.07)}
-html body .mp-profile-bar .mp-settings-group{margin:0 0 12px;border:0;border-radius:var(--r-4);background:var(--set-box);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06)}
-html[data-theme="dark"] body .mp-profile-bar .mp-settings-group{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}
+html body .mp-profile-bar .mp-settings-group{margin:0 0 12px;border:0;border-radius:var(--r-4);background:var(--set-box);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:none}
 html body .mp-profile-bar .mp-settings-group>summary{gap:12px;padding:12px 16px;min-height:64px;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html body .mp-profile-bar .mp-settings-group>summary strong{font-size:15px;font-weight:700;letter-spacing:-.01em}
 html body .mp-profile-bar .mp-settings-group>summary small{font-size:13px}
 html body .mp-profile-bar .mp-settings-group>summary>span{gap:2px}
 html body .mp-profile-bar .mp-settings-group>summary>svg{width:16px;height:16px;padding:8px;border-radius:50%;background:var(--set-solid);color:var(--muted);box-sizing:content-box}
-/* darker misery colours (per dc, Dec 8); --set-hi is the readable tone: as-is in light, lifted in dark */
+/* darker misery colours, Notifications burgundy, no borders (per dc, Dec 8); --set-hi is the readable tone: as-is in light, lifted in dark */
 .mp-profile-bar .mp-settings-group{--set-ac:#1f4e7a;--set-hi:var(--set-ac)}
 .mp-profile-bar .mp-settings-group[data-settings="Signature"]{--set-ac:#6b3a5e}
-.mp-profile-bar .mp-settings-group[data-settings="Notifications"]{--set-ac:#8a4a2a}
+.mp-profile-bar .mp-settings-group[data-settings="Notifications"]{--set-ac:#7a1f3d}
 .mp-profile-bar .mp-settings-group[data-settings="Account"]{--set-ac:#2d5e48}
 .mp-profile-bar .mp-settings-group[data-settings="VIP"]{--set-ac:#9a7420}
 html body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{width:36px;height:36px;background:color-mix(in srgb,var(--set-ac) 16%,transparent);color:var(--set-hi);transition:background-color var(--d-fast),color var(--d-fast)}
 html[data-theme="dark"] body .mp-profile-bar .mp-settings-group{--set-hi:color-mix(in srgb,var(--set-ac) 45%,#fff)}
 html[data-theme="dark"] body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{background:color-mix(in srgb,var(--set-ac) 45%,transparent)}
 /* the open section washes in its colour (dc picked style 4, Dec 8) */
-html body .mp-profile-bar .mp-settings-group[open]{background:linear-gradient(180deg,color-mix(in srgb,var(--set-ac) 20%,var(--set-box)),var(--set-box) 140px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--set-hi) 45%,transparent)}
+html body .mp-profile-bar .mp-settings-group[open]{background:linear-gradient(180deg,color-mix(in srgb,var(--set-ac) 20%,var(--set-box)),var(--set-box) 140px)}
 html body .mp-profile-bar .mp-settings-group[open]>summary strong{color:var(--set-hi)}
 html body .mp-profile-bar .mp-settings-group[open]>summary>:is(.mp-set-ic,svg){background:var(--set-ac);color:#fff}
 html body .mp-profile-bar .mp-settings-content{gap:12px;padding:4px 16px 16px}
