@@ -46,7 +46,7 @@
   /* Settings badge picker (dc picked design 4, Dec 8): tap badges in order; the first is your main badge (on your avatar),
      the rest show after it on your profile. A live preview of your name sits on top; tapping a picked badge takes it out. */
   function orderPicker(user, options) {
-    var root=section('Badges'),prev=el('div','mp-bo-prev'),hint=el('small','mp-bo-hint','Tap in order · 1st is main'),grid=el('div','mp-bo-grid'),status=el('p','mp-profile-edit-status'),t=0,busy=false,again=false;
+    var root=section('Badges'),prev=el('div','mp-bo-prev'),hint=el('small','mp-bo-hint','Tap in order'),grid=el('div','mp-bo-grid'),status=el('p','mp-profile-edit-status'),t=0,busy=false,again=false;
     root.classList.add('mp-badge-picker','mp-bo');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     root.append(prev,grid,status);
     var labels={'100':'100',heart:'Heart',member:'VIP',kitty:'Hello Kitty',mask:'Sleep mask',verified:'Verified',robot:'Bot',every:'Everypower'};

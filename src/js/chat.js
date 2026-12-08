@@ -6860,15 +6860,30 @@
     /* feedback lives on the avatar itself (per dc, Dec 8): a ring spins while it uploads, then a check pops;
        removing is one tap and the avatar swaps straight away (put back if the server says no) */
     var phAv = function () { return p && p.querySelector(".chat-avatar-wrap"); };
+    /* upload status rides in the bin's spot (per dc, Dec 8): it grows into an "Uploading" pill, turns into a green
+       "Updated" pill, then shrinks back into the bin; the width eases between each */
+    var BIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+    var phMorph = function (fn) {
+      var w0 = phRm.hidden ? 0 : phRm.offsetWidth; fn(); var w1 = phRm.hidden ? 0 : phRm.offsetWidth;
+      if (!phRm.animate || !w1 || Math.abs(w1 - w0) < 2 || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+      phRm.animate(w0 ? [{ width: w0 + "px" }, { width: w1 + "px" }] : [{ width: "0px", opacity: 0 }, { width: w1 + "px", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.3,1.25,.4,1)" });
+      var kid = phRm.firstElementChild; kid && kid.animate && kid.animate([{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+    };
+    var phT = 0;
     var phFx = function (st) {
-      var a = phAv(); if (!a) return;
-      a.classList.remove("is-ph-busy", "is-ph-done");
-      if (st) { void a.offsetWidth; a.classList.add("is-ph-" + st); }
-      if (st === "done") setTimeout(function () { var b = phAv(); b && b.classList.remove("is-ph-done"); }, 1300);
+      clearTimeout(phT);
+      phMorph(function () {
+        phRm.classList.remove("is-busy", "is-done");
+        phRm.disabled = !1;
+        if (st === "busy") { phRm.hidden = !1; phRm.disabled = !0; phRm.classList.add("is-busy"); phRm.innerHTML = '<span class="mp-photo-spin"></span><span>Uploading</span>'; }
+        else if (st === "done") { phRm.hidden = !1; phRm.classList.add("is-done"); phRm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Updated</span>'; }
+        else { phRm.innerHTML = BIN; phSync(); }
+      });
+      if (st === "done") phT = setTimeout(function () { phFx(null); }, 1600);
     };
     var phErr = function (msg) {
       window.mpHide && mpHide.toast ? mpHide.toast(msg) : (be.textContent = msg);
-      var a = phAv(); a && a.animate && a.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 300 });
+      var a = p; a && a.animate && a.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 300 });
     };
     var rmPhoto = function () {
       var keep = { hasAvatarImg: s.hasAvatarImg, avatarV: s.avatarV, url: window._myAvatarDataUrl };
@@ -6891,9 +6906,9 @@
     var phRm = document.createElement("button");
     phRm.type = "button"; phRm.className = "mp-photo-rm"; phRm.setAttribute("aria-label", "Remove photo");
     phRm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
-    phRm.addEventListener("click", function (e) { e.stopPropagation(); rmPhoto(); });
+    phRm.addEventListener("click", function (e) { e.stopPropagation(); if (phRm.classList.contains("is-busy") || phRm.classList.contains("is-done")) return; rmPhoto(); });
     phActs.append(phChange, phRm);
-    var phSync = function () { phRm.hidden = !s.hasAvatarImg; };
+    var phSync = function () { if (!phRm.classList.contains("is-busy") && !phRm.classList.contains("is-done")) phRm.hidden = !s.hasAvatarImg; };
     phSync();
     (d.addEventListener("click", m),
       d.addEventListener("keydown", function (e) {
@@ -7072,6 +7087,7 @@
       if (v.toLowerCase() === s.username.toLowerCase()) return unSet(v === s.username ? "same" : "available", v === s.username ? "Your current name" : "Change the capitals (free)");
       var why = unWhy(v);
       if (why) return unSet("invalid", why, !1, v.length < 3 ? "3+ letters" : "a–z 0–9 _");
+      if (["dc", "l", "grim", "admin", "support", "misery", "system"].indexOf(v.toLowerCase()) >= 0) return unSet("taken", "That name is reserved", !1, "Reserved");
       unSet("checking", "Checking…");
       unT = setTimeout(function () {
         E("/api/username-check?u=" + encodeURIComponent(v))

@@ -13296,26 +13296,38 @@ html body .mp-profile-bar .mp-settings-content .mp-un-box input{width:100%;box-s
 .mp-un[data-state="done"] .mp-un-tag{background:#30d158 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.2l2 2 4-4.4' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
 html[data-theme="light"] .mp-un[data-state="invalid"] .mp-un-tag{color:#b25e00}
 html[data-theme="light"] .mp-un[data-state="taken"] .mp-un-tag{color:#d70015}
-.mp-un-go{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:var(--s-1);height:30px;padding:0 var(--s-3);border:0;border-radius:999px;background:#30d158;color:#04210d;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;animation:mp-un-in var(--d-base) var(--spring);transition:background-color var(--d-fast),opacity var(--d-fast)}
+.mp-un-go{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:var(--s-1);height:30px;padding:0 var(--s-3);border:0;border-radius:999px;background:#a9d7f5;color:#0a1230;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;animation:mp-un-in var(--d-base) var(--spring);transition:background-color var(--d-fast),opacity var(--d-fast)}
 @keyframes mp-un-in{from{opacity:0;transform:translateY(-50%) scale(.7)}}
 .mp-un-go[hidden]{display:none}
 .mp-un-go:disabled{background:color-mix(in srgb,var(--ink) 12%,transparent);color:var(--muted);cursor:default}
-.mp-un-go.is-confirm{background:#ff9f0a;color:#000}
+.mp-un-go.is-confirm{background:#30d158;color:#04210d}
 .mp-un-go .mp-star,.mp-un-go svg{width:13px;height:13px}
 html body .mp-profile-bar .mp-settings-content .mp-un[data-state="available"] input{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#30d158 60%,transparent)}
 html body .mp-profile-bar .mp-settings-content .mp-un[data-state="taken"] input{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#ff453a 60%,transparent)}
 html body .mp-profile-bar .mp-settings-content .mp-un[data-state="invalid"] input{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#ff9f0a 55%,transparent)}
-/* photo feedback on the avatar (per dc, Dec 8): spinning ring while uploading, a check when done; no status text */
+/* photo row (per dc, Dec 8): no status text, no badge on the avatar; upload status is a pill in the bin's spot */
 .mp-settings-content .chat-upload-msg{display:none}
-.mp-settings-photo .chat-avatar-wrap{position:relative}
-.mp-settings-photo .chat-avatar-wrap.is-ph-busy::before,.mp-settings-photo .chat-avatar-wrap.is-ph-done::before{content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none}
-.mp-settings-photo .chat-avatar-wrap.is-ph-busy::before{border:2.5px solid color-mix(in srgb,var(--ink) 14%,transparent);border-top-color:var(--set-hi,var(--accent));animation:mp-ph-spin .9s linear infinite}
-.mp-settings-photo .chat-avatar-wrap.is-ph-busy>img{opacity:.6}
-.mp-settings-photo .chat-avatar-wrap.is-ph-done::before{box-shadow:inset 0 0 0 2.5px #30d158;animation:mp-ph-ring 1.2s ease-out forwards}
-.mp-settings-photo .chat-avatar-wrap.is-ph-done::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#30d158 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.2l2 2 4-4.4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat;animation:mp-ph-check 1.2s var(--spring) forwards;pointer-events:none}
+html:root:root:root body .mp-profile-bar .mp-settings-photo .chat-avatar-wrap>:is(.chat-badge,.chat-verified,.chat-badge-kitty,.chat-badge-mask,.chat-badge-every,.chat-badge-pill){display:none!important}
+.mp-photo-rm{overflow:hidden;white-space:nowrap}
+.mp-photo-rm:is(.is-busy,.is-done){width:auto;padding:0 var(--s-3);gap:var(--s-1)}
+.mp-photo-rm.is-busy,html[data-theme="light"] .mp-photo-rm.is-busy{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);cursor:default}
+.mp-photo-rm.is-done,html[data-theme="light"] .mp-photo-rm.is-done{background:#30d158;color:#04210d}
+.mp-photo-rm.is-done svg{width:15px;height:15px}
+.mp-photo-spin{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 20%,transparent);border-top-color:var(--ink);box-sizing:border-box;animation:mp-ph-spin .8s linear infinite}
 @keyframes mp-ph-spin{to{transform:rotate(360deg)}}
-@keyframes mp-ph-ring{0%{opacity:0;transform:scale(.9)}20%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:scale(1.08)}}
-@keyframes mp-ph-check{0%{opacity:0;transform:scale(.3)}25%{opacity:1;transform:scale(1.1)}35%{transform:none}80%{opacity:1}100%{opacity:0;transform:scale(.8)}}
+.mp-photo-rm:disabled{opacity:1}
+/* settings boxes (per dc, Dec 8): solid inner fills so every box is the same tone over the section wash, no blur on inputs,
+   and a clear rhythm: 8px from a label to its box, 24px between groups */
+.mp-profile-bar .mp-settings-group{--set-solid:#ebecf0}
+html[data-theme="dark"] .mp-profile-bar .mp-settings-group{--set-solid:#272c38}
+html body .mp-profile-bar .mp-settings-content :is(input,textarea){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body .mp-profile-bar .mp-settings-content{gap:var(--s-5)}
+html body .mp-profile-bar .mp-settings-content .chat-field{gap:var(--s-2)}
+html body .mp-profile-bar .mp-settings-content .mp-bo{gap:var(--s-2)}
+html body .mp-profile-bar .mp-settings-content .mp-bo>h3{margin:0}
+html body .mp-profile-bar .mp-settings-content .chat-pw-title{margin-bottom:-16px}
+html body .mp-profile-bar .mp-settings-content .chat-bio-count{margin-top:-18px}
+html body .mp-profile-bar .mp-settings-content .mp-settings-photo{margin:0}
 /* reply bar: cancel (per dc, Dec 8) */
 .fd-rprev{padding-right:var(--s-6)!important}
 .fd-rprev-x{position:absolute;top:50%;right:8px;transform:translateY(-50%);display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--muted);cursor:pointer;transition:background-color var(--d-fast),color var(--d-fast)}
