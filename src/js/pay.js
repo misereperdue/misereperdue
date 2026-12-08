@@ -208,12 +208,14 @@
     });
     return geoP;
   }
+  /* the flag waves (shop.js's MPWaveFlag, per dc, Dec 8); plain emoji where it can't */
+  function setFlag(el, cc, w, h) { if (!el) return; if (window.MPWaveFlag) window.MPWaveFlag(el, cc, w, h); else el.textContent = flagOf(cc); }
   function addFlag(root, known) {
     (known ? Promise.resolve(known) : geo()).then(function (cc) {
       var f = flagOf(cc), el = root && root.querySelector(".pay-sub");
       if (!f || !el || el.querySelector(".pay-flag")) return;
       var s = document.createElement("span"); s.className = "pay-flag"; s.setAttribute("role", "img"); s.setAttribute("aria-label", cc); s.textContent = f;
-      el.insertBefore(s, el.firstChild);
+      el.insertBefore(s, el.firstChild); setFlag(s, cc, 26, 20);
     });
   }
   function row(k, v, cls) { return '<div class="pay-row' + (cls ? " " + cls : "") + '"><span>' + k + "</span><span>" + v + "</span></div>"; }
@@ -438,28 +440,75 @@
       sh.resize();
     }
   }
-  /* Promotion code (made in Stripe): a quiet link that opens a field */
+  /* Promotion code (made in Stripe), per dc, Dec 8: a small "Have a code?" pill that stretches open into a
+     full-width pill with the field and a round Apply button. A code the server accepts materializes into a
+     coupon: it grows out of the pill shape, comes into focus, a soft sheen passes once, the perforation draws
+     in and the amount counts up, then it settles as a ticket (amount stub | code | remove). */
+  var TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4.8A1.8 1.8 0 0 1 4.8 3H12l9 9-9 9Z"/><circle cx="7.6" cy="7.6" r="1.4"/></svg>';
+  var codeFresh = "";
   function codeHtml(applied, msg, discount) {
-    if (applied) return '<div class="pay-code is-on"><div class="pay-ticket" role="group" aria-label="Code ' + esc(applied) + ' applied">' +
-      '<span class="pay-ticket-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4.8A1.8 1.8 0 0 1 4.8 3H12l9 9-9 9Z"/><circle cx="7.6" cy="7.6" r="1.4"/></svg></span>' +
-      '<span class="pay-ticket-txt"><small>Code applied</small><b>' + esc(applied) + "</b></span>" +
-      '<span class="pay-ticket-off">' + (discount ? "\u2212" + money(discount) : "") + "</span>" +
-      '<button type="button" class="pay-code-x" aria-label="Remove code"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>';
-    return '<div class="pay-code"' + (msg ? ' data-open="1"' : "") + '><button type="button" class="pay-code-open"' + (msg ? " hidden" : "") + '>Have a code?</button>' +
-      '<div class="pay-code-row"' + (msg ? "" : " hidden") + '><input type="text" class="pay-code-in" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Promo code" aria-label="Promo code"><button type="button" class="pay-code-go">Apply</button></div>' +
+    if (applied) {
+      var fresh = applied === codeFresh; codeFresh = "";
+      return '<div class="pay-code is-on"><div class="pay-coupon' + (fresh ? " is-new" : "") + '" role="group" aria-label="Code ' + esc(applied) + ' applied' + (discount ? ", " + money(discount) + " off" : "") + '">' +
+        '<div class="pay-cp-stub">' + (discount ? '<b class="pay-cp-off" data-off="' + Math.round(discount) + '">−' + money(discount) + "</b><small>off</small>" : '<span class="pay-cp-ico">' + TAG + "</span>") + "</div>" +
+        '<div class="pay-cp-main"><small>Code applied</small><b>' + esc(applied) + "</b></div>" +
+        '<button type="button" class="pay-code-x" aria-label="Remove code"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>';
+    }
+    return '<div class="pay-code' + (msg ? " is-open is-err" : "") + '"><div class="pay-cpill">' +
+      '<button type="button" class="pay-code-open">' + TAG + "<span>Have a code?</span></button>" +
+      '<input type="text" class="pay-code-in" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Enter code" aria-label="Promo code"' + (msg ? "" : ' tabindex="-1"') + ">" +
+      '<button type="button" class="pay-code-go" aria-label="Apply code"' + (msg ? "" : ' tabindex="-1"') + '><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div>' +
       (msg ? '<p class="pay-code-err" role="alert">' + esc(msg) + "</p>" : "") + "</div>";
   }
+  function codeReduced() { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; }
   function wireCode(b, onSet) {
     var box = b.querySelector(".pay-code");
     if (!box) return;
     var x = box.querySelector(".pay-code-x");
-    if (x) { x.onclick = function () { haptic(8); onSet(""); }; return; }
-    var open = box.querySelector(".pay-code-open"), row = box.querySelector(".pay-code-row"), inp = box.querySelector(".pay-code-in"), go = box.querySelector(".pay-code-go");
-    open.onclick = function () { open.hidden = true; row.hidden = false; inp.focus({ preventScroll: true }); };
-    function apply() { var c = inp.value.trim().toUpperCase(); if (/^[A-Za-z0-9_-]{2,40}$/.test(c)) { haptic(8); onSet(c); } }
+    if (x) {
+      x.onclick = function () { haptic(8); onSet(""); };
+      var cp = box.querySelector(".pay-coupon.is-new"), off = cp && cp.querySelector(".pay-cp-off");
+      if (cp) haptic(12);
+      if (off && !codeReduced()) {
+        var to = +off.dataset.off || 0, t0 = 0, D = 650, DELAY = 260;
+        off.textContent = "−" + money(0);
+        var step = function (now) {
+          if (!t0) t0 = now;
+          var k = Math.min(1, Math.max(0, (now - t0 - DELAY) / D)), e = 1 - Math.pow(1 - k, 3);
+          off.textContent = "−" + money(Math.round(to * e));
+          if (k < 1 && off.isConnected) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+      return;
+    }
+    var pill = box.querySelector(".pay-cpill"), open = box.querySelector(".pay-code-open"), inp = box.querySelector(".pay-code-in"), go = box.querySelector(".pay-code-go");
+    function morph(fn) {
+      var r0 = pill.getBoundingClientRect(); fn(); var r1 = pill.getBoundingClientRect();
+      if (codeReduced() || !pill.animate || (Math.abs(r0.width - r1.width) < 2 && Math.abs(r0.height - r1.height) < 2)) return;
+      pill.animate([{ width: r0.width + "px", height: r0.height + "px" }, { width: r1.width + "px", height: r1.height + "px" }], { duration: 420, easing: "cubic-bezier(.3,1.2,.4,1)" });
+      [inp, go].forEach(function (el, i) { el.animate && el.animate([{ opacity: 0, transform: "translateX(-6px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 120 + i * 60, easing: "ease-out", fill: "backwards" }); });
+    }
+    open.onclick = function () {
+      haptic(6);
+      morph(function () { box.classList.add("is-open"); });
+      inp.tabIndex = 0; go.tabIndex = 0;
+      inp.focus({ preventScroll: true });
+    };
+    if (box.classList.contains("is-err") && pill.animate && !codeReduced()) pill.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 360, easing: "ease-out" });
+    inp.oninput = function () { box.classList.remove("is-err"); var e = box.querySelector(".pay-code-err"); e && e.remove(); };
+    inp.onblur = function () { setTimeout(function () { if (box.isConnected && !inp.value.trim() && document.activeElement !== inp && document.activeElement !== go && !go.classList.contains("is-busy")) { morph(function () { box.classList.remove("is-open", "is-err"); }); inp.tabIndex = -1; go.tabIndex = -1; var e = box.querySelector(".pay-code-err"); e && e.remove(); } }, 120); };
+    function apply() {
+      var c = inp.value.trim().toUpperCase();
+      if (!/^[A-Za-z0-9_-]{2,40}$/.test(c)) { inp.focus(); return; }
+      haptic(8); codeFresh = c; go.classList.add("is-busy"); go.disabled = true; inp.readOnly = true;
+      go.innerHTML = '<span class="pay-code-spin"></span>';
+      onSet(c);
+    }
     go.onclick = apply;
     inp.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); apply(); } };
   }
+
   function savedLoc() { try { var v = JSON.parse(localStorage.getItem("mp_taxloc") || "null"); return v && typeof v === "object" ? { country: String(v.country || ""), postal: String(v.postal || "") } : { country: "", postal: "" }; } catch (e) { return { country: "", postal: "" }; } }
   function saveLoc(v) { try { localStorage.setItem("mp_taxloc", JSON.stringify(v)); } catch (e) {} }
   function locOk(v) {
@@ -471,7 +520,7 @@
   }
   function locHtml(v) {
     var cc = v.country || "CA";
-    return '<div class="pay-locbox"><div class="pay-loc"><label class="pay-loc-c"><span class="pay-loc-flag" aria-hidden="true">' + flagOf(cc) + '</span><select aria-label="Billing country">' +
+    return '<div class="pay-locbox"><div class="pay-loc"><label class="pay-loc-c"><span class="pay-loc-flag" aria-hidden="true"></span><select aria-label="Billing country">' +
       COUNTRIES.map(function (c) { return '<option value="' + c + '"' + (c === cc ? " selected" : "") + ">" + esc(countryName(c)) + "</option>"; }).join("") +
       '</select></label><input class="pay-loc-p" type="text" inputmode="text" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="Postal code" aria-label="Billing postal code" value="' + esc(v.postal || "") + '"></div>' +
       '<input class="pay-loc-p pay-mail" type="email" inputmode="email" autocomplete="email" spellcheck="false" maxlength="200" placeholder="Email for your receipt" aria-label="Email for your receipt" value="' + esc(savedMail()) + '">' +
@@ -480,7 +529,8 @@
   function wireLoc(b, v, onSet) {
     var sel = b.querySelector(".pay-loc select"), inp = b.querySelector(".pay-loc-p"), fl = b.querySelector(".pay-loc-flag"), t = 0, fired = false;
     if (!sel || !inp) return;
-    if (!v.country) geo().then(function (cc) { if (cc && COUNTRIES.indexOf(cc) >= 0 && !sel.dataset.touched) { sel.value = cc; fl.textContent = flagOf(cc); } });
+    setFlag(fl, sel.value, 28, 22);
+    if (!v.country) geo().then(function (cc) { if (cc && COUNTRIES.indexOf(cc) >= 0 && !sel.dataset.touched) { sel.value = cc; setFlag(fl, cc, 28, 22); } });
     function check(now) {
       if (fired || !inp.isConnected) return;
       clearTimeout(t);
@@ -489,7 +539,7 @@
       if (!locOk(next) || (next.country === v.country && next.postal.replace(/\s/g, "") === String(v.postal || "").replace(/\s/g, ""))) return;
       t = setTimeout(function () { if (fired) return; fired = true; onSet(next); }, now ? 0 : 450);
     }
-    sel.onchange = function () { sel.dataset.touched = "1"; fl.textContent = flagOf(sel.value); check(true); };
+    sel.onchange = function () { sel.dataset.touched = "1"; setFlag(fl, sel.value, 28, 22); check(true); };
     inp.oninput = function () { check(false); };
     inp.onblur = function () { check(true); };
   }
