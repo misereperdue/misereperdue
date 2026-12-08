@@ -7344,7 +7344,7 @@
       W
         ? "Shows under your forum posts. You can add photos and embeds."
         : "Shows under your forum posts. Members can also add photos and embeds.",
-    ).style.cssText = "font-size:12px;opacity:.55;margin:2px 0 8px;";
+    ).style.cssText = "font-size:13px;opacity:.55;margin:0;";
     var Z = V("div", "sig-bubble", o),
       G = V("div", "sig-mount", Z),
       Y = V("div", "sig-embeds", Z),

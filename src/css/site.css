@@ -13366,14 +13366,20 @@ html body .mp-profile-bar .mp-settings-content .mp-settings-photo{margin:0}
 .globe-promo .gp-read{display:inline-flex;align-items:center;height:32px;padding:0 var(--s-2);font-family:var(--font);font-size:13px;font-weight:600;color:var(--gp-ink);opacity:.8;cursor:pointer;transition:transform var(--d-fast)}
 .globe-promo .gp-read:active{transform:scale(.95)}
 .globe-promo .gp-faces{display:inline-flex;align-items:center}
-.globe-promo .gp-faces>.gp-flag{width:30px;height:22px;flex:none;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+.globe-promo .gp-faces>.chat-avatar-wrap{width:22px!important;height:22px!important;flex:none;border-radius:50%;box-shadow:0 0 0 2px var(--gp-bg)}
+.globe-promo .gp-faces>.chat-avatar-wrap+.chat-avatar-wrap{margin-left:-7px}
+.globe-promo .gp-faces>.chat-avatar-wrap>:is(img,.chat-avatar,.chat-avatar-img){width:22px!important;height:22px!important;border-radius:50%!important;aspect-ratio:auto;border:0;font-size:11px}
+.globe-promo .gp-faces>.chat-avatar-wrap>:not(img):not(.chat-avatar):not(.chat-avatar-img){display:none!important}
 .globe-promo .gp-faces>small{margin-left:var(--s-2);font-family:var(--font);font-size:13px;font-weight:600;color:var(--gp-sub)}
 /* 500 Stars pill: the star took the accent colour, the same as the pill (per dc, Dec 8) */
 .mp-un-go .mp-star{color:currentColor}
 /* settings: sections inside Profile, Signature and Account sit closer (per dc, Dec 8) */
-html body .mp-profile-bar .mp-settings-content{gap:var(--s-4)}
+html body .mp-profile-bar .mp-settings-content{gap:var(--s-3)}
+html body .mp-profile-bar .mp-settings-content .chat-field{gap:var(--s-1)}
+html body .mp-profile-bar .mp-settings-content .chat-field>span,html body .mp-profile-bar .mp-settings-content .chat-pw-title{line-height:1.2}
 html body .mp-profile-bar .mp-settings-content .chat-pw-title{margin-bottom:-8px}
-html body .mp-profile-bar .mp-settings-content .chat-bio-count{margin-top:-10px}
+html body .mp-profile-bar .mp-settings-content .chat-bio-count{margin-top:-8px}
+html body .mp-profile-bar .mp-settings-content>*{margin-top:0;margin-bottom:0}
 /* photo row: while the Uploading / Updated pill shows, Change shrinks to its camera so the pill keeps the
    same 12px from the right edge as the avatar has from the left (per dc, Dec 8) */
 .mp-photo-acts.is-status .mp-photo-change{width:32px;padding:0}
@@ -13383,3 +13389,56 @@ html body .mp-profile-bar .mp-settings-content .chat-bio-count{margin-top:-10px}
 /* badge preview: three dotted slots show where badges go; picked badges fill them in order (per dc, Dec 8) */
 .mp-bo-prev-b>span.mp-bo-slot{border-radius:50%;border:2px dotted color-mix(in srgb,var(--ink) 45%,transparent);box-sizing:border-box}
 .mp-bo-prev-b>span.mp-bo-slot.is-main{width:20px;height:20px}
+/* waving flag (checkout + bag only, per dc, Dec 8) */
+.mp-wflag{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
+:is(.pay-flag,.pay-loc-flag,.cg-flag).is-wave{display:inline-flex;align-items:center;vertical-align:middle;line-height:0}
+.cg-flag{display:inline-flex;margin-left:var(--s-2);vertical-align:-3px}
+/* promo code pill -> open pill -> coupon (per dc, Dec 8) */
+html body .pay-code{align-items:center;gap:var(--s-2)}
+html body .pay-code.is-on{align-items:stretch}
+html body .pay-cpill{display:flex;align-items:center;box-sizing:border-box;height:36px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden;transition:box-shadow var(--d-fast)}
+html body .pay-code.is-open{align-items:stretch}
+html body .pay-code.is-open .pay-cpill{height:48px;padding:0 var(--s-1) 0 var(--s-4);box-shadow:inset 0 0 0 1px var(--line)}
+html body .pay-code.is-open .pay-cpill:focus-within{box-shadow:inset 0 0 0 1.5px var(--pay-kick)}
+html body .pay-code.is-err .pay-cpill{box-shadow:inset 0 0 0 1.5px var(--danger)}
+html body .pay-code-open{display:inline-flex;align-items:center;gap:var(--s-2);height:100%;padding:0 var(--s-4) 0 var(--s-3);border:0;background:none;color:var(--ink);font:600 var(--t-small) var(--font);white-space:nowrap;cursor:pointer}
+html body .pay-code-open svg{width:16px;height:16px;color:var(--pay-kick)}
+html body .pay-code.is-open .pay-code-open{display:none}
+html body .pay-cpill .pay-code-in{display:none;flex:1;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;color:var(--ink);font:600 var(--t-input) var(--font-mono);letter-spacing:.08em;text-transform:uppercase}
+html body .pay-cpill .pay-code-in::placeholder{font-family:var(--font);letter-spacing:0;text-transform:none;font-weight:500;color:var(--muted)}
+html body .pay-cpill .pay-code-go{display:none;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--ink);color:var(--bg);cursor:pointer;transition:transform var(--d-fast)}
+html body .pay-cpill .pay-code-go:active{transform:scale(.92)}
+html body .pay-code.is-open .pay-code-in{display:block}
+html body .pay-code.is-open .pay-code-go{display:grid}
+html body .pay-code-go.is-busy{opacity:1}
+.pay-code-spin{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 30%,transparent);border-top:2px solid currentColor;box-sizing:border-box;animation:pay-code-spin .7s linear infinite}
+@keyframes pay-code-spin{to{transform:rotate(1turn)}}
+html body .pay-code-err{align-self:center;padding:0}
+/* the coupon: amount stub | perforation | code | remove, with notches cut where the perforation meets the edges */
+.pay-coupon{--cp-stub:96px;--cp-green:#1f9d4c;position:relative;display:flex;align-items:stretch;min-height:64px;border-radius:var(--r-3);background:linear-gradient(90deg,color-mix(in srgb,#30d158 12%,transparent) 0 var(--cp-stub),transparent 0),rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);overflow:hidden;
+  -webkit-mask:radial-gradient(circle 8px at var(--cp-stub) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 8px at var(--cp-stub) 100%,#0000 97%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle 8px at var(--cp-stub) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 8px at var(--cp-stub) 100%,#0000 97%,#000) bottom/100% 51% no-repeat}
+html[data-theme="dark"] .pay-coupon{--cp-green:#30d158;background:linear-gradient(90deg,color-mix(in srgb,#30d158 14%,transparent) 0 var(--cp-stub),transparent 0),rgba(255,255,255,.07)}
+.pay-cp-stub{position:relative;flex:none;width:var(--cp-stub);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--cp-green)}
+.pay-cp-stub::after{content:"";position:absolute;right:0;top:12px;bottom:12px;border-right:2px dotted color-mix(in srgb,var(--ink) 25%,transparent);transform-origin:50% 50%}
+.pay-cp-off{font:700 var(--t-headline)/1 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.pay-cp-stub small{font:600 var(--t-caption)/1 var(--font);text-transform:uppercase;letter-spacing:.08em;opacity:.8}
+.pay-cp-ico svg{width:24px;height:24px}
+.pay-cp-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:var(--s-1);padding:0 var(--s-4)}
+.pay-cp-main small{color:var(--muted);font:600 var(--t-caption)/1 var(--font);text-transform:uppercase;letter-spacing:.08em}
+.pay-cp-main b{overflow:hidden;font:700 var(--t-body)/1.2 var(--font-mono);letter-spacing:.1em;text-overflow:ellipsis;white-space:nowrap}
+.pay-coupon .pay-code-x{align-self:center;margin-right:var(--s-3);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+/* materialize: grows out of the pill, comes into focus, one soft sheen, the perforation draws in */
+.pay-coupon.is-new{animation:pay-cp-in 720ms cubic-bezier(.32,.72,0,1) both}
+.pay-coupon.is-new::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:pay-cp-sheen 900ms cubic-bezier(.32,.72,0,1) 380ms both}
+.pay-coupon.is-new .pay-cp-stub::after{animation:pay-cp-perf 420ms cubic-bezier(.32,.72,0,1) 300ms both}
+.pay-coupon.is-new :is(.pay-cp-stub>*,.pay-cp-main>*,.pay-code-x){animation:pay-cp-rise 420ms cubic-bezier(.32,.72,0,1) both}
+.pay-coupon.is-new .pay-cp-main>small{animation-delay:260ms}
+.pay-coupon.is-new .pay-cp-main>b{animation-delay:320ms}
+.pay-coupon.is-new .pay-cp-stub>*{animation-delay:220ms}
+.pay-coupon.is-new .pay-code-x{animation-delay:420ms}
+@keyframes pay-cp-in{0%{opacity:0;filter:blur(10px);transform:scale(.96);clip-path:inset(20% 30% 20% 30% round 999px)}55%{opacity:1;filter:blur(0)}100%{opacity:1;filter:none;transform:none;clip-path:inset(0 0 0 0 round 16px)}}
+@keyframes pay-cp-sheen{to{transform:translateX(120%)}}
+@keyframes pay-cp-perf{from{transform:scaleY(0);opacity:0}}
+@keyframes pay-cp-rise{from{opacity:0;transform:translateY(5px)}}
+@media (prefers-reduced-motion:reduce){.pay-coupon.is-new,.pay-coupon.is-new::before,.pay-coupon.is-new *,.pay-coupon.is-new .pay-cp-stub::after{animation:none!important}.pay-coupon.is-new::before{display:none}}

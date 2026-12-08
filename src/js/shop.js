@@ -512,7 +512,7 @@ var MPShop = (function () {
         pins.list = list.slice(0, 250);
         pins.max = max;
         var sum = function (o) { return Object.keys(o).reduce(function (a, k) { return a + (+o[k] || 0); }, 0); };
-        pins.stats = { online: sum(onl), members: sum(mem), countries: Object.keys(mem).filter(function (k) { return +mem[k] > 0; }).length, top: Object.keys(mem).filter(function (k) { return +mem[k] > 0 && /^[A-Z]{2}$/.test(k); }).sort(function (a, b) { return mem[b] - mem[a]; }).slice(0, 12) };
+        pins.stats = { online: sum(onl), members: sum(mem), countries: Object.keys(mem).filter(function (k) { return +mem[k] > 0; }).length };
       })
       .catch(function () {
         pins.list = [];
@@ -771,85 +771,90 @@ var MPShop = (function () {
   window.addEventListener("hashchange", gpMarkSeen);
   gpMarkSeen();
   function gpK(n) { return n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
-  /* Waving flags (per dc, Dec 8, from their screen recording): signed out, a small flag next to Sign up
-     ripples like cloth and blends into the next country members are in (biggest first). The flag is the
-     system emoji drawn into a canvas, then redrawn in 1px columns shifted on a sine wave (pinned at the
-     pole side) with light/shade along the folds. Hidden where the system has no colour flag emoji
-     (Windows shows letters). One still frame under reduced motion; sleeps off screen or in a hidden tab. */
-  var gpFlagSup;
-  function gpFlagOK() {
-    if (gpFlagSup !== undefined) return gpFlagSup;
+  /* Waving flag (per dc, Dec 8, from their screen recording): the buyer's own country flag ripples like
+     cloth in checkout and in the bag, nowhere else. window.MPWaveFlag(host, cc) fills a span with a canvas:
+     the system emoji flag is drawn once, then redrawn each frame in 1px columns shifted on a sine wave
+     (pinned at the pole side) with light and shade along the folds. Where the system has no colour flag
+     emoji (Windows shows letters), or there is no country, the span keeps the plain emoji/text. One still
+     frame under reduced motion; one shared loop that sleeps off screen and in hidden tabs. */
+  var wfSup;
+  function wfOK() {
+    if (wfSup !== undefined) return wfSup;
     try {
       var c = document.createElement("canvas"), x = c.getContext("2d");
       c.width = c.height = 24; x.font = "20px sans-serif"; x.textBaseline = "top"; x.fillText("🇺🇸", 0, 0);
       var d = x.getImageData(0, 0, 24, 24).data, col = 0;
       for (var i = 0; i < d.length; i += 4) if (d[i + 3] > 100 && Math.abs(d[i] - d[i + 2]) > 60) col++;
-      gpFlagSup = col > 8;
-    } catch (e) { gpFlagSup = !1; }
-    return gpFlagSup;
+      wfSup = col > 8;
+    } catch (e) { wfSup = !1; }
+    return wfSup;
   }
-  function gpFlagSrc(cc) {
-    var e = String.fromCodePoint(127462 + cc.charCodeAt(0) - 65, 127462 + cc.charCodeAt(1) - 65),
-      c = document.createElement("canvas"), x = c.getContext("2d"), S = 96;
-    c.width = c.height = S; x.font = "80px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(e, S / 2, S / 2 + 4);
+  function wfEmoji(cc) { return /^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(127462 + cc.charCodeAt(0) - 65, 127462 + cc.charCodeAt(1) - 65) : ""; }
+  var wfSrcs = {};
+  function wfSrc(cc) {
+    if (wfSrcs[cc] !== undefined) return wfSrcs[cc];
+    var c = document.createElement("canvas"), x = c.getContext("2d"), S = 96, o = null;
+    c.width = c.height = S; x.font = "80px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(wfEmoji(cc), S / 2, S / 2 + 4);
     var d = x.getImageData(0, 0, S, S).data, l = S, r = 0, t = S, b = 0;
     for (var y = 0; y < S; y++) for (var i = 0; i < S; i++) if (d[(y * S + i) * 4 + 3] > 40) { i < l && (l = i); i > r && (r = i); y < t && (t = y); y > b && (b = y); }
-    if (r <= l || b <= t) return null;
-    var o = document.createElement("canvas"); o.width = r - l + 1; o.height = b - t + 1;
-    o.getContext("2d").drawImage(c, l, t, o.width, o.height, 0, 0, o.width, o.height);
-    return o;
+    if (r > l && b > t) { o = document.createElement("canvas"); o.width = r - l + 1; o.height = b - t + 1; o.getContext("2d").drawImage(c, l, t, o.width, o.height, 0, 0, o.width, o.height); }
+    return (wfSrcs[cc] = o);
   }
-  var gpFl = { cv: null, list: [], i: 0, src: {}, raf: 0, t0: 0, sw: 0, vis: !0, io: null };
-  function gpFlags(cv, list) {
-    var F = gpFl;
-    if (F.cv !== cv) {
-      F.cv = cv; F.i = 0; F.sw = 0;
-      F.io && F.io.disconnect();
-      if (window.IntersectionObserver) { F.io = new IntersectionObserver(function (en) { F.vis = en[0].isIntersecting; F.vis && gpFlagKick(); }); F.io.observe(cv); }
-    }
-    if (F.list.join() !== list.join()) { F.list = list.slice(); F.i = 0; F.sw = performance.now(); }
-    gpFlagKick();
-  }
-  function gpFlagKick() { if (!gpFl.raf && gpFl.list.length) gpFl.raf = requestAnimationFrame(gpFlagDraw); }
-  function gpFlagGet(cc) { return gpFl.src[cc] !== undefined ? gpFl.src[cc] : (gpFl.src[cc] = gpFlagSrc(cc)); }
-  function gpFlagDraw(now) {
-    var F = gpFl, cv = F.cv;
-    F.raf = 0;
-    if (!cv || !cv.isConnected || !F.list.length || cv.closest("[hidden]")) return;
-    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches,
-      dpr = Math.min(window.devicePixelRatio || 1, 3), W = 30, H = 22;
-    if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
-    var x = cv.getContext("2d"), HOLD = 2200, FADE = 380;
-    if (!still && F.list.length > 1 && now - F.sw > HOLD + FADE) { F.i = (F.i + 1) % F.list.length; F.sw = now; }
-    var p = still || F.list.length < 2 ? 0 : Math.max(0, (now - F.sw - HOLD) / FADE);
+  var wfAll = [], wfRaf = 0, wfIO = window.IntersectionObserver ? new IntersectionObserver(function (en) { en.forEach(function (e) { e.target._wfVis = e.isIntersecting; }); wfKick(); }) : null;
+  function wfKick() { if (!wfRaf && wfAll.length) wfRaf = requestAnimationFrame(wfLoop); }
+  function wfDraw(cv, now, still) {
+    var s = wfSrc(cv._wfCC); if (!s) return;
+    var W = cv._wfW, H = cv._wfH, dpr = Math.min(window.devicePixelRatio || 1, 3);
+    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    var x = cv.getContext("2d"), t = still ? 0.6 : now / 1000, fw = W - 2, fh = Math.min(H - 4, fw * s.height / s.width), oy = (H - fh) / 2, i, u, ph;
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-    var t = still ? 0.6 : now / 1000;
-    var one = function (cc, a, sc) {
-      var s = gpFlagGet(cc); if (!s || a <= 0) return;
-      var fw = W - 4, fh = Math.min(H - 6, fw * s.height / s.width), oy = (H - fh) / 2;
-      x.globalAlpha = a;
-      for (var i = 0; i < fw; i++) {
-        var u = i / fw, ph = u * 5.2 - t * 6.5, amp = 2 * (0.25 + u),
-          dy = Math.sin(ph) * amp;
-        var sx = Math.floor(u * s.width), sw2 = Math.max(1, Math.ceil(s.width / fw)),
-          hh = fh * (1 - 0.06 * sc * u);
-        x.drawImage(s, sx, 0, sw2, s.height, 2 + i, oy + dy + (fh - hh) / 2, 1.05, hh);
-      }
-      x.globalAlpha = 1;
-      /* light and shade only where the flag is (source-atop keeps the transparent corners clear) */
-      x.globalCompositeOperation = "source-atop";
-      for (var j = 0; j < fw; j++) {
-        var v = j / fw, sh = Math.cos(v * 5.2 - t * 6.5) * (0.25 + v * 0.75);
-        x.fillStyle = sh > 0 ? "rgba(255,255,255," + (sh * 0.2 * a) + ")" : "rgba(0,0,0," + (-sh * 0.26 * a) + ")";
-        x.fillRect(2 + j, 0, 1.05, H);
-      }
-      x.globalCompositeOperation = "source-over";
-    };
-    var cur = F.list[F.i], nxt = F.list[(F.i + 1) % F.list.length];
-    if (p > 0) { one(cur, 1 - Math.min(1, p), 1); one(nxt, Math.min(1, p), 1); } else one(cur, 1, 1);
-    if (!still && F.vis && !document.hidden) F.raf = requestAnimationFrame(gpFlagDraw);
+    for (i = 0; i < fw; i++) {
+      u = i / fw; ph = u * 5.2 - t * 6.5;
+      x.drawImage(s, Math.floor(u * s.width), 0, Math.max(1, Math.ceil(s.width / fw)), s.height, 1 + i, oy + Math.sin(ph) * (H / 11) * (0.25 + u), 1.05, fh);
+    }
+    x.globalCompositeOperation = "source-atop";
+    for (i = 0; i < fw; i++) {
+      u = i / fw; var sh = Math.cos(u * 5.2 - t * 6.5) * (0.25 + u * 0.75);
+      x.fillStyle = sh > 0 ? "rgba(255,255,255," + sh * 0.2 + ")" : "rgba(0,0,0," + -sh * 0.26 + ")";
+      x.fillRect(1 + i, 0, 1.05, H);
+    }
+    x.globalCompositeOperation = "source-over";
   }
-  document.addEventListener("visibilitychange", function () { document.hidden || gpFlagKick(); });
+  function wfLoop(now) {
+    wfRaf = 0;
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, any = !1;
+    wfAll = wfAll.filter(function (cv) { return cv.isConnected; });
+    wfAll.forEach(function (cv) {
+      if (cv._wfVis === false || !cv.getClientRects().length) return;
+      if (still && cv._wfDone) return;
+      wfDraw(cv, now, still); cv._wfDone = !0; any = !0;
+    });
+    if (!still && any && !document.hidden) wfRaf = requestAnimationFrame(wfLoop);
+  }
+  document.addEventListener("visibilitychange", function () { document.hidden || wfKick(); });
+  window.MPWaveFlag = function (host, cc, w, h) {
+    if (!host) return;
+    cc = String(cc || "").toUpperCase();
+    if (host._wfCC === cc && host.firstChild && host.firstChild._wfCC === cc) return;
+    host._wfCC = cc;
+    if (!/^[A-Z]{2}$/.test(cc) || !wfOK() || !wfSrc(cc)) { host.textContent = wfEmoji(cc); host.classList.remove("is-wave"); return; }
+    var cv = document.createElement("canvas");
+    cv.className = "mp-wflag"; cv.setAttribute("aria-hidden", "true");
+    cv._wfCC = cc; cv._wfW = w || 24; cv._wfH = h || 18;
+    cv.style.width = cv._wfW + "px"; cv.style.height = cv._wfH + "px";
+    host.textContent = ""; host.appendChild(cv); host.classList.add("is-wave");
+    wfAll.push(cv); wfIO && wfIO.observe(cv);
+    wfKick();
+  };
+  /* The buyer's country for the bag (same cached lookup as checkout: /api/geo, Cloudflare's own request data). */
+  function bagGeo() {
+    try { var c = sessionStorage.getItem("mp-geo-cc"); if (c) return Promise.resolve(c); } catch (e) {}
+    return fetch("/api/geo").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var cc = j && typeof j.country_code === "string" ? j.country_code.toUpperCase() : "";
+      if (cc) try { sessionStorage.setItem("mp-geo-cc", cc); } catch (e) {}
+      return cc;
+    }).catch(function () { return ""; });
+  }
   function gpPaint() {
     var e = document.querySelector("#shop-grid .globe-promo");
     if (!e) return;
@@ -879,12 +884,17 @@ var MPShop = (function () {
     a && (a.innerHTML = (on ? "Post" : "Sign up") + GP_ARROW);
     rd && (rd.hidden = !on);
     if (f) {
-      var list = on ? [] : st.top || [];
-      f.hidden = !list.length || !gpFlagOK();
-      if (!f.hidden) {
-        f.lastChild.textContent = st.countries > 1 ? st.countries + " countries" : "";
-        gpFlags(f.firstChild, list);
-      } else gpFlags(f.firstChild, []);
+      var C = window.MPChat, who = [], seenN = {};
+      if (!on && C && C.avatarNode) posts.forEach(function (p) { var k = String(p.author || "").toLowerCase(); if (k && !seenN[k] && who.length < 3) { seenN[k] = 1; who.push(p); } });
+      var key = on ? "" : who.map(function (p) { return p.author; }).join(",") + "|" + (st.members || 0);
+      if (f._k !== key) {
+        f._k = key;
+        f.innerHTML = "";
+        who.forEach(function (p) { var i = p.authorInfo || {}; try { f.appendChild(C.avatarNode(p.author, i.avatar, "sm", i.hasAvatarImg ? i.avatarV : void 0)); } catch (x) {} });
+        var more = (st.members || 0) - who.length;
+        who.length && more > 0 && f.insertAdjacentHTML("beforeend", "<small>+" + gpK(more) + "</small>");
+      }
+      f.hidden = on || !f.childNodes.length;
     }
     e.setAttribute("aria-label", on ? "Globe. " + (name ? "Welcome back, " + name : "You\u2019re signed in") : "Globe. Sign up for the best community on the internet");
   }
@@ -970,7 +980,7 @@ var MPShop = (function () {
         (n === b && t.querySelector("[data-product]")) ||
           ((b = n),
           (t.innerHTML =
-            '<div class="product-card globe-promo" role="button" tabindex="0" aria-label="Globe. Sign up for the best community on the internet"><div class="tile-wrap gp-photo"><canvas class="gp-canvas" aria-hidden="true"></canvas><div class="gp-text"><span class="gp-live" hidden><i aria-hidden="true"></i><span></span></span><strong class="gp-title">Globe</strong><span class="gp-line">Sign up for the best community on the internet</span><div class="gp-acts"><span class="gp-acct" role="button" tabindex="0">Sign up<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="shake"><path d="M18.5 12L4.99997 12"/><path d="M13 18C13 18 19 13.5811 19 12C19 10.4188 13 6 13 6"/></svg></span><span class="gp-read" data-act="read" role="button" tabindex="0" hidden>Read</span><span class="gp-faces" aria-hidden="true" hidden><canvas class="gp-flag"></canvas><small></small></span></div></div><span class="gp-me" data-act="profile" role="button" tabindex="0" aria-label="Your profile" hidden></span></div></div>' +
+            '<div class="product-card globe-promo" role="button" tabindex="0" aria-label="Globe. Sign up for the best community on the internet"><div class="tile-wrap gp-photo"><canvas class="gp-canvas" aria-hidden="true"></canvas><div class="gp-text"><span class="gp-live" hidden><i aria-hidden="true"></i><span></span></span><strong class="gp-title">Globe</strong><span class="gp-line">Sign up for the best community on the internet</span><div class="gp-acts"><span class="gp-acct" role="button" tabindex="0">Sign up<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="shake"><path d="M18.5 12L4.99997 12"/><path d="M13 18C13 18 19 13.5811 19 12C19 10.4188 13 6 13 6"/></svg></span><span class="gp-read" data-act="read" role="button" tabindex="0" hidden>Read</span><span class="gp-faces" aria-hidden="true" hidden></span></div></div><span class="gp-me" data-act="profile" role="button" tabindex="0" aria-label="Your profile" hidden></span></div></div>' +
             '<button type="button" class="a2hs" hidden><span class="a2hs-ico" aria-hidden="true"><img src="/img/app-icon-tint-180.png?v=22" alt="" width="26" height="26" decoding="async"></span><span class="a2hs-t">Get the App</span></button>' +
             cdHTML() +
             e.map(g).join("") +
@@ -1917,6 +1927,13 @@ var MPShop = (function () {
     var tt = tv === "At checkout" ? "Taxes calculated at checkout" : tv === "\u2026" ? "Estimating taxes\u2026" : tk + " " + tv;
     box.classList.add("cg-notes");
     box.insertAdjacentHTML("beforeend", card("is-ship", truck, st, ss) + card("is-tax", tag, tt, tv === "At checkout" || tv === "\u2026" ? "" : "Final taxes at checkout"));
+    /* the buyer's own flag waves at the end of the shipping card (per dc, Dec 8) */
+    var shipTx = box.querySelector(".cg-note.is-ship .cg-note-tx b");
+    if (shipTx) bagGeo().then(function (cc) {
+      if (!cc || !shipTx.isConnected || shipTx.querySelector(".cg-flag")) return;
+      var fl = document.createElement("span"); fl.className = "cg-flag"; fl.setAttribute("role", "img"); fl.setAttribute("aria-label", cc);
+      shipTx.appendChild(fl); window.MPWaveFlag(fl, cc, 20, 15);
+    });
   }
   function cartBarTotal() {
     var g = document.querySelector("#cart-total .trow.grand span:last-child"), b = document.getElementById("cg-total");
