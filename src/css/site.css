@@ -13397,16 +13397,18 @@ html body .mp-profile-bar .mp-settings-content>*{margin-top:0;margin-bottom:0}
 html body .pay-code{align-items:center;gap:var(--s-2)}
 html body .pay-code.is-on{align-items:stretch}
 html body .pay-cpill{display:flex;align-items:center;box-sizing:border-box;height:36px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden;transition:box-shadow var(--d-fast)}
-html body .pay-code.is-open{align-items:stretch}
-html body .pay-code.is-open .pay-cpill{height:48px;padding:0 var(--s-1) 0 var(--s-4);box-shadow:inset 0 0 0 1px var(--line)}
+html body .pay-code.is-open{align-items:center}
+html body .pay-code.is-open .pay-cpill{width:min(100%,264px);height:40px;padding:0 var(--s-1) 0 var(--s-4);box-shadow:inset 0 0 0 1px var(--line)}
 html body .pay-code.is-open .pay-cpill:focus-within{box-shadow:inset 0 0 0 1.5px var(--pay-kick)}
-html body .pay-code.is-err .pay-cpill{box-shadow:inset 0 0 0 1.5px var(--danger)}
+html body .pay-code.is-err .pay-cpill,html body .pay-code.is-err .pay-cpill:focus-within{background:color-mix(in srgb,var(--danger) 12%,transparent);box-shadow:inset 0 0 0 1.5px var(--danger)}
+html body .pay-code.is-err .pay-code-in{color:var(--danger)}
+html body .pay-code.is-err .pay-code-go{background:var(--danger);color:#fff}
 html body .pay-code-open{display:inline-flex;align-items:center;gap:var(--s-2);height:100%;padding:0 var(--s-4) 0 var(--s-3);border:0;background:none;color:var(--ink);font:600 var(--t-small) var(--font);white-space:nowrap;cursor:pointer}
 html body .pay-code-open svg{width:16px;height:16px;color:var(--pay-kick)}
 html body .pay-code.is-open .pay-code-open{display:none}
 html body .pay-cpill .pay-code-in{display:none;flex:1;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;color:var(--ink);font:600 var(--t-input) var(--font-mono);letter-spacing:.08em;text-transform:uppercase}
 html body .pay-cpill .pay-code-in::placeholder{font-family:var(--font);letter-spacing:0;text-transform:none;font-weight:500;color:var(--muted)}
-html body .pay-cpill .pay-code-go{display:none;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--ink);color:var(--bg);cursor:pointer;transition:transform var(--d-fast)}
+html body .pay-cpill .pay-code-go{display:none;place-items:center;flex:none;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:var(--ink);color:var(--bg);cursor:pointer;transition:transform var(--d-fast)}
 html body .pay-cpill .pay-code-go:active{transform:scale(.92)}
 html body .pay-code.is-open .pay-code-in{display:block}
 html body .pay-code.is-open .pay-code-go{display:grid}
