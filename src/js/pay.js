@@ -347,7 +347,7 @@
 
     /* Tax follows the buyer's billing country + postal code (IP location is unreliable, e.g. iCloud Private Relay).
        Remembered on this device; paying waits until it is filled in. */
-    var loc = savedLoc(), code = "", codeErr = "";
+    var loc = savedLoc(), code = "", codeErr = "", codeBad = "";
     function start(p) {
       var my = ++gen, body = vip ? { product: "vip" } : { product: "stars", pack: p };
       if (locOk(loc)) body.loc = loc;
@@ -358,7 +358,7 @@
       return Promise.all([q, sp]).then(function (all) {
         var r = all[0];
         if (my !== gen || !b.isConnected) return;
-        if (r.status === 400 && r.j && r.j.promo === "invalid") { codeErr = "That code isn't valid"; code = ""; return start(p); }
+        if (r.status === 400 && r.j && r.j.promo === "invalid") { codeErr = "That code isn't valid"; codeBad = code; code = ""; return start(p); }
         if (r.status !== 200 || !r.j.clientSecret) return failView(sh, r.status === 401 ? "Sign in, then try again." : r.j.error);
         render(r.j, p);
       });
@@ -373,7 +373,7 @@
         '<div class="pay-hero is-glass">' + stage(vip ? cutImg("vip") : starsImg(p), (vip ? "is-vip" : "is-stars") + " is-cut") +
           '<p class="pay-kick">' + esc(name) + "</p>" + bigNum(d.total) + '<p class="pay-sub">' + esc(sub) + "</p></div>" +
         /* the code box sits right under the price and tax line (dc, Dec 7) */
-        codeHtml(d.code || "", codeErr, d.discount) +
+        codeHtml(d.code || "", codeErr, d.discount, codeBad) +
         (vip ? "" : '<div class="pay-packs" role="radiogroup" aria-label="Pack">' + PACKS.map(function (n) {
           return '<button type="button" role="radio" aria-checked="' + (n === p) + '" class="' + (n === p ? "is-on" : "") + '" data-pack="' + n + '">' + n.toLocaleString("en-US") + "</button>";
         }).join("") + "</div>") +
@@ -384,7 +384,7 @@
       if (!vip && !powJ) powersCat().then(function (j) { powJ = j; var box = b.querySelector(".pay-pow"); if (box && box.isConnected) { var on = b.querySelector("[data-pack].is-on"); box.innerHTML = powHtml(on ? +on.dataset.pack : p, j); sh.resize(); } });
       var have = locOk(loc);
       addFlag(b, have ? loc.country : "");
-      codeErr = "";
+      codeErr = ""; codeBad = "";
       wireCode(b, function (c) { code = c; var big = b.querySelector(".pay-big"); if (big) big.outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>'; start(p); });
       wireLoc(b, loc, function (next) { loc = next; saveLoc(next); var big = b.querySelector(".pay-big"); if (big) big.outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>'; start(p); });
       b.querySelectorAll("[data-pack]").forEach(function (el) {
@@ -446,7 +446,7 @@
      in and the amount counts up, then it settles as a ticket (amount stub | code | remove). */
   var TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4.8A1.8 1.8 0 0 1 4.8 3H12l9 9-9 9Z"/><circle cx="7.6" cy="7.6" r="1.4"/></svg>';
   var codeFresh = "";
-  function codeHtml(applied, msg, discount) {
+  function codeHtml(applied, msg, discount, bad) {
     if (applied) {
       var fresh = applied === codeFresh; codeFresh = "";
       return '<div class="pay-code is-on"><div class="pay-coupon' + (fresh ? " is-new" : "") + '" role="group" aria-label="Code ' + esc(applied) + ' applied' + (discount ? ", " + money(discount) + " off" : "") + '">' +
@@ -456,9 +456,9 @@
     }
     return '<div class="pay-code' + (msg ? " is-open is-err" : "") + '"><div class="pay-cpill">' +
       '<button type="button" class="pay-code-open">' + TAG + "<span>Have a code?</span></button>" +
-      '<input type="text" class="pay-code-in" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Enter code" aria-label="Promo code"' + (msg ? "" : ' tabindex="-1"') + ">" +
+      '<input type="text" class="pay-code-in" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Enter code" aria-label="Promo code"' + (msg ? ' aria-invalid="true" value="' + esc(bad || "") + '"' : ' tabindex="-1"') + ">" +
       '<button type="button" class="pay-code-go" aria-label="Apply code"' + (msg ? "" : ' tabindex="-1"') + '><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div>' +
-      (msg ? '<p class="pay-code-err" role="alert">' + esc(msg) + "</p>" : "") + "</div>";
+      (msg ? '<p class="pay-code-err mp-sr" role="alert">' + esc(msg) + "</p>" : "") + "</div>";
   }
   function codeReduced() { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; }
   function wireCode(b, onSet) {
@@ -495,8 +495,9 @@
       inp.tabIndex = 0; go.tabIndex = 0;
       inp.focus({ preventScroll: true });
     };
+    if (box.classList.contains("is-err")) { haptic(20); try { inp.focus({ preventScroll: true }); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
     if (box.classList.contains("is-err") && pill.animate && !codeReduced()) pill.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 360, easing: "ease-out" });
-    inp.oninput = function () { box.classList.remove("is-err"); var e = box.querySelector(".pay-code-err"); e && e.remove(); };
+    inp.oninput = function () { box.classList.remove("is-err"); inp.removeAttribute("aria-invalid"); var e = box.querySelector(".pay-code-err"); e && e.remove(); };
     inp.onblur = function () { setTimeout(function () { if (box.isConnected && !inp.value.trim() && document.activeElement !== inp && document.activeElement !== go && !go.classList.contains("is-busy")) { morph(function () { box.classList.remove("is-open", "is-err"); }); inp.tabIndex = -1; go.tabIndex = -1; var e = box.querySelector(".pay-code-err"); e && e.remove(); } }, 120); };
     function apply() {
       var c = inp.value.trim().toUpperCase();
