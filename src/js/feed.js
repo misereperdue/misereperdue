@@ -936,7 +936,7 @@
   }
   function ring(left, max) {
     var C = 2 * Math.PI * 9, used = Math.min(1, (max - left) / max);
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="bg"/><circle cx="12" cy="12" r="9" class="fg" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + (C * (1 - used)).toFixed(2) + '"/></svg>' + (left <= 40 ? "<b>" + left + "</b>" : "");
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="bg"/><circle cx="12" cy="12" r="9" class="fg" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + (C * (1 - used)).toFixed(2) + '"/></svg>'; /* just the ring, no number inside (per dc, Dec 8) */
   }
   function composer(opts) {
     opts = opts || {};

@@ -44,20 +44,40 @@
   function synth(){return svg('M4 9v6M8 5v14M12 8v8M16 3v18M20 7v10');}
   function svg(path) {return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';}
   function badgePicker(user, options) {
-    var root=section(options.grant?'Badges':'Display badge'),grid=el('div','mp-badge-grid'),status=el('p','mp-profile-edit-status'),pending=false;
+    var root=section(options.grant?'Badges':'Display badge'),grid=el('div','mp-badge-grid'),status=el('p','mp-profile-edit-status');
     root.classList.add('mp-badge-picker');root.dataset.mode=options.grant?'grant':'active';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     root.appendChild(grid);root.appendChild(status);
     var labels={'100':'100',heart:'Heart',member:'VIP',kitty:'Hello Kitty',mask:'Sleep mask',verified:'Verified',robot:'Bot',every:'Everypower'};
     // Manage (grant): VIP / <3 / mask toggle as granted badges; Everypower appears for holders and toggles as the shown badge.
     // Settings (active): every badge the user holds, plus "none" (per dc: all users choose their badge).
-    function paint(){grid.replaceChildren();var held=user.badges||[],ids=options.grant?['member','kitty','mask'].concat(held.indexOf('every')>=0?['every']:[]):held.filter(function(id){return options.allowed(user.username,id);});
+    /* a pick shows at once and pops (per dc, Dec 8): the grid is no longer rebuilt or greyed out while it saves,
+       a later tap while one is saving just waits its turn, and a failed save puts the old pick back */
+    var shown,flip={},busy=false,next=null,key='';
+    function idsFor(){var held=user.badges||[],ids=options.grant?['member','kitty','mask'].concat(held.indexOf('every')>=0?['every']:[]):held.filter(function(id){return options.allowed(user.username,id);});
       if(!options.grant){var active=options.active(user);if(active&&ids.indexOf(active)<0&&options.allowed(user.username,active))ids.push(active);ids.unshift(null);}
-      if(options.grant&&user.username.toLowerCase()==='grim')ids=['robot'];
-      grid.dataset.n=ids.length;
-      ids.forEach(function(id){var selected=options.grant?(id==='every'?options.active(user)==='every':held.indexOf(id)>=0):options.active(user)===id,b=button('',function(){save(id);},'mp-badge-choice');b.disabled=pending||(options.grant&&id==='robot');b.dataset.badge=id||'none';b.setAttribute('aria-pressed',String(selected));b.setAttribute('aria-label',(options.grant?(id==='every'?'Show ':'Toggle '):'Display ')+(labels[id]||'No badge'));b.classList.toggle('is-selected',selected);
-        var mark=el('span','mp-badge-mark');mark.innerHTML=id?options.art(id):svg('M6 6 18 18M18 6 6 18');mark.setAttribute('aria-hidden','true');b.appendChild(mark);grid.appendChild(b);});
-    }
-    async function save(id){if(pending)return;pending=true;status.textContent='Saving…';paint();try{var body=options.grant?{username:user.username,badge:id}:{badge:id};var r=await options.api('/api/badge',{method:'POST',body:body});if(!r||!r.ok||!r.user)throw Error(r&&r.error||'Could not update badge.');user=r.user;options.changed(user);status.textContent=options.grant?'Badges updated.':'Display badge updated.';}catch(e){status.textContent=e.message||'Could not update badge.';}finally{pending=false;if(root.isConnected)paint();}}
+      if(options.grant&&user.username.toLowerCase()==='grim')ids=['robot'];return ids;}
+    function sel(id){var k=id||'none';if(options.grant){var on=id==='every'?options.active(user)==='every':(user.badges||[]).indexOf(id)>=0;return flip[k]?!on:on;}return (shown!==undefined?shown:options.active(user))===id;}
+    function mark(){[].forEach.call(grid.children,function(b){var id=b.dataset.badge==='none'?null:b.dataset.badge,on=sel(id);b.classList.toggle('is-selected',on);b.setAttribute('aria-pressed',String(on));});}
+    function paint(){var ids=idsFor(),k=ids.join(',');if(k===key&&grid.children.length){mark();return;}key=k;grid.replaceChildren();grid.dataset.n=ids.length;
+      ids.forEach(function(id){var b=button('',function(){pick(id,b);},'mp-badge-choice');b.disabled=options.grant&&id==='robot';b.dataset.badge=id||'none';b.setAttribute('aria-label',(options.grant?(id==='every'?'Show ':'Toggle '):'Display ')+(labels[id]||'No badge'));
+        var m=el('span','mp-badge-mark');m.innerHTML=id?options.art(id):svg('M6 6 18 18M18 6 6 18');m.setAttribute('aria-hidden','true');b.appendChild(m);grid.appendChild(b);});mark();}
+    function pop(b,on){if(reduced()||!b.animate)return;var m=b.querySelector('.mp-badge-mark');
+      b.animate([{transform:'scale(.94)'},{transform:'none'}],{duration:360,easing:'cubic-bezier(.2,.9,.25,1.3)'});
+      if(!on){m.animate([{transform:'scale(1.08)'},{transform:'scale(.86)',offset:.4},{transform:'none'}],{duration:320,easing:'ease-out'});return;}
+      m.animate([{transform:'scale(.5) rotate(-14deg)',opacity:.4},{transform:'scale(1.28) rotate(6deg)',opacity:1,offset:.5},{transform:'scale(.94) rotate(-2deg)',offset:.78},{transform:'none'}],{duration:560,easing:'cubic-bezier(.2,.8,.3,1)'});
+      var r=el('span','mp-badge-burst');b.appendChild(r);r.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:.55},{transform:'translate(-50%,-50%) scale(2.4)',opacity:0}],{duration:620,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=function(){r.remove();};
+      for(var i=0;i<6;i++){var sp=el('i','mp-badge-spark');b.appendChild(sp);var ang=(i/6)*Math.PI*2+.4,d=26+(i%2)*6;sp.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:'translate(calc(-50% + '+(Math.cos(ang)*d).toFixed(1)+'px),calc(-50% + '+(Math.sin(ang)*d).toFixed(1)+'px)) scale(0)',opacity:0}],{duration:520,delay:60,easing:'cubic-bezier(.2,.7,.3,1)',fill:'backwards'}).onfinish=(function(n){return function(){n.remove();};})(sp);}}
+    function pick(id,b){var k=id||'none';
+      if(options.grant)flip[k]=!flip[k];else{if(sel(id))return;shown=id;}
+      status.textContent='';mark();pop(b,sel(id));if(navigator.vibrate)try{navigator.vibrate(8);}catch(e){}
+      if(busy){next=true;return;}save();}
+    async function save(){busy=true;next=null;
+      var body=options.grant?null:{badge:shown},want=options.grant?Object.keys(flip).filter(function(k){return flip[k];}):null;
+      try{
+        if(options.grant){for(var i=0;i<want.length;i++){var r=await options.api('/api/badge',{method:'POST',body:{username:user.username,badge:want[i]==='none'?null:want[i]}});if(!r||!r.ok||!r.user)throw Error(r&&r.error||'Could not update badge.');user=r.user;flip[want[i]]=!flip[want[i]];}if(want.length)options.changed(user);}
+        else{var r2=await options.api('/api/badge',{method:'POST',body:body});if(!r2||!r2.ok||!r2.user)throw Error(r2&&r2.error||'Could not update badge.');user=r2.user;if(shown===body.badge)shown=undefined;options.changed(user);}
+      }catch(e){flip={};shown=undefined;next=null;status.textContent=e.message||'Could not update badge.';if(!reduced()&&grid.animate)grid.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'none'}],{duration:320});}
+      finally{busy=false;if(root.isConnected)paint();if(next&&root.isConnected&&(options.grant?Object.keys(flip).some(function(k){return flip[k];}):shown!==undefined))save();}}
     paint();return root;
   }
   function management(user, options) {
