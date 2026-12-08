@@ -12724,8 +12724,8 @@ html body .mp-badge-mark .chat-badge-every .cbe{width:24px;height:24px}
 html body .nv-fm.is-off .nv-tx{align-items:center;justify-content:center;text-align:center}
 html body .nv-fm.is-off .nv-tx b{justify-content:center;overflow:visible}
 html body .nv-fm.is-off .nv-tx small,html body .nv-fm.is-off .nv-fm-name[hidden]{display:none}
-html body .nv-fm.is-off .nv-fm-tag{height:22px;padding:0 var(--s-2);text-indent:.14em;border-radius:var(--r-1);background:rgba(235,240,255,.14);color:rgba(235,240,255,.78);font:800 var(--t-caption)/1 var(--font-rounded);letter-spacing:.14em;text-shadow:none}
-html[data-theme="light"] body .nv-fm.is-off .nv-fm-tag{background:rgba(60,60,67,.1);color:rgba(60,60,67,.72)}
+html body :is(.nv-fm.is-off .nv-fm-tag,.chat-plus-menu .chat-pmenu-row em.chat-fm-when){height:22px;padding:0 var(--s-2);text-indent:.14em;border-radius:var(--r-1);background:rgba(235,240,255,.14);color:rgba(235,240,255,.78);font:800 var(--t-caption)/1 var(--font-rounded);letter-spacing:.14em;text-shadow:none}
+html[data-theme="light"] body :is(.nv-fm.is-off .nv-fm-tag,.chat-plus-menu .chat-pmenu-row em.chat-fm-when){background:rgba(60,60,67,.1);color:rgba(60,60,67,.72)}
 /* Now Playing: the album cover at the start, round like the bar's end, with the playing bars over it (per dc, Dec 3) */
 html body .mp-profile-bar .mp-profile-song.mp-tick.has-cover{padding:0 var(--s-1)!important;gap:var(--s-3)}
 .mp-tick-art{position:relative;flex:none;width:40px;height:40px;border-radius:var(--r-pill);overflow:hidden;background:rgba(255,255,255,.12);display:grid;place-items:center}
@@ -12787,7 +12787,7 @@ html body #shop-grid .product-card.is-vip .tile-wrap,html body #shop-grid .produ
 html body #shop-grid .product-card.is-vip .tile-wrap>img,html body #shop-grid .product-card.is-stars .tile-wrap>img{aspect-ratio:1/1;border-radius:0}
 html body #shop-grid .product-card.is-vip .product-meta,html body #shop-grid .product-card.is-stars .product-meta{flex:1;min-width:0;margin-top:0}
 /* OFF AIR: centre the letters on any font. Trim the box to the caps (SF Rounded sits off-centre at line-height 1) (text-indent still balances the trailing letter-spacing) */
-html body .nv-fm.is-off .nv-fm-tag{display:inline-flex;align-items:center;justify-content:center;text-box:trim-both cap alphabetic}
+html body :is(.nv-fm.is-off .nv-fm-tag,.chat-plus-menu .chat-pmenu-row em.chat-fm-when){display:inline-flex;align-items:center;justify-content:center;opacity:1;font-style:normal;margin-left:auto;text-box:trim-both cap alphabetic}
 /* "Globe" eyebrow over the VIP and Stars titles: light blue, with a globe whose meridians turn (per dc, Dec 3) */
 html body #shop-grid .product-meta .pm-globe{display:flex;align-items:center;gap:var(--s-1);margin-bottom:var(--s-1);color:#8fd0ff;font-size:var(--t-caption);font-weight:700;line-height:1;letter-spacing:.04em}
 html[data-theme="light"] body #shop-grid .product-meta .pm-globe{color:#2a8fe0}
