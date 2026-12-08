@@ -2279,15 +2279,6 @@ html.mp-reacting #chat .chat-msg.is-react-focus .chat-msg-head{opacity:0}
   filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.35));
   pointer-events: none;
 }
-.chat-badge .b-light {
-  display: none;
-}
-[data-theme="light"] .chat-badge .b-dark {
-  display: none;
-}
-[data-theme="light"] .chat-badge .b-light {
-  display: inline;
-}
 .chat-sheet-big .chat-verified {
   width: 26px;
   height: 26px;
@@ -7376,13 +7367,14 @@ svg[data-hi].hi-play {
 
 .chat-plus svg{transition:transform 250ms var(--spring)}
 .chat-plus.is-open svg{transform:rotate(45deg)}
-.chat-plus-menu{position:absolute;left:0;bottom:calc(100% + var(--cr-up,8px));z-index:30;min-width:190px;padding:4px;border-radius:var(--r-3);border:1px solid var(--sheet-border);box-shadow:var(--sheet-shadow,0 12px 40px rgba(0,0,0,.35));color:var(--sheet-text,inherit);transform-origin:18px calc(100% + 22px);transform:scale(.6);opacity:0;transition:transform 420ms cubic-bezier(.32,.72,0,1),opacity 250ms cubic-bezier(.32,.72,0,1)}
+/* + menu (per dc, Dec 7): the same glass, shadow, rim and corners as the dock's menus; big panels span the input row exactly */
+.chat-plus-menu{position:absolute;left:0;bottom:calc(100% + var(--cr-up,8px));z-index:30;min-width:214px;padding:6px;border-radius:var(--r-4);border:0!important;box-shadow:var(--nv-shadow),inset 0 1px 0 var(--nv-rim),inset 0 0 0 .5px var(--nv-rim2);color:var(--sheet-text,inherit);transform-origin:18px calc(100% + 22px);transform:scale(.6);opacity:0;transition:transform 420ms cubic-bezier(.32,.72,0,1),opacity 250ms cubic-bezier(.32,.72,0,1)}
 .chat-plus-menu.is-in{transform:none;opacity:1}
 .chat-plus-menu.is-out{transform:scale(.7);opacity:0;transition-duration:150ms}
-.chat-plus-menu .chat-pmenu-row,.chat-pbig .chat-pmenu-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px;border:0;border-radius:var(--r-2);background:none;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 150ms,transform 150ms}
+.chat-plus-menu .chat-pmenu-row,.chat-pbig .chat-pmenu-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 10px;border:0;border-radius:var(--r-3);background:none;color:var(--nv-ink,inherit);font:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 150ms,transform 150ms}
 .chat-plus-menu .chat-pmenu-row svg{width:20px;height:20px;flex:none}
 /* Circular action badges follow the site's light/dark accent palette. */
-.chat-plus-menu .chat-pmenu-row[data-act] > svg{box-sizing:border-box;width:36px;height:36px;padding:8px;border-radius:50%;background:#1c1c1e;color:#fff}
+.chat-plus-menu .chat-pmenu-row[data-act] > svg{box-sizing:border-box;width:30px;height:30px;padding:6px;border-radius:50%;background:#1c1c1e;color:#fff}
 [data-theme="dark"] .chat-plus-menu .chat-pmenu-row[data-act="media"] > svg{background:#f5f5f7;color:#1c1c1e}
 .chat-plus-menu .chat-pmenu-row[data-act="globe"] > svg{background:#0a1230;color:#fff}
 [data-theme="dark"] .chat-plus-menu .chat-pmenu-row[data-act="globe"] > svg{background:#a9d7f5;color:#0a1230}
@@ -7641,7 +7633,7 @@ svg[data-hi].hi-play {
   overflow:hidden;
   box-sizing:border-box;
 }
-.chat-plus-menu.chat-pbig{width:min(360px,calc(100vw - 24px))}
+.chat-plus-menu.chat-pbig{left:0;right:0;width:auto;min-width:0}
 .chat-pbig-globe{height:min(460px,62vh);max-height:calc(100dvh - 160px)}
 .chat-pbig-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px;flex:none;min-height:32px}
 .chat-pbig-hd b{font-size:15px;font-weight:600;line-height:1}
@@ -8071,7 +8063,7 @@ html[data-gprows="r3"] .chat-gp-row.is-pinned .chat-gp-pin{display:flex}
 }
 
 /* Poll composer (per dc): compact, matches Q3 dots card — black gradient + faint dots, sheet glass host, light-blue accent */
-.chat-plus-menu.chat-pbig-poll{width:min(320px,calc(100vw - 20px));padding:12px;gap:0;overflow:hidden}
+.chat-plus-menu.chat-pbig-poll{padding:12px;gap:0;overflow:hidden}
 .chat-pbig-poll .chat-pbig-hd{padding:0 2px 8px;margin:0}
 .chat-pbig-poll .chat-pbig-hd b{font-size:var(--t-body);letter-spacing:.02em}
 .chat-poll-f{display:flex;flex-direction:column;gap:8px;position:relative;isolation:isolate;padding:12px 12px 12px;border-radius:var(--r-3);border:1px solid rgba(169,215,245,.14);background:linear-gradient(145deg,#0d1b40 0%,#070f29 55%,#040a1f 100%);color:#f5f5f7;box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(169,215,245,.1);overflow:hidden}
@@ -8140,12 +8132,13 @@ html[data-gprows="r3"] .chat-gp-row.is-pinned .chat-gp-pin{display:flex}
 /* One menu glass for every menu/popover: the profile card's look (its glass over the .45 scrim) without needing a scrim (per dc) */
 [data-theme] { --menu-glass-bg: rgba(250, 250, 252, 0.78); --menu-glass-filter: blur(24px) saturate(160%); --menu-glass-border: rgba(0, 0, 0, 0.08); }
 [data-theme="dark"] { --menu-glass-bg: rgba(13, 13, 17, 0.72); --menu-glass-border: rgba(255, 255, 255, 0.1); }
-.chat-plus-menu,.mp-ctx-menu,.chat-mention-menu,.chat-me-menu,.online-dropdown,.avatar-options-menu,.forum-mention-dropdown{
+.mp-ctx-menu,.chat-mention-menu,.chat-me-menu,.online-dropdown,.avatar-options-menu,.forum-mention-dropdown{
   background: var(--menu-glass-bg) !important;
   -webkit-backdrop-filter: var(--menu-glass-filter) !important;
   backdrop-filter: var(--menu-glass-filter) !important;
   border-color: var(--menu-glass-border) !important;
 }
+.chat-plus-menu{background:color-mix(in srgb,var(--bg) 82%,transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(185%)!important;backdrop-filter:blur(26px) saturate(185%)!important}
 
 /* poll composer checkbox (per dc) */
 .chat-poll-f .chat-poll-multi{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start!important;gap:12px;min-height:44px;width:100%;margin:0;padding:0 2px;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:1}
@@ -9570,7 +9563,7 @@ html[data-gcards="g3"] .forum-thread-more {
 .chat-music-heading small { font-size:var(--t-caption);font-weight:500;letter-spacing:0;color:var(--muted); }
 .chat-music-search { min-height:44px;border-radius:var(--r-2);background:color-mix(in srgb,var(--ink) 4%,transparent); }
 .chat-music-search > svg { width:17px;height:17px;color:var(--music-accent);opacity:.85; }
-.chat-music-q::placeholder { font-size:13px; }
+.chat-music-q::placeholder,.chat-gif-q::placeholder { font-size:15px; }
 .chat-music-status { font-weight:600;letter-spacing:.08em; }
 .chat-music-empty {padding:16px!important; }
 .chat-music-branding { position:relative;isolation:isolate; }
@@ -10567,7 +10560,7 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 
 /* ===== Music + menu: tighter spacing (per dc) ===== */
 #chat .chat-plus-menu.chat-pbig-music{padding:12px 12px 12px;gap:8px}
-#chat .chat-pbig-music .chat-music-search{min-height:40px;height:40px;padding:0 12px}
+#chat .chat-pbig-music .chat-music-search{padding:0 16px}
 #chat .chat-pbig-music .chat-music-status{margin:0 4px}
 #chat .chat-pbig-music .chat-music-track{min-height:58px;padding:8px 4px;gap:12px}
 #chat .chat-pbig-music .chat-music-copy{gap:2px}
@@ -11660,6 +11653,8 @@ html.mp-bnav main.page .forum-head:has(>.forum-title-end)>.forum-back{display:in
 .chat-music-art>.chat-music-note{width:21px;height:21px}
 /* per dc (t646u): GIF picker in the + menu (KLIPY) */
 .chat-plus-menu.chat-pbig-gif{height:min(480px,64dvh);max-height:calc(100dvh - 120px);gap:12px;padding:16px 12px 12px;border-radius:var(--r-4)}
+/* no GIFs yet (loading, empty or not set up): fit the message instead of a tall empty panel */
+.chat-plus-menu.chat-pbig-gif:not(:has(.chat-gif-grid :is(img,video))){height:auto}
 .chat-pbig-gif .chat-pbig-hd b{margin:0 auto 0 5px;font-size:17px}
 .chat-gif-search{display:flex;align-items:center;gap:8px;flex:none;min-height:44px;padding:0 16px;box-sizing:border-box;border-radius:var(--r-2);border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);background:color-mix(in srgb,var(--ink) 4%,transparent);transition:border-color 150ms,box-shadow 150ms}
 .chat-gif-search:focus-within{border-color:color-mix(in srgb,var(--accent) 45%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 9%,transparent)}
@@ -12751,9 +12746,9 @@ html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill>:is(.cha
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-verified svg{width:15px!important;height:15px!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-badge-kitty img{width:16px!important;height:16px!important;object-fit:contain}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .chat-badge-mask img{width:18px!important;height:auto!important;max-height:18px;object-fit:contain}
-html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-vip{--t:#f5b82e}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-07{--t:#8fa6ff}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-kitty{--t:#ff7fb8}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask{--t:#b9b2d6}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-heart{--t:#f2f2f7}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-100{--t:#ff4d3d}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-bot{--t:#7fb8d6}
+html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-vip{--t:#f5b82e}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-07{--t:#8fa6ff}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-kitty{--t:#ff7fb8}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-mask{--t:#b9b2d6}html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-bot{--t:#7fb8d6}
 html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill{background:color-mix(in srgb,var(--t) 16%,#fff)!important;color:color-mix(in srgb,var(--t) 70%,#000)!important;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--t) 35%,transparent)!important}
-html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-heart{--t:#8e8e93}
+
 html[data-theme="light"] body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill-07 .chat-verified .seal{stroke:none!important}
 /* Everypower is holographic (per dc, Dec 3): the planet and its pill shift through a slow rainbow foil, with a light sweep across the pill */
 /* VIP and Everypower marks fill their badge and match Hello Kitty's size (per dc, Dec 3) */
@@ -12933,15 +12928,16 @@ html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07>.ch
 html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified .seal{fill:#fff!important}
 html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified .vcheck{stroke:#000!important}
 html:root:root:root body .chat-badge-pill.chat-badge-pill.chat-badge-pill-07 .chat-verified svg{filter:none}
-/* 07 seal on avatars sits a little higher and further left (per dc, Dec 4) */
-html body .chat-avatar-wrap>.chat-verified{translate:-2px -3px}
+/* Avatar badges (per dc, Dec 7): every badge is the same 16px box in the same corner, with a ring in the page colour cut
+   around it so it reads over any photo. The mask is wider but sits on the same baseline. Locked against powers. */
+html:root:root:root body .chat-avatar-wrap>:is(.chat-badge,.chat-verified,.chat-badge-kitty,.chat-badge-mask){position:absolute!important;inset:auto -3px -3px auto!important;width:16px!important;height:16px!important;margin:0!important;padding:0!important;display:grid!important;place-items:center!important;transform:none!important;translate:none!important;font-size:13px!important;line-height:16px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;opacity:1!important;mix-blend-mode:normal!important;animation:none!important;filter:drop-shadow(1.25px 0 0 var(--bg)) drop-shadow(-1.25px 0 0 var(--bg)) drop-shadow(0 1.25px 0 var(--bg)) drop-shadow(0 -1.25px 0 var(--bg))!important}
+html:root:root:root body .chat-avatar-wrap>.chat-badge-mask{width:22px!important;right:-5px!important}
+html:root:root:root body .chat-avatar-wrap>:is(.chat-badge,.chat-verified,.chat-badge-kitty,.chat-badge-mask)>:is(img,svg){width:100%!important;height:100%!important;object-fit:contain;display:block;margin:0!important;transform:none!important;filter:none!important}
 /* Everypower badge, Milky Way (per dc, Dec 4): white infinity on a navy disc with a band of starlight; the pill is a
    starfield with the same band, in both themes. */
 html:root:root:root body .chat-badge.chat-badge-every .cbe.cbe{background:#fff!important;animation:none!important}
-/* Everypower badge on avatars (per dc, Dec 7, style 2): the infinity in the theme's ink, black in light and white in dark,
-   with a ring in the page colour so it reads over any photo. Locked: no power can recolour, animate, blend or fade it. */
-html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every{background:none!important;box-shadow:none!important;border-radius:0!important;width:15px!important;height:15px!important;opacity:1!important;mix-blend-mode:normal!important;animation:none!important;filter:drop-shadow(1.25px 0 0 var(--bg)) drop-shadow(-1.25px 0 0 var(--bg)) drop-shadow(0 1.25px 0 var(--bg)) drop-shadow(0 -1.25px 0 var(--bg))!important}
-html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{width:15px!important;height:15px!important;background:#000!important;opacity:1!important;mix-blend-mode:normal!important;animation:none!important;filter:none!important}
+/* Everypower on avatars (per dc, Dec 7, style 2): the infinity in the theme's ink, black in light and white in dark. */
+html:root:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{width:16px!important;height:16px!important;background:#000!important;opacity:1!important;mix-blend-mode:normal!important;animation:none!important;filter:none!important}
 html[data-theme="dark"]:root:root body .chat-avatar-wrap>.chat-badge.chat-badge-every .cbe.cbe{background:#fff!important}
 /* Everypower pill (per dc, Dec 6): a small night-sky pill. Two star layers drift past at different speeds, a third layer
    twinkles, and two shooting stars cross at different times. A soft static gloss sits on top; no shine sweep.
