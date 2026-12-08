@@ -70,7 +70,6 @@
     music: '<svg ' + IC + '><path d="M4.25276 20.302C5.6554 21.5 7.77027 21.5 12 21.5C16.2297 21.5 18.3446 21.5 19.7472 20.302C19.9464 20.1319 20.1319 19.9464 20.302 19.7472C21.5 18.3446 21.5 16.2297 21.5 12C21.5 7.77027 21.5 5.6554 20.302 4.25276C20.1319 4.05358 19.9464 3.86808 19.7472 3.69797C18.3446 2.5 16.2297 2.5 12 2.5C7.77027 2.5 5.6554 2.5 4.25276 3.69797C4.05358 3.86808 3.86808 4.05358 3.69797 4.25276C2.5 5.6554 2.5 7.77027 2.5 12C2.5 16.2297 2.5 18.3446 3.69797 19.7472C3.86808 19.9464 4.05358 20.1319 4.25276 20.302Z"/><path d="M9.05181 16.0523L7.44711 16.6596C7.17802 16.7615 7 17.0193 7 17.3071C7 17.7968 7.49439 18.1317 7.94888 17.9498L8.87139 17.5806C9.25105 17.4287 9.5 17.0608 9.5 16.6517V9.5M15.5518 14.5517L13.9471 15.159C13.678 15.2608 13.5 15.5186 13.5 15.8064C13.5 16.2961 13.9944 16.631 14.4489 16.4491L15.3714 16.08C15.751 15.928 16 15.5602 16 15.1511V8.20125M9.5 9.5L16 8.20125M9.5 9.5V8.65872M16 8.20125V7.35063M16 7.35063V6.5L9.5 7.81743V8.65872M16 7.35063L9.5 8.65872"/></svg>', /* same note as the chat + menu's Music row (per dc) */
     search: '<svg ' + IC + '><circle cx="11" cy="11" r="7.25"/><path d="m20.5 20.5-4.25-4.25"/></svg>',
     pin: '<svg ' + IC + '><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
-    near: '<svg ' + IC + '><path d="M3.5 11 20 4l-7 16.5-2.2-7.3z"/></svg>',
     back: '<svg ' + IC + '><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>',
     bell: '<svg ' + IC + '><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>',
     save: '<svg ' + ACT + '><path d="M6.5 5.6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14.6l-5.5-3.7-5.5 3.7Z"/></svg>',
@@ -157,7 +156,9 @@
   }
   function brandFace(k) {
     var b = BR && BR[k] || {}, nm = b.n || k;
-    var mark = k === "misereperdue" ? EYES : b.p ? '<span class="fd-br-logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="' + esc(b.p) + '"/></svg></span>' : '<span class="fd-br-logo is-tag"><svg ' + IC + '><path d="M3 12V4h8l10 10-8 7z"/><circle cx="7.5" cy="8.5" r="1.4"/></svg></span>';
+    /* no free logo for it: its initials in a small round mark (LV, G, MM), plain type rather than a copy of the real mark */
+    var ini = nm.replace(/[^A-Za-z0-9\u00c0-\u024f&\s.'-]/g, "").split(/[\s.-]+/).filter(function (w) { return w && !/^(&|and|of|des|de|the|co)$/i.test(w); }).map(function (w) { return w[0].toUpperCase(); }).join("").slice(0, 2) || "?";
+    var mark = k === "misereperdue" ? EYES : b.p ? '<span class="fd-br-logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="' + esc(b.p) + '"/></svg></span>' : '<span class="fd-br-logo is-ini' + (ini.length > 1 ? " is-two" : "") + '" aria-hidden="true">' + esc(ini) + "</span>";
     return { name: nm, html: mark + "<span>" + esc(nm) + "</span>" };
   }
   /* the brand pills for one photo: glass on the tile, bigger in the viewer where the author (or dc) can take one off */
@@ -353,14 +354,6 @@
     function paintInfo(i) {
       var id = ids[i], cr = o.credit && o.credit[id];
       info.replaceChildren();
-      /* the place and this photo's brand tags ride above who posted it (per dc, Dec 8) */
-      var vbr = !isVid(o, id) && brandRow(o, id, true);
-      if ((o.place && o.place.name) || vbr) {
-        var tg = el("div", "fd-v-tags");
-        o.place && o.place.name && tg.appendChild(placePill(o.place, "is-glass"));
-        vbr && tg.appendChild(vbr);
-        info.appendChild(tg);
-      }
       var who = btn("fd-v-who", "", "Open " + lc(o.author) + "’s profile");
       who.appendChild(avatarNode(o.author, o.authorInfo, "sm"));
       who.appendChild(el("span", "fd-v-meta", "<b>" + esc(lc(o.author)) + "</b><small>" + esc(o.times ? "Sent " + fullTime(o.times[id] || o.createdAt) : (cr ? "Posted " : "First posted ") + fullTime(o.createdAt)) + "</small>"));
@@ -383,6 +376,15 @@
         c.innerHTML = "<span>Originally posted by <b>" + esc(lc(cr.author)) + "</b> · " + esc(fullTime(cr.at)) + "</span>" + I.back.replace("<svg ", '<svg style="transform:scaleX(-1)" ');
         c.addEventListener("click", function () { close(); openPost(cr.post); });
         info.appendChild(c);
+      }
+      /* the place and this photo's brand tags sit in the info card itself, under a hairline (per dc, Dec 8). When any photo
+         in the post has tags the row is always there, so the photo doesn't jump as you swipe between them. */
+      var anyBr = o.brands && ids.some(function (m) { return o.brands[m] && o.brands[m].length; });
+      if ((o.place && o.place.name) || anyBr) {
+        var tg = el("div", "fd-v-tags"), vbr = !isVid(o, id) && brandRow(o, id, true);
+        o.place && o.place.name && tg.appendChild(placePill(o.place, "is-in-card"));
+        vbr && tg.appendChild(vbr);
+        info.appendChild(tg);
       }
       /* the photo or video sits between the top buttons and the info card, so neither covers the video controls */
       requestAnimationFrame(function () { v.style.setProperty("--fd-v-ib", info.offsetHeight + "px"); });
@@ -1372,6 +1374,12 @@
     }
     return sh;
   }
+  /* while searching (per dc, Dec 8): rows that shimmer where the results will land, not a line of text */
+  function skelRows(n) {
+    var f = document.createDocumentFragment();
+    for (var i = 0; i < n; i++) f.appendChild(el("div", "mp-skel-row", '<i class="mp-skel mp-skel-art"></i><span><i class="mp-skel mp-skel-l1"></i><i class="mp-skel mp-skel-l2"></i></span>'));
+    return f;
+  }
   function openGifs(onPick) {
     if (!(window.MPChat && MPChat.gifPicker)) { toast("GIFs aren't ready yet. Try again in a moment."); return; }
     var sh = sheet("GIFs", "fd-pick-gif"); if (!sh) { toast("GIFs aren't available here"); return; }
@@ -1412,17 +1420,17 @@
       if (ac) { try { ac.abort(); } catch (e) {} }
       if (q.length < 2) { recent(); return; }
       ac = window.AbortController ? new AbortController() : null;
-      st.textContent = "Searching…";
+      st.textContent = ""; ul.innerHTML = ""; ul.appendChild(skelRows(6)); ul.setAttribute("aria-busy", "true");
       MPChat.musicSearch(q, ac && ac.signal).then(function (list) {
         if (my !== epoch) return;
-        ul.innerHTML = "";
+        ul.innerHTML = ""; ul.removeAttribute("aria-busy");
         list = (list || []).filter(function (m) { return m.url && m.title; }).slice(0, 25);
         st.textContent = list.length ? "" : "No songs found";
         list.forEach(function (m) {
           ul.appendChild(row(m));
         });
         sh.resize && sh.resize();
-      }).catch(function (e) { if (my === epoch && (!e || e.name !== "AbortError")) st.textContent = "Couldn't reach Apple Music. Try again."; });
+      }).catch(function (e) { if (my === epoch && (!e || e.name !== "AbortError")) { ul.innerHTML = ""; ul.removeAttribute("aria-busy"); st.textContent = "Couldn't reach Apple Music. Try again."; } });
     }
     inp.addEventListener("input", function () { clearTimeout(t); t = setTimeout(find, 280); });
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); clearTimeout(t); find(); } });
@@ -1430,17 +1438,16 @@
     setTimeout(function () { inp.focus({ preventScroll: true }); }, 380);
   }
 
-  /* the location sheet (per dc, Dec 8): search, places near you, and the places popular on the Globe. Free
-     OpenStreetMap data through the worker; "Near me" sends a position rounded to about 1 km, only when tapped. */
+  /* the location sheet (per dc, Dec 8): search and the places popular on the Globe (Near me came out, per dc). Free
+     OpenStreetMap data through the worker. */
   function openPlaces(onPick) {
     var sh = sheet("Add a location", "fd-pick-place"); if (!sh) { toast("Locations aren't available here"); return; }
     var lab = el("label", "fd-msearch", I.search), inp = el("input"); inp.type = "search"; inp.placeholder = "Search places"; inp.setAttribute("aria-label", "Search places"); inp.enterKeyHint = "search";
     lab.appendChild(inp);
-    var near = btn("fd-pl-near", I.near + "<span><b>Near me</b><small>Places around where you are</small></span>");
     var hd = el("p", "fd-pl-h"), st = el("p", "fd-mstatus"), ul = el("div", "fd-mlist"), box = el("div", "fd-mbox fd-pl-box");
     var osm = el("p", "fd-pl-osm", 'Places from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">\u00a9 OpenStreetMap</a> contributors');
-    box.append(hd, st, ul); sh.body.append(lab, near, box, osm);
-    var t = 0, epoch = 0, pos = null;
+    box.append(hd, st, ul); sh.body.append(lab, box, osm);
+    var t = 0, epoch = 0;
     function row(p) {
       var b = btn("fd-mrow fd-pl-row"), cn = "";
       if (p.cc) { try { cn = new Intl.DisplayNames(["en"], { type: "region" }).of(p.cc) || ""; } catch (e) {} }
@@ -1456,32 +1463,23 @@
     }
     function popular() {
       var my = ++epoch;
-      var go = function () { if (my === epoch) show(S.popular || [], "Popular on the Globe", "Search for a place, or find one near you"); };
+      var go = function () { if (my === epoch) show(S.popular || [], "Popular on the Globe", "Search for a place"); };
       go(); if (!S.trendAt) loadTrend().then(go, function () {});
     }
     function ask(q, head, empty) {
       var my = ++epoch;
-      st.textContent = "Searching…"; hd.textContent = ""; ul.innerHTML = "";
+      st.textContent = ""; hd.textContent = ""; ul.innerHTML = ""; ul.appendChild(skelRows(6)); ul.setAttribute("aria-busy", "true");
       api("/api/places?" + q).then(function (r) {
         if (my !== epoch) return;
         if (!r || !r.ok) throw new Error(r && r.error);
-        show(r.places || [], head, empty);
-      }).catch(function (e) { if (my === epoch) { st.textContent = e && e.message ? e.message : "Couldn't search places. Try again."; } });
+        ul.removeAttribute("aria-busy"); show(r.places || [], head, empty);
+      }).catch(function (e) { if (my === epoch) { ul.innerHTML = ""; ul.removeAttribute("aria-busy"); st.textContent = e && e.message ? e.message : "Couldn't search places. Try again."; } });
     }
     function find() {
       var q = inp.value.trim();
       if (q.length < 2) { popular(); return; }
-      ask("q=" + encodeURIComponent(q) + (pos ? "&lat=" + pos[0] + "&lon=" + pos[1] : ""), "Places", "No places found");
+      ask("q=" + encodeURIComponent(q), "Places", "No places found");
     }
-    near.addEventListener("click", function () {
-      if (!navigator.geolocation) { toast("Location isn't available on this device"); return; }
-      near.classList.add("is-busy"); st.textContent = "Finding where you are…"; hd.textContent = ""; ul.innerHTML = "";
-      navigator.geolocation.getCurrentPosition(function (g) {
-        near.classList.remove("is-busy");
-        pos = [Math.round(g.coords.latitude * 100) / 100, Math.round(g.coords.longitude * 100) / 100];
-        inp.value = ""; ask("lat=" + pos[0] + "&lon=" + pos[1], "Near you", "Nothing found nearby");
-      }, function () { near.classList.remove("is-busy"); st.textContent = "Turn on location for this site to find places near you"; }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
-    });
     inp.addEventListener("input", function () { clearTimeout(t); t = setTimeout(find, 320); });
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); clearTimeout(t); find(); } });
     popular();
