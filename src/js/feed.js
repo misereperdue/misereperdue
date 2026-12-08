@@ -158,7 +158,8 @@
     var b = BR && BR[k] || {}, nm = b.n || k;
     /* no free logo for it: its initials in a small round mark (LV, G, MM), plain type rather than a copy of the real mark */
     var ini = nm.replace(/[^A-Za-z0-9\u00c0-\u024f&\s.'-]/g, "").split(/[\s.-]+/).filter(function (w) { return w && !/^(&|and|of|des|de|the|co)$/i.test(w); }).map(function (w) { return w[0].toUpperCase(); }).join("").slice(0, 2) || "?";
-    var mark = k === "misereperdue" ? EYES : b.p ? '<span class="fd-br-logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="' + esc(b.p) + '"/></svg></span>' : '<span class="fd-br-logo is-ini' + (ini.length > 1 ? " is-two" : "") + '" aria-hidden="true">' + esc(ini) + "</span>";
+    /* every mark sits in the same white circle; v is the logo's own viewBox, sized so each one looks the same weight in the circle */
+    var mark = k === "misereperdue" ? '<span class="fd-br-logo is-mp" aria-hidden="true">' + EYES + "</span>" : b.p ? '<span class="fd-br-logo"><svg viewBox="' + esc(b.v || "-5 -5 34 34") + '" fill="currentColor" aria-hidden="true"><path d="' + esc(b.p) + '"/></svg></span>' : '<span class="fd-br-logo is-ini' + (ini.length > 1 ? " is-two" : "") + '" aria-hidden="true">' + esc(ini) + "</span>";
     return { name: nm, html: mark + "<span>" + esc(nm) + "</span>" };
   }
   /* the brand pills for one photo: glass on the tile, bigger in the viewer where the author (or dc) can take one off */
