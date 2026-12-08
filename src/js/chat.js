@@ -6845,52 +6845,45 @@
       d.setAttribute("role", "button"),
       d.setAttribute("tabindex", "0"),
       d.setAttribute("aria-label", "Change profile photo"));
+    /* the photo row (dc picked the inline chip, Dec 8): tapping the avatar or "Change" opens the picker straight away,
+       and a bin beside it removes the photo with a second tap; no popup menu any more */
     var m = function (e) {
       e && e.stopPropagation();
-      var t = document.createElement("div");
-      t.className = "avatar-options-overlay";
-      var n = document.createElement("div");
-      n.className = "avatar-options-menu";
-      var a = function () {
-          t.parentNode && t.parentNode.removeChild(t);
-        },
-        r = function (e, t) {
-          var r = document.createElement("button");
-          ((r.type = "button"),
-            (r.className = "avatar-options-btn"),
-            (r.textContent = e),
-            r.addEventListener("click", function (e) {
-              (e.stopPropagation(), a(), t());
-            }),
-            n.appendChild(r));
-        };
-      (r("Upload photo", function () {
-        v.click();
-      }),
-        s.hasAvatarImg &&
-          r("Remove photo", function () {
-            ((be.textContent = ""),
-              E("/api/profile", { method: "POST", body: { removeAvatar: !0 } })
-                .then(function (e) {
-                  e && e.ok && e.user
-                    ? ((s = mpProfileSynced(rcKeep(e.user))), h(), (f.textContent = "Photo removed."))
-                    : (be.textContent = (e && e.error) || "Couldn't remove.");
-                })
-                .catch(function () {
-                  be.textContent = "Couldn't reach the chat server.";
-                }));
-          }),
-        r("Cancel", function () {}),
-        t.appendChild(n),
-        t.addEventListener("click", a),
-        document.body.appendChild(t));
+      v.click();
     };
+    var rmPhoto = function () {
+      ((be.textContent = ""),
+        E("/api/profile", { method: "POST", body: { removeAvatar: !0 } })
+          .then(function (e) {
+            e && e.ok && e.user
+              ? ((s = mpProfileSynced(rcKeep(e.user))), h(), (f.textContent = "Photo removed."))
+              : (be.textContent = (e && e.error) || "Couldn't remove.");
+          })
+          .catch(function () {
+            be.textContent = "Couldn't reach the chat server.";
+          }));
+    };
+    var phActs = document.createElement("div");
+    phActs.className = "mp-photo-acts";
+    var phChange = document.createElement("button");
+    phChange.type = "button"; phChange.className = "mp-photo-change";
+    phChange.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-4.5-4.5L8 20"/></svg><span>Change</span>';
+    phChange.addEventListener("click", m);
+    var phRm = document.createElement("button");
+    phRm.type = "button"; phRm.className = "mp-photo-rm"; phRm.setAttribute("aria-label", "Remove photo");
+    phRm.innerHTML = '<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></span>';
+    phRm.addEventListener("click", function (e) { e.stopPropagation(); mpTwoTap(phRm, "Remove?", rmPhoto); });
+    phActs.append(phChange, phRm);
+    var phSync = function () { phRm.hidden = !s.hasAvatarImg; };
+    var h0 = h;
+    h = function () { h0(); phSync(); };
+    phSync();
     (d.addEventListener("click", m),
       d.addEventListener("keydown", function (e) {
         ("Enter" !== e.key && " " !== e.key) || (e.preventDefault(), m(e));
       }));
     var p = document.createElement("div");
-    ((p.className = "chat-sheet-big"), p.appendChild(d), o.appendChild(p));
+    ((p.className = "chat-sheet-big"), p.appendChild(d), p.appendChild(phActs), o.appendChild(p));
     var h = function () {
         var e = p.querySelector(".chat-avatar-wrap");
         if (e) {
@@ -7002,35 +6995,95 @@
       }));
     var f = document.createElement("div");
     ((f.className = "chat-upload-msg"), o.appendChild(f), o.appendChild(v));
-    var g = document.createElement("label");
-    g.className = "chat-field";
+    /* the username field (per dc, Dec 8): checks as you type and says why a name can't be used
+       (too short, bad characters, reserved, taken) or that it's free; a change costs 500 Stars and confirms with a second tap */
+    var g = document.createElement("div");
+    g.className = "chat-field mp-un";
     var b = document.createElement("span");
     ((b.textContent = "Username"), g.appendChild(b));
+    var unBox = document.createElement("div");
+    unBox.className = "mp-un-box";
     var y = document.createElement("input");
     ((y.type = "text"),
       (y.maxLength = 16),
       (y.autocapitalize = "none"),
+      (y.autocomplete = "off"),
       (y.spellcheck = !1),
       (y.value = s.username),
-      g.appendChild(y),
-      o.appendChild(g));
+      y.setAttribute("aria-label", "Username"),
+      y.setAttribute("aria-describedby", "mp-un-msg"));
+    var unIc = document.createElement("i");
+    unIc.className = "mp-un-ic"; unIc.setAttribute("aria-hidden", "true");
+    var unCount = document.createElement("small");
+    unCount.className = "mp-un-count";
+    unBox.append(y, unCount, unIc);
+    var unRow = document.createElement("div");
+    unRow.className = "mp-un-row";
+    var unMsg = document.createElement("p");
+    unMsg.className = "mp-un-msg"; unMsg.id = "mp-un-msg"; unMsg.setAttribute("aria-live", "polite");
+    var unGo = document.createElement("button");
+    unGo.type = "button"; unGo.className = "mp-un-go"; unGo.hidden = !0;
+    unRow.append(unMsg, unGo);
+    g.append(unBox, unRow);
+    o.appendChild(g);
+    var UN_COST = 500, unT = 0, unSeq = 0, unState = "same";
+    var unSet = function (st, msg, html) {
+      unState = st; g.dataset.state = st;
+      html ? (unMsg.innerHTML = msg) : (unMsg.textContent = msg);
+      var can = st === "available";
+      unGo.hidden = !can;
+      if (can) {
+        var free = y.value.trim().toLowerCase() === s.username.toLowerCase(), pts = s.points || 0, short = !free && pts < UN_COST;
+        unGo.disabled = short;
+        unGo.classList.remove("is-confirm");
+        unGo.innerHTML = free ? "<span>Save</span>" : short ? "<span>" + mpStar() + " " + UN_COST + " needed</span>" : "<span>Change for " + mpStar() + " " + UN_COST + "</span>";
+      }
+    };
+    var unWhy = function (v) {
+      if (v.length < 3) return "At least 3 characters";
+      if (/[^a-zA-Z0-9_]/.test(v)) return "Only letters, numbers and _";
+      return "";
+    };
+    var unCheck = function () {
+      var v = y.value.trim(), seq = ++unSeq;
+      unCount.textContent = v.length + "/16";
+      clearTimeout(unT);
+      if (v.toLowerCase() === s.username.toLowerCase()) return unSet(v === s.username ? "same" : "available", v === s.username ? "This is your name" : "Change the capitals (free)");
+      var why = unWhy(v);
+      if (why) return unSet("invalid", why);
+      unSet("checking", "Checking…");
+      unT = setTimeout(function () {
+        E("/api/username-check?u=" + encodeURIComponent(v))
+          .then(function (r) {
+            if (seq !== unSeq) return;
+            if (!r || !r.ok) return unSet("available", "@" + esc(mpName(v)) + " looks free", !0);
+            if (typeof r.points === "number") s.points = r.points;
+            if (r.state === "taken") unSet("taken", "@" + esc(mpName(v)) + " is taken", !0);
+            else if (r.state === "reserved") unSet("taken", "That name is reserved");
+            else if (r.state === "invalid") unSet("invalid", "3–16 letters, numbers or _");
+            else if (r.state === "same") unSet("same", "This is your name");
+            else unSet("available", "@" + esc(mpName(v)) + " is available", !0);
+          })
+          .catch(function () { seq === unSeq && unSet("available", "@" + esc(mpName(v)) + " looks free", !0); });
+      }, 350);
+    };
+    var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
     var w = function () {
       var e = y.value.trim();
-      if (e !== s.username) {
-        if (
-          ((be.textContent = ""),
-          !/^[a-zA-Z0-9_]{3,16}$/.test(e) && "l" !== e.toLowerCase())
-        )
-          return (
-            (be.textContent = "Username must be 3–16 characters: letters, numbers, _"),
-            void (y.value = s.username)
-          );
-        E("/api/profile", { method: "POST", body: { username: e } })
+      if (e === s.username) return;
+      be.textContent = "";
+      unGo.disabled = !0;
+      unSet("checking", "Changing…");
+      E("/api/profile", { method: "POST", body: { username: e } })
           .then(function (e) {
             if (e && e.ok && e.user) {
               var t = s.username;
               ((s = mpProfileSynced(rcKeep(e.user))),
                 h(),
+                typeof s.points === "number" && te(s.points),
+                (y.value = s.username),
+                unSet("done", "Name changed to @" + esc(mpName(s.username)), !0),
+                window.mpHide && mpHide.toast && mpHide.toast("You're now @" + mpName(s.username)),
                 t !== s.username &&
                   c.querySelectorAll(".chat-msg[data-user]").forEach(function (e) {
                     if (e.getAttribute("data-user") === t) {
@@ -7044,20 +7097,32 @@
                           s.avatar || s.username.charAt(0).toUpperCase());
                     }
                   }));
-            } else
-              ((be.textContent = (e && e.error) || "Couldn't save."),
-                (y.value = s.username));
+            } else {
+              var er = (e && e.error) || "Couldn't save.";
+              /taken|reserved/.test(er) ? unSet("taken", er.charAt(0).toUpperCase() + er.slice(1)) : (unCheck(), (be.textContent = er));
+            }
           })
           .catch(function () {
-            ((be.textContent = "Couldn't reach the chat server."),
-              (y.value = s.username));
+            ((be.textContent = "Couldn't reach the chat server."), unCheck());
           });
-      }
     };
-    (y.addEventListener("change", w),
-      y.addEventListener("keydown", function (e) {
-        "Enter" === e.key && (e.preventDefault(), y.blur());
-      }));
+    unGo.addEventListener("click", function () {
+      if (unState !== "available" || unGo.disabled) return;
+      var v = y.value.trim();
+      if (v.toLowerCase() === s.username.toLowerCase()) return w();
+      mpTwoTap(unGo, "Tap to confirm", w);
+    });
+    y.addEventListener("input", unCheck);
+    y.addEventListener("keydown", function (e) {
+      "Enter" === e.key && (e.preventDefault(), unState === "available" && !unGo.disabled ? unGo.click() : y.blur());
+    });
+    y.addEventListener("blur", function () {
+      setTimeout(function () {
+        if (document.activeElement === y || g.contains(document.activeElement)) return;
+        if (unState !== "available" && unState !== "checking" && y.value.trim() !== s.username && !unGo.classList.contains("is-confirm")) { y.value = s.username; unCheck(); }
+      }, 200);
+    });
+    unCheck();
     var C = document.createElement("div");
     ((C.className = "chat-sheet-points"),
       (C.innerHTML =
