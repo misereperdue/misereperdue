@@ -168,7 +168,10 @@
     var row = el("div", inViewer ? "fd-v-brands" : "fd-ph-brands");
     if (!inViewer) row.setAttribute("aria-hidden", "true");
     brandList().then(function () {
-      keys.forEach(function (k) {
+      /* only the brands on the list (fashion and clothing, per dc Dec 8); anything else stays hidden */
+      var shown = keys.filter(function (k) { return BR && Object.prototype.hasOwnProperty.call(BR, k); });
+      if (!shown.length) { row.remove(); return; }
+      shown.forEach(function (k) {
         var f = brandFace(k), pill = el("span", "fd-brand", f.html);
         if (inViewer) {
           pill.setAttribute("aria-label", "Brand: " + f.name);
@@ -379,7 +382,7 @@
       }
       /* the place and this photo's brand tags sit in the info card itself, under a hairline (per dc, Dec 8). When any photo
          in the post has tags the row is always there, so the photo doesn't jump as you swipe between them. */
-      var anyBr = o.brands && ids.some(function (m) { return o.brands[m] && o.brands[m].length; });
+      var anyBr = o.brands && ids.some(function (m) { return o.brands[m] && o.brands[m].some(function (k) { return !BR || Object.prototype.hasOwnProperty.call(BR, k); }); });
       if ((o.place && o.place.name) || anyBr) {
         var tg = el("div", "fd-v-tags"), vbr = !isVid(o, id) && brandRow(o, id, true);
         o.place && o.place.name && tg.appendChild(placePill(o.place, "is-in-card"));
