@@ -6875,6 +6875,7 @@
       phMorph(function () {
         phRm.classList.remove("is-busy", "is-done");
         phRm.disabled = !1;
+        phActs.classList.toggle("is-status", st === "busy" || st === "done");
         if (st === "busy") { phRm.hidden = !1; phRm.disabled = !0; phRm.classList.add("is-busy"); phRm.innerHTML = '<span class="mp-photo-spin"></span><span>Uploading</span>'; }
         else if (st === "done") { phRm.hidden = !1; phRm.classList.add("is-done"); phRm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Updated</span>'; }
         else { phRm.innerHTML = BIN; phSync(); }

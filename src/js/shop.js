@@ -511,6 +511,8 @@ var MPShop = (function () {
           });
         pins.list = list.slice(0, 250);
         pins.max = max;
+        var sum = function (o) { return Object.keys(o).reduce(function (a, k) { return a + (+o[k] || 0); }, 0); };
+        pins.stats = { online: sum(onl), members: sum(mem), countries: Object.keys(mem).filter(function (k) { return +mem[k] > 0; }).length };
       })
       .catch(function () {
         pins.list = [];
@@ -750,26 +752,76 @@ var MPShop = (function () {
       return !1;
     }
   }
+  /* Globe tile, option 1 (per dc, Dec 8): titled "Globe", with a live line on top ("Live · 214 online",
+     from the aggregated /api/globe/pins counts), and the newest Globe authors' faces next to Sign up.
+     Signed in it greets you by name and counts the posts made since you last opened the Globe
+     (localStorage "mp-globe-seen", set whenever the Globe view opens). Anything missing just hides. */
+  var gpData = { at: 0, posts: null, p: null };
+  function gpFeed() {
+    if (Date.now() - gpData.at < 3e5 || gpData.p) return;
+    gpData.p = fetch("https://api.misereperdue.com/api/feed?limit=15", { credentials: "omit" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { gpData.posts = (d && d.ok && (d.posts || d.items)) || null; })
+      .catch(function () {})
+      .then(function () { gpData.at = Date.now(); gpData.p = null; gpPaint(); });
+    loadPins(gpPaint);
+  }
+  function gpSeen() { try { return +localStorage.getItem("mp-globe-seen") || 0; } catch (e) { return 0; } }
+  function gpMarkSeen() { if (/^#?forum\b/.test(location.hash.replace(/^#\/?/, ""))) try { localStorage.setItem("mp-globe-seen", String(Date.now())); } catch (e) {} }
+  window.addEventListener("hashchange", gpMarkSeen);
+  gpMarkSeen();
+  function gpK(n) { return n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
+  function gpPaint() {
+    var e = document.querySelector("#shop-grid .globe-promo");
+    if (!e) return;
+    var on = gpSignedIn(),
+      u = window.MPAuthUser,
+      st = pins.stats || {},
+      posts = gpData.posts || [],
+      live = e.querySelector(".gp-live"),
+      t = e.querySelector(".gp-title"),
+      l = e.querySelector(".gp-line"),
+      a = e.querySelector(".gp-acct"),
+      f = e.querySelector(".gp-faces"),
+      rd = e.querySelector(".gp-read");
+    if (live) {
+      live.hidden = !(st.online > 0);
+      live.lastChild.textContent = st.online > 0 ? (on ? gpK(st.online) + " online now" : "Live \u00b7 " + gpK(st.online) + " online") : "";
+    }
+    var name = on && u && u.username ? String(u.username).toLowerCase() : "";
+    t && (t.textContent = name ? "Welcome back, " + name : "Globe");
+    var line;
+    if (on) {
+      var seen = gpSeen(),
+        n = seen ? posts.filter(function (p) { return +p.createdAt > seen && (!name || String(p.author || "").toLowerCase() !== name); }).length : 0;
+      line = !posts.length ? "You\u2019re already signed up" + GP_CHECK : n ? (n >= 15 ? "15+" : n) + " new post" + (n === 1 ? "" : "s") + " since you left" : seen ? "You\u2019re all caught up" + GP_CHECK : "See what\u2019s new on the Globe";
+    } else line = st.countries > 1 ? "Members in " + st.countries + " countries. Exclusive drops &amp; content." : "Sign up to get access to exclusive deals &amp; content";
+    l && l.innerHTML !== line && (l.innerHTML = line);
+    a && (a.innerHTML = (on ? "Post" : "Sign up") + GP_ARROW);
+    rd && (rd.hidden = !on);
+    if (f) {
+      var C = window.MPChat, who = [], seenN = {};
+      if (!on && C && C.avatarNode) posts.forEach(function (p) { var k = String(p.author || "").toLowerCase(); if (k && !seenN[k] && who.length < 3) { seenN[k] = 1; who.push(p); } });
+      var key = on ? "" : who.map(function (p) { return p.author; }).join(",") + "|" + (st.members || 0);
+      if (f._k !== key) {
+        f._k = key;
+        f.innerHTML = "";
+        who.forEach(function (p) { var i = p.authorInfo || {}; try { f.appendChild(C.avatarNode(p.author, i.avatar, "sm", i.hasAvatarImg ? i.avatarV : void 0)); } catch (x) {} });
+        var more = (st.members || 0) - who.length;
+        who.length && more > 0 && f.insertAdjacentHTML("beforeend", "<small>+" + gpK(more) + "</small>");
+      }
+      f.hidden = on || !f.childNodes.length;
+    }
+    e.setAttribute("aria-label", on ? "Globe. " + (name ? "Welcome back, " + name : "You\u2019re signed in") : "Globe. Sign up to get access to exclusive deals and content");
+  }
   function gpAuth() {
     var e = document.querySelector("#shop-grid .globe-promo");
     if (!e) return;
     var on = gpSignedIn();
     gpMe(e, on);
-    if (e.getAttribute("data-auth") === (on ? "in" : "out")) return;
     e.setAttribute("data-auth", on ? "in" : "out");
-    var l = e.querySelector(".gp-line"),
-      a = e.querySelector(".gp-acct");
-    l &&
-      (l.innerHTML = on
-        ? "You\u2019re already signed up" + GP_CHECK
-        : "Sign up to get access to exclusive deals &amp; content");
-    a && (a.innerHTML = (on ? "Post" : "Sign up") + GP_ARROW);
-    e.setAttribute(
-      "aria-label",
-      on
-        ? "Misery Globe. You\u2019re already signed up"
-        : "Misery Globe. Sign up to get access to exclusive deals and content",
-    );
+    gpPaint();
+    gpFeed();
   }
   // Signed in (per dc): the user's avatar + active badge sit bottom-right, level
   // with the pill row, built with chat.js's own avatar/badge renderers. Rebuilt
@@ -797,6 +849,7 @@ var MPShop = (function () {
   // replaced it, until the composer is up (gives up after ~6 s).
   function gpAct(act) {
     if (!gpSignedIn()) return y("journal");
+    if ("read" === act) return y("forum");
     /* Avatar (per dc): go to the Globe, then open your profile view there. */
     if ("profile" === act) {
       /* Bottom dock: the profile grows out of the dock right here, no trip to the Globe. */
@@ -843,7 +896,7 @@ var MPShop = (function () {
         (n === b && t.querySelector("[data-product]")) ||
           ((b = n),
           (t.innerHTML =
-            '<div class="product-card globe-promo" role="button" tabindex="0" aria-label="Misery Globe. Sign up to get access to exclusive deals &amp; content"><div class="tile-wrap gp-photo"><canvas class="gp-canvas" aria-hidden="true"></canvas><div class="gp-text"><strong class="gp-title">Misery Globe</strong><span class="gp-line">Sign up to get access to exclusive deals &amp; content</span><div class="gp-acts"><span class="gp-acct" role="button" tabindex="0">Sign up<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="shake"><path d="M18.5 12L4.99997 12"/><path d="M13 18C13 18 19 13.5811 19 12C19 10.4188 13 6 13 6"/></svg></span></div></div><span class="gp-me" data-act="profile" role="button" tabindex="0" aria-label="Your profile" hidden></span></div></div>' +
+            '<div class="product-card globe-promo" role="button" tabindex="0" aria-label="Globe. Sign up to get access to exclusive deals &amp; content"><div class="tile-wrap gp-photo"><canvas class="gp-canvas" aria-hidden="true"></canvas><div class="gp-text"><span class="gp-live" hidden><i aria-hidden="true"></i><span></span></span><strong class="gp-title">Globe</strong><span class="gp-line">Sign up to get access to exclusive deals &amp; content</span><div class="gp-acts"><span class="gp-acct" role="button" tabindex="0">Sign up<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="shake"><path d="M18.5 12L4.99997 12"/><path d="M13 18C13 18 19 13.5811 19 12C19 10.4188 13 6 13 6"/></svg></span><span class="gp-read" data-act="read" role="button" tabindex="0" hidden>Read</span><span class="gp-faces" aria-hidden="true" hidden></span></div></div><span class="gp-me" data-act="profile" role="button" tabindex="0" aria-label="Your profile" hidden></span></div></div>' +
             '<button type="button" class="a2hs" hidden><span class="a2hs-ico" aria-hidden="true"><img src="/img/app-icon-tint-180.png?v=22" alt="" width="26" height="26" decoding="async"></span><span class="a2hs-t">Get the App</span></button>' +
             cdHTML() +
             e.map(g).join("") +
@@ -869,7 +922,7 @@ var MPShop = (function () {
                 (e.onkeydown = function (t) {
                   ("Enter" !== t.key && " " !== t.key) || (t.preventDefault(), y("forum"));
                 }));
-              e.querySelectorAll(".gp-acct, .gp-me").forEach(function (n) {
+              e.querySelectorAll(".gp-acct, .gp-me, .gp-read").forEach(function (n) {
                 var go = function () {
                   gpAct(n.getAttribute("data-act"));
                 };

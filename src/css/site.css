@@ -13357,3 +13357,32 @@ html body .mp-profile-bar .mp-settings-content .mp-settings-photo{margin:0}
 .mp-bo-t.is-main .mp-bo-num{background:var(--bo-main)}
 .mp-bo-num svg{width:11px;height:11px}
 .mp-bo-t .mp-badge-burst{background:radial-gradient(circle,color-mix(in srgb,var(--bo-main) 50%,transparent),transparent 70%)}
+/* Globe tile, option 1 (per dc, Dec 8): live line, faces, Read */
+.gp-live{display:inline-flex;align-items:center;gap:var(--s-2);font-family:var(--font);font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--gp-sub)}
+.gp-live[hidden],.globe-promo .gp-read[hidden],.globe-promo .gp-faces[hidden]{display:none}
+.gp-live>i{width:7px;height:7px;border-radius:50%;background:#30d158;box-shadow:0 0 0 3px rgba(48,209,88,.25);animation:gp-live 2.4s ease-in-out infinite}
+@keyframes gp-live{50%{box-shadow:0 0 0 5px rgba(48,209,88,0)}}
+@media(prefers-reduced-motion:reduce){.gp-live>i{animation:none}}
+.globe-promo .gp-read{display:inline-flex;align-items:center;height:32px;padding:0 var(--s-2);font-family:var(--font);font-size:13px;font-weight:600;color:var(--gp-ink);opacity:.8;cursor:pointer;transition:transform var(--d-fast)}
+.globe-promo .gp-read:active{transform:scale(.95)}
+.globe-promo .gp-faces{display:inline-flex;align-items:center}
+.globe-promo .gp-faces>.chat-avatar-wrap{width:22px!important;height:22px!important;flex:none;border-radius:50%;box-shadow:0 0 0 2px var(--gp-bg)}
+.globe-promo .gp-faces>.chat-avatar-wrap+.chat-avatar-wrap{margin-left:-7px}
+.globe-promo .gp-faces>.chat-avatar-wrap>:is(img,.chat-avatar,.chat-avatar-img){width:22px!important;height:22px!important;border-radius:50%!important;aspect-ratio:auto;border:0;font-size:11px}
+.globe-promo .gp-faces>.chat-avatar-wrap>:not(img):not(.chat-avatar):not(.chat-avatar-img){display:none!important}
+.globe-promo .gp-faces>small{margin-left:var(--s-2);font-family:var(--font);font-size:13px;font-weight:600;color:var(--gp-sub)}
+/* 500 Stars pill: the star took the accent colour, the same as the pill (per dc, Dec 8) */
+.mp-un-go .mp-star{color:currentColor}
+/* settings: sections inside Profile, Signature and Account sit closer (per dc, Dec 8) */
+html body .mp-profile-bar .mp-settings-content{gap:var(--s-4)}
+html body .mp-profile-bar .mp-settings-content .chat-pw-title{margin-bottom:-8px}
+html body .mp-profile-bar .mp-settings-content .chat-bio-count{margin-top:-10px}
+/* photo row: while the Uploading / Updated pill shows, Change shrinks to its camera so the pill keeps the
+   same 12px from the right edge as the avatar has from the left (per dc, Dec 8) */
+.mp-photo-acts.is-status .mp-photo-change{width:32px;padding:0}
+.mp-photo-acts.is-status .mp-photo-change>span{display:none}
+.mp-settings-photo>.chat-avatar-wrap{flex:none}
+.mp-photo-acts{min-width:0;flex:none}
+/* badge preview: three dotted slots show where badges go; picked badges fill them in order (per dc, Dec 8) */
+.mp-bo-prev-b>span.mp-bo-slot{border-radius:50%;border:2px dotted color-mix(in srgb,var(--ink) 45%,transparent);box-sizing:border-box}
+.mp-bo-prev-b>span.mp-bo-slot.is-main{width:20px;height:20px}
