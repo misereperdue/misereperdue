@@ -1323,9 +1323,12 @@
     if (pl) {
       var cn = pl.cc; try { cn = new Intl.DisplayNames(["en"], { type: "region" }).of(pl.cc) || pl.cc; } catch (e) {}
       var fl = pl.cc.split("").map(function (ch) { return (127397 + ch.charCodeAt(0)).toString(16); }).join("-");
-      var pc = el("span", "fd-chip fd-place", '<img src="/emoji/twemoji-17/' + fl + '.svg" alt="" width="16" height="16" decoding="async"><span>' + esc(pl.city ? pl.city + ", " + cn : cn) + "</span>");
-      pc.title = "Most active on the Globe this week";
+      /* city only (per dc, Dec 8); the flag waves (shop.js MPWaveFlag), the plain image if that isn't loaded */
+      var pc = el("span", "fd-chip fd-place", '<span class="fd-place-fl"><img src="/emoji/twemoji-17/' + fl + '.svg" alt="" width="16" height="16" decoding="async"></span><span>' + esc(pl.city || cn) + "</span>");
+      pc.title = (pl.city ? pl.city + ", " + cn : cn) + " \u00b7 most active on the Globe this week";
+      pc.setAttribute("aria-label", pc.title);
       box.appendChild(pc);
+      (function wave(n) { if (window.MPWaveFlag) return window.MPWaveFlag(pc.firstChild, pl.cc, 24, 20); if (n < 20 && pc.isConnected) setTimeout(function () { wave(n + 1); }, 300); })(0);
     }
     S.trend.slice(0, 8).forEach(function (t) {
       var b = btn("fd-chip", "#" + esc(t.tag)); b.addEventListener("click", function () { openTag(t.tag); }); box.appendChild(b);

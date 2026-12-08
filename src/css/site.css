@@ -13444,3 +13444,6 @@ html[data-theme="dark"] .pay-coupon{--cp-green:#30d158;background:linear-gradien
 @keyframes pay-cp-perf{from{transform:scaleY(0);opacity:0}}
 @keyframes pay-cp-rise{from{opacity:0;transform:translateY(5px)}}
 @media (prefers-reduced-motion:reduce){.pay-coupon.is-new,.pay-coupon.is-new::before,.pay-coupon.is-new *,.pay-coupon.is-new .pay-cp-stub::after{animation:none!important}.pay-coupon.is-new::before{display:none}}
+.cg-cur{display:inline-flex;vertical-align:middle;line-height:0;margin-left:2px}
+.fd-place-fl{display:inline-flex;flex:none;line-height:0;margin-left:-4px}
+.fd-chip.fd-place{gap:var(--s-1)}

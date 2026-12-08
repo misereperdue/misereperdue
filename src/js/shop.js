@@ -1916,7 +1916,10 @@ var MPShop = (function () {
     var badges = document.querySelector("#checkout-row .pay-badges"), tot = document.getElementById("cart-total");
     if (badges && tot) tot.insertAdjacentElement("afterend", badges);
     var row = document.getElementById("checkout-row");
-    if (row && !document.getElementById("cg-total")) row.insertAdjacentHTML("afterbegin", '<div class="cg-tot"><small>Total <img class="cg-flag" src="/emoji/twemoji-17/1f1e8-1f1e6.svg" alt="Canadian dollars" width="14" height="14" decoding="async"></small><b id="cg-total"></b></div>');
+    if (row && !document.getElementById("cg-total")) row.insertAdjacentHTML("afterbegin", '<div class="cg-tot"><small>Total <span class="cg-cur" role="img" aria-label="Canadian dollars"></span></small><b id="cg-total"></b></div>');
+    /* prices are in Canadian dollars: the Canadian flag, waving like the others (per dc, Dec 8) */
+    var cur = row && row.querySelector(".cg-cur");
+    if (cur && window.MPWaveFlag) window.MPWaveFlag(cur, "CA", 24, 20);
   }
   /* Gallery bag (dc, Dec 3): shipping and tax read as two note cards; the rows stay hidden for the total bar */
   function cartNotes(box) {
