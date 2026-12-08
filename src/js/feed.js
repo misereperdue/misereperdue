@@ -77,7 +77,6 @@
     at: '<svg ' + IC + '><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>',
     hash: '<svg ' + IC + '><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>',
     close: '<svg ' + IC + '><path d="M18 6 6 18M6 6l12 12"/></svg>',
-    tag: '<svg ' + IC + '><path d="M3.5 12.1V5.5a2 2 0 0 1 2-2h6.6a2 2 0 0 1 1.4.6l7 7a2 2 0 0 1 0 2.8l-6.6 6.6a2 2 0 0 1-2.8 0l-7-7a2 2 0 0 1-.6-1.4Z"/><circle cx="8.5" cy="8.5" r="1.5"/></svg>',
     link: '<svg ' + IC + '><path d="M10 13.5a4.5 4.5 0 0 0 6.36.36l3-3a4.5 4.5 0 0 0-6.36-6.36l-1.5 1.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.36-.36l-3 3a4.5 4.5 0 0 0 6.36 6.36l1.5-1.5"/></svg>',
     trash: '<svg ' + IC + '><path d="m19.5 5.5-.62 10.06c-.16 2.57-.24 3.85-.88 4.77a4 4 0 0 1-1.2 1.13C15.84 22 14.55 22 11.98 22c-2.58 0-3.87 0-4.83-.54a4 4 0 0 1-1.2-1.13c-.64-.93-.72-2.21-.87-4.79L4.5 5.5"/><path d="M3 5.5h18M16.06 5.5l-.68-1.41c-.45-.93-.68-1.4-1.07-1.69a2 2 0 0 0-.27-.17C13.61 2 13.09 2 12.05 2c-1.07 0-1.6 0-2.04.24a2 2 0 0 0-.28.17c-.39.3-.61.78-1.06 1.75L8.06 5.5"/></svg>',
     trend: '<svg ' + IC + '><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>',
@@ -155,25 +154,6 @@
       });
     });
     return row;
-  }
-  function recheckBrands(o) {
-    toast("Checking brands…");
-    api("/api/feed/post/" + encodeURIComponent(o.id) + "/rescan", { method: "POST" }).then(function (r) {
-      if (!r || !r.ok) throw new Error(r && r.error || "Couldn't re-check");
-      var b = r.brands || null;
-      eachCopy(o.id, function (x) { if (b) x.brands = b; else delete x.brands; });
-      if (b) o.brands = b; else delete o.brands;
-      document.querySelectorAll('.fd-post[data-id="' + o.id + '"] .fd-ph[data-mid]').forEach(function (t) {
-        var old = t.querySelector(".fd-ph-brands"); old && old.remove();
-        var nr = brandRow(o, t.getAttribute("data-mid")); nr && t.appendChild(nr);
-      });
-      brandList().then(function () {
-        var names = []; Object.keys(b || {}).forEach(function (m) { b[m].forEach(function (k) { var n = BR && BR[k] ? BR[k].n : null; n && names.indexOf(n) < 0 && names.push(n); }); });
-        /* nothing tagged: say what the model saw, so a near miss is visible */
-        var seen = (r.seen || []).filter(function (x) { return x && x.brand && !/^unknown$/i.test(x.brand); }).map(function (x) { return x.brand + "?"; });
-        toast(names.length ? "Found " + names.join(", ") : seen.length ? "Not sure enough: " + seen.slice(0, 3).join(", ") : "No brands found");
-      });
-    }).catch(function (e) { toast(e && e.message ? e.message : "Couldn't re-check"); });
   }
   function removeBrand(o, id, k, pill) {
     pill.classList.add("is-busy");
@@ -557,7 +537,6 @@
       { label: "Share", icon: I.share, run: function () { share(p); } }
     ];
     /* owner only: run the brand check again (a wrong tag, or after the detector improves) */
-    if (isOwner() && (p.media || []).length) items.push({ label: "Re-check brands", icon: I.tag, run: function () { recheckBrands(p); } });
     if (canRemove(p.author)) items.push({ label: "Delete", icon: I.trash, danger: true, armed: "Tap again to delete", run: function () { removePost(p); } });
     openMenu(anchor, items);
   }
