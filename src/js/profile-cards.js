@@ -46,9 +46,9 @@
   /* Settings badge picker (dc picked design 4, Dec 8): tap badges in order; the first is your main badge (on your avatar),
      the rest show after it on your profile. A live preview of your name sits on top; tapping a picked badge takes it out. */
   function orderPicker(user, options) {
-    var root=section('Badges'),prev=el('div','mp-bo-prev'),hint=el('p','mp-bo-hint','Tap in order. Your first pick is your main badge.'),grid=el('div','mp-bo-grid'),status=el('p','mp-profile-edit-status'),t=0,busy=false,again=false;
+    var root=section('Badges'),prev=el('div','mp-bo-prev'),hint=el('small','mp-bo-hint','Tap in order · 1st is main'),grid=el('div','mp-bo-grid'),status=el('p','mp-profile-edit-status'),t=0,busy=false,again=false;
     root.classList.add('mp-badge-picker','mp-bo');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-    root.append(prev,hint,grid,status);
+    root.append(prev,grid,status);
     var labels={'100':'100',heart:'Heart',member:'VIP',kitty:'Hello Kitty',mask:'Sleep mask',verified:'Verified',robot:'Bot',every:'Everypower'};
     var star='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9Z"/></svg>';
     function held(){return (user.badges||[]).filter(function(id){return options.allowed(user.username,id)&&String(options.art(id)||'').trim();});}
@@ -56,9 +56,9 @@
     var order=current(),saved=order.join(',');
     function drawPrev(){prev.replaceChildren();prev.appendChild(el('b','',String(user.username||'').toLowerCase()));var row=el('span','mp-bo-prev-b');
       if(!order.length)row.appendChild(el('small','','No badges'));
-      order.forEach(function(id,i){var s=el('span',i?'':'is-main');s.innerHTML=options.art(id);row.appendChild(s);});prev.appendChild(row);}
+      order.forEach(function(id,i){var s=el('span',i?'':'is-main');s.innerHTML=options.art(id);row.appendChild(s);});prev.appendChild(row);prev.appendChild(hint);}
     function paint(){var h=held();grid.replaceChildren();grid.dataset.n=h.length;
-      if(!h.length){hint.textContent='Badges you earn show up here.';}
+      if(!h.length){hint.textContent='Earn badges to show them here';}
       h.forEach(function(id){var b=button('',function(){tap(id,b);},'mp-bo-t');b.dataset.badge=id;var m=el('span','mp-badge-mark');m.innerHTML=options.art(id);m.setAttribute('aria-hidden','true');b.appendChild(m);b.appendChild(el('i','mp-bo-num'));grid.appendChild(b);});
       mark();}
     function mark(){[].forEach.call(grid.children,function(b){var i=order.indexOf(b.dataset.badge),n=b.querySelector('.mp-bo-num');b.classList.toggle('is-on',i>=0);b.classList.toggle('is-main',i===0);
