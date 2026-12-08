@@ -201,7 +201,9 @@
       });
       brandList().then(function () {
         var names = []; Object.keys(b || {}).forEach(function (m) { b[m].forEach(function (k) { var n = BR && BR[k] ? BR[k].n : null; n && names.indexOf(n) < 0 && names.push(n); }); });
-        toast(names.length ? "Found " + names.join(", ") : "No brands found");
+        /* nothing tagged: say what the model saw, so a near miss is visible */
+        var seen = (r.seen || []).filter(function (x) { return x && x.brand && !/^unknown$/i.test(x.brand); }).map(function (x) { return x.brand + "?"; });
+        toast(names.length ? "Found " + names.join(", ") : seen.length ? "Not sure enough: " + seen.slice(0, 3).join(", ") : "No brands found");
       });
     }).catch(function (e) { toast(e && e.message ? e.message : "Couldn't re-check"); });
   }
