@@ -4605,16 +4605,18 @@
       if (busy || !more) return;
       busy = !0;
       var my = epoch;
-      if (page === 1) status("Loading\u2026");
+      /* the first page: tiles that shimmer in the grid (per dc, Dec 8), not "Loading…" */
+      if (page === 1) { status(""); [[1.3, 0.8, 1.1], [0.9, 1.25, 0.75]].forEach(function (rs, ci) { rs.forEach(function (r) { var k = document.createElement("i"); k.className = "mp-skel chat-gif-skel"; k.style.aspectRatio = "1 / " + r; cols[ci].appendChild(k); }); }); }
       mpGifKey().then(function (key) {
         if (my !== epoch) return;
-        if (!key) { busy = !1; more = !1; status("GIFs are almost ready. Check back soon."); return; }
+        if (!key) { busy = !1; more = !1; [].forEach.call(grid.querySelectorAll(".chat-gif-skel"), function (k) { k.remove(); }); status("GIFs are almost ready. Check back soon."); return; }
         ac = window.AbortController ? new AbortController() : null;
         var u = "https://api.klipy.com/api/v1/" + encodeURIComponent(key) + "/gifs/" + (term ? "search" : "trending") + "?page=" + page + "&per_page=24&customer_id=" + encodeURIComponent(mpGifCid()) + "&content_filter=medium" + (term ? "&q=" + encodeURIComponent(term) : "");
         return fetch(u, ac ? { signal: ac.signal } : {}).then(function (r) { if (!r.ok) throw new Error("gif " + r.status); return r.json(); }).then(function (j) {
           if (my !== epoch) return;
           var d = (j && j.data) || {}, list = Array.isArray(d.data) ? d.data : [];
           more = !!d.has_next && list.length > 0; page++;
+          [].forEach.call(grid.querySelectorAll(".chat-gif-skel"), function (k) { k.remove(); });
           list.forEach(add);
           busy = !1;
           status(grid.querySelector(".chat-gif-item") ? "" : term ? "No GIFs found" : "No GIFs right now");
@@ -4622,6 +4624,7 @@
       }).catch(function (e) {
         if (my !== epoch) return;
         busy = !1;
+        [].forEach.call(grid.querySelectorAll(".chat-gif-skel"), function (k) { k.remove(); });
         if (!e || e.name !== "AbortError") status(grid.querySelector(".chat-gif-item") ? "" : "Couldn\u2019t load GIFs. Try again.");
       });
     }
@@ -4702,6 +4705,12 @@
       if (brandLater) return;
       brandLater = setTimeout(function () { if (!dead) mountBrand(); }, 420);
     }
+    /* while searching: rows that shimmer where the songs will land (per dc, Dec 8), not a line of text */
+    function loading() {
+      menu.classList.remove("has-results"); status.textContent = "";
+      var h = ""; for (var i = 0; i < 5; i++) h += '<li class="mp-skel-row" aria-hidden="true"><i class="mp-skel mp-skel-art"></i><span><i class="mp-skel mp-skel-l1"></i><i class="mp-skel mp-skel-l2"></i></span></li>';
+      list.innerHTML = h; fit();
+    }
     function state(title, detail, retry) {
       menu.classList.remove("has-results");fit();
       list.innerHTML = '<li class="chat-music-empty"><span class="chat-music-idle-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><strong></strong><span class="chat-music-detail"></span></li>';
@@ -4774,8 +4783,8 @@
       var query = input.value.trim(), version = epoch;
       menu.classList.remove("is-recent");
       if (query.length < 2) return idle();
-      controller = new AbortController(); status.textContent = "SEARCHING…"; list.setAttribute("aria-busy", "true");
-      state("Finding your sound…", "Searching Apple Music");
+      controller = new AbortController(); list.setAttribute("aria-busy", "true");
+      loading();
       mpMusicSearch(query, controller.signal).then(function (tracks) {
         if (dead || version !== epoch || !menu.isConnected || input.value.trim() !== query) return;
         list.removeAttribute("aria-busy"); render(tracks);
@@ -4788,7 +4797,7 @@
     input.addEventListener("input", function () {
       invalidate();
       if (input.value.trim().length < 2) return search();
-      status.textContent = "SEARCHING…"; state("Finding your sound…", "Searching Apple Music");
+      loading();
       timer = setTimeout(search, 280);
     });
     input.addEventListener("keydown", function (event) {

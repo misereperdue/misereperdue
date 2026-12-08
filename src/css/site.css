@@ -13482,24 +13482,28 @@ html[data-theme="dark"] .fd-plc{background:color-mix(in srgb,#a9d7f5 16%,transpa
 .fd-plc>span:not([class]){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fd-plc small{flex:none;font-size:13px;font-weight:500;opacity:.55}
 .fd-dwho .fd-plc{align-self:flex-start}
-/* in the viewer: glass, over the dark */
-.fd-v-tags{display:flex;flex-wrap:wrap;gap:var(--s-2);width:100%;margin-bottom:var(--s-2)}
-.fd-plc.is-glass,.fd-brand{height:28px;margin:0;color:#fff;background:rgba(10,18,48,.55);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
-html[data-theme="dark"] .fd-plc.is-glass{background:rgba(10,18,48,.55)}
-.fd-plc.is-glass{padding-left:4px}
+/* in the viewer: part of the info card, under a hairline (per dc, Dec 8) */
+.fd-v-tags{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s-2);width:100%;min-height:28px;margin-top:var(--s-1);padding-top:var(--s-3);background:radial-gradient(circle,rgba(255,255,255,.32) 0 1px,transparent 1.4px) 0 0/6px 2px repeat-x;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+.fd-v-tags::-webkit-scrollbar{display:none}
+.fd-plc.is-in-card,.fd-v-brands .fd-brand{flex:none;height:28px;margin:0;color:#fff;background:rgba(255,255,255,.1)}
+.fd-plc.is-in-card{padding-left:4px}
+html[data-theme="dark"] .fd-plc.is-in-card{background:rgba(255,255,255,.1)}
+.fd-ph-brands .fd-brand{color:#fff;background:rgba(10,18,48,.55);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 /* brand tags: on the photo, bottom left */
 .fd-ph-brands{position:absolute;left:var(--s-2);bottom:var(--s-2);z-index:2;display:flex;flex-wrap:wrap;gap:var(--s-1);max-width:calc(100% - 56px);pointer-events:none}
 .fd-v-brands{display:contents}
+.fd-v-brands .fd-brand{padding-left:4px}
 .fd-brand{display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-3) 0 var(--s-2);border-radius:999px;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;transition:opacity 250ms ease}
 .fd-ph-brands .fd-brand{height:24px;gap:var(--s-1);padding:0 var(--s-2) 0 4px;font-size:11px}
 .fd-brand.is-busy{opacity:.45;pointer-events:none}
 .fd-br-logo{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;background:#fff;color:#000}
 .fd-br-logo svg{width:12px;height:12px}
-.fd-br-logo.is-tag{background:#a9d7f5;color:#0a1230}
+.fd-br-logo.is-ini{background:#fff;color:#0a1230;font:800 11px/1 var(--font);letter-spacing:-.02em}
+.fd-br-logo.is-ini.is-two{font-size:11px;letter-spacing:-.06em}
 .fd-ph-brands .fd-br-logo{width:16px;height:16px}
 .fd-ph-brands .fd-br-logo svg{width:11px;height:11px}
 .fd-br-eyes{display:block;flex:none;width:22px;height:12px;background:#a9d7f5;-webkit-mask:url(../img/splash-eyes.png) center/contain no-repeat;mask:url(../img/splash-eyes.png) center/contain no-repeat}
-.fd-brand-x{display:grid;place-items:center;width:20px;height:20px;margin-right:-4px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+.fd-brand-x{display:grid;place-items:center;width:20px;height:20px;margin-right:-4px;padding:0;border:0;border-radius:50%;background:none;color:rgba(255,255,255,.6);cursor:pointer}
 .fd-brand-x svg{width:12px;height:12px}
 .fd-v-brands .fd-brand:has(.fd-brand-x){padding-right:var(--s-1)}
 /* trending place chips, after the city */
@@ -13512,14 +13516,7 @@ html[data-theme="dark"] .fd-plc.is-glass{background:rgba(10,18,48,.55)}
 .fd-c-plx{display:grid;place-items:center;flex:none;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);cursor:pointer}
 .fd-c-plx svg{width:12px;height:12px}
 /* the location sheet */
-.fd-pl-near{display:flex;align-items:center;gap:var(--s-3);width:100%;margin-top:var(--s-2);padding:var(--s-3);border:0;border-radius:16px;background:color-mix(in srgb,#a9d7f5 18%,transparent);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:opacity 250ms ease,transform 150ms ease}
-.fd-pl-near:active{transform:scale(.98)}
-.fd-pl-near.is-busy{opacity:.6}
-.fd-pl-near>svg{flex:none;width:22px;height:22px;color:#2a5d8f}
-html[data-theme="dark"] .fd-pl-near>svg{color:#a9d7f5}
-.fd-pl-near b{display:block;font-size:15px}
-.fd-pl-near small{display:block;margin-top:2px;color:var(--muted);font-size:13px}
-.fd-pl-h{margin:var(--s-3) var(--s-1) var(--s-1);color:var(--muted);font:600 11px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase}
+html[data-theme="dark"] .fd-pl-h{margin:var(--s-3) var(--s-1) var(--s-1);color:var(--muted);font:600 11px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase}
 .fd-pl-h:empty{display:none}
 .fd-pl-box{height:min(44vh,380px)}
 .fd-pl-row .fd-music-tx{flex:1;min-width:0}
@@ -13529,3 +13526,17 @@ html[data-theme="dark"] .fd-pl-near>svg{color:#a9d7f5}
 /* the place page head */
 .fd-pl-big{display:flex;align-items:center;gap:var(--s-3)}
 .fd-pl-big>span:last-child{min-width:0}
+
+/* searching (per dc, Dec 8): shimmering placeholders in the music, GIF and location menus */
+.mp-skel{display:block;border-radius:8px;background:linear-gradient(100deg,color-mix(in srgb,var(--ink) 7%,transparent) 30%,color-mix(in srgb,var(--ink) 14%,transparent) 50%,color-mix(in srgb,var(--ink) 7%,transparent) 70%);background-size:300% 100%;animation:mp-skel 1.3s linear infinite}
+@keyframes mp-skel{from{background-position:100% 0}to{background-position:0 0}}
+.mp-skel-row{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-2);list-style:none}
+.mp-skel-row>span{flex:1;display:flex;flex-direction:column;gap:var(--s-2)}
+.mp-skel-art{flex:none;width:44px;height:44px;border-radius:12px}
+.mp-skel-l1{width:62%;height:12px}
+.mp-skel-l2{width:38%;height:11px;opacity:.7}
+.mp-skel-row:nth-child(2n) .mp-skel-l1{width:48%}
+.mp-skel-row:nth-child(3n) .mp-skel-l2{width:52%}
+.mp-skel-row:nth-child(2){opacity:.85}.mp-skel-row:nth-child(3){opacity:.7}.mp-skel-row:nth-child(4){opacity:.55}.mp-skel-row:nth-child(5){opacity:.4}.mp-skel-row:nth-child(6){opacity:.28}
+.chat-gif-skel{width:100%;border-radius:12px}
+@media (prefers-reduced-motion:reduce){.mp-skel{animation:none}}
