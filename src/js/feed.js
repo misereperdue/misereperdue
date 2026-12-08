@@ -806,7 +806,7 @@
     a.appendChild(box);
     box._focus();
   }
-  /* per dc, Dec 8: the owner's posts carry a faint tilted CC monogram behind them (only that account) */
+  /* per dc, Dec 8: the owner's posts carry a faint tilted CC monogram behind them in the feed (only that account; not on the post page) */
   function ccBg(a, p) { if (p && p.authorInfo && p.authorInfo.owner) { a.classList.add("is-cc"); a.appendChild(el("span", "fd-cc")); } }
   function card(p) {
     var t = p.topReply || null;
@@ -1539,7 +1539,7 @@
     var s = document.querySelector(".fd-stats-replies"); if (s && S.post && S.post.id === id) s.textContent = plural(n, "reply", "replies");
   }
   function detail(p) {
-    var a = el("article", "fd-post is-detail"); a.dataset.id = p.id; ccBg(a, p);
+    var a = el("article", "fd-post is-detail"); a.dataset.id = p.id;
     var top = el("div", "fd-dhead");
     top.appendChild(avButton(p.author, p.authorInfo));
     var who = el("div", "fd-dwho");
