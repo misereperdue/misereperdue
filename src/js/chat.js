@@ -7753,9 +7753,10 @@
     o.appendChild(vipSettingsRow());
     var ze = document.createElement("button");
     ze.type = "button";
-    ze.className = "chat-logout";
-    ze.textContent = "Sign out";
-    ze.addEventListener("click", ft);
+    /* same pill as Sign out on the profile: red tint, icon, tap twice (per dc, Dec 8) */
+    ze.className = "chat-logout mp-profile-manage-link mp-profile-signout";
+    ze.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 17.6c-.1 2-1.7 3.7-3.7 3.7c-.4 0-.9 0-1.4-.1c-3.3-.3-6-3.1-6.2-6.5c-.1-.9-.1-1.8-.1-2.7s0-1.8.1-2.7c.2-3.4 2.9-6.2 6.2-6.5c.5-.1 1-.1 1.4-.1c2 0 3.6 1.7 3.7 3.7M21 12H10M21 12c0-.7-1.9-2.1-2.5-2.7M21 12c0 .7-1.9 2.1-2.5 2.7"/></svg><span>Sign out</span>';
+    ze.addEventListener("click", function () { mpTwoTap(ze, "Tap again to sign out", ft); });
     o.appendChild(ze);
     if (inline) { l.hidden = true; MPProfiles.settings(o); inline.show(o); return; }
     $(i, o);
