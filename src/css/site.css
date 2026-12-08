@@ -13449,5 +13449,5 @@ html[data-theme="dark"] .pay-coupon{--cp-green:#30d158;background:linear-gradien
 .fd-chip.fd-place{gap:var(--s-1)}
 /* per dc, Dec 8: tilted CC monogram behind the owner's Globe posts, tinted per theme */
 .fd-post.is-cc{position:relative;isolation:isolate}
-.fd-post.is-cc>.fd-cc{position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgba(10,18,48,.075);-webkit-mask:url(../img/cc-tile.svg) 0 0/520px 520px repeat;mask:url(../img/cc-tile.svg) 0 0/520px 520px repeat}
+.fd-post.is-cc>.fd-cc{position:absolute;top:0;bottom:0;left:calc(50% - 50vw);width:100vw;z-index:-1;pointer-events:none;background:rgba(10,18,48,.075);-webkit-mask:url(../img/cc-tile.svg) 0 0/520px 520px repeat;mask:url(../img/cc-tile.svg) 0 0/520px 520px repeat}
 html[data-theme="dark"] .fd-post.is-cc>.fd-cc{background:rgba(169,215,245,.11)}
