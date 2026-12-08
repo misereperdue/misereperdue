@@ -60,7 +60,7 @@ export function renderPost(p) {
   const stat = (type, n) => ({ "@type": "InteractionCounter", interactionType: "https://schema.org/" + type, userInteractionCount: n || 0 });
   const ld = [{
     "@context": "https://schema.org", "@type": "DiscussionForumPosting", "@id": url, url, mainEntityOfPage: url,
-    headline: clip(p.text || desc, 110), text: p.text || desc, image: img,
+    headline: clip(p.text || desc, 110), text: p.text || desc, ...(postImg ? { image: img } : {}),
     datePublished: iso(p.createdAt), dateModified: iso(last),
     author: { "@type": "Person", name: p.author, alternateName: "@" + p.author, ...(avatarImg(p.authorInfo) ? { image: avatarImg(p.authorInfo) } : {}) },
     keywords: (p.tags || []).join(", ") || undefined,
