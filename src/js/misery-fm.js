@@ -1342,7 +1342,9 @@
   var lastKey = "";
   function menuPill() {
     var status=menuStatus();
-    document.querySelectorAll('.chat-pmenu-row.chat-misery-fm em').forEach(function(em){em.textContent=status.text;em.className=status.text?'chat-fm-pill':'';});
+    /* off air with a show booked: the same "OFF AIR · 3 DAYS" tag as the nav (per dc, Dec 8) */
+    var tx=status.text||(status.when?'OFF AIR \u00b7 '+status.when:''),cl=status.text?'chat-fm-pill':status.when?'chat-fm-when':'';
+    document.querySelectorAll('.chat-pmenu-row.chat-misery-fm em').forEach(function(em){if(em.textContent!==tx)em.textContent=tx;em.className=cl;});
     if (window.MPDock && MPDock.fm) MPDock.fm();
   }
   function render() {
