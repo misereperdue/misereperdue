@@ -8,7 +8,7 @@ const CSS=fs.readFileSync(path.join(ROOT,'css/site.css'),'utf8');
 const T=[
  ['Shop product actions','<div class="actions">Add to cart</div>','.actions','top'],
  ['Cart grand total','<div id="cart-total"><div class="trow grand">Total $40</div></div>','#cart-total .trow.grand','top'],
- ['Music branding','<div class="chat-music-branding">Deezer</div>','.chat-music-branding','top'],
+ ['Music branding','<div class="chat-music-branding">Deezer</div>','.chat-music-branding','keep'], // a tinted band now, not a dotted line (dc picked option 1, Dec 8),
  ['Music now-playing pin','<div style="position:relative;height:30px"><div class="chat-gp-pin" style="display:block">Pinned</div></div>','.chat-gp-pin','top'],
  ['Globe signature','<div class="forum-sig">— dc</div>','.forum-sig','top'],
  ['Globe toolbar','<div class="forum-toolbar">B I U</div>','.forum-toolbar','bottom'],
