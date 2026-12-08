@@ -13215,13 +13215,19 @@ html body .mp-profile-bar .mp-settings-group>summary strong{font-size:15px;font-
 html body .mp-profile-bar .mp-settings-group>summary small{font-size:13px}
 html body .mp-profile-bar .mp-settings-group>summary>span{gap:2px}
 html body .mp-profile-bar .mp-settings-group>summary>svg{width:16px;height:16px;padding:8px;border-radius:50%;background:var(--set-solid);color:var(--muted);box-sizing:content-box}
-.mp-profile-bar .mp-settings-group{--set-ac:#5ac8fa}
-.mp-profile-bar .mp-settings-group[data-settings="Signature"]{--set-ac:#ff7fc8}
-.mp-profile-bar .mp-settings-group[data-settings="Notifications"]{--set-ac:#ff7a45}
-.mp-profile-bar .mp-settings-group[data-settings="Account"]{--set-ac:#34c759}
-.mp-profile-bar .mp-settings-group[data-settings="VIP"]{--set-ac:#ffc542}
-html body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{width:36px;height:36px;background:color-mix(in srgb,var(--set-ac) 18%,transparent);color:var(--set-ac)}
-html[data-theme="light"] body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{color:color-mix(in srgb,var(--set-ac) 72%,#000)}
+/* darker misery colours (per dc, Dec 8); --set-hi is the readable tone: as-is in light, lifted in dark */
+.mp-profile-bar .mp-settings-group{--set-ac:#1f4e7a;--set-hi:var(--set-ac)}
+.mp-profile-bar .mp-settings-group[data-settings="Signature"]{--set-ac:#6b3a5e}
+.mp-profile-bar .mp-settings-group[data-settings="Notifications"]{--set-ac:#8a4a2a}
+.mp-profile-bar .mp-settings-group[data-settings="Account"]{--set-ac:#2d5e48}
+.mp-profile-bar .mp-settings-group[data-settings="VIP"]{--set-ac:#9a7420}
+html body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{width:36px;height:36px;background:color-mix(in srgb,var(--set-ac) 16%,transparent);color:var(--set-hi);transition:background-color var(--d-fast),color var(--d-fast)}
+html[data-theme="dark"] body .mp-profile-bar .mp-settings-group{--set-hi:color-mix(in srgb,var(--set-ac) 45%,#fff)}
+html[data-theme="dark"] body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{background:color-mix(in srgb,var(--set-ac) 45%,transparent)}
+/* the open section washes in its colour (dc picked style 4, Dec 8) */
+html body .mp-profile-bar .mp-settings-group[open]{background:linear-gradient(180deg,color-mix(in srgb,var(--set-ac) 20%,var(--set-box)),var(--set-box) 140px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--set-hi) 45%,transparent)}
+html body .mp-profile-bar .mp-settings-group[open]>summary strong{color:var(--set-hi)}
+html body .mp-profile-bar .mp-settings-group[open]>summary>:is(.mp-set-ic,svg){background:var(--set-ac);color:#fff}
 html body .mp-profile-bar .mp-settings-content{gap:12px;padding:4px 16px 16px}
 html body .mp-profile-bar .mp-settings-content .chat-field>span,html body .mp-profile-bar .mp-settings-content .chat-pw-title{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 html body .mp-profile-bar .mp-settings-content input:not([type=file]):not([type=checkbox]):not([type=radio]),html body .mp-profile-bar .mp-settings-content textarea{padding:12px 16px;border:0;border-radius:var(--r-2);background:var(--set-solid);box-shadow:none;color:var(--ink)}
