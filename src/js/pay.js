@@ -442,8 +442,8 @@
   }
   /* Promotion code (made in Stripe), per dc, Dec 8: a small "Have a code?" pill that stretches open into a
      full-width pill with the field and a round Apply button. A code the server accepts morphs that same pill into
-     the coupon (a slim navy pill: eyes | code + ticket | amount | remove): sparks rise from the eyes, a light runs once
-     round the edge and the amount counts up. */
+     the coupon, a small navy pill the field's size (eyes | code + ticket | amount | remove): it eases to navy, the
+     contents come into focus, the amount counts up and a few sparks drift out from around the pill. */
   var TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4.8A1.8 1.8 0 0 1 4.8 3H12l9 9-9 9Z"/><circle cx="7.6" cy="7.6" r="1.4"/></svg>';
   var TICKET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5V6.8C3 5.8 3.8 5 4.8 5h14.4c1 0 1.8.8 1.8 1.8v1.7a3.5 3.5 0 0 0 0 7v1.7c0 1-.8 1.8-1.8 1.8H4.8c-1 0-1.8-.8-1.8-1.8v-1.7a3.5 3.5 0 0 0 0-7Z"/><path d="M14.5 5.5v2M14.5 11v2M14.5 16.5v2"/></svg>';
   var codeFresh = "", codeFrom = null;
@@ -451,7 +451,7 @@
     if (applied) {
       var fresh = applied === codeFresh; codeFresh = "";
       return '<div class="pay-code is-on"><div class="pay-coupon' + (fresh ? " is-new" : "") + '" role="group" aria-label="Code ' + esc(applied) + ' applied' + (discount ? ", " + money(discount) + " off" : "") + '">' +
-        (fresh ? '<span class="pay-cp-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>' : "") +
+        (fresh ? '<span class="pay-cp-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>' : "") +
         '<i class="pay-cp-eyes" aria-hidden="true"></i>' +
         '<div class="pay-cp-main"><b>' + esc(applied) + '</b><span class="pay-cp-ico">' + TICKET + "</span></div>" +
         (discount ? '<b class="pay-cp-off" data-off="' + Math.round(discount) + '">−' + money(discount) + "</b>" : "") +
@@ -473,13 +473,8 @@
       var cp = box.querySelector(".pay-coupon.is-new"), off = cp && cp.querySelector(".pay-cp-off");
       if (cp) {
         haptic(12);
-        /* grow out of the exact pill it replaces: clip the coupon to where the pill was, then open to full size */
-        if (codeFrom) {
-          var cr = cp.getBoundingClientRect(), f = codeFrom; codeFrom = null;
-          var px = function (n) { return Math.max(0, Math.round(n)) + "px"; };
-          cp.style.setProperty("--cp-from", "inset(" + px(f.t - cr.top) + " " + px(cr.right - f.r) + " " + px(cr.bottom - f.b) + " " + px(f.l - cr.left) + " round 999px)");
-          cp.style.setProperty("--cp-from-bg", f.bg);
-        }
+        /* same size as the field it replaces: it starts in the field's colour and eases to navy */
+        if (codeFrom) { cp.style.setProperty("--cp-from-bg", codeFrom.bg); codeFrom = null; }
       }
       if (off && !codeReduced()) {
         var to = +off.dataset.off || 0, t0 = 0, D = 650, DELAY = 260;
@@ -514,7 +509,7 @@
     function apply() {
       var c = inp.value.trim().toUpperCase();
       if (!/^[A-Za-z0-9_-]{2,40}$/.test(c)) { inp.focus(); return; }
-      var pr = pill.getBoundingClientRect(); codeFrom = { l: pr.left, r: pr.right, t: pr.top, b: pr.bottom, bg: getComputedStyle(pill).backgroundColor };
+      codeFrom = { bg: getComputedStyle(pill).backgroundColor };
       haptic(8); codeFresh = c; go.classList.add("is-busy"); go.disabled = true; inp.readOnly = true;
       go.innerHTML = '<span class="pay-code-spin"></span>';
       onSet(c);
