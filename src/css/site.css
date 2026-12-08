@@ -7383,7 +7383,7 @@ svg[data-hi].hi-play {
 .chat-plus-menu .chat-pmenu-row:disabled{opacity:.4;cursor:default;pointer-events:none}
 .chat-plus-menu .chat-pmenu-row em{margin-left:auto;font-style:normal;font-size:11px;opacity:.8}
 .chat-plus-menu .chat-pmenu-sep,.mp-divider{margin:6px 12px;border-radius:var(--r-1);flex:none}
-.chat-plus-menu .chat-misery-fm-logo{display:block;width:90px;height:20px;flex:none;background:currentColor;-webkit-mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat;mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat}
+.chat-plus-menu .chat-misery-fm-logo{display:block;width:90px;height:20px;flex:none;background:currentColor;-webkit-mask:url("../assets/misery-fm-logo.svg?v=2") center/contain no-repeat;mask:url("../assets/misery-fm-logo.svg?v=2") center/contain no-repeat}
 .chat-plus-menu .chat-pmenu-row.chat-misery-fm:disabled{opacity:.65}
 @media (prefers-reduced-motion:reduce){.chat-plus-menu,.chat-plus svg{transition:none}}
 /* whisper legibility (light + dark) */
@@ -9996,7 +9996,7 @@ html[data-gprows="s3"] .chat-gp-row,.forum-toolbar:not(.mp-tbar),.sig-bubble .fo
    Top bar: the "is live" phase shows the real Misery FM logo and the bar's own typography; in now
    playing the whole bar is the progress bar. FM menu: a + chat menu sub-panel (same morph, header,
    Back/Close), with even insets and a reworked Station tab. */
-.fm-hd-logo{display:block;flex:none;background:currentColor;-webkit-mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat;mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat}
+.fm-hd-logo{display:block;flex:none;background:currentColor;-webkit-mask:url("../assets/misery-fm-logo.svg?v=2") center/contain no-repeat;mask:url("../assets/misery-fm-logo.svg?v=2") center/contain no-repeat}
 .fm-on .fm-hb-in{color:var(--ink)}
 .fm-on .fm-hb-is{gap:0;color:inherit}
 /* now playing: translucent fill sweeping the whole bar, on the bar's own rounded shape */
@@ -10177,7 +10177,7 @@ html.mp-noscroll,html.mp-noscroll body{overscroll-behavior:none}
 .fm-c .fm-hero.is-off{padding:0;background:none;border:0}
 .fm-c .fm-off{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 16px 16px;border-radius:var(--r-3);overflow:hidden;text-align:center;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 11%,transparent),color-mix(in srgb,var(--accent) 3%,transparent));border:1px solid color-mix(in srgb,var(--accent) 16%,transparent)}
 .fm-c .fm-off>:not(canvas){position:relative;z-index:1}
-.fm-off-logo{display:block;width:118px;height:26px;background:var(--ink);-webkit-mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat;mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat}
+.fm-off-logo{display:block;width:118px;height:26px;background:var(--ink);-webkit-mask:url("../assets/misery-fm-logo.svg?v=2") center/contain no-repeat;mask:url("../assets/misery-fm-logo.svg?v=2") center/contain no-repeat}
 .fm-off-st{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 8px;border-radius:999px;font-size:var(--t-caption);font-weight:700;line-height:1.4;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
 .fm-off-st i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.6}
 .fm-c .fm-off-l{margin:0;max-width:260px;font-size:var(--t-small);line-height:1.35;color:var(--muted)}
@@ -11391,7 +11391,7 @@ html[data-theme="light"] .nv-home-ic svg,html[data-theme="light"] .nv-home-ic sv
 .nv-fm-art[hidden],.nv-fm-ic[hidden],.nv-fm-eyes[hidden]{display:none}
 .nv-fm-line{display:flex;align-items:center;gap:6px;min-width:0}
 .nv-fm-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nv-fm-logo{display:block;width:54px;height:12px;flex:none;background:currentColor;-webkit-mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat;mask:url("../assets/misery-fm-logo.svg?v=1") center/contain no-repeat}
+.nv-fm-logo{display:block;width:54px;height:12px;flex:none;background:currentColor;-webkit-mask:url("../assets/misery-fm-logo.svg?v=2") center/contain no-repeat;mask:url("../assets/misery-fm-logo.svg?v=2") center/contain no-repeat}
 .nv-fm-logo[hidden]{display:none}
 .nv-tx{position:absolute;left:52px;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:0;min-width:0;opacity:0;pointer-events:none}
 .nv-tx b{font-size:var(--t-body);font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
