@@ -69,7 +69,6 @@
     poll: '<svg ' + IC + '><path d="M4 19.5h16"/><rect x="5" y="11" width="3.2" height="6" rx="1"/><rect x="10.4" y="5" width="3.2" height="12" rx="1"/><rect x="15.8" y="8.5" width="3.2" height="8.5" rx="1"/></svg>',
     music: '<svg ' + IC + '><path d="M4.25276 20.302C5.6554 21.5 7.77027 21.5 12 21.5C16.2297 21.5 18.3446 21.5 19.7472 20.302C19.9464 20.1319 20.1319 19.9464 20.302 19.7472C21.5 18.3446 21.5 16.2297 21.5 12C21.5 7.77027 21.5 5.6554 20.302 4.25276C20.1319 4.05358 19.9464 3.86808 19.7472 3.69797C18.3446 2.5 16.2297 2.5 12 2.5C7.77027 2.5 5.6554 2.5 4.25276 3.69797C4.05358 3.86808 3.86808 4.05358 3.69797 4.25276C2.5 5.6554 2.5 7.77027 2.5 12C2.5 16.2297 2.5 18.3446 3.69797 19.7472C3.86808 19.9464 4.05358 20.1319 4.25276 20.302Z"/><path d="M9.05181 16.0523L7.44711 16.6596C7.17802 16.7615 7 17.0193 7 17.3071C7 17.7968 7.49439 18.1317 7.94888 17.9498L8.87139 17.5806C9.25105 17.4287 9.5 17.0608 9.5 16.6517V9.5M15.5518 14.5517L13.9471 15.159C13.678 15.2608 13.5 15.5186 13.5 15.8064C13.5 16.2961 13.9944 16.631 14.4489 16.4491L15.3714 16.08C15.751 15.928 16 15.5602 16 15.1511V8.20125M9.5 9.5L16 8.20125M9.5 9.5V8.65872M16 8.20125V7.35063M16 7.35063V6.5L9.5 7.81743V8.65872M16 7.35063L9.5 8.65872"/></svg>', /* same note as the chat + menu's Music row (per dc) */
     search: '<svg ' + IC + '><circle cx="11" cy="11" r="7.25"/><path d="m20.5 20.5-4.25-4.25"/></svg>',
-    pin: '<svg ' + IC + '><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
     back: '<svg ' + IC + '><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>',
     bell: '<svg ' + IC + '><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>',
     save: '<svg ' + ACT + '><path d="M6.5 5.6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14.6l-5.5-3.7-5.5 3.7Z"/></svg>',
@@ -94,7 +93,7 @@
   function canRemove(authorName, postAuthor) { var k = meKey(); return !!k && (k === lc(authorName) || (postAuthor && k === lc(postAuthor)) || isOwner()); }
   function postUrl(id) { return "https://misereperdue.com/globe/" + encodeURIComponent(id); } // crawlable share link: functions/globe/[id].js gives previewers the post's own title, text and image
   function feedState(key) { return F[key] || (F[key] = { posts: [], next: null, loading: false, done: false, error: false, y: 0, queued: [] }); }
-  function curKey() { return S.feed === "tag" ? "tag:" + S.tag : S.feed === "place" ? "place:" + S.tag : S.feed; }
+  function curKey() { return S.feed === "tag" ? "tag:" + S.tag : S.feed; }
   function eachCopy(id, fn) { Object.keys(F).forEach(function (k) { F[k].posts.forEach(function (p) { if (p.id === id) fn(p); }); }); if (S.post && S.post.id === id) fn(S.post); }
 
   /* ---------- photos + videos ---------- */
@@ -116,40 +115,9 @@
     }, { threshold: [0, 0.6] });
     vio.observe(v);
   }
-  /* ---------- places + brand tags (per dc, Dec 8) ---------- */
-  /* a post can carry a place (OpenStreetMap through Photon, via the worker); a few famous landmarks get their own
-     night tile, everything else a small icon for its kind. Photos can carry brand tags that Cloudflare's free vision
-     model spots; logos are Simple Icons (CC0) plus marks traced from images dc supplied, loaded once from img/brands.json. */
-  var LM = { cn: '<rect x="23.4" y="2" width="1.2" height="10"/><rect x="22.6" y="11.5" width="2.8" height="3.5" rx="1"/><path d="M23.1 15h1.8v4h-1.8z"/><path d="M16.5 19.5h15l-2.4 3.4H18.9z"/><path d="M19.4 23.4h9.2l-1.2 2H20.6z"/><path d="M22.6 25.4h2.8l1.4 17.6h-5.6z"/><path d="M17.5 46l4.6-7h3.8l4.6 7z"/>', burj: '<path d="M24 1.5l.7 8.5h.8l.5 6h1l.6 6.5h1.4l.6 7.5h1.4l.6 8h1.8l.6 8H14l.6-8h1.8l.6-8h1.4l.6-7.5h1.4l.6-6.5h1l.5-6h.8z"/>', msg: '<path d="M7 19c0-2.6 7.6-4.6 17-4.6s17 2 17 4.6v18c0 2.6-7.6 4.6-17 4.6S7 39.6 7 37z"/><g fill="none" stroke="var(--cut)" stroke-width="1.6" stroke-linecap="round"><path d="M7.6 20.4c2.4 2 9 3.3 16.4 3.3s14-1.3 16.4-3.3"/><path d="M11 24.6v13.6M15.5 25.6v14M20 26.1v14.4M24 26.3v14.6M28 26.1v14.4M32.5 25.6v14M37 24.6v13.6"/></g>', esb: '<path d="M23.6 1.5h.8v6h1v3h1.4v4h2v5h2v6h2V46H16V25.5h2v-6h2v-5h2v-4h1.4v-3h1z"/><g fill="var(--cut)"><rect x="19" y="28" width="1.4" height="15"/><rect x="23.3" y="22" width="1.4" height="21"/><rect x="27.6" y="28" width="1.4" height="15"/></g>', eiffel: '<path d="M23.3 2h1.4l.8 7h1l2.4 12.5h2.2l.9 2.2h-1.7L34.6 45h-5.4c-.9-5.6-2.7-8.4-5.2-8.4s-4.3 2.8-5.2 8.4h-5.4l4.3-21.3h-1.7l.9-2.2h2.2L21.5 9h1z"/><path fill="var(--cut)" d="M24 24.5c-1.5 0-2.8 1-3.2 2.6h6.4c-.4-1.6-1.7-2.6-3.2-2.6z"/>', ben: '<path d="M24 1.5l3.6 9.5h-7.2z"/><rect x="20" y="11" width="8" height="4"/><rect x="18.8" y="15" width="10.4" height="11" rx="1"/><rect x="19.8" y="26" width="8.4" height="20"/><circle cx="24" cy="20.5" r="3.6" fill="var(--cut)"/><path d="M24 18.4v2.3l1.5 1" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/><g fill="var(--cut)"><rect x="21.6" y="29" width="1.3" height="14"/><rect x="25.1" y="29" width="1.3" height="14"/></g>', opera: '<path d="M5 39c2-9 7-15 15-17-4 5-5 11-4.6 17z"/><path d="M15 39c2.6-11 8.6-18.6 18.4-21.4-5.4 6-7 13.4-6.6 21.4z"/><path d="M26.5 39c2.4-8 6.8-13 14-14.6-3.8 4.2-4.8 9-4.4 14.6z"/><rect x="3" y="39" width="42" height="4" rx="1"/>', ggb: '<rect x="12" y="8" width="3.2" height="34" rx=".6"/><rect x="32.8" y="8" width="3.2" height="34" rx=".6"/><rect x="2" y="30" width="44" height="2.6" rx="1"/><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 22c4 1 8 0 11.6-13M15.2 9c3 13 6 18 8.8 18s5.8-5 8.8-18M34.4 9C38 22 42 23 46 22"/><path d="M18 30v-8M21 30v-5M24 30v-3M27 30v-5M30 30v-8M6 30v-6M9 30v-10M39 30v-10M42 30v-6" stroke-width=".8"/></g>' };
-  var PCAT = {
-    pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
-    landmark: '<path d="M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2.5 10 12 4l9.5 6z"/>',
-    mall: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
-    cafe: '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
-    food: '<path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8a2 2 0 0 1-2 2M17 21V3c-2 1-3 4-3 7s1 4 3 4"/>',
-    bar: '<path d="M5 4h14l-7 8zM12 12v8M8 20h8"/>',
-    park: '<path d="M12 21v-6M12 3l-6 9h4l-3 4h10l-3-4h4z"/>',
-    stadium: '<ellipse cx="12" cy="9" rx="9" ry="4"/><path d="M3 9v6c0 2.2 4 4 9 4s9-1.8 9-4V9M7 12.5v5M12 13v6M17 12.5v5"/>',
-    museum: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/>',
-    hotel: '<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/>',
-    airport: '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
-    school: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
-    beach: '<path d="M3 13a9 9 0 0 1 18 0zM12 13v7M5 20h14"/>',
-    city: '<path d="M3 21h18M5 21V8l6-3v16M11 21V9h8v12M14 12h2M14 15h2M7 10h2M7 13h2M7 16h2"/>'
-  };
-  PCAT.shop = PCAT.mall;
-  var EYES = '<i class="fd-br-eyes" aria-hidden="true"></i>';
-  function placeIcon(p, big) {
-    if (p && p.lm && LM[p.lm]) return '<span class="fd-lm' + (big ? " is-big" : "") + '" aria-hidden="true"><svg viewBox="0 0 48 48" fill="currentColor">' + LM[p.lm] + "</svg></span>";
-    return '<span class="fd-pl-ic' + (big ? " is-big" : "") + '"><svg ' + IC + ">" + (PCAT[p && p.cat] || PCAT.pin) + "</svg></span>";
-  }
-  function placeLabel(p) { return "<span>" + esc(p.name) + "</span>" + (p.city ? "<small>" + esc(p.city) + "</small>" : ""); }
-  function placePill(p, cls) {
-    var b = btn("fd-plc" + (cls ? " " + cls : ""), "", "Posts at " + p.name + (p.city ? ", " + p.city : ""));
-    b.innerHTML = placeIcon(p) + placeLabel(p);
-    b.addEventListener("click", function (e) { e.stopPropagation(); var vw = b.closest(".fd-viewer"); vw && vw._close && vw._close(); openPlace(p); });
-    return b;
-  }
+  /* ---------- brand tags (per dc, Dec 8) ---------- */
+  /* photos can carry brand tags that Cloudflare's free vision model spots; logos are Simple Icons (CC0) plus marks
+     traced from images dc supplied, loaded once from img/brands.json. */
   var BR = null, brWait = null;
   function brandList() {
     if (BR) return Promise.resolve(BR);
@@ -401,12 +369,11 @@
         c.addEventListener("click", function () { close(); openPost(cr.post); });
         info.appendChild(c);
       }
-      /* the place and this photo's brand tags sit in the info card itself, under a hairline (per dc, Dec 8). When any photo
+      /* this photo's brand tags sit in the info card itself, under a hairline (per dc, Dec 8). When any photo
          in the post has tags the row is always there, so the photo doesn't jump as you swipe between them. */
       var anyBr = o.brands && ids.some(function (m) { return o.brands[m] && o.brands[m].some(function (k) { return !BR || Object.prototype.hasOwnProperty.call(BR, k); }); });
-      if ((o.place && o.place.name) || anyBr) {
+      if (anyBr) {
         var tg = el("div", "fd-v-tags"), vbr = !isVid(o, id) && brandRow(o, id, true);
-        o.place && o.place.name && tg.appendChild(placePill(o.place, "is-in-card"));
         vbr && tg.appendChild(vbr);
         info.appendChild(tg);
       }
@@ -950,7 +917,6 @@
     if (t) rail.appendChild(el("i", "fd-rail"));
     var body = el("div", "fd-body");
     body.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }, true));
-    if (p.place && p.place.name) body.appendChild(placePill(p.place));
     if (p.text) body.appendChild(textBox(p.text, p.author, p.authorInfo));
     if (p.media && p.media.length) body.appendChild(photoGrid(p, function (i) { viewer(p, i); }));
     attachments(p, body);
@@ -1107,22 +1073,8 @@
     var post = el("button", "fd-c-post", opts.reply ? "Reply" : "Post"); post.type = "submit"; post.disabled = true;
     /* posts can carry a GIF, a poll or a song (per dc, #462); one of those at a time */
     var extra = { gif: null, music: null, poll: null }, extraBox = el("div", "fd-c-extra");
-    var gifb = null, pollb = null, musb = null, plb = null;
-    /* a place on the post (per dc, Dec 8): rides along with photos, a GIF, a poll or a song */
-    var place = opts.place || null, placeBox = el("div", "fd-c-place");
-    function setPlace(p) {
-      place = p || null; placeBox.innerHTML = "";
-      plb && plb.classList.toggle("is-on", !!place);
-      if (place) {
-        var c = el("span", "fd-c-plsel", placeIcon(place) + placeLabel(place)), x = btn("fd-c-plx", I.close, "Remove the location");
-        x.addEventListener("click", function (e) { e.stopPropagation(); setPlace(null); });
-        c.appendChild(x); placeBox.appendChild(c);
-      }
-      typeof refresh === "function" && refresh();
-    }
+    var gifb = null, pollb = null, musb = null;
     if (!opts.reply) {
-      plb = btn("fd-tool", I.pin, "Add a location");
-      plb.addEventListener("click", function () { openPlaces(function (p) { setPlace(p); }); });
       gifb = btn("fd-tool", I.gif, "Add a GIF"); pollb = btn("fd-tool", I.poll, "Add a poll"); musb = btn("fd-tool", I.music, "Add a song");
       gifb.addEventListener("click", function () { openGifs(function (url) { setExtra("gif", url); }); });
       musb.addEventListener("click", function () { openMusic(function (m) { setExtra("music", m); }); });
@@ -1136,19 +1088,18 @@
     if (pm) {
       /* tools sit in a scrolling tray with labels; the hint, ring and send circle sit under them */
       var tray = el("div", "fd-c-tray");
-      [[pick, "Photo"], [gifb, "GIF"], [pollb, "Poll"], [musb, "Song"], [plb, "Place"], [atb, "Mention"], [hsb, "Tag"]].forEach(function (x) { if (!x[0]) return; x[0].appendChild(el("span", "fd-tool-l", x[1])); tray.appendChild(x[0]); });
+      [[pick, "Photo"], [gifb, "GIF"], [pollb, "Poll"], [musb, "Song"], [atb, "Mention"], [hsb, "Tag"]].forEach(function (x) { if (!x[0]) return; x[0].appendChild(el("span", "fd-tool-l", x[1])); tray.appendChild(x[0]); });
       post.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
       post.setAttribute("aria-label", "Post");
       bar.append(tray, file, el("span", "fd-sp"), count);
     } else {
       bar.append(pick);
-      if (gifb) bar.append(gifb, pollb, musb, plb);
+      if (gifb) bar.append(gifb, pollb, musb);
       bar.append(atb, hsb, file, el("span", "fd-sp"), count);
     }
     if (opts.onCancel) { var cancel = btn("fd-c-cancel", "Cancel"); cancel.addEventListener("click", function (e) { e.stopPropagation(); opts.onCancel(); }); bar.appendChild(cancel); }
     bar.appendChild(post);
-    main.append(nm, ta, ac, thumbs, extraBox, placeBox, bar);
-    place && setTimeout(function () { setPlace(place); }, 0);
+    main.append(nm, ta, ac, thumbs, extraBox, bar);
     f.append(railc, main);
     /* what you're replying to (per dc, #467): shown above the field while the pill is open */
     if (opts.bar || pm) {
@@ -1271,7 +1222,7 @@
       count.innerHTML = ta.value.length ? ring(left, maxLen) : "";
       count.classList.toggle("is-warn", left <= 40); count.classList.toggle("is-over", left <= 0);
       pick.disabled = photos.length >= maxPh;
-      f.classList.toggle("is-open", !!(len || photos.length || extra.gif || extra.music || extra.poll || (place && place !== opts.place) || f.contains(document.activeElement) || !ac.hidden));
+      f.classList.toggle("is-open", !!(len || photos.length || extra.gif || extra.music || extra.poll || f.contains(document.activeElement) || !ac.hidden));
     }
     function grow() { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 300) + "px"; }
     /* @ and # autocomplete */
@@ -1364,13 +1315,12 @@
       var body = { text: ta.value.trim(), media: photos.filter(function (x) { return x.id; }).map(function (x) { return x.id; }) };
       if (extra.gif) body.gif = extra.gif;
       if (extra.music) body.music = extra.music;
-      if (place) body.place = place;
       if (extra.poll) body.poll = { options: extra.poll.map(function (v) { return v.trim(); }).filter(Boolean) };
       f.classList.add("is-busy"); hideAc(); refresh();
       opts.send(body).then(function () {
         /* a song in the post becomes your profile's now playing too (per dc, Dec 6e) */
         try { body.music && body.music.url && window.MPChat && MPChat.listenFromSong && MPChat.listenFromSong(body.music.url); } catch (_) {}
-        ta.value = opts.prefill || ""; grow(); photos = []; thumbs.innerHTML = ""; setExtra(null); setPlace(opts.place); ta.blur(); haptic(10);
+        ta.value = opts.prefill || ""; grow(); photos = []; thumbs.innerHTML = ""; setExtra(null); ta.blur(); haptic(10);
       }).catch(function (er) { toast(er && er.message ? er.message : "Couldn't post. Try again."); }).then(function () { f.classList.remove("is-busy"); refresh(); });
     });
     f._focus = function () { ta.focus(); var c = ta.value.length; try { ta.setSelectionRange(c, c); } catch (e) {} };
@@ -1464,66 +1414,18 @@
     setTimeout(function () { inp.focus({ preventScroll: true }); }, 380);
   }
 
-  /* the location sheet (per dc, Dec 8): search and the places popular on the Globe (Near me came out, per dc). Free
-     OpenStreetMap data through the worker. */
-  function openPlaces(onPick) {
-    var sh = sheet("Add a location", "fd-pick-place"); if (!sh) { toast("Locations aren't available here"); return; }
-    var lab = el("label", "fd-msearch", I.search), inp = el("input"); inp.type = "search"; inp.placeholder = "Search places"; inp.setAttribute("aria-label", "Search places"); inp.enterKeyHint = "search";
-    lab.appendChild(inp);
-    var hd = el("p", "fd-pl-h"), st = el("p", "fd-mstatus"), ul = el("div", "fd-mlist"), box = el("div", "fd-mbox fd-pl-box");
-    var osm = el("p", "fd-pl-osm", 'Places from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">\u00a9 OpenStreetMap</a> contributors');
-    box.append(hd, st, ul); sh.body.append(lab, box, osm);
-    var t = 0, epoch = 0;
-    function row(p) {
-      var b = btn("fd-mrow fd-pl-row"), cn = "";
-      if (p.cc) { try { cn = new Intl.DisplayNames(["en"], { type: "region" }).of(p.cc) || ""; } catch (e) {} }
-      b.innerHTML = placeIcon(p, true) + '<span class="fd-music-tx"><b>' + esc(p.name) + "</b><span>" + esc([p.city, cn].filter(Boolean).join(", ")) + "</span></span>" + (p.n ? '<span class="fd-pl-n">' + esc(plural(p.n, "person", "people")) + "</span>" : "");
-      b.addEventListener("click", function () { haptic(8); onPick(p); sh.close(); });
-      return b;
-    }
-    function show(list, head, empty) {
-      ul.innerHTML = ""; hd.textContent = list.length ? head : "";
-      st.textContent = list.length ? "" : empty;
-      list.forEach(function (p) { ul.appendChild(row(p)); });
-      sh.resize && sh.resize();
-    }
-    function popular() {
-      var my = ++epoch;
-      var go = function () { if (my === epoch) show(S.popular || [], "Popular on the Globe", "Search for a place"); };
-      go(); if (!S.trendAt) loadTrend().then(go, function () {});
-    }
-    function ask(q, head, empty) {
-      var my = ++epoch;
-      st.textContent = ""; hd.textContent = ""; ul.innerHTML = ""; ul.appendChild(skelRows(6)); ul.setAttribute("aria-busy", "true");
-      api("/api/places?" + q).then(function (r) {
-        if (my !== epoch) return;
-        if (!r || !r.ok) throw new Error(r && r.error);
-        ul.removeAttribute("aria-busy"); show(r.places || [], head, empty);
-      }).catch(function (e) { if (my === epoch) { ul.innerHTML = ""; ul.removeAttribute("aria-busy"); st.textContent = e && e.message ? e.message : "Couldn't search places. Try again."; } });
-    }
-    function find() {
-      var q = inp.value.trim();
-      if (q.length < 2) { popular(); return; }
-      ask("q=" + encodeURIComponent(q), "Places", "No places found");
-    }
-    inp.addEventListener("input", function () { clearTimeout(t); t = setTimeout(find, 320); });
-    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); clearTimeout(t); find(); } });
-    popular();
-    setTimeout(function () { inp.focus({ preventScroll: true }); }, 380);
-  }
 
   /* ---------- trending ---------- */
   function loadTrend() {
     if (Date.now() - S.trendAt < 60e3) return Promise.resolve(S.trend);
     S.trendAt = Date.now();
-    return api("/api/feed/tags").then(function (r) { S.trend = (r && r.ok && r.tags) || []; S.place = (r && r.ok && r.place) || null; S.places = (r && r.ok && r.places) || []; S.popular = (r && r.ok && r.popular) || []; paintTrend(); return S.trend; }, function () { S.trendAt = 0; return S.trend; });
+    return api("/api/feed/tags").then(function (r) { S.trend = (r && r.ok && r.tags) || []; S.place = (r && r.ok && r.place) || null; paintTrend(); return S.trend; }, function () { S.trendAt = 0; return S.trend; });
   }
   function paintTrend() {
     var box = root && root.querySelector(".fd-trend"); if (!box) return;
     box.innerHTML = "";
     var pl = S.place && /^[A-Z]{2}$/.test(S.place.cc) ? S.place : null;
-    var pls = (S.places || []).filter(function (x) { return x && x.name && x.id; }).slice(0, 4);
-    if (!S.trend.length && !pl && !pls.length) { box.hidden = true; return; }
+    if (!S.trend.length && !pl) { box.hidden = true; return; }
     box.hidden = false;
     box.appendChild(el("span", "fd-trend-lbl", I.trend + "<span>Trending</span>"));
     /* the most active place this week, with its flag (per dc, Dec 6): "City, Country", or the country alone */
@@ -1537,11 +1439,6 @@
       box.appendChild(pc);
       (function wave(n) { if (window.MPWaveFlag) return window.MPWaveFlag(pc.firstChild, pl.cc, 24, 20); if (n < 20 && pc.isConnected) setTimeout(function () { wave(n + 1); }, 300); })(0);
     }
-    /* the places people post from most this week (per dc, Dec 8), after the city */
-    pls.forEach(function (x) {
-      var b = btn("fd-chip fd-plchip", placeIcon(x) + "<span>" + esc(x.name) + "</span>", "Posts at " + x.name);
-      b.addEventListener("click", function () { openPlace(x); }); box.appendChild(b);
-    });
     S.trend.slice(0, 8).forEach(function (t) {
       var b = btn("fd-chip", "#" + esc(t.tag)); b.addEventListener("click", function () { openTag(t.tag); }); box.appendChild(b);
     });
@@ -1556,7 +1453,6 @@
       if (e) return;
       var msg = S.feed === "saved" ? "<p>Nothing saved yet</p><small>Tap the bookmark on any post to keep it here.</small>"
         : S.feed === "tag" ? "<p>No posts in #" + esc(S.tag) + " yet</p><small>Start it off.</small>"
-        : S.feed === "place" ? "<p>No posts here yet</p><small>Be the first to post from this place.</small>"
         : "<p>No posts yet</p><small>Be the first to post on the Globe.</small>";
       list.appendChild(el("div", "fd-empty", msg));
     } else if (e) e.remove();
@@ -1605,9 +1501,8 @@
   function renderList(fromTab, prevFeed) {
     S.view = "list"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
     root.innerHTML = "";
-    var wrap = el("div", "fd" + (S.feed === "tag" || S.feed === "place" ? " fd-tagview" : ""));
-    if (S.feed === "place") wrap.appendChild(placeHead());
-    else if (S.feed === "tag") {
+    var wrap = el("div", "fd" + (S.feed === "tag" ? " fd-tagview" : ""));
+    if (S.feed === "tag") {
       /* a Back of its own (per dc, Dec 6f), the same circle as on a post page */
       var tb = btn("fd-thb fd-thback fd-tagback", I.back, "Back"); tb.addEventListener("click", goBack);
       var th = el("div", "fd-taghead");
@@ -1619,8 +1514,7 @@
       wrap.appendChild(tabs(prevFeed));
     }
     if (S.feed === "all") { var tr = el("div", "fd-trend"); tr.hidden = true; wrap.appendChild(tr); }
-    var here = S.feed === "place" && S.placeInfo && S.placeInfo.id === "osm:" + S.tag ? S.placeInfo : null;
-    if (S.feed !== "saved") wrap.appendChild(composer({ send: sendPost, prefill: S.feed === "tag" ? "#" + S.tag + " " : "", placeholder: S.feed === "tag" ? "Post in #" + S.tag : here ? "Post from " + here.name : "", place: here }));
+    if (S.feed !== "saved") wrap.appendChild(composer({ send: sendPost, prefill: S.feed === "tag" ? "#" + S.tag + " " : "", placeholder: S.feed === "tag" ? "Post in #" + S.tag : "" }));
     pill = btn("fd-newpill", "New posts"); pill.hidden = true;
     pill.addEventListener("click", function () { flushQueued(); window.scrollTo({ top: 0, behavior: RM.matches ? "auto" : "smooth" }); });
     wrap.appendChild(pill);
@@ -1646,7 +1540,6 @@
   }
   function addTop(p, mine) {
     var keys = ["all"].concat((p.tags || []).map(function (t) { return "tag:" + t; }));
-    if (p.place && p.place.id) keys.push("place:" + p.place.id.slice(4));
     keys.forEach(function (k) { if (!F[k]) return; var st = F[k]; if (!st.posts.some(function (x) { return x.id === p.id; })) st.posts.unshift(p); });
     if (S.view !== "list" || !list || keys.indexOf(curKey()) < 0) return;
     if (list.querySelector('.fd-post[data-id="' + p.id + '"]')) return;
@@ -1663,7 +1556,6 @@
   function feedQuery(st) {
     var q = "/api/feed?limit=15" + (st.next ? "&before=" + encodeURIComponent(st.next) : "");
     if (S.feed === "saved") q += "&saved=1"; else if (S.feed === "tag") q += "&tag=" + encodeURIComponent(S.tag);
-    else if (S.feed === "place") q += "&place=" + encodeURIComponent("osm:" + S.tag);
     return q;
   }
   function loadMore() {
@@ -1678,11 +1570,6 @@
         if (st.posts.some(function (x) { return x.id === p.id; })) return;
         st.posts.push(p); if (live) list.appendChild(card(p));
       });
-      /* opened from a link: the place's name comes with its first post */
-      if (live && S.feed === "place" && !(S.placeInfo && S.placeInfo.id === "osm:" + S.tag)) {
-        var fp = (r.posts || []).filter(function (x) { return x.place && x.place.id === "osm:" + S.tag; })[0];
-        if (fp) { S.placeInfo = fp.place; var oh = root.querySelector(".fd-taghead"); oh && oh.replaceWith(placeHead()); }
-      }
       st.next = r.next; st.done = !r.next; st.loaded = true;
     }).catch(function () {
       st.error = true;
@@ -1764,7 +1651,6 @@
     var who = el("div", "fd-dwho");
     who.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }, true));
     top.append(who);
-    if (p.place && p.place.name) who.appendChild(placePill(p.place));
     a.appendChild(top);
     if (p.text) a.appendChild(textBox(p.text, p.author, p.authorInfo));
     if (p.media && p.media.length) a.appendChild(photoGrid(p, function (i) { viewer(p, i); }));
@@ -1889,23 +1775,6 @@
     push("#globe/tag/" + t);
     ensureRoot(); renderList(); window.scrollTo(0, 0);
   }
-  function openPlace(p) {
-    if (!p || !/^osm:[NWR]\d{1,15}$/.test(p.id || "")) return;
-    rememberY();
-    S.feed = "place"; S.tag = p.id.slice(4); S.placeInfo = p; S.postId = null;
-    push("#globe/place/" + S.tag);
-    ensureRoot(); renderList(); window.scrollTo(0, 0);
-  }
-  /* the place page's head: its tile, name and city, the same Back circle as a tag page */
-  function placeHead() {
-    var p = S.placeInfo && S.placeInfo.id === "osm:" + S.tag ? S.placeInfo : { name: "Place", cat: "pin" };
-    var tb = btn("fd-thb fd-thback fd-tagback", I.back, "Back"); tb.addEventListener("click", goBack);
-    var th = el("div", "fd-taghead fd-plhead");
-    var big = el("div", "fd-tag-big fd-pl-big", placeIcon(p, true) + "<span>" + esc(p.name) + "</span>");
-    var cn = ""; if (p.cc) { try { cn = new Intl.DisplayNames(["en"], { type: "region" }).of(p.cc) || ""; } catch (e) {} }
-    th.append(tb, big, el("div", "fd-tag-sub", esc([p.city, cn].filter(Boolean).join(", ") || "Posts from here")));
-    return th;
-  }
   function goBack() {
     if (/^#globe\/./.test(location.hash) && history.length > 1 && S.navved) { history.back(); return; }
     S.feed = "all"; S.tag = ""; S.postId = null;
@@ -1917,7 +1786,6 @@
     if ((m = /^#globe\/(p\d+)$/.exec(h))) return { view: "post", id: m[1] };
     if (h === "#globe/saved") return { view: "list", feed: "saved" };
     if ((m = /^#globe\/tag\/([A-Za-z0-9_]{1,30})$/.exec(h))) return { view: "list", feed: "tag", tag: m[1].toLowerCase() };
-    if ((m = /^#globe\/place\/([NWR]\d{1,15})$/.exec(h))) return { view: "list", feed: "place", tag: m[1] };
     return { view: "list", feed: "all" };
   }
   function showFromHash() {
@@ -1938,7 +1806,7 @@
       if (lc(m.post.author) === meKey()) return; // your own arrives from the POST
       var all = feedState("all");
       if (all.posts.some(function (x) { return x.id === m.post.id; }) || all.queued.some(function (x) { return x.id === m.post.id; })) return;
-      var here = S.view === "list" && (curKey() === "all" || (S.feed === "tag" && (m.post.tags || []).indexOf(S.tag) >= 0) || (S.feed === "place" && m.post.place && m.post.place.id === "osm:" + S.tag));
+      var here = S.view === "list" && (curKey() === "all" || (S.feed === "tag" && (m.post.tags || []).indexOf(S.tag) >= 0));
       if (here && window.scrollY < 120) addTop(m.post);
       else if (here) { feedState(curKey()).queued.unshift(m.post); if (pill) pill.hidden = false; }
       else all.queued.unshift(m.post);

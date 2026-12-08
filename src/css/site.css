@@ -13464,30 +13464,10 @@ html[data-theme="dark"] .fd-post.is-cc>.fd-cc{background-image:url(../img/cc-til
 html[data-theme="dark"] .fd-list>.fd-post.is-cc:last-child>.fd-cc{background-image:linear-gradient(to bottom,transparent calc(100% - 160px),var(--bg)),url(../img/cc-tile-dark.svg)}
 .fd-list>.fd-post.is-cc:last-child>.fd-cc{background-size:100% 100%,520px 520px;background-repeat:no-repeat,repeat}
 
-/* ---------- places + brand tags (per dc, Dec 8) ---------- */
-/* the landmark tile, "Night": an ice silhouette glowing on a starry navy sky */
-.fd-lm{--cut:#122452;position:relative;display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;overflow:hidden;isolation:isolate;color:#cfeaff;background:radial-gradient(90% 70% at 50% 110%,rgba(169,215,245,.45),transparent 60%),linear-gradient(170deg,#2b4a8c,#0a1230 75%);box-shadow:inset 0 0 0 1px rgba(169,215,245,.28)}
-.fd-lm svg{position:relative;z-index:1;width:16px;height:16px;filter:drop-shadow(0 0 2px rgba(169,215,245,.75))}
-.fd-lm.is-big{width:44px;height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(169,215,245,.28),inset 0 1px 0 rgba(255,255,255,.18)}
-.fd-lm.is-big svg{width:34px;height:34px;filter:drop-shadow(0 0 3px rgba(169,215,245,.75))}
-.fd-lm.is-big::before{content:"";position:absolute;inset:0;background:radial-gradient(1px 1px at 18% 22%,#fff,transparent),radial-gradient(1px 1px at 78% 14%,#fff,transparent),radial-gradient(1.2px 1.2px at 64% 34%,#fff,transparent),radial-gradient(1px 1px at 30% 44%,#fff,transparent),radial-gradient(1px 1px at 86% 48%,#fff,transparent);opacity:.8}
-.fd-pl-ic{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:#0a1230;color:#a9d7f5}
-.fd-pl-ic svg{width:13px;height:13px}
-.fd-pl-ic.is-big{width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
-.fd-pl-ic.is-big svg{width:22px;height:22px}
-/* the place pill under the name */
-.fd-plc{display:inline-flex;align-items:center;gap:var(--s-1);max-width:100%;height:24px;margin:var(--s-1) 0 2px;padding:0 var(--s-2) 0 2px;border:0;border-radius:999px;background:color-mix(in srgb,#2a5d8f 10%,transparent);color:var(--ink);font:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer;transition:transform 150ms ease}
-html[data-theme="dark"] .fd-plc{background:color-mix(in srgb,#a9d7f5 16%,transparent)}
-.fd-plc:active{transform:scale(.96)}
-.fd-plc>span:not([class]){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fd-plc small{flex:none;font-size:13px;font-weight:500;opacity:.55}
-.fd-dwho .fd-plc{align-self:flex-start}
-/* in the viewer: part of the info card, under a hairline (per dc, Dec 8) */
+/* ---------- brand tags (per dc, Dec 8) ---------- */
 .fd-v-tags{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s-2);width:100%;min-height:28px;margin-top:var(--s-1);padding-top:var(--s-3);background:radial-gradient(circle,rgba(255,255,255,.32) 0 1px,transparent 1.4px) 0 0/6px 2px repeat-x;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
 .fd-v-tags::-webkit-scrollbar{display:none}
-.fd-plc.is-in-card,.fd-v-brands .fd-brand{flex:none;height:28px;margin:0;color:#fff;background:rgba(255,255,255,.1)}
-.fd-plc.is-in-card{padding-left:4px}
-html[data-theme="dark"] .fd-plc.is-in-card{background:rgba(255,255,255,.1)}
+.fd-v-brands .fd-brand{flex:none;height:28px;margin:0;color:#fff;background:rgba(255,255,255,.1)}
 .fd-ph-brands .fd-brand{color:#fff;background:rgba(10,18,48,.55);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 /* brand tags: on the photo, bottom left */
 .fd-ph-brands{position:absolute;left:var(--s-2);bottom:var(--s-2);z-index:2;display:flex;flex-wrap:wrap;gap:var(--s-1);max-width:calc(100% - 56px);pointer-events:none}
@@ -13505,28 +13485,8 @@ html[data-theme="dark"] .fd-plc.is-in-card{background:rgba(255,255,255,.1)}
 .fd-brand-x{display:grid;place-items:center;width:20px;height:20px;margin-right:-4px;padding:0;border:0;border-radius:50%;background:none;color:rgba(255,255,255,.6);cursor:pointer}
 .fd-brand-x svg{width:12px;height:12px}
 .fd-v-brands .fd-brand:has(.fd-brand-x){padding-right:var(--s-1)}
-/* trending place chips, after the city */
-.fd-chip.fd-plchip{display:inline-flex;align-items:center;gap:var(--s-1);padding-left:4px;white-space:nowrap}
-/* the composer: the chosen place, removable */
-.fd-c-place:empty{display:none}
-.fd-c-plsel{display:inline-flex;align-items:center;gap:var(--s-1);max-width:100%;height:28px;margin-top:var(--s-2);padding:0 4px;border-radius:999px;background:color-mix(in srgb,#a9d7f5 22%,transparent);color:var(--ink);font-size:13px;font-weight:600;line-height:1}
-.fd-c-plsel>span:not([class]){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fd-c-plsel small{flex:none;font-size:13px;font-weight:500;opacity:.55}
-.fd-c-plx{display:grid;place-items:center;flex:none;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);cursor:pointer}
-.fd-c-plx svg{width:12px;height:12px}
-/* the location sheet */
-html[data-theme="dark"] .fd-pl-h{margin:var(--s-3) var(--s-1) var(--s-1);color:var(--muted);font:600 11px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase}
-.fd-pl-h:empty{display:none}
-.fd-pl-box{height:min(44vh,380px)}
-.fd-pl-row .fd-music-tx{flex:1;min-width:0}
-.fd-pl-n{flex:none;color:var(--muted);font-size:13px}
-.fd-pl-osm{margin:var(--s-2) 0 0;color:var(--muted);font-size:11px;text-align:center}
-.fd-pl-osm a{color:inherit}
-/* the place page head */
-.fd-pl-big{display:flex;align-items:center;gap:var(--s-3)}
-.fd-pl-big>span:last-child{min-width:0}
 
-/* searching (per dc, Dec 8): shimmering placeholders in the music, GIF and location menus */
+/* searching (per dc, Dec 8): shimmering placeholders in the music and GIF menus */
 .mp-skel{display:block;border-radius:8px;background:linear-gradient(100deg,color-mix(in srgb,var(--ink) 7%,transparent) 30%,color-mix(in srgb,var(--ink) 14%,transparent) 50%,color-mix(in srgb,var(--ink) 7%,transparent) 70%);background-size:300% 100%;animation:mp-skel 1.3s linear infinite}
 @keyframes mp-skel{from{background-position:100% 0}to{background-position:0 0}}
 .mp-skel-row{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-2);list-style:none}
