@@ -11819,7 +11819,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .fd-more{flex:none;margin:0 0 0 auto;width:32px;height:32px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:none;color:var(--fd-soft);cursor:pointer}
 .fd-more svg{width:18px;height:18px}
 /* a circle around the ... with a pressed state, and it stays lit while its menu is open (per dc, Dec 8) */
-.fd-more{background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 1px var(--fd-line);transition:transform 150ms ease,background-color 150ms ease,color 150ms ease}
+.fd-more{background:color-mix(in srgb,var(--ink) 6%,transparent);transition:transform 150ms ease,background-color 150ms ease,color 150ms ease}
 .fd-more:active{transform:scale(.88);background:color-mix(in srgb,var(--ink) 14%,transparent)}
 .fd-more.is-open{background:color-mix(in srgb,var(--ink) 14%,transparent);color:var(--ink)}
 .fd-text{margin:2px 0 0;font-size:15px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
