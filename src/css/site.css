@@ -13465,7 +13465,7 @@ html[data-theme="dark"] .fd-list>.fd-post.is-cc:last-child>.fd-cc{background-ima
 .fd-list>.fd-post.is-cc:last-child>.fd-cc{background-size:100% 100%,520px 520px;background-repeat:no-repeat,repeat}
 
 /* ---------- brand tags (per dc, Dec 8) ---------- */
-.fd-v-tags{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s-2);width:100%;min-height:28px;margin-top:var(--s-1);padding-top:var(--s-3);background:radial-gradient(circle,rgba(255,255,255,.32) 0 1px,transparent 1.4px) 0 0/6px 2px repeat-x;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+.fd-v-tags{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s-2);width:100%;min-height:28px;margin-top:var(--s-1);overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
 .fd-v-tags::-webkit-scrollbar{display:none}
 .fd-v-brands .fd-brand{flex:none;height:28px;margin:0;color:#fff;background:rgba(255,255,255,.1)}
 .fd-ph-brands .fd-brand{color:#fff;background:rgba(10,18,48,.55);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
@@ -13473,6 +13473,12 @@ html[data-theme="dark"] .fd-list>.fd-post.is-cc:last-child>.fd-cc{background-ima
 .fd-ph-brands{position:absolute;left:var(--s-2);bottom:var(--s-2);z-index:2;display:flex;flex-wrap:wrap;gap:var(--s-1);max-width:calc(100% - 56px);pointer-events:none}
 .fd-v-brands{display:contents}
 .fd-v-brands .fd-brand{padding-left:4px}
+button.fd-brand{border:0;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.fd-brand:active{transform:scale(.96)}
+.fd-chip.fd-chip-br{display:inline-flex;align-items:center;gap:var(--s-2);padding-left:var(--s-1)}
+.fd-chip-br .fd-br-logo{width:18px;height:18px}
+.fd-brandhead .fd-tag-big{display:flex;align-items:center;gap:var(--s-3);min-height:40px}
+.fd-brandhead .fd-tag-big .fd-br-logo{width:40px;height:40px}
 .fd-brand{display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-3) 0 var(--s-2);border-radius:999px;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;transition:opacity 250ms ease}
 .fd-ph-brands .fd-brand{height:24px;gap:var(--s-1);padding:0 var(--s-2) 0 4px;font-size:11px}
 .fd-brand.is-busy{opacity:.45;pointer-events:none}
@@ -13482,9 +13488,6 @@ html[data-theme="dark"] .fd-list>.fd-post.is-cc:last-child>.fd-cc{background-ima
 .fd-br-logo.is-ini.is-two{font-size:11px;letter-spacing:-.06em}
 .fd-ph-brands .fd-br-logo{width:16px;height:16px}
 .fd-br-eyes{display:block;flex:none;width:15px;height:9px;background:currentColor;-webkit-mask:url(../img/splash-eyes.png) center/contain no-repeat;mask:url(../img/splash-eyes.png) center/contain no-repeat}
-.fd-brand-x{display:grid;place-items:center;width:20px;height:20px;margin-right:-4px;padding:0;border:0;border-radius:50%;background:none;color:rgba(255,255,255,.6);cursor:pointer}
-.fd-brand-x svg{width:12px;height:12px}
-.fd-v-brands .fd-brand:has(.fd-brand-x){padding-right:var(--s-1)}
 
 /* searching (per dc, Dec 8): shimmering placeholders in the music and GIF menus */
 .mp-skel{display:block;border-radius:8px;background:linear-gradient(100deg,color-mix(in srgb,var(--ink) 7%,transparent) 30%,color-mix(in srgb,var(--ink) 14%,transparent) 50%,color-mix(in srgb,var(--ink) 7%,transparent) 70%);background-size:300% 100%;animation:mp-skel 1.3s linear infinite}

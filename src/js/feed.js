@@ -10,7 +10,7 @@
   var root = null, list = null, sentinel = null, io = null, pill = null, menuEl = null;
   /* one cache per feed: "all", "saved", "tag:<t>" */
   var F = {};
-  var S = { view: "list", feed: "all", tag: "", postId: null, post: null, trend: [], trendAt: 0 };
+  var S = { view: "list", feed: "all", tag: "", brand: "", trendBrands: [], postId: null, post: null, trend: [], trendAt: 0 };
   var RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
 
   /* ---------- helpers ---------- */
@@ -92,7 +92,7 @@
   function canRemove(authorName, postAuthor) { var k = meKey(); return !!k && (k === lc(authorName) || (postAuthor && k === lc(postAuthor)) || isOwner()); }
   function postUrl(id) { return "https://misereperdue.com/globe/" + encodeURIComponent(id); } // crawlable share link: functions/globe/[id].js gives previewers the post's own title, text and image
   function feedState(key) { return F[key] || (F[key] = { posts: [], next: null, loading: false, done: false, error: false, y: 0, queued: [] }); }
-  function curKey() { return S.feed === "tag" ? "tag:" + S.tag : S.feed; }
+  function curKey() { return S.feed === "tag" ? "tag:" + S.tag : S.feed === "brand" ? "brand:" + S.brand : S.feed; }
   function eachCopy(id, fn) { Object.keys(F).forEach(function (k) { F[k].posts.forEach(function (p) { if (p.id === id) fn(p); }); }); if (S.post && S.post.id === id) fn(S.post); }
 
   /* ---------- photos + videos ---------- */
@@ -130,8 +130,9 @@
     var mark = k === "misereperdue" ? '<span class="fd-br-logo is-mp" aria-hidden="true">' + EYES + "</span>" : b.p ? '<span class="fd-br-logo"><svg viewBox="' + esc(b.v || "-5 -5 34 34") + '" fill="currentColor" aria-hidden="true"><path d="' + esc(b.p) + '"/></svg></span>' : '<span class="fd-br-logo is-ini' + (ini.length > 1 ? " is-two" : "") + '" aria-hidden="true">' + esc(ini) + "</span>";
     return { name: nm, html: mark + "<span>" + esc(nm) + "</span>" };
   }
-  /* the brand pills for one photo: glass on the tile, bigger in the viewer where the author (or dc) can take one off */
-  function brandRow(o, id, inViewer) {
+  /* the brand pills for one photo: glass on the tile; in the viewer each opens that brand's page.
+     Tags can't be taken off (per dc, Dec 8). */
+  function brandRow(o, id, inViewer, onPick) {
     var keys = o && o.brands && o.brands[id];
     if (!keys || !keys.length) return null;
     var row = el("div", inViewer ? "fd-v-brands" : "fd-ph-brands");
@@ -141,35 +142,15 @@
       var shown = keys.filter(function (k) { return BR && Object.prototype.hasOwnProperty.call(BR, k); });
       if (!shown.length) { row.remove(); return; }
       shown.forEach(function (k) {
-        var f = brandFace(k), pill = el("span", "fd-brand", f.html);
+        var f = brandFace(k), pill;
         if (inViewer) {
-          pill.setAttribute("aria-label", "Brand: " + f.name);
-          if (canRemove(o.author)) {
-            var x = btn("fd-brand-x", I.close, "Remove the " + f.name + " tag");
-            x.addEventListener("click", function (e) { e.stopPropagation(); removeBrand(o, id, k, pill); });
-            pill.appendChild(x);
-          }
-        }
+          pill = btn("fd-brand", f.html, "Posts tagged " + f.name);
+          pill.addEventListener("click", function (e) { e.stopPropagation(); onPick ? onPick(k) : openBrand(k); });
+        } else pill = el("span", "fd-brand", f.html);
         row.appendChild(pill);
       });
     });
     return row;
-  }
-  function removeBrand(o, id, k, pill) {
-    pill.classList.add("is-busy");
-    api("/api/feed/post/" + encodeURIComponent(o.id) + "/brand", { method: "POST", body: { media: id, brand: k } }).then(function (r) {
-      if (!r || !r.ok) throw new Error(r && r.error || "Couldn't remove the tag");
-      var left = (o.brands[id] || []).filter(function (x) { return x !== k; });
-      eachCopy(o.id, function (x) { x.brands = x.brands || {}; if (left.length) x.brands[id] = left; else delete x.brands[id]; });
-      if (o.brands) { if (left.length) o.brands[id] = left; else delete o.brands[id]; }
-      var row = pill.parentNode; pill.remove(); row && !row.children.length && row.remove();
-      /* the tiles in the feed follow */
-      document.querySelectorAll('.fd-post[data-id="' + o.id + '"] .fd-ph[data-mid="' + id + '"]').forEach(function (t) {
-        var old = t.querySelector(".fd-ph-brands"); old && old.remove();
-        var nr = brandRow(o, id); nr && t.appendChild(nr);
-      });
-      haptic(8);
-    }).catch(function (e) { pill.classList.remove("is-busy"); toast(e && e.message ? e.message : "Couldn't remove the tag"); });
   }
   function tile(o, id, i, n, onOpen) {
     var vid = isVid(o, id);
@@ -349,11 +330,11 @@
         c.addEventListener("click", function () { close(); openPost(cr.post); });
         info.appendChild(c);
       }
-      /* this photo's brand tags sit in the info card itself, under a hairline (per dc, Dec 8). When any photo
+      /* this photo's brand tags sit in the info card itself (no divider, per dc, Dec 8). When any photo
          in the post has tags the row is always there, so the photo doesn't jump as you swipe between them. */
       var anyBr = o.brands && ids.some(function (m) { return o.brands[m] && o.brands[m].some(function (k) { return !BR || Object.prototype.hasOwnProperty.call(BR, k); }); });
       if (anyBr) {
-        var tg = el("div", "fd-v-tags"), vbr = !isVid(o, id) && brandRow(o, id, true);
+        var tg = el("div", "fd-v-tags"), vbr = !isVid(o, id) && brandRow(o, id, true, function (k) { close(); openBrand(k); });
         vbr && tg.appendChild(vbr);
         info.appendChild(tg);
       }
@@ -1398,13 +1379,13 @@
   function loadTrend() {
     if (Date.now() - S.trendAt < 60e3) return Promise.resolve(S.trend);
     S.trendAt = Date.now();
-    return api("/api/feed/tags").then(function (r) { S.trend = (r && r.ok && r.tags) || []; S.place = (r && r.ok && r.place) || null; paintTrend(); return S.trend; }, function () { S.trendAt = 0; return S.trend; });
+    return api("/api/feed/tags").then(function (r) { S.trend = (r && r.ok && r.tags) || []; S.trendBrands = (r && r.ok && r.brands) || []; S.place = (r && r.ok && r.place) || null; paintTrend(); return S.trend; }, function () { S.trendAt = 0; return S.trend; });
   }
   function paintTrend() {
     var box = root && root.querySelector(".fd-trend"); if (!box) return;
     box.innerHTML = "";
     var pl = S.place && /^[A-Z]{2}$/.test(S.place.cc) ? S.place : null;
-    if (!S.trend.length && !pl) { box.hidden = true; return; }
+    if (!S.trend.length && !S.trendBrands.length && !pl) { box.hidden = true; return; }
     box.hidden = false;
     box.appendChild(el("span", "fd-trend-lbl", I.trend + "<span>Trending</span>"));
     /* the most active place this week, with its flag (per dc, Dec 6): "City, Country", or the country alone */
@@ -1418,6 +1399,16 @@
       box.appendChild(pc);
       (function wave(n) { if (window.MPWaveFlag) return window.MPWaveFlag(pc.firstChild, pl.cc, 24, 20); if (n < 20 && pc.isConnected) setTimeout(function () { wave(n + 1); }, 300); })(0);
     }
+    /* the week's brands, each with its logo, open that brand's page (per dc, Dec 8) */
+    if (S.trendBrands.length) brandList().then(function () {
+      var at = box.querySelector(".fd-chip:not(.fd-place)");
+      S.trendBrands.slice(0, 6).forEach(function (t) {
+        if (!BR || !Object.prototype.hasOwnProperty.call(BR, t.brand)) return;
+        var f = brandFace(t.brand), b = btn("fd-chip fd-chip-br", f.html, "Posts tagged " + f.name);
+        b.addEventListener("click", function () { openBrand(t.brand); });
+        box.insertBefore(b, at);
+      });
+    });
     S.trend.slice(0, 8).forEach(function (t) {
       var b = btn("fd-chip", "#" + esc(t.tag)); b.addEventListener("click", function () { openTag(t.tag); }); box.appendChild(b);
     });
@@ -1432,6 +1423,7 @@
       if (e) return;
       var msg = S.feed === "saved" ? "<p>Nothing saved yet</p><small>Tap the bookmark on any post to keep it here.</small>"
         : S.feed === "tag" ? "<p>No posts in #" + esc(S.tag) + " yet</p><small>Start it off.</small>"
+        : S.feed === "brand" ? "<p>No " + esc(BR && BR[S.brand] ? BR[S.brand].n : "brand") + " posts yet</p><small>Photos with the logo show up here.</small>"
         : "<p>No posts yet</p><small>Be the first to post on the Globe.</small>";
       list.appendChild(el("div", "fd-empty", msg));
     } else if (e) e.remove();
@@ -1447,7 +1439,7 @@
         if (S.feed === d[0]) { window.scrollTo({ top: 0, behavior: RM.matches ? "auto" : "smooth" }); return; }
         feedState(curKey()).y = window.scrollY;
         var from = S.feed;
-        S.feed = d[0]; S.tag = "";
+        S.feed = d[0]; S.tag = ""; S.brand = "";
         try { history.replaceState(null, "", d[0] === "saved" ? "#globe/saved" : "#globe"); } catch (e) {}
         haptic(6);
         renderList(true, from);
@@ -1480,8 +1472,18 @@
   function renderList(fromTab, prevFeed) {
     S.view = "list"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
     root.innerHTML = "";
-    var wrap = el("div", "fd" + (S.feed === "tag" ? " fd-tagview" : ""));
-    if (S.feed === "tag") {
+    var wrap = el("div", "fd" + (S.feed === "tag" || S.feed === "brand" ? " fd-tagview" : ""));
+    if (S.feed === "brand") {
+      /* a brand's page, like a #tag (per dc, Dec 8): its logo, its name, every photo it was found in */
+      var bb = btn("fd-thb fd-thback fd-tagback", I.back, "Back"); bb.addEventListener("click", goBack);
+      var bh = el("div", "fd-taghead fd-brandhead"), big = el("div", "fd-tag-big"), sub = el("div", "fd-tag-sub");
+      bh.appendChild(bb); bh.append(big, sub); wrap.appendChild(bh);
+      var want = S.brand;
+      brandList().then(function () {
+        if (S.brand !== want || !BR || !BR[want]) return;
+        var f = brandFace(want); big.innerHTML = f.html; sub.textContent = "Posts tagged " + f.name;
+      });
+    } else if (S.feed === "tag") {
       /* a Back of its own (per dc, Dec 6f), the same circle as on a post page */
       var tb = btn("fd-thb fd-thback fd-tagback", I.back, "Back"); tb.addEventListener("click", goBack);
       var th = el("div", "fd-taghead");
@@ -1493,7 +1495,7 @@
       wrap.appendChild(tabs(prevFeed));
     }
     if (S.feed === "all") { var tr = el("div", "fd-trend"); tr.hidden = true; wrap.appendChild(tr); }
-    if (S.feed !== "saved") wrap.appendChild(composer({ send: sendPost, prefill: S.feed === "tag" ? "#" + S.tag + " " : "", placeholder: S.feed === "tag" ? "Post in #" + S.tag : "" }));
+    if (S.feed !== "saved" && S.feed !== "brand") wrap.appendChild(composer({ send: sendPost, prefill: S.feed === "tag" ? "#" + S.tag + " " : "", placeholder: S.feed === "tag" ? "Post in #" + S.tag : "" }));
     pill = btn("fd-newpill", "New posts"); pill.hidden = true;
     pill.addEventListener("click", function () { flushQueued(); window.scrollTo({ top: 0, behavior: RM.matches ? "auto" : "smooth" }); });
     wrap.appendChild(pill);
@@ -1534,7 +1536,7 @@
   }
   function feedQuery(st) {
     var q = "/api/feed?limit=15" + (st.next ? "&before=" + encodeURIComponent(st.next) : "");
-    if (S.feed === "saved") q += "&saved=1"; else if (S.feed === "tag") q += "&tag=" + encodeURIComponent(S.tag);
+    if (S.feed === "saved") q += "&saved=1"; else if (S.feed === "tag") q += "&tag=" + encodeURIComponent(S.tag); else if (S.feed === "brand") q += "&brand=" + encodeURIComponent(S.brand);
     return q;
   }
   function loadMore() {
@@ -1754,9 +1756,16 @@
     push("#globe/tag/" + t);
     ensureRoot(); renderList(); window.scrollTo(0, 0);
   }
+  function openBrand(k) {
+    k = lc(k); if (!/^[a-z0-9]{1,30}$/.test(k)) return;
+    rememberY();
+    S.feed = "brand"; S.brand = k; S.tag = ""; S.postId = null;
+    push("#globe/brand/" + k);
+    ensureRoot(); renderList(); window.scrollTo(0, 0);
+  }
   function goBack() {
     if (/^#globe\/./.test(location.hash) && history.length > 1 && S.navved) { history.back(); return; }
-    S.feed = "all"; S.tag = ""; S.postId = null;
+    S.feed = "all"; S.tag = ""; S.brand = ""; S.postId = null;
     try { history.replaceState(null, "", "#globe"); } catch (e) {}
     showFromHash();
   }
@@ -1765,6 +1774,7 @@
     if ((m = /^#globe\/(p\d+)$/.exec(h))) return { view: "post", id: m[1] };
     if (h === "#globe/saved") return { view: "list", feed: "saved" };
     if ((m = /^#globe\/tag\/([A-Za-z0-9_]{1,30})$/.exec(h))) return { view: "list", feed: "tag", tag: m[1].toLowerCase() };
+    if ((m = /^#globe\/brand\/([a-z0-9]{1,30})$/.exec(h))) return { view: "list", feed: "brand", brand: m[1] };
     return { view: "list", feed: "all" };
   }
   function showFromHash() {
@@ -1772,7 +1782,7 @@
     var r = parse(location.hash || "");
     if (r.view === "post") { S.postId = r.id; renderPost(r.id); return; }
     S.postId = null; S.post = null; replyForm = null;
-    S.feed = r.feed; S.tag = r.tag || "";
+    S.feed = r.feed; S.tag = r.tag || ""; S.brand = r.brand || "";
     renderList();
     var y = feedState(curKey()).y || 0;
     requestAnimationFrame(function () { window.scrollTo(0, y); });
@@ -1843,7 +1853,7 @@
     refresh: function () { return S.view === "post" ? (renderPost(S.postId) || Promise.resolve()) : reload(); }
   });
   window.MPFeed = {
-    render: render, route: render, openPost: openPost, openTag: openTag, reload: reload,
+    render: render, route: render, openPost: openPost, openTag: openTag, openBrand: openBrand, reload: reload,
     goHome: function () { S.feed = "all"; S.tag = ""; try { history.replaceState(null, "", "#globe"); } catch (e) {} showFromHash(); },
     compose: function () { S.feed = "all"; S.tag = ""; try { history.replaceState(null, "", "#globe"); } catch (e) {} showFromHash(); setTimeout(function () { var t = root && root.querySelector(".fd-c-text"); t && t.focus(); }, 60); }
   };
