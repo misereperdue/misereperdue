@@ -21,4 +21,4 @@ Use open GitHub issues and PRs as the source of truth for agent ownership, progr
 - misereperdue/misereperdue — website
 - misereperdue/misery-worker — Cloudflare Worker
 
-Do not merge or deploy without explicit user approval. Coordinate API changes across repositories. See AGENTS.md.
+Site PRs merge and deploy once checks pass; Worker code deploys need dc's explicit approval (see docs/WORKING_WITH_DC.md). Coordinate API changes across repositories. See AGENTS.md.

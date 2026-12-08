@@ -1,0 +1,42 @@
+{
+ "hash": "shop",
+ "setup": "MPOpenProfile()",
+ "wait": ".mp-profile-bar .mp-settings-group",
+ "clip": ".mp-profile-bar .mp-settings-group",
+ "states": [
+  {
+   "name": "closed",
+   "js": "document.querySelectorAll('.mp-settings-group').forEach(d=>d.open=false)"
+  },
+  {
+   "name": "open",
+   "js": "document.querySelector('.mp-settings-group[data-settings=\"Account\"]').open=true"
+  }
+ ],
+ "variants": [
+  {
+   "name": "Grouped list",
+   "css": "html:root body .mp-profile-bar .mp-settings-group{margin:0!important;border-radius:0!important;box-shadow:none!important}\nhtml:root body .mp-profile-bar .mp-settings-group:not(.mp-settings-group + .mp-settings-group){border-radius:22px 22px 0 0!important}html:root body .mp-profile-bar .mp-settings-group:not(:has(+ .mp-settings-group)){border-radius:0 0 22px 22px!important;margin-bottom:16px!important}\nhtml:root body .mp-profile-bar .mp-settings-group+.mp-settings-group>summary{box-shadow:inset 62px .5px 0 -62px transparent}\nhtml:root body .mp-profile-bar .mp-settings-group+.mp-settings-group{background-image:linear-gradient(color-mix(in srgb,var(--ink) 12%,transparent),color-mix(in srgb,var(--ink) 12%,transparent))!important;background-size:calc(100% - 64px) .5px!important;background-position:64px 0!important;background-repeat:no-repeat!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary{min-height:52px!important;padding:8px 14px!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary small{display:none}\nhtml:root body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{width:30px!important;height:30px!important;border-radius:8px!important;background:var(--set-ac)!important;color:#fff!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic svg{width:17px;height:17px}\nhtml:root body .mp-profile-bar .mp-settings-group>summary>svg{background:none!important;padding:0!important;transform:rotate(-90deg);opacity:.5}\nhtml:root body .mp-profile-bar .mp-settings-group[open]>summary>svg{transform:rotate(0)}\nhtml:root body .mp-profile-bar .mp-settings-group .mp-settings-content{padding:4px 14px 16px 58px}"
+  },
+  {
+   "name": "Lift cards",
+   "css": "html:root body .mp-profile-bar .mp-settings-group{margin:0 0 8px!important;border-radius:20px!important;background:var(--set-solid)!important;backdrop-filter:none!important;box-shadow:none!important;transition:background .25s,box-shadow .25s}\nhtml:root body .mp-profile-bar .mp-settings-group[open]{background:var(--bg)!important;box-shadow:0 10px 30px rgba(0,0,0,.12),0 0 0 .5px color-mix(in srgb,var(--ink) 10%,transparent)!important;margin:8px 0 16px!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary{min-height:56px!important;padding:8px 12px!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary small{display:none}\nhtml:root body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{width:36px!important;height:36px!important;border-radius:11px!important;background:var(--set-ac)!important;color:#fff!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary>svg{background:none!important;padding:4px!important}"
+  },
+  {
+   "name": "Outline",
+   "css": "html:root body .mp-profile-bar .mp-settings-group{margin:0 0 10px!important;border-radius:18px!important;background:transparent!important;backdrop-filter:none!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)!important}\nhtml:root body .mp-profile-bar .mp-settings-group[open]{box-shadow:inset 0 0 0 1.5px var(--ink)!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{background:none!important;color:var(--ink)!important;width:24px!important;height:24px!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary>svg{display:none}\nhtml:root body .mp-profile-bar .mp-settings-group>summary::after{content:\"+\";font:300 26px/1 system-ui;color:var(--muted);width:28px;text-align:center}\nhtml:root body .mp-profile-bar .mp-settings-group[open]>summary::after{content:\"\\2212\";color:var(--ink)}\nhtml:root body .mp-profile-bar .mp-settings-group[open]>summary{border-bottom:1px dotted color-mix(in srgb,var(--ink) 25%,transparent);margin-bottom:12px}"
+  },
+  {
+   "name": "Accent wash",
+   "css": "html:root body .mp-profile-bar .mp-settings-group{margin:0 0 10px!important;border-radius:22px!important;position:relative;transition:background .3s}\nhtml:root body .mp-profile-bar .mp-settings-group[open]{background:linear-gradient(180deg,color-mix(in srgb,var(--set-ac) 22%,var(--set-box)),var(--set-box) 140px)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--set-ac) 45%,transparent)!important}\nhtml:root body .mp-profile-bar .mp-settings-group[open]>summary strong{color:var(--set-ac)}\nhtml:root body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{border-radius:50%!important}\nhtml:root body .mp-profile-bar .mp-settings-group[open]>summary>.mp-set-ic{background:var(--set-ac)!important;color:#fff!important}\nhtml:root body .mp-profile-bar .mp-settings-group[open]>summary>svg{background:var(--set-ac)!important;color:#fff!important}"
+  },
+  {
+   "name": "Pill rows",
+   "css": "html:root body .mp-profile-bar .mp-settings-group{margin:0 0 8px!important;border-radius:999px!important;transition:border-radius .3s}\nhtml:root body .mp-profile-bar .mp-settings-group[open]{border-radius:28px!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary{min-height:54px!important;padding:7px 8px 7px 7px!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{width:40px!important;height:40px!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary small{display:none}\nhtml:root body .mp-profile-bar .mp-settings-group>summary>svg{background:transparent!important}\nhtml:root body .mp-profile-bar .mp-settings-group[open]>summary{position:relative;margin-bottom:14px}\nhtml:root body .mp-profile-bar .mp-settings-group[open]>summary::after{content:\"\";position:absolute;left:18px;right:18px;bottom:-7px;border-bottom:2px dotted color-mix(in srgb,var(--ink) 22%,transparent)}\nhtml:root body .mp-profile-bar .mp-settings-group .mp-settings-content{padding:0 18px 18px}"
+  },
+  {
+   "name": "Value list",
+   "css": "html:root body .mp-profile-bar .mp-settings-group{margin:0 0 6px!important;border-radius:16px!important;background:var(--set-solid)!important;backdrop-filter:none!important;box-shadow:none!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary{min-height:52px!important;padding:6px 16px!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary>span{flex-direction:row!important;align-items:baseline;justify-content:space-between;gap:8px!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary small{text-align:right;font-size:13px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\nhtml:root body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{background:none!important;width:22px!important;height:22px!important}\nhtml:root body .mp-profile-bar .mp-settings-group>summary>svg{background:none!important;padding:0!important;width:14px!important;height:14px!important;transform:rotate(-90deg);opacity:.45}\nhtml:root body .mp-profile-bar .mp-settings-group[open]>summary>svg{transform:rotate(0)}\nhtml:root body .mp-profile-bar .mp-settings-group[open]>summary small{opacity:0}\nhtml:root body .mp-profile-bar .mp-settings-group[open]{background:color-mix(in srgb,var(--set-solid) 100%,var(--set-ac) 8%)!important}"
+  }
+ ]
+}
