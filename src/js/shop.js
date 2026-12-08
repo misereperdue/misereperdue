@@ -771,52 +771,59 @@ var MPShop = (function () {
   window.addEventListener("hashchange", gpMarkSeen);
   gpMarkSeen();
   function gpK(n) { return n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
-  /* Waving flag (per dc, Dec 8, from their screen recording): the buyer's own country flag ripples like
-     cloth in checkout and in the bag, nowhere else. window.MPWaveFlag(host, cc) fills a span with a canvas:
-     the system emoji flag is drawn once, then redrawn each frame in 1px columns shifted on a sine wave
-     (pinned at the pole side) with light and shade along the folds. Where the system has no colour flag
-     emoji (Windows shows letters), or there is no country, the span keeps the plain emoji/text. One still
-     frame under reduced motion; one shared loop that sleeps off screen and in hidden tabs. */
-  var wfSup;
-  function wfOK() {
-    if (wfSup !== undefined) return wfSup;
-    try {
-      var c = document.createElement("canvas"), x = c.getContext("2d");
-      c.width = c.height = 24; x.font = "20px sans-serif"; x.textBaseline = "top"; x.fillText("🇺🇸", 0, 0);
-      var d = x.getImageData(0, 0, 24, 24).data, col = 0;
-      for (var i = 0; i < d.length; i += 4) if (d[i + 3] > 100 && Math.abs(d[i] - d[i + 2]) > 60) col++;
-      wfSup = col > 8;
-    } catch (e) { wfSup = !1; }
-    return wfSup;
-  }
-  function wfEmoji(cc) { return /^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(127462 + cc.charCodeAt(0) - 65, 127462 + cc.charCodeAt(1) - 65) : ""; }
+  /* Waving flag (per dc, Dec 8): the buyer's own country flag ripples like cloth in checkout and in the bag,
+     nowhere else. The artwork is the same on every system: self-hosted SVGs (img/flags/, from flag-icons, MIT),
+     never the emoji. window.MPWaveFlag(host, cc, w, h) fills a span with a canvas. Each frame the flag is
+     redrawn in 1px columns on a travelling sine wave, pinned at the pole side; the far side of each fold is
+     drawn slightly shorter (perspective), folds get light and shade plus a moving gloss, and a soft shadow
+     follows the cloth, so it reads as 3D. Rounded corners, a hairline edge. One still frame under reduced
+     motion; one shared loop that sleeps off screen and in hidden tabs; plain text if the image can't load. */
   var wfSrcs = {};
-  function wfSrc(cc) {
-    if (wfSrcs[cc] !== undefined) return wfSrcs[cc];
-    var c = document.createElement("canvas"), x = c.getContext("2d"), S = 96, o = null;
-    c.width = c.height = S; x.font = "80px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(wfEmoji(cc), S / 2, S / 2 + 4);
-    var d = x.getImageData(0, 0, S, S).data, l = S, r = 0, t = S, b = 0;
-    for (var y = 0; y < S; y++) for (var i = 0; i < S; i++) if (d[(y * S + i) * 4 + 3] > 40) { i < l && (l = i); i > r && (r = i); y < t && (t = y); y > b && (b = y); }
-    if (r > l && b > t) { o = document.createElement("canvas"); o.width = r - l + 1; o.height = b - t + 1; o.getContext("2d").drawImage(c, l, t, o.width, o.height, 0, 0, o.width, o.height); }
-    return (wfSrcs[cc] = o);
+  function wfSrc(cc, done) {
+    var e = wfSrcs[cc];
+    if (e) { e.img ? done(e.img) : e.err ? done(null) : e.q.push(done); return; }
+    e = wfSrcs[cc] = { q: [done] };
+    var im = new Image();
+    im.onload = function () {
+      var W = 160, H = 120, R = 14, c = document.createElement("canvas"), x = c.getContext("2d");
+      c.width = W; c.height = H;
+      x.beginPath(); x.moveTo(R, 0); x.arcTo(W, 0, W, H, R); x.arcTo(W, H, 0, H, R); x.arcTo(0, H, 0, 0, R); x.arcTo(0, 0, W, 0, R); x.closePath();
+      x.save(); x.clip();
+      try { x.drawImage(im, 0, 0, W, H); } catch (er) {}
+      /* fabric: a faint top-lit gradient and a hairline edge */
+      var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgba(255,255,255,.18)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,.14)");
+      x.fillStyle = g; x.fillRect(0, 0, W, H); x.restore();
+      x.lineWidth = 3; x.strokeStyle = "rgba(0,0,0,.16)"; x.stroke();
+      e.img = c; e.q.forEach(function (f) { f(c); }); e.q = [];
+    };
+    im.onerror = function () { e.err = !0; e.q.forEach(function (f) { f(null); }); e.q = []; };
+    im.src = "img/flags/" + cc.toLowerCase() + ".svg";
   }
   var wfAll = [], wfRaf = 0, wfIO = window.IntersectionObserver ? new IntersectionObserver(function (en) { en.forEach(function (e) { e.target._wfVis = e.isIntersecting; }); wfKick(); }) : null;
   function wfKick() { if (!wfRaf && wfAll.length) wfRaf = requestAnimationFrame(wfLoop); }
   function wfDraw(cv, now, still) {
-    var s = wfSrc(cv._wfCC); if (!s) return;
+    var s = cv._wfImg; if (!s) return;
     var W = cv._wfW, H = cv._wfH, dpr = Math.min(window.devicePixelRatio || 1, 3);
     if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    var x = cv.getContext("2d"), t = still ? 0.6 : now / 1000, fw = W - 2, fh = Math.min(H - 4, fw * s.height / s.width), oy = (H - fh) / 2, i, u, ph;
+    var x = cv.getContext("2d"), t = still ? 0.55 : now / 1000,
+      pad = Math.max(2, Math.round(H * 0.14)), fw = W - pad * 2, fh = Math.min(H - pad * 2, fw * 0.75),
+      ox = pad, oy = (H - fh) / 2 - 1, A = fh * 0.085, K = 4.6, SP = 5.2, i, u, ph, dy, d, hh, top;
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    var col = function (k) { u = k / fw; ph = u * K - t * SP; d = 0.3 + u * 0.7; dy = Math.sin(ph) * A * d; hh = fh * (1 - 0.07 * d * (1 - Math.cos(ph)) / 2); top = oy + dy + (fh - hh) / 2; };
+    /* soft shadow under the cloth, following the wave */
+    x.fillStyle = "rgba(0,0,0,.22)";
+    for (i = 0; i < fw; i += 2) { col(i); x.fillRect(ox + i + 1, top + hh - 1, 2, 2.2); }
     for (i = 0; i < fw; i++) {
-      u = i / fw; ph = u * 5.2 - t * 6.5;
-      x.drawImage(s, Math.floor(u * s.width), 0, Math.max(1, Math.ceil(s.width / fw)), s.height, 1 + i, oy + Math.sin(ph) * (H / 11) * (0.25 + u), 1.05, fh);
+      col(i);
+      x.drawImage(s, Math.floor(u * s.width), 0, Math.max(1, Math.ceil(s.width / fw)), s.height, ox + i, top, 1.05, hh);
     }
+    /* light, shade and a travelling gloss, only on the flag (source-atop) */
     x.globalCompositeOperation = "source-atop";
     for (i = 0; i < fw; i++) {
-      u = i / fw; var sh = Math.cos(u * 5.2 - t * 6.5) * (0.25 + u * 0.75);
-      x.fillStyle = sh > 0 ? "rgba(255,255,255," + sh * 0.2 + ")" : "rgba(0,0,0," + -sh * 0.26 + ")";
-      x.fillRect(1 + i, 0, 1.05, H);
+      u = i / fw; ph = u * K - t * SP; d = 0.35 + u * 0.65;
+      var sh = Math.cos(ph) * d, gl = Math.pow(Math.max(0, Math.cos(ph - 0.9)), 14) * d;
+      x.fillStyle = sh > 0 ? "rgba(255,255,255," + (sh * 0.16 + gl * 0.38) + ")" : "rgba(0,0,0," + -sh * 0.32 + ")";
+      x.fillRect(ox + i, 0, 1.05, H);
     }
     x.globalCompositeOperation = "source-over";
   }
@@ -825,7 +832,7 @@ var MPShop = (function () {
     var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, any = !1;
     wfAll = wfAll.filter(function (cv) { return cv.isConnected; });
     wfAll.forEach(function (cv) {
-      if (cv._wfVis === false || !cv.getClientRects().length) return;
+      if (!cv._wfImg || cv._wfVis === false || !cv.getClientRects().length) return;
       if (still && cv._wfDone) return;
       wfDraw(cv, now, still); cv._wfDone = !0; any = !0;
     });
@@ -835,16 +842,20 @@ var MPShop = (function () {
   window.MPWaveFlag = function (host, cc, w, h) {
     if (!host) return;
     cc = String(cc || "").toUpperCase();
-    if (host._wfCC === cc && host.firstChild && host.firstChild._wfCC === cc) return;
+    if (host._wfCC === cc) return;
     host._wfCC = cc;
-    if (!/^[A-Z]{2}$/.test(cc) || !wfOK() || !wfSrc(cc)) { host.textContent = wfEmoji(cc); host.classList.remove("is-wave"); return; }
+    host.textContent = ""; host.classList.remove("is-wave");
+    if (!/^[A-Z]{2}$/.test(cc)) return;
     var cv = document.createElement("canvas");
     cv.className = "mp-wflag"; cv.setAttribute("aria-hidden", "true");
-    cv._wfCC = cc; cv._wfW = w || 24; cv._wfH = h || 18;
+    cv._wfW = w || 26; cv._wfH = h || 22;
     cv.style.width = cv._wfW + "px"; cv.style.height = cv._wfH + "px";
-    host.textContent = ""; host.appendChild(cv); host.classList.add("is-wave");
-    wfAll.push(cv); wfIO && wfIO.observe(cv);
-    wfKick();
+    host.appendChild(cv); host.classList.add("is-wave");
+    wfSrc(cc, function (img) {
+      if (host._wfCC !== cc) return;
+      if (!img) { host.textContent = cc; host.classList.remove("is-wave"); return; }
+      cv._wfImg = img; wfAll.push(cv); wfIO && wfIO.observe(cv); wfKick();
+    });
   };
   /* The buyer's country for the bag (same cached lookup as checkout: /api/geo, Cloudflare's own request data). */
   function bagGeo() {
@@ -1932,7 +1943,7 @@ var MPShop = (function () {
     if (shipTx) bagGeo().then(function (cc) {
       if (!cc || !shipTx.isConnected || shipTx.querySelector(".cg-flag")) return;
       var fl = document.createElement("span"); fl.className = "cg-flag"; fl.setAttribute("role", "img"); fl.setAttribute("aria-label", cc);
-      shipTx.appendChild(fl); window.MPWaveFlag(fl, cc, 20, 15);
+      shipTx.appendChild(fl); window.MPWaveFlag(fl, cc, 28, 22);
     });
   }
   function cartBarTotal() {

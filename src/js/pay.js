@@ -215,7 +215,7 @@
       var f = flagOf(cc), el = root && root.querySelector(".pay-sub");
       if (!f || !el || el.querySelector(".pay-flag")) return;
       var s = document.createElement("span"); s.className = "pay-flag"; s.setAttribute("role", "img"); s.setAttribute("aria-label", cc); s.textContent = f;
-      el.insertBefore(s, el.firstChild); setFlag(s, cc, 20, 15);
+      el.insertBefore(s, el.firstChild); setFlag(s, cc, 26, 20);
     });
   }
   function row(k, v, cls) { return '<div class="pay-row' + (cls ? " " + cls : "") + '"><span>' + k + "</span><span>" + v + "</span></div>"; }
@@ -520,7 +520,7 @@
   }
   function locHtml(v) {
     var cc = v.country || "CA";
-    return '<div class="pay-locbox"><div class="pay-loc"><label class="pay-loc-c"><span class="pay-loc-flag" aria-hidden="true">' + flagOf(cc) + '</span><select aria-label="Billing country">' +
+    return '<div class="pay-locbox"><div class="pay-loc"><label class="pay-loc-c"><span class="pay-loc-flag" aria-hidden="true"></span><select aria-label="Billing country">' +
       COUNTRIES.map(function (c) { return '<option value="' + c + '"' + (c === cc ? " selected" : "") + ">" + esc(countryName(c)) + "</option>"; }).join("") +
       '</select></label><input class="pay-loc-p" type="text" inputmode="text" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="Postal code" aria-label="Billing postal code" value="' + esc(v.postal || "") + '"></div>' +
       '<input class="pay-loc-p pay-mail" type="email" inputmode="email" autocomplete="email" spellcheck="false" maxlength="200" placeholder="Email for your receipt" aria-label="Email for your receipt" value="' + esc(savedMail()) + '">' +
@@ -529,8 +529,8 @@
   function wireLoc(b, v, onSet) {
     var sel = b.querySelector(".pay-loc select"), inp = b.querySelector(".pay-loc-p"), fl = b.querySelector(".pay-loc-flag"), t = 0, fired = false;
     if (!sel || !inp) return;
-    setFlag(fl, sel.value, 22, 16);
-    if (!v.country) geo().then(function (cc) { if (cc && COUNTRIES.indexOf(cc) >= 0 && !sel.dataset.touched) { sel.value = cc; setFlag(fl, cc, 22, 16); } });
+    setFlag(fl, sel.value, 28, 22);
+    if (!v.country) geo().then(function (cc) { if (cc && COUNTRIES.indexOf(cc) >= 0 && !sel.dataset.touched) { sel.value = cc; setFlag(fl, cc, 28, 22); } });
     function check(now) {
       if (fired || !inp.isConnected) return;
       clearTimeout(t);
@@ -539,7 +539,7 @@
       if (!locOk(next) || (next.country === v.country && next.postal.replace(/\s/g, "") === String(v.postal || "").replace(/\s/g, ""))) return;
       t = setTimeout(function () { if (fired) return; fired = true; onSet(next); }, now ? 0 : 450);
     }
-    sel.onchange = function () { sel.dataset.touched = "1"; setFlag(fl, sel.value, 22, 16); check(true); };
+    sel.onchange = function () { sel.dataset.touched = "1"; setFlag(fl, sel.value, 28, 22); check(true); };
     inp.oninput = function () { check(false); };
     inp.onblur = function () { check(true); };
   }

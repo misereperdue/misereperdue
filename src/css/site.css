@@ -13390,7 +13390,7 @@ html body .mp-profile-bar .mp-settings-content>*{margin-top:0;margin-bottom:0}
 .mp-bo-prev-b>span.mp-bo-slot{border-radius:50%;border:2px dotted color-mix(in srgb,var(--ink) 45%,transparent);box-sizing:border-box}
 .mp-bo-prev-b>span.mp-bo-slot.is-main{width:20px;height:20px}
 /* waving flag (checkout + bag only, per dc, Dec 8) */
-.mp-wflag{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
+.mp-wflag{display:block}
 :is(.pay-flag,.pay-loc-flag,.cg-flag).is-wave{display:inline-flex;align-items:center;vertical-align:middle;line-height:0}
 .cg-flag{display:inline-flex;margin-left:var(--s-2);vertical-align:-3px}
 /* promo code pill -> open pill -> coupon (per dc, Dec 8) */
