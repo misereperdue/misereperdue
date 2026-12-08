@@ -642,6 +642,12 @@
     if (e.target.closest(".nv-mini")) return;
     if (!signedIn) return void go("journal");
     if (state !== "me") return void setState("me");
+    /* your own profile opens straight to the full view, morphing out of the bar; Back closes it (per dc, Dec 8) */
+    var me = window.MPChat && MPChat.getMe && MPChat.getMe(), P = window.MPProfiles;
+    if (me && me.username && P && P.morphFrom && MPChat.openUserSheet) {
+      P.morphFrom({ phase: "full", back: function () { P.closeBar(); } });
+      return void MPChat.openUserSheet(me.username, srcMe() || el.me);
+    }
     var src = srcMe();
     if (src) src.click(); else if (window.MPOpenProfile) MPOpenProfile();
   });
