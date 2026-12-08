@@ -517,12 +517,21 @@
     if (!menuEl) return;
     var m = menuEl; menuEl = null;
     m.classList.remove("is-in");
+    m._anchor && m._anchor.classList.remove("is-open");
     document.removeEventListener("pointerdown", outside, true);
     document.removeEventListener("keydown", menuKey);
     window.removeEventListener("scroll", closeMenu, true);
     setTimeout(function () { m.remove(); }, RM.matches ? 0 : 180);
   }
-  function outside(e) { if (menuEl && !menuEl.contains(e.target)) { e.target.closest && e.target.closest(".fd-more") && e.stopPropagation(); closeMenu(); } }
+  /* a tap outside only closes the menu (per dc, Dec 8): the same tap doesn't go on to open the post underneath or reopen the menu */
+  function outside(e) {
+    if (!menuEl || menuEl.contains(e.target)) return;
+    e.stopPropagation(); closeMenu();
+    var eat = function (ev) { ev.preventDefault(); ev.stopPropagation(); }, done = function () { document.removeEventListener("click", eat, true); };
+    document.addEventListener("click", eat, true);
+    document.addEventListener("pointerup", function () { setTimeout(done, 0); }, { capture: true, once: true });
+    setTimeout(done, 700);
+  }
   function menuKey(e) { if (e.key === "Escape") closeMenu(); }
   function openMenu(anchor, items) {
     closeMenu();
@@ -542,7 +551,7 @@
     m.style.top = Math.round(top) + "px";
     m.style.left = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.right - w))) + "px";
     m.style.transformOrigin = (r.top > top ? "bottom" : "top") + " right";
-    menuEl = m;
+    menuEl = m; m._anchor = anchor; anchor.classList.add("is-open");
     requestAnimationFrame(function () { m.classList.add("is-in"); });
     /* rows settle in one after another (per dc, Dec 6: a rounder, nicer menu) */
     RM.matches || [].forEach.call(m.querySelectorAll(".fd-mi"), function (b, i) { b.animate && b.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 250, delay: 30 + i * 30, easing: "cubic-bezier(.32,.72,0,1)", fill: "backwards" }); });
