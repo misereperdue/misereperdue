@@ -8487,24 +8487,25 @@
     var y = Math.floor(m / 12), r = m % 12;
     return "VIP for " + y + (1 === y ? " year" : " years") + (r ? " " + r + (1 === r ? " month" : " months") : "");
   }
-  /* VIP in Settings (per dc, Dec 9: style A4): the VIP card itself, engraved with your name and #ID, beside your plan, and a ring counting down to renewal.
+  /* VIP in Settings (per dc, Dec 9: style M4, sized for the menu): plan, name and #ID on the left, the VIP card peeking in from the right
+     (engraved with your name, with a real cut-out slot), a green bar filling toward renewal, and Cancel VIP in its own bubble.
      The card drops in, floats, catches a sweep of light, tilts under your finger and flips when tapped. */
   function vipSettingsRow() {
     var row = document.createElement("div");
     row.className = "chat-xbox vip-row";
     var fmt = function (t) { return new Date(t).toLocaleDateString(void 0, { month: "short", day: "numeric", year: "numeric" }); };
+    var fmtShort = function (t) { return new Date(t).toLocaleDateString(void 0, { month: "short", day: "numeric" }); };
     var me = s || window.MPAuthUser || {}, numId = me.numId || null, entered = !1;
+    var el = function (tag, cls, text) { var e = document.createElement(tag); cls && (e.className = cls); null != text && (e.textContent = text); return e; };
     function card(v) {
-      var c = document.createElement("div");
-      c.className = "vipc" + (v.vip ? "" : " is-off") + (entered ? "" : " is-enter");
+      var c = el("div", "vipc" + (v.vip ? "" : " is-off") + (entered ? "" : " is-enter"));
       c.setAttribute("role", "img");
-      c.innerHTML = '<div class="vipc-in"><div class="vipc-face"><span class="vipc-slot"></span><span class="vipc-name"></span><span class="vipc-id"></span><span class="vipc-shine"></span></div><div class="vipc-back"><span class="vipc-slot"></span><b>VIP</b><span class="vipc-back-t">misère perdue</span></div></div>';
+      c.innerHTML = '<div class="vipc-in"><div class="vipc-face"><span class="vipc-name"></span><span class="vipc-shine"></span></div><div class="vipc-back"><b>VIP</b><span class="vipc-back-t">misère perdue</span></div></div>';
       var nm = String(me.username || "").toLowerCase();
       c.querySelector(".vipc-name").textContent = nm;
-      c.querySelector(".vipc-id").textContent = numId ? "#" + String(numId).padStart(4, "0") : "";
-      c.setAttribute("aria-label", "VIP card" + (nm ? " for " + nm : "") + (numId ? ", #" + numId : ""));
+      c.setAttribute("aria-label", "VIP card" + (nm ? " for " + nm : ""));
       entered = !0;
-      var inner = c.querySelector(".vipc-in"), raf = 0;
+      var raf = 0;
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
         /* tilt toward the finger or pointer; let go and it settles back into its float */
         c.addEventListener("pointermove", function (e) {
@@ -8521,41 +8522,45 @@
     }
     function paint(v) {
       var sub = "subscription" === v.source, since = v.since || v.memberSince;
-      row.innerHTML = '<div class="vipr-top"><div class="vipr-side"><h3 class="vipr-h">VIP</h3><span class="vipr-pill"></span><div class="vipr-kv"></div></div></div>' +
-        (v.vip && sub && v.paidThrough ? '<div class="vipr-ring"></div>' : "") + '<div class="vip-row-btns"></div>';
-      row.querySelector(".vipr-top").insertBefore(card(v), row.querySelector(".vipr-side"));
-      var pill = row.querySelector(".vipr-pill");
-      pill.textContent = v.vip ? (sub ? (v.cancelled ? "Monthly · Cancelled" : "Monthly · Active") : "Granted · Active") : "Not a member";
+      row.textContent = "";
+      var box = el("div", "vipr"), txt = el("div", "vipr-txt");
+      box.appendChild(card(v));
+      txt.appendChild(el("b", "vipr-h", v.vip && sub ? "VIP · Monthly" : "VIP"));
+      var nm = String(me.username || "").toLowerCase();
+      nm && txt.appendChild(el("div", "vipr-id", nm + (numId ? " · #" + String(numId).padStart(4, "0") : "")));
+      var pill = el("span", "vipr-pill", v.vip ? (v.cancelled ? "Cancelled" : sub ? "Active" : "Granted") : "Not a member");
       pill.classList.toggle("is-off", !v.vip || !!v.cancelled);
-      var kv = [];
-      numId && kv.push(["Member", "#" + String(numId).padStart(4, "0")]);
-      v.vip && since && kv.push(["Since", fmt(since)]);
-      kv.push(["Plan", v.vip && !sub ? "No billing" : "CA$4.99"]);
-      var box = row.querySelector(".vipr-kv");
-      kv.forEach(function (x) { var d = document.createElement("div"), a = document.createElement("span"), b = document.createElement("b"); a.textContent = x[0]; b.textContent = x[1]; d.appendChild(a); d.appendChild(b); box.appendChild(d); });
-      var ring = row.querySelector(".vipr-ring");
-      if (ring) {
-        var left = Math.max(0, Math.min(30, Math.ceil((v.paidThrough - Date.now()) / 864e5))), C = 113.1, days = since ? Math.max(1, Math.floor((Date.now() - since) / 864e5)) : 0;
-        ring.innerHTML = '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" class="vipr-ring-bg"/><circle cx="22" cy="22" r="18" class="vipr-ring-fg" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle"></text></svg><div><b></b><span></span></div>';
-        ring.querySelector("text").textContent = left;
-        ring.querySelector("b").textContent = (v.cancelled ? "VIP ends " : "Renews around ") + fmt(v.paidThrough);
-        ring.querySelector("div span").textContent = left + (1 === left ? " day" : " days") + " left" + (days ? " · " + days + (1 === days ? " day" : " days") + " VIP so far" : "");
-        var fg = ring.querySelector(".vipr-ring-fg");
-        fg.style.strokeDasharray = C; fg.style.strokeDashoffset = C;
-        requestAnimationFrame(function () { requestAnimationFrame(function () { fg.style.strokeDashoffset = (C * (1 - left / 30)).toFixed(1); }); });
+      txt.appendChild(pill);
+      var line = function (a, b, c) { var d = el("div", "vipr-line", a); b && d.appendChild(el("b", "", b)); c && d.appendChild(document.createTextNode(c)); txt.appendChild(d); };
+      v.vip && since && line("Since ", fmt(since));
+      var left = null;
+      if (v.vip && sub && v.paidThrough) {
+        left = Math.max(0, Math.min(30, Math.ceil((v.paidThrough - Date.now()) / 864e5)));
+        line(v.cancelled ? "Ends " : "Renews ", fmtShort(v.paidThrough));
       }
-      /* Every plan cancels in place through /api/vip/cancel (Stripe at Stripe; older stored plans just end at paidThrough). */
-      var btns = row.querySelector(".vip-row-btns");
+      v.vip && !sub && line("No billing");
+      box.appendChild(txt);
+      if (null != left) {
+        box.appendChild(el("div", "vipr-left", left + (1 === left ? " day" : " days") + " left"));
+        var bar = el("div", "vipr-bar"), fill = el("i");
+        bar.appendChild(fill); box.appendChild(bar);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.width = Math.round((30 - left) / 30 * 100) + "%"; }); });
+      }
+      row.appendChild(box);
+      /* the price and the one action, each in its own bubble; every plan cancels in place through /api/vip/cancel */
+      var foot = el("div", "vip-row-btns");
+      row.appendChild(foot);
       if (v.vip && sub && v.cancelled) {
-        btns.innerHTML = '<p class="vip-row-note">Cancelled. You won’t be charged again, and VIP stays on until ' + (v.paidThrough ? fmt(v.paidThrough) : "the end of the month you paid for") + '.</p>';
+        foot.appendChild(el("p", "vip-row-note", "Cancelled. You won’t be charged again, and VIP stays on until " + (v.paidThrough ? fmt(v.paidThrough) : "the end of the month you paid for") + "."));
       } else if (v.vip && sub) {
-        var until = v.paidThrough ? fmt(v.paidThrough) : "the end of the month you paid for";
-        btns.innerHTML = '<button type="button" class="btn chat-xlink vip-row-cancel">Cancel VIP</button><p class="vip-row-note" hidden>Cancel your VIP? You won’t be charged again and VIP stays on until ' + until + '.</p>';
-        var cb = btns.querySelector(".vip-row-cancel"), note = btns.querySelector(".vip-row-note");
+        foot.appendChild(el("span", "vipr-price", "CA$4.99 / 30 days"));
+        var cb = el("button", "vipr-bubble vip-row-cancel", "Cancel VIP"), note = el("p", "vip-row-note", "Cancel your VIP? You won’t be charged again and VIP stays on until " + (v.paidThrough ? fmt(v.paidThrough) : "the end of the month you paid for") + ".");
+        cb.type = "button"; note.hidden = !0;
+        foot.appendChild(cb); foot.appendChild(note);
         cb.addEventListener("click", function () {
           if (note.hidden) {
             note.hidden = !1;
-            cb.textContent = "Yes, cancel VIP";
+            cb.textContent = "Yes, cancel";
             return;
           }
           cb.disabled = !0;
@@ -8563,20 +8568,21 @@
           fetch("https://api.misereperdue.com/api/vip/cancel", { method: "POST", headers: { Authorization: "Bearer " + tok } })
             .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
             .then(function (x) {
-              if (x.r.ok && x.j.ok) return void paint(x.j);
+              if (x.r.ok && x.j.ok) return void paint(last = x.j);
               throw new Error(x.j && x.j.error || "cancel");
             })
             .catch(function (e) {
               cb.disabled = !1;
-              cb.textContent = "Yes, cancel VIP";
+              cb.textContent = "Yes, cancel";
               note.textContent = (e && e.message && "cancel" !== e.message ? e.message.charAt(0).toUpperCase() + e.message.slice(1) : "Couldn’t cancel") + ". Try again.";
             });
         });
       } else if (!v.vip) {
-        btns.innerHTML = '<button type="button" class="btn chat-xlink">Become VIP</button>';
-        btns.firstChild.addEventListener("click", function () {
-          location.hash = "#product/gid://shopify/Product/15416182014054";
-        });
+        foot.appendChild(el("span", "vipr-price", "CA$4.99 / 30 days"));
+        var jb = el("button", "vipr-bubble is-join", "Become VIP");
+        jb.type = "button";
+        jb.addEventListener("click", function () { location.hash = "#product/gid://shopify/Product/15416182014054"; });
+        foot.appendChild(jb);
       }
     }
     var tok = null, last = { vip: !!(s && s.member), source: null };
@@ -8586,7 +8592,7 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (v) { v && row.isConnected && paint(last = v); })
       .catch(function () {});
-    /* the #ID for the card, when the signed-in record doesn't carry it */
+    /* the #ID beside your name, when the signed-in record doesn't carry it */
     !numId && me.username && fetch("https://api.misereperdue.com/api/user/" + encodeURIComponent(me.username))
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { var n = j && (j.numId || j.user && j.user.numId); n && (numId = n) && row.isConnected && paint(last); })
