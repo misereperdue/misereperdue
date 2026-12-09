@@ -984,7 +984,7 @@
       toast("Post deleted");
     }).catch(function () { toast("Couldn't delete. Try again."); });
   }
-  /* owner only: the Worker looks at every photo again (whole, mirrored, upside down, zoomed corners) and replaces the tags;
+  /* owner only: the Worker looks at every photo again (whole photo, small details, close-ups of unclear marks) and replaces the tags;
      the toast says what it found, and what it saw but wasn't sure of */
   function recheckBrands(p) {
     toast("Checking brands…");
@@ -1006,7 +1006,7 @@
     }).catch(function () { toast("Couldn't check brands. Try again."); });
   }
   /* owner only: what each look at each photo found, so a missed brand can be traced (per dc, Dec 9) */
-  var TRACE_NAMES = { whole: "Whole photo", mirror: "Mirrored", flip: "Upside down", tile: "Zoomed corner", "close-up": "Close-up" };
+  var TRACE_NAMES = { whole: "Whole photo", details: "Small details", "close-up": "Close-up" };
   function brandTrace(trace, line) {
     var sh = MPProfiles.openSheet({ title: "Brand check", owner: "fd-trace", bodyClass: "fd-bc", maxHeight: 600 });
     if (!sh) { toast(line); return; }
