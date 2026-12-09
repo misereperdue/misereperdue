@@ -8495,19 +8495,27 @@
     row.className = "chat-xbox vip-row";
     var fmt = function (t) { return new Date(t).toLocaleDateString(void 0, { month: "short", day: "numeric", year: "numeric" }); };
     var fmtShort = function (t) { return new Date(t).toLocaleDateString(void 0, { month: "short", day: "numeric" }); };
-    var me = s || window.MPAuthUser || {}, numId = me.numId || null, entered = !1;
+    var me = s || window.MPAuthUser || {}, numId = me.numId || null;
     var el = function (tag, cls, text) { var e = document.createElement(tag); cls && (e.className = cls); null != text && (e.textContent = text); return e; };
     function card(v) {
-      var c = el("div", "vipc" + (v.vip ? "" : " is-off") + (entered ? "" : " is-enter"));
+      var c = el("div", "vipc" + (v.vip ? "" : " is-off"));
       c.setAttribute("role", "img");
       c.innerHTML = '<div class="vipc-in"><div class="vipc-face"><span class="vipc-name"></span><span class="vipc-shine"></span></div><div class="vipc-back"><b>VIP</b><span class="vipc-back-t">misère perdue</span></div></div>';
       var nm = String(me.username || "").toLowerCase();
       c.querySelector(".vipc-name").textContent = nm;
       c.setAttribute("aria-label", "VIP card" + (nm ? " for " + nm : ""));
-      entered = !0;
+      /* the card slides out of its slot each time the VIP section comes into view (it starts closed, so a first-paint animation was never seen) */
+      if ("IntersectionObserver" in window) {
+        var shown = !1;
+        new IntersectionObserver(function (es) {
+          var on = es[0].isIntersecting;
+          if (on && !shown) { c.classList.remove("is-enter"); void c.offsetWidth; c.classList.add("is-enter"); }
+          shown = on;
+        }).observe(c);
+      }
       var raf = 0;
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        /* tilt toward the finger or pointer; let go and it settles back into its float */
+        /* tilt toward the finger or pointer; let go and it settles back */
         c.addEventListener("pointermove", function (e) {
           var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
           cancelAnimationFrame(raf);
