@@ -140,7 +140,7 @@
     brandList().then(function () {
       /* only the brands on the list (fashion and clothing, per dc Dec 8); anything else stays hidden */
       var shown = keys.filter(function (k) { return BR && Object.prototype.hasOwnProperty.call(BR, k); });
-      if (!shown.length) { row.remove(); return; }
+      if (!shown.length) { var host = row.parentNode; row.remove(); if (host && host.classList.contains("fd-v-tags") && !host.children.length) host.remove(); return; }
       shown.forEach(function (k) {
         var f = brandFace(k), pill;
         if (inViewer) {
@@ -330,10 +330,10 @@
         c.addEventListener("click", function () { close(); openPost(cr.post); });
         info.appendChild(c);
       }
-      /* this photo's brand tags sit in the info card itself (no divider, per dc, Dec 8). When any photo
-         in the post has tags the row is always there, so the photo doesn't jump as you swipe between them. */
-      var anyBr = o.brands && ids.some(function (m) { return o.brands[m] && o.brands[m].some(function (k) { return !BR || Object.prototype.hasOwnProperty.call(BR, k); }); });
-      if (anyBr) {
+      /* this photo's brand tags sit in the info card itself (no divider, per dc, Dec 8); a photo with
+         no brands gets no row at all, so there's never an empty gap (per dc, Dec 9) */
+      var myBr = !isVid(o, id) && o.brands && o.brands[id] && o.brands[id].some(function (k) { return !BR || Object.prototype.hasOwnProperty.call(BR, k); });
+      if (myBr) {
         var tg = el("div", "fd-v-tags"), vbr = !isVid(o, id) && brandRow(o, id, true, function (k) { close(); openBrand(k); });
         vbr && tg.appendChild(vbr);
         info.appendChild(tg);
