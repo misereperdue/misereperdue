@@ -10869,7 +10869,7 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .vipr-pill.is-off::before{box-shadow:none}
 .vipr-line{font-size:13px;opacity:.65}
 .vipr-line b{opacity:1;font-weight:600}
-.vipr-left{position:relative;z-index:1;margin-top:var(--s-2);text-align:right;font-size:11px;font-weight:600;opacity:.6}
+.vipr-left{position:relative;z-index:1;margin-top:var(--s-2);text-align:left;font-size:11px;font-weight:600;opacity:.6}
 .vipr-bar{position:relative;z-index:1;height:5px;margin-top:var(--s-1);border-radius:999px;background:var(--glass-clear-tint);overflow:hidden}
 .vipr-bar i{display:block;width:0;height:100%;border-radius:999px;background:linear-gradient(90deg,#2fb86a,#6fe3a1);transition:width .46s cubic-bezier(.32,.72,0,1)}
 .chat-xbox.vip-row .vip-row-btns{align-items:center;justify-content:space-between}
@@ -11790,7 +11790,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 /* tag page */
 .fd-taghead{padding:8px 2px 8px}
 .fd-tag-big{font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.1;color:var(--ink);overflow-wrap:anywhere}
-.fd-tag-sub{margin-top:4px;color:var(--fd-soft);font-family:var(--font-mono);font-size:var(--t-small)}
+.fd-tag-sub{margin-bottom:4px;color:var(--fd-soft);font-family:var(--font-mono);font-size:var(--t-small)}
 /* avatar column with the reply rail */
 .fd-railcol{display:flex;flex-direction:column;align-items:center}
 .fd-av{flex:none;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
@@ -11872,7 +11872,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .fd-media.n3{grid-template-columns:3fr 2fr;grid-template-rows:1fr 1fr}
 .fd-media.n3 .fd-ph:first-child{grid-row:1/span 2}
 .fd-ph{position:relative;display:block;width:100%;padding:0;border:0;border-radius:var(--r-2);overflow:hidden;background:var(--fill);cursor:zoom-in;aspect-ratio:1;box-shadow:inset 0 0 0 1px var(--fd-line)}
-.fd-media.n1 .fd-ph{aspect-ratio:4/5;max-height:520px;border-radius:var(--r-3)}
+.fd-media.n1 .fd-ph{aspect-ratio:4/5;max-height:520px;border-radius:var(--r-4)}
 .fd-media.n2 .fd-ph{aspect-ratio:4/5}
 .fd-media.n3 .fd-ph:first-child{aspect-ratio:auto;height:100%}
 .fd-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 250ms ease}
@@ -13138,7 +13138,7 @@ html body .mp-profile-bar .mp-profile-signout.is-confirm svg{color:#fff}
 .fd-star.is-pop .fd-star-ic{animation:fd-pop2 .65s cubic-bezier(.3,1.25,.4,1)}
 @keyframes fd-pop2{0%{transform:scale(.4) rotate(-30deg)}50%{transform:scale(1.35) rotate(10deg)}75%{transform:scale(.92) rotate(-3deg)}100%{transform:none}}
 /* Globe post menu (per dc, Dec 6): rounder, frosted, icons in soft round chips, Delete set apart */
-html body .fd-menu{min-width:220px;padding:8px;border-radius:28px;background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:0 18px 50px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12);transform:scale(.86);transition:opacity 150ms ease,transform 420ms cubic-bezier(.3,1.25,.4,1)}
+html body .fd-menu{min-width:220px;padding:8px;border-radius:22px;background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:0 18px 50px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12);transform:scale(.86);transition:opacity 150ms ease,transform 420ms cubic-bezier(.3,1.25,.4,1)}
 html body .fd-menu.is-in{transform:none}
 html[data-theme="dark"] body .fd-menu{background:rgba(28,34,62,.72);box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.08)}
 html body .fd-mi{gap:12px;height:48px;padding:0 12px 0 8px;border-radius:22px;font-size:16px;font-weight:600;transition:background 150ms ease}
@@ -13505,6 +13505,7 @@ html body .pay-code.is-on{align-items:center}
 button.fd-chip.fd-place.is-tap{cursor:pointer;font-family:inherit}
 .fd-placehead .fd-tag-big{display:flex;align-items:center;gap:var(--s-3)}
 .fd-placehead .fd-tag-big img{display:block;flex:none;width:32px;height:32px}
+.fd-place-flbig{display:inline-flex;flex:none;line-height:0;margin:0 -6px 0 -8px}
 /* per dc, Dec 8: tilted CC monogram behind the owner's Globe posts, tinted per theme */
 .fd-post.is-cc{position:relative;isolation:isolate}
 /* a plain pre-coloured tile, not a mask: iOS dropped the mask while a page swipe moved the feed and showed a solid

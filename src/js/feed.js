@@ -1115,6 +1115,10 @@
         /* the observer runs after the class changed, so the old size is read by flipping it back for a moment
            (dc, Dec 3: it was read after the change, so nothing ever animated); all before the next paint */
         f.classList.toggle("is-open", !open); grow(); var from = f.offsetHeight;
+        /* where the field, the avatar and each tool sit before the change, so they glide to their new places
+           instead of jumping (per dc, Dec 9: the text jumped down and the pill's icons blinked out) */
+        var movers = pm ? [].slice.call(f.querySelectorAll(".fd-c-text, .fd-railcol .fd-av, .fd-c-tray .fd-tool, .fd-c-post")) : [];
+        var was = movers.map(function (n) { var r = n.getBoundingClientRect(); return r.width ? r : null; });
         f.classList.toggle("is-open", open);
         grow(); /* dc, Dec 3: the field kept its closed-pill height on opening, cutting off "Reply to …" */
         var to = f.offsetHeight;
@@ -1130,13 +1134,25 @@
           var cut = function (h) { return "inset(0 0 " + Math.max(0, to - h) + "px 0 round " + (h === to ? r0 : "28px") + ")"; };
           f.animate([{ clipPath: cut(from) }, { clipPath: cut(to) }], { duration: dur, easing: ez });
           for (var sib = f.nextElementSibling; sib; sib = sib.nextElementSibling) sib.animate([{ transform: "translate3d(0," + (from - to) + "px,0)" }, { transform: "none" }], { duration: dur, easing: ez });
+          /* the open tray scrolls sideways, which would clip the icons gliding down from the pill: unclipped while they move */
+          var tr3 = f.querySelector(".fd-c-tray");
+          if (tr3) tr3.style.overflow = "visible";
+          var glided = [];
+          movers.forEach(function (n, i) {
+            var a = was[i], b2 = n.getBoundingClientRect();
+            if (!a || !b2.width) return;
+            var dx = a.left - b2.left, dy = a.top - b2.top;
+            if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+            glided.push(n);
+            var an = n.animate([{ transform: "translate3d(" + dx + "px," + dy + "px,0)" }, { transform: "none" }], { duration: dur, easing: ez });
+            if (tr3 && tr3.contains(n)) { tr3._an = an; an.finished.then(function () { if (tr3._an === an) tr3.style.overflow = ""; }, function () { if (tr3._an === an) tr3.style.overflow = ""; }); }
+          });
+          if (tr3 && !glided.some(function (n) { return tr3.contains(n); })) tr3.style.overflow = "";
           if (open) {
-            var nm2 = f.querySelector(".fd-c-name"), tray2 = f.querySelector(".fd-c-bar");
+            var nm2 = f.querySelector(".fd-c-name");
             nm2 && nm2.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 60, easing: EZ, fill: "backwards" });
-            tray2 && tray2.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: 90, easing: EZ, fill: "backwards" });
-            [].forEach.call(f.querySelectorAll(".fd-c-tray .fd-tool, .fd-c-post"), function (n, i) { n.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 120 + i * 28, easing: "cubic-bezier(.2,.9,.25,1.2)", fill: "backwards" }); });
-            var av2 = f.querySelector(".fd-av");
-            av2 && av2.animate([{ transform: "scale(.89)" }, { transform: "none" }], { duration: 420, easing: EZ });
+            /* the tools that weren't in the pill pop in one after another; the ones that were just glide down */
+            [].forEach.call(f.querySelectorAll(".fd-c-tray .fd-tool, .fd-c-post"), function (n, i) { if (glided.indexOf(n) < 0) n.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 120 + i * 28, easing: "cubic-bezier(.2,.9,.25,1.2)", fill: "backwards" }); });
           }
           return;
         }
@@ -1553,24 +1569,27 @@
       var pbk = btn("fd-thb fd-thback fd-tagback", I.back, "Back"); pbk.addEventListener("click", goBack);
       var ph = el("div", "fd-taghead fd-placehead");
       ph.appendChild(pbk);
-      ph.append(el("div", "fd-tag-big", '<img src="/emoji/twemoji-17/' + pfl + '.svg" alt="" width="32" height="32" decoding="async"><span>' + esc(pcity || pcn) + "</span>"), el("div", "fd-tag-sub", "Posts from " + esc(pcity ? pcity + ", " + pcn : pcn)));
+      var pbig = el("div", "fd-tag-big", '<span class="fd-place-flbig"><img src="/emoji/twemoji-17/' + pfl + '.svg" alt="" width="32" height="32" decoding="async"></span><span>' + esc(pcity || pcn) + "</span>");
+      ph.append(el("div", "fd-tag-sub", "Posts from"), pbig);
       wrap.appendChild(ph);
+      /* the flag waves here too, like the Trending pill (per dc, Dec 9); the plain image until shop.js has loaded */
+      (function wave(n) { var fh = pbig.firstChild; if (window.MPWaveFlag) return window.MPWaveFlag(fh, pcc, 46, 38); if (n < 20 && fh.isConnected) setTimeout(function () { wave(n + 1); }, 300); })(0);
     } else if (S.feed === "brand") {
       /* a brand's page, like a #tag (per dc, Dec 8): its logo, its name, every photo it was found in */
       var bb = btn("fd-thb fd-thback fd-tagback", I.back, "Back"); bb.addEventListener("click", goBack);
       var bh = el("div", "fd-taghead fd-brandhead"), big = el("div", "fd-tag-big"), sub = el("div", "fd-tag-sub");
-      bh.appendChild(bb); bh.append(big, sub); wrap.appendChild(bh);
+      bh.appendChild(bb); sub.textContent = "Posts tagged"; bh.append(sub, big); wrap.appendChild(bh);
       var want = S.brand;
       brandList().then(function () {
         if (S.brand !== want || !BR || !BR[want]) return;
-        var f = brandFace(want); big.innerHTML = f.html; sub.textContent = "Posts tagged " + f.name;
+        var f = brandFace(want); big.innerHTML = f.html;
       });
     } else if (S.feed === "tag") {
       /* a Back of its own (per dc, Dec 6f), the same circle as on a post page */
       var tb = btn("fd-thb fd-thback fd-tagback", I.back, "Back"); tb.addEventListener("click", goBack);
       var th = el("div", "fd-taghead");
       th.appendChild(tb);
-      th.append(el("div", "fd-tag-big", "#" + esc(S.tag)), el("div", "fd-tag-sub", "Posts tagged #" + esc(S.tag)));
+      th.append(el("div", "fd-tag-sub", "Posts tagged"), el("div", "fd-tag-big", "#" + esc(S.tag)));
       wrap.appendChild(th);
     } else {
       /* no page title (per dc, #460): the tabs lead the page */
