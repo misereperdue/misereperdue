@@ -1000,9 +1000,29 @@
         Object.keys(r.brands || {}).forEach(function (m) { r.brands[m].forEach(function (k) { if (got.indexOf(name(k)) < 0) got.push(name(k)); }); });
         var unsure = (r.seen || []).filter(function (x) { return !x.sure && x.brand && !/^unknown$/i.test(x.brand); }).map(function (x) { return x.brand; })
           .filter(function (b, i, a) { return a.indexOf(b) === i && got.indexOf(b) < 0; });
-        toast((got.length ? "Brands: " + got.join(", ") : "No brands found") + (unsure.length ? " · Not sure: " + unsure.slice(0, 3).join(", ") : ""));
+        var line = (got.length ? "Brands: " + got.join(", ") : "No brands found") + (unsure.length ? " · Not sure: " + unsure.slice(0, 3).join(", ") : "");
+        if (r.trace && r.trace.length && window.MPProfiles && MPProfiles.openSheet) brandTrace(r.trace, line); else toast(line);
       });
     }).catch(function () { toast("Couldn't check brands. Try again."); });
+  }
+  /* owner only: what each look at each photo found, so a missed brand can be traced (per dc, Dec 9) */
+  var TRACE_NAMES = { whole: "Whole photo", mirror: "Mirrored", flip: "Upside down", tile: "Zoomed corner", "close-up": "Close-up" };
+  function brandTrace(trace, line) {
+    var sh = MPProfiles.openSheet({ title: "Brand check", owner: "fd-trace", bodyClass: "fd-bc", maxHeight: 600 });
+    if (!sh) { toast(line); return; }
+    sh.body.appendChild(el("p", "fd-bc-sum", esc(line)));
+    trace.forEach(function (t, i) {
+      if (trace.length > 1) sh.body.appendChild(el("h3", "fd-bc-h", "Photo " + (i + 1)));
+      if (t.extra) sh.body.appendChild(el("p", "fd-bc-note", "Closer looks skipped: " + esc(t.extra)));
+      (t.views || []).forEach(function (v) {
+        var k = String(v.kind || ""), nm = TRACE_NAMES[k] || (k.indexOf("check ") === 0 ? "Check: " + k.slice(6) : k);
+        var row = el("div", "fd-bc-row" + (v.error ? " is-err" : ""));
+        row.appendChild(el("span", "fd-bc-k", esc(nm)));
+        row.appendChild(el("span", "fd-bc-v", esc(v.error ? "Error: " + v.error : String(v.found || "").replace(/\?/g, "not sure: "))));
+        sh.body.appendChild(row);
+      });
+    });
+    sh.resize();
   }
   function dropCard(id) {
     var c = list && list.querySelector('.fd-post[data-id="' + id + '"]');
