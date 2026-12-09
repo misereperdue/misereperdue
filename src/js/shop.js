@@ -775,8 +775,8 @@ var MPShop = (function () {
      nowhere else. The artwork is the same on every system: self-hosted SVGs (img/flags/, from flag-icons, MIT),
      never the emoji. window.MPWaveFlag(host, cc, w, h) fills a span with a canvas. Each frame the flag is
      redrawn in 1px columns on a travelling sine wave, pinned at the pole side; the far side of each fold is
-     drawn slightly shorter (perspective), folds get light and shade plus a moving gloss, and a soft shadow
-     follows the cloth, so it reads as 3D. Rounded corners, a hairline edge. One still frame under reduced
+     drawn slightly shorter (perspective), folds get light and shade plus a moving gloss (no shadow under it, per dc, Dec 9)
+     so it reads as 3D. Rounded corners, a hairline edge. One still frame under reduced
      motion; one shared loop that sleeps off screen and in hidden tabs; plain text if the image can't load. */
   var wfSrcs = {};
   function wfSrc(cc, done) {
@@ -810,9 +810,6 @@ var MPShop = (function () {
       ox = pad, oy = (H - fh) / 2 - 1, A = fh * 0.085, K = 4.6, SP = 5.2, i, u, ph, dy, d, hh, top;
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
     var col = function (k) { u = k / fw; ph = u * K - t * SP; d = 0.3 + u * 0.7; dy = Math.sin(ph) * A * d; hh = fh * (1 - 0.07 * d * (1 - Math.cos(ph)) / 2); top = oy + dy + (fh - hh) / 2; };
-    /* soft shadow under the cloth, following the wave */
-    x.fillStyle = "rgba(0,0,0,.22)";
-    for (i = 0; i < fw; i += 2) { col(i); x.fillRect(ox + i + 1, top + hh - 1, 2, 2.2); }
     for (i = 0; i < fw; i++) {
       col(i);
       x.drawImage(s, Math.floor(u * s.width), 0, Math.max(1, Math.ceil(s.width / fw)), s.height, ox + i, top, 1.05, hh);

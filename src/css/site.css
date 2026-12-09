@@ -10676,7 +10676,9 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 /* Halo: custom ring colour (chat avatar + profile ring); never the VIP gold / 07 ring (enforced by the Worker) */
 /* the halo hugs the avatar, no gap (per dc, Dec 9) */
 :is(.chat-msg,.mpd-me,.fd-pwav).pw-halo .chat-avatar-wrap{border-radius:50%;box-shadow:0 0 0 2px var(--pw-halo)}
-.mp-pb-av.pw-halo:not(.is-owner) .mp-pb-ring{background:var(--pw-halo)!important}
+/* profile view too (per dc, Dec 9): the ring there sat on its own layer with a gap; for Halo it goes and the avatar wears the ring itself, like everywhere else */
+.mp-pb-av.pw-halo:not(.is-owner) .mp-pb-ring{display:none!important}
+.mp-pb-av.pw-halo:not(.is-owner)>.chat-avatar-wrap{border-radius:50%;box-shadow:0 0 0 2px var(--pw-halo)}
 /* Sphere: avatar inside a glass orb */
 @media (prefers-reduced-motion:reduce){.pw-glitch .chat-msg-head strong,.pw-glitch .mp-pb-name-t,.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-rgb .chat-msg-head strong,.pw-rgb .mp-pb-name-t{animation:none!important}}
 /* Gem charms next to the name; badges (07, VIP, <3, mask, bot) sit on the avatar only (per dc) */
@@ -13240,8 +13242,9 @@ html body .fd-car .fd-ph{width:100%;height:100%;aspect-ratio:auto;border-radius:
 .fd-v-frame{box-sizing:border-box;padding:var(--fd-v-pt) 0 var(--fd-v-pb)}
 .fd-v-frame img,.fd-v-frame video{max-height:100%;max-width:100%}
 .fd-v-follow{display:inline-flex;margin-left:auto}
-html body .fd-v-follow .fd-follow.fd-follow{height:26px!important;line-height:26px;background:#fff;color:#000}
-html body .fd-v-follow .fd-follow.is-on{background:rgba(255,255,255,.16);color:#fff}
+/* the viewer is always dark: Follow is white, Following takes the same fill as the Stars pill beside it (per dc, Dec 9; the sitewide Following fill turned it navy in dark mode) */
+html body .fd-v-follow .fd-follow.fd-follow{height:26px!important;line-height:26px;background:#fff!important;color:#000!important}
+html body .fd-v-follow .fd-follow.fd-follow.is-on{background:rgba(255,255,255,.12)!important;color:#fff!important}
 /* Globe photo stack (dc, Dec 6b): the photos underneath peek out on the right like a deck, and a slim track
    beside them shows where you are, sliding as you flick (no dots, no chevron bubble) */
 html body .fd-car{position:relative}
@@ -13260,6 +13263,9 @@ html.mp-bnav:not(.mpd-typing) #journal .chat-inputrow{--cr-up:66px}
    glass in dark mode) with no outline, a tinted icon bubble, small uppercase labels and borderless filled fields */
 .mp-profile-bar{--set-box:rgba(255,255,255,.62);--set-solid:rgba(118,118,128,.12)}
 html[data-theme="dark"] .mp-profile-bar{--set-box:rgba(28,28,32,.55);--set-solid:rgba(255,255,255,.07)}
+/* a very slight edge on every settings box, the same hairline as the post options menu (per dc, Dec 9) */
+.mp-profile-bar{--set-rim:color-mix(in srgb,var(--ink) 7%,transparent)}
+html[data-theme="dark"] .mp-profile-bar{--set-rim:rgba(255,255,255,.08)}
 html body .mp-profile-bar .mp-settings-group{margin:0 0 12px;border:0;border-radius:var(--r-4);background:var(--set-box);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:none}
 html body .mp-profile-bar .mp-settings-group>summary{gap:12px;padding:12px 16px;min-height:64px;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html body .mp-profile-bar .mp-settings-group>summary strong{font-size:15px;font-weight:700;letter-spacing:-.01em;font-family:var(--font-rounded)}
@@ -13354,7 +13360,7 @@ html[data-theme="light"] .mp-un[data-state="taken"] .mp-un-tag{color:#d70015}
 @keyframes mp-un-in{from{opacity:0;transform:translateY(-50%) scale(.7)}}
 .mp-un-go[hidden]{display:none}
 .mp-un-go:disabled{background:color-mix(in srgb,var(--ink) 12%,transparent);color:var(--muted);cursor:default}
-.mp-un-go.is-confirm{background:#30d158;color:#04210d}
+.mp-un-go.is-confirm{background:#30d158;color:#fff}
 .mp-un-go .mp-star,.mp-un-go svg{width:13px;height:13px}
 html body .mp-profile-bar .mp-settings-content .mp-un[data-state="available"] input{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#30d158 60%,transparent)}
 html body .mp-profile-bar .mp-settings-content .mp-un[data-state="taken"] input{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#ff453a 60%,transparent)}
@@ -13562,3 +13568,4 @@ button.fd-brand:active{transform:scale(.96)}
 .mp-skel-row:nth-child(2){opacity:.85}.mp-skel-row:nth-child(3){opacity:.7}.mp-skel-row:nth-child(4){opacity:.55}.mp-skel-row:nth-child(5){opacity:.4}.mp-skel-row:nth-child(6){opacity:.28}
 .chat-gif-skel{width:100%;border-radius:12px}
 @media (prefers-reduced-motion:reduce){.mp-skel{animation:none}}
+html body .mp-profile-bar .mp-settings-group,html body .mp-profile-bar .mp-settings-content :is(.chat-xbox,.mp-settings-photo,.sig-bubble,.mp-bo-prev,.mp-bo-t:not(.is-on),textarea,input:not([type=file]):not([type=checkbox]):not([type=radio])){box-shadow:inset 0 0 0 1px var(--set-rim)!important}

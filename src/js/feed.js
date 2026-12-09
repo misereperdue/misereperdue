@@ -82,7 +82,6 @@
     trend: '<svg ' + IC + '><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>',
     clock: '<svg ' + IC + '><circle cx="12" cy="12" r="9.25"/><path d="M12 7.5V12l3 2"/></svg>',
     /* a tag with a circular arrow: run the brand check again */
-    retag: '<svg ' + IC + '><path d="M3.5 12.4V5.5a2 2 0 0 1 2-2h6.9l8.1 8.1a2 2 0 0 1 0 2.8l-2.2 2.2"/><circle cx="8" cy="8" r="1.4"/><path d="M14.5 21a4.5 4.5 0 1 1 3.9-2.25"/><path d="M18.6 16.4v2.5h-2.5"/></svg>'
   };
   function star(cls) { return window.MPStar ? MPStar(cls) : '<span class="' + cls + '" aria-hidden="true">★</span>'; }
   function avatarNode(name, info, size) {
@@ -517,7 +516,6 @@
       { label: "Share", icon: I.share, run: function () { share(p); } }
     ];
     /* owner only (per dc, Dec 9): run the brand check again (a missed or wrong tag, or after the detector improves) */
-    if (isOwner() && (p.media || []).some(function (id) { return !isVid(p, id); })) items.push({ label: "Re-check brands", icon: I.retag, run: function () { recheckBrands(p); } });
     if (canRemove(p.author)) items.push({ label: "Delete", icon: I.trash, danger: true, armed: "Tap again to delete", run: function () { removePost(p); } });
     openMenu(anchor, items);
   }
@@ -980,47 +978,6 @@
       if (S.view === "post") goBack();
       toast("Post deleted");
     }).catch(function () { toast("Couldn't delete. Try again."); });
-  }
-  /* owner only: the Worker looks at every photo again (whole photo, small details, close-ups of unclear marks) and replaces the tags;
-     the toast says what it found, and what it saw but wasn't sure of */
-  function recheckBrands(p) {
-    toast("Checking brands…");
-    api("/api/feed/post/" + encodeURIComponent(p.id) + "/rescan", { method: "POST" }).then(function (r) {
-      if (!(r && r.ok)) throw new Error();
-      eachCopy(p.id, function (x) { if (r.brands) x.brands = r.brands; else delete x.brands; });
-      [].forEach.call(document.querySelectorAll(".fd-post[data-id=\"" + p.id + "\"] .fd-ph[data-mid]"), function (b) {
-        var old = b.querySelector(".fd-ph-brands"); old && old.remove();
-        var row = brandRow({ brands: r.brands }, b.dataset.mid); row && b.appendChild(row);
-      });
-      brandList().then(function () {
-        var name = function (k) { return BR && BR[k] && BR[k].n || k; }, got = [];
-        Object.keys(r.brands || {}).forEach(function (m) { r.brands[m].forEach(function (k) { if (got.indexOf(name(k)) < 0) got.push(name(k)); }); });
-        var unsure = (r.seen || []).filter(function (x) { return !x.sure && x.brand && !/^unknown$/i.test(x.brand); }).map(function (x) { return x.brand; })
-          .filter(function (b, i, a) { return a.indexOf(b) === i && got.indexOf(b) < 0; });
-        var line = (got.length ? "Brands: " + got.join(", ") : "No brands found") + (unsure.length ? " · Not sure: " + unsure.slice(0, 3).join(", ") : "");
-        if (r.trace && r.trace.length && window.MPProfiles && MPProfiles.openSheet) brandTrace(r.trace, line); else toast(line);
-      });
-    }).catch(function () { toast("Couldn't check brands. Try again."); });
-  }
-  /* owner only: what each look at each photo found, so a missed brand can be traced (per dc, Dec 9) */
-  var TRACE_NAMES = { whole: "Whole photo", "whole (mirror selfie)": "Whole photo (mirror selfie)", details: "Small details", "close-up": "Close-up",
-    "line-up": "Line-up", "line-up both ways up": "Line-up (both ways up)", "open read": "Open read", "tie-break": "Tie-break", "saved result": "Saved result" };
-  function brandTrace(trace, line) {
-    var sh = MPProfiles.openSheet({ title: "Brand check", owner: "fd-trace", bodyClass: "fd-bc", maxHeight: 600 });
-    if (!sh) { toast(line); return; }
-    sh.body.appendChild(el("p", "fd-bc-sum", esc(line)));
-    trace.forEach(function (t, i) {
-      if (trace.length > 1) sh.body.appendChild(el("h3", "fd-bc-h", "Photo " + (i + 1)));
-      if (t.extra) sh.body.appendChild(el("p", "fd-bc-note", "Some closer looks didn't happen (" + esc(t.extra) + "), so this photo will be looked at again next time"));
-      (t.views || []).forEach(function (v) {
-        var k = String(v.kind || ""), nm = TRACE_NAMES[k] || (k.indexOf("check ") === 0 ? "Check: " + k.slice(6) : k);
-        var row = el("div", "fd-bc-row" + (v.error ? " is-err" : ""));
-        row.appendChild(el("span", "fd-bc-k", esc(nm)));
-        row.appendChild(el("span", "fd-bc-v", esc(v.error ? "Error: " + v.error : String(v.found || "").replace(/\?/g, "not sure: "))));
-        sh.body.appendChild(row);
-      });
-    });
-    sh.resize();
   }
   function dropCard(id) {
     var c = list && list.querySelector('.fd-post[data-id="' + id + '"]');
