@@ -94,7 +94,7 @@
   function canRemove(authorName, postAuthor) { var k = meKey(); return !!k && (k === lc(authorName) || (postAuthor && k === lc(postAuthor)) || isOwner()); }
   function postUrl(id) { return "https://misereperdue.com/globe/" + encodeURIComponent(id); } // crawlable share link: functions/globe/[id].js gives previewers the post's own title, text and image
   function feedState(key) { return F[key] || (F[key] = { posts: [], next: null, loading: false, done: false, error: false, y: 0, queued: [] }); }
-  function curKey() { return S.feed === "tag" ? "tag:" + S.tag : S.feed === "brand" ? "brand:" + S.brand : S.feed; }
+  function curKey() { return S.feed === "tag" ? "tag:" + S.tag : S.feed === "brand" ? "brand:" + S.brand : S.feed === "place" ? "place:" + S.placeQ : S.feed; }
   function eachCopy(id, fn) { Object.keys(F).forEach(function (k) { F[k].posts.forEach(function (p) { if (p.id === id) fn(p); }); }); if (S.post && S.post.id === id) fn(S.post); }
 
   /* ---------- photos + videos ---------- */
@@ -130,7 +130,7 @@
     var ini = nm.replace(/[^A-Za-z0-9\u00c0-\u024f&\s.'-]/g, "").split(/[\s.-]+/).filter(function (w) { return w && !/^(&|and|of|des|de|the|co)$/i.test(w); }).map(function (w) { return w[0].toUpperCase(); }).join("").slice(0, 2) || "?";
     /* every mark sits in the same white circle; v is the logo's own viewBox, sized so each one looks the same weight in the circle */
     var mark = k === "misereperdue" ? '<span class="fd-br-logo is-mp" aria-hidden="true">' + EYES + "</span>" : b.p ? '<span class="fd-br-logo"><svg viewBox="' + esc(b.v || "-5 -5 34 34") + '" fill="currentColor" aria-hidden="true"><path d="' + esc(b.p) + '"/></svg></span>' : '<span class="fd-br-logo is-ini' + (ini.length > 1 ? " is-two" : "") + '" aria-hidden="true">' + esc(ini) + "</span>";
-    return { name: nm, html: mark + "<span>" + esc(nm) + "</span>" };
+    return { name: nm, mark: mark, html: mark + "<span>" + esc(nm) + "</span>" };
   }
   /* the brand pills for one photo: glass on the tile; in the viewer each opens that brand's page.
      Tags can't be taken off (per dc, Dec 8). */
@@ -143,6 +143,9 @@
       /* only the brands on the list (fashion and clothing, per dc Dec 8); anything else stays hidden */
       var shown = keys.filter(function (k) { return BR && Object.prototype.hasOwnProperty.call(BR, k); });
       if (!shown.length) { var host = row.parentNode; row.remove(); if (host && host.classList.contains("fd-v-tags") && !host.children.length) host.remove(); return; }
+      /* on the photo: two brands, then a +N pill with the rest's logos peeking (per dc, Dec 9); the viewer shows them all */
+      var rest = inViewer ? [] : shown.slice(2);
+      if (!inViewer) shown = shown.slice(0, 2);
       shown.forEach(function (k) {
         var f = brandFace(k), pill;
         if (inViewer) {
@@ -151,6 +154,10 @@
         } else pill = el("span", "fd-brand", f.html);
         row.appendChild(pill);
       });
+      if (rest.length) {
+        var more = el("span", "fd-brand fd-br-more", rest.slice(0, 3).map(function (k) { return brandFace(k).mark; }).join("") + "<b>+" + rest.length + "</b>");
+        row.appendChild(more);
+      }
     });
     return row;
   }
@@ -407,46 +414,36 @@
   }
   /* a 64-bit difference hash of a photo (9x8 greys, each pixel brighter than its right neighbour?): the same picture
      re-saved or resized gives the same hash, so the Globe can credit the first post of it */
-  function dhash(dataUrl) {
-    return new Promise(function (res) {
-      var img = new Image();
-      img.onload = function () {
-        try {
-          var c = document.createElement("canvas"); c.width = 9; c.height = 8;
-          var x = c.getContext("2d"); x.drawImage(img, 0, 0, 9, 8);
-          var d = x.getImageData(0, 0, 9, 8).data, bits = "", hex = "";
-          for (var y = 0; y < 8; y++) for (var i = 0; i < 8; i++) {
-            var a = (y * 9 + i) * 4, b = a + 4;
-            bits += (d[a] * 0.299 + d[a + 1] * 0.587 + d[a + 2] * 0.114) > (d[b] * 0.299 + d[b + 1] * 0.587 + d[b + 2] * 0.114) ? "1" : "0";
-          }
-          for (var k = 0; k < 64; k += 4) hex += parseInt(bits.slice(k, k + 4), 2).toString(16);
-          res(hex);
-        } catch (e) { res(""); }
-      };
-      img.onerror = function () { res(""); };
-      img.src = dataUrl;
-    });
+  function dhash(img) {
+    try {
+      var c = document.createElement("canvas"); c.width = 9; c.height = 8;
+      var x = c.getContext("2d"); x.drawImage(img, 0, 0, 9, 8);
+      var d = x.getImageData(0, 0, 9, 8).data, bits = "", hex = "";
+      for (var y = 0; y < 8; y++) for (var i = 0; i < 8; i++) {
+        var a = (y * 9 + i) * 4, b = a + 4;
+        bits += (d[a] * 0.299 + d[a + 1] * 0.587 + d[a + 2] * 0.114) > (d[b] * 0.299 + d[b + 1] * 0.587 + d[b + 2] * 0.114) ? "1" : "0";
+      }
+      for (var k = 0; k < 64; k += 4) hex += parseInt(bits.slice(k, k + 4), 2).toString(16);
+      return hex;
+    } catch (e) { return ""; }
   }
   /* same compression as chat photos: longest side 1600px, JPEG 0.85 */
+  /* faster (per dc, Dec 9): the photo is decoded once, off the main thread where the browser can (createImageBitmap),
+     and the hash comes from that same decoded picture instead of decoding the compressed copy again. Resolves { data, hash }. */
   function readPhoto(file) {
-    return new Promise(function (res, rej) {
-      if (!file || !/^image\//.test(file.type) || /svg/.test(file.type)) return rej(new Error("Photos and videos only"));
-      var fr = new FileReader();
-      fr.onerror = function () { rej(new Error("Couldn't read that photo")); };
-      fr.onload = function () {
-        var src = String(fr.result || ""), img = new Image();
-        img.onerror = function () { rej(new Error("Couldn't read that photo")); };
-        img.onload = function () {
-          try {
-            var r = Math.min(1, 1600 / Math.max(img.width, img.height));
-            if (r >= 1 && file.type === "image/jpeg") return res(src);
-            var c = document.createElement("canvas"); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
-            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.85));
-          } catch (e) { res(src); }
-        };
-        img.src = src;
-      };
-      fr.readAsDataURL(file);
+    if (!file || !/^image\//.test(file.type) || /svg/.test(file.type)) return Promise.reject(new Error("Photos and videos only"));
+    var asUrl = function () { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onerror = function () { rej(new Error("Couldn't read that photo")); }; fr.onload = function () { res(String(fr.result || "")); }; fr.readAsDataURL(file); }); };
+    var decode = window.createImageBitmap ? createImageBitmap(file, { imageOrientation: "from-image" }).catch(function () { return null; }) : Promise.resolve(null);
+    return decode.then(function (bm) {
+      if (bm) return { img: bm, w: bm.width, h: bm.height };
+      return asUrl().then(function (src) { return new Promise(function (res, rej) { var img = new Image(); img.onload = function () { res({ img: img, w: img.naturalWidth, h: img.naturalHeight, src: src }); }; img.onerror = function () { rej(new Error("Couldn't read that photo")); }; img.src = src; }); });
+    }).then(function (d) {
+      var hash = dhash(d.img), r = Math.min(1, 1600 / Math.max(d.w, d.h));
+      /* a JPEG already small enough goes up as it is */
+      if (r >= 1 && file.type === "image/jpeg") { d.img.close && d.img.close(); return (d.src ? Promise.resolve(d.src) : asUrl()).then(function (src) { return { data: src, hash: hash }; }); }
+      var c = document.createElement("canvas"); c.width = Math.round(d.w * r); c.height = Math.round(d.h * r);
+      c.getContext("2d").drawImage(d.img, 0, 0, c.width, c.height); d.img.close && d.img.close();
+      return { data: c.toDataURL("image/jpeg", 0.85), hash: hash };
     });
   }
   /* videos go up as they are, within the upload limit (20 MB for VIP, 8 MB otherwise) */
@@ -1126,8 +1123,13 @@
         if (pm) {
           /* the feed composer (dc, Dec 3): the pill springs open into the card, corners easing from round to soft,
              then the name, the field and the tool strip rise in one after another; closing runs it back */
-          var r0 = getComputedStyle(f).borderTopLeftRadius;
-          f.animate([{ height: from + "px", borderRadius: open ? "28px" : r0 }, { height: to + "px", borderRadius: open ? r0 : "28px" }], { duration: open ? 460 : 340, easing: open ? "cubic-bezier(.2,.9,.25,1.08)" : EZ });
+          var r0 = getComputedStyle(f).borderTopLeftRadius, dur = open ? 460 : 340, ez = open ? "cubic-bezier(.2,.9,.25,1.08)" : EZ;
+          /* smoother (per dc, Dec 9): the card already has its new size; it is revealed with a clip and the feed under it
+             slides by the difference, both on the compositor, instead of animating height (which re-laid out the whole
+             feed every frame) */
+          var cut = function (h) { return "inset(0 0 " + Math.max(0, to - h) + "px 0 round " + (h === to ? r0 : "28px") + ")"; };
+          f.animate([{ clipPath: cut(from) }, { clipPath: cut(to) }], { duration: dur, easing: ez });
+          for (var sib = f.nextElementSibling; sib; sib = sib.nextElementSibling) sib.animate([{ transform: "translate3d(0," + (from - to) + "px,0)" }, { transform: "none" }], { duration: dur, easing: ez });
           if (open) {
             var nm2 = f.querySelector(".fd-c-name"), tray2 = f.querySelector(".fd-c-bar");
             nm2 && nm2.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 60, easing: EZ, fill: "backwards" });
@@ -1222,12 +1224,21 @@
       var pollBad = !!extra.poll && (!len || extra.poll.filter(function (v) { return v.trim(); }).length < 2);
       post.disabled = pend || pollBad || (!len && !have) || f.classList.contains("is-busy");
       var left = maxLen - ta.value.length;
-      count.innerHTML = ta.value.length ? ring(left, maxLen) : "";
+      if (count._n !== ta.value.length) { count._n = ta.value.length; count.innerHTML = ta.value.length ? ring(left, maxLen) : ""; }
       count.classList.toggle("is-warn", left <= 40); count.classList.toggle("is-over", left <= 0);
       pick.disabled = photos.length >= maxPh;
       f.classList.toggle("is-open", !!(len || photos.length || extra.gif || extra.music || extra.poll || f.contains(document.activeElement) || !ac.hidden));
     }
-    function grow() { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 300) + "px"; }
+    /* typing stays light (per dc, Dec 9): the field is only re-measured when its text could need another height,
+       and at most once a frame */
+    var lastH = 0, lastLen = -1;
+    function grow() {
+      var n = ta.value.length;
+      if (n > lastLen && lastH && ta.scrollHeight <= lastH) { lastLen = n; return; } // grew but still fits
+      lastLen = n; ta.style.height = "auto"; lastH = Math.min(ta.scrollHeight, 300); ta.style.height = lastH + "px";
+    }
+    var typed = 0;
+    function onType() { if (typed) return; typed = requestAnimationFrame(function () { typed = 0; grow(); refresh(); suggest(); }); }
     /* @ and # autocomplete */
     var acItems = [], acSel = 0, acTok = null, acTimer = 0;
     function tokenAt() {
@@ -1273,7 +1284,7 @@
         });
       }, 140);
     }
-    ta.addEventListener("input", function () { grow(); refresh(); suggest(); });
+    ta.addEventListener("input", onType);
     ta.addEventListener("click", suggest);
     ta.addEventListener("keydown", function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { cancelable: true })); return; }
@@ -1302,11 +1313,13 @@
         x.addEventListener("click", function () { photos = photos.filter(function (q) { return q !== ph; }); ph.el.remove(); refresh(); });
         ph.el.appendChild(x); thumbs.appendChild(ph.el); photos.push(ph); refresh();
         var vid = /^video\//.test(fl.type || "");
+        /* the thumbnail shows at once from the file itself, while it's compressed and sent */
+        if (!vid && window.URL && URL.createObjectURL) { ph.url = URL.createObjectURL(fl); ph.el.style.backgroundImage = "url(" + ph.url + ")"; }
         (vid ? readVideo(fl).then(function (d) {
           var pv = el("video", "fd-c-th-v"); pv.muted = true; pv.playsInline = true; pv.setAttribute("playsinline", ""); pv.preload = "metadata"; pv.src = URL.createObjectURL(fl) + "#t=0.1";
           ph.el.insertBefore(pv, x); ph.el.classList.add("is-vid");
           return upload(d, "video");
-        }) : readPhoto(fl).then(function (d) { ph.el.style.backgroundImage = "url(" + d + ")"; return dhash(d).then(function (h) { return upload(d, "image", h); }); })).then(function (id) {
+        }) : readPhoto(fl).then(function (d) { return upload(d.data, "image", d.hash); })).then(function (id) {
           ph.id = id; ph.pending = false; ph.el.classList.remove("is-busy"); refresh();
         }).catch(function (e) { toast(e && e.message ? e.message : "Upload failed"); photos = photos.filter(function (q) { return q !== ph; }); ph.el.remove(); refresh(); });
       });
@@ -1319,12 +1332,24 @@
       if (extra.gif) body.gif = extra.gif;
       if (extra.music) body.music = extra.music;
       if (extra.poll) body.poll = { options: extra.poll.map(function (v) { return v.trim(); }).filter(Boolean) };
-      f.classList.add("is-busy"); hideAc(); refresh();
+      /* faster (per dc, Dec 9): the composer clears and closes the moment you post; if sending fails, what you wrote
+         (text, photos, GIF, song or poll) comes back so nothing is lost */
+      var keep = { text: ta.value, photos: photos, thumbs: document.createDocumentFragment(), extra: extra };
+      while (thumbs.firstChild) keep.thumbs.appendChild(thumbs.firstChild);
+      hideAc(); ta.value = opts.prefill || ""; photos = []; setExtra(null); ta.blur(); grow(); haptic(10);
+      f.classList.add("is-busy"); refresh();
       opts.send(body).then(function () {
         /* a song in the post becomes your profile's now playing too (per dc, Dec 6e) */
         try { body.music && body.music.url && window.MPChat && MPChat.listenFromSong && MPChat.listenFromSong(body.music.url); } catch (_) {}
-        ta.value = opts.prefill || ""; grow(); photos = []; thumbs.innerHTML = ""; setExtra(null); ta.blur(); haptic(10);
-      }).catch(function (er) { toast(er && er.message ? er.message : "Couldn't post. Try again."); }).then(function () { f.classList.remove("is-busy"); refresh(); });
+        keep.photos.forEach(function (x) { x.url && URL.revokeObjectURL(x.url); });
+      }).catch(function (er) {
+        toast(er && er.message ? er.message : "Couldn't post. Try again.");
+        if (!ta.value.trim() && !photos.length) {
+          ta.value = keep.text; photos = keep.photos; thumbs.appendChild(keep.thumbs);
+          var k = keep.extra; setExtra(k.gif ? "gif" : k.music ? "music" : k.poll ? "poll" : null, k.gif || k.music || k.poll);
+          lastLen = -1; grow();
+        }
+      }).then(function () { f.classList.remove("is-busy"); refresh(); });
     });
     f._focus = function () { ta.focus(); var c = ta.value.length; try { ta.setSelectionRange(c, c); } catch (e) {} };
     setTimeout(function () { grow(); refresh(); }, 0);
@@ -1436,7 +1461,10 @@
       var cn = pl.cc; try { cn = new Intl.DisplayNames(["en"], { type: "region" }).of(pl.cc) || pl.cc; } catch (e) {}
       var fl = pl.cc.split("").map(function (ch) { return (127397 + ch.charCodeAt(0)).toString(16); }).join("-");
       /* city only (per dc, Dec 8); the flag waves (shop.js MPWaveFlag), the plain image if that isn't loaded */
-      var pc = el("span", "fd-chip fd-place", '<span class="fd-place-fl"><img src="/emoji/twemoji-17/' + fl + '.svg" alt="" width="16" height="16" decoding="async"></span><span>' + esc(pl.city || cn) + "</span>");
+      /* tapping it lists that place's posts (per dc, Dec 9), once the Worker says it can */
+      var pcHtml = '<span class="fd-place-fl"><img src="/emoji/twemoji-17/' + fl + '.svg" alt="" width="16" height="16" decoding="async"></span><span>' + esc(pl.city || cn) + "</span>";
+      var pc = pl.feed ? btn("fd-chip fd-place is-tap", pcHtml, "") : el("span", "fd-chip fd-place", pcHtml);
+      if (pl.feed) pc.addEventListener("click", function () { openPlace(pl.city || "", pl.cc); });
       pc.title = (pl.city ? pl.city + ", " + cn : cn) + " \u00b7 most active on the Globe this week";
       pc.setAttribute("aria-label", pc.title);
       box.appendChild(pc);
@@ -1466,6 +1494,7 @@
       if (e) return;
       var msg = S.feed === "saved" ? "<p>Nothing saved yet</p><small>Tap the bookmark on any post to keep it here.</small>"
         : S.feed === "tag" ? "<p>No posts in #" + esc(S.tag) + " yet</p><small>Start it off.</small>"
+        : S.feed === "place" ? "<p>No posts from here yet</p><small>New posts from this place show up here.</small>"
         : S.feed === "brand" ? "<p>No " + esc(BR && BR[S.brand] ? BR[S.brand].n : "brand") + " posts yet</p><small>Photos with the logo show up here.</small>"
         : "<p>No posts yet</p><small>Be the first to post on the Globe.</small>";
       list.appendChild(el("div", "fd-empty", msg));
@@ -1515,8 +1544,18 @@
   function renderList(fromTab, prevFeed) {
     S.view = "list"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
     root.innerHTML = "";
-    var wrap = el("div", "fd" + (S.feed === "tag" || S.feed === "brand" ? " fd-tagview" : ""));
-    if (S.feed === "brand") {
+    var wrap = el("div", "fd" + (S.feed === "tag" || S.feed === "brand" || S.feed === "place" ? " fd-tagview" : ""));
+    if (S.feed === "place") {
+      /* a place's page (per dc, Dec 9): its flag and name, every post from there since */
+      var pq = S.placeQ.split("|"), pcity = pq[0], pcc = pq[1] || "", pcn = pcc;
+      try { pcn = new Intl.DisplayNames(["en"], { type: "region" }).of(pcc) || pcc; } catch (e) {}
+      var pfl = pcc.split("").map(function (ch) { return (127397 + ch.charCodeAt(0)).toString(16); }).join("-");
+      var pbk = btn("fd-thb fd-thback fd-tagback", I.back, "Back"); pbk.addEventListener("click", goBack);
+      var ph = el("div", "fd-taghead fd-placehead");
+      ph.appendChild(pbk);
+      ph.append(el("div", "fd-tag-big", '<img src="/emoji/twemoji-17/' + pfl + '.svg" alt="" width="32" height="32" decoding="async"><span>' + esc(pcity || pcn) + "</span>"), el("div", "fd-tag-sub", "Posts from " + esc(pcity ? pcity + ", " + pcn : pcn)));
+      wrap.appendChild(ph);
+    } else if (S.feed === "brand") {
       /* a brand's page, like a #tag (per dc, Dec 8): its logo, its name, every photo it was found in */
       var bb = btn("fd-thb fd-thback fd-tagback", I.back, "Back"); bb.addEventListener("click", goBack);
       var bh = el("div", "fd-taghead fd-brandhead"), big = el("div", "fd-tag-big"), sub = el("div", "fd-tag-sub");
@@ -1538,7 +1577,7 @@
       wrap.appendChild(tabs(prevFeed));
     }
     if (S.feed === "all") { var tr = el("div", "fd-trend"); tr.hidden = true; wrap.appendChild(tr); }
-    if (S.feed !== "saved" && S.feed !== "brand") wrap.appendChild(composer({ send: sendPost, prefill: S.feed === "tag" ? "#" + S.tag + " " : "", placeholder: S.feed === "tag" ? "Post in #" + S.tag : "" }));
+    if (S.feed !== "saved" && S.feed !== "brand" && S.feed !== "place") wrap.appendChild(composer({ send: sendPost, prefill: S.feed === "tag" ? "#" + S.tag + " " : "", placeholder: S.feed === "tag" ? "Post in #" + S.tag : "" }));
     pill = btn("fd-newpill", "New posts"); pill.hidden = true;
     pill.addEventListener("click", function () { flushQueued(); window.scrollTo({ top: 0, behavior: RM.matches ? "auto" : "smooth" }); });
     wrap.appendChild(pill);
@@ -1579,7 +1618,7 @@
   }
   function feedQuery(st) {
     var q = "/api/feed?limit=15" + (st.next ? "&before=" + encodeURIComponent(st.next) : "");
-    if (S.feed === "saved") q += "&saved=1"; else if (S.feed === "tag") q += "&tag=" + encodeURIComponent(S.tag); else if (S.feed === "brand") q += "&brand=" + encodeURIComponent(S.brand);
+    if (S.feed === "saved") q += "&saved=1"; else if (S.feed === "tag") q += "&tag=" + encodeURIComponent(S.tag); else if (S.feed === "brand") q += "&brand=" + encodeURIComponent(S.brand); else if (S.feed === "place") q += "&place=" + encodeURIComponent(S.placeQ);
     return q;
   }
   function loadMore() {
@@ -1806,9 +1845,16 @@
     push("#globe/brand/" + k);
     ensureRoot(); renderList(); window.scrollTo(0, 0);
   }
+  function openPlace(city, cc) {
+    if (!/^[A-Z]{2}$/.test(cc)) return;
+    rememberY();
+    S.feed = "place"; S.placeQ = String(city || "").slice(0, 60) + "|" + cc; S.tag = ""; S.brand = ""; S.postId = null;
+    push("#globe/place/" + cc + (city ? "/" + encodeURIComponent(city) : ""));
+    ensureRoot(); renderList(); window.scrollTo(0, 0);
+  }
   function goBack() {
     if (/^#globe\/./.test(location.hash) && history.length > 1 && S.navved) { history.back(); return; }
-    S.feed = "all"; S.tag = ""; S.brand = ""; S.postId = null;
+    S.feed = "all"; S.tag = ""; S.brand = ""; S.placeQ = ""; S.postId = null;
     try { history.replaceState(null, "", "#globe"); } catch (e) {}
     showFromHash();
   }
@@ -1818,6 +1864,7 @@
     if (h === "#globe/saved") return { view: "list", feed: "saved" };
     if ((m = /^#globe\/tag\/([A-Za-z0-9_]{1,30})$/.exec(h))) return { view: "list", feed: "tag", tag: m[1].toLowerCase() };
     if ((m = /^#globe\/brand\/([a-z0-9]{1,30})$/.exec(h))) return { view: "list", feed: "brand", brand: m[1] };
+    if ((m = /^#globe\/place\/([A-Z]{2})(?:\/([^/]{1,200}))?$/.exec(h))) { var pc0 = ""; try { pc0 = decodeURIComponent(m[2] || ""); } catch (e) {} return { view: "list", feed: "place", placeQ: pc0.slice(0, 60) + "|" + m[1] }; }
     return { view: "list", feed: "all" };
   }
   function showFromHash() {
@@ -1825,7 +1872,7 @@
     var r = parse(location.hash || "");
     if (r.view === "post") { S.postId = r.id; renderPost(r.id); return; }
     S.postId = null; S.post = null; replyForm = null;
-    S.feed = r.feed; S.tag = r.tag || ""; S.brand = r.brand || "";
+    S.feed = r.feed; S.tag = r.tag || ""; S.brand = r.brand || ""; S.placeQ = r.placeQ || "";
     renderList();
     var y = feedState(curKey()).y || 0;
     requestAnimationFrame(function () { window.scrollTo(0, y); });

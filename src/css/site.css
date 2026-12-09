@@ -10674,7 +10674,8 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 [data-rgb=fast].pw-rgb .chat-msg-head strong,.mp-pb-name[data-rgb=fast].pw-rgb .mp-pb-name-t{animation-duration:2.6s}
 @keyframes mpRgb{to{background-position:300% 0}}
 /* Halo: custom ring colour (chat avatar + profile ring); never the VIP gold / 07 ring (enforced by the Worker) */
-:is(.chat-msg,.mpd-me,.fd-pwav).pw-halo .chat-avatar-wrap{border-radius:50%;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--pw-halo)}
+/* the halo hugs the avatar, no gap (per dc, Dec 9) */
+:is(.chat-msg,.mpd-me,.fd-pwav).pw-halo .chat-avatar-wrap{border-radius:50%;box-shadow:0 0 0 2px var(--pw-halo)}
 .mp-pb-av.pw-halo:not(.is-owner) .mp-pb-ring{background:var(--pw-halo)!important}
 /* Sphere: avatar inside a glass orb */
 @media (prefers-reduced-motion:reduce){.pw-glitch .chat-msg-head strong,.pw-glitch .mp-pb-name-t,.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-rgb .chat-msg-head strong,.pw-rgb .mp-pb-name-t{animation:none!important}}
@@ -12586,6 +12587,8 @@ html[data-theme="light"] .fd-pwtext.pw-bubble{background:color-mix(in srgb,var(-
 .fd .fd-pwname.pw-melt .fd-name{filter:none!important}
 .fd .fd-pwname.pw-melt .fd-name::before,.fd .fd-pwname.pw-melt .fd-name::after{content:none!important;animation:none!important}
 .fd-melt{--melt-a:2.8s;--melt-b:3.3s;--melt-dl:1.3s;--r-melt:40% 40% 50% 50%;position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;padding-bottom:var(--s-3);z-index:-1;pointer-events:none;white-space:nowrap;color:inherit;font:inherit;filter:url(#mp-goo)}
+/* Glow pads the name 4px 8px; the melt copy gets the same padding so it sits exactly on the name (only1doll looked doubled, dc Dec 9) */
+.fd-pwname.pw-glow .fd-melt{padding:var(--s-1) var(--s-2) var(--s-4)}
 .fd-melt::before,.fd-melt::after{content:"";position:absolute;top:52%;left:22%;width:.3em;height:.3em;border-radius:var(--r-melt);background:currentColor;animation:mpDrip var(--melt-a) var(--ease) infinite}
 .fd-melt::after{left:64%;width:.26em;animation-duration:var(--melt-b);animation-delay:var(--melt-dl)}
 .fd-pwname.pw-melt.pw-rgb .fd-melt::before,.fd-pwname.pw-melt.pw-rgb .fd-melt::after{background:linear-gradient(90deg,#ff004c,#ffb800,#3bff8f,#00c8ff,#b44cff,#ff004c);background-size:600% 100%}
@@ -13466,6 +13469,9 @@ html body .pay-code.is-on{align-items:center}
 .cg-cur{display:inline-flex;vertical-align:middle;line-height:0;margin-left:2px}
 .fd-place-fl{display:inline-flex;flex:none;line-height:0;margin-left:-4px}
 .fd-chip.fd-place{gap:var(--s-1)}
+button.fd-chip.fd-place.is-tap{cursor:pointer;font-family:inherit}
+.fd-placehead .fd-tag-big{display:flex;align-items:center;gap:var(--s-3)}
+.fd-placehead .fd-tag-big img{display:block;flex:none;width:32px;height:32px}
 /* per dc, Dec 8: tilted CC monogram behind the owner's Globe posts, tinted per theme */
 .fd-post.is-cc{position:relative;isolation:isolate}
 /* a plain pre-coloured tile, not a mask: iOS dropped the mask while a page swipe moved the feed and showed a solid
@@ -13478,12 +13484,18 @@ html[data-theme="dark"] .fd-list>.fd-post.is-cc:last-child>.fd-cc{background-ima
 .fd-list>.fd-post.is-cc:last-child>.fd-cc{background-size:100% 100%,520px 520px;background-repeat:no-repeat,repeat}
 
 /* ---------- brand tags (per dc, Dec 8) ---------- */
-.fd-v-tags{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s-2);width:100%;min-height:28px;margin-top:var(--s-1);overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
-.fd-v-tags::-webkit-scrollbar{display:none}
+/* the viewer shows every tag, wrapping onto more lines (per dc, Dec 9) */
+.fd-v-tags{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);width:100%;min-height:28px;margin-top:var(--s-1)}
+/* +N on the photo: the other brands' logos overlapping, then the count */
+.fd-ph-brands .fd-br-more{flex:none;gap:0;padding-right:var(--s-2)}
+/* one line on the photo, so +N never drops to a second row */
+.fd-br-more .fd-br-logo{box-shadow:0 0 0 1.5px rgba(10,18,48,.85)}
+.fd-br-more .fd-br-logo+.fd-br-logo{margin-left:-6px}
+.fd-br-more b{margin-left:var(--s-1);font-weight:700}
 .fd-v-brands .fd-brand{flex:none;height:28px;margin:0;color:#fff;background:rgba(255,255,255,.1)}
 .fd-ph-brands .fd-brand{color:#fff;background:rgba(10,18,48,.55);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 /* brand tags: on the photo, bottom left */
-.fd-ph-brands{position:absolute;left:var(--s-2);bottom:var(--s-2);z-index:2;display:flex;flex-wrap:wrap;gap:var(--s-1);max-width:calc(100% - 56px);pointer-events:none}
+.fd-ph-brands{position:absolute;left:var(--s-2);right:var(--s-2);bottom:var(--s-2);z-index:2;display:flex;flex-wrap:nowrap;gap:var(--s-1);pointer-events:none}
 .fd-v-brands{display:contents}
 .fd-v-brands .fd-brand{padding-left:4px}
 button.fd-brand{border:0;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}

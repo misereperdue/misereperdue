@@ -60,7 +60,13 @@
     setX(m, 0, anim ? "transform .28s cubic-bezier(.2,.8,.2,1)" : "");
     setTimeout(function () { setX(m, 0); m.forEach(function (el) { el.style.willChange = ""; }); }, anim ? 300 : 0);
   }
+  /* a slide left behind (the finger lifted on a post the feed had just re-drawn, so the page never heard it) is put
+     straight back: the Globe stayed half off screen when changing pages (dc, Dec 9) */
+  function clearAll() {
+    [].forEach.call(page.querySelectorAll(".panel"), function (p) { if (p._mv) { setX(p._mv, 0); p._mv.forEach(function (el) { el.style.willChange = ""; }); p._mv = null; } });
+  }
   page.addEventListener("touchstart", function (e) {
+    if (!s) clearAll();
     s = null;
     if (e.touches.length !== 1) return;
     var t = e.touches[0], el = e.target;
@@ -71,8 +77,22 @@
     var list = tabs(), cur = nav.querySelector("button[data-view].on:not(#post-btn)");
     var i = list.indexOf(cur); if (i < 0) return;
     s = { x: t.clientX, y: t.clientY, t: Date.now(), lock: 0, dx: 0, p: p, list: list, i: i, lx: t.clientX, lt: Date.now(), v: 0 };
+    /* the touched node keeps getting this touch's events even if the feed re-draws and removes it, while the page
+       stops hearing them; so listen on the node too */
+    if (el !== page && el.addEventListener) {
+      el.addEventListener("touchmove", move, { passive: false });
+      el.addEventListener("touchend", end, { passive: true });
+      el.addEventListener("touchcancel", cancel, { passive: true });
+      s.el = el;
+    }
   }, { passive: true });
-  page.addEventListener("touchmove", function (e) {
+  function unhook(st) {
+    var el = st && st.el; if (!el) return;
+    el.removeEventListener("touchmove", move); el.removeEventListener("touchend", end); el.removeEventListener("touchcancel", cancel);
+  }
+  page.addEventListener("touchmove", move, { passive: false });
+  function move(e) {
+    if (e._mpSw) return; e._mpSw = 1; // heard on the node and again on the page
     if (!s || s.lock < 0) return;
     var t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
     if (!s.lock) {
@@ -87,8 +107,9 @@
     var edge = (dx > 0 && s.i === 0) || (dx < 0 && s.i === s.list.length - 1);
     var x = edge ? dx / (1 + Math.abs(dx) / 60) / 2 : dx;
     setX(s.p._mv, x);
-  }, { passive: false });
+  }
   function end() {
+    unhook(s);
     if (!s || s.lock !== 1) { s = null; return; }
     var st = s; s = null;
     var dir = st.dx < 0 ? 1 : -1, j = st.i + dir, w = innerWidth;
@@ -105,6 +126,9 @@
       });
     }, 170);
   }
+  function cancel() { unhook(s); if (s && s.lock === 1) reset(s.p, true); s = null; }
   page.addEventListener("touchend", end, { passive: true });
-  page.addEventListener("touchcancel", function () { if (s && s.lock === 1) reset(s.p, true); s = null; }, { passive: true });
+  page.addEventListener("touchcancel", cancel, { passive: true });
+  nav.addEventListener("click", function () { if (!s) setTimeout(clearAll, 400); }, true);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { s = null; clearAll(); } });
 })();
