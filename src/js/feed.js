@@ -80,7 +80,9 @@
     link: '<svg ' + IC + '><path d="M10 13.5a4.5 4.5 0 0 0 6.36.36l3-3a4.5 4.5 0 0 0-6.36-6.36l-1.5 1.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.36-.36l-3 3a4.5 4.5 0 0 0 6.36 6.36l1.5-1.5"/></svg>',
     trash: '<svg ' + IC + '><path d="m19.5 5.5-.62 10.06c-.16 2.57-.24 3.85-.88 4.77a4 4 0 0 1-1.2 1.13C15.84 22 14.55 22 11.98 22c-2.58 0-3.87 0-4.83-.54a4 4 0 0 1-1.2-1.13c-.64-.93-.72-2.21-.87-4.79L4.5 5.5"/><path d="M3 5.5h18M16.06 5.5l-.68-1.41c-.45-.93-.68-1.4-1.07-1.69a2 2 0 0 0-.27-.17C13.61 2 13.09 2 12.05 2c-1.07 0-1.6 0-2.04.24a2 2 0 0 0-.28.17c-.39.3-.61.78-1.06 1.75L8.06 5.5"/></svg>',
     trend: '<svg ' + IC + '><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>',
-    clock: '<svg ' + IC + '><circle cx="12" cy="12" r="9.25"/><path d="M12 7.5V12l3 2"/></svg>'
+    clock: '<svg ' + IC + '><circle cx="12" cy="12" r="9.25"/><path d="M12 7.5V12l3 2"/></svg>',
+    /* a tag with a circular arrow: run the brand check again */
+    retag: '<svg ' + IC + '><path d="M3.5 12.4V5.5a2 2 0 0 1 2-2h6.9l8.1 8.1a2 2 0 0 1 0 2.8l-2.2 2.2"/><circle cx="8" cy="8" r="1.4"/><path d="M14.5 21a4.5 4.5 0 1 1 3.9-2.25"/><path d="M18.6 16.4v2.5h-2.5"/></svg>'
   };
   function star(cls) { return window.MPStar ? MPStar(cls) : '<span class="' + cls + '" aria-hidden="true">★</span>'; }
   function avatarNode(name, info, size) {
@@ -517,7 +519,8 @@
       { label: "Copy link", icon: I.link, run: function () { copy(postUrl(p.id)); } },
       { label: "Share", icon: I.share, run: function () { share(p); } }
     ];
-    /* owner only: run the brand check again (a wrong tag, or after the detector improves) */
+    /* owner only (per dc, Dec 9): run the brand check again (a missed or wrong tag, or after the detector improves) */
+    if (isOwner() && (p.media || []).some(function (id) { return !isVid(p, id); })) items.push({ label: "Re-check brands", icon: I.retag, run: function () { recheckBrands(p); } });
     if (canRemove(p.author)) items.push({ label: "Delete", icon: I.trash, danger: true, armed: "Tap again to delete", run: function () { removePost(p); } });
     openMenu(anchor, items);
   }
@@ -980,6 +983,26 @@
       if (S.view === "post") goBack();
       toast("Post deleted");
     }).catch(function () { toast("Couldn't delete. Try again."); });
+  }
+  /* owner only: the Worker looks at every photo again (whole, mirrored, upside down, zoomed corners) and replaces the tags;
+     the toast says what it found, and what it saw but wasn't sure of */
+  function recheckBrands(p) {
+    toast("Checking brands…");
+    api("/api/feed/post/" + encodeURIComponent(p.id) + "/rescan", { method: "POST" }).then(function (r) {
+      if (!(r && r.ok)) throw new Error();
+      eachCopy(p.id, function (x) { if (r.brands) x.brands = r.brands; else delete x.brands; });
+      [].forEach.call(document.querySelectorAll(".fd-post[data-id=\"" + p.id + "\"] .fd-ph[data-mid]"), function (b) {
+        var old = b.querySelector(".fd-ph-brands"); old && old.remove();
+        var row = brandRow({ brands: r.brands }, b.dataset.mid); row && b.appendChild(row);
+      });
+      brandList().then(function () {
+        var name = function (k) { return BR && BR[k] && BR[k].n || k; }, got = [];
+        Object.keys(r.brands || {}).forEach(function (m) { r.brands[m].forEach(function (k) { if (got.indexOf(name(k)) < 0) got.push(name(k)); }); });
+        var unsure = (r.seen || []).filter(function (x) { return !x.sure && x.brand && !/^unknown$/i.test(x.brand); }).map(function (x) { return x.brand; })
+          .filter(function (b, i, a) { return a.indexOf(b) === i && got.indexOf(b) < 0; });
+        toast((got.length ? "Brands: " + got.join(", ") : "No brands found") + (unsure.length ? " · Not sure: " + unsure.slice(0, 3).join(", ") : ""));
+      });
+    }).catch(function () { toast("Couldn't check brands. Try again."); });
   }
   function dropCard(id) {
     var c = list && list.querySelector('.fd-post[data-id="' + id + '"]');
