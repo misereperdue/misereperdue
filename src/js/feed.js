@@ -1003,14 +1003,15 @@
     }).catch(function () { toast("Couldn't check brands. Try again."); });
   }
   /* owner only: what each look at each photo found, so a missed brand can be traced (per dc, Dec 9) */
-  var TRACE_NAMES = { whole: "Whole photo", details: "Small details", "close-up": "Close-up" };
+  var TRACE_NAMES = { whole: "Whole photo", "whole (mirror selfie)": "Whole photo (mirror selfie)", details: "Small details", "close-up": "Close-up",
+    "line-up": "Line-up", "line-up both ways up": "Line-up (both ways up)", "open read": "Open read", "tie-break": "Tie-break", "saved result": "Saved result" };
   function brandTrace(trace, line) {
     var sh = MPProfiles.openSheet({ title: "Brand check", owner: "fd-trace", bodyClass: "fd-bc", maxHeight: 600 });
     if (!sh) { toast(line); return; }
     sh.body.appendChild(el("p", "fd-bc-sum", esc(line)));
     trace.forEach(function (t, i) {
       if (trace.length > 1) sh.body.appendChild(el("h3", "fd-bc-h", "Photo " + (i + 1)));
-      if (t.extra) sh.body.appendChild(el("p", "fd-bc-note", "Closer looks skipped: " + esc(t.extra)));
+      if (t.extra) sh.body.appendChild(el("p", "fd-bc-note", "Some closer looks didn't happen (" + esc(t.extra) + "), so this photo will be looked at again next time"));
       (t.views || []).forEach(function (v) {
         var k = String(v.kind || ""), nm = TRACE_NAMES[k] || (k.indexOf("check ") === 0 ? "Check: " + k.slice(6) : k);
         var row = el("div", "fd-bc-row" + (v.error ? " is-err" : ""));
