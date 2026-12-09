@@ -120,7 +120,7 @@
   var BR = null, brWait = null;
   function brandList() {
     if (BR) return Promise.resolve(BR);
-    return brWait || (brWait = fetch("/img/brands.json?v=13").then(function (r) { return r.json(); }).then(function (d) { BR = d || {}; return BR; }, function () { brWait = null; return {}; }));
+    return brWait || (brWait = fetch("/img/brands.json?v=14").then(function (r) { return r.json(); }).then(function (d) { BR = d || {}; return BR; }, function () { brWait = null; return {}; }));
   }
   function brandFace(k) {
     var b = BR && BR[k] || {}, nm = b.n || k;
