@@ -13569,18 +13569,11 @@ button.fd-brand:active{transform:scale(.96)}
 .chat-gif-skel{width:100%;border-radius:12px}
 @media (prefers-reduced-motion:reduce){.mp-skel{animation:none}}
 html body .mp-profile-bar .mp-settings-group,html body .mp-profile-bar .mp-settings-content :is(.chat-xbox,.mp-settings-photo,.sig-bubble,.mp-bo-prev,.mp-bo-t:not(.is-on),textarea,input:not([type=file]):not([type=checkbox]):not([type=radio])){box-shadow:inset 0 0 0 1px var(--set-rim)!important}
-/* Sketch loading skeletons (dc picked style H, Dec 9; js/skeleton-sketch.js draws the outlines): a glowing pen draws
-   each shape's hairline like ink, the shape fills in softly, then it all fades and starts again. Shapes in one
-   skeleton follow one another (--skn). Replaces the shimmer. */
-:root{--sk-ink:color-mix(in srgb,var(--ink) 55%,transparent);--sk-fill:color-mix(in srgb,var(--ink) 8%,transparent)}
-html body :is(.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.chat-skel-av,.chat-skel-b,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart,.mp-skel,.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-media,.forum-skel-chip){position:relative;overflow:visible;background-image:none!important;background-color:transparent;animation:mp-sk-fill 3s cubic-bezier(.32,.72,0,1) calc(var(--skn,0) * .15s) infinite both}
+/* Cascade loading skeletons (dc picked style C, Dec 9): each placeholder lights up in turn, top to bottom, so the page
+   looks like it is filling in. js/skeleton-cascade.js numbers the shapes within each skeleton (--skn). Replaces the shimmer. */
+html body :is(.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.chat-skel-av,.chat-skel-b,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart,.mp-skel,.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-media,.forum-skel-chip){background-image:none!important;background-color:var(--sk);animation:mp-sk-cascade 2s ease-in-out calc(var(--skn,0) * .15s) infinite both}
 html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-media,.forum-skel-chip)::after{content:none}
-.mp-sk-out{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-.mp-sk-out path{fill:none;stroke:var(--sk-ink);stroke-width:1.2;stroke-dasharray:100;stroke-dashoffset:100;animation:mp-sk-draw 3s cubic-bezier(.32,.72,0,1) calc(var(--skn,0) * .15s) infinite both}
-/* the doubled class outweighs the skeleton rows' own sizing of every <i> inside them */
-html body .mp-sk-pen.mp-sk-pen{position:absolute;left:-2px;top:-2px;width:var(--s-1)!important;height:var(--s-1)!important;margin:0;padding:0;border-radius:50%;background:#fff!important;box-shadow:0 0 8px #9fb4ff,0 0 2px #fff;pointer-events:none;offset-rotate:0deg;opacity:0;animation:mp-sk-pen 3s cubic-bezier(.32,.72,0,1) infinite both}
-html[data-theme="light"] body .mp-sk-pen.mp-sk-pen{background:var(--ink)!important;box-shadow:0 0 8px color-mix(in srgb,var(--ink) 45%,transparent)}
-@keyframes mp-sk-draw{0%{stroke-dashoffset:100;stroke-opacity:.9}40%{stroke-dashoffset:0;stroke-opacity:.9}60%{stroke-dashoffset:0;stroke-opacity:.25}85%,100%{stroke-dashoffset:0;stroke-opacity:0}}
-@keyframes mp-sk-fill{0%,35%{background-color:transparent}60%,85%{background-color:var(--sk-fill)}100%{background-color:transparent}}
-@keyframes mp-sk-pen{0%{offset-distance:0%;opacity:1}40%{offset-distance:100%;opacity:1}46%,100%{offset-distance:100%;opacity:0}}
-@media (prefers-reduced-motion:reduce){html body :is(.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.chat-skel-av,.chat-skel-b,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart,.mp-skel,.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-media,.forum-skel-chip){animation:none;background-color:var(--sk-fill)}.mp-sk-out path{animation:none;stroke-dashoffset:0;stroke-opacity:.25}html body .mp-sk-pen.mp-sk-pen{display:none}}
+/* leftovers from the Sketch style (a page still running the old script until it reloads) stay hidden */
+.mp-sk-out,.mp-sk-pen{display:none!important}
+@keyframes mp-sk-cascade{0%,60%,100%{background-color:var(--sk)}25%{background-color:var(--sk-hi)}}
+@media (prefers-reduced-motion:reduce){html body :is(.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.chat-skel-av,.chat-skel-b,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart,.mp-skel,.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-media,.forum-skel-chip){animation:none}}
