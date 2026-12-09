@@ -8497,8 +8497,11 @@
     var fmtShort = function (t) { return new Date(t).toLocaleDateString(void 0, { month: "short", day: "numeric" }); };
     var me = s || window.MPAuthUser || {}, numId = me.numId || null;
     var el = function (tag, cls, text) { var e = document.createElement(tag); cls && (e.className = cls); null != text && (e.textContent = text); return e; };
+    /* one card per section: paint() runs up to three times on open (cached status, live status, member number), and rebuilding it each time restarted the slide-in mid-flight */
+    var cardEl = null, boxEl = null, barPct = null;
     function card(v) {
-      var c = el("div", "vipc" + (v.vip ? "" : " is-off"));
+      if (cardEl) { cardEl.classList.toggle("is-off", !v.vip); return cardEl; }
+      var c = cardEl = el("div", "vipc" + (v.vip ? "" : " is-off"));
       c.setAttribute("role", "img");
       c.innerHTML = '<div class="vipc-in"><div class="vipc-face"><span class="vipc-name"></span><span class="vipc-shine"></span></div><div class="vipc-back"><b>VIP</b><span class="vipc-back-t">misère perdue</span></div></div>';
       var nm = String(me.username || "").toLowerCase();
@@ -8530,9 +8533,11 @@
     }
     function paint(v) {
       var sub = "subscription" === v.source, since = v.since || v.memberSince;
-      row.textContent = "";
-      var box = el("div", "vipr"), txt = el("div", "vipr-txt");
-      box.appendChild(card(v));
+      /* keep the box and its card attached across repaints so their animations never restart; clear everything else */
+      var box = boxEl || (boxEl = el("div", "vipr")), txt = el("div", "vipr-txt");
+      Array.prototype.slice.call(row.childNodes).forEach(function (n) { n !== box && row.removeChild(n); });
+      Array.prototype.slice.call(box.childNodes).forEach(function (n) { n !== cardEl && box.removeChild(n); });
+      box.firstChild !== card(v) && box.insertBefore(cardEl, box.firstChild);
       txt.appendChild(el("b", "vipr-h", v.vip && sub ? "VIP · Monthly" : "VIP"));
       var nm = String(me.username || "").toLowerCase();
       nm && txt.appendChild(el("div", "vipr-id", nm + (numId ? " · #" + String(numId).padStart(4, "0") : "")));
@@ -8551,10 +8556,14 @@
       if (null != left) {
         box.appendChild(el("div", "vipr-left", left + (1 === left ? " day" : " days") + " left"));
         var bar = el("div", "vipr-bar"), fill = el("i");
+        var pct = Math.round((30 - left) / 30 * 100) + "%";
         bar.appendChild(fill); box.appendChild(bar);
-        requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.width = Math.round((30 - left) / 30 * 100) + "%"; }); });
+        /* fill once; a repaint starts at the width it already showed instead of sweeping up from zero again */
+        if (null != barPct) fill.style.width = barPct;
+        barPct = pct;
+        requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.width = pct; }); });
       }
-      row.appendChild(box);
+      box.parentNode !== row && row.appendChild(box);
       /* the price and the one action, each in its own bubble; every plan cancels in place through /api/vip/cancel */
       var foot = el("div", "vip-row-btns");
       row.appendChild(foot);
