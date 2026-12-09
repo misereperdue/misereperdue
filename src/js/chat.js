@@ -8515,7 +8515,7 @@
       }
       var raf = 0;
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        /* tilt toward the finger or pointer; let go and it settles back */
+        /* tilt toward the finger or pointer; let go and it settles back into its float */
         c.addEventListener("pointermove", function (e) {
           var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
           cancelAnimationFrame(raf);
