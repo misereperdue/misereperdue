@@ -5257,19 +5257,21 @@ html.mp-ptr-hold body {
 }
 
 /* Shop / product pull-to-refresh (js/pull-refresh.js) */
-.mp-pr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:40;width:28px;height:28px;margin:0 0 0 -14px;border-radius:50%;display:grid;place-items:center;background:var(--glass-clear-tint);border:var(--glass-hairline);box-shadow:var(--glass-spec);-webkit-backdrop-filter:var(--glass-clear);backdrop-filter:var(--glass-clear);opacity:0;pointer-events:none;transform:translate3d(0,-10px,0) scale(.86);will-change:transform,opacity}
+.mp-pr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:40;width:60px;height:32px;margin:0 0 0 -30px;border-radius:var(--r-pill);display:grid;place-items:center;color:var(--ink);background:var(--glass-clear-tint);border:var(--glass-hairline);box-shadow:var(--glass-spec);-webkit-backdrop-filter:var(--glass-clear);backdrop-filter:var(--glass-clear);opacity:0;pointer-events:none;transform:translate3d(0,-10px,0) scale(.86);will-change:transform,opacity}
 .mp-pr.is-on{opacity:1}
 .mp-pr.is-dragging{transition:none}
 .mp-pr:not(.is-dragging){transition:transform .38s var(--nv-spring,var(--ease)),opacity 250ms cubic-bezier(.32,.72,0,1)}
-.mp-pr-ring{width:14px;height:14px;border-radius:50%;border:1.8px solid color-mix(in srgb,var(--accent) 28%,transparent);border-top-color:var(--accent);transform:rotate(var(--mp-pr-rot,0deg))}
-.mp-pr.is-busy .mp-pr-ring{animation:mp-pr-spin .55s linear infinite}
-@keyframes mp-pr-spin{to{transform:rotate(360deg)}}
+.mp-pr-eyes{display:block;width:38px;overflow:visible;transform-origin:50% 50%;backface-visibility:hidden}
+.mp-pr-eyes path{fill:currentColor}
+.mp-pr-face,.mp-pr-spark{transform-box:fill-box;transform-origin:center}
+.mp-pr-r{transform-box:view-box;transform-origin:750px 492px}
+.mp-pr-spark{opacity:0}
 html.mp-pr-hold,html.mp-pr-hold body{overscroll-behavior-y:none}
 html.mp-pr-hold #shop.on,html.mp-pr-hold #product.on,html.mp-pr-hold #cart.on{will-change:transform}
 html.mp-pr-hold #shop-grid .tile-wrap{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .mp-page-title{margin:0 0 16px;font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.15;text-align:left;color:var(--ink)}
 @media (prefers-reduced-motion: reduce){
-  .mp-pr,.mp-pr-ring{transition:none!important;animation:none!important}
+  .mp-pr{transition:none!important;animation:none!important}
 }
 .chat-bell,
 .forum-bell {
@@ -11743,7 +11745,9 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .fd-post::before,.fd-r::before,.fd-compose::after,.fd-stats::before,.fd-stats::after{content:"";position:absolute;left:0;right:0;height:2px;background:var(--mp-dots);-webkit-mask:var(--mp-dot-fade);mask:var(--mp-dot-fade);pointer-events:none}
 /* tabs */
 /* trending */
-.fd-trend{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 2px 2px;max-height:72px;overflow:hidden}
+.fd-trend{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:12px 2px 2px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+.fd-trend::-webkit-scrollbar{display:none}
+.fd-trend>*{flex:none}
 .fd-trend[hidden]{display:none}
 .fd-trend-lbl{display:inline-flex;align-items:center;gap:4px;margin-right:2px;color:var(--fd-soft);font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
 .fd-trend-lbl svg{width:14px;height:14px}
