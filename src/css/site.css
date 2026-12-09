@@ -12096,6 +12096,15 @@ html.mp-bnav.mpd-is-menu:has(#mp-profile-bar[data-phase="compact"]) #mpd-scrim{o
 .fd-poll-drop{color:var(--fd-soft);font-weight:500}
 /* GIF and song pickers (nav sheets) */
 .fd-pick{display:flex;flex-direction:column;gap:8px;padding:2px 2px 8px}
+/* owner Re-check: what each look found */
+.fd-bc{display:flex;flex-direction:column;gap:var(--s-2);padding:0 0 var(--s-2)}
+.fd-bc-sum{margin:0 0 var(--s-2);font-weight:600}
+.fd-bc-h{margin:var(--s-2) 0 0;font-size:var(--t-small);color:var(--muted)}
+.fd-bc-note{margin:0;font-size:var(--t-small);color:var(--accent)}
+.fd-bc-row{display:flex;gap:var(--s-3);font-size:var(--t-small);line-height:1.35}
+.fd-bc-k{flex:none;width:38%;color:var(--muted)}
+.fd-bc-v{flex:1;min-width:0;overflow-wrap:anywhere}
+.fd-bc-row.is-err .fd-bc-v{color:var(--accent)}
 .fd-pick-gif .chat-gif-grid{height:min(52vh,440px)}
 .fd-msearch{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r-2);box-shadow:inset 0 0 0 1px var(--fd-line,color-mix(in srgb,var(--ink) 11%,transparent));color:var(--muted)}
 .fd-msearch svg{width:17px;height:17px;flex:none}
