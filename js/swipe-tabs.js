@@ -63,11 +63,20 @@
   /* a slide left behind (the finger lifted on a post the feed had just re-drawn, so the page never heard it) is put
      straight back: the Globe stayed half off screen when changing pages (dc, Dec 9) */
   function clearAll() {
+    moved = false;
     [].forEach.call(page.querySelectorAll(".panel"), function (p) { if (p._mv) { setX(p._mv, 0); p._mv.forEach(function (el) { el.style.willChange = ""; }); p._mv = null; } });
   }
+  /* a swipe the page stops hearing about (a second finger, iOS taking the gesture, the finger lifting on a node the feed
+     re-drew) is settled anyway: a new touch, a scroll, or a short pause with no movement puts the page back (dc, Dec 9) */
+  var dog = 0, moved = false;
+  function drop() { clearTimeout(dog); var st = s; s = null; unhook(st); clearAll(); }
+  function watch() {
+    clearTimeout(dog);
+    dog = setTimeout(function () { if (s && s.lock === 1) end(); }, 700);
+  }
   page.addEventListener("touchstart", function (e) {
-    if (!s) clearAll();
-    s = null;
+    if (s) { drop(); return; }
+    clearAll();
     if (e.touches.length !== 1) return;
     var t = e.touches[0], el = e.target;
     if (t.clientX < 20 || t.clientX > innerWidth - 8) return;
@@ -106,9 +115,11 @@
     if (RM.matches) return;
     var edge = (dx > 0 && s.i === 0) || (dx < 0 && s.i === s.list.length - 1);
     var x = edge ? dx / (1 + Math.abs(dx) / 60) / 2 : dx;
-    setX(s.p._mv, x);
+    setX(s.p._mv, x); moved = true;
+    watch();
   }
   function end() {
+    clearTimeout(dog);
     unhook(s);
     if (!s || s.lock !== 1) { s = null; return; }
     var st = s; s = null;
@@ -126,9 +137,10 @@
       });
     }, 170);
   }
-  function cancel() { unhook(s); if (s && s.lock === 1) reset(s.p, true); s = null; }
+  function cancel() { clearTimeout(dog); unhook(s); if (s && s.lock === 1) reset(s.p, true); s = null; }
   page.addEventListener("touchend", end, { passive: true });
   page.addEventListener("touchcancel", cancel, { passive: true });
   nav.addEventListener("click", function () { if (!s) setTimeout(clearAll, 400); }, true);
-  document.addEventListener("visibilitychange", function () { if (document.hidden) { s = null; clearAll(); } });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) drop(); });
+  addEventListener("scroll", function () { if (moved && !s) clearAll(); }, { passive: true, capture: true });
 })();
