@@ -13395,7 +13395,7 @@ html body .mp-profile-bar .mp-settings-content .mp-settings-photo{margin:0}
 .mp-bo-prev>b{font-size:16px;font-weight:700}
 .mp-bo-prev-b{display:flex;align-items:center;gap:var(--s-1)}
 .mp-bo-prev-b small{font-size:13px;color:var(--muted)}
-.mp-bo-prev-b>span{display:grid;place-items:center;width:16px;height:16px;overflow:hidden;transition:width var(--d-fast),height var(--d-fast)}
+.mp-bo-prev-b>span{display:grid;place-items:center;width:16px;height:16px;overflow:visible;transition:width var(--d-fast),height var(--d-fast)}
 .mp-bo-prev-b>span.is-main{width:20px;height:20px}
 .mp-bo-prev-b>span>*{position:static!important;inset:auto!important;transform:none!important;margin:0!important;width:100%!important;height:100%!important;font-size:inherit!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;display:grid!important;place-items:center}
 .mp-bo-prev-b svg,.mp-bo-prev-b img{width:100%!important;height:100%!important;display:block}

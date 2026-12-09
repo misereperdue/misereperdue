@@ -175,6 +175,40 @@
     }
   }
 
+  /* Where the page rests while it refreshes (per dc, Dec 9): the same 16px under the eyes pill on every page.
+     Pages start their content at different heights, so a fixed shift left the gap anywhere from 4px to 12px;
+     instead find the first thing on the page you can actually see (a filled box, text, an image or control)
+     and shift just enough to put it 16px below the pill. */
+  var GAP = 16, PILL_H = 32;
+  function seen(e) {
+    var st = getComputedStyle(e);
+    if (st.display === "none" || st.visibility === "hidden" || st.position === "fixed" || +st.opacity === 0) return 0;
+    var r = e.getBoundingClientRect();
+    if (!r.height || !r.width) return 0;
+    if (/^(IMG|SVG|CANVAS|VIDEO|BUTTON|INPUT|TEXTAREA|H1|H2|H3|P)$/i.test(e.tagName)) return 2;
+    if ((st.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(st.backgroundColor)) || st.backgroundImage !== "none" || parseFloat(st.borderTopWidth) > 0) return 2;
+    for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) return 2;
+    return 1;
+  }
+  function firstSeenTop(root) {
+    var stack = [].slice.call(root.children).reverse(), guard = 0;
+    while (stack.length && guard++ < 400) {
+      var e = stack.pop(), k = seen(e);
+      if (k === 2) return e.getBoundingClientRect().top;
+      if (k === 1) for (var i = e.children.length - 1; i >= 0; i--) stack.push(e.children[i]);
+    }
+    return null;
+  }
+  var natTop = null; /* measured as the pull starts, before anything moves */
+  function restFor() {
+    if (natTop == null || !tip) return REST;
+    try {
+      var top = natTop;
+      var pillBottom = parseFloat(getComputedStyle(tip).top) + REST * 0.35 + PILL_H;
+      return Math.max(12, Math.min(120, pillBottom + GAP - top));
+    } catch (e) { return REST; }
+  }
+
   function settleMs() { return RM.matches ? 0 : 380; }
 
   function finish(el) {
@@ -221,7 +255,8 @@
       mountTip();
       if (tip) { tip.classList.add("is-on", "is-dragging"); tip.classList.remove("is-busy"); }
       html.classList.add("mp-pr-hold");
-      if (pullEl) { pullEl.style.transition = "none"; pullEl.style.willChange = "transform"; }
+      natTop = null;
+      if (pullEl) { try { natTop = firstSeenTop(pullEl); } catch (e) {} pullEl.style.transition = "none"; pullEl.style.willChange = "transform"; }
     }
     if (locked !== 1) return;
     if (ev.cancelable) ev.preventDefault();
@@ -269,7 +304,8 @@
     busy = 1;
     mountTip();
     if (tip) { tip.classList.add("is-busy", "is-on"); tip.classList.remove("is-dragging"); }
-    setY(el, REST, false);
+    mountTip();
+    setY(el, restFor(), false);
     paintTip(1, REST, false);
     startWinks();
     /* Settle first, then refetch, so the spring is never blocked by a shop re-render. */
