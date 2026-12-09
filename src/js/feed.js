@@ -1128,13 +1128,10 @@
         if (pm) {
           /* the feed composer (dc, Dec 3): the pill springs open into the card, corners easing from round to soft,
              then the name, the field and the tool strip rise in one after another; closing runs it back */
-          var r0 = getComputedStyle(f).borderTopLeftRadius, dur = open ? 460 : 340, ez = open ? "cubic-bezier(.2,.9,.25,1.08)" : EZ;
-          /* smoother (per dc, Dec 9): the card already has its new size; it is revealed with a clip and the feed under it
-             slides by the difference, both on the compositor, instead of animating height (which re-laid out the whole
-             feed every frame) */
-          var cut = function (h) { return "inset(0 0 " + Math.max(0, to - h) + "px 0 round " + (h === to ? r0 : "28px") + ")"; };
-          f.animate([{ clipPath: cut(from) }, { clipPath: cut(to) }], { duration: dur, easing: ez });
-          for (var sib = f.nextElementSibling; sib; sib = sib.nextElementSibling) sib.animate([{ transform: "translate3d(0," + (from - to) + "px,0)" }, { transform: "none" }], { duration: dur, easing: ez });
+          var dur = open ? 460 : 340, ez = open ? "cubic-bezier(.2,.9,.25,1.08)" : EZ;
+          /* the card's real height animates (per dc, Dec 9: a clip-path reveal cut off its rim and shadow, and Safari drew the frosted
+             backdrop as a square box while it ran); the glass, rim, shadow and corners stay whole the whole way, and the feed below follows */
+          f.animate([{ height: from + "px" }, { height: to + "px" }], { duration: dur, easing: ez });
           /* the open tray scrolls sideways, which would clip the icons gliding down from the pill: unclipped while they move */
           var tr3 = f.querySelector(".fd-c-tray");
           if (tr3) tr3.style.overflow = "visible";
