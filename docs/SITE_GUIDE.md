@@ -19,8 +19,8 @@ when taking over from the previous bot (Muse, git author "Ryuk").
 | Front end | Hand-written static HTML/CSS/JS. No framework. The only deploy step is `node tools/pages-build.mjs`, which copies the public files into `dist/` (Pages output dir) so `src/`, `docs/`, `tools/`, `worker/`, `package.json` etc. are never served | this repo, branch `main` |
 | Hosting | **Cloudflare Pages** project `misereperdue`, Git-connected to this repo | `misereperdue.pages.dev`, `misereperdue.com`, `www.misereperdue.com` |
 | Deploy | Every push to `main` goes live in ~15 s. Every other branch gets a **preview** at `<branch>.misereperdue.pages.dev` | Cloudflare dashboard → Pages → misereperdue |
-| Backend API | Cloudflare **Worker** `misery-chat` with one **Durable Object** (`ChatRoom`, SQLite-backed). Handles accounts, chat, forum, notifications, push, analytics and the Shopify webhook | `https://api.misereperdue.com` (also `misery-chat.freeglory416.workers.dev`) |
-| Shop | Self-hosted catalog (`data/catalog.json`); checkout is Stripe in our own sheet (`js/pay.js`) via the Worker. Shopify, Seal and Polar are retired | `misereperdue.com` |
+| Backend API | Cloudflare **Worker** `misery-chat` with one **Durable Object** (`ChatRoom`, SQLite-backed). Handles accounts, chat, forum, notifications, push, analytics and Stripe payments | `https://api.misereperdue.com` (also `misery-chat.freeglory416.workers.dev`) |
+| Shop | Self-hosted catalog (`data/catalog.json`); checkout is Stripe in our own sheet (`js/pay.js`) via the Worker. earlier store and subscription providers are retired | `misereperdue.com` |
 | Email | iCloud Mail (MX/SPF/DKIM), Stripe and Cloudflare Email sending, DMARC quarantine, BIMI logo | DNS zone `misereperdue.com` |
 | GitHub Pages | Turned off 2026-10-22 (CNAME file removed). Cloudflare serves the site | — |
 
@@ -37,7 +37,7 @@ The main site is a **single-page app** in `index.html`. Hash routes swap the "pa
 |---|---|---|
 | `/` or `/#shop` | `#shop` | **Shop** (default tab): Misery Globe promo tile + 2-column photobook product grid |
 | `/#product-<id>` | `#product` | Product detail (from `data/catalog.json`) |
-| `/#cart` | `#cart` | Bag + Checkout button + Shopify/PayPal/Visa badges |
+| `/#cart` | `#cart` | Bag + Checkout button + payment card badges |
 | `/#globe`, `/#globe/<threadId>` | `#forum` | **Misery Globe** forum (categories, search, threads, replies). `#thread/<id>` is an old alias |
 | `/#journal` | `#journal` | **Chat**: live chat room. Logged-out users see the auth card (Sign in / Sign up + Continue with X) |
 
@@ -116,7 +116,7 @@ Load order (`index.html`):
 3. `js/chat.js?v=…` (sync). Defines `window.MPChat`: the API helper, auth, chat UI, WebSocket and push.
 4. A small loader (`loadOne(src)` with one retry) pulls the rest in parallel:
    - `dashboard-v2.js` (owner dashboard/stats), `social-logos.js`, `ph-icons.js`
-   - the **shop chain**: `shopify.js` + `cart.js` + `vip3d.js` + `mask3d.js`, then `shop.js` (`window.MPShop`)
+   - the **shop chain**: `catalog.js` + `cart.js` + `vip3d.js` + `mask3d.js`, then `shop.js` (`window.MPShop`)
    - the **forum chain**: `forum3.js`, then `forum-mount-patch.js`
 5. Inline router: hash → panel, `MPShop.renderShop()`, `openProduct()`, etc. It also lazy-loads the checkout pay badges `images/pay-*.png?v=1` (real PNGs) when the Bag opens.
 
@@ -126,7 +126,7 @@ Load order (`index.html`):
 | `js/forum3.js` | — | The Misery Globe forum: `/api/forum/threads`, `/thread/<id>`, `/categories`, `/tags`, editor, replies, media upload (`/api/media`) |
 | `js/forum-mount-patch.js` | — | Small fixes on top of forum3 (editor mount, loading spinner) |
 | `js/dashboard-v2.js` | — | Owner/admin dashboard pieces (stats, moderation) using `MPChat.api` |
-| `js/shopify.js` *(readable, edit in place)* | `MPShopify` / `MPCatalog` | Catalog loader for `data/catalog.json` (old name kept for callers). No payment code |
+| `js/catalog.js` *(readable, edit in place)* | `MPCatalog` | Catalog loader for `data/catalog.json`. No payment code |
 | `js/cart.js` | `MP` | Cart in `localStorage.mp_cart`, money formatting (CAD) |
 | `js/shop.js` | `MPShop` | Shop grid (photobook + Globe tile), product view, bag panel, checkout. Checkout opens the Stripe sheet in `js/pay.js` (loaded on first use) |
 | `js/mask3d.js`, `js/vip3d.js` | `MPMask3D`, `MPVip3D` | Inline 3D product previews |
@@ -134,7 +134,7 @@ Load order (`index.html`):
 | `sw.js` *(readable)* | | Service worker (below) |
 
 **Membership/VIP**: VIP and Stars are paid through Stripe (`/api/stripe/*`); the Stripe webhook (signature verified) upgrades the account
-and sends a "VIP" push. VIP plans stored from former providers (Seal, Whop, Polar) are honoured until they run out and cancel in place.
+and sends a "VIP" push. VIP plans stored from former providers are honoured until they run out and cancel in place.
 
 ### Service worker and versioning (critical)
 
@@ -158,7 +158,7 @@ Pin counters on 2026-10-23 (Grim): css `600`, chat `294`, forum3 `1112`, shop `8
 
 - Its source and `wrangler.toml` live in `misereperdue/misery-worker` (the old config backup and code excerpts that used to sit in `worker/` here were removed; they had drifted from live). Durable Object `CHAT_ROOM` → class `ChatRoom` (SQLite), custom domain `api.misereperdue.com`, compatibility date `2024-01-01`.
 - Secrets: names are listed in the Worker repo's `wrangler.toml`; dc sets the values in Cloudflare.
-- Main routes: `/api/register|login|logout|me|profile|password`, `/api/x/*` (X OAuth), `/api/ws`, `/api/ws-ticket`, `/api/messages|send|react|delete`, `/api/forum/*`, `/api/media/*`, `/api/notifications*`, `/api/push/*`, `/api/analytics`, `/api/shopify/order-paid`, `/api/agent/*` (bot actions with `X-Agent-Key`), plus owner/admin routes (`ban`, `badge`, `chat/pause`, …).
+- Main routes: `/api/register|login|logout|me|profile|password`, `/api/x/*` (X OAuth), `/api/ws`, `/api/ws-ticket`, `/api/messages|send|react|delete`, `/api/forum/*`, `/api/media/*`, `/api/notifications*`, `/api/push/*`, `/api/analytics`, `/api/stripe/*`, `/api/agent/*` (bot actions with `X-Agent-Key`), plus owner/admin routes (`ban`, `badge`, `chat/pause`, …).
 - CORS allows only `https://misereperdue.com` and `https://www.misereperdue.com`. **Pages previews (`*.pages.dev`) cannot log in or post.** On a preview, check anything that needs the API on production after merge, or test against production with local files (see §7).
 - Source lives in the private repo `misereperdue/misery-worker`; it is deployed with the Cloudflare API (multipart PUT, `keep_bindings: ["secret_text"]`), last on 2026-10-23. It is **not** deployed from this repo. Never redeploy it without dc's explicit OK.
 - 2026-10-23 hardening (Grim, per dc): login lockout is per IP+account (5/15 min) plus 20/15 min per IP and 100/hour per account, so nobody can lock another person out; `/api/media` caps are 8 MB (everyone) / 20 MB (VIP/owner), checked from Content-Length before parsing; sign-out calls `/api/push/unsubscribe` (this device) and `/api/logout`; expired sessions, rate-limit buckets, WS tickets and OAuth handshakes are swept every 6 h; dead routes `/api/grim-reset`, `/api/clean-test`, `/api/push/debug`, `/api/agent/push/inspect`, `/api/forum/migrate-thread-ids` are gone; the `workers.dev` URL is off (API only at `api.misereperdue.com`).
@@ -173,7 +173,7 @@ shop.html, p/, t/     static SEO pages (clean URLs)
 mask-3d.html, vip-card.html   3D viewers
 css/site.css          MINIFIED. Built from src/css/site.css
 js/*.js               MINIFIED for chat, forum3, forum-mount-patch, dashboard-v2, shop, cart, mask3d, vip3d (built from src/js/)
-                      readable, edit in place: theme, shopify, social-logos, ph-icons
+                      readable, edit in place: theme, catalog, social-logos, ph-icons
 src/js, src/css       READABLE SOURCES. Edit these
 tools/build.mjs       src → minified (terser, clean-css). `npm run build`, `npm run verify`
 tools/check.mjs       sanity checks (also run on PRs by GitHub Actions)

@@ -1,5 +1,5 @@
 {
- "_note": "Product catalog (per dc: Shopify retired; all payments on Stripe; clothing checkout opens at the drop). Edit here; the shop page, product pages, share cards and sitemap read this file.",
+ "_note": "Product catalog (per dc: all payments on Stripe; clothing checkout opens at the drop). Edit here; the shop page, product pages, share cards and sitemap read this file.",
  "currency": "CAD",
  "products": [
   {

@@ -11,18 +11,18 @@ The connected GitHub interface supports source-file changes, but not repository-
 `https://misereperdue.com`
 
 **Topics:**
-`misereperdue`, `creative-platform`, `cloudflare-pages`, `javascript`, `pwa`, `shopify`, `community`, `web-design`
+`misereperdue`, `creative-platform`, `cloudflare-pages`, `javascript`, `pwa`, `community`, `web-design`
 
 ## misereperdue/misery-worker (private)
 
 **Description:**
-`Private Cloudflare Worker backend for Misère Perdue: accounts, real-time chat, Misery Globe, Misery FM and Shopify integrations.`
+`Private Cloudflare Worker backend for Misère Perdue: accounts, real-time chat, Misery Globe, Misery FM and Stripe payments.`
 
 **Website:**
 `https://misereperdue.com`
 
 **Topics:**
-`misereperdue`, `cloudflare-workers`, `durable-objects`, `cloudflare-r2`, `javascript`, `websocket`, `shopify`, `backend`
+`misereperdue`, `cloudflare-workers`, `durable-objects`, `cloudflare-r2`, `javascript`, `websocket`, `backend`
 
 ## Notes
 - Keep the Worker repository private. Do not paste secret values into descriptions or README files.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Product-only share cards (1200x630) for every store product for /p/<handle> og:image / twitter:image, per dc:
 just the product photo, centered on its own navy, no text. Source = the catalog's featured product photo
-(navy background, self-hosted under img/products/ since Shopify was retired). Run: python3 tools/build-og-products.py  -> img/og/<handle>-p.jpg"""
+(navy background, self-hosted under img/products/ since the old store was retired). Run: python3 tools/build-og-products.py  -> img/og/<handle>-p.jpg"""
 import io, os, urllib.request
 from PIL import Image, ImageChops
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

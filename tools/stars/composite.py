@@ -36,7 +36,7 @@ def main():
     p.add_argument("--ink", required=True)
     p.add_argument("--pack", type=int, default=0)
     p.add_argument("--mh", type=int, required=True)
-    # Variant mode (cart / Shopify variant photos): no pack label, stack centred on its own bounds.
+    # Variant mode (cart / variant photos): no pack label, stack centred on its own bounds.
     p.add_argument("--center", action="store_true")
     p.add_argument("--fill", type=float, default=0.64)
     args = p.parse_args()

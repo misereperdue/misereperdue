@@ -6,7 +6,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
 
     // Lazy-load non-critical modules (shop, forum, dashboard, icons) after the
     // chat is up. Parallel via Promise.allSettled, except two ordering
-    // dependencies: shop.js needs MP (cart.js) + MPShopify (shopify.js) at
+    // dependencies: shop.js needs MP (cart.js) + MPCatalog (catalog.js) at
     // render time, and forum-mount-patch rewrites forum3's icons, so it
     // loads after forum3.js. Each module renders its view on arrival if
     // the user is already looking at it.
@@ -45,9 +45,9 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       }
       /* Snappy boot (per dc): shop + forum first (visible tabs), defer dashboard/icons to idle */
       var jobs = [];
-      // Shop chain: shop.js renders with MP + MPShopify.
+      // Shop chain: shop.js renders with MP + MPCatalog.
       jobs.push(Promise.all([
-        loadOne(MP_PIN("js/shopify.js"), 0),
+        loadOne(MP_PIN("js/catalog.js"), 0),
         loadOne(MP_PIN("js/cart.js"), 0)
       ]).then(function () { return loadOne(MP_PIN("js/shop.js"), 0); }));
       // vip3d.js / mask3d.js are loaded on demand by shop.js (lazy3d).
@@ -393,7 +393,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
     }
     function refreshTitle() {
       // Per view, same format as the pages search engines read (per dc): "Shop | Misère Perdue (Misery)";
-      // a product shows its Shopify product name.
+      // a product shows its product name.
       var base = "Misère Perdue (Misery)";
       var names = { shop: "Shop", journal: "Chat", forum: "Globe", cart: "Cart" };
       var t = base;
@@ -482,7 +482,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
           return false;
         };
         tryOpen();
-        // Retry once products load (Shopify fetch is async)
+        // Retry once products load (the catalog fetch is async)
         var iv = setInterval(function () {
           if (tryOpen()) { clearInterval(iv); }
         }, 500);

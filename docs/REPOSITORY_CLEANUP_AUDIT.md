@@ -20,7 +20,7 @@ Scope: repository inventory and Cloudflare-read-only comparisons. This report pr
 
 ## Do not remove without further evidence
 - Emoji, vendor assets, `src/` or built `js/`/`css/` code
-- Current Misery FM or Shopify assets
+- Current Misery FM or shop assets
 - Existing service-worker resources
 - Historical handoff documentation
 
