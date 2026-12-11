@@ -181,7 +181,7 @@ and everyone in chat hears the same track at the same moment.
     (`X-Internal: music`; public `/__internal/*` stays 404) and never limits
     dc's devices/networks.
 - Deployed by API upload with `keep_bindings`. All 14 bindings were kept (DO
-  CHAT_ROOM, AI, SHOPIFY_CLIENT_ID, 11 secrets), compatibility date
+  CHAT_ROOM, AI, 11 secrets), compatibility date
   2024-01-01, observability on. The Worker source is **not** in this public
   repo; download it from Cloudflare (`workers/scripts/misery-chat/content/v2`)
   before editing.
@@ -653,7 +653,7 @@ Branch: `codex/glass-music-vip-checkout`.
 - Checkout: nonempty carts containing only recognized membership products may
   checkout before the drop. Mixed, unknown and other carts retain the countdown.
   Both the button state and checkout click handler use the same predicate.
-  Existing Shopify metadata and account behavior are unchanged.
+  Existing product metadata and account behavior are unchanged.
 - Checks passed: build/source verification, site sanity, whitespace; cart gate
   tests for VIP-only, mixed, empty and unknown lines; mocked phone browser
   tests for music optical alignment, stable crossfade, shadows, pull morph,
@@ -1106,7 +1106,7 @@ Grim, `grok/155-back-info`. One PR. dc: remove the inline "< Powers" back and tr
 - Secondary in-content backs are gone (`.pw-back` / `.pw-page-head` on a power's settings page). The top-bar Back (and Escape) now go up one level: a power's settings → Powers → profile (full) → compact → close. A page can handle a nested level by setting `page._back()` to return true; Powers uses this for the settings page. Settings, Manage, Stars, Gift stars and Dashboard have no extra level, so Back still returns to the profile, as before.
 - Nested menus checked: compact profile, full profile, Settings, Manage, Powers, a power's settings (Bubble / Ink / Glow and any other power with settings), Stars, Gift stars, Dashboard. Orders still leaves the profile and opens its own sheet (unchanged). VIP stays an accordion inside Settings.
 - Footer: a small "Info" link under the copyright, same etched accent/mono style as the footer credit links, in dark and light. It opens `/info`.
-- `/info` (`info.html`): title "Misère Perdue · Info", text only (no body images), system typography, follows the device theme, Home link back, works in the PWA (precached in the shell). Covers all sales final / no refunds or exchanges except where required by law; Stars/Powers (no cash value, non-transferable, can be changed or removed); VIP cancel (no prorated refunds, access to paid-through); user-generated content (users solely responsible, no pre-screen or endorsement, no control, not liable, rights warranty, licence to display, owner may remove content and ban accounts at sole discretion); copyright/takedown at dc@misereperdue.com; acceptable use; Misery FM (user/owner streams, no affiliation with artists, labels or Apple); age 13+, under 18 with guardian consent; privacy summary plus links to the Shopify [Privacy policy](https://shop.misereperdue.com/policies/privacy-policy) and [Refund policy](https://shop.misereperdue.com/policies/refund-policy); no warranty ("as is"); limitation of liability; indemnity; changes; governing law Ontario, Canada; contact. Last updated Nov 12, 2026. No "not legal advice" line. Shopify policy pages were not edited.
+- `/info` (`info.html`): title "Misère Perdue · Info", text only (no body images), system typography, follows the device theme, Home link back, works in the PWA (precached in the shell). Covers all sales final / no refunds or exchanges except where required by law; Stars/Powers (no cash value, non-transferable, can be changed or removed); VIP cancel (no prorated refunds, access to paid-through); user-generated content (users solely responsible, no pre-screen or endorsement, no control, not liable, rights warranty, licence to display, owner may remove content and ban accounts at sole discretion); copyright/takedown at dc@misereperdue.com; acceptable use; Misery FM (user/owner streams, no affiliation with artists, labels or Apple); age 13+, under 18 with guardian consent; privacy summary plus links to the former store [Privacy policy](https://shop.misereperdue.com/policies/privacy-policy) and [Refund policy](https://shop.misereperdue.com/policies/refund-policy); no warranty ("as is"); limitation of liability; indemnity; changes; governing law Ontario, Canada; contact. Last updated Nov 12, 2026. No "not legal advice" line. The former store policy pages were not edited.
 - Pins: site.css 886, chat.js 474, profile-cards.js 32, **SW 499**. ph-icons untouched (5/6 stay burned). `/info` added to the shell, sitemap, and `build-sitemap.py`.
 - Tests: `npm run check` and `npm run verify` pass. `test-powers-stars` updated for the row + settings-page layout and the one-level back, and passes (dark 390 + light 360). `test-info` covers the footer link, the /info copy, and the dark Powers → Bubble screenshot (no inline back). `test-profile-pop2` and `test-misery-fm` fail on main-era expectations (default `data-pop=2` popover; missing `.fm-bl`); `test-profile-cards` times out on a stale phase assertion. `test-header-height` remains a known pre-existing fail.
 

@@ -52,7 +52,7 @@ Colours, glass, type, motion, components, icons and the never-do list are in [DE
 1. Confirm the live version equals the last deployed `main` (download `content/v2` and compare its hash with `git show <commit>:worker.js`).
 2. Run every test; compare failures with `main`.
 3. Upload a version with the same non-secret bindings plus `keep_bindings:["secret_text"]`, and an annotation naming the PR and the rollback version.
-4. Verify **12 secrets** and the bindings `AI, BACKUPS, CHAT_ROOM, FM_BUCKET, SHOPIFY_CLIENT_ID`.
+4. Verify **12 secrets** and the bindings `AI, BACKUPS, CHAT_ROOM, FM_BUCKET`.
 5. Deploy 100%, then health-check: `/api/powers` 200, `/api/me` and `/api/vip` 401, cron `17 8 * * *` still present.
 6. Poll until the change is visible (Durable Object restart lag).
 

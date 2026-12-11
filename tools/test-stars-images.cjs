@@ -1,10 +1,10 @@
-// Stars product art: shop tile shows the theme's hero coin (both themes, not the Shopify photo); the product page shows
+// Stars product art: shop tile shows the theme's hero coin (both themes, not the old store photo); the product page shows
 // the selected pack's stack and swaps it when another pack is picked; the product page shows a real 3D coin stack (stars3d.js) for the selected pack and re-stacks on pick.
 // MP_PLAYWRIGHT=<playwright(-core)> MP_BROWSER=chromium node tools/test-stars-images.cjs   (catalog mocked)
 const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com',OUT=process.env.MP_TEST_ARTIFACTS||'/tmp/mp-stars-images';fs.mkdirSync(OUT,{recursive:true});
 const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.avif':'image/avif','.mp4':'video/mp4','.glb':'model/gltf-binary'};
-const products=[{id:'gid://shopify/Product/9',handle:'stars',name:'Stars',price:2,currency:'CAD',available:true,sizes:['100','500','1,100','2400','6500','7777'],priceBySize:{'100':2,'500':8,'1,100':10,'2400':30,'6500':70,'7777':80},image:'https://cdn.shopify.com/old-stars.jpg',images:['https://cdn.shopify.com/old-stars.jpg'],variantList:[{sku:'STARS-100'}]}];
+const products=[{id:'gid://shopify/Product/9',handle:'stars',name:'Stars',price:2,currency:'CAD',available:true,sizes:['100','500','1,100','2400','6500','7777'],priceBySize:{'100':2,'500':8,'1,100':10,'2400':30,'6500':70,'7777':80},image:'https://example.com/old-stars.jpg',images:['https://example.com/old-stars.jpg'],variantList:[{sku:'STARS-100'}]}];
 (async()=>{const KIND=process.env.MP_BROWSER||'chromium';const browser=await pw[KIND].launch(KIND==='chromium'?{executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']}:{});
 for(const theme of ['dark','light']){
  const c=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,colorScheme:theme,serviceWorkers:'block'});

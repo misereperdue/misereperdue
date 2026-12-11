@@ -1,11 +1,9 @@
-/* MISERY product catalog. Shopify is retired; the shop reads the site's own data/catalog.json
- * (same shape the Storefront API returned, so the shop code is unchanged).
- * The global keeps its old name (MPShopify) for the existing callers; MPCatalog is the new alias.
+/* MISERY product catalog: the shop reads the site's own data/catalog.json.
  * Checkout is Stripe, in js/pay.js; nothing here takes payment. */
-var MPShopify = (function () {
+var MPCatalog = (function () {
   "use strict";
 
-  var CONFIG = { source: "/data/catalog.json?v=2" };
+  var CONFIG = { source: "/data/catalog.json?v=3" };
 
   function configured() {
     return true;
@@ -66,7 +64,6 @@ var MPShopify = (function () {
       id: n.id || n.handle,
       handle: n.handle || "",
       optionName: optionName,
-      shopify: true,
       name: n.title || "Untitled",
       price: parseFloat(price.amount || "0"),
       priceLabel: money(price.amount, price.currencyCode),
@@ -82,7 +79,7 @@ var MPShopify = (function () {
       })(),
       sizes: sizes.length ? sizes : null,
       variantList: variantList,
-      // Variant photos uploaded in Shopify, by option value (cart shows the chosen variant's photo).
+      // Variant photos by option value (cart shows the chosen variant's photo).
       imageBySize: variantList.reduce(function (m, vv) { if (vv.size != null && vv.image) m[vv.size] = vv.image; return m; }, {}),
       priceBySize: variantList.reduce(function (m, vv) { if (vv.size != null && vv.price != null) m[vv.size] = vv.price; return m; }, {}),
       stock: stockTracked ? stockQty : null,
@@ -132,4 +129,3 @@ var MPShopify = (function () {
 
   return { CONFIG: CONFIG, configured: configured, fetchProducts: fetchProducts, money: money, variantIdFor: variantIdFor };
 })();
-var MPCatalog = MPShopify;

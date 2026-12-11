@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BRAND = "Misère Perdue (Misery)"  # per dc: every title ends "| Misère Perdue (Misery)"
 # Per dc (SEO review): search name + one-sentence description per product. {price} = live lowest price,
 # so the copy stays right when prices change. New products fall back to "<title> | BRAND" and a sentence
-# built from the Shopify bullets.
+# built from the "+" bullets.
 SEO = {
     "enraged-beanie": ("Enraged Beanie", "Enraged Beanie", "Fleece beanie with enraged-eyes embroidery and a spray design. SS27 from Misère Perdue. All sales are final."),
     "misery-v_v-sleeping-mask": ("V_V Mask", "V_V Mask", "Plush silk sleeping mask with MISERY eyes embroidery and elastic straps, in a gift box. SS27 from Misère Perdue."),
@@ -21,7 +21,7 @@ RETURN_POLICY = {"@type": "MerchantReturnPolicy", "applicableCountry": "CA",
                  "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted", "url": SITE + "/info"}  # all sales final
 
 def meta_desc(p):
-    """<=155 chars: the reviewed copy (SEO), else built from the Shopify '+' bullets."""
+    """<=155 chars: the reviewed copy (SEO), else built from the '+' bullets."""
     if p["handle"] in SEO:
         lo = p["priceRange"]["minVariantPrice"]
         return SEO[p["handle"]][2].replace("{price}", f"${money(lo['amount'])} {lo['currencyCode']}")
@@ -139,7 +139,7 @@ nav.crumbs a{color:#666}
 
 def share_desc(p):
     """Link-preview text (X, iMessage, Slack...): price first, then the reviewed description (per dc's SEO
-    review); products without reviewed copy fall back to the Shopify bullets."""
+    review); products without reviewed copy fall back to the "+" bullets."""
     if p["handle"] in SEO:
         return meta_desc(p) if "{price}" in SEO[p["handle"]][2] else price_label(p) + " · " + meta_desc(p)
     parts = [x.strip() for x in re.split(r"\s*\+", p["description"]) if x.strip()]

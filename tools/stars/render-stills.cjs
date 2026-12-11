@@ -1,11 +1,10 @@
 // Render the flat Stars product images from the real 3D models in js/stars3d.js, so tiles and fallbacks match the viewer.
 // MP_PLAYWRIGHT=<playwright> [STARS_SIZE=2508] [STARS_SS=2] [STARS_PACKS=500,1100] node tools/stars/render-stills.cjs [outdir]
 //   -> img/stars-{light,dark}.jpg + stars-<n>-<theme>.jpg
-// STARS_VARIANT=1 -> img/stars-variant-<n>-<theme>.jpg only: no pack label, stack centred and scaled to fill ~64%, so it clears the 64x80 cover-cropped cart thumb (cart + Shopify variant photos).
+// STARS_VARIANT=1 -> img/stars-variant-<n>-<theme>.jpg only: no pack label, stack centred and scaled to fill ~64%, so it clears the 64x80 cover-cropped cart thumb (cart + variant photos).
 // Each still is rendered STARS_SS times larger (Playwright deviceScaleFactor + three.js pixel ratio),
 // then Lanczos-downscaled onto the product-photo backdrop so chip edges stay crisp at 3x DPR.
 // Default STARS_SIZE=2508 is 2× the original 1254, enough for the 688px product stage at 3x.
-// STARS_SIZE=2048 is still accepted for Shopify uploads.
 const pw = require(process.env.MP_PLAYWRIGHT || 'playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '../..'), ORIGIN = 'https://misereperdue.com', OUT = process.argv[2] || path.join(ROOT, 'img');
 const PACKS = process.env.STARS_PACKS ? process.env.STARS_PACKS.split(',').map(Number) : [100, 500, 1000, 1100, 2400, 2500, 6500];

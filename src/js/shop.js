@@ -45,7 +45,7 @@ var MPShop = (function () {
   function n(t) {
     return !!t && ("membership" === t.handle || /membership/i.test(t.name || ""));
   }
-  // Stars (per dc): the Shopify "Stars" product (handle stars, variant SKUs
+  // Stars (per dc): the "Stars" product (handle stars, variant SKUs
   // STARS-<n>), or an older "<n> Stars" product. Credited to the signed-in
   // account by the Worker's orders/paid webhook via a checkout link.
   function starsPack(t) {
@@ -77,7 +77,7 @@ var MPShop = (function () {
     STARS_VARIANT_IMGS = [500, 1100, 2400, 6500];
   // Stars art: hero coin, or the stack for a pack size, in the current theme (falls back to the hero).
   // AVIF; js/theme.js swaps in the .jpg twin if the browser can't decode it.
-  // variant: the cart's photo, matching the Shopify variant images (no amount, stack centred).
+  // variant: the cart's photo, matching the variant images (no amount, stack centred).
   function starsImg(size, variant) {
     var n = parseInt(String(size == null ? "" : size).replace(/[^\d]/g, ""), 10);
     if (variant && STARS_VARIANT_IMGS.indexOf(n) > -1) return "img/stars-variant-" + n + "-" + (r() ? "light" : "dark") + ".avif?v=2";
@@ -140,10 +140,7 @@ var MPShop = (function () {
     );
   }
   function d(t, e) {
-    if (!t) return t;
-    if (-1 === t.indexOf("cdn.shopify.com")) return t;
-    var n = -1 === t.indexOf("?") ? "?" : "&";
-    return t + n + "width=" + e;
+    return t;
   }
   function p(t, e) {
     var n = s(t);
@@ -158,7 +155,7 @@ var MPShop = (function () {
       : u(t.name);
   }
   // Cart line art (per dc): the chosen variant's photo (the Stars stack for the pack size, else the
-  // Shopify variant image), falling back to the product photo. Mask/VIP keep their themed art.
+  // variant image), falling back to the product photo. Mask/VIP keep their themed art.
   function lineArt(prod, line) {
     var sz = line.size && "one" !== line.size ? line.size : null,
       v = prod && sz ? (starsPack(prod) ? starsImg(sz, !0) : !a(prod) && !n(prod) && prod.imageBySize ? prod.imageBySize[sz] : null) : null;
@@ -177,7 +174,7 @@ var MPShop = (function () {
     } catch (t) {}
     return null;
   }
-  // Bags from before Shopify was retired can hold VIP/Stars (now bought from their own pages) or items not on sale.
+  // Old bags can hold VIP/Stars (now bought from their own pages) or items not on sale.
   function pruneCart() {
     try {
       var cart = MP.readCart(), keep = cart.filter(function (line) {
@@ -191,7 +188,7 @@ var MPShop = (function () {
     } catch (e) {}
   }
   function h(t) {
-    return MPShopify.fetchProducts()
+    return MPCatalog.fetchProducts()
       .then(function (e) {
         if (e && e.length) {
           e.forEach(function (t) {
@@ -226,9 +223,9 @@ var MPShop = (function () {
       });
   }
   function m() {
-    return window.MPShopify && MPShopify.configured()
+    return window.MPCatalog && MPCatalog.configured()
       ? ((f = ""), h(!1))
-      : ((f = window.MPShopify ? "store not configured" : "store module failed to load"),
+      : ((f = window.MPCatalog ? "store not configured" : "store module failed to load"),
         Promise.resolve([]));
   }
   /* VIP and Stars belong to Misery Globe: a small spinning globe + "Globe" over the title (per dc, Dec 3) */

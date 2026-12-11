@@ -22,7 +22,7 @@ DOMContentLoaded or the browser's FCP (Chrome only reports FCP once the fade has
 ## Evidence (lab, not field data)
 
 Local gzip server (like Cloudflare), Chromium 390x844 DPR2, 4x CPU, 9 Mbps / 60ms RTT, cache off, service
-worker blocked, API/Shopify mocked, median of 5 runs:
+worker blocked, API/catalog mocked, median of 5 runs:
 
 | Route | Reveal before | Reveal after | DOMContentLoaded before → after |
 |---|---|---|---|

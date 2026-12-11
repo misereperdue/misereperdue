@@ -4,7 +4,7 @@
 //   src/css/site.css  -> css/site.css   (clean-css level 1)
 //
 // Only files that exist in src/ are built; hand-written files that are already
-// readable (js/theme.js, js/shopify.js, js/social-logos.js, js/ph-icons.js,
+// readable (js/theme.js, js/catalog.js, js/social-logos.js, js/ph-icons.js,
 // sw.js, *.html) are edited in place and never touched here.
 //
 //   npm run build            build everything in src/
