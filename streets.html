@@ -14,8 +14,9 @@
 <meta property="og:url" content="https://misereperdue.com/streets">
 <meta property="og:image" content="https://misereperdue.com/img/og/default.jpg?v=1">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=18">
-<link rel="stylesheet" href="/css/streets.css?v=1">
-<script src="/js/streets.js?v=1" defer></script>
+<link rel="stylesheet" href="/css/streets.css?v=2">
+<script src="/js/streets-art.js?v=1" defer></script>
+<script src="/js/streets.js?v=2" defer></script>
 </head>
 <body class="st">
 <canvas id="st-c" aria-label="Streets game"></canvas>
@@ -36,13 +37,13 @@
   </div>
   <div class="st-lb st-glass" id="st-lb" hidden></div>
   <div class="st-bar st-glass">
-    <button type="button" class="st-wep" id="st-wep"><canvas width="88" height="88"></canvas><span class="st-wep-n">Fists</span><span class="st-ammo"></span></button>
-    <div class="st-slot" data-s="hat"><canvas width="72" height="72"></canvas></div>
-    <div class="st-slot" data-s="top"><canvas width="72" height="72"></canvas></div>
-    <div class="st-slot" data-s="belt"><canvas width="72" height="72"></canvas></div>
-    <div class="st-slot" data-s="shoes"><canvas width="72" height="72"></canvas></div>
+    <button type="button" class="st-wep" id="st-wep"><canvas width="96" height="96"></canvas><span class="st-wep-n">Fists</span><span class="st-ammo"></span></button>
+    <div class="st-slot" data-s="hat"><canvas width="96" height="96"></canvas><b>hat</b></div>
+    <div class="st-slot" data-s="top"><canvas width="96" height="96"></canvas><b>top</b></div>
+    <div class="st-slot" data-s="belt"><canvas width="96" height="96"></canvas><b>belt</b></div>
+    <div class="st-slot" data-s="shoes"><canvas width="96" height="96"></canvas><b>shoes</b></div>
   </div>
-  <button type="button" class="st-pick st-glass" id="st-pick" hidden>Pick up</button>
+  <button type="button" class="st-pick st-glass" id="st-pick" hidden><canvas width="96" height="96"></canvas><span class="st-pick-t"><span class="st-pick-b"></span><span class="st-pick-n"></span></span><span class="st-pick-go">Pick up</span></button>
   <div class="st-dead" id="st-dead" hidden></div>
 </div>
 <div class="st-entry" id="st-entry">

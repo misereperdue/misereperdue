@@ -54,3 +54,36 @@ body.st{font-family:-apple-system,system-ui,"SF Pro Text",sans-serif;color:#e8ee
 .st-err{min-height:16px;font-size:13px;color:#ff6b86;margin:2px 0 4px}
 .st-help{margin:14px 0 0;font-size:11.5px;line-height:1.45;color:#76819b}
 @media (prefers-reduced-motion:reduce){.st-feed div{animation:none}}
+
+/* v2: 3D renderer layers, overhead tags, richer dock + pickup card */
+.st-gl{position:fixed;inset:0;width:100vw!important;height:100dvh!important;display:block;z-index:0}
+#st-c{z-index:1}
+.st-hud,.st-entry{z-index:3}
+.st-3d .st-entry{background:radial-gradient(120% 80% at 50% 30%,rgba(7,9,15,.2),rgba(7,9,15,.78))}
+.st-tags{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.st-tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;will-change:transform}
+.st-tag-n{font:700 10.5px/1.2 -apple-system,system-ui,sans-serif;color:#e8eefc;padding:2px 7px;border-radius:999px;background:rgba(7,9,15,.62);border:.5px solid rgba(169,215,245,.2);white-space:nowrap;text-shadow:0 1px 2px #000}
+.st-tag.me .st-tag-n{color:#a9d7f5;border-color:rgba(169,215,245,.55)}
+.st-tag.bot .st-tag-n{color:#9aa5bf}
+.st-tag.vip .st-tag-n::after{content:"VIP";margin-left:5px;font-size:8px;font-weight:800;letter-spacing:.08em;padding:1px 4px;border-radius:999px;background:linear-gradient(135deg,#f5d27a,#c99a3a);color:#1b1407;vertical-align:1px}
+.st-tag-hp{width:40px;height:4px;border-radius:2px;background:rgba(0,0,0,.6);overflow:hidden}
+.st-tag-hp i{display:block;height:100%;width:100%;background:#5ee6a8;border-radius:2px}
+.st-tag-hp i.low{background:#ff4d6a}
+.st-tag-d{font:800 8.5px/1 -apple-system,system-ui,sans-serif;color:#f5d27a;text-shadow:0 1px 2px #000;min-height:8px}
+.st-tl{width:auto;min-width:124px;max-width:52vw}
+.st-meta{flex-direction:column;align-items:flex-start;gap:3px}
+.st-zone{text-align:left;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;font-size:10.5px}
+.st-slot{flex-direction:column;gap:1px;position:relative;background:radial-gradient(80% 70% at 50% 35%,rgba(255,255,255,.09),rgba(255,255,255,.02))}
+.st-slot canvas{width:38px;height:38px}
+.st-slot b{font-size:7.5px;font-weight:800;letter-spacing:.08em;color:#8e9ab5;text-transform:uppercase}
+.st-slot.r3 b{color:#c9a8ff}.st-slot.r4 b{color:#f5d27a}.st-slot.r2 b{color:#9fd3ff}
+.st-slot.r3{box-shadow:0 0 14px rgba(180,120,255,.25) inset}.st-slot.r4{box-shadow:0 0 16px rgba(245,210,122,.3) inset}
+.st-pick{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 6px;color:#e8eefc;background:rgba(14,18,32,.7);border:.5px solid rgba(169,215,245,.3);border-radius:18px;max-width:92vw}
+.st-pick canvas{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06)}
+.st-pick-t{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0}
+.st-pick-b{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#a9d7f5}
+.st-pick-n{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}
+.st-pick-go{font-size:13px;font-weight:800;color:#0a1230;background:#a9d7f5;border-radius:999px;padding:9px 12px;white-space:nowrap}
+.st-pick.r3{border-color:rgba(180,120,255,.6);box-shadow:0 0 24px rgba(180,120,255,.3)}.st-pick.r4{border-color:rgba(245,210,122,.7);box-shadow:0 0 24px rgba(245,210,122,.35)}
+.st-pick.r3 .st-pick-b{color:#c9a8ff}.st-pick.r4 .st-pick-b{color:#f5d27a}
+
