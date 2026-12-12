@@ -182,6 +182,7 @@
   var BR = { "Louis Vuitton": ["#5a3b22", "#d9b36a"], "Chrome Hearts": ["#16161a", "#d8dbe2"], "Chanel": ["#f1ece2", "#111111"], "Moncler": ["#1c2a4a", "#e8eefc"], "Rick Owens": ["#0d0d0f", "#8a8f99"], "Balenciaga": ["#e9e9ea", "#222"] };
   function col(it) { var d = ITEMS.d[it]; return d ? BR[d.b] || ["#333", "#999"] : ["#333", "#999"]; }
   function icon(c, it, s) {
+    if (window.MPStreetsArt) return window.MPStreetsArt.icon(c, it, s);
     c.save(); c.scale(s / 24, s / 24); c.lineCap = c.lineJoin = "round"; c.lineWidth = 1.8;
     var w = ITEMS.w[it], u = ITEMS.u[it], d = ITEMS.d[it], cc = d ? col(it) : null;
     c.strokeStyle = "#e8eefc"; c.fillStyle = "#e8eefc";
@@ -273,17 +274,25 @@
   function frame(t) {
     requestAnimationFrame(frame);
     var dt = Math.min(0.05, (t - lastF) / 1000); lastF = t;
-    cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.fillStyle = "#07090f"; cx.fillRect(0, 0, VW, VH);
+    cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (R3 && MAP) cx.clearRect(0, 0, VW, VH); else { cx.fillStyle = "#07090f"; cx.fillRect(0, 0, VW, VH); }
     if (!MAP) { drawIdle(t); return; }
     var pos = interp(), s = players[me], moving = false;
     if (pred && s && !(s.st & 1) && joined) {
       var sp = speed() * dt, nx = pred.x + inp.mx * sp, ny = pred.y + inp.my * sp; moving = !!(inp.mx || inp.my);
       if (!hits(nx, pred.y, 14)) pred.x = nx; if (!hits(pred.x, ny, 14)) pred.y = ny;
-      if (mouse && !sticks.R) inp.a = Math.atan2(mouse[1] - (pred.y - lastY0) * SC, mouse[0] - (pred.x - lastX0) * SC);
+      if (mouse && !sticks.R) { if (R3) { var gp = R3.groundAt(mouse[0], mouse[1], VW, VH); if (gp) inp.a = Math.atan2(gp[1] - pred.y, gp[0] - pred.x); } else inp.a = Math.atan2(mouse[1] - (pred.y - lastY0) * SC, mouse[0] - (pred.x - lastX0) * SC); }
       cam.x += (pred.x - cam.x) * Math.min(1, dt * 10); cam.y += (pred.y - cam.y) * Math.min(1, dt * 10);
       pos[me] = { x: pred.x, y: pred.y, a: inp.a, mv: moving };
     }
     for (var id in pos) { var pp = players[id]; if (pp) { pp.sx = pos[id].x; pp.sy = pos[id].y; } }
+    if (R3) {
+      try { R3.render({ MAP: MAP, items: ITEMS, players: players, loot: loot, pos: pos, me: me, fx: fx, t: t, dt: dt, VW: VW, VH: VH, cx: Math.max(150, Math.min(MAP.w - 150, cam.x)), cy: Math.max(100, Math.min(MAP.h - 160, cam.y)) }); } catch (e) { if (!R3.err) { R3.err = 1; console.warn("streets 3d", e); } }
+      fx = fx.filter(function (f) { return t - f.t < 700; });
+      drawRain(t, dt); drawSticks();
+      if (t - hudT > 120) { hudT = t; hud(); }
+      return;
+    }
     var ww = VW / SC, wh = VH / SC;
     var cxm = ww >= MAP.w ? MAP.w / 2 : Math.max(ww / 2, Math.min(MAP.w - ww / 2, cam.x)), cym = wh >= MAP.h ? MAP.h / 2 : Math.max(wh / 2, Math.min(MAP.h - wh / 2, cam.y));
     var X0 = cxm - ww / 2, Y0 = cym - wh / 2;
@@ -326,16 +335,22 @@
     $("st-drip").textContent = "◆ " + (p.dr || 0);
     var s = self(); if (s) { var z = MAP.zones.find(function (r) { return s.x >= r[1] && s.x <= r[3] && s.y >= r[2] && s.y <= r[4]; }); if (!z) { var best = null, bd = 1e9; MAP.H.forEach(function (h) { var d = Math.abs(s.y - h[1]); if (d < bd) { bd = d; best = h[0]; } }); MAP.V.forEach(function (v) { var d = Math.abs(s.x - v[1]); if (d < bd) { bd = d; best = v[0]; } }); $("st-zone").textContent = String(best).toUpperCase(); } else $("st-zone").textContent = z[0]; }
     var gun = p.st & 4 && p.g, w = gun ? p.g : p.m || "fists", wb = $("st-wep"), wc = wb.querySelector("canvas").getContext("2d");
-    if (wb.dataset.w !== w) { wb.dataset.w = w; wc.clearRect(0, 0, 88, 88); icon(wc, w, 88); wb.querySelector(".st-wep-n").textContent = (ITEMS.w[w] || {}).n || w; }
+    if (wb.dataset.w !== w) { wb.dataset.w = w; wc.clearRect(0, 0, 96, 96); icon(wc, w, 96); wb.querySelector(".st-wep-n").textContent = (ITEMS.w[w] || {}).n || w; }
     wb.querySelector(".st-ammo").textContent = gun ? p.ammo : p.g ? "⇄" : "";
-    document.querySelectorAll(".st-slot").forEach(function (el) { var it = p.d && p.d[el.dataset.s]; if (el.dataset.it === String(it)) return; el.dataset.it = String(it); var c = el.querySelector("canvas").getContext("2d"); c.clearRect(0, 0, 72, 72); el.className = "st-slot" + (it ? " r" + rarity(it) : ""); if (it) icon(c, it, 72); else { c.globalAlpha = 0.25; icon(c, { hat: "moncler_beanie", top: "ch_zip", belt: "lv_damier", shoes: "bal_track" }[el.dataset.s], 72); c.globalAlpha = 1; } el.title = it ? ITEMS.d[it].n : el.dataset.s; });
+    document.querySelectorAll(".st-slot").forEach(function (el) { var it = p.d && p.d[el.dataset.s]; if (el.dataset.it === String(it)) return; el.dataset.it = String(it); var c = el.querySelector("canvas").getContext("2d"); c.clearRect(0, 0, 96, 96); el.className = "st-slot" + (it ? " r" + rarity(it) : ""); if (it) icon(c, it, 96); else { c.globalAlpha = 0.25; icon(c, { hat: "moncler_beanie", top: "ch_zip", belt: "lv_damier", shoes: "bal_track" }[el.dataset.s], 96); c.globalAlpha = 1; } el.title = it ? ITEMS.d[it].n : el.dataset.s; var lb = el.querySelector("b"); if (lb) lb.textContent = it ? ({ "Louis Vuitton": "LV", "Chrome Hearts": "CH", "Chanel": "CHANEL", "Moncler": "MONCLER", "Rick Owens": "RICK", "Balenciaga": "BAL" })[ITEMS.d[it].b] || "" : el.dataset.s; });
     var near = null; if (s) for (var id in loot) { var l = loot[id]; if (Math.hypot(l[2] - s.x, l[3] - s.y) < 34) { near = l; break; } }
-    var pk = $("st-pick"); pk.hidden = !near || !!ITEMS.u[near[1]]; if (near) pk.textContent = "Pick up " + ((ITEMS.w[near[1]] || ITEMS.d[near[1]] || {}).n || "");
+    var pk = $("st-pick"); pk.hidden = !near || !!ITEMS.u[near[1]]; if (near && pk.dataset.it !== near[1]) { pk.dataset.it = near[1]; var nd = ITEMS.w[near[1]] || ITEMS.d[near[1]] || {}, pc = pk.querySelector("canvas").getContext("2d"); pc.clearRect(0, 0, 96, 96); icon(pc, near[1], 96); pk.querySelector(".st-pick-b").textContent = nd.b || (ITEMS.w[near[1]] ? "Weapon" : ""); pk.querySelector(".st-pick-n").textContent = nd.n || ""; pk.className = "st-pick st-glass r" + (nd.r || 1); }
     var dead = $("st-dead"); dead.hidden = !(p.st & 1); if (p.st & 1) dead.textContent = "WASTED · respawning";
     // radar
     rc.clearRect(0, 0, 112, 90); var kx = 112 / MAP.w, ky = 90 / MAP.h; rc.fillStyle = "rgba(130,150,220,.25)"; MAP.b.forEach(function (b) { rc.fillRect(b[0] * kx, b[1] * ky, Math.max(1, b[2] * kx), Math.max(1, b[3] * ky)); }); rc.fillStyle = "rgba(40,80,140,.5)"; rc.fillRect(0, MAP.lake * ky, 112, 90);
     for (id in loot) { var r = rarity(loot[id][1]); if (r >= 3) { rc.fillStyle = RAR[r]; rc.fillRect(loot[id][2] * kx - 1, loot[id][3] * ky - 1, 2, 2); } }
     for (id in players) { var q = players[id]; if (q.sx == null || q.st & 1) continue; rc.fillStyle = +id === me ? "#a9d7f5" : q.k === "b" ? "#8e9ab5" : "#ff6b86"; rc.beginPath(); rc.arc(q.sx * kx, q.sy * ky, +id === me ? 2.6 : 2, 0, 7); rc.fill(); }
   }
+  var R3 = null;
+  try {
+    Promise.all([import("/vendor/three-0.160.0/build/three.module.min.js"), import("/vendor/three-0.160.0/examples/jsm/environments/RoomEnvironment.js?v=2")]).then(function (m) {
+      if (window.MPStreets3D) { R3 = window.MPStreets3D(m[0], m[1].RoomEnvironment, cv); if (R3) document.body.classList.add("st-3d"); }
+    }).catch(function (e) { console.warn("streets: 3d unavailable", e); });
+  } catch (e) {}
   checkMe(); requestAnimationFrame(frame);
 })();
