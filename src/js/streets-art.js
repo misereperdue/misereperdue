@@ -212,7 +212,7 @@
       // sewing pin with pearl head
       var pin = new THREE.Group(); pin.position.set(-2, 8.4, 6.4); pin.rotation.set(-0.7, 0, 0.5); pin.add(mesh(C(0.22, 0.22, 9, 6), chrome(), 0, 3, 0)); pin.add(mesh(SPH(1.5, 12, 10), mat("pearl" + (hashN(p.n) % 5), function () { return std({ color: PINS[hashN(p.n) % 5], roughness: 0.12, metalness: 0.1, envMap: envTex, envMapIntensity: 1.2, emissive: PINS[hashN(p.n) % 5], emissiveIntensity: 0.25 }); }), 0, 7.6, 0)); head.add(pin);
       var hair = new THREE.Group(); head.add(hair);
-      var hatHolder = new THREE.Group(); hatHolder.position.set(0, 6.6, 0); hatHolder.scale.setScalar(1.6); head.add(hatHolder);
+      var hatHolder = new THREE.Group(); hatHolder.position.set(0, 8.4, 0); hatHolder.scale.setScalar(1.4); head.add(hatHolder);
       var beltHolder = new THREE.Group(); beltHolder.position.set(0, 12.6, 0); beltHolder.scale.set(0.82, 1.1, 1.0); body.add(beltHolder);
       var ring = new THREE.Mesh(geo("vipring", function () { return new THREE.RingGeometry(16, 18, 40); }), mat("vipM", function () { return new THREE.MeshBasicMaterial({ color: "#f5d27a", transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }); })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.6; ring.visible = false; g.add(ring);
       var meRing = new THREE.Mesh(geo("mering", function () { return new THREE.RingGeometry(15, 16.4, 40); }), mat("meM", function () { return new THREE.MeshBasicMaterial({ color: "#a9d7f5", transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }); })); meRing.rotation.x = -Math.PI / 2; meRing.position.y = 0.5; meRing.visible = false; g.add(meRing);
@@ -463,7 +463,7 @@
       var MAP = s.MAP, now = s.t; window.__stItems = s.items;
       if (!built) { buildCity(MAP); applyClip(); built = true; }
       if (el.width !== Math.round(s.VW * R.getPixelRatio()) || el.height !== Math.round(s.VH * R.getPixelRatio())) size(s.VW, s.VH);
-      var portrait = s.VH > s.VW, dist = portrait ? 640 : 520, pitch = 0.9;
+      var portrait = s.VH > s.VW, dist = portrait ? 560 : 470, pitch = 0.9;
       target.set(s.cx, 0, s.cy); cam.position.set(s.cx, Math.sin(pitch) * dist, s.cy + Math.cos(pitch) * dist); cam.lookAt(target.x, 10, target.z - (portrait ? 30 : 0)); updateClip(s.cy, pitch);
       warm.position.set(s.cx - 30, 70, s.cy + 60);
       // fx
