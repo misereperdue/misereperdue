@@ -107,12 +107,30 @@
   function drawLb() { var l = $("st-lb"); l.textContent = ""; var h = document.createElement("h3"); h.textContent = "LEADERBOARD"; l.appendChild(h); (lbData && lbData.top || []).forEach(function (r, i) { var d = document.createElement("div"); if (r[5] === me) d.className = "me"; var a = document.createElement("span"); a.textContent = (i + 1) + ". " + r[0] + (r[3] === "b" ? " [BOT]" : "") + (r[4] ? " ★" : ""); var b = document.createElement("span"); b.textContent = r[1] + " K · " + r[2] + " drip"; d.append(a, b); l.appendChild(d); }); }
 
   /* ---------- movement prediction ---------- */
-  function hits(x, y, r) { if (x < r || y < r || x > MAP.w - r || y > MAP.h - r) return true; var S = MAP.solids; for (var i = 0; i < S.length; i++) { var s = S[i], qx = Math.max(s[0], Math.min(x, s[0] + s[2])), qy = Math.max(s[1], Math.min(y, s[1] + s[3])); if ((x - qx) * (x - qx) + (y - qy) * (y - qy) < r * r) return true; } return false; }
+  // Collision rects rebuilt from the map (buildings, solid landmarks, park trees, lake under the shoreline, piers walkable).
+  function solidsOf(M) { if (M.solids) return M.solids; var S = M.b.map(function (b) { return [b[0], b[1], b[2], b[3]]; }); (M.lm || []).forEach(function (l) { if (l[5]) S.push([l[1], l[2], l[3], l[4]]); }); (M.trees || []).forEach(function (t) { S.push([t[0] - 4, t[1] - 4, 8, 8]); });
+    var sh = M.shore || [], at = function (x) { for (var i = 1; i < sh.length; i++) if (x <= sh[i][0]) { var a = sh[i - 1], b = sh[i], k = (x - a[0]) / (b[0] - a[0] || 1); return a[1] + (b[1] - a[1]) * k; } return M.lake; };
+    for (var x = 0; x < M.w; x += 30) { var pier = (M.piers || []).find(function (p) { return x + 15 > p[0] && x + 15 < p[1]; }); var y = Math.round(pier ? pier[2] : Math.min(at(x), at(x + 30))); S.push([x, y, 30, M.h - y]); }
+    M.solids = S; return S; }
+  function hits(x, y, r) { if (x < r || y < r || x > MAP.w - r || y > MAP.h - r) return true; var S = solidsOf(MAP); for (var i = 0; i < S.length; i++) { var s = S[i], qx = Math.max(s[0], Math.min(x, s[0] + s[2])), qy = Math.max(s[1], Math.min(y, s[1] + s[3])); if ((x - qx) * (x - qx) + (y - qy) * (y - qy) < r * r) return true; } return false; }
   function speed() { var p = players[me], s = 0; if (p && p.d) for (var k in p.d) { var it = p.d[k] && ITEMS.d[p.d[k]]; if (it && it.spd) s += it.spd; } s = Math.max(-0.05, Math.min(0.15, s)); return 215 * (1 + s) * (p && p.st & 8 ? 1.25 : 1); }
   function self() { var p = players[me]; if (!p || !pred) return null; return { x: pred.x, y: pred.y, p: p }; }
 
   /* ---------- drawing: map tiles ---------- */
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  // Radar base: real district layout (roads, parks, lake shoreline, landmarks) drawn once at 1/10 scale.
+  var RB = 0.1, radarC = null; function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function radarBase() {
+    if (radarC) return radarC; radarC = document.createElement("canvas"); radarC.width = Math.ceil(MAP.w * RB); radarC.height = Math.ceil(MAP.h * RB); var g = radarC.getContext("2d"); g.scale(RB, RB);
+    g.fillStyle = "#0d111c"; g.fillRect(0, 0, MAP.w, MAP.h);
+    (MAP.pk || []).forEach(function (p) { g.fillStyle = "#1f4a30"; g.fillRect(p[1], p[2], p[3] - p[1], p[4] - p[2]); });
+    g.fillStyle = "rgba(130,150,220,.32)"; MAP.b.forEach(function (b) { g.fillRect(b[0], b[1], b[2], b[3]); });
+    g.lineCap = "round"; (MAP.R || []).forEach(function (r) { g.strokeStyle = r[6] === 3 ? "rgba(200,180,150,.35)" : r[6] === 2 ? "rgba(215,225,245,.5)" : "rgba(170,185,215,.38)"; g.lineWidth = r[5] * 0.7; g.beginPath(); g.moveTo(r[1], r[2]); g.lineTo(r[3], r[4]); g.stroke(); });
+    if (MAP.shore) { g.fillStyle = "#123a66"; g.beginPath(); g.moveTo(0, MAP.h); MAP.shore.forEach(function (p) { g.lineTo(p[0], p[1]); }); g.lineTo(MAP.w, MAP.h); g.closePath(); g.fill(); }
+    (MAP.lm || []).forEach(function (l) { if (l[0] === "npsq") { g.fillStyle = "#3a8ad0"; g.fillRect(l[1] + 20, l[2] + l[4] - 62, l[3] - 40, 34); } if (l[0] === "ydsq") { g.fillStyle = "#ff4fa3"; g.fillRect(l[1], l[2], l[3], l[4]); } if (l[0] === "eaton") { g.fillStyle = "#ffd38a"; g.fillRect(l[1], l[2], l[3], l[4]); } if (l[0] === "cn") { g.fillStyle = "#ff3a4a"; g.beginPath(); g.arc(l[1] + l[3] / 2, l[2] + l[4] / 2, 60, 0, 7); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(l[1] + l[3] / 2, l[2] + l[4] / 2, 26, 0, 7); g.fill(); } if (l[0] === "rogers") { g.strokeStyle = "#c8ccd6"; g.lineWidth = 16; g.beginPath(); g.ellipse(l[1] + l[3] / 2, l[2] + l[4] / 2, l[3] / 2, l[4] / 2, 0, 0, 7); g.stroke(); } });
+    (MAP.b || []).forEach(function (b) { if (b[6]) { g.fillStyle = "#f5d27a"; g.fillRect(b[0], b[1], b[2], b[3]); } });
+    return radarC;
+  }
   function drawMap(c, X, Y, W, H) {
     c.fillStyle = "#07090f"; c.fillRect(X, Y, W, H);
     var bw = MAP.board, lk = MAP.lake;
@@ -342,9 +360,9 @@
     var pk = $("st-pick"); pk.hidden = !near || !!ITEMS.u[near[1]]; if (near && pk.dataset.it !== near[1]) { pk.dataset.it = near[1]; var nd = ITEMS.w[near[1]] || ITEMS.d[near[1]] || {}, pc = pk.querySelector("canvas").getContext("2d"); pc.clearRect(0, 0, 96, 96); icon(pc, near[1], 96); pk.querySelector(".st-pick-b").textContent = nd.b || (ITEMS.w[near[1]] ? "Weapon" : ""); pk.querySelector(".st-pick-n").textContent = nd.n || ""; pk.className = "st-pick st-glass r" + (nd.r || 1); }
     var dead = $("st-dead"); dead.hidden = !(p.st & 1); if (p.st & 1) dead.textContent = "WASTED · respawning";
     // radar
-    rc.clearRect(0, 0, 112, 90); var kx = 112 / MAP.w, ky = 90 / MAP.h; rc.fillStyle = "rgba(130,150,220,.25)"; MAP.b.forEach(function (b) { rc.fillRect(b[0] * kx, b[1] * ky, Math.max(1, b[2] * kx), Math.max(1, b[3] * ky)); }); rc.fillStyle = "rgba(40,80,140,.5)"; rc.fillRect(0, MAP.lake * ky, 112, 90);
-    for (id in loot) { var r = rarity(loot[id][1]); if (r >= 3) { rc.fillStyle = RAR[r]; rc.fillRect(loot[id][2] * kx - 1, loot[id][3] * ky - 1, 2, 2); } }
-    for (id in players) { var q = players[id]; if (q.sx == null || q.st & 1) continue; rc.fillStyle = +id === me ? "#a9d7f5" : q.k === "b" ? "#8e9ab5" : "#ff6b86"; rc.beginPath(); rc.arc(q.sx * kx, q.sy * ky, +id === me ? 2.6 : 2, 0, 7); rc.fill(); }
+    rc.clearRect(0, 0, 112, 90); var ms = self(), RW = 1500, RH = RW * 90 / 112, ox = ms ? clamp(ms.x - RW / 2, 0, MAP.w - RW) : 0, oy = ms ? clamp(ms.y - RH / 2, 0, MAP.h - RH) : 0, kx = 112 / RW, ky = 90 / RH; rc.drawImage(radarBase(), ox * RB, oy * RB, RW * RB, RH * RB, 0, 0, 112, 90);
+    for (id in loot) { var r = rarity(loot[id][1]); if (r >= 3) { rc.fillStyle = RAR[r]; rc.fillRect((loot[id][2] - ox) * kx - 1, (loot[id][3] - oy) * ky - 1, 2, 2); } }
+    for (id in players) { var q = players[id]; if (q.sx == null || q.st & 1) continue; rc.fillStyle = +id === me ? "#a9d7f5" : q.k === "b" ? "#8e9ab5" : "#ff6b86"; rc.beginPath(); rc.arc((q.sx - ox) * kx, (q.sy - oy) * ky, +id === me ? 2.6 : 2, 0, 7); rc.fill(); }
   }
   var R3 = null;
   try {
