@@ -52,7 +52,7 @@
     ws.onclose = function () { if (sock !== ws) return; sock = null; joined = false; if (!$("st-hud").hidden) setTimeout(connect, Math.min(5000, 600 * ++retry)); };
   }
   function onMsg(m) {
-    if (m.t === "w") { MAP = m.map; ITEMS = m.items; me = m.id; you = m.you; players = {}; loot = {}; tiles = {}; tileOrder = [];
+    if (m.t === "w") { SG = null; MAP = m.map; ITEMS = m.items; me = m.id; you = m.you; EMO = m.emotes || EMO; DASHCD = m.dashCd || DASHCD; radarC = null; lastZone = ""; players = {}; loot = {}; tiles = {}; tileOrder = [];
       m.players.forEach(function (p) { players[p.id] = p; }); m.loot.forEach(function (l) { loot[l[0]] = l; }); joined = true; pred = null; snaps = []; hud(); return; }
     if (m.t === "s") { m.T = performance.now(); snaps.push(m); if (snaps.length > 30) snaps.shift();
       (m.la || []).forEach(function (l) { loot[l[0]] = l; }); (m.lr || []).forEach(function (id) { delete loot[id]; });
@@ -63,7 +63,10 @@
     if (m.t === "lb") { lbData = m; $("st-online").textContent = m.n + " online" + (m.b ? " · " + m.b + " bots" : ""); if (!$("st-lb").hidden) drawLb(); return; }
     if (m.t === "err" && m.m === "joined elsewhere") { feed("You joined from another tab"); }
   }
-  var lbData = null;
+  var lbData = null, EMO = ["yo", "6ix", "pull up", "gg", "\u{1F480}", "\u{1F525}"], DASHCD = 3500, dashReady = 0, dashT = 0, dashV = [0, 0], lastZone = "", flare = null, shakeT = 0;
+  function banner(t, gold) { var b = $("st-banner"); var d = document.createElement("div"); d.className = "st-bn st-glass" + (gold ? " gold" : ""); d.textContent = t; b.appendChild(d); while (b.children.length > 2) b.firstChild.remove(); setTimeout(function () { d.classList.add("out"); }, 2000); setTimeout(function () { d.remove(); }, 2500); }
+  function toast(t) { var z = $("st-district"); z.textContent = t; z.classList.remove("on"); void z.offsetWidth; z.classList.add("on"); }
+  function shake() { shakeT = performance.now(); document.body.classList.remove("st-shake"); void document.body.offsetWidth; document.body.classList.add("st-shake"); }
   function nm(id) { var p = players[id]; return p ? p.n : "?"; }
   function ev(e) {
     var k = e[0], now = performance.now();
@@ -71,10 +74,17 @@
     else if (k === "x") delete players[e[1]];
     else if (k === "sh") fx.push({ k: "sh", id: e[1], w: e[2], x: e[3], y: e[4], hit: e[5], t: now });
     else if (k === "sl") fx.push({ k: "sl", id: e[1], w: e[2], t: now });
-    else if (k === "h") { var p = players[e[1]]; if (p) fx.push({ k: "dmg", x: p.sx, y: p.sy - 26, n: e[2], t: now, mine: e[3] === me || e[1] === me }); }
+    else if (k === "h") { var p = players[e[1]]; if (p) fx.push({ k: "dmg", x: p.sx, y: p.sy - 26, n: e[2], t: now, mine: e[3] === me || e[1] === me }); if (e[1] === me) shake(); dmgNum(e[1], e[2], e[1] === me); }
+    else if (k === "em") { var pe = players[e[1]]; if (pe) { pe.em = EMO[e[2]] || ""; pe.emT = now; } }
+    else if (k === "ks") { if (e[1] === me) banner(e[2], true); else feed("@" + nm(e[1]) + " · " + e[2].toLowerCase()); }
+    else if (k === "cr") { if (e[1] === me) banner("CROWN TAKEN · +2", true); feed("@" + nm(e[1]) + " took the 6ix crown from @" + nm(e[2])); }
+    else if (k === "cw") { if (e[1] === me) banner("MOST WANTED", true); else if (e[1]) feed("@" + nm(e[1]) + " is most wanted \u{1F451}"); }
+    else if (k === "df") { flare = { x: e[1], y: e[2], at: now + e[3] * 1000 }; banner("SUPPLY DROP INBOUND"); }
+    else if (k === "da") { var pd = players[e[1]]; if (pd) pd.daT = now; }
     else if (k === "k") { feedKill(e[1], e[2], e[3]); var v = players[e[2]]; if (v) fx.push({ k: "boom", x: v.sx, y: v.sy, t: now }); }
-    else if (k === "d") { fx.push({ k: "drop", x: e[1], y: e[2], t: now }); feed("Supply drop landed"); }
+    else if (k === "d") { fx.push({ k: "drop", x: e[1], y: e[2], t: now }); feed("Supply drop landed"); flare = null; }
   }
+  function dmgNum(id, n, mine) { var d = document.createElement("div"); d.className = "st-dn" + (mine ? " me" : ""); d.textContent = "-" + n; var p = players[id], c = R3 && R3.project && p && p.sx != null ? R3.project(p.sx, 44, p.sy) : null; d.style.left = (c ? c[0] : VW / 2) + (Math.random() * 20 - 10) + "px"; d.style.top = (c ? c[1] : VH / 2 - 60) + "px"; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 750); }
   function feed(t) { var d = document.createElement("div"); d.textContent = t; var f = $("st-feed"); f.prepend(d); while (f.children.length > 4) f.lastChild.remove(); setTimeout(function () { d.remove(); }, 4100); }
   function feedKill(a, b, w) { var d = document.createElement("div"); var s1 = document.createElement("span"); s1.textContent = nm(a); var i = document.createElement("i"); i.textContent = (ITEMS.w[w] && ITEMS.w[w].n || w).toLowerCase(); var s2 = document.createElement("span"); s2.textContent = nm(b); d.append(s1, i, s2); var f = $("st-feed"); f.prepend(d); while (f.children.length > 4) f.lastChild.remove(); setTimeout(function () { d.remove(); }, 4100); }
   setInterval(function () {
@@ -95,16 +105,35 @@
   function tend(e) { for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; for (var s in sticks) { var k = sticks[s]; if (k.id !== t.identifier) continue; if (s === "L") { inp.mx = inp.my = 0; } else { inp.f = false; if (!k.moved && performance.now() - k.t < 350) tapAttack(); } delete sticks[s]; } } }
   cv.addEventListener("touchend", tend); cv.addEventListener("touchcancel", tend);
   function tapAttack() { var t = nearestEnemy(reach()), s = self(); if (t && s) inp.a = Math.atan2(t.sy - s.y, t.sx - s.x); tapFire = performance.now() + 120; }
-  addEventListener("keydown", function (e) { if (e.target.tagName === "INPUT") return; keys[e.key.toLowerCase()] = 1; if (e.key === "e" || e.key === "E" || e.key === " ") { send({ t: "pick" }); e.preventDefault(); } if (e.key === "1" || e.key === "2" || e.key === "q" || e.key === "Q") send({ t: "sw" }); keyMove(); });
+  addEventListener("keydown", function (e) { if (e.target.tagName === "INPUT") return; keys[e.key.toLowerCase()] = 1; if (e.key === "Shift" || e.key === "f" || e.key === "F") doDash(); if (e.key === "m" || e.key === "M") { var mm = $("st-map"); if (mm.hidden) openMap(); else mm.hidden = true; } if (e.key === "e" || e.key === "E" || e.key === " ") { send({ t: "pick" }); e.preventDefault(); } if (e.key === "1" || e.key === "2" || e.key === "q" || e.key === "Q") send({ t: "sw" }); keyMove(); });
   addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = 0; keyMove(); });
   function keyMove() { var x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), y = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0), l = Math.hypot(x, y) || 1; if (!sticks.L) { inp.mx = x / l; inp.my = y / l; } }
   cv.addEventListener("mousemove", function (e) { mouse = [e.clientX, e.clientY]; });
   cv.addEventListener("mousedown", function (e) { if (e.button === 0) { mouse = [e.clientX, e.clientY]; inp.f = true; } });
   addEventListener("mouseup", function () { if (!sticks.R) inp.f = false; });
   $("st-wep").addEventListener("click", function () { send({ t: "sw" }); });
+  function doDash() { var n = performance.now(), s = players[me]; if (n < dashReady || !s || s.st & 1) return; var dx = inp.mx, dy = inp.my, l = Math.hypot(dx, dy); if (l < 0.2) { dx = Math.cos(inp.a); dy = Math.sin(inp.a); } else { dx /= l; dy /= l; } dashV = [dx, dy]; dashT = n + 220; dashReady = n + DASHCD; send({ t: "dash" }); var b = $("st-dash"); b.classList.remove("cd"); void b.offsetWidth; b.style.setProperty("--cd", DASHCD + "ms"); b.classList.add("cd"); }
+  $("st-dash").addEventListener("click", doDash);
+  $("st-emo-btn").addEventListener("click", function () { var m = $("st-emo"); m.hidden = !m.hidden; });
+  EMO.forEach(function (t, i) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", function () { send({ t: "em", i: i }); $("st-emo").hidden = true; var p = players[me]; if (p) { p.em = t; p.emT = performance.now(); } }); $("st-emo").appendChild(b); });
+  $("st-radar").addEventListener("click", openMap); $("st-map-x").addEventListener("click", function () { $("st-map").hidden = true; });
+  function openMap() { if (!MAP) return; var m = $("st-map"); m.hidden = false; var c = $("st-map-c"), W = Math.min(VW - 24, 520), H = W * MAP.h / MAP.w; c.style.width = W + "px"; c.style.height = H + "px"; c.width = W * DPR; c.height = H * DPR; var g = c.getContext("2d"), k = W / MAP.w * DPR; g.drawImage(radarBase(), 0, 0, c.width, c.height); g.save(); g.scale(k, k);
+    g.textAlign = "center"; g.font = "700 " + Math.round(11 * DPR / k) + "px -apple-system,system-ui,sans-serif"; g.fillStyle = "rgba(232,240,255,.82)"; MAP.zones.forEach(function (z) { g.fillText(z[0], (z[1] + z[3]) / 2, Math.min((z[2] + z[4]) / 2, z[0] === "HARBOURFRONT" ? 2760 : 1e9)); });
+    g.fillStyle = "#f5d27a"; g.font = "600 " + Math.round(9 * DPR / k) + "px -apple-system,system-ui,sans-serif"; (MAP.b || []).forEach(function (b) { if (b[6]) g.fillText(String(b[6]).toLowerCase(), b[0] + b[2] / 2, b[1] - 6); });
+    for (var id in players) { var q = players[id]; if (q.sx == null || q.st & 1) continue; g.fillStyle = +id === me ? "#a9d7f5" : q.st & 32 ? "#f5bf45" : q.k === "b" ? "#8e9ab5" : "#ff6b86"; g.beginPath(); g.arc(q.sx, q.sy, (+id === me ? 5 : 3.5) * DPR / k, 0, 7); g.fill(); if (q.st & 32) { g.font = Math.round(14 * DPR / k) + "px sans-serif"; g.fillText("\u{1F451}", q.sx, q.sy - 8 * DPR / k); } }
+    if (flare) { g.strokeStyle = "#a9d7f5"; g.lineWidth = 2 * DPR / k; g.beginPath(); g.arc(flare.x, flare.y, 10 * DPR / k, 0, 7); g.stroke(); }
+    g.restore(); }
   $("st-pick").addEventListener("click", function () { send({ t: "pick" }); });
   $("st-lb-btn").addEventListener("click", function () { var l = $("st-lb"); l.hidden = !l.hidden; if (!l.hidden) drawLb(); });
-  function drawLb() { var l = $("st-lb"); l.textContent = ""; var h = document.createElement("h3"); h.textContent = "LEADERBOARD"; l.appendChild(h); (lbData && lbData.top || []).forEach(function (r, i) { var d = document.createElement("div"); if (r[5] === me) d.className = "me"; var a = document.createElement("span"); a.textContent = (i + 1) + ". " + r[0] + (r[3] === "b" ? " [BOT]" : "") + (r[4] ? " ★" : ""); var b = document.createElement("span"); b.textContent = r[1] + " K · " + r[2] + " drip"; d.append(a, b); l.appendChild(d); }); }
+  $("st-lb-x").addEventListener("click", function () { $("st-lb").hidden = true; });
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function drawLb() { var l = $("st-lb-list"); l.textContent = "";
+    (lbData && lbData.top || []).forEach(function (r, i) { var d = el("div", "st-lr" + (r[5] === me ? " me" : "") + (r[8] ? " crown" : "")); d.appendChild(el("b", "st-lr-k", r[8] ? "\u{1F451}" : String(i + 1)));
+      var n = el("span", "st-lr-n", (r[3] === "b" ? "" : "@") + String(r[0]).toLowerCase()); if (r[3] === "b") n.appendChild(el("i", "st-bot", "bot")); if (r[7]) n.appendChild(el("i", "st-vf", "\u2713")); if (r[4]) n.appendChild(el("i", "st-vipb", "VIP")); d.appendChild(n);
+      d.appendChild(el("span", "st-lr-s", r[1] + "")); d.appendChild(el("span", "st-lr-s dr", "\u25C6 " + r[2])); l.appendChild(d); });
+    var me0 = players[me], lf = (me0 && me0.lf) || (you && you.life); var c = $("st-career"); c.textContent = "";
+    if (you && you.kind === "u" && lf) { [["kills", lf.k || 0], ["best drip", lf.bd || 0], ["best streak", lf.bs || 0], ["deaths", lf.d || 0]].forEach(function (x) { var s = el("div", "st-cs"); s.appendChild(el("b", "", String(x[1]))); s.appendChild(el("span", "", x[0])); c.appendChild(s); }); }
+    else c.appendChild(el("p", "st-cs-g", "Sign in with Misère Perdue to save your career stats.")); }
 
   /* ---------- movement prediction ---------- */
   // Collision rects rebuilt from the map (buildings, solid landmarks, park trees, lake under the shoreline, piers walkable).
@@ -113,6 +142,14 @@
     for (var x = 0; x < M.w; x += 30) { var pier = (M.piers || []).find(function (p) { return x + 15 > p[0] && x + 15 < p[1]; }); var y = Math.round(pier ? pier[2] : Math.min(at(x), at(x + 30))); S.push([x, y, 30, M.h - y]); }
     M.solids = S; return S; }
   function hits(x, y, r) { if (x < r || y < r || x > MAP.w - r || y > MAP.h - r) return true; var S = solidsOf(MAP); for (var i = 0; i < S.length; i++) { var s = S[i], qx = Math.max(s[0], Math.min(x, s[0] + s[2])), qy = Math.max(s[1], Math.min(y, s[1] + s[3])); if ((x - qx) * (x - qx) + (y - qy) * (y - qy) < r * r) return true; } return false; }
+  // Same push-out as the server: the circle slides along walls and rounds corners instead of snagging.
+  var SG = null;
+  function slide(p, r) { var S = solidsOf(MAP); if (!SG) { SG = {}; S.forEach(function (s, i) { for (var gx = Math.floor(s[0] / 160); gx <= Math.floor((s[0] + s[2]) / 160); gx++) for (var gy = Math.floor(s[1] / 160); gy <= Math.floor((s[1] + s[3]) / 160); gy++) (SG[gx * 1000 + gy] = SG[gx * 1000 + gy] || []).push(i); }); }
+    for (var pass = 0; pass < 3; pass++) { var mv = false; p.x = Math.max(r, Math.min(MAP.w - r, p.x)); p.y = Math.max(r, Math.min(MAP.h - r, p.y));
+      for (var gx = Math.floor((p.x - r) / 160); gx <= Math.floor((p.x + r) / 160); gx++) for (var gy = Math.floor((p.y - r) / 160); gy <= Math.floor((p.y + r) / 160); gy++) { var a = SG[gx * 1000 + gy]; if (!a) continue;
+        for (var j = 0; j < a.length; j++) { var s = S[a[j]], qx = Math.max(s[0], Math.min(p.x, s[0] + s[2])), qy = Math.max(s[1], Math.min(p.y, s[1] + s[3])), dx = p.x - qx, dy = p.y - qy, d2 = dx * dx + dy * dy; if (d2 >= r * r) continue;
+          if (d2 > 1e-6) { var d = Math.sqrt(d2), k = (r - d) / d + 1e-4; p.x += dx * k; p.y += dy * k; } else { var L = p.x - s[0], R = s[0] + s[2] - p.x, T = p.y - s[1], B = s[1] + s[3] - p.y, m = Math.min(L, R, T, B); if (m === L) p.x = s[0] - r; else if (m === R) p.x = s[0] + s[2] + r; else if (m === T) p.y = s[1] - r; else p.y = s[1] + s[3] + r; } mv = true; } }
+      if (!mv) break; } }
   function speed() { var p = players[me], s = 0; if (p && p.d) for (var k in p.d) { var it = p.d[k] && ITEMS.d[p.d[k]]; if (it && it.spd) s += it.spd; } s = Math.max(-0.05, Math.min(0.15, s)); return 215 * (1 + s) * (p && p.st & 8 ? 1.25 : 1); }
   function self() { var p = players[me]; if (!p || !pred) return null; return { x: pred.x, y: pred.y, p: p }; }
 
@@ -122,11 +159,11 @@
   var RB = 0.1, radarC = null; function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function radarBase() {
     if (radarC) return radarC; radarC = document.createElement("canvas"); radarC.width = Math.ceil(MAP.w * RB); radarC.height = Math.ceil(MAP.h * RB); var g = radarC.getContext("2d"); g.scale(RB, RB);
-    g.fillStyle = "#0d111c"; g.fillRect(0, 0, MAP.w, MAP.h);
+    g.fillStyle = "#0b1533"; g.fillRect(0, 0, MAP.w, MAP.h);
     (MAP.pk || []).forEach(function (p) { g.fillStyle = "#1f4a30"; g.fillRect(p[1], p[2], p[3] - p[1], p[4] - p[2]); });
     g.fillStyle = "rgba(130,150,220,.32)"; MAP.b.forEach(function (b) { g.fillRect(b[0], b[1], b[2], b[3]); });
     g.lineCap = "round"; (MAP.R || []).forEach(function (r) { g.strokeStyle = r[6] === 3 ? "rgba(200,180,150,.35)" : r[6] === 2 ? "rgba(215,225,245,.5)" : "rgba(170,185,215,.38)"; g.lineWidth = r[5] * 0.7; g.beginPath(); g.moveTo(r[1], r[2]); g.lineTo(r[3], r[4]); g.stroke(); });
-    if (MAP.shore) { g.fillStyle = "#123a66"; g.beginPath(); g.moveTo(0, MAP.h); MAP.shore.forEach(function (p) { g.lineTo(p[0], p[1]); }); g.lineTo(MAP.w, MAP.h); g.closePath(); g.fill(); }
+    if (MAP.shore) { g.fillStyle = "#1e4f8f"; g.beginPath(); g.moveTo(0, MAP.h); MAP.shore.forEach(function (p) { g.lineTo(p[0], p[1]); }); g.lineTo(MAP.w, MAP.h); g.closePath(); g.fill(); }
     (MAP.lm || []).forEach(function (l) { if (l[0] === "npsq") { g.fillStyle = "#3a8ad0"; g.fillRect(l[1] + 20, l[2] + l[4] - 62, l[3] - 40, 34); } if (l[0] === "ydsq") { g.fillStyle = "#ff4fa3"; g.fillRect(l[1], l[2], l[3], l[4]); } if (l[0] === "eaton") { g.fillStyle = "#ffd38a"; g.fillRect(l[1], l[2], l[3], l[4]); } if (l[0] === "cn") { g.fillStyle = "#ff3a4a"; g.beginPath(); g.arc(l[1] + l[3] / 2, l[2] + l[4] / 2, 60, 0, 7); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(l[1] + l[3] / 2, l[2] + l[4] / 2, 26, 0, 7); g.fill(); } if (l[0] === "rogers") { g.strokeStyle = "#c8ccd6"; g.lineWidth = 16; g.beginPath(); g.ellipse(l[1] + l[3] / 2, l[2] + l[4] / 2, l[3] / 2, l[4] / 2, 0, 0, 7); g.stroke(); } });
     (MAP.b || []).forEach(function (b) { if (b[6]) { g.fillStyle = "#f5d27a"; g.fillRect(b[0], b[1], b[2], b[3]); } });
     return radarC;
@@ -297,15 +334,16 @@
     if (!MAP) { drawIdle(t); return; }
     var pos = interp(), s = players[me], moving = false;
     if (pred && s && !(s.st & 1) && joined) {
-      var sp = speed() * dt, nx = pred.x + inp.mx * sp, ny = pred.y + inp.my * sp; moving = !!(inp.mx || inp.my);
-      if (!hits(nx, pred.y, 14)) pred.x = nx; if (!hits(pred.x, ny, 14)) pred.y = ny;
+      var sp = speed() * dt, ddx = inp.mx * sp, ddy = inp.my * sp; moving = !!(inp.mx || inp.my);
+      if (dashT > t) { ddx = dashV[0] * 760 * dt; ddy = dashV[1] * 760 * dt; moving = true; }
+      var nst = Math.max(1, Math.ceil(Math.hypot(ddx, ddy) / 6)); for (var si = 0; si < nst; si++) { pred.x += ddx / nst; pred.y += ddy / nst; slide(pred, 14); }
       if (mouse && !sticks.R) { if (R3) { var gp = R3.groundAt(mouse[0], mouse[1], VW, VH); if (gp) inp.a = Math.atan2(gp[1] - pred.y, gp[0] - pred.x); } else inp.a = Math.atan2(mouse[1] - (pred.y - lastY0) * SC, mouse[0] - (pred.x - lastX0) * SC); }
       cam.x += (pred.x - cam.x) * Math.min(1, dt * 10); cam.y += (pred.y - cam.y) * Math.min(1, dt * 10);
       pos[me] = { x: pred.x, y: pred.y, a: inp.a, mv: moving };
     }
     for (var id in pos) { var pp = players[id]; if (pp) { pp.sx = pos[id].x; pp.sy = pos[id].y; } }
     if (R3) {
-      try { R3.render({ MAP: MAP, items: ITEMS, players: players, loot: loot, pos: pos, me: me, fx: fx, t: t, dt: dt, VW: VW, VH: VH, cx: Math.max(150, Math.min(MAP.w - 150, cam.x)), cy: Math.max(100, Math.min(MAP.h - 160, cam.y)) }); } catch (e) { if (!R3.err) { R3.err = 1; console.warn("streets 3d", e); } }
+      try { R3.render({ MAP: MAP, items: ITEMS, players: players, loot: loot, pos: pos, me: me, fx: fx, t: t, dt: dt, VW: VW, VH: VH, px: pred ? pred.x : null, py: pred ? pred.y : null, cx: Math.max(150, Math.min(MAP.w - 150, cam.x)), cy: Math.max(100, Math.min(MAP.h - 160, cam.y)) }); } catch (e) { if (!R3.err) { R3.err = 1; console.warn("streets 3d", e); } }
       fx = fx.filter(function (f) { return t - f.t < 700; });
       drawRain(t, dt); drawSticks();
       if (t - hudT > 120) { hudT = t; hud(); }
@@ -351,7 +389,9 @@
     var p = players[me]; if (!p || !MAP) return;
     var hp = Math.max(0, p.hp == null ? 100 : p.hp); var f = $("st-hp"); f.style.width = hp + "%"; f.classList.toggle("low", hp < 35); $("st-hp-n").textContent = Math.round(hp);
     $("st-drip").textContent = "◆ " + (p.dr || 0);
-    var s = self(); if (s) { var z = MAP.zones.find(function (r) { return s.x >= r[1] && s.x <= r[3] && s.y >= r[2] && s.y <= r[4]; }); if (!z) { var best = null, bd = 1e9; MAP.H.forEach(function (h) { var d = Math.abs(s.y - h[1]); if (d < bd) { bd = d; best = h[0]; } }); MAP.V.forEach(function (v) { var d = Math.abs(s.x - v[1]); if (d < bd) { bd = d; best = v[0]; } }); $("st-zone").textContent = String(best).toUpperCase(); } else $("st-zone").textContent = z[0]; }
+    var s = self(); if (s) { var z = MAP.zones.find(function (r) { return s.x >= r[1] && s.x <= r[3] && s.y >= r[2] && s.y <= r[4]; }); if (!z) { var best = null, bd = 1e9; MAP.H.forEach(function (h) { var d = Math.abs(s.y - h[1]); if (d < bd) { bd = d; best = h[0]; } }); MAP.V.forEach(function (v) { var d = Math.abs(s.x - v[1]); if (d < bd) { bd = d; best = v[0]; } }); $("st-zone").textContent = String(best).toUpperCase(); } else $("st-zone").textContent = z[0]; var zn = z ? z[0] : ""; if (zn && zn !== lastZone) { if (lastZone) toast(zn === "YORKVILLE" ? "YORKVILLE · MINK MILE" : zn); lastZone = zn; } }
+    var dl = Math.max(0, dashReady - performance.now()); $("st-dash").classList.toggle("ready", dl <= 0);
+    if (flare) { var fs = Math.ceil((flare.at - performance.now()) / 1000); $("st-flare").hidden = fs <= 0; $("st-flare").textContent = "supply drop · " + Math.max(0, fs) + "s"; } else $("st-flare").hidden = true;
     var gun = p.st & 4 && p.g, w = gun ? p.g : p.m || "fists", wb = $("st-wep"), wc = wb.querySelector("canvas").getContext("2d");
     if (wb.dataset.w !== w) { wb.dataset.w = w; wc.clearRect(0, 0, 96, 96); icon(wc, w, 96); wb.querySelector(".st-wep-n").textContent = (ITEMS.w[w] || {}).n || w; }
     wb.querySelector(".st-ammo").textContent = gun ? p.ammo : p.g ? "⇄" : "";
@@ -360,9 +400,9 @@
     var pk = $("st-pick"); pk.hidden = !near || !!ITEMS.u[near[1]]; if (near && pk.dataset.it !== near[1]) { pk.dataset.it = near[1]; var nd = ITEMS.w[near[1]] || ITEMS.d[near[1]] || {}, pc = pk.querySelector("canvas").getContext("2d"); pc.clearRect(0, 0, 96, 96); icon(pc, near[1], 96); pk.querySelector(".st-pick-b").textContent = nd.b || (ITEMS.w[near[1]] ? "Weapon" : ""); pk.querySelector(".st-pick-n").textContent = nd.n || ""; pk.className = "st-pick st-glass r" + (nd.r || 1); }
     var dead = $("st-dead"); dead.hidden = !(p.st & 1); if (p.st & 1) dead.textContent = "WASTED · respawning";
     // radar
-    rc.clearRect(0, 0, 112, 90); var ms = self(), RW = 1500, RH = RW * 90 / 112, ox = ms ? clamp(ms.x - RW / 2, 0, MAP.w - RW) : 0, oy = ms ? clamp(ms.y - RH / 2, 0, MAP.h - RH) : 0, kx = 112 / RW, ky = 90 / RH; rc.drawImage(radarBase(), ox * RB, oy * RB, RW * RB, RH * RB, 0, 0, 112, 90);
+    rc.clearRect(0, 0, 128, 128); var ms = self(), RW = 1500, RH = RW, ox = ms ? clamp(ms.x - RW / 2, 0, MAP.w - RW) : 0, oy = ms ? clamp(ms.y - RH / 2, 0, MAP.h - RH) : 0, kx = 128 / RW, ky = 128 / RH; rc.drawImage(radarBase(), ox * RB, oy * RB, RW * RB, RH * RB, 0, 0, 128, 128);
     for (id in loot) { var r = rarity(loot[id][1]); if (r >= 3) { rc.fillStyle = RAR[r]; rc.fillRect((loot[id][2] - ox) * kx - 1, (loot[id][3] - oy) * ky - 1, 2, 2); } }
-    for (id in players) { var q = players[id]; if (q.sx == null || q.st & 1) continue; rc.fillStyle = +id === me ? "#a9d7f5" : q.k === "b" ? "#8e9ab5" : "#ff6b86"; rc.beginPath(); rc.arc((q.sx - ox) * kx, (q.sy - oy) * ky, +id === me ? 2.6 : 2, 0, 7); rc.fill(); }
+    for (id in players) { var q = players[id]; if (q.sx == null || q.st & 1) continue; rc.fillStyle = +id === me ? "#a9d7f5" : q.st & 32 ? "#f5bf45" : q.k === "b" ? "#8e9ab5" : "#ff6b86"; rc.beginPath(); rc.arc((q.sx - ox) * kx, (q.sy - oy) * ky, +id === me ? 2.6 : 2, 0, 7); rc.fill(); }
   }
   var R3 = null;
   try {
@@ -370,5 +410,9 @@
       if (window.MPStreets3D) { R3 = window.MPStreets3D(m[0], m[1].RoomEnvironment, cv); if (R3) document.body.classList.add("st-3d"); }
     }).catch(function (e) { console.warn("streets: 3d unavailable", e); });
   } catch (e) {}
+  // Soft drifting misery clouds for the glass UI: each canvas gets a seamless strip twice its width, CSS scrolls it.
+  function paintClouds(c) { var w = c.width = 640, h = c.height = Math.round(+c.dataset.h || 120), g = c.getContext("2d"), seed = +c.dataset.seed || 3, R = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    for (var layer = 0; layer < 3; layer++) { var n = 26 + layer * 8; for (var i = 0; i < n; i++) { var x = R() * w, y = h * (0.25 + R() * 0.6 - layer * 0.08), r = h * (0.18 + R() * 0.3) * (1 - layer * 0.2), a = 0.1 + layer * 0.07; [x - w, x, x + w].forEach(function (xx) { var gr = g.createRadialGradient(xx, y, 1, xx, y, r); gr.addColorStop(0, "rgba(" + (layer === 2 ? "200,218,245" : layer ? "120,146,196" : "70,92,146") + "," + a + ")"); gr.addColorStop(1, "rgba(60,84,138,0)"); g.fillStyle = gr; g.beginPath(); g.arc(xx, y, r, 0, 7); g.fill(); }); } } }
+  document.querySelectorAll("canvas.st-cloud").forEach(paintClouds);
   checkMe(); requestAnimationFrame(frame);
 })();
