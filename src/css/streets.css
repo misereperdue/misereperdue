@@ -161,3 +161,6 @@ body.st-shake .st-gl{animation:stSh .18s}
 #st-map-c{display:block;border-radius:18px}
 .st-bar{border-radius:26px}
 @media (prefers-reduced-motion:reduce){.st-cloud,.st-tag-cr{animation:none}}
+.st-lb #st-lb-list{display:block;padding:0;border:0}
+.st-lb div.st-career{display:grid;justify-content:normal}
+.st-lb div.st-lb-h{border:0;padding:0}
