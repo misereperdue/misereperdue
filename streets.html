@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Misère Perdue · Streets</title>
+<meta name="description" content="Misère Perdue Streets: a live multiplayer night run through downtown Toronto. Loot weapons and designer drip, fight, flex.">
+<link rel="canonical" href="https://misereperdue.com/streets">
+<meta name="theme-color" content="#07090f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Misère Perdue · Streets">
+<meta property="og:description" content="Live multiplayer Toronto after dark. Loot, fight, flex your drip.">
+<meta property="og:url" content="https://misereperdue.com/streets">
+<meta property="og:image" content="https://misereperdue.com/img/og/default.jpg?v=1">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=18">
+<link rel="stylesheet" href="/css/streets.css?v=1">
+<script src="/js/streets.js?v=1" defer></script>
+</head>
+<body class="st">
+<canvas id="st-c" aria-label="Streets game"></canvas>
+<div id="st-hud" class="st-hud" hidden>
+  <div class="st-tl st-glass">
+    <div class="st-hp"><div class="st-hp-fill" id="st-hp"></div><span id="st-hp-n">100</span></div>
+    <div class="st-meta"><span class="st-drip" id="st-drip">drip 0</span><span class="st-zone" id="st-zone">DOWNTOWN</span></div>
+    <canvas id="st-radar" width="112" height="90"></canvas>
+  </div>
+  <div class="st-tr">
+    <div class="st-row">
+      <span class="st-pill st-glass" id="st-online">0 online</span>
+      <button type="button" class="st-pill st-glass" id="st-lb-btn" aria-label="Leaderboard">top</button>
+      <a class="st-pill st-glass st-exit" href="/" aria-label="Back to Misère Perdue">✕</a>
+    </div>
+    <div class="st-row"><span class="st-pill st-glass st-acct" id="st-acct"></span></div>
+    <div class="st-feed" id="st-feed"></div>
+  </div>
+  <div class="st-lb st-glass" id="st-lb" hidden></div>
+  <div class="st-bar st-glass">
+    <button type="button" class="st-wep" id="st-wep"><canvas width="88" height="88"></canvas><span class="st-wep-n">Fists</span><span class="st-ammo"></span></button>
+    <div class="st-slot" data-s="hat"><canvas width="72" height="72"></canvas></div>
+    <div class="st-slot" data-s="top"><canvas width="72" height="72"></canvas></div>
+    <div class="st-slot" data-s="belt"><canvas width="72" height="72"></canvas></div>
+    <div class="st-slot" data-s="shoes"><canvas width="72" height="72"></canvas></div>
+  </div>
+  <button type="button" class="st-pick st-glass" id="st-pick" hidden>Pick up</button>
+  <div class="st-dead" id="st-dead" hidden></div>
+</div>
+<div class="st-entry" id="st-entry">
+  <div class="st-card st-glass">
+    <div class="st-brand">MISÈRE PERDUE</div>
+    <h1 class="st-title">Streets</h1>
+    <p class="st-sub">Toronto after dark. Loot guns, knives and designer drip. Fight anyone online.</p>
+    <div id="st-in" hidden>
+      <div class="st-me"><span id="st-me-name"></span><span class="st-vip" id="st-me-vip" hidden>VIP</span></div>
+      <button type="button" class="st-btn st-primary" id="st-drop">Drop into Toronto</button>
+      <button type="button" class="st-link" id="st-out">Not you? Sign out</button>
+    </div>
+    <form id="st-form" hidden autocomplete="off">
+      <label class="st-field"><span>Username</span><input name="username" maxlength="16" autocapitalize="none" autocomplete="username" spellcheck="false" required></label>
+      <label class="st-field"><span>Password</span><input name="password" type="password" maxlength="72" autocomplete="current-password" required></label>
+      <div class="st-err" id="st-err" role="alert"></div>
+      <button type="submit" class="st-btn st-primary" id="st-login">Sign in with Misère Perdue</button>
+      <button type="button" class="st-btn" id="st-guest">Play as guest</button>
+      <a class="st-link" href="/chat">New here? Create an account</a>
+    </form>
+    <p class="st-help">Move with the left thumb. Drag right to aim and fire, tap right to hit the closest rival. Desktop: WASD, mouse, E to pick up, 1/2 to swap.</p>
+  </div>
+</div>
+</body>
+</html>
