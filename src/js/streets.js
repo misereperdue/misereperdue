@@ -332,7 +332,7 @@
     var dt = Math.min(0.05, (t - lastF) / 1000); lastF = t;
     cx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (R3 && MAP) cx.clearRect(0, 0, VW, VH); else { cx.fillStyle = "#07090f"; cx.fillRect(0, 0, VW, VH); }
-    if (!MAP) { drawIdle(t); return; }
+    if (!MAP) { if (R3 && EMAP) { cx.clearRect(0, 0, VW, VH); try { R3.render({ MAP: EMAP, items: { w: {}, u: {}, d: {} }, players: {}, loot: {}, pos: {}, me: 0, fx: [], t: t, dt: dt, VW: VW, VH: VH, px: null, py: null, cx: 2300 + Math.sin(t / 26000) * 700, cy: 2250 + Math.cos(t / 31000) * 250, pitch: 0.52, dist: 1500 }); } catch (e) { drawIdle(t); } } else drawIdle(t); return; }
     var pos = interp(), s = players[me], moving = false;
     if (pred && s && !(s.st & 1) && joined) {
       var sp = speed() * dt, ddx = inp.mx * sp, ddy = inp.my * sp; moving = !!(inp.mx || inp.my);
@@ -405,7 +405,9 @@
     for (id in loot) { var r = rarity(loot[id][1]); if (r >= 3) { rc.fillStyle = RAR[r]; rc.fillRect((loot[id][2] - ox) * kx - 1, (loot[id][3] - oy) * ky - 1, 2, 2); } }
     for (id in players) { var q = players[id]; if (q.sx == null || q.st & 1) continue; rc.fillStyle = +id === me ? "#a9d7f5" : q.st & 32 ? "#f5bf45" : q.k === "b" ? "#8e9ab5" : "#ff6b86"; rc.beginPath(); rc.arc((q.sx - ox) * kx, (q.sy - oy) * ky, +id === me ? 2.6 : 2, 0, 7); rc.fill(); }
   }
-  var R3 = null;
+  var R3 = null, EMAP = null;
+  // The live 3D Toronto street pans slowly behind the sign-in card (same deterministic map the server builds).
+  fetch("/data/streets-map.json?v=1").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.b) EMAP = j; }).catch(function () {});
   try {
     Promise.all([import("/vendor/three-0.160.0/build/three.module.min.js"), import("/vendor/three-0.160.0/examples/jsm/environments/RoomEnvironment.js?v=2")]).then(function (m) {
       if (window.MPStreets3D) { R3 = window.MPStreets3D(m[0], m[1].RoomEnvironment, cv); if (R3) document.body.classList.add("st-3d"); }
