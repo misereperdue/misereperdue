@@ -118,8 +118,8 @@
   EMO.forEach(function (t, i) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", function () { send({ t: "em", i: i }); $("st-emo").hidden = true; var p = players[me]; if (p) { p.em = t; p.emT = performance.now(); } }); $("st-emo").appendChild(b); });
   $("st-radar").addEventListener("click", openMap); $("st-map-x").addEventListener("click", function () { $("st-map").hidden = true; });
   function openMap() { if (!MAP) return; var m = $("st-map"); m.hidden = false; var c = $("st-map-c"), W = Math.min(VW - 24, 520), H = W * MAP.h / MAP.w; c.style.width = W + "px"; c.style.height = H + "px"; c.width = W * DPR; c.height = H * DPR; var g = c.getContext("2d"), k = W / MAP.w * DPR; g.drawImage(radarBase(), 0, 0, c.width, c.height); g.save(); g.scale(k, k);
-    g.textAlign = "center"; g.font = "700 " + Math.round(11 * DPR / k) + "px -apple-system,system-ui,sans-serif"; g.fillStyle = "rgba(232,240,255,.82)"; var LOFF = { "NATHAN PHILLIPS SQ": [-60, -70, "CITY HALL"], "EATON CENTRE": [0, 90], "CN TOWER": [40, 110], "ROGERS CENTRE": [-60, -60], "OSSINGTON": [0, -160], "TRINITY BELLWOODS": [0, 40], "YONGE & DUNDAS": [90, -40] };
-    g.font = "700 " + Math.round(9.5 * DPR / k) + "px -apple-system,system-ui,sans-serif"; MAP.zones.forEach(function (z) { var o = LOFF[z[0]] || [0, 0]; g.fillText(o[2] || z[0], (z[1] + z[3]) / 2 + o[0], Math.min((z[2] + z[4]) / 2, z[0] === "HARBOURFRONT" ? 2760 : 1e9) + o[1]); });
+    g.textAlign = "center"; g.font = "700 " + Math.round(11 * DPR / k) + "px -apple-system,system-ui,sans-serif"; g.fillStyle = "rgba(232,240,255,.82)"; var LOFF = { "NATHAN PHILLIPS SQ": [-60, -70, "CITY HALL"], "EATON CENTRE": [0, 90], "CN TOWER": [40, 110], "ROGERS CENTRE": [-60, -60], "OSSINGTON": [0, 60], "SPADINA CIRCLE": [0, -150, "SPADINA CRES"], "QUEEN'S PARK": [0, 40], "THE ANNEX": [-300, 0], "TRINITY BELLWOODS": [0, 40], "YONGE & DUNDAS": [90, -40] };
+    g.font = "700 " + Math.round(9.5 * DPR / k) + "px -apple-system,system-ui,sans-serif"; var pad = 10 * DPR / k; MAP.zones.forEach(function (z) { var o = LOFF[z[0]] || [0, 0], tx = o[2] || z[0], tw = g.measureText(tx).width, lx = clamp((z[1] + z[3]) / 2 + o[0], tw / 2 + pad, MAP.w - tw / 2 - pad), ly = clamp(Math.min((z[2] + z[4]) / 2, z[0] === "HARBOURFRONT" ? 3020 : 1e9) + o[1], 14 * DPR / k + pad, MAP.h - pad); g.fillStyle = "rgba(5,8,20,.55)"; g.fillText(tx, lx + 2 * DPR / k, ly + 2 * DPR / k); g.fillStyle = "rgba(232,240,255,.9)"; g.fillText(tx, lx, ly); });
     g.fillStyle = "#f5d27a"; g.font = "600 " + Math.round(9 * DPR / k) + "px -apple-system,system-ui,sans-serif"; (MAP.b || []).forEach(function (b) { if (b[6]) { g.beginPath(); g.arc(b[0] + b[2] / 2, b[1] + b[3] / 2, 3.2 * DPR / k, 0, 7); g.fill(); } });
     for (var id in players) { var q = players[id]; if (q.sx == null || q.st & 1) continue; g.fillStyle = +id === me ? "#a9d7f5" : q.st & 32 ? "#f5bf45" : q.k === "b" ? "#8e9ab5" : "#ff6b86"; g.beginPath(); g.arc(q.sx, q.sy, (+id === me ? 5 : 3.5) * DPR / k, 0, 7); g.fill(); if (q.st & 32) { g.font = Math.round(14 * DPR / k) + "px sans-serif"; g.fillText("\u{1F451}", q.sx, q.sy - 8 * DPR / k); } }
     if (flare) { g.strokeStyle = "#a9d7f5"; g.lineWidth = 2 * DPR / k; g.beginPath(); g.arc(flare.x, flare.y, 10 * DPR / k, 0, 7); g.stroke(); }
@@ -139,10 +139,11 @@
   /* ---------- movement prediction ---------- */
   // Collision rects rebuilt from the map (buildings, solid landmarks, park trees, lake under the shoreline, piers walkable).
   function solidsOf(M) { if (M.solids) return M.solids; var S = M.b.map(function (b) { return [b[0], b[1], b[2], b[3]]; }); (M.lm || []).forEach(function (l) { if (l[5]) S.push([l[1], l[2], l[3], l[4]]); }); (M.trees || []).forEach(function (t) { S.push([t[0] - 4, t[1] - 4, 8, 8]); });
+    if (M.lk) { M.lk.forEach(function (r) { S.push(r); }); M.solids = S; return S; }
     var sh = M.shore || [], at = function (x) { for (var i = 1; i < sh.length; i++) if (x <= sh[i][0]) { var a = sh[i - 1], b = sh[i], k = (x - a[0]) / (b[0] - a[0] || 1); return a[1] + (b[1] - a[1]) * k; } return M.lake; };
     for (var x = 0; x < M.w; x += 30) { var pier = (M.piers || []).find(function (p) { return x + 15 > p[0] && x + 15 < p[1]; }); var y = Math.round(pier ? pier[2] : Math.min(at(x), at(x + 30))); S.push([x, y, 30, M.h - y]); }
     M.solids = S; return S; }
-  function hits(x, y, r) { if (x < r || y < r || x > MAP.w - r || y > MAP.h - r) return true; var S = solidsOf(MAP); for (var i = 0; i < S.length; i++) { var s = S[i], qx = Math.max(s[0], Math.min(x, s[0] + s[2])), qy = Math.max(s[1], Math.min(y, s[1] + s[3])); if ((x - qx) * (x - qx) + (y - qy) * (y - qy) < r * r) return true; } return false; }
+  function hits(x, y, r) { if (x < r || y < r || x > MAP.w - r || y > MAP.h - r) return true; var S = solidsOf(MAP); for (var i = 0; i < S.length; i++) { var s = S[i], qx = Math.max(s[0], Math.min(x, s[0] + s[2])), qy = Math.max(s[1], Math.min(y, s[1] + s[3])); if ((x - qx) * (x - qx) + (y - qy) * (y - qy) < r * r) return true; } return (MAP.C || []).some(function (q) { return Math.hypot(x - q[0], y - q[1]) < r + q[2]; }); }
   // Same push-out as the server: the circle slides along walls and rounds corners instead of snagging.
   var SG = null;
   function slide(p, r) { var S = solidsOf(MAP); if (!SG) { SG = {}; S.forEach(function (s, i) { for (var gx = Math.floor(s[0] / 160); gx <= Math.floor((s[0] + s[2]) / 160); gx++) for (var gy = Math.floor(s[1] / 160); gy <= Math.floor((s[1] + s[3]) / 160); gy++) (SG[gx * 1000 + gy] = SG[gx * 1000 + gy] || []).push(i); }); }
@@ -150,6 +151,7 @@
       for (var gx = Math.floor((p.x - r) / 160); gx <= Math.floor((p.x + r) / 160); gx++) for (var gy = Math.floor((p.y - r) / 160); gy <= Math.floor((p.y + r) / 160); gy++) { var a = SG[gx * 1000 + gy]; if (!a) continue;
         for (var j = 0; j < a.length; j++) { var s = S[a[j]], qx = Math.max(s[0], Math.min(p.x, s[0] + s[2])), qy = Math.max(s[1], Math.min(p.y, s[1] + s[3])), dx = p.x - qx, dy = p.y - qy, d2 = dx * dx + dy * dy; if (d2 >= r * r) continue;
           if (d2 > 1e-6) { var d = Math.sqrt(d2), k = (r - d) / d + 1e-4; p.x += dx * k; p.y += dy * k; } else { var L = p.x - s[0], R = s[0] + s[2] - p.x, T = p.y - s[1], B = s[1] + s[3] - p.y, m = Math.min(L, R, T, B); if (m === L) p.x = s[0] - r; else if (m === R) p.x = s[0] + s[2] + r; else if (m === T) p.y = s[1] - r; else p.y = s[1] + s[3] + r; } mv = true; } }
+      (MAP.C || []).forEach(function (q) { var dx = p.x - q[0], dy = p.y - q[1], d = Math.hypot(dx, dy), m = r + q[2]; if (d >= m) return; if (d < 1e-6) p.y = q[1] - m; else { var k = (m - d) / d + 1e-4; p.x += dx * k; p.y += dy * k; } mv = true; });
       if (!mv) break; } }
   function speed() { var p = players[me], s = 0; if (p && p.d) for (var k in p.d) { var it = p.d[k] && ITEMS.d[p.d[k]]; if (it && it.spd) s += it.spd; } s = Math.max(-0.05, Math.min(0.15, s)); return 215 * (1 + s) * (p && p.st & 8 ? 1.25 : 1); }
   function self() { var p = players[me]; if (!p || !pred) return null; return { x: pred.x, y: pred.y, p: p }; }
@@ -161,10 +163,16 @@
   function radarBase() {
     if (radarC) return radarC; radarC = document.createElement("canvas"); radarC.width = Math.ceil(MAP.w * RB); radarC.height = Math.ceil(MAP.h * RB); var g = radarC.getContext("2d"); g.scale(RB, RB);
     g.fillStyle = "#0b1533"; g.fillRect(0, 0, MAP.w, MAP.h);
-    (MAP.pk || []).forEach(function (p) { g.fillStyle = "#1f4a30"; g.fillRect(p[1], p[2], p[3] - p[1], p[4] - p[2]); });
+    var gg = g.createLinearGradient(0, 0, 0, MAP.h); gg.addColorStop(0, "#0d1838"); gg.addColorStop(1, "#0a1430"); g.fillStyle = gg; g.fillRect(0, 0, MAP.w, MAP.h);
+    (MAP.pk || []).forEach(function (p) { g.fillStyle = "#1f4a30"; g.beginPath(); if (p[6] === "oval") g.ellipse((p[1] + p[3]) / 2, (p[2] + p[4]) / 2, (p[3] - p[1]) / 2, (p[4] - p[2]) / 2, 0, 0, 7); else rr(g, p[1], p[2], p[3] - p[1], p[4] - p[2], p[5] ? 50 : 14); g.fill(); });
+    if (MAP.rail) { g.strokeStyle = "rgba(120,110,95,.55)"; g.lineWidth = 64; g.lineJoin = "round"; g.beginPath(); MAP.rail.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke(); g.strokeStyle = "rgba(200,205,215,.4)"; g.lineWidth = 3; [-22, -8, 8, 22].forEach(function (o) { g.beginPath(); MAP.rail.forEach(function (q, i) { var y = q[1] + o * (q[0] > 2400 ? 0.6 : 1); if (i) g.lineTo(q[0], y); else g.moveTo(q[0], y); }); g.stroke(); }); }
     g.fillStyle = "rgba(130,150,220,.32)"; MAP.b.forEach(function (b) { g.fillRect(b[0], b[1], b[2], b[3]); });
-    g.lineCap = "round"; (MAP.R || []).forEach(function (r) { g.strokeStyle = r[6] === 3 ? "rgba(200,180,150,.35)" : r[6] === 2 ? "rgba(215,225,245,.5)" : "rgba(170,185,215,.38)"; g.lineWidth = r[5] * 0.7; g.beginPath(); g.moveTo(r[1], r[2]); g.lineTo(r[3], r[4]); g.stroke(); });
-    if (MAP.shore) { g.fillStyle = "#1e4f8f"; g.beginPath(); g.moveTo(0, MAP.h); MAP.shore.forEach(function (p) { g.lineTo(p[0], p[1]); }); g.lineTo(MAP.w, MAP.h); g.closePath(); g.fill(); }
+    g.lineCap = "round"; g.lineJoin = "round"; if (MAP.P) MAP.P.forEach(function (r) { g.strokeStyle = r[3] === 3 ? "rgba(200,180,150,.4)" : r[3] === 2 ? "rgba(215,225,245,.55)" : "rgba(170,185,215,.42)"; g.lineWidth = r[2] * 0.75; g.beginPath(); r[1].forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke(); if (r[3] === 2) { g.strokeStyle = "rgba(60,120,80,.55)"; g.lineWidth = 10; g.stroke(); } });
+    else (MAP.R || []).forEach(function (r) { g.strokeStyle = r[6] === 3 ? "rgba(200,180,150,.35)" : r[6] === 2 ? "rgba(215,225,245,.5)" : "rgba(170,185,215,.38)"; g.lineWidth = r[5] * 0.7; g.beginPath(); g.moveTo(r[1], r[2]); g.lineTo(r[3], r[4]); g.stroke(); });
+    (MAP.C || []).forEach(function (q) { if (q[2] < 20) return; g.fillStyle = "rgba(200,205,220,.55)"; g.beginPath(); g.arc(q[0], q[1], q[2], 0, 7); g.fill(); });
+    (MAP.bch || []).forEach(function (q) { g.fillStyle = "rgba(225,200,140,.55)"; g.fillRect(q[0], 2860, q[1] - q[0], 140); g.fillStyle = q[3]; for (var ux = q[0] + 20; ux < q[1] - 10; ux += 34) { g.beginPath(); g.arc(ux, 2905 + (ux % 3) * 14, 8, 0, 7); g.fill(); } });
+    if (MAP.shore) { g.fillStyle = "#1e4f8f"; g.beginPath(); g.moveTo(0, MAP.h); MAP.shore.forEach(function (p) { g.lineTo(p[0], p[1]); }); g.lineTo(MAP.w, MAP.h); g.closePath(); g.fill(); g.strokeStyle = "rgba(169,215,245,.5)"; g.lineWidth = 6; g.beginPath(); MAP.shore.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); }
+    (MAP.piers || []).forEach(function (p) { g.fillStyle = "#6a5440"; g.fillRect(p[0], 2860, p[1] - p[0], p[2] - 2860); });
     (MAP.lm || []).forEach(function (l) { if (l[0] === "npsq") { g.fillStyle = "#3a8ad0"; g.fillRect(l[1] + 20, l[2] + l[4] - 62, l[3] - 40, 34); } if (l[0] === "ydsq") { g.fillStyle = "#ff4fa3"; g.fillRect(l[1], l[2], l[3], l[4]); } if (l[0] === "eaton") { g.fillStyle = "#ffd38a"; g.fillRect(l[1], l[2], l[3], l[4]); } if (l[0] === "cn") { g.fillStyle = "#ff3a4a"; g.beginPath(); g.arc(l[1] + l[3] / 2, l[2] + l[4] / 2, 60, 0, 7); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(l[1] + l[3] / 2, l[2] + l[4] / 2, 26, 0, 7); g.fill(); } if (l[0] === "rogers") { g.strokeStyle = "#c8ccd6"; g.lineWidth = 16; g.beginPath(); g.ellipse(l[1] + l[3] / 2, l[2] + l[4] / 2, l[3] / 2, l[4] / 2, 0, 0, 7); g.stroke(); } });
     (MAP.b || []).forEach(function (b) { if (b[6]) { g.fillStyle = "#f5d27a"; g.fillRect(b[0], b[1], b[2], b[3]); } });
     return radarC;
@@ -182,8 +190,7 @@
     c.fillStyle = "#11141d"; c.fillRect(0, 0, MAP.w, bw);
     // roads
     c.fillStyle = "#0c0f17";
-    MAP.H.forEach(function (h) { c.fillRect(0, h[1] - h[2] / 2, MAP.w, h[2]); });
-    MAP.V.forEach(function (v) { c.fillRect(v[1] - v[2] / 2, 0, v[2], bw); });
+    c.strokeStyle = "#0c0f17"; c.lineCap = "round"; MAP.R.forEach(function (r) { c.lineWidth = r[5]; c.beginPath(); c.moveTo(r[1], r[2]); c.lineTo(r[3], r[4]); c.stroke(); });
     c.setLineDash([16, 18]); c.strokeStyle = "rgba(245,210,122,.22)"; c.lineWidth = 2;
     MAP.H.forEach(function (h) { c.beginPath(); c.moveTo(0, h[1]); c.lineTo(MAP.w, h[1]); c.stroke(); });
     MAP.V.forEach(function (v) { if (v[0] === "Spadina Ave") return; c.beginPath(); c.moveTo(v[1], 0); c.lineTo(v[1], bw); c.stroke(); });
@@ -191,8 +198,7 @@
     // TTC streetcar rails
     c.strokeStyle = "rgba(169,215,245,.28)"; c.lineWidth = 1.2;
     function rails(x1, y1, x2, y2, o) { [-o - 3, -o + 3, o - 3, o + 3].forEach(function (d) { c.beginPath(); if (x1 === x2) { c.moveTo(x1 + d, y1); c.lineTo(x2 + d, y2); } else { c.moveTo(x1, y1 + d); c.lineTo(x2, y2 + d); } c.stroke(); }); }
-    ["Dundas St W", "Queen St W", "King St W"].forEach(function (n) { var h = MAP.H.find(function (r) { return r[0] === n; }); rails(0, h[1], MAP.w, h[1], 10); });
-    var sp = MAP.V.find(function (r) { return r[0] === "Spadina Ave"; }); c.fillStyle = "#151a24"; c.fillRect(sp[1] - 6, 0, 12, bw); rails(sp[1], 0, sp[1], bw, 18);
+    ["Queen St W", "King St W"].forEach(function (n) { var h = MAP.H.find(function (r) { return r[0] === n; }); if (h) rails(0, h[1], MAP.w, h[1], 10); });
     // crosswalks
     c.fillStyle = "rgba(255,255,255,.08)"; MAP.V.forEach(function (v) { MAP.H.forEach(function (h) { for (var k = -v[2] / 2 + 4; k < v[2] / 2 - 4; k += 8) { c.fillRect(v[1] + k, h[1] - h[2] / 2 - 10, 4, 8); c.fillRect(v[1] + k, h[1] + h[2] / 2 + 2, 4, 8); } }); });
     // zones floor
@@ -407,7 +413,7 @@
   }
   var R3 = null, EMAP = null;
   // The live 3D Toronto street pans slowly behind the sign-in card (same deterministic map the server builds).
-  fetch("/data/streets-map.json?v=1").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.b) EMAP = j; }).catch(function () {});
+  fetch("/data/streets-map.json?v=2").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.b) EMAP = j; }).catch(function () {});
   try {
     Promise.all([import("/vendor/three-0.160.0/build/three.module.min.js"), import("/vendor/three-0.160.0/examples/jsm/environments/RoomEnvironment.js?v=2")]).then(function (m) {
       if (window.MPStreets3D) { R3 = window.MPStreets3D(m[0], m[1].RoomEnvironment, cv); if (R3) document.body.classList.add("st-3d"); }
