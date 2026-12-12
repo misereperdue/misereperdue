@@ -5591,8 +5591,67 @@ html.mp-pr-hold #shop-grid .tile-wrap{-webkit-backdrop-filter:none!important;bac
   animation: shop-end-breathe 7s ease-in-out infinite;
 }
 .mp-end-info a {
+  position: relative;
+  display: inline-block;
   color: inherit;
   text-decoration: none;
+  transform-origin: 50% 55%;
+  animation: mp-info-pop 7s ease-in-out infinite;
+}
+.mp-end-info a:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 4px;
+}
+/* Muted etched sparkles around INFO (per dc): same ink as the text, cut in by
+   the footer's etch filter. They glint one after another, then the word gives
+   a very slight pop. */
+.mp-info-spark {
+  position: absolute;
+  display: block;
+  color: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(.4) rotate(-12deg);
+  animation: mp-info-glint 7s ease-in-out infinite;
+}
+.mp-info-spark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mp-info-spark-a {
+  left: -10px;
+  top: -4px;
+  width: 6px;
+  height: 6px;
+}
+.mp-info-spark-b {
+  right: -9px;
+  bottom: -3px;
+  width: 5px;
+  height: 5px;
+  animation-delay: .45s;
+}
+.mp-info-spark-c {
+  right: -3px;
+  top: -7px;
+  width: 3.5px;
+  height: 3.5px;
+  animation-delay: .9s;
+}
+@keyframes mp-info-glint {
+  0%, 58%, 100% { opacity: 0; transform: scale(.4) rotate(-12deg); }
+  66% { opacity: .95; transform: scale(1) rotate(0deg); }
+  76% { opacity: 0; transform: scale(.55) rotate(10deg); }
+}
+@keyframes mp-info-pop {
+  0%, 70%, 84%, 100% { transform: scale(1); }
+  76% { transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-end-info a,
+  .mp-info-spark { animation: none; }
+  .mp-info-spark { opacity: .7; transform: none; }
 }
 
 /* Native share (product + Globe thread); hidden when navigator.share is missing. */
