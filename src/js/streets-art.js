@@ -182,7 +182,7 @@
     /* ---------- characters: Source-era low-poly street fighters (faceted, Half-Life 2 style) ---------- */
     function hashN(s) { var h = 2166136261; s = String(s || ""); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
     var SKIN = ["#f0c6a2", "#d6a077", "#b07a52", "#7d5236", "#4e3222"], HAIRC = ["#0d0b0a", "#24160d", "#4a2e1a", "#151519", "#b8925a"];
-    var BASE = [["#23272f", "#0f1116"], ["#3b404b", "#17191f"], ["#1d2b3e", "#0c121c"], ["#4b3b2d", "#1d1611"], ["#2f3b2f", "#121610"], ["#5b606b", "#202228"]];
+    var BASE = [["#5d6472", "#2a2e36"], ["#8a909c", "#3a3e46"], ["#3f5e86", "#1c2a3d"], ["#8a6a4c", "#3b2c20"], ["#55704f", "#243022"], ["#b9bec7", "#585d66"]];
     function flat(c, r) { return mat("fl" + c + (r == null ? "" : r), function () { return std({ color: c, roughness: r == null ? 0.78 : r, flatShading: true }); }); }
     function faceMat(si, hi, bd) { return mat("face" + si + "_" + hi + "_" + bd, function () {
       var c = cnv(256, 128), g = c.getContext("2d"), hc = HAIRC[hi]; g.fillStyle = SKIN[si]; g.fillRect(0, 0, 256, 128);
@@ -522,7 +522,7 @@
       var half = new THREE.Vector3();
       for (id in s.players) { var p = s.players[id], ps = s.pos[id]; if (!chars[id]) chars[id] = buildChar(p); var c = chars[id]; dress(c, p); var dead = !ps || p.st & 1; if (dead && ps && c.lastPos && !c.koT) c.koT = now; if (!dead) c.koT = 0; var ko = dead && c.koT && now - c.koT < 900; c.g.visible = !dead || ko; c.tag.style.display = dead ? "none" : ""; if (ko) { var kk = Math.min(1, (now - c.koT) / 420); c.body.rotation.z = kk * 1.45; c.body.position.y = kk * 1.5; continue; } if (dead) continue;
         c.lastPos = { x: ps.x, y: ps.y - 26 };
-        c.g.position.set(ps.x, 0, ps.y); c.g.scale.setScalar(0.84); var tgtA = -ps.a, da = Math.atan2(Math.sin(tgtA - c.ang), Math.cos(tgtA - c.ang)); c.ang += da * Math.min(1, s.dt * 16); c.g.rotation.y = c.ang;
+        c.g.position.set(ps.x, 0, ps.y); c.g.scale.setScalar(0.96); var tgtA = -ps.a, da = Math.atan2(Math.sin(tgtA - c.ang), Math.cos(tgtA - c.ang)); c.ang += da * Math.min(1, s.dt * 16); c.g.rotation.y = c.ang;
         c.stride += (ps.mv ? s.dt * 11 : 0); var sw = ps.mv ? Math.sin(c.stride) * 0.6 : 0; c.legs[0].hip.rotation.z = sw; c.legs[1].hip.rotation.z = -sw; c.body.position.y = ps.mv ? Math.abs(Math.cos(c.stride)) * 1.3 : Math.sin(now / 700 + c.ang) * 0.25; c.body.rotation.x = 0; c.body.rotation.z = ps.mv ? -0.14 : 0; c.legs[0].knee.rotation.z = -Math.max(0, -sw) * 1.25 - (ps.mv ? 0.12 : 0); c.legs[1].knee.rotation.z = -Math.max(0, sw) * 1.25 - (ps.mv ? 0.12 : 0);
         c.recoil = Math.max(0, c.recoil - s.dt * 8); c.swing = Math.max(0, c.swing - s.dt * 5);
         var aim = (p.st & 4 && p.g) || (p.m && p.m !== "fists") ? 1 : 0.6; c.arms[1].sho.rotation.z = Math.PI / 2 * aim - c.recoil * 0.35 + (c.swing ? Math.sin(c.swing * Math.PI) * 0.9 : 0); c.arms[1].sho.rotation.x = c.swing ? -0.9 + c.swing * 1.6 : 0.12;
@@ -530,7 +530,7 @@
         c.meRing.visible = +id === s.me; var hk = Math.max(0, 1 - (now - c.hitT) / 260); c.flash.material.opacity = hk * 0.8;
         if (p.st & 2) c.g.traverse(function () {});
         // overhead tag
-        half.set(ps.x, 47, ps.y).project(cam); var sx = (half.x * 0.5 + 0.5) * s.VW, sy = (-half.y * 0.5 + 0.5) * s.VH;
+        half.set(ps.x, 52, ps.y).project(cam); var sx = (half.x * 0.5 + 0.5) * s.VW, sy = (-half.y * 0.5 + 0.5) * s.VH;
         var tg = c.tag; tg.style.transform = "translate(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px) translate(-50%,-100%)";
         var hp = Math.max(0, p.hp == null ? 100 : p.hp); if (tg._hp !== hp) { tg._hp = hp; var bar = tg.querySelector("i"); bar.style.width = hp + "%"; bar.className = hp < 35 ? "low" : ""; } if (tg._dr !== p.dr) { tg._dr = p.dr; tg.querySelector(".st-tag-d").textContent = p.dr ? "◆ " + p.dr : ""; } tg.classList.toggle("me", +id === s.me); var crw = !!(p.st & 32); if (tg._cr !== crw) { tg._cr = crw; tg.querySelector(".st-tag-cr").hidden = !crw; tg.classList.toggle("crown", crw); } var emv = p.emT && now - p.emT < 2600 ? p.em : ""; if (tg._em !== emv) { tg._em = emv; var eb = tg.querySelector(".st-tag-em"); eb.textContent = emv; eb.hidden = !emv; }
       }
