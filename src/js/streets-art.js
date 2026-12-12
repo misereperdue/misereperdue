@@ -94,7 +94,7 @@
     R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
     var el = R.domElement; el.className = "st-gl"; host.parentNode.insertBefore(el, host);
-    var scene = new THREE.Scene(); scene.background = new THREE.Color("#06080e"); scene.fog = new THREE.FogExp2("#0a0d1a", 0.00042);
+    var scene = new THREE.Scene(); scene.background = new THREE.Color("#070f29"); scene.fog = new THREE.FogExp2("#0b1636", 0.00045);
     var cam = new THREE.PerspectiveCamera(38, 1, 5, 7000);
     var pm = new THREE.PMREMGenerator(R), envTex = pm.fromScene(new RoomEnvironment(R), 0.04).texture; pm.dispose();
     scene.add(new THREE.HemisphereLight("#4a5a8e", "#07080c", 0.9));
@@ -218,7 +218,7 @@
       var meRing = new THREE.Mesh(geo("mering", function () { return new THREE.RingGeometry(15, 16.4, 40); }), mat("meM", function () { return new THREE.MeshBasicMaterial({ color: "#a9d7f5", transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }); })); meRing.rotation.x = -Math.PI / 2; meRing.position.y = 0.5; meRing.visible = false; g.add(meRing);
       var flash = new THREE.Sprite(glowMat("#ff6b86", 0)); flash.scale.set(40, 40, 1); flash.position.y = 22; g.add(flash);
       scene.add(g);
-      var tag = document.createElement("div"); tag.className = "st-tag"; tag.innerHTML = '<div class="st-tag-n"></div><div class="st-tag-hp"><i></i></div><div class="st-tag-d"></div>'; tags.appendChild(tag);
+      var tag = document.createElement("div"); tag.className = "st-tag"; tag.innerHTML = '<div class="st-tag-em" hidden></div><div class="st-tag-cr" hidden>\u{1F451}</div><div class="st-tag-n"></div><div class="st-tag-hp"><i></i></div><div class="st-tag-d"></div>'; tags.appendChild(tag);
       return { g: g, body: body, legs: legs, arms: arms, torso: torso, fab: fab, seam: seamG, jacketDeco: jacketDeco, hat: hatHolder, hair: hair, belt: beltHolder, ring: ring, meRing: meRing, flash: flash, tag: tag, sig: "", ang: 0, recoil: 0, swing: 0, stride: 0, hitT: -1e9, puffT: -1e9 };
     }
     function clear(h) { while (h.children.length) h.remove(h.children[0]); }
@@ -232,7 +232,7 @@
       c.legs.forEach(function (l) { clear(l.shoe); if (d.shoes) l.shoe.add(shoeMesh(d.shoes)); else l.shoe.add(mesh(SPH(3.6, 12, 8), c.fab, 0.6, 1.6, 0)); });
       clear(c.arms[1].grip); if (w !== "fists") { var wm = weaponMesh(w); wm.rotation.z = -Math.PI / 2; wm.rotation.y = 0; wm.scale.setScalar(1.05); c.arms[1].grip.add(wm); }
       c.ring.visible = !!p.v;
-      c.tag.querySelector(".st-tag-n").textContent = (p.k === "b" ? "[BOT] " : "@") + String(p.n || "").toLowerCase(); c.tag.classList.toggle("vip", !!p.v); c.tag.classList.toggle("bot", p.k === "b");
+      c.tag.querySelector(".st-tag-n").textContent = (p.k === "b" ? "[BOT] " : "@") + String(p.n || "").toLowerCase(); c.tag.classList.toggle("vip", !!p.v); c.tag.classList.toggle("vf", !!p.vf); c.tag.classList.toggle("bot", p.k === "b");
     }
     // Tailored jacket details sewn onto the plush torso (collars, zips, patches, baffles, buttons).
     function jacketDetail(it) {
@@ -428,10 +428,14 @@
       anim.push(function (t) { routes.forEach(function (c4) { var r = c4[1], L = Math.hypot(r[3] - r[1], r[4] - r[2]), u = ((t / 1000 * c4[3] * 2000 / L + c4[4]) % 1 + 1) % 1, dir = c4[2] > 0 ? 1 : -1; if (dir < 0) u = 1 - u; var hz = r[2] === r[4]; var x = r[1] + (r[3] - r[1]) * u + (hz ? 0 : c4[2]), z = r[2] + (r[4] - r[2]) * u + (hz ? c4[2] : 0); c4[0].position.set(x, 0, z); c4[0].rotation.y = hz ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? -Math.PI / 2 : Math.PI / 2); }); });
     }
     // Cutaway: anything between the camera and your doll is sliced off at the sight line, like a diorama.
-    var clipA = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0), clipB = new THREE.Plane(new THREE.Vector3(0, -1, 1), 0), clipped = {};
+    // v4: a soft dithered cylinder from the camera to your player is cut out of every city surface, every frame, so no tower, deck or tree can ever hide you.
+    var CUT = { uP: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector3() }, uR: { value: 74 } }, clipped = {};
+    function cutShader(sh) { sh.uniforms.uP = CUT.uP; sh.uniforms.uC = CUT.uC; sh.uniforms.uR = CUT.uR;
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vCW;").replace("#include <project_vertex>", "#include <project_vertex>\nvec4 cwp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\ncwp = instanceMatrix * cwp;\n#endif\nvCW = (modelMatrix * cwp).xyz;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vCW; uniform vec3 uP; uniform vec3 uC; uniform float uR;").replace("void main() {", "void main() {\n{ vec3 cp = uP - uC; float L = length(cp); vec3 dr = cp / L; vec3 cf = vCW - uC; float tt = dot(cf, dr); if (tt < L - 4.0 && vCW.y > 1.5) { float dd = length(cf - dr * tt); float rad = uR * mix(1.7, 1.0, clamp(tt / L, 0.0, 1.0)); float nz = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); if (dd < rad - 18.0 * nz) discard; } }"); }
     function renderer_clip() { R.localClippingEnabled = true; }
-    function applyClip() { city.traverse(function (o) { if (!o.material || o.isSprite || o.isPoints) return; var ms = Array.isArray(o.material) ? o.material : [o.material]; var out = ms.map(function (m) { var c = clipped[m.uuid]; if (!c) { c = m.clone(); c.clippingPlanes = [clipA, clipB]; c.clipIntersection = true; clipped[m.uuid] = c; } return c; }); o.material = Array.isArray(o.material) ? out : out[0]; }); }
-    function updateClip(cz, pitch) { var z0 = cz + 26, k = Math.tan(pitch) * 0.55, n = Math.hypot(1, k); clipA.normal.set(0, 0, -1); clipA.constant = z0; clipB.normal.set(0, -1 / n, k / n); clipB.constant = -k * z0 / n; }
+    function applyClip() { city.traverse(function (o) { if (!o.material || o.isSprite || o.isPoints) return; var ms = Array.isArray(o.material) ? o.material : [o.material]; var out = ms.map(function (m) { var c = clipped[m.uuid]; if (!c) { c = m.clone(); c.onBeforeCompile = cutShader; c.customProgramCacheKey = function () { return "stcut"; }; clipped[m.uuid] = c; } return c; }); o.material = Array.isArray(o.material) ? out : out[0]; }); }
+    function updateClip(px, pz) { CUT.uP.value.set(px, 22, pz); CUT.uC.value.copy(cam.position); }
 
     /* ---------- fx ---------- */
     var fxObjs = [];
@@ -464,7 +468,7 @@
       if (!built) { buildCity(MAP); applyClip(); built = true; }
       if (el.width !== Math.round(s.VW * R.getPixelRatio()) || el.height !== Math.round(s.VH * R.getPixelRatio())) size(s.VW, s.VH);
       var portrait = s.VH > s.VW, dist = portrait ? 560 : 470, pitch = 0.9;
-      target.set(s.cx, 0, s.cy); cam.position.set(s.cx, Math.sin(pitch) * dist, s.cy + Math.cos(pitch) * dist); cam.lookAt(target.x, 10, target.z - (portrait ? 30 : 0)); updateClip(s.cy, pitch);
+      target.set(s.cx, 0, s.cy); cam.position.set(s.cx, Math.sin(pitch) * dist, s.cy + Math.cos(pitch) * dist); cam.lookAt(target.x, 10, target.z - (portrait ? 30 : 0)); updateClip(s.px == null ? s.cx : s.px, s.py == null ? s.cy : s.py);
       warm.position.set(s.cx - 30, 70, s.cy + 60);
       // fx
       s.fx.forEach(function (f) { if (!f.r3) { f.r3 = 1; addFx(f, s.pos); } }); tickFx(now);
@@ -486,12 +490,13 @@
         // overhead tag
         half.set(ps.x, 40, ps.y).project(cam); var sx = (half.x * 0.5 + 0.5) * s.VW, sy = (-half.y * 0.5 + 0.5) * s.VH;
         var tg = c.tag; tg.style.transform = "translate(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px) translate(-50%,-100%)";
-        var hp = Math.max(0, p.hp == null ? 100 : p.hp); if (tg._hp !== hp) { tg._hp = hp; var bar = tg.querySelector("i"); bar.style.width = hp + "%"; bar.className = hp < 35 ? "low" : ""; } if (tg._dr !== p.dr) { tg._dr = p.dr; tg.querySelector(".st-tag-d").textContent = p.dr ? "◆ " + p.dr : ""; } tg.classList.toggle("me", +id === s.me);
+        var hp = Math.max(0, p.hp == null ? 100 : p.hp); if (tg._hp !== hp) { tg._hp = hp; var bar = tg.querySelector("i"); bar.style.width = hp + "%"; bar.className = hp < 35 ? "low" : ""; } if (tg._dr !== p.dr) { tg._dr = p.dr; tg.querySelector(".st-tag-d").textContent = p.dr ? "◆ " + p.dr : ""; } tg.classList.toggle("me", +id === s.me); var crw = !!(p.st & 32); if (tg._cr !== crw) { tg._cr = crw; tg.querySelector(".st-tag-cr").hidden = !crw; tg.classList.toggle("crown", crw); } var emv = p.emT && now - p.emT < 2600 ? p.em : ""; if (tg._em !== emv) { tg._em = emv; var eb = tg.querySelector(".st-tag-em"); eb.textContent = emv; eb.hidden = !emv; }
       }
       anim.forEach(function (f) { f(now); });
       R.render(scene, cam);
     }
     function groundAt(mx, my, VW, VH) { ray.setFromCamera({ x: mx / VW * 2 - 1, y: -(my / VH) * 2 + 1 }, cam); var o = new THREE.Vector3(); return ray.ray.intersectPlane(groundP, o) ? [o.x, o.z] : null; }
-    return { render: render, groundAt: groundAt, el: el };
+    var pv = new THREE.Vector3(); function project(x, y, z) { pv.set(x, y, z).project(cam); return [(pv.x + 1) / 2 * innerWidth, (1 - pv.y) / 2 * innerHeight]; }
+    return { render: render, groundAt: groundAt, el: el, project: project };
   };
 })();

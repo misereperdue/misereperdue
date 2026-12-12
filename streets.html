@@ -14,17 +14,21 @@
 <meta property="og:url" content="https://misereperdue.com/streets">
 <meta property="og:image" content="https://misereperdue.com/img/og/default.jpg?v=1">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=18">
-<link rel="stylesheet" href="/css/streets.css?v=3">
-<script src="/js/streets-art.js?v=32" defer></script>
-<script src="/js/streets.js?v=3" defer></script>
+<link rel="stylesheet" href="/css/streets.css?v=4">
+<script src="/js/streets-art.js?v=33" defer></script>
+<script src="/js/streets.js?v=4" defer></script>
 </head>
 <body class="st">
 <canvas id="st-c" aria-label="Streets game"></canvas>
 <div id="st-hud" class="st-hud" hidden>
+  <div class="st-sky" aria-hidden="true"><canvas class="st-cloud" data-h="110" data-seed="11"></canvas><canvas class="st-cloud st-cloud-b" data-h="90" data-seed="29"></canvas></div>
+  <div class="st-banner" id="st-banner"></div>
+  <div class="st-district st-glass" id="st-district"></div>
+  <div class="st-flare st-glass" id="st-flare" hidden></div>
   <div class="st-tl st-glass">
     <div class="st-hp"><div class="st-hp-fill" id="st-hp"></div><span id="st-hp-n">100</span></div>
     <div class="st-meta"><span class="st-drip" id="st-drip">drip 0</span><span class="st-zone" id="st-zone">DOWNTOWN</span></div>
-    <canvas id="st-radar" width="112" height="90"></canvas>
+    <canvas id="st-radar" width="128" height="128" aria-label="Open Toronto map"></canvas>
   </div>
   <div class="st-tr">
     <div class="st-row">
@@ -35,7 +39,16 @@
     <div class="st-row"><span class="st-pill st-glass st-acct" id="st-acct"></span></div>
     <div class="st-feed" id="st-feed"></div>
   </div>
-  <div class="st-lb st-glass" id="st-lb" hidden></div>
+  <div class="st-lb st-glass" id="st-lb" hidden>
+    <canvas class="st-cloud st-lb-cl" data-h="120" data-seed="47" aria-hidden="true"></canvas>
+    <div class="st-lb-h"><h3>Leaderboard</h3><button type="button" class="st-x" id="st-lb-x" aria-label="Close">✕</button></div>
+    <div class="st-lr st-lr-head"><b class="st-lr-k">#</b><span class="st-lr-n">player</span><span class="st-lr-s">kills</span><span class="st-lr-s dr">drip</span></div>
+    <div id="st-lb-list"></div>
+    <div class="st-career" id="st-career"></div>
+  </div>
+  <div class="st-map" id="st-map" hidden><div class="st-map-card st-glass"><canvas class="st-cloud st-lb-cl" data-h="120" data-seed="61" aria-hidden="true"></canvas><div class="st-lb-h"><h3>Toronto</h3><button type="button" class="st-x" id="st-map-x" aria-label="Close">✕</button></div><canvas id="st-map-c"></canvas></div></div>
+  <div class="st-acts"><button type="button" class="st-act st-glass" id="st-emo-btn" aria-label="Quick chat">💬</button><button type="button" class="st-act st-act-dash st-glass ready" id="st-dash" aria-label="Dash">DASH</button></div>
+  <div class="st-emo st-glass" id="st-emo" hidden></div>
   <div class="st-bar st-glass">
     <button type="button" class="st-wep" id="st-wep"><canvas width="96" height="96"></canvas><span class="st-wep-n">Fists</span><span class="st-ammo"></span></button>
     <div class="st-slot" data-s="hat"><canvas width="96" height="96"></canvas><b>hat</b></div>
@@ -48,6 +61,7 @@
 </div>
 <div class="st-entry" id="st-entry">
   <div class="st-card st-glass">
+    <div class="st-card-sky" aria-hidden="true"><canvas class="st-cloud" data-h="140" data-seed="5"></canvas><canvas class="st-cloud st-cloud-b" data-h="120" data-seed="17"></canvas></div>
     <div class="st-brand">MISÈRE PERDUE</div>
     <h1 class="st-title">Streets</h1>
     <p class="st-sub">Toronto after dark. Loot guns, knives and designer drip. Fight anyone online.</p>
@@ -64,7 +78,7 @@
       <button type="button" class="st-btn" id="st-guest">Play as guest</button>
       <a class="st-link" href="/chat">New here? Create an account</a>
     </form>
-    <p class="st-help">Move with the left thumb. Drag right to aim and fire, tap right to hit the closest rival. Desktop: WASD, mouse, E to pick up, 1/2 to swap.</p>
+    <p class="st-help">Left thumb moves. Drag right to aim and fire, tap right to hit the closest rival. DASH dodges, 💬 sends a quick chat, tap the radar for the full map. Desktop: WASD, mouse, E pick up, Shift dash, M map.</p>
   </div>
 </div>
 </body>
