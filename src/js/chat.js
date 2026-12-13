@@ -55,7 +55,7 @@
     emit: function () { H.css(); try { window.dispatchEvent(new CustomEvent("mp-hidden-change")); } catch (e) {} },
     /* Toast (per dc, #462): a slim glass pill the width of the nav, just above it, with an info bubble on the
        left; it pops in, and fades away (tap to dismiss). */
-    toast: function (msg, undo) {
+    toast: function (msg, undo, label) {
       var old = document.querySelector(".mp-toast");
       if (old) { clearTimeout(old._t); old.remove(); }
       var t = document.createElement("div"); t.className = "mp-toast"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite");
@@ -63,7 +63,7 @@
       ic.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.1" r="1.55"/><path d="M10.1 10.4h2.6c.44 0 .8.36.8.8v5.6h.9a.85.85 0 0 1 0 1.7h-4.3a.85.85 0 0 1 0-1.7h.9v-4.7h-.9a.85.85 0 0 1 0-1.7Z"/></svg>';
       var sp = document.createElement("span"); sp.className = "mp-toast-t"; sp.textContent = msg;
       t.append(ic, sp);
-      if (undo) { var b = document.createElement("button"); b.type = "button"; b.textContent = "Undo"; b.addEventListener("click", function (e) { e.stopPropagation(); undo(); hide(); }); t.appendChild(b); }
+      if (undo) { var b = document.createElement("button"); b.type = "button"; b.textContent = label || "Undo"; b.addEventListener("click", function (e) { e.stopPropagation(); undo(); hide(); }); t.appendChild(b); }
       /* match the nav: its width, sitting just above it (or near the bottom edge when the nav is away), and above
          the Globe reply pill when it is on screen (#467). It follows whichever bar is there while it shows, so it
          glides to the new spot when the page changes under it (dc, Dec 3). */
@@ -1648,6 +1648,8 @@
   var mpPM = { on: !1, to: null, lp: 0 };
   function mpPMEnable() {
     mpPM.on = !0;
+    /* a whisper alert opened before the socket said hello: arm the reply now */
+    if (mpPM.want && s) { var w = mpPM.want; mpPM.want = null; mpPMStart(w); }
   }
   function mpPMRow() {
     return document.querySelector("#chat .chat-inputrow");
@@ -1715,7 +1717,27 @@
       var n = e.querySelector(".chat-inputbar input");
       n && n.setAttribute("placeholder", "Message");
     }
+  }  /* Whisper alerts (push, tray, live pop) open Chat with a whisper back to the sender armed. */
+  function mpWhisperTo(u) {
+    u = String(u || "").replace(/^@/, "").toLowerCase();
+    if (!/^[a-z0-9_]{1,16}$/.test(u) || (s && u === String(s.username).toLowerCase())) return !1;
+    if (mpPM.on && s) return mpPMStart(u), !0;
+    mpPM.want = u;
+    return !0;
   }
+  window.MPChat = window.MPChat || {};
+  window.MPChat.whisper = mpWhisperTo;
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search || ""), w = q.get("whisper");
+      if (!w) return;
+      q.delete("whisper");
+      var rest = q.toString();
+      history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+      mpWhisperTo(w);
+    } catch (e) {}
+  })();
+
   function mpPMCaption(e, t) {
     if (!e.querySelector(".chat-pm-cap")) {
       var n = document.createElement("div");
@@ -9343,9 +9365,11 @@
       k === "purchase" ? "Purchase" : k === "fm" || n.kind === "fm-live" ? "FM" : k === "badge" ? "Badge" : "Notification";
     return { title: t, sub: n.preview && k !== "milestone" ? mpMediaText(n.preview) : "", chip: chip, site: !who };
   }
+  function mpIsWhisper(n) { return !!n && (n.type === "whisper" || n.kind === "whisper"); }
   function mpNotifPop(n) {
     if (s && s.status === "dnd") return; /* Do Not Disturb (per dc): no live notification pops */
     try { window.MPForum && MPForum.refreshNotifs && MPForum.refreshNotifs(); } catch (_) {}
+    if (mpIsWhisper(n) && n.from && window.mpHide && mpHide.is(n.from)) return; /* hidden users stay quiet */
     ntfQ.push(n);
     ntfBusy || mpNotifNext();
   }
@@ -9356,7 +9380,12 @@
     for (i = 0; i < heads.length; i++) if (heads[i].getClientRects().length) { bar = heads[i]; break; }
     if (!bar && window.MPProfiles && MPProfiles.chatHead) bar = MPProfiles.chatHead(); // bottom dock
     if (bar && bar.classList.contains("mpd-away")) bar = null;
-    if (!bar || bar.classList.contains("is-profile-bar") || document.hidden) { ntfQ.length = 0; return void (ntfBusy = !1); }
+    if (!bar || bar.classList.contains("is-profile-bar") || document.hidden) {
+      /* off Chat/Globe (Shop, a profile...) a whisper still surfaces: a toast with Reply */
+      if (!document.hidden && mpIsWhisper(n) && n.from && window.mpHide && mpHide.toast)
+        mpHide.toast(mpNotifInfo(n).title, function () { mpWhisperTo(n.from); }, "Reply");
+      ntfQ.length = 0; return void (ntfBusy = !1);
+    }
     ntfBusy = !0;
     var info = mpNotifInfo(n), lay = document.createElement("button"), av;
     lay.type = "button";
@@ -9373,6 +9402,7 @@
       e.stopPropagation();
       var bell = document.querySelector(".panel.on #chat-bell, .panel.on #forum-bell, #chat-bell, #forum-bell");
       done();
+      if (mpIsWhisper(n) && n.from && mpWhisperTo(n.from)) return;
       bell && bell.click();
     });
     var pos = getComputedStyle(bar).position, setPos = pos === "static";
