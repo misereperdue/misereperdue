@@ -1672,6 +1672,8 @@
   }
   function mpAvMenu(el, u) {
     var items = [];
+    /* DM (dc t783u): open or start a private DM from the avatar hold menu */
+    s && window.MPDM && items.push({ label: "DM", icon: "<svg " + MP_IC + '><path d="M20.5 11.5a8 8 0 0 1-11.8 7L4 20l1.4-4.3A8 8 0 1 1 20.5 11.5z"/></svg>', run: function () { MPDM.dmUser(u); } });
     mpPM.on && s && items.push({ label: "Whisper", icon: "<svg " + MP_IC + '><path d="M21.9918 12.8046C21.9851 13.0352 21.9745 13.2648 21.9598 13.4922C21.6856 17.7346 18.3536 21.1138 14.1706 21.3919C13.4574 21.4393 12.7285 21.5013 12 21.5013C10.4054 21.5013 8.95127 21.3641 7.44544 20.7906C7.44544 20.7906 5.56108 22.2592 3.69962 21.959H3.69961C3.31008 21.8962 3.11532 21.8648 3.00091 21.6347C2.8865 21.4046 3.00788 21.176 3.25063 20.7189C3.65964 19.9487 3.92248 19.174 3.80076 18.3309C3.73703 17.8895 3.50433 17.4977 3.27644 17.114L3.26529 17.0952C2.62637 16.0191 2.12462 14.7979 2.04024 13.4922C1.98659 12.662 1.98659 11.8023 2.04024 10.9721C2.31441 6.72972 5.64639 3.35048 9.8294 3.07242C11.1415 2.9852 12.5095 2.97817 13.8327 3.05179"/><path d="M16.75 5.50134V4.00134C16.75 2.89677 17.6454 2.00134 18.75 2.00134C19.8546 2.00134 20.75 2.89677 20.75 4.00134V5.50134M17.5 10.0013H20C20.9428 10.0013 21.4142 10.0013 21.7071 9.70845C22 9.41556 22 8.94415 22 8.00134V7.50134C22 6.55853 22 6.08713 21.7071 5.79424C21.4142 5.50134 20.9428 5.50134 20 5.50134H17.5C16.5572 5.50134 16.0858 5.50134 15.7929 5.79424C15.5 6.08713 15.5 6.55853 15.5 7.50134V8.00134C15.5 8.94415 15.5 9.41556 15.7929 9.70845C16.0858 10.0013 16.5572 10.0013 17.5 10.0013Z"/><path d="M8.75 15.0013H15.25M8.75 10.0013H12.25"/></svg>', run: function () { mpPMStart(u); } });
     s && items.push({ label: "Hide", danger: !0, icon: "<svg " + MP_IC + '><path d="M2.25 12C2.25 17.5228 6.72715 22 12.25 22C17.7728 22 22.25 17.5228 22.25 12C22.25 6.47715 17.7728 2 12.25 2C6.72715 2 2.25 6.47715 2.25 12Z"/><path d="M5.25 5L19.25 19"/></svg>', run: function () { mpHideUser(u); } });
     items.length && mpHide.menu(el, items);
@@ -2624,16 +2626,17 @@
             if (!t && mpBangMute(String(e || "").trim())) return;
             window.haptic && window.haptic(15);
             var n = "c-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
-              a = { t: "send", text: e, cid: n };
-            mpPM.to && (a.to = mpPM.to);
+              a = { t: "send", text: e, cid: n },
+              dmT = window.MPDM && MPDM.target ? MPDM.target() : null;
+            dmT ? (a.dm = dmT) : mpPM.to && (a.to = mpPM.to);
             t && (a.media = t);
-            !mpPM.to && !t && mpListenFromText(String(e).trim());
+            !dmT && !mpPM.to && !t && mpListenFromText(String(e).trim());
             if (p && 1 === p.readyState) {
               if (s && s.username) {
                 var r =
                     "opt-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
                   o = { id: r, user: s.username, avatar: s.avatar, text: e, ts: Date.now() + tI };
-                mpPM.to && ((o.to = mpPM.to), (o.private = !0));
+                dmT ? (o.threadId = dmT) : mpPM.to && ((o.to = mpPM.to), (o.private = !0));
                 (t && (o.media = t),
                   (We[n] = { tempId: r, ts: o.ts }),
                   Fe(o),
@@ -3277,7 +3280,7 @@
         "</a>" +
         e.slice(t.length)
       );
-    }).replace(/(^|[\s(])@([A-Za-z0-9_.]{1,30}[A-Za-z0-9_])/g, function (_m, a, u) { return a + '<span class="chat-mention" role="button" tabindex="0" data-u="' + String(u).toLowerCase() + '">@' + String(u).toLowerCase() + '</span>'; });
+    }).replace(/(^|[\s(])@([A-Za-z0-9_](?:[A-Za-z0-9_.]{0,29}[A-Za-z0-9_])?)(?![A-Za-z0-9_])/g, function (_m, a, u) { return a + '<span class="chat-mention" role="button" tabindex="0" data-u="' + String(u).toLowerCase() + '">@' + String(u).toLowerCase() + '</span>'; });
   }
   /* @mentions autocomplete (per dc): users from chat authors seen (Je) + /api/online.
      The Worker's full user lists are owner-only, so this is client-side. */
@@ -6024,6 +6027,7 @@
           e.private && o.classList.add("chat-private"),
           o.setAttribute("data-id", e.id),
           o.setAttribute("data-user", e.user || ""),
+          e.threadId && o.setAttribute("data-dm", e.threadId),
           mpPwTake(e),
           mpPwApply(o, e.user),
           e.ts && o.setAttribute("data-ts", String(e.ts)),
@@ -6508,7 +6512,12 @@
           } catch (e) {
             return;
           }
-          if (t && t.t && /^dm_/.test(t.t)) { document.dispatchEvent(new CustomEvent("mp-dm", { detail: t })); return; }
+          if (t && t.t && /^dm_/.test(t.t)) {
+            document.dispatchEvent(new CustomEvent("mp-dm", { detail: t }));
+            /* DM messages draw through the normal Chat path (reactions, powers, media); dms.js filters the list */
+            if ("dm_msg" !== t.t || !t.m) return;
+            t = { t: "msg", m: Object.assign({ threadId: t.threadId }, t.m) };
+          }
           if (t && t.t)
             if ("hello" === t.t) {
               var followHello = Se() || !c.querySelector(".chat-msg");
@@ -10129,6 +10138,11 @@
       return s;
     }),
     (window.MPChat.api = E),
+    (window.MPChat.dmIngest = function (id, list) {
+      var bx = Le();
+      bx && bx.querySelectorAll('.chat-msg[data-dm="' + CSS.escape(id) + '"]').forEach(function (n) { var k = n.getAttribute("data-id"); delete u[k]; delete De[k]; n.remove(); });
+      (list || []).slice().sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); }).forEach(function (m) { m && m.id && Fe(Object.assign({ threadId: id }, m)); });
+    }),
     (window.MPChat.wsSend = function (o) { try { if (p && 1 === p.readyState) { p.send(JSON.stringify(o)); return !0; } } catch (e) {} return !1; }),
     (window.MPChat.closeMsgPopup = Ve),
     (window.MPChat.setPaused = st),

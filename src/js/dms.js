@@ -1,5 +1,5 @@
 /* DMs + group DMs + voice calls (dc t779u, Option 1 picked t780u).
-   Globe · DMs pill at the top of Chat, a quick menu when you tap someone in Chat, a DMs inbox, 1:1 and group
+   Globe · DMs pill at the top of Chat, DM in the avatar hold menu, a DMs inbox, 1:1 and group
    threads, and WebRTC voice calls (full mesh) signalled over the chat socket. Talks to /api/dms on the Worker. */
 (function () {
   "use strict";
@@ -7,7 +7,7 @@
   var API = "https://api.misereperdue.com";
   var ICE = [{ urls: "stun:stun.cloudflare.com:3478" }, { urls: "stun:stun.l.google.com:19302" }];
   var S = { mode: "room", threads: [], cur: null, msgs: {}, call: null, ring: null, calls: {}, speaking: {}, muted: {} };
-  var chat, pill, pane, menu, ringBar;
+  var chat, pill, pane, ringBar;
   function C() { return window.MPChat || {}; }
   function me() { var m = C().getMe && C().getMe(); return m && m.username ? m : null; }
   function low(u) { return String(u || "").toLowerCase(); }
@@ -45,6 +45,7 @@
   function upsert(t) { var i = S.threads.findIndex(function (x) { return x.id === t.id; }); i >= 0 ? (S.threads[i] = t) : S.threads.unshift(t); S.threads.sort(function (a, b) { return (b.lastTs || 0) - (a.lastTs || 0); }); }
 
   /* ---------- shell ---------- */
+  var filt = null;
   function mount() {
     chat = document.getElementById("chat");
     if (!chat || pill) return !!pill;
@@ -55,11 +56,25 @@
     pane.className = "dmx-pane";
     chat.appendChild(pill);
     chat.appendChild(pane);
+    filt = document.createElement("style");
+    filt.id = "dmx-filter";
+    document.head.appendChild(filt);
+    paintFilter();
     pill.addEventListener("click", function (e) { var b = e.target.closest("button[data-m]"); b && setMode(b.getAttribute("data-m")); });
     ["click", "contextmenu", "touchstart", "pointerdown", "dblclick"].forEach(function (ev) { pane.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: ev === "touchstart" }); });
     pane.addEventListener("click", onPaneClick);
-    pane.addEventListener("submit", onSubmit);
+    pane.addEventListener("submit", onDropSubmit);
     return true;
+  }
+  /* DM threads render in the real Chat list (same bubbles, reactions, powers, + menu, mentions); this
+     stylesheet shows only the open thread's messages there, and keeps DM messages out of Globe chat. */
+  function paintFilter() {
+    if (!filt) return;
+    var id = S.mode === "dms" && S.cur ? String(S.cur).replace(/[^a-z0-9-]/g, "") : "";
+    filt.textContent = id ? '#chat.dmx-on .chat-msgs>:not(.chat-msg[data-dm="' + id + '"]){display:none!important}' : "#chat .chat-msgs>.chat-msg[data-dm]{display:none!important}";
+    chat && chat.classList.toggle("dmx-thread", !!id);
+    var inp = chat && chat.querySelector(".chat-inputrow input");
+    if (inp) { var t = id && thread(id); inp.placeholder = t ? "Message " + title(t) : "Message"; }
   }
   function paintPill() {
     if (!pill) return;
@@ -73,10 +88,12 @@
     if (!mount()) return;
     S.mode = m === "dms" ? "dms" : "room";
     chat.classList.toggle("dmx-on", S.mode === "dms");
-    if (S.mode === "room") { S.cur = null; pane.innerHTML = ""; paintPill(); try { C().scrollToLatest && C().scrollToLatest(); } catch (e) {} return; }
+    if (S.mode === "room") { S.cur = null; pane.innerHTML = ""; paintFilter(); paintPill(); try { C().scrollToLatest && C().scrollToLatest(); } catch (e) {} return; }
     if (id) return openThread(id);
     S.cur = null;
+    paintFilter();
     renderInbox();
+    window.scrollTo(0, 0);
     load();
   }
   function load() {
@@ -85,7 +102,7 @@
       if (j && j.ok && Array.isArray(j.threads)) { S.threads = j.threads; j.threads.forEach(function (t) { S.calls[t.id] = t.call || []; }); }
       paintPill();
       if (S.mode === "dms" && !S.cur) renderInbox();
-      if (S.cur) renderHead();
+      if (S.cur) { renderHead(); paintFilter(); }
     }).catch(function () {});
   }
 
@@ -102,7 +119,6 @@
 
   /* ---------- new chat sheet ---------- */
   function newSheet(prefill, group) {
-    closeMenu();
     var w = document.createElement("div");
     w.className = "dmx-scrim";
     w.innerHTML = '<form class="dmx-sheet" data-form="new"><div class="dmx-sheet-h"><b>' + (group ? "New group" : "New message") + '</b><button type="button" class="dmx-ib dmx-ib-soft" data-act="cancel" aria-label="Close">' + I.x + '</button></div><label>To<input name="to" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="usernames, comma separated" value="' + esc(prefill || "") + '"></label><label>Group name (optional)<input name="title" maxlength="40" autocomplete="off" placeholder="boutique"></label><div class="dmx-sheet-b"><button type="button" data-act="cancel">Cancel</button><button type="submit" class="on">' + I.msg + 'Start</button></div></form>';
@@ -129,62 +145,38 @@
   /* ---------- thread ---------- */
   function openThread(id) {
     S.cur = id;
-    var t = thread(id);
-    pane.innerHTML = '<div class="dmx-head"></div><div class="dmx-callbar" hidden></div><div class="dmx-msgs" aria-live="polite"></div><div class="chat-inputrow dmx-inrow"><form class="chat-inputbar" data-form="send"><input type="text" maxlength="500" autocomplete="off" aria-label="Message" placeholder="Message"><button type="submit" class="chat-send" aria-label="Send">' + I.send + "</button></form></div>";
+    pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"></div><div class="dmx-drop" aria-hidden="true"><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
+    paintFilter();
     renderHead();
-    renderMsgs();
     paintCall();
     api("/api/dms/" + encodeURIComponent(id) + "/messages").then(function (j) {
       if (!j || !j.ok) { toast("That DM isn't available"); return setMode("dms"); }
-      upsert(j.thread); S.calls[id] = j.thread.call || []; S.msgs[id] = j.messages || [];
+      upsert(j.thread); S.calls[id] = j.thread.call || [];
       if (S.cur !== id) return;
-      renderHead(); renderMsgs(); paintCall(); markRead(id);
+      try { C().dmIngest && C().dmIngest(id, j.messages || []); } catch (e) {}
+      renderHead(); paintFilter(); paintCall(); markRead(id);
+      try { C().scrollToLatest && C().scrollToLatest(); } catch (e) {}
     }).catch(function () {});
-    if (!t) load();
-    window.scrollTo(0, document.documentElement.scrollHeight);
+    thread(id) || load();
   }
   function renderHead() {
-    var t = thread(S.cur), h = pane && pane.querySelector(".dmx-head");
+    var t = thread(S.cur), h = pane && pane.querySelector(".dmx-head-row");
     if (!t || !h) return;
     var inCall = S.call && S.call.id === t.id, n = (S.calls[t.id] || []).length;
     var on = others(t).filter(function (m) { return m.online; }).length;
-    var sub = n ? n + " on call" : t.kind === "group" ? t.members.length + " members · " + on + " online" : on ? "online" : "#" + (memberOf(t, (others(t)[0] || {}).username).numId != null ? memberOf(t, others(t)[0].username).numId : "");
-    h.innerHTML = '<button type="button" class="dmx-ib" data-act="back" aria-label="Back to DMs">' + I.back + "</button>" + (t.kind === "group" ? '<button type="button" class="dmx-head-id" data-act="edit" aria-label="Edit group">' : '<span class="dmx-head-id">') + stack(t, 32) + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b><small>" + esc(sub) + "</small></span>" + (t.kind === "group" ? "</button>" : "</span>") + (t.kind === "group" ? '<button type="button" class="dmx-ib dmx-ib-soft" data-act="edit" aria-label="Edit group">' + I.pen + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phoneF + "</button>";
-    var inp = pane.querySelector(".dmx-inrow input"); inp && (inp.placeholder = "Message " + title(t));
-  }
-  function msgHTML(t, m) {
-    var mine = low(m.user) === low((me() || {}).username), a = '<span class="chat-avatar-wrap">' + av(memberOf(t, m.user), 36) + "</span>";
-    return '<div class="chat-msg' + (mine ? " mine" : "") + '" data-dmu="' + esc(low(m.user)) + '">' + (mine ? "" : a) + '<div class="chat-msg-main' + (mine ? " is-mine" : "") + '"><div class="chat-msg-head"><strong>' + esc(m.user) + '</strong><span class="chat-time">' + esc(ago(m.ts)) + '</span></div><div class="chat-bubble"><div class="chat-text">' + esc(m.text) + "</div></div></div>" + (mine ? a : "") + "</div>";
-  }
-  function renderMsgs() {
-    var t = thread(S.cur), box = pane && pane.querySelector(".dmx-msgs");
-    if (!box) return;
-    var list = S.msgs[S.cur] || [];
-    box.innerHTML = list.length && t ? list.map(function (m) { return msgHTML(t, m); }).join("") : '<p class="dmx-empty">' + (t ? "This is the start of your DM with " + esc(title(t)) + "." : "Loading…") + "</p>";
-    paintSpeaking();
-    window.scrollTo(0, document.documentElement.scrollHeight);
+    var o1 = others(t)[0], sub = n ? n + " on call" : t.kind === "group" ? t.members.length + " members · " + on + " online" : on ? "online" : o1 && o1.numId != null ? "#" + o1.numId : "";
+    var g = t.kind === "group";
+    h.innerHTML = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to DMs">' + I.back + "</button>" + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-label="Edit group" aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + stack(t, 32) + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b><small>" + esc(sub) + "</small></span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-ib-soft" data-act="edit" aria-label="Edit group">' + I.pen + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phoneF + "</button>";
+    var hd = pane.querySelector(".dmx-head.open");
+    hd && renderDrop(t);
+    paintFilter();
   }
   function markRead(id) { var t = thread(id); t && (t.unread = 0); paintPill(); api("/api/dms/" + encodeURIComponent(id) + "/read", {}).catch(function () {}); }
-  function onSubmit(e) {
-    var f = e.target;
-    if (f.getAttribute("data-form") !== "send") return;
-    e.preventDefault();
-    var inp = f.querySelector("input"), text = inp.value.trim(), id = S.cur;
-    if (!text || !id) return;
-    inp.value = "";
-    api("/api/dms/" + encodeURIComponent(id) + "/messages", { text: text }).then(function (j) {
-      if (!j || !j.ok) { toast((j && j.error) || "Couldn't send"); inp.value = inp.value || text; return; }
-      addMsg(id, j.message);
-    }).catch(function () { toast("Couldn't send. Try again."); inp.value = inp.value || text; });
-  }
   function addMsg(id, m) {
-    var list = S.msgs[id] || (S.msgs[id] = []);
-    if (list.some(function (x) { return x.id === m.id; })) return;
-    list.push(m);
-    var t = thread(id);
-    if (t) { t.last = { user: m.user, text: m.text, ts: m.ts }; t.lastTs = m.ts; }
-    if (S.cur === id) { renderMsgs(); low(m.user) !== low((me() || {}).username) && markRead(id); }
-    else if (t && low(m.user) !== low((me() || {}).username)) { t.unread = (t.unread || 0) + 1; }
+    var t = thread(id), mine = low(m.user) === low((me() || {}).username);
+    if (t) { t.last = { user: m.user, text: m.text || (m.media ? "sent a photo" : ""), ts: m.ts }; t.lastTs = m.ts; }
+    if (S.cur === id) { mine || markRead(id); }
+    else if (t && !mine) { t.unread = (t.unread || 0) + 1; }
     if (t) upsert(t);
     paintPill();
     if (S.mode === "dms" && !S.cur) renderInbox();
@@ -197,83 +189,68 @@
     var a = b.getAttribute("data-act"), t = thread(S.cur);
     if (a === "new") return newSheet("", false);
     if (a === "back") return setMode("dms");
-    if (a === "edit" && t) return editSheet(t);
+    if (a === "edit" && t) return toggleDrop(t);
+    if (a === "leave" && t) return leaveGroup(t);
     if (a === "call" && t) return S.call && S.call.id === t.id ? null : joinCall(t.id);
     if (a === "mute") return setMute(!S.call.muted);
     if (a === "deaf") return setDeaf(!S.call.deaf);
     if (a === "end") return leaveCall();
   }
-  function sheetWrap(html) {
-    closeMenu();
-    var w = document.createElement("div");
-    w.className = "dmx-scrim";
-    w.innerHTML = html;
-    document.body.appendChild(w);
-    w.addEventListener("click", function (e) { if (e.target === w || e.target.closest("[data-act=cancel]")) w.remove(); });
-    return w;
-  }
   function names(v) { return String(v || "").split(/[\s,]+/).map(function (s) { return s.replace(/^@/, "").toLowerCase(); }).filter(Boolean); }
-  /* Edit group (dc t781u): rename, see members, add people, leave. */
-  function editSheet(t) {
+  /* Edit group (dc t781u/t782u): a morph dropdown that grows out of the group header. */
+  function renderDrop(t) {
+    var box = pane && pane.querySelector(".dmx-drop-in");
+    if (!box) return;
     var mine = low((me() || {}).username);
-    var rows = (t.members || []).map(function (m) { return '<div class="dmx-mem">' + av(m, 36) + "<b>" + esc(m.username) + "</b><small>" + (low(m.username) === mine ? "you" : m.online ? "online" : "") + "</small></div>"; }).join("");
-    var w = sheetWrap('<div class="dmx-sheet"><div class="dmx-sheet-h"><b>Edit group</b><button type="button" class="dmx-ib dmx-ib-soft" data-act="cancel" aria-label="Close">' + I.x + '</button></div><form class="dmx-field" data-f="name"><label for="dmx-gname">Group name</label><div class="dmx-inline"><input id="dmx-gname" name="title" maxlength="40" autocomplete="off" placeholder="' + esc(title(t)) + '" value="' + esc(t.title || "") + '"><button type="submit" class="on">Save</button></div></form><div class="dmx-field"><label>' + t.members.length + ' members</label><div class="dmx-mems">' + rows + '</div></div><form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="usernames"><button type="submit">' + I.addp + 'Add</button></div></form><button type="button" class="dmx-leave" data-act="leave">Leave group</button></div>');
-    w.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var f = e.target, kind = f.getAttribute("data-f");
-      if (kind === "name") {
-        api("/api/dms/" + encodeURIComponent(t.id) + "/title", { title: f.title.value.trim() }).then(function (j) {
-          if (!j || !j.ok) return toast((j && j.error) || "Couldn't rename");
-          upsert(j.thread); renderHead(); w.remove(); toast("Group renamed");
-        }).catch(function () { toast("Couldn't rename"); });
-      } else if (kind === "add") {
-        var n = names(f.who.value);
-        if (!n.length) return toast("Type a username to add");
-        api("/api/dms/" + encodeURIComponent(t.id) + "/members", { members: n }).then(function (j) {
-          if (!j || !j.ok) return toast((j && j.error) || "Couldn't add them");
-          upsert(j.thread); w.remove(); j.created ? openThread(j.thread.id) : (renderHead(), editSheet(j.thread));
-        }).catch(function () { toast("Couldn't add them"); });
-      }
-    });
-    w.addEventListener("click", function (e) {
-      if (!e.target.closest("[data-act=leave]")) return;
-      api("/api/dms/" + encodeURIComponent(t.id) + "/leave", {}).then(function (j) {
-        if (!j || !j.ok) return toast((j && j.error) || "Couldn't leave");
-        S.threads = S.threads.filter(function (x) { return x.id !== t.id; }); w.remove(); S.call && S.call.id === t.id && leaveCall(); setMode("dms");
-      }).catch(function () {});
-    });
+    var rows = (t.members || []).map(function (m) { return '<div class="dmx-mem">' + av(m, 34) + "<b>" + esc(m.username) + "</b><small>" + (low(m.username) === mine ? "you" : m.online ? "online" : "") + "</small></div>"; }).join("");
+    var keep = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id : "";
+    var vals = {}; box.querySelectorAll("input").forEach(function (i) { vals[i.id] = i.value; });
+    box.innerHTML = '<form class="dmx-field" data-f="name"><label for="dmx-gname">Group name</label><div class="dmx-inline"><input id="dmx-gname" name="title" maxlength="40" autocomplete="off" placeholder="' + esc(title(t)) + '" value="' + esc(t.title || "") + '"><button type="submit" class="on">Save</button></div></form><div class="dmx-field"><label>' + t.members.length + ' members</label><div class="dmx-mems">' + rows + '</div></div><form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="usernames"><button type="submit">' + I.addp + 'Add</button></div></form><button type="button" class="dmx-leave" data-act="leave">Leave group</button>';
+    Object.keys(vals).forEach(function (k) { var i = document.getElementById(k); i && vals[k] && (i.value = vals[k]); });
+    keep && document.getElementById(keep) && document.getElementById(keep).focus();
   }
-  /* ---------- quick menu when you tap someone in Globe chat ---------- */
-  function closeMenu() { menu && menu.remove(); menu = null; }
-  function openMenu(u, el) {
-    closeMenu();
-    var r = el.getBoundingClientRect();
-    menu = document.createElement("div");
-    menu.className = "dmx-scrim dmx-menu-wrap";
-    menu.innerHTML = '<div class="dmx-menu" role="menu"><div class="dmx-menu-h">' + av({ username: u, hasAvatarImg: !!el.querySelector("img[src*='avatarimg']") }, 40) + "<b>" + esc(u) + '</b></div><button type="button" data-q="dm">' + I.msg + 'Message privately</button><button type="button" data-q="call">' + I.phone + 'Voice call</button><button type="button" data-q="group">' + I.group + "Start group with " + esc(u) + '</button><button type="button" data-q="profile">' + I.user + "View profile</button></div>";
-    document.body.appendChild(menu);
-    var m = menu.querySelector(".dmx-menu"), top = Math.max(12, Math.min(r.top - m.offsetHeight - 8, window.innerHeight - m.offsetHeight - 120));
-    if (r.top - m.offsetHeight - 8 < 12) top = Math.min(r.bottom + 8, window.innerHeight - m.offsetHeight - 120);
-    m.style.top = top + "px";
-    menu.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-q]");
-      if (e.target !== menu && !b) return;
-      var q = b && b.getAttribute("data-q");
-      closeMenu();
-      if (q === "dm") start([u]);
-      else if (q === "call") start([u], "", true);
-      else if (q === "group") newSheet(u + ", ", true);
-      else if (q === "profile") C().openUserSheet && C().openUserSheet(u, el);
-    });
+  function outside(e) { var h = pane && pane.querySelector(".dmx-head"); h && !h.contains(e.target) && closeDrop(); }
+  function closeDrop() {
+    var h = pane && pane.querySelector(".dmx-head.open");
+    document.removeEventListener("pointerdown", outside, true);
+    if (!h) return;
+    h.classList.remove("open");
+    h.querySelector(".dmx-drop").setAttribute("aria-hidden", "true");
+    h.querySelectorAll("[data-act=edit]").forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
   }
-  document.addEventListener("click", function (e) {
-    var a = e.target.closest && e.target.closest("#chat .chat-msgs .chat-msg:not(.mine) .chat-avatar-click");
-    if (!a || !me()) return;
-    var row = a.closest(".chat-msg"), u = low(row && row.getAttribute("data-user"));
-    if (!u || u === low(me().username)) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    openMenu(u, a);
-  }, true);
+  function toggleDrop(t) {
+    var h = pane.querySelector(".dmx-head");
+    if (h.classList.contains("open")) return closeDrop();
+    renderDrop(t);
+    h.classList.add("open");
+    h.querySelector(".dmx-drop").setAttribute("aria-hidden", "false");
+    h.querySelectorAll("[data-act=edit]").forEach(function (b) { b.setAttribute("aria-expanded", "true"); });
+    setTimeout(function () { document.addEventListener("pointerdown", outside, true); }, 0);
+  }
+  function onDropSubmit(e) {
+    var f = e.target, kind = f.getAttribute("data-f"), t = thread(S.cur);
+    if (!kind || !t) return;
+    e.preventDefault();
+    if (kind === "name") {
+      api("/api/dms/" + encodeURIComponent(t.id) + "/title", { title: f.title.value.trim() }).then(function (j) {
+        if (!j || !j.ok) return toast((j && j.error) || "Couldn't rename");
+        upsert(j.thread); closeDrop(); renderHead(); toast("Group renamed");
+      }).catch(function () { toast("Couldn't rename"); });
+    } else if (kind === "add") {
+      var n = names(f.who.value);
+      if (!n.length) return toast("Type a username to add");
+      api("/api/dms/" + encodeURIComponent(t.id) + "/members", { members: n }).then(function (j) {
+        if (!j || !j.ok) return toast((j && j.error) || "Couldn't add them");
+        upsert(j.thread); f.who.value = ""; j.created ? (closeDrop(), openThread(j.thread.id)) : renderHead();
+      }).catch(function () { toast("Couldn't add them"); });
+    }
+  }
+  function leaveGroup(t) {
+    api("/api/dms/" + encodeURIComponent(t.id) + "/leave", {}).then(function (j) {
+      if (!j || !j.ok) return toast((j && j.error) || "Couldn't leave");
+      S.threads = S.threads.filter(function (x) { return x.id !== t.id; }); S.call && S.call.id === t.id && leaveCall(); setMode("dms");
+    }).catch(function () {});
+  }
 
   /* ---------- voice calls (WebRTC mesh) ---------- */
   function paintCall() {
@@ -438,5 +415,5 @@
       });
     } else if (tries > 60) clearInterval(boot);
   }, 500);
-  window.MPDM = { open: setMode, start: start, call: joinCall, leave: leaveCall, state: S };
+  window.MPDM = { open: setMode, start: start, call: joinCall, leave: leaveCall, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
 })();

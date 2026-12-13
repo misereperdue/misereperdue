@@ -8455,7 +8455,7 @@ input[type=checkbox]:not(.mp-check-cb):not(.chat-poll-cb):focus-visible{outline:
 .chat-mic svg { width: 17px; height: 17px; }
 .chat-mic:active { transform: scale(.9); }
 .chat-inputbar.is-rec .chat-mic-g { opacity: .7; transform: scale(.94); }
-.chat-msgs, .dmx-msgs { padding-bottom: calc(100px + var(--kb-shift, 0px) + var(--tray-h, 0px) + var(--pm-h, 0px) + var(--vr-h, 0px)) !important; }
+.chat-msgs { padding-bottom: calc(100px + var(--kb-shift, 0px) + var(--tray-h, 0px) + var(--pm-h, 0px) + var(--vr-h, 0px)) !important; }
 .chat-vrec { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: var(--s-2); padding: 0 4px; border-radius: 999px; background: var(--menu-glass-bg); -webkit-backdrop-filter: var(--menu-glass-filter); backdrop-filter: var(--menu-glass-filter); border: 0; box-shadow: inset 0 0 0 1px rgba(255,69,58,.3), 0 10px 30px rgba(255,59,48,.14); opacity: 0; transform: translateY(14px) scale(.6); transition: opacity 250ms ease, transform .38s var(--spring); z-index: 3; }
 .chat-vrec.in { opacity: 1; transform: none; }
 .chat-vrec.out { opacity: 0 !important; transform: translateY(10px) scale(.7) !important; transition-duration: 250ms; }
@@ -11566,7 +11566,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-rain,[data-theme="light"] html.
 html.mp-bnav main.page .forum-head>.forum-back{display:none!important}
 /* Chat: the shape floats above the message box; the list keeps clear of both */
 html.mp-bnav body.home:has(#journal.on){padding-bottom:0!important}
-html.mp-bnav .chat-msgs,html.mp-bnav .dmx-msgs{min-height:calc(100vh - 14px - env(safe-area-inset-top,0px) + var(--kb-shift,0px));padding-bottom:calc(100px + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--vr-h,0px))!important}
+html.mp-bnav .chat-msgs{min-height:calc(100vh - 14px - env(safe-area-inset-top,0px) + var(--kb-shift,0px));padding-bottom:calc(100px + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--vr-h,0px))!important}
 /* typing: the dock steps aside and its room under the messages eases away with the keyboard (no jump, no gap above the box) */
 /* (the chat keeps its bottom room while typing: dropping it shifted the messages as the keyboard opened) */
 html.mp-bnav .mp-toast{bottom:calc(var(--mpd-clear) + 6px)}
@@ -13638,9 +13638,9 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 @media (prefers-reduced-motion:reduce){html body :is(.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.chat-skel-av,.chat-skel-b,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart,.mp-skel,.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-media,.forum-skel-chip){animation:none}}
 
 /* ---------- DMs + group DMs + voice calls (dc t779u, Option 1; polish t781u) ---------- */
-.dmx-pill,.dmx-head,.dmx-callbar,.dmx-inbox,.dmx-menu,.dmx-sheet,.dmx-ring{--dg-a:rgba(255,255,255,.82);--dg-b:rgba(246,248,252,.62);--dg-line:rgba(255,255,255,.8);--dg-edge:rgba(10,18,48,.08);--dg-spec:rgba(255,255,255,.95);--dg-sh:0 14px 44px rgba(10,18,48,.14),0 2px 6px rgba(10,18,48,.06);--dg-fill:rgba(10,18,48,.05);--dg-sep:rgba(10,18,48,.08);background:linear-gradient(180deg,var(--dg-a),var(--dg-b));-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:.5px solid var(--dg-line);box-shadow:inset 0 1px 0 var(--dg-spec),0 0 0 .5px var(--dg-edge),var(--dg-sh);color:var(--ink)}
-[data-theme="dark"] :is(.dmx-pill,.dmx-head,.dmx-callbar,.dmx-inbox,.dmx-menu,.dmx-sheet,.dmx-ring){--dg-a:rgba(70,82,128,.5);--dg-b:rgba(26,32,64,.62);--dg-line:rgba(255,255,255,.12);--dg-edge:rgba(0,0,0,.25);--dg-spec:rgba(255,255,255,.18);--dg-sh:0 18px 50px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);--dg-fill:rgba(255,255,255,.08);--dg-sep:rgba(255,255,255,.09)}
-.dmx-pill svg,.dmx-pane svg,.dmx-menu svg,.dmx-ring svg,.dmx-sheet svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dmx-pill,.dmx-head,.dmx-callbar,.dmx-sheet,.dmx-ring{--dg-a:rgba(255,255,255,.82);--dg-b:rgba(246,248,252,.62);--dg-line:rgba(255,255,255,.8);--dg-edge:rgba(10,18,48,.08);--dg-spec:rgba(255,255,255,.95);--dg-sh:0 14px 44px rgba(10,18,48,.14),0 2px 6px rgba(10,18,48,.06);--dg-fill:rgba(10,18,48,.05);--dg-sep:rgba(10,18,48,.08);background:linear-gradient(180deg,var(--dg-a),var(--dg-b));-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:.5px solid var(--dg-line);box-shadow:inset 0 1px 0 var(--dg-spec),0 0 0 .5px var(--dg-edge),var(--dg-sh);color:var(--ink)}
+[data-theme="dark"] :is(.dmx-pill,.dmx-head,.dmx-callbar,.dmx-inbox,.dmx-sheet,.dmx-ring){--dg-a:rgba(70,82,128,.5);--dg-b:rgba(26,32,64,.62);--dg-line:rgba(255,255,255,.12);--dg-edge:rgba(0,0,0,.25);--dg-spec:rgba(255,255,255,.18);--dg-sh:0 18px 50px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);--dg-fill:rgba(255,255,255,.08);--dg-sep:rgba(255,255,255,.09)}
+.dmx-pill svg,.dmx-pane svg,.dmx-ring svg,.dmx-sheet svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .dmx-pane svg.dmx-fill,.dmx-ring svg.dmx-fill{fill:currentColor;stroke:none}
 .dmx-pill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:45;display:flex;gap:2px;padding:3px;border-radius:22px}
 .dmx-pill[hidden],#journal:not(.on) .dmx-pill{display:none}
@@ -13648,10 +13648,11 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .dmx-pill button.on{background:var(--ink);color:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .dmx-badge{display:inline-block;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#30b65a;color:#fff;font:700 11px/18px var(--font);font-style:normal;text-align:center}
 .dmx-badge[hidden]{display:none}
-#chat.dmx-on>.chat-msgs,#chat.dmx-on>.chat-typing{display:none!important}
-#chat.dmx-on>.chat-inputrow:not(.dmx-inrow){visibility:hidden!important;pointer-events:none!important}
+/* inbox: no Chat list or composer, so the nav drops to its normal spot; a thread uses the real list + composer */
+#chat.dmx-on:not(.dmx-thread)>.chat-msgs,#chat.dmx-on:not(.dmx-thread)>.chat-inputrow,#chat.dmx-on>.chat-typing{display:none!important}
 #chat:not(.dmx-on) .dmx-pane{display:none}
-.dmx-pane{padding-top:calc(env(safe-area-inset-top,0px) + 58px);color:var(--ink)}
+.dmx-pane{padding-top:calc(env(safe-area-inset-top,0px) + 54px);color:var(--ink)}
+#chat.dmx-thread .dmx-pane{padding:0}
 .dmx-av{border-radius:50%;object-fit:cover;flex:none;background:var(--glass-regular-tint);transition:box-shadow .15s}
 .dmx-av.dmx-spk{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #30b65a}
 .dmx-stack{display:flex;flex:none}.dmx-stack .dmx-av{box-shadow:0 0 0 2px var(--bg)}.dmx-stack .dmx-av.dmx-spk{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #30b65a}.dmx-stack .dmx-av+.dmx-av{margin-left:-9px}
@@ -13662,8 +13663,15 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .dmx-ib.dmx-call svg,.dmx-ib.dmx-go svg,.dmx-ib.dmx-end svg{width:19px;height:19px}
 .dmx-ib.dmx-call.live{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 3px rgba(48,182,90,.25),0 4px 14px rgba(48,182,90,.4)}
 .dmx-ib.dmx-end{color:#fff;background:linear-gradient(180deg,#ff6259,#e5352b);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 14px rgba(255,59,48,.3)}.dmx-ib.dmx-end svg{transform:rotate(135deg)}
-.dmx-head{position:fixed;z-index:44;top:calc(env(safe-area-inset-top,0px) + 60px);left:12px;right:12px;max-width:520px;margin:0 auto;height:60px;border-radius:30px;display:flex;align-items:center;gap:6px;padding:0 10px 0 4px}
-.dmx-head .dmx-ib[data-act=back]{background:none}
+.dmx-head{position:fixed;z-index:44;top:calc(env(safe-area-inset-top,0px) + 60px);left:12px;right:12px;max-width:520px;margin:0 auto;border-radius:30px;display:flex;flex-direction:column;transition:border-radius .34s var(--mpd-e,cubic-bezier(.32,.72,0,1))}
+.dmx-head-row{height:60px;display:flex;align-items:center;gap:6px;padding:0 10px 0 4px}
+.dmx-head.open{z-index:47;border-radius:28px}
+.dmx-drop{display:grid;grid-template-rows:0fr;transition:grid-template-rows .34s var(--mpd-e,cubic-bezier(.32,.72,0,1))}
+.dmx-head.open .dmx-drop{grid-template-rows:1fr}
+.dmx-drop-in{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:0 14px;opacity:0;transition:opacity .2s,padding .34s var(--mpd-e,cubic-bezier(.32,.72,0,1))}
+.dmx-head.open .dmx-drop-in{opacity:1;padding:2px 14px 14px;border-top:.5px solid var(--dg-sep)}
+.dmx-head.open .dmx-drop-in>:first-child{margin-top:10px}
+@media (prefers-reduced-motion:reduce){.dmx-head,.dmx-drop,.dmx-drop-in{transition:none}}
 .dmx-head-id{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
 .dmx-head-t{flex:1;min-width:0;display:flex;flex-direction:column}
 .dmx-head-t b,.dmx-row-m b,.dmx-callbar-t b,.dmx-ring b,.dmx-mem b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -13673,14 +13681,10 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .dmx-callbar[hidden]{display:none}
 .dmx-callbar-t{flex:1;min-width:0;display:flex;flex-direction:column}.dmx-timer{font-variant-numeric:tabular-nums}
 .dmx-callbar .dmx-ib{width:38px;height:38px}
-/* thread list: same spacing and bottom clearance as the Globe chat list (.chat-msgs) */
-.dmx-msgs{display:flex;flex-direction:column;gap:8px;justify-content:flex-end;min-height:calc(100vh - 140px - env(safe-area-inset-top,0px) + var(--kb-shift,0px));padding:76px 2px 0}
-.dmx-pane:has(.dmx-callbar:not([hidden])) .dmx-msgs{padding-top:134px}
-.dmx-msgs .chat-avatar-wrap{width:36px;height:36px;flex:none}
 .dmx-empty{margin:24px auto;text-align:center;color:var(--muted);font-size:14px;max-width:260px}
-.dmx-inbox{margin:4px 4px calc(var(--mpd-clear,80px) + 90px);border-radius:28px;padding:8px 6px 6px}
-.dmx-inbox-h{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 10px 12px}
-.dmx-inbox-h b{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.dmx-inbox{margin:0 0 calc(var(--mpd-clear,80px) + 24px);padding:0 4px;--dg-fill:color-mix(in srgb,var(--ink) 6%,transparent);--dg-sep:color-mix(in srgb,var(--ink) 10%,transparent)}
+.dmx-inbox-h{display:flex;align-items:center;justify-content:space-between;padding:4px 10px 8px 12px}
+.dmx-inbox-h b{font-size:28px;font-weight:800;letter-spacing:-.02em}
 .dmx-new{display:flex;align-items:center;gap:4px;height:36px;padding:0 14px 0 10px;border-radius:18px;border:0;background:var(--ink);color:var(--bg);font:600 14px/1 var(--font);box-shadow:0 2px 8px rgba(0,0,0,.16)}
 .dmx-row{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:8px 10px;border:0;border-radius:20px;background:none;color:var(--ink);text-align:left;font:inherit;position:relative;-webkit-tap-highlight-color:transparent}
 .dmx-row+.dmx-row:before{content:"";position:absolute;top:0;left:72px;right:10px;height:.5px;background:var(--dg-sep)}
@@ -13691,18 +13695,13 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .dmx-oncall{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:11px;background:linear-gradient(180deg,#4cd775,#22a84a);color:#fff;font:700 11px/1 var(--font);font-style:normal}.dmx-pane .dmx-oncall svg{width:11px;height:11px}
 .dmx-scrim{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 60px) 12px 16px;background:rgba(10,14,30,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 [data-theme="dark"] .dmx-scrim{background:rgba(0,0,0,.45)}
-.dmx-menu-wrap{display:block;padding:0}
-.dmx-menu{position:absolute;left:16px;width:256px;border-radius:24px;padding:6px}
-.dmx-menu-h{display:flex;align-items:center;gap:10px;padding:8px 10px 12px;margin-bottom:4px;font-size:16px;border-bottom:.5px solid var(--dg-sep)}
-.dmx-menu button{display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 12px;border:0;border-radius:16px;background:none;color:var(--ink);font:500 16px/1 var(--font);text-align:left;-webkit-tap-highlight-color:transparent}
-.dmx-menu button:active{background:var(--dg-fill)}
 .dmx-sheet{width:min(520px,100%);border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 140px);overflow:auto}
 .dmx-sheet-h{display:flex;align-items:center;justify-content:space-between;margin:-4px -6px -2px 4px}
 .dmx-sheet-h b{font-size:20px;font-weight:800;letter-spacing:-.02em}
 .dmx-sheet label,.dmx-field>label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);font-weight:600;padding-left:4px}
 .dmx-field{display:flex;flex-direction:column;gap:6px}
-.dmx-sheet input{font:400 16px/1.2 var(--font);height:46px;border-radius:16px;border:.5px solid var(--dg-sep);padding:0 14px;background:var(--dg-fill);color:var(--ink);outline:none;min-width:0;width:100%;box-sizing:border-box;-webkit-appearance:none}
-.dmx-sheet input:focus{border-color:color-mix(in srgb,var(--ink) 35%,transparent)}
+.dmx-sheet input,.dmx-drop input{font:400 16px/1.2 var(--font);height:46px;border-radius:16px;border:.5px solid var(--dg-sep);padding:0 14px;background:var(--dg-fill);color:var(--ink);outline:none;min-width:0;width:100%;box-sizing:border-box;-webkit-appearance:none}
+.dmx-sheet input:focus,.dmx-drop input:focus{border-color:color-mix(in srgb,var(--ink) 35%,transparent)}
 .dmx-sheet label input{margin-left:-4px;width:calc(100% + 4px)}
 .dmx-inline{display:flex;gap:8px;align-items:center}
 .dmx-inline button,.dmx-sheet-b button{display:flex;align-items:center;gap:6px;height:44px;padding:0 18px;border-radius:22px;border:0;font:600 15px/1 var(--font);background:var(--dg-fill);color:var(--ink);flex:none;-webkit-tap-highlight-color:transparent}
