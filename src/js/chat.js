@@ -41,10 +41,10 @@
     viewer: null,
     list: load,
     is: function (u) { if (!H.viewer) return !1; u = low(u); return !!u && load().some(function (x) { return x.u === u; }); },
-    hide: function (u, id) { if (!H.viewer) return; u = low(u); if (!u) return; var a = load().filter(function (x) { return x.u !== u; }); a.push({ u: u, id: id || null, at: Date.now() }); save(a); H.emit(); },
+    hide: function (u, id) { if (!H.viewer) return; u = low(u); if (!u) return; var a = load().filter(function (x) { return x.u !== u; }); a.push({ u: u, id: id != null && id !== "" ? id : null, at: Date.now() }); save(a); H.emit(); },
     unhide: function (u) { if (!H.viewer) return; u = low(u); save(load().filter(function (x) { return x.u !== u; })); H.emit(); },
     /* rename-safe: if a stored entry has this numeric id under an old handle, move it to the new handle */
-    seen: function (u, id) { if (!H.viewer || !id) return; u = low(u); var a = load(), ch = !1; a.forEach(function (x) { x.id && String(x.id) === String(id) && x.u !== u && ((x.u = u), (ch = !0)); }); ch && (save(a), H.emit()); },
+    seen: function (u, id) { if (!H.viewer || id == null || id === "") return; u = low(u); var a = load(), ch = !1; a.forEach(function (x) { x.id != null && String(x.id) === String(id) && x.u !== u && ((x.u = u), (ch = !0)); }); ch && (save(a), H.emit()); },
     setViewer: function (v) { v = low(v) || null; if (v === H.viewer) return; H.viewer = v; try { v && localStorage.setItem("mp_hide_viewer", v); } catch (e) {} H.emit(); },
     filt: function (r) { if (!r) return r; var o = {}, any = !1; Object.keys(r).forEach(function (k) { H.is(k) ? (any = !0) : (o[k] = r[k]); }); return any ? o : r; },
     css: function () {
@@ -915,7 +915,7 @@
               ((p.className = "chat-user-name"),
               (p.textContent = mpName(n.username)),
               r.appendChild(p),
-              n.numId)
+              n.numId != null)
             ) {
               var h = document.createElement("div");
               ((h.className = "chat-user-joined"),
@@ -1176,7 +1176,7 @@
     n1t.textContent = mpName(n.username);
     n1.appendChild(n1t);
     /* user ID beside the username (per dc, #460) */
-    if (n.numId) { var nid = document.createElement("span"); nid.className = "mp-pb-id"; nid.textContent = "#" + n.numId; n1.appendChild(nid); }
+    if (n.numId != null) { var nid = document.createElement("span"); nid.className = "mp-pb-id"; nid.textContent = "#" + n.numId; n1.appendChild(nid); }
     if (sb) n1.appendChild(sb);
     mpPwApply(n1, n.username, mpPwFromProfile(n));
     /* badges sit on the avatar, not next to the name (per dc) */
@@ -8517,7 +8517,7 @@
     row.className = "chat-xbox vip-row";
     var fmt = function (t) { return new Date(t).toLocaleDateString(void 0, { month: "short", day: "numeric", year: "numeric" }); };
     var fmtShort = function (t) { return new Date(t).toLocaleDateString(void 0, { month: "short", day: "numeric" }); };
-    var me = s || window.MPAuthUser || {}, numId = me.numId || null;
+    var me = s || window.MPAuthUser || {}, numId = me.numId != null ? me.numId : null;
     var el = function (tag, cls, text) { var e = document.createElement(tag); cls && (e.className = cls); null != text && (e.textContent = text); return e; };
     /* one card per section: paint() runs up to three times on open (cached status, live status, member number), and rebuilding it each time restarted the slide-in mid-flight */
     var cardEl = null, boxEl = null, barPct = null;
@@ -8562,7 +8562,7 @@
       box.firstChild !== card(v) && box.insertBefore(cardEl, box.firstChild);
       txt.appendChild(el("b", "vipr-h", v.vip && sub ? "VIP · Monthly" : "VIP"));
       var nm = String(me.username || "").toLowerCase();
-      nm && txt.appendChild(el("div", "vipr-id", nm + (numId ? " · #" + String(numId).padStart(4, "0") : "")));
+      nm && txt.appendChild(el("div", "vipr-id", nm + (numId != null ? " · #" + String(numId).padStart(4, "0") : "")));
       var pill = el("span", "vipr-pill", v.vip ? (v.cancelled ? "Cancelled" : sub ? "Active" : "Granted") : "Not a member");
       pill.classList.toggle("is-off", !v.vip || !!v.cancelled);
       txt.appendChild(pill);
@@ -8632,9 +8632,9 @@
       .then(function (v) { v && row.isConnected && paint(last = v); })
       .catch(function () {});
     /* the #ID beside your name, when the signed-in record doesn't carry it */
-    !numId && me.username && fetch("https://api.misereperdue.com/api/user/" + encodeURIComponent(me.username))
+    numId == null && me.username && fetch("https://api.misereperdue.com/api/user/" + encodeURIComponent(me.username))
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { var n = j && (j.numId || j.user && j.user.numId); n && (numId = n) && row.isConnected && paint(last); })
+      .then(function (j) { var n = j && (j.numId != null ? j.numId : j.user && j.user.numId); if (n != null) { numId = n; row.isConnected && paint(last); } })
       .catch(function () {});
     return row;
   }
