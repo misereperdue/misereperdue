@@ -11,10 +11,10 @@
     viewer: null,
     list: load,
     is: function (u) { if (!H.viewer) return !1; u = low(u); return !!u && load().some(function (x) { return x.u === u; }); },
-    hide: function (u, id) { if (!H.viewer) return; u = low(u); if (!u) return; var a = load().filter(function (x) { return x.u !== u; }); a.push({ u: u, id: id || null, at: Date.now() }); save(a); H.emit(); },
+    hide: function (u, id) { if (!H.viewer) return; u = low(u); if (!u) return; var a = load().filter(function (x) { return x.u !== u; }); a.push({ u: u, id: id != null && id !== "" ? id : null, at: Date.now() }); save(a); H.emit(); },
     unhide: function (u) { if (!H.viewer) return; u = low(u); save(load().filter(function (x) { return x.u !== u; })); H.emit(); },
     /* rename-safe: if a stored entry has this numeric id under an old handle, move it to the new handle */
-    seen: function (u, id) { if (!H.viewer || !id) return; u = low(u); var a = load(), ch = !1; a.forEach(function (x) { x.id && String(x.id) === String(id) && x.u !== u && ((x.u = u), (ch = !0)); }); ch && (save(a), H.emit()); },
+    seen: function (u, id) { if (!H.viewer || id == null || id === "") return; u = low(u); var a = load(), ch = !1; a.forEach(function (x) { x.id != null && String(x.id) === String(id) && x.u !== u && ((x.u = u), (ch = !0)); }); ch && (save(a), H.emit()); },
     setViewer: function (v) { v = low(v) || null; if (v === H.viewer) return; H.viewer = v; try { v && localStorage.setItem("mp_hide_viewer", v); } catch (e) {} H.emit(); },
     filt: function (r) { if (!r) return r; var o = {}, any = !1; Object.keys(r).forEach(function (k) { H.is(k) ? (any = !0) : (o[k] = r[k]); }); return any ? o : r; },
     css: function () {

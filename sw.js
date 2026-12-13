@@ -4,7 +4,7 @@
 // Cache-first for static assets, network-first for HTML (so updates land fast).
 
 /* P-H1: CACHE derives from a single version constant matching the sw.js ?v= in index.html */
-var SW_VERSION = 962;
+var SW_VERSION = 963;
 var CACHE = "mp-shell-v" + SW_VERSION;
 // Emoji images (/emoji/<set>/<key>.svg, Twemoji, see js/emoji.js) live in
 // their own cache: filled on first use (never precached: ~4,000 files), kept
@@ -23,7 +23,7 @@ var SHELL = [
   "/js/beacon.js?v=1",
   "/js/app.js?v=33",
   "/js/pull-refresh.js?v=5",
-  "/js/feed.js?v=76",
+  "/js/feed.js?v=77",
   "/js/dock.js?v=48",
   "/js/skeleton-cascade.js?v=1",
   "/js/swipe-tabs.js?v=7",
@@ -31,15 +31,15 @@ var SHELL = [
   "/js/cart.js?v=3",
   "/js/shop.js?v=206",
   "/js/social-logos.js?v=3",
-  "/js/profile-cards.js?v=75",
+  "/js/profile-cards.js?v=76",
   "/js/power-icons.js?v=13",
-  "/js/chat.js?v=646",
+  "/js/chat.js?v=647",
   "/js/social.js?v=18",
   "/js/menu-tabs.js?v=1",
   "/js/sphere-orb.js?v=8",
   "/js/misery-fm.js?v=37",
   "/js/dashboard-v2.js?v=80",
-  "/js/forum3.js?v=1199",
+  "/js/forum3.js?v=1200",
   "/js/ph-icons.js?v=10",
   "/js/forum-mount-patch.js?v=1081",
   "/img/icon-192.png",

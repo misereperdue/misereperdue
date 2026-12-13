@@ -557,7 +557,7 @@
       setTimeout(function () { var tm2 = hd.querySelector(".fd-time"); hd.insertBefore(fb, tm2 || null); }, 0);
     }
     /* user ID beside the name (per dc, #460) */
-    if (info && info.numId) hd.appendChild(el("span", "fd-id", "#" + esc(info.numId)));
+    if (info && info.numId != null) hd.appendChild(el("span", "fd-id", "#" + esc(info.numId)));
     var tm = el("time", "fd-time"); tm.textContent = ago(ts); tm.title = fullTime(ts); tm.dateTime = new Date(ts || 0).toISOString();
     hd.appendChild(tm);
     if (onMore) { var mo = btn("fd-more", I.more, "More"); mo.addEventListener("click", function (e) { e.stopPropagation(); onMore(mo); }); hd.appendChild(mo); }
