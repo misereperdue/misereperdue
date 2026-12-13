@@ -6508,6 +6508,7 @@
           } catch (e) {
             return;
           }
+          if (t && t.t && /^dm_/.test(t.t)) { document.dispatchEvent(new CustomEvent("mp-dm", { detail: t })); return; }
           if (t && t.t)
             if ("hello" === t.t) {
               var followHello = Se() || !c.querySelector(".chat-msg");
@@ -10128,6 +10129,7 @@
       return s;
     }),
     (window.MPChat.api = E),
+    (window.MPChat.wsSend = function (o) { try { if (p && 1 === p.readyState) { p.send(JSON.stringify(o)); return !0; } } catch (e) {} return !1; }),
     (window.MPChat.closeMsgPopup = Ve),
     (window.MPChat.setPaused = st),
     (window.MPChat.isPaused = function () {
