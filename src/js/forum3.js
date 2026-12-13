@@ -580,7 +580,9 @@
       chip: "Notification",
       site: !n.from || n.from === "MISERY"
     };
-    var canGo = !!n.threadId;
+    /* whispers open Chat with a whisper back to the sender armed */
+    var whisperBack = (n.type === "whisper" || n.kind === "whisper") && n.from && window.MPChat && MPChat.whisper;
+    var canGo = !!n.threadId || !!whisperBack;
     var row = document.createElement(canGo ? "button" : "div");
     if (canGo) row.type = "button";
     row.className = "mp-ntf-row" + (n.read ? "" : " is-unread") + (canGo ? " is-link" : "");
@@ -638,6 +640,7 @@
         ev.preventDefault();
         ev.stopPropagation();
         closeNotifications(true);
+        if (whisperBack) return void MPChat.whisper(n.from);
         location.hash = "#globe/" + encodeURIComponent(n.threadId);
       });
     }
