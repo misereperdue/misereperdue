@@ -48,7 +48,8 @@
   var filt = null;
   function mount() {
     chat = document.getElementById("chat");
-    if (!chat || pill) return !!pill;
+    if (!chat) return !!pill;
+    if (pill) { heal(); return true; }
     pill = document.createElement("div");
     pill.className = "dmx-pill";
     pill.innerHTML = '<button type="button" data-m="room">' + I.globe + '<span>Globe</span></button><button type="button" data-m="dms">' + I.msg + '<span>DMs</span><b class="dmx-badge" hidden></b></button>';
@@ -64,7 +65,16 @@
     ["click", "contextmenu", "touchstart", "pointerdown", "dblclick"].forEach(function (ev) { pane.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: ev === "touchstart" }); });
     pane.addEventListener("click", onPaneClick);
     pane.addEventListener("submit", onDropSubmit);
+    try { new MutationObserver(heal).observe(chat, { childList: true }); } catch (e) {}
     return true;
+  }
+  /* Chat re-renders its whole #chat (sign-in / sign-out / reconnect), which wipes the pill + pane: put them back */
+  function heal() {
+    if (!chat || !pill || !pane) return;
+    if (pill.parentNode !== chat) chat.appendChild(pill);
+    if (pane.parentNode !== chat) { chat.appendChild(pane); S.mode === "dms" && (S.cur ? openThread(S.cur) : renderInbox()); }
+    if (!filt.isConnected) document.head.appendChild(filt);
+    paintPill();
   }
   /* DM threads render in the real Chat list (same bubbles, reactions, powers, + menu, mentions); this
      stylesheet shows only the open thread's messages there, and keeps DM messages out of Globe chat. */
