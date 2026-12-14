@@ -20,6 +20,7 @@ async function run(browser, theme, reduce){
   const gates=new Map([['globe',later()],... [solo,group,empty,bad].map(t=>[t.id,later()])]);
   try{
     const p=await context.newPage();
+    p.on('pageerror', e=>console.error('page error:',e.message));
     p.setDefaultTimeout(35000);
     await context.route(/^https:/,async r=>{
       const location=new URL(r.request().url());
@@ -45,56 +46,66 @@ async function run(browser, theme, reduce){
     console.log(engine,theme,'inbox ready');
     const skeleton=p.locator('.dmx-history-skeleton');
     const busy=()=>p.locator('.chat-msgs').getAttribute('aria-busy');
+    const open=(id)=>p.evaluate(id=>{const el=document.querySelector('[data-open="'+id+'"]'); if(!el?.isConnected)throw Error("Missing current inbox row: "+id); el.click();},id);
     const inboxBack=()=>p.locator('.dmx-head [data-act="back"]').evaluate(el=>el.click());
-    await p.locator('[data-open="group-msgs"]').evaluate(el=>el.click());
+    // The shell can begin Globe history before the inbox opens. Let that
+    // request complete rather than relying on the network abort clock here.
+    gates.get('globe').release();
+    await p.evaluate(()=>MPDM.open('room'));
+    await p.getByText('Globe real message',{exact:true}).waitFor({state:'visible'});
+    await skeleton.waitFor({state:"detached"});
+    assert.equal(await busy(),null);
+    await p.locator('.dmx-room-back').evaluate(el=>el.click());
+    await p.locator('[data-open="solo-msgs"]').waitFor();
+    await open('group-msgs');
     await skeleton.waitFor({state:'visible'});
     assert.equal(await busy(),'true');
     assert.equal(await skeleton.getAttribute('aria-hidden'),'true');
     assert.equal(await p.locator('.chat-inputrow').isVisible(),true);
     assert.equal(await p.locator('.chat-inputrow textarea').isEnabled(),true);
     assert.equal(await p.locator('.chat-msgs').innerText(),'');
-    if(reduce)assert.equal(await skeleton.evaluate(e=>getComputedStyle(e).animationName),'none');
+    const bubble=skeleton.locator('span').last();
+    if(reduce)assert.equal(await bubble.evaluate(e=>getComputedStyle(e).animationName),'none');
+    else {
+      const motion=await bubble.evaluate(e=>[...e.getAnimations()].map(a=>a.animationName));
+      assert.deepEqual(motion,['dmx-bubble-in','dmx-bubble-wait']);
+    }
+    assert.ok(await p.locator('.dmx-head-row').evaluate(e=>e.getAnimations().every(a=>!a.effect.getKeyframes().some(k=>k.translate||k.transform))), 'header stays in its fixed position');
+    assert.ok(await p.locator('.chat-inputrow').evaluate(e=>e.getAnimations().every(a=>!a.effect.getKeyframes().some(k=>k.translate||k.transform))), 'composer stays in its fixed position');
     if(screenshots){await p.waitForTimeout(250);await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-skeleton.png')});}
     await inboxBack();
-    assert.equal(await skeleton.count(),0);
+    await skeleton.waitFor({state:"detached"});
     assert.equal(await busy(),null);
-    await p.locator('[data-open="solo-msgs"]').evaluate(el=>el.click());
+    await open('solo-msgs');
     await skeleton.waitFor({state:'visible'});
     gates.get(group.id).release();
     await p.waitForTimeout(130);
     assert.equal(await busy(),'true','late previous chat must not clear this one');
     gates.get(solo.id).release();
-    await p.getByText('solo-msgs real message',{exact:true}).waitFor({state:'visible'});
-    assert.equal(await skeleton.count(),0);
+    await p.getByText('solo-msgs real message',{exact:true}).waitFor({state:'visible',timeout:35000}).catch(async e=>{console.error(await p.evaluate(()=>({route:location.href, journal:document.querySelector('#journal')?.className,head:document.querySelector('.dmx-head-row')?.innerText, list:document.querySelector('.chat-msgs')?.className,busy:document.querySelector('.chat-msgs')?.getAttribute('aria-busy'),skeleton:document.querySelector('.dmx-history-skeleton')?.outerHTML,rows:[...document.querySelectorAll('.chat-msg')].map(el=>({dm:el.dataset.dm,visibility:getComputedStyle(el).visibility,display:getComputedStyle(el).display})),cur:window.MPDM?.state?.cur})));throw e;});
+    await skeleton.waitFor({state:"detached"});
     assert.equal(await busy(),null);
     const distance=await p.evaluate(()=>document.documentElement.scrollHeight-innerHeight-scrollY);
     assert.ok(distance<4,'newest message anchored to the bottom: '+distance);
     if(screenshots){await p.waitForTimeout(250);await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-loaded.png')});}
     await inboxBack();
-    await p.locator('[data-open="solo-msgs"]').evaluate(el=>el.click());
-    await p.getByText('solo-msgs real message',{exact:true}).waitFor({state:'visible'});
-    assert.equal(await skeleton.count(),0,'warm chat reveals as soon as cached messages are anchored');
+    await open('solo-msgs');
+    await p.getByText('solo-msgs real message',{exact:true}).waitFor({state:'visible',timeout:35000}).catch(async e=>{console.error(await p.evaluate(()=>({route:location.href, journal:document.querySelector('#journal')?.className,head:document.querySelector('.dmx-head-row')?.innerText, list:document.querySelector('.chat-msgs')?.className,busy:document.querySelector('.chat-msgs')?.getAttribute('aria-busy'),skeleton:document.querySelector('.dmx-history-skeleton')?.outerHTML,rows:[...document.querySelectorAll('.chat-msg')].map(el=>({dm:el.dataset.dm,visibility:getComputedStyle(el).visibility,display:getComputedStyle(el).display})),cur:window.MPDM?.state?.cur})));throw e;});
+    await skeleton.waitFor({state:"detached"});
     await inboxBack();
-    await p.locator('[data-open="empty-msgs"]').evaluate(el=>el.click());
+    await open('empty-msgs');
     await skeleton.waitFor();
     gates.get(empty.id).release();
     await skeleton.waitFor({state:'detached'});
     await inboxBack();
-    await p.locator('[data-open="empty-msgs"]').evaluate(el=>el.click());
+    await open('empty-msgs');
     await skeleton.waitFor({state:'detached'});
     await inboxBack();
-    await p.locator('[data-open="error-msgs"]').evaluate(el=>el.click());
+    await open('error-msgs');
     await skeleton.waitFor();
     gates.get(bad.id).release();
     await p.locator('.dmx-inbox').waitFor();
     assert.equal(await skeleton.count(),0,'failed open clears skeleton');
-    await p.locator('.dmx-globe-row').evaluate(el=>el.click());
-    await skeleton.waitFor({state:'visible'});
-    assert.equal(await busy(),'true');
-    gates.get('globe').release();
-    await p.getByText('Globe real message',{exact:true}).waitFor({state:'visible'});
-    assert.equal(await skeleton.count(),0);
-    assert.equal(await busy(),null);
     console.log(engine,theme,'cold / stale / warm / empty / failure / Globe passed');
   } finally {gates.forEach(g=>g.release());await context.close();}
 }

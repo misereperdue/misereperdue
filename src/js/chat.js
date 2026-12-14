@@ -3575,7 +3575,7 @@
       if (dr.height && !dk.classList.contains("mpd-away") && !dk.classList.contains("is-profile-bar") && dr.top < a) a = dr.top + dr.height / 2 + 48;
     }
     var list = Le();
-    if (!list) return;
+    if (!list || list.getAttribute("aria-busy") === "true") return;
     var d = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 200;
     var boxes = Array.from(fadeCandidates(list), function(row) { return [row,row.getBoundingClientRect()]; });
     for (var o = 0; o < boxes.length; o++) {
@@ -10545,6 +10545,9 @@
           while (cursor < current.length && (current[cursor].parentNode !== bx || (+current[cursor].dataset.ts || 0) <= (m.ts || 0))) cursor++;
           delete u[m.id];
           Fe(message, true, function (node) {
+            // A recent snapshot row is history here, not a second live
+            // pop animation running underneath the conversation handoff.
+            node.classList.remove("chat-msg-in");
             bx.insertBefore(node, current[cursor] || typing);
             known.add(String(m.id));
             added.push(node);
