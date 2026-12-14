@@ -3096,10 +3096,11 @@ html {
   overflow: hidden;
 }
 .chat-more {
-  display:inline-flex;align-items:center;gap:4px;min-height:28px;margin:1px 0 0;padding:2px 0 0;
+  position:relative;display:inline-flex;align-items:center;gap:4px;min-height:20px;margin:0;padding:0;
   border:0;border-radius:4px;box-shadow:none;background:transparent;cursor:pointer;
   color:color-mix(in srgb,currentColor 65%,transparent);font:550 12px/1.2 var(--font);
 }
+.chat-more::before{content:"";position:absolute;inset:-2px -4px}
 .chat-more svg{width:11px;height:11px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .chat-more[aria-expanded="true"] svg{transform:rotate(180deg)}
 .chat-more:focus-visible{outline:2px solid currentColor;outline-offset:2px}
@@ -13978,7 +13979,7 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inline .dmx-user-actions button[hidden]{display:none}.dmx-inline .dmx-user-actions button svg{width:15px;height:15px}
 .dmx-inline .dmx-user-actions button:is(:active,:focus-visible){background:var(--dg-fill);color:var(--ink)}
 .dmx-set-help{margin:0 4px;font:500 11px/1.3 var(--font);color:var(--muted)}
-.dmx-inbox .dmx-row:first-of-type{margin-top:3px}
+.dmx-inbox .dmx-row:first-of-type{margin-top:9px}
 
 /* The DM info bar uses one quiet presence line and unoutlined avatars. */
 .dmx-head-row .dmx-stack .dmx-av{box-shadow:none;border:0}
