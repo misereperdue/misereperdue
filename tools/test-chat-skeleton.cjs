@@ -53,9 +53,11 @@ async function run(browser, theme, reduce){
         el.click();
         const chat=document.querySelector('#chat');
         const inbox=chat.querySelector('.dmx-pane>.dmx-inbox');
-        return {visible:!!inbox&&!inbox.inert, current:MPDM.target(), ghost:!!chat.querySelector('.dmx-return-preview'), moving:!!inbox?.getAnimations().some(a=>a.id==='dm-chat-return')};
+        const animation=inbox?.getAnimations().find(a=>a.id==='dm-chat-return');
+        const timing=animation?.effect.getTiming();
+        return {visible:!!inbox&&!inbox.inert, current:MPDM.target(), ghost:!!chat.querySelector('.dmx-return-preview'), duration:timing?.duration??0, delay:timing?.delay??0};
       });
-      assert.deepEqual(state,{visible:true,current:null,ghost:false,moving:!reduce});
+      assert.deepEqual(state,{visible:true,current:null,ghost:false,duration:reduce?0:236,delay:0});
       await home.waitFor();
     };
     // The shell can begin Globe history before the inbox opens. Let that
