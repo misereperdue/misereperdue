@@ -1373,7 +1373,7 @@ var MPShop = (function () {
         "<h1>" +
         l(i.name) +
         "</h1>" +
-        (n(i) ? "" : '<div class="price">' + l(i.priceLabel || (null != i.price ? MP.money(i.price) : "")) + "</div>") +
+        (n(i) ? "" : '<div class="price' + (starsPack(i) ? ' product-service-price' : '') + '">' + l(i.priceLabel || (null != i.price ? MP.money(i.price) : "")) + "</div>") +
         r +
         '<div id="bag-action"></div>' +
         (((v = i.details)
@@ -1682,8 +1682,8 @@ var MPShop = (function () {
   }
   /* VIP terms: a flat CA$4.99 every 30 days (Stripe). */
   function vipTerms() {
-    return '<p class="vip-terms vt-step"><span class="vt-amt">' + cad(4.99) +
-      '</span><span class="vt-when" hidden>Every 30 days · Renews automatically · Cancel anytime</span></p>';
+    return '<div class="vip-terms"><div class="price product-service-price">' + cad(4.99) +
+      '</div><span class="vt-when" hidden>Every 30 days · Renews automatically · Cancel anytime</span></div>';
   }
   function vipAction(p, i) {
     var box = p.querySelector("#bag-action");

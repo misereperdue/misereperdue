@@ -5271,9 +5271,10 @@ html.mp-ptr-hold body {
 .mp-pr-spark{opacity:0}
 
 /* Chat must keep the message geometry (and document scroll) while the start position settles. */
-html.mp-chat-loading #journal #chat:is(.dmx-thread,:not(.dmx-on)) .chat-msgs,
-html.mp-chat-loading #journal #chat:is(.dmx-thread,:not(.dmx-on)) .chat-inputrow,
-html.mp-chat-loading #journal #chat:is(.dmx-thread,:not(.dmx-on)) .chat-typing{visibility:hidden;opacity:0;pointer-events:none}
+html.mp-dm-loading #journal #chat.dmx-thread .chat-msgs,
+html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-msgs,
+html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-inputrow,
+html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-typing{visibility:hidden;opacity:0;pointer-events:none}
 .mp-chat-load-status{position:fixed;z-index:24;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;pointer-events:none}
 .mp-chat-load-status[hidden]{display:none}
 .mp-chat-load-note{text-align:center;color:var(--muted);padding:24px;font-size:13px}
@@ -7094,6 +7095,19 @@ svg[data-hi].hi-play {
   object-fit: cover;
   border-radius: var(--r-3);
   background: rgba(128, 128, 128, 0.12);
+}
+/* Reserve the photo slot from the first paint, including on a cold image cache.
+   Keep the whole photo visible; the full-size viewer remains unchanged. */
+#chat .chat-photo-card .chat-layout-image {
+  display: block;
+  width: min(200px, 56vw);
+  height: min(150px, 42vw);
+  object-fit: contain;
+}
+#chat .chat-photo-card .chat-layout-image.is-unavailable {
+  display: grid;
+  place-items: center;
+  text-align: center;
 }
 .chat-photo-col {
   display: flex;
@@ -10910,10 +10924,9 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .stars-note,.vip-err{margin:0 0 12px;font-size:13px;opacity:.75}
 .vip-err:empty{display:none}
 /* VIP price and renewal stay in the page flow, without a details card. */
-.vip-terms{margin:14px 0 18px;text-align:center}
-.vt-step{display:flex;flex-direction:column;align-items:center;gap:2px}
-.vt-amt{font-size:var(--t-display);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.vt-when{font-size:var(--t-small);color:var(--muted)}
+.article-card .product-service-price{font-size:var(--t-body);font-weight:600;font-variant-numeric:tabular-nums}
+.vip-terms{margin:0 0 8px}
+.vt-when:not([hidden]){display:block;margin-top:3px;font-size:var(--t-small);color:var(--muted)}
 .vip-buy{width:100%}
 .vip-status{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;border-radius:var(--r-3);border:var(--glass-hairline);background:var(--glass-clear-tint);text-align:center}
 .vip-status p{margin:0}
@@ -11415,8 +11428,8 @@ html.mp-bnav[data-theme="light"],[data-theme="light"] html.mp-bnav{--nv-glass:rg
 html.mp-bnav #mp-dock{display:block;position:fixed;z-index:45;left:50%;width:370px;height:48px;margin:0;padding:0;transform:translateX(-50%);color:var(--nv-ink);background:none;border:0;box-shadow:none}
 /* home-screen app (per dc): as low as it goes, down into the home-indicator area (about 18px from the bottom
    on a notched iPhone) while staying clear of the indicator itself */
-html.mp-standalone.mp-bnav,html.mp-bnav.mp-standalone{--mpd-edge:max(6px,calc(env(safe-area-inset-bottom,0px) - 16px));--mpd-clear:calc(var(--mpd-edge) + 56px)}
-@media (display-mode: standalone),(display-mode: fullscreen){html.mp-bnav{--mpd-edge:max(6px,calc(env(safe-area-inset-bottom,0px) - 16px));--mpd-clear:calc(var(--mpd-edge) + 56px)}}
+html.mp-standalone.mp-bnav,html.mp-bnav.mp-standalone{--mpd-edge:clamp(6px,calc(env(safe-area-inset-bottom,0px) - 16px),24px);--mpd-clear:calc(var(--mpd-edge) + 56px)}
+@media (display-mode: standalone),(display-mode: fullscreen){html.mp-bnav{--mpd-edge:clamp(6px,calc(env(safe-area-inset-bottom,0px) - 16px),24px);--mpd-clear:calc(var(--mpd-edge) + 56px)}}
 html.mp-bnav #mp-dock.mpd-away{opacity:0;pointer-events:none}
 html.mp-bnav.mp-chat-keyboard-transit #mp-dock{visibility:hidden;pointer-events:none}
 /* zero specificity: the profile, Powers, Stars, settings and fm sheets open inside #mp-dock, and an id rule here
@@ -12215,6 +12228,7 @@ html.mp-bnav.mpd-is-menu:has(#mp-profile-bar[data-phase="compact"]) #mpd-scrim{o
    - The bar shifts (Chat's spot above the message box, the bottom edge, typing) with `translate`, not `bottom`.
    - One clean glass for every bubble: tint, blur, a hairline rim and a soft shadow (no moulded sheen). */
 html.mp-bnav #mp-dock{bottom:var(--mpd-edge);translate:none;transition:transform var(--mpd-motion) var(--ease),opacity var(--mpd-motion) ease;--mpd-motion:128ms;--mpd-quick:90ms}
+html.mp-bnav #mp-dock:not(.is-profile-bar){bottom:calc(var(--mpd-edge) - var(--mpd-rest-edge-adjust,0px))}
 html.mp-bnav #mp-dock.is-profile-bar{translate:0 calc(var(--mpd-edge) - var(--mpd-b,var(--mpd-edge)));transition-property:translate,transform,opacity}
 html.mp-bnav #mp-dock.mpd-away{transform:translate(-50%,12px) scale(.96)}
 .nv-el{transition:transform var(--mpd-motion) var(--nv-spring),width var(--mpd-motion) var(--nv-spring),height var(--mpd-motion) var(--nv-spring),border-radius var(--mpd-motion) var(--nv-spring),opacity var(--mpd-quick) var(--ease),scale var(--mpd-motion) var(--nv-spring)}

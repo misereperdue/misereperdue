@@ -46,7 +46,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       var shop, forum;
       function loadShop() {
         return shop || (shop = Promise.all([
-          loadOne(MP_PIN("js/catalog.js"), 0), loadOne(MP_PIN("js/cart.js"), 0)
+          loadOne(MP_PIN("js/catalog.js"), 0), window.MP ? Promise.resolve() : loadOne(MP_PIN("js/cart.js"), 0)
         ]).then(function () { return loadOne(MP_PIN("js/shop.js"), 0); }));
       }
       function loadForum() {
@@ -215,7 +215,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       clearTimeout(chatCover.showTimer);
       chatCover.node.remove();
       chatCover = null;
-      document.documentElement.classList.remove("mp-chat-loading");
+      document.documentElement.classList.remove("mp-chat-loading", "mp-dm-loading");
       document.getElementById("journal").removeAttribute("aria-busy");
     }
     function positionChat(allowThread) {
@@ -251,11 +251,11 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       if (!window.MPChat || (!thread && window.MPDM && MPDM.state.mode !== "room")) return null;
       if (chatCover) return chatCover;
       var node = document.createElement("div");
-      node.className = "mp-chat-load-status";
+      node.className = "mp-chat-load-status" + (thread ? " mp-dm-load-status" : "");
       node.setAttribute("role", "status");
       node.hidden = true;
       node.textContent = "Loading messages…";
-      document.documentElement.classList.add("mp-chat-loading");
+      document.documentElement.classList.add(thread ? "mp-dm-loading" : "mp-chat-loading");
       document.getElementById("journal").setAttribute("aria-busy", "true");
       document.body.appendChild(node);
       var state = chatCover = { node: node, thread: thread };
