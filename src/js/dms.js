@@ -38,7 +38,7 @@
   };
   function avUrl(m) { return m && m.hasAvatarImg ? API + "/api/avatarimg/" + encodeURIComponent(m.username) + "?v=" + (parseInt(m.avatarV, 10) || 0) : "img/default-avatar.jpg"; }
   function memberOf(t, u) { u = low(u); return (t && t.members || []).filter(function (m) { return low(m.username) === u; })[0] || { username: u }; }
-  function av(m, size, extra) { return '<img class="dmx-av' + (extra ? " " + extra : "") + '" data-u="' + esc(low(m.username)) + '" alt="" src="' + esc(avUrl(m)) + '" style="width:' + size + "px;height:" + size + 'px" decoding="async">'; }
+  function av(m, size, extra) { return '<img class="dmx-av' + (extra ? " " + extra : "") + '" data-u="' + esc(low(m.username)) + '" alt="" src="' + esc(avUrl(m)) + '" style="width:' + size + "px;height:" + size + 'px" decoding="async"' + (extra === "dmx-preview-avatar" ? ' loading="lazy"' : "") + ">"; }
   function others(t) { var u = low((me() || {}).username); return (t.members || []).filter(function (m) { return low(m.username) !== u; }); }
   function title(t) { if (t.title) return t.title; var o = others(t).map(function (m) { return m.username; }); if (!o.length) return "just you"; if (o.length === 1) return o[0]; return o.slice(0, -1).join(", ") + " & " + o[o.length - 1]; }
   function stack(t, size) { return '<span class="dmx-stack">' + others(t).slice(0, 3).map(function (m) { return av(m, size); }).join("") + "</span>"; }
@@ -67,6 +67,10 @@
     pill.addEventListener("click", function (e) { var b = e.target.closest("button[data-m]"); b && setMode(b.getAttribute("data-m")); });
     ["click", "contextmenu", "touchstart", "pointerdown", "dblclick"].forEach(function (ev) { pane.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: ev === "touchstart" }); });
     pane.addEventListener("click", onPaneClick);
+    pane.addEventListener("error", function (e) {
+      var image = e.target;
+      if (image.matches && image.matches(".dmx-inbox img.dmx-av") && !image.src.endsWith("/default-avatar.jpg")) image.src = "img/default-avatar.jpg";
+    }, true);
     pane.addEventListener("submit", onDropSubmit);
     try { new MutationObserver(heal).observe(chat, { childList: true }); } catch (e) {}
     return true;
@@ -74,15 +78,12 @@
   /* Chat re-renders its whole #chat (sign-in / sign-out / reconnect), which wipes the pill + pane: put them back */
   function heal() {
     if (!chat || !pill || !pane) return;
-    var titleNode = chat.querySelector(".chat-title");
-    if (titleNode && !titleNode.querySelector(".dmx-room-back")) {
-      var back = document.createElement("button");
-      back.type = "button";
-      back.className = "dmx-room-back dmx-ib";
-      back.setAttribute("aria-label", "Back to Chats");
-      back.innerHTML = I.back;
-      back.onclick = function () { setMode("dms"); };
-      titleNode.prepend(back);
+    if (!chat.querySelector(".dmx-room-nav")) {
+      var nav = document.createElement("div");
+      nav.className = "dmx-room-nav";
+      nav.innerHTML = '<button type="button" class="dmx-room-back dmx-ib" aria-label="Back to Chats">' + I.back + '</button><b>Globe</b>';
+      nav.firstElementChild.onclick = function () { setMode("dms"); };
+      chat.appendChild(nav);
     }
     if (pill.parentNode !== chat) chat.appendChild(pill);
     if (pane.parentNode !== chat) { chat.appendChild(pane); S.mode === "dms" && (S.cur ? openThread(S.cur) : renderInbox()); }
@@ -97,6 +98,11 @@
     var rules = id ? '#chat.dmx-on .chat-msgs>:not(.chat-msg[data-dm="' + id + '"]){display:none!important}' : "#chat .chat-msgs>.chat-msg[data-dm]{display:none!important}";
     if(filt.textContent!==rules)filt.textContent=rules;
     chat && chat.classList.toggle("dmx-thread", !!id);
+    var viewKey = S.mode + ":" + id;
+    if (paintFilter.viewKey !== viewKey) {
+      paintFilter.viewKey = viewKey;
+      document.dispatchEvent(new Event("mp-chat-view-change"));
+    }
     var inp = chat && chat.querySelector(".chat-inputrow textarea");
     if (inp) { var t = id && thread(id); inp.placeholder = t?.kind==="group" ? "Message group" : t ? "Message @" + title(t).replace(/^@/,"") : "Message"; }
   }
@@ -174,6 +180,12 @@
     tag.textContent = Number.isFinite(n) ? " · " + n.toLocaleString() + " online" : "";
   }
   document.addEventListener("mp-chat-online-count", paintGlobePresence);
+  function inboxGroupFaces(members, size, extra) {
+    if (!members.length) return "";
+    return '<span class="dmx-group-faces' + (extra ? " is-extra" : members.length > 2 ? " is-grid" : "") + '" role="img" aria-label="' + esc(members.map(function (m) { return m.username; }).join(", ")) + '">' +
+      members.map(function (m) { return av(m, size, "dmx-preview-avatar"); }).join("") + '</span>';
+  }
+  var WORLD = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><ellipse cx="24" cy="24" rx="10" ry="20"/><path d="M4 24h40M8 14q16 7 32 0M8 34q16-7 32 0"/><path class="dmx-world-land" d="m15 9 7 1-2 4 3 3-5 3-2 5-4-2-4-6 3-5zm9 13 6 1 3 5-3 3-1 7-4 3-2-7-3-5zm9-9 5 2 4 6-5 3-3-3-5 1-2-4z"/></svg>';
   function renderInbox() {
     if (!pane || !me()) return;
     var active = document.activeElement;
@@ -186,9 +198,11 @@
       var prefix = sender && low(sender) === owner ? "You: " : sender && group ? sender + ": " : "";
       var snippet = last ? (last.text || (last.media ? "Attachment" : "New message")) : "Say hi";
       var time = last?.ts || t.lastTs, n = Math.max(0, Number(t.unread) || 0);
-      var icon = group ? (faces.some(function (m) { return m.hasAvatarImg; }) ? av(faces.find(function (m) { return m.hasAvatarImg; }), 44) : '<span class="dmx-group-orb">' + I.group + '</span>') : av(faces[0] || { username: "?" }, 44);
+      var members = group ? (t.members || []) : [], first = members.slice(0,4);
+      var icon = group ? '<span class="dmx-group-orb">' + (inboxGroupFaces(first, first.length > 2 ? 20 : 27, false) || I.group) + '</span>' : av(faces[0] || { username: "?" }, 44, "dmx-preview-avatar");
+      var otherFaces = inboxGroupFaces(members.slice(4), 17, true);
       return '<button type="button" class="dmx-row' + (n ? ' unread' : '') + '" data-open="' + esc(t.id) + '">' + icon
-        + '<span class="dmx-row-m"><b>' + esc(title(t)) + '</b><small>' + esc(prefix) + previewText(snippet) + '</small></span><span class="dmx-row-r">'
+        + '<span class="dmx-row-m"><b>' + esc(title(t)) + '</b><small>' + esc(prefix) + previewText(snippet) + '</small>' + otherFaces + '</span><span class="dmx-row-r">'
         + (time ? '<small>' + ago(time) + '</small>' : '') + (call ? '<i class="dmx-oncall">' + I.phone + 'on call</i>' : n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span></button>';
     }).join("");
     var list = pane.querySelector(".dmx-inbox-rows");
@@ -197,8 +211,8 @@
         return '<button type="button" data-filter="' + item[0] + '">' + item[2].replace("<svg ",'<svg aria-hidden="true" ') + '<span>' + item[1] + '</span></button>';
       }).join("");
       pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><h2>Chats</h2><div class="dmx-inbox-actions">'
-        + '<button type="button" class="dmx-ib" data-act="new-group" aria-label="New group">' + I.addp + '</button><button type="button" class="dmx-ib" data-act="new" aria-label="New message">' + I.pen + '</button>'
-        + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world">' + I.globe + '</span><span class="dmx-row-m"><b>Globe</b><small><i aria-hidden="true"></i>Global chat<span class="dmx-online-count"></span></small></span><span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
+        + '<button type="button" class="dmx-new" data-act="new" aria-label="New message">' + I.plus + 'New</button>'
+        + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world">' + WORLD + '</span><span class="dmx-row-m"><b>Globe</b><small><i aria-hidden="true"></i>Global chat<span class="dmx-online-count"></span></small></span><span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
         + '<div class="dmx-inbox-filters" role="group" aria-label="Filter conversations">' + filters + '</div><div class="dmx-inbox-rows"></div></div>';
       list = pane.querySelector(".dmx-inbox-rows");
     }
@@ -449,7 +463,6 @@
     var a = b.getAttribute("data-act"), t = thread(S.cur);
     if (a === "retry") return load();
     if (a === "new") return newSheet("", false);
-    if (a === "new-group") return newSheet("", true);
     if (a === "room") { inboxScroll = window.scrollY; return setMode("room"); }
     if (a === "back") return setMode("dms");
     if (a === "edit" && t) return toggleDrop(t);
