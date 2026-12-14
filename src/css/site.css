@@ -13785,7 +13785,6 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 html body .mp-sliding-tabs>button:is(.is-on,.on,[aria-selected="true"]){background:transparent!important;box-shadow:none!important}
 /* Globe and chat share compact floating navigation. */
 .gl-nav{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);width:min(356px,94vw);height:44px;z-index:45;color:var(--ink)}
-.fd:not(.fd-tagview):has(.gl-nav){padding-top:calc(64px + env(safe-area-inset-top,0px))}
 .gl-nav .fd-tabs,.gl-search,.gl-results,.dmx-inbox .dmx-row{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);box-shadow:inset 0 0 0 1px var(--stroke),0 4px 18px #08133518;border-radius:999px}
 .gl-nav .fd-tabs{box-sizing:border-box;width:calc(100% - 52px);height:44px;padding:4px;gap:2px;transition:opacity 150ms,transform 250ms}
 html body .gl-nav .fd-tab{flex:1 1 auto;font-size:clamp(13px,3.7vw,15px);white-space:nowrap;padding:0 8px}
@@ -13820,7 +13819,7 @@ html.mp-bnav #mp-dock:not(.is-ready),html.mp-bnav:not(.mpd-is-menu):has(#journal
 html.mp-bnav #mp-dock:not(.is-ready){transition:none}
 
 .gl-nav{width:min(306px,90vw);height:38px}.gl-nav .fd-tabs,.gl-search{height:38px}.gl-search,.gl-toggle{width:38px}.gl-nav .fd-tabs{width:calc(100% - 44px)}html body .gl-nav .fd-tab{font-size:13px}
-.fd:not(.fd-tagview):has(.gl-nav){padding-top:48px}.gl-results{top:45px;padding:8px}.gl-results .gl-result{background:transparent;border-radius:12px;text-align:left;padding:9px;gap:10px}.gl-monogram{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--fill);font-size:13px}.gl-heading{display:block;padding:10px 10px 4px;font-weight:700;color:var(--muted)}
+.gl-results{top:45px;padding:8px}.gl-results .gl-result{background:transparent;border-radius:12px;text-align:left;padding:9px;gap:10px}.gl-monogram{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--fill);font-size:13px}.gl-heading{display:block;padding:10px 10px 4px;font-weight:700;color:var(--muted)}
 .fm-reaction-slots{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:0}.fm-reaction-slots label>span{display:none}.fm-reaction-slots input{border-radius:100px;padding:6px 0;font-size:21px}.fm-reaction-status:empty{display:none}
 .mp-avatar-crop{align-items:center;padding:14px;gap:14px}.mp-crop-range{width:min(168px,80%);accent-color:var(--ink)}.dmx-sheet-b button.on{display:inline-flex;align-items:center;gap:8px}.dmx-sheet-b .dmx-stack{display:inline-flex}.dmx-sheet-b .dmx-stack img+img{margin-left:-8px}
 html.mp-bnav #mp-dock.is-ready{transition:translate .42s var(--ease),transform .35s var(--ease),opacity .38s ease}
@@ -13966,7 +13965,8 @@ html.mp-bnav #mp-dock .mp-avatar-crop{padding-block-end:max(12px,calc(env(safe-a
 
 /* Stable Globe tab rail: one connected bar, three fixed slots, one moving selection. */
 .gl-nav{left:0;right:0;margin-inline:auto;transform:none}
-.fd.fd-tabview:has(>.gl-nav){padding-top:calc(60px + env(safe-area-inset-top,0px))}
+/* The page body already includes the iPhone safe area. Reserve only the rail here. */
+.fd.fd-tabview{padding-top:48px}
 .gl-nav .fd-tabs{
   --fd-slot-inset:3px;--fd-slot-gap:2px;
   padding:var(--fd-slot-inset);gap:var(--fd-slot-gap);
