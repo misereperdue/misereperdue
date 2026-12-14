@@ -49,18 +49,14 @@ async function run(browser, theme, reduce){
     const open=(id)=>p.evaluate(id=>{const el=document.querySelector('[data-open="'+id+'"]'); if(!el?.isConnected)throw Error("Missing current inbox row: "+id); el.click();},id);
     const home=p.locator('#chat>.dmx-pane>.dmx-inbox');
     const inboxBack=async()=> {
-      const exit=await p.locator('.dmx-head [data-act="back"]').evaluate(el=>{
+      const state=await p.locator('.dmx-head [data-act="back"]').evaluate(el=>{
         el.click();
         const chat=document.querySelector('#chat');
-        const preview=chat.querySelector(".dmx-return-preview");
-        return {exiting:chat.classList.contains('dmx-exiting'), motion:getComputedStyle(chat.querySelector('.chat-msgs')).animationName, preview:!!preview?.inert, top:preview?.firstElementChild.getBoundingClientRect().top ?? null};
+        const inbox=chat.querySelector('.dmx-pane>.dmx-inbox');
+        return {visible:!!inbox&&!inbox.inert, current:MPDM.target(), ghost:!!chat.querySelector('.dmx-return-preview'), moving:!!inbox?.getAnimations().some(a=>a.id==='dm-chat-return')};
       });
-      assert.equal(exit.exiting,!reduce);
-      assert.equal(exit.motion,reduce?'none':'dmx-chat-slide-away');
-      assert.equal(exit.preview,!reduce,'the real inbox is already visible during the Back handler');
+      assert.deepEqual(state,{visible:true,current:null,ghost:false,moving:!reduce});
       await home.waitFor();
-      if(!reduce)assert.ok(Math.abs(exit.top-(await home.boundingBox()).y)<1.5,'preview and live inbox share the same Y');
-      assert.equal(await p.locator('.dmx-return-preview').count(),0);
     };
     // The shell can begin Globe history before the inbox opens. Let that
     // request complete rather than relying on the network abort clock here.
@@ -81,13 +77,9 @@ async function run(browser, theme, reduce){
     assert.equal(await p.locator('.chat-inputrow').isVisible(),true);
     assert.equal(await p.locator('.chat-inputrow textarea').isEnabled(),true);
     assert.equal(await p.locator('.chat-msgs').innerText(),'');
-    const bubble=skeleton.locator('span').last();
-    if(reduce)assert.equal(await bubble.evaluate(e=>getComputedStyle(e).animationName),'none');
-    else {
-      const motion=await bubble.evaluate(e=>[...e.getAnimations()].map(a=>a.animationName));
-      assert.deepEqual(motion,['dmx-bubble-in']);
-      assert.equal(await skeleton.locator('.dmx-skeleton-bubbles').evaluate(e=>getComputedStyle(e).animationName),'dmx-shell-expand');
-    }
+    const layout=skeleton.locator('.dmx-skeleton-bubbles');
+    assert.equal(await layout.evaluate(e=>getComputedStyle(e).animationName),reduce?'none':'dmx-bubbles-appear');
+    assert.equal(await layout.evaluate(e=>getComputedStyle(e).transform),'none','placeholder geometry is never animated');
     assert.ok(await p.locator('.dmx-head-row').evaluate(e=>e.getAnimations().every(a=>!a.effect.getKeyframes().some(k=>k.translate||k.transform))), 'header stays in its fixed position');
     assert.ok(await p.locator('.chat-inputrow').evaluate(e=>e.getAnimations().every(a=>!a.effect.getKeyframes().some(k=>k.translate||k.transform))), 'composer stays in its fixed position');
     if(screenshots){await p.waitForTimeout(250);await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-skeleton.png')});}
