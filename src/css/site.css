@@ -12219,7 +12219,8 @@ html.mp-bnav.mpd-is-menu:has(#mp-profile-bar[data-phase="compact"]) #mpd-scrim{o
    - One curve (--nv-spring) and one timing for every shape; labels fade and slide (no blur filter).
    - The bar shifts (Chat's spot above the message box, the bottom edge, typing) with `translate`, not `bottom`.
    - One clean glass for every bubble: tint, blur, a hairline rim and a soft shadow (no moulded sheen). */
-html.mp-bnav #mp-dock{bottom:var(--mpd-edge);translate:0 calc(var(--mpd-edge) - var(--mpd-b,var(--mpd-edge)));transition:translate var(--mpd-motion) var(--ease),transform var(--mpd-motion) var(--ease),opacity var(--mpd-motion) ease;--mpd-motion:128ms;--mpd-quick:90ms}
+html.mp-bnav #mp-dock{bottom:var(--mpd-edge);translate:none;transition:transform var(--mpd-motion) var(--ease),opacity var(--mpd-motion) ease;--mpd-motion:128ms;--mpd-quick:90ms}
+html.mp-bnav #mp-dock.is-profile-bar{translate:0 calc(var(--mpd-edge) - var(--mpd-b,var(--mpd-edge)));transition-property:translate,transform,opacity}
 html.mp-bnav #mp-dock.mpd-away{transform:translate(-50%,12px) scale(.96)}
 .nv-el{transition:transform var(--mpd-motion) var(--nv-spring),width var(--mpd-motion) var(--nv-spring),height var(--mpd-motion) var(--nv-spring),border-radius var(--mpd-motion) var(--nv-spring),opacity var(--mpd-quick) var(--ease),scale var(--mpd-motion) var(--nv-spring)}
 .nv-el.nv-glass{transition-property:transform,width,height,border-radius,opacity,scale}

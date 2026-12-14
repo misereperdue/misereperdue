@@ -575,27 +575,17 @@
   });
   scrim && scrim.addEventListener("click", function () { closeMenu(); });
 
-  /* ---------- where it sits: above the message box in Chat, else the bottom edge ---------- */
+  /* The tabs belong to the device edge. Only a dock-owned sheet field
+     may lift the expanded surface. The chat input is deliberately not a
+     positioning anchor: it can be mounted before the inbox is restored. */
   function place() {
     if (html.classList.contains("fm-lock")) return;
-    var b = null, v = panelView();
-    if (kbLift) b = kbLift;
-    else if (v === "journal") {
-      // The Chats inbox uses the same edge as Shop/Globe. In a conversation
-      // the dock is hidden, even if the shared composer retains a keyboard offset.
-      var chat = document.querySelector("#journal #chat");
-      var ownsDock = chat && !chat.matches(".dmx-on,.dmx-room,.dmx-thread") && !(window.MPDM && hasToken());
-      var ir = ownsDock && chat.querySelector(".chat-inputrow");
-      if (ir && !ir.offsetHeight) ir = null;
-      /* the box's resting spot, not its computed one: right after the keyboard closes the box is still sliding
-         down, and measuring it mid-slide parked the nav in the middle of the screen (per dc: nav breaks) */
-      if (ir && ir.offsetHeight) b = Math.round((+ir.getAttribute("data-rest") || parseFloat(getComputedStyle(ir).bottom) || 0) + ir.offsetHeight + 10);
-    }
+    var focused = document.activeElement;
+    var b = menuOpen() && dock.contains(focused) && isField(focused) ? kbLift : 0;
     var cur = parseFloat(html.style.getPropertyValue("--mpd-b")) || 0;
     if (b) { if (Math.abs(b - cur) > 1) html.style.setProperty("--mpd-b", b + "px"); }
     else if (cur) html.style.removeProperty("--mpd-b");
-    /* Page room is worked out from where the pill is going, not where its slide currently is (no stale gap after a page change). */
-    if (!menuOpen() && !away) { if (b) html.style.setProperty("--mpd-clear", Math.round(b + H + 8) + "px"); else html.style.removeProperty("--mpd-clear"); }
+    if (!menuOpen() && !away) html.style.removeProperty("--mpd-clear");
   }
 
   /* ---------- typing: the bar steps aside ---------- */
@@ -724,12 +714,6 @@
   window.addEventListener("resize", function () { layout(); });
   window.addEventListener("orientationchange", function () { layout(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { seat(); });
-  var ir = null;
-  setInterval(function () {
-    var n = document.querySelector("#journal .chat-inputrow");
-    if (n !== ir) { ir = n; if (n && window.ResizeObserver) new ResizeObserver(function () { place(); }).observe(n); place(); }
-  }, 1000);
-
   window.MPDock = {
     el: dock,
     sync: sync,
