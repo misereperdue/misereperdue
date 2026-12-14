@@ -1131,8 +1131,12 @@ var MPShop = (function () {
     if (!tile || !tile.isConnected || !tile.getClientRects().length) return null;
     var picture=tile.querySelector("img"), box=tile.getBoundingClientRect(), style=getComputedStyle(tile);
     if(box.width<1||box.height<1||box.bottom<0||box.top>innerHeight)return null;
-    var shop=tile.closest("#shop");
-    return {box:box, tile:tile, shop:shop, shopBox:shop&&shop.getBoundingClientRect(), url:picture&&picture.complete&&picture.naturalWidth?picture.currentSrc||picture.src:"", radius:style.borderRadius, fill:style.backgroundColor};
+    var imageStyle=picture&&getComputedStyle(picture);
+    return {
+      box:box, url:picture&&picture.complete&&picture.naturalWidth?picture.currentSrc||picture.src:"",
+      radius:style.borderRadius, fill:style.backgroundColor,
+      fit:imageStyle&&imageStyle.objectFit, position:imageStyle&&imageStyle.objectPosition
+    };
   }
   function stagePoster(hero, url) {
     if (!hero || !url) return;
@@ -1156,55 +1160,54 @@ var MPShop = (function () {
     if(!origin||!hero.animate||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;
     var end=hero.getBoundingClientRect(), from=origin.box;
     if(!end.width||!end.height)return;
-    var layer=document.createElement("div"), frames=[], animations=[], watch, exitCleanup;
-    layer.className="mp-product-flight";layer.setAttribute("aria-hidden","true");
-    Object.assign(layer.style,{left:end.left+"px",top:end.top+"px",width:end.width+"px",height:end.height+"px",
-      backgroundColor:origin.fill||"transparent",borderRadius:getComputedStyle(hero).borderRadius});
-    if(origin.url) {
-      var img=document.createElement("img");img.alt="";img.src=origin.url;layer.appendChild(img);
-    }
+    var layer=null, animations=[], watch;
+    var settle={duration:224,easing:"cubic-bezier(.18,.76,.28,1)"};
     if(origin.url){
-      var dx=from.left-end.left,dy=from.top-end.top,sx=from.width/end.width,sy=from.height/end.height;
+      // Only the selected picture flies. Keeping the old grid off-screen avoids a second blurred
+      // page layer while Safari resolves the newly opened artwork.
+      layer=document.createElement("div");
+      layer.className="mp-product-flight";layer.setAttribute("aria-hidden","true");
+      var endRadius=getComputedStyle(hero).borderRadius;
+      Object.assign(layer.style,{left:end.left+"px",top:end.top+"px",width:end.width+"px",height:end.height+"px",
+        backgroundColor:origin.fill||"transparent",borderRadius:endRadius});
+      var img=document.createElement("img");
+      img.alt="";img.src=origin.url;
+      if(origin.fit&&origin.fit!=="fill")img.style.objectFit=origin.fit;
+      if(origin.position)img.style.objectPosition=origin.position;
+      layer.appendChild(img);
       document.body.appendChild(layer);
-      if(origin.shop&&origin.shopBox&&!origin.shop.classList.contains("on")){
-        var shop=origin.shop, sb=origin.shopBox, inert=shop.inert;
-        shop.style.setProperty("--mp-exit-top",sb.top+"px");shop.style.setProperty("--mp-exit-left",sb.left+"px");
-        shop.style.setProperty("--mp-exit-width",sb.width+"px");shop.inert=true;
-        shop.classList.add("mp-shop-exit");origin.tile.classList.add("mp-shop-origin");
-        var fade=shop.animate([{opacity:1},{opacity:0}],{duration:155,easing:"ease-out",fill:"both"});
-        exitCleanup=function(){
-          shop.classList.remove("mp-shop-exit");origin.tile.classList.remove("mp-shop-origin");shop.inert=inert;
-          shop.style.removeProperty("--mp-exit-top");shop.style.removeProperty("--mp-exit-left");shop.style.removeProperty("--mp-exit-width");
-          fade.cancel();exitCleanup=null;
-        };
-        fade.onfinish=function(){if(exitCleanup)exitCleanup();};
-      }
-      frames=[
-        {offset:0,transform:"translate3d("+dx+"px,"+dy+"px,0) scale("+sx+","+sy+")", opacity:1,borderRadius:origin.radius},
-        {offset:.72,transform:"none",opacity:1,borderRadius:getComputedStyle(hero).borderRadius},
-        {offset:1,transform:"none",opacity:0,borderRadius:getComputedStyle(hero).borderRadius}
-      ];
-      animations.push(layer.animate(frames,{duration:350,easing:"cubic-bezier(.22,.74,.16,1)",fill:"both"}));
-      animations.push(hero.animate([{opacity:0},{opacity:0,offset:.64},{opacity:1}],{duration:325,fill:"both"}));
+      var dx=from.left-end.left,dy=from.top-end.top,sx=from.width/end.width,sy=from.height/end.height;
+      animations.push(layer.animate([
+        {transform:"translate3d("+dx+"px,"+dy+"px,0) scale("+sx+","+sy+")",opacity:1,borderRadius:origin.radius},
+        {offset:.55,opacity:1},
+        {offset:.76,transform:"none",borderRadius:endRadius},
+        {transform:"none",opacity:0,borderRadius:endRadius}
+      ],Object.assign({},settle,{fill:"both"})));
+      // The destination is already rendered and tappable. Crossfade into it before the
+      // flyover ends instead of leaving the hero invisible until arrival.
+      animations.push(hero.animate([{opacity:.3},{offset:.62,opacity:.96},{opacity:1}],settle));
     }else{
-      animations.push(hero.animate([{opacity:.46,transform:"translateY(10px) scale(.98)"},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.22,.74,.16,1)"}));
+      animations.push(hero.animate([
+        {opacity:.76,transform:"translate3d(0,8px,0) scale(.986)"},
+        {opacity:1,transform:"none"}
+      ],settle));
     }
-    view.querySelectorAll(".article-card > :not(.carousel):not(.vip-3d)").forEach(function(el){
-      animations.push(el.animate([{opacity:0,transform:"translateY(9px)"},{opacity:1,transform:"none"}],
-        {duration:240,delay:55,fill:"backwards",easing:"cubic-bezier(.22,.74,.16,1)"}));
+    view.querySelectorAll(".article-card > :is(h1,.price,.carousel-controls)").forEach(function(el){
+      animations.push(el.animate([{opacity:.72,transform:"translate3d(0,5px,0)"},{opacity:1,transform:"none"}],settle));
     });
     function cleanup(){
       if(openingCleanup!==cleanup)return;
       openingCleanup=null;
       if(watch)watch.disconnect();
       window.removeEventListener("resize",cleanup);
-      animations.forEach(function(a){a.cancel();});
-      if(exitCleanup)exitCleanup();
-      layer.remove();
+      window.removeEventListener("pagehide",cleanup);
+      animations.forEach(function(animation){animation.cancel();});
+      if(layer)layer.remove();
     }
     openingCleanup=cleanup;
     animations[0].onfinish=cleanup;
     window.addEventListener("resize",cleanup,{once:true});
+    window.addEventListener("pagehide",cleanup,{once:true});
     watch=new MutationObserver(function(){if(!panel.classList.contains("on"))cleanup();});
     watch.observe(panel,{attributes:true,attributeFilter:["class"]});
   }

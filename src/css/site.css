@@ -13078,6 +13078,8 @@ html body #cart>.pay-badges.pay-sk-wrap{display:block;max-width:none;margin:var(
 @media (prefers-reduced-motion:reduce){.pay-all,.pay-more svg,.pay-sk{transition:none}}
 /* nothing may widen the page sideways: on iPhone it stretches the dock and its sheets past the right edge (per dc, Dec 4) */
 html,body{overflow-x:clip}
+/* Installed-app swipes stay inside the app; leave vertical scrolling and pull-to-refresh alone. */
+html.mp-page-swipe{overscroll-behavior-x:none}
 /* 07 badge, Glossy black (per dc, Dec 4): black seal with a white check and a fine white rim; the 07 pill is glossy
    black with a white seal and black check, everywhere (chat, profile, pickers), in both themes */
 html:root:root:root body .chat-verified{animation:none}
@@ -13781,7 +13783,7 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .mp-profile-bar,.chat-sheet-backdrop>.chat-sheet,.dmx-head,.chat-plus-menu,.nv-smenu{translate:0 var(--dismiss-offset,0px);transition:translate 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1))}
 :where(.mp-profile-bar,.fm-c,.dmx-pane,.dmx-sheet) button{transition:background-color 150ms ease,color 150ms ease,border-color 150ms ease,box-shadow 150ms ease}
 .dmx-row{transition:background-color 150ms ease,transform 150ms var(--nv-spring,cubic-bezier(.32,.72,0,1))}.dmx-row:active{transform:scale(.985)}
-.dmx-head-row,.mp-avatar-crop,.fm-reaction-editor{animation:mp-content-in 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1)) both}
+.mp-avatar-crop,.fm-reaction-editor{animation:mp-content-in 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1)) both}
 @keyframes mp-content-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.mp-avatar-crop,.fm-reaction-editor,.dmx-inbox,.dmx-head-row{animation:none}.mp-profile-bar,.chat-sheet-backdrop,.dmx-head,.mp-menu-tab-ind,:is(.dmx-pill,.dmx-inbox-filters) button,.dmx-row,:where(.mp-profile-bar,.fm-c,.dmx-pane,.dmx-sheet) button{transition:none!important}}
 .dmx-scrim.dmx-inline-sheet{position:static;inset:auto;padding:0;background:none;backdrop-filter:none;display:block}.dmx-inline-sheet .dmx-sheet{width:100%;max-width:none;box-sizing:border-box;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:12px 0 0}.dmx-inline-sheet .dmx-sheet-h{display:none}
@@ -14028,6 +14030,8 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox .dmx-row-m b{font-size:15px}
 .dmx-inbox .dmx-row-m small{display:block;min-width:0;max-width:100%;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmx-inbox .dmx-row-r{flex:none}
+.dmx-recent-time{display:flex;align-items:center;gap:var(--s-1);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dmx-recent-time svg{width:12px;height:12px;opacity:.75}
 .dmx-inbox .dmx-row-r .dmx-badge{display:grid;place-items:center;box-sizing:border-box;min-width:21px;height:21px;padding:0 4px;border-radius:var(--r-pill);background:#e6edf8;color:#152342;box-shadow:inset 0 1px 0 #fff;font-size:11px}
 .dmx-group-orb,.dmx-world{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:var(--chat-frost-hi);box-shadow:none}
 .dmx-group-orb:has(.dmx-group-faces){width:48px;background:none}
