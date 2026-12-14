@@ -17,15 +17,17 @@ for(const theme of ['dark','light']){
   if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'hello from the feed',media:[],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};else if(u.pathname==='/api/forum/categories')d={ok:true,categories:[{id:'general',name:'General'}]};else if(u.pathname==='/api/forum/threads')d={ok:true,threads:[th,{...th,id:'t2',title:'Two'}]};else if(u.pathname.startsWith('/api/forum/thread/'))d={ok:true,thread:th,replies:[]};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
- const tapOpen=async(sel,name)=>{const el=p.locator(sel).first();await el.waitFor({timeout:15000});const bb=await el.boundingBox();
+ const tapOpen=async(sel,name)=>{const el=p.locator(sel).first();await el.waitFor({timeout:15000});await el.scrollIntoViewIfNeeded();const bb=await el.boundingBox();
   await p.touchscreen.tap(bb.x+bb.width*.4,bb.y+bb.height/2);await p.waitForTimeout(800);
-  /* profiles open from the bottom nav pill (#mp-dock.is-profile-bar) */const r=await p.evaluate(()=>{const b=document.querySelector('#mp-dock.is-profile-bar .mp-profile-bar');if(!b)return null;const q=b.getBoundingClientRect(),cs=getComputedStyle(b);return{inn:true,out:false,vis:cs.visibility,l:q.left,r:q.right,t:q.top,b:q.bottom,w:q.width,h:q.height,vw:innerWidth,vh:innerHeight,name:b.textContent};});
+  /* profiles open from the active pill (.is-profile-bar) */const r=await p.evaluate(()=>{const b=document.querySelector('.is-profile-bar .mp-profile-bar');if(!b)return null;const q=b.getBoundingClientRect(),cs=getComputedStyle(b);return{inn:true,out:false,vis:cs.visibility,l:q.left,r:q.right,t:q.top,b:q.bottom,w:q.width,h:q.height,vw:innerWidth,vh:innerHeight,name:b.textContent};});
   assert(r,`${name}: popover did not open from a touch tap`);assert(r.inn&&!r.out&&r.vis==='visible',`${name}: popover not shown ${JSON.stringify(r)}`);
   assert(r.w>100&&r.h>=40&&r.l>=0&&r.r<=r.vw&&r.t>=0&&r.b<=r.vh,`${name}: popover off screen ${JSON.stringify(r)}`);assert(/other/.test(r.name),name+': wrong profile');
   if(theme==='dark')await p.screenshot({path:`${OUT}/${name}.png`});
   await p.waitForTimeout(400);await p.touchscreen.tap(r.vw/2,8);await p.waitForTimeout(500);await p.keyboard.press('Escape');await p.waitForTimeout(400);
-  await p.locator('#mp-dock.is-profile-bar').waitFor({state:'detached',timeout:5000});};
- await p.goto(ORIGIN+'/#journal');await p.waitForTimeout(1500);
+  await p.locator('.is-profile-bar').waitFor({state:'detached',timeout:5000});};
+ await p.goto(ORIGIN+'/#journal');
+ await p.locator('.dmx-globe-row').click();
+ await p.waitForTimeout(1500);
  for(const i of [1,2,3])await tapOpen('#chat .chat-avatar-click','chat-avatar-'+i);
  await p.goto(ORIGIN+'/#globe');await p.locator('#feed-root .fd-post').first().waitFor({timeout:15000});/* Globe is the feed (#456): tap post authors */
  for(const i of [1,2])await tapOpen('#feed-root .fd-post .fd-av','globe-author-'+i);
