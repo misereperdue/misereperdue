@@ -127,7 +127,7 @@
   // Group existing controls without recreating them or losing their save handlers.
   function settings(sheet) {
     var nodes=[].slice.call(sheet.children),groups={},current='Profile';
-    var hints={Profile:'Photo, name, bio & badge',Listening:'Choose your song',Signature:'Your forum signature',Notifications:'Push preferences & icon sounds',Account:'Password & recovery',VIP:'Membership & renewal'};
+    var hints={Profile:'Photo, name, bio & badge',Listening:'Choose your song',Signature:'Your forum signature',Notifications:'Device alerts & icon sounds',Account:'Password & recovery',VIP:'Membership & renewal'};
     /* an icon beside each section title (per dc, Dec 6) */
     /* filled section icons (per dc, Dec 8) */
     var fsvg=function(d){return '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="'+d+'"/></svg>';};
@@ -152,10 +152,10 @@
       group(current).appendChild(node);
     });
     if(window.MPIconFX){
-      var tone=el('label','mp-icon-sounds'),toggle=el('input');
-      toggle.type='checkbox';toggle.checked=window.MPIconFX.soundsEnabled();
-      toggle.addEventListener('change',function(){window.MPIconFX.setSoundsEnabled(toggle.checked);});
-      tone.appendChild(el('span','','Icon sounds'));tone.appendChild(toggle);group('Notifications').appendChild(tone);
+      var tone=el('div','mp-notice-row'),toggle=el('button','mp-notice-switch'),copy=el('span');
+      toggle.type='button';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label','Icon sounds');toggle.setAttribute('aria-checked',String(window.MPIconFX.soundsEnabled()));
+      toggle.addEventListener('click',function(){var on=toggle.getAttribute('aria-checked')!=='true';window.MPIconFX.setSoundsEnabled(on);toggle.setAttribute('aria-checked',String(on));});
+      copy.append(el('strong','','Icon sounds'),el('small','','Play a short sound when you tap supported icons.'));tone.append(copy,toggle);group('Notifications').appendChild(tone);
     }
     /* the photo row is just the avatar and its Change / remove chips (per dc, Dec 8) */
     var photo=sheet.querySelector('.chat-sheet-big');if(photo)photo.classList.add('mp-settings-photo');

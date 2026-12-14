@@ -208,5 +208,6 @@
   }
   /* leaving the app mid-take transcribes what was said (over 1.2s) instead of throwing it away */
   document.addEventListener("visibilitychange", function () { if (!document.hidden || !st || st.busy) return; st.rec && performance.now() - st.t0 > 1200 ? stop() : cancel(); });
+  document.addEventListener("mp-chat-composer-leaving", function () { if (st) cancel(); });
   window.addEventListener("pagehide", function () { st && cancel(); });
 })();

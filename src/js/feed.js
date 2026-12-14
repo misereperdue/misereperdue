@@ -1089,7 +1089,14 @@
     }
     if (opts.onCancel) { var cancel = btn("fd-c-cancel", "Cancel"); cancel.addEventListener("click", function (e) { e.stopPropagation(); opts.onCancel(); }); bar.appendChild(cancel); }
     bar.appendChild(post);
-    main.append(nm, ta, ac, thumbs, extraBox, bar);
+    var atField = el("div", "mp-at-field mp-at-feed"), atChip = btn("mp-at-chip"), atNext = btn("mp-at-next", "›", "Next username suggestion"), atStatus = el("span", "gl-sr");
+    atNext.hidden = atChip.hidden = true; atStatus.setAttribute("role", "status");
+    atChip.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+    atChip.addEventListener("click", function () { choose(acSel); });
+    atNext.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+    atNext.addEventListener("click", function () { acSel = (acSel + 1) % acItems.length; paintAc(); ta.focus(); });
+    atField.append(ta, atChip, atNext, atStatus);
+    main.append(nm, atField, ac, thumbs, extraBox, bar);
     f.append(railc, main);
     /* what you're replying to (per dc, #467): shown above the field while the pill is open */
     if (opts.bar || pm) {
@@ -1248,10 +1255,17 @@
       var pos = ta.selectionStart, before = ta.value.slice(0, pos), m = /(^|[\s(])([@#])([A-Za-z0-9_]{0,30})$/.exec(before);
       return m ? { kind: m[2], q: m[3].toLowerCase(), start: pos - m[3].length - 1, end: pos } : null;
     }
-    function hideAc() { ac.hidden = true; ac.innerHTML = ""; acItems = []; acTok = null; refresh(); }
+    function hideAc() { clearTimeout(acTimer); atNext.hidden = atChip.hidden = true; atStatus.textContent = ""; ac.hidden = true; ac.innerHTML = ""; acItems = []; acTok = null; refresh(); }
     function paintAc() {
       ac.innerHTML = "";
       if (!acItems.length) { hideAc(); return; }
+      if (acTok && acTok.kind === "@") {
+        ac.hidden = true; atChip.hidden = false; atNext.hidden = acItems.length < 2;
+        atChip.textContent = "@" + lc(acItems[acSel].user.username);
+        atStatus.textContent = atChip.textContent + " suggested" + (acItems.length > 1 ? ", " + (acSel + 1) + " of " + acItems.length + "; use arrow keys for more" : "");
+        refresh(); return;
+      }
+      atNext.hidden = atChip.hidden = true; atStatus.textContent = "";
       acItems.forEach(function (it, i) {
         var r = btn("fd-ac-row" + (i === acSel ? " on" : "")); r.setAttribute("role", "option"); r.setAttribute("aria-selected", i === acSel ? "true" : "false");
         if (it.user) { var a = el("span", "fd-ac-av"); a.appendChild(avatarNode(it.user.username, it.user, "sm")); r.append(a, el("span", "fd-ac-t", esc(lc(it.user.username)))); }
@@ -1271,6 +1285,7 @@
     }
     function suggest() {
       var t = tokenAt();
+      hideAc();
       if (!t) { hideAc(); return; }
       acTok = t;
       if (t.kind === "#") {
@@ -1278,26 +1293,26 @@
         acSel = 0; paintAc(); return;
       }
       if (!t.q) { hideAc(); return; }
-      clearTimeout(acTimer);
       acTimer = setTimeout(function () {
         lookupPeople(t.q).then(function (us) {
-          var now = tokenAt(); if (!now || now.q !== t.q || now.kind !== "@") return;
+          var now = tokenAt(); if (document.activeElement !== ta || acTok !== t || !now || now.start !== t.start || now.q !== t.q || now.kind !== "@") return;
           acItems = us.filter(function (x) { return lc(x.username) !== meKey(); }).slice(0, 5).map(function (x) { return { user: x }; });
           acSel = 0; paintAc();
         });
       }, 140);
     }
-    ta.addEventListener("input", onType);
+    ta.addEventListener("input", function (e) { if (!e.isComposing) onType(); else hideAc(); });
+    ta.addEventListener("compositionend", onType);
     ta.addEventListener("click", suggest);
     ta.addEventListener("keydown", function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { cancelable: true })); return; }
-      if (ac.hidden || !acItems.length) return;
+      if ((ac.hidden && atChip.hidden) || !acItems.length || e.isComposing) return;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); acSel = (acSel + (e.key === "ArrowDown" ? 1 : acItems.length - 1)) % acItems.length; paintAc(); }
-      else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); choose(acSel); }
+      else if (e.key === "Enter" || (e.key === "Tab" && !e.shiftKey)) { e.preventDefault(); choose(acSel); }
       else if (e.key === "Escape") hideAc();
     });
     ta.addEventListener("focus", refresh);
-    ta.addEventListener("blur", function () { setTimeout(function () { if (document.activeElement !== ta) { ac.hidden = true; } refresh(); }, 150); });
+    ta.addEventListener("blur", function () { setTimeout(function () { if (!atField.contains(document.activeElement)) { hideAc(); } refresh(); }, 150); });
     function insertChar(ch) {
       var s = ta.selectionStart == null ? ta.value.length : ta.selectionStart, e2 = ta.selectionEnd == null ? s : ta.selectionEnd;
       var pre = ta.value.slice(0, s), add = (pre && !/\s$/.test(pre) ? " " : "") + ch;

@@ -1734,7 +1734,9 @@
     try { Object.keys(De).forEach(function (id) { De[id] && De[id].reactions && we(id, De[id].reactions); }); } catch (e) {}
   });
   function mpPMStart(e) {
+    if (window.MPDM && !c.classList.contains("dmx-room")) MPDM.open("room");
     mpPM.to = e;
+    document.dispatchEvent(new Event("mp-chat-recipient-change"));
     // A profile on Globe must reveal Chat before focusing its private composer.
     if (!document.querySelector('#journal.on')) {
       if (window.MPNav && MPNav.show) MPNav.show('journal');
@@ -1762,6 +1764,7 @@
   }
   function mpPMStop() {
     mpPM.to = null;
+    document.dispatchEvent(new Event("mp-chat-recipient-change"));
     var e = mpPMRow();
     if (e) {
       var t = e.querySelector(".chat-pm-chip");
@@ -2692,12 +2695,14 @@
         }));
     }
     function l() {
+      switchComposerLane();
       var e = a.value.trim(), dmT = window.MPDM && MPDM.target ? MPDM.target() : null, to = dmT ? null : mpPM.to;
       if(c.classList.contains("dmx-on")&&!/^[a-z0-9-]{6,40}$/.test(dmT||""))return;
       if (H.some(function (e) { return e.uploading; })) return;
       if (e || h) {
         a.value = "";grow();
         var tL = h ? h.map(function (e) { return { id: e.id, kind: e.kind }; }) : [null];
+        H.forEach(releasePreview);
         ((H = []), b());
         var r = n.querySelector(".chat-send");
         r && (r.classList.remove("holo"), r.offsetWidth, r.classList.add("holo"));
@@ -2840,31 +2845,9 @@
       sendBtn.addEventListener("pointerdown",keepFocus);
       sendBtn.addEventListener("mousedown",keepFocus);
     }
-    ((function () {
-        var e = null;
-        try {
-          e = sessionStorage.getItem("mp-share-draft");
-        } catch (e) {}
-        if (!e) return;
-        var t = c.querySelector(".chat-inputbar textarea");
-        if (!t) return;
-        try {
-          sessionStorage.removeItem("mp-share-draft");
-        } catch (e) {}
-        t.value = e;
-        try {
-          t.focus();
-        } catch (e) {}
-        try {
-          t.dispatchEvent(new Event("input", { bubbles: !0 }));
-        } catch (e) {}
-      })(),
-      Et().then(function (e) {
-        e &&
-          E("/api/push/subscribe", { method: "POST", body: { subscription: e.toJSON() } }).catch(
-            function () {},
-          );
-      }));
+    Et().then(function (e) {
+      if (e) E("/api/push/subscribe", { method: "POST", body: { subscription: e.toJSON() } }).catch(function () {});
+    });
     /* Composer tray (per dc): thumbnails of every picked photo/video with a
        remove (x) each and an upload spinner; send works with photos only. */
     var H = [],
@@ -2873,6 +2856,64 @@
       f = c.querySelector(".chat-file"),
       g = c.querySelector(".chat-plus"),
       hSeq = 0;
+    // Globe, every DM, and whispers share the textarea and tray, not their drafts.
+    var composerDrafts = new Map(), composerLane = getComposerLane(), composerEpoch = 0, pickerEpoch = 0;
+    function getComposerLane() {
+      var id = window.MPDM?.target();
+      return id ? "dm:" + id : c.classList.contains("dmx-on") ? "inbox" :
+        mpPM.to ? "whisper:" + String(mpPM.to).toLowerCase() : "globe";
+    }
+    function releasePreview(file) {
+      if (file.preview && file.preview.startsWith("blob:")) URL.revokeObjectURL(file.preview);
+    }
+    function switchComposerLane() {
+      if (!a.isConnected) return;
+      var to = getComposerLane();
+      if (to === composerLane) return;
+      document.dispatchEvent(new Event("mp-chat-composer-leaving"));
+      c.querySelector(".chat-plus-menu.is-in")?._close?.();
+      if (mpGpDraft) mpGpClearPreview({instant:true});
+      var row = a.closest(".chat-inputrow"), chip = row?.querySelector(".chat-pm-chip");
+      if (chip) {
+        var whisper = to.startsWith("whisper:");
+        chip.hidden = !whisper;
+        chip.style.display = whisper ? "" : "none";
+        row.classList.toggle("chat-pm-mode", whisper);
+        Le()?.style.setProperty("--pm-h", whisper ? "46px" : "0px");
+      }
+      var ready = H.filter(function(file) {
+        if (!file.uploading) return true;
+        releasePreview(file); return false;
+      });
+      if (a.value || ready.length) {
+        composerDrafts.delete(composerLane);
+        composerDrafts.set(composerLane, {text:a.value, media:ready});
+        if (composerDrafts.size > 20) {
+          var first = composerDrafts.keys().next().value;
+          composerDrafts.get(first).media.forEach(releasePreview);
+          composerDrafts.delete(first);
+        }
+      }
+      var next = composerDrafts.get(to);
+      composerDrafts.delete(to);
+      composerLane = to;
+      composerEpoch++;
+      a.value = next?.text || "";
+      H = next?.media || [];
+      grow();
+      b();
+      a.dispatchEvent(new Event("mp-chat-draft-restored"));
+    }
+    document.addEventListener("mp-chat-view-change", switchComposerLane, {signal:mpComposerViewport.signal});
+    document.addEventListener("mp-chat-recipient-change", switchComposerLane, {signal:mpComposerViewport.signal});
+    try {
+      var sharedText = sessionStorage.getItem("mp-share-draft");
+      if (sharedText) {
+        sessionStorage.removeItem("mp-share-draft");
+        if (composerLane === "globe") { a.value = sharedText; grow(); }
+        else composerDrafts.set("globe", {text:sharedText, media:[]});
+      }
+    } catch (_) {}
     f && f.setAttribute("multiple", "");
     (function () {
       var e = c.querySelector(".chat-inputrow");
@@ -2975,12 +3016,16 @@
                 : y((e && e.error) || "Couldn't upload.", r));
           })
           .catch(function () {
-            y("Couldn't reach the chat server.", r);
+            if (H.includes(r)) y("Couldn't reach the chat server.", r);
           }));
     }
     (g &&
       f &&
       (f.addEventListener("change", function () {
+        var epoch = pickerEpoch;
+        if (epoch !== composerEpoch) { f.value = ""; return; }
+        function upload() { if (epoch === composerEpoch && a.isConnected) w.apply(null, arguments); }
+        function failed() { if (epoch === composerEpoch && a.isConnected) y.apply(null, arguments); }
         var eL = Array.prototype.slice.call(f.files || [], 0, 10);
         f.value = "";
         eL.forEach(function (e) {
@@ -2988,7 +3033,7 @@
           var t = 0 === e.type.indexOf("video/"),
             n = "image/gif" === e.type,
             a = s && (s.member || s.owner) ? 20 : 8; // matches the Worker /api/media caps
-          if (e.size > 1024 * a * 1024) y("That file is too big (" + a + " MB max).");
+          if (e.size > 1024 * a * 1024) failed("That file is too big (" + a + " MB max).");
           else if (t || n) {
             if (n) {
               var r = new FileReader();
@@ -3003,26 +3048,26 @@
                   if ("GIF8" === n) {
                     var o = new FileReader();
                     ((o.onload = function () {
-                      w(o.result, "image");
+                      upload(o.result, "image");
                     }),
                       (o.onerror = function () {
-                        y("Couldn't read that file.");
+                        failed("Couldn't read that file.");
                       }),
                       o.readAsDataURL(e));
-                  } else y("That file isn't a real GIF.");
+                  } else failed("That file isn't a real GIF.");
                 }),
                 (r.onerror = function () {
-                  y("Couldn't read that file.");
+                  failed("Couldn't read that file.");
                 }),
                 void r.readAsArrayBuffer(e.slice(0, 4))
               );
             }
             var o = new FileReader();
             ((o.onload = function () {
-              w(o.result, t ? "video" : "image");
+              upload(o.result, t ? "video" : "image");
             }),
               (o.onerror = function () {
-                y("Couldn't read that file.");
+                failed("Couldn't read that file.");
               }),
               o.readAsDataURL(e));
           } else
@@ -3042,14 +3087,14 @@
                       (o.height = a),
                       o.getContext("2d").drawImage(n, 0, 0, e, a),
                       URL.revokeObjectURL(t),
-                      w(o.toDataURL("image/jpeg", 0.82), "image"));
+                      upload(o.toDataURL("image/jpeg", 0.82), "image"));
                   }),
                     (n.onerror = function () {
-                      (URL.revokeObjectURL(t), y("Couldn't read that photo."));
+                      (URL.revokeObjectURL(t), failed("Couldn't read that photo."));
                     }),
                     (n.src = t));
                 })(e)
-              : y("This type of file is not supported.");
+              : failed("This type of file is not supported.");
         }
         });
       }),
@@ -3082,7 +3127,7 @@
                 : '<button type="button" role="menuitem" class="chat-pmenu-row is-locked" data-act="poll-locked" aria-disabled="true"><svg ' + ico + '><path d="M21 21H10C6.70017 21 5.05025 21 4.02513 19.9749C3 18.9497 3 17.2998 3 14V3"/><path d="M13 10L13 21"/><path d="M18 13L18 21"/><path d="M8 13L8 20"/><path d="M21 7.98693C19.16 7.98693 17.1922 8.24252 15.8771 6.49346C14.3798 4.50218 11.6202 4.50218 10.1229 6.49346C8.80782 8.24252 6.84003 7.98693 5 7.98693H3"/></svg><span>Poll</span><em>VIP</em></button>'
               : '') +
             '<div class="chat-pmenu-sep" role="separator"></div><button type="button" role="menuitem" class="chat-pmenu-row chat-misery-fm" aria-label="misery fm"><span class="chat-misery-fm-logo" role="img" aria-label="misery fm"></span><em' + (window.MPFM && MPFM.isLive() ? ' class="chat-fm-pill">LIVE' : ">") + "</em></button>";
-          m.querySelector('[data-act="media"]').addEventListener("click", function () { close(); f.setAttribute("accept", "image/*,video/*"); f.click(); });
+          m.querySelector('[data-act="media"]').addEventListener("click", function () { close(); f.setAttribute("accept", "image/*,video/*"); pickerEpoch = composerEpoch; f.click(); });
           /* no Globe row in the + menu any more (per dc, Dec 3); Discuss on a Globe post still attaches it */
           m.querySelector('[data-act="music"]').addEventListener("click", function (e) { e.stopPropagation(); mpMorph(m, "music", close); });
           m.querySelector('[data-act="gif"]').addEventListener("click", function (e) { e.stopPropagation(); mpMorph(m, "gif", close); });
@@ -3423,12 +3468,30 @@
      The Worker's full user lists are owner-only, so this is client-side. */
   var mpMnOn = null, mpMnAt = 0;
   function mpMention(inp) {
-    var box = null, items = [], sel = 0, tok = null;
+    var items = [], sel = 0, tok = null;
+    var field = document.createElement("div"), chip = document.createElement("button"), next = document.createElement("button"), status = document.createElement("span");
+    field.className = "mp-at-field mp-at-chat"; chip.className = "mp-at-chip"; chip.type = "button"; chip.hidden = true;
+    status.className = "gl-sr"; status.setAttribute("role", "status");
+    next.className = "mp-at-next"; next.type = "button"; next.hidden = true; next.textContent = "›";
+    next.setAttribute("aria-label", "Next username suggestion");
+    inp.before(field); field.append(inp, chip, next, status);
+    next.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+    next.addEventListener("click", function () { sel = (sel + 1) % items.length; paint(); inp.focus(); });
+    chip.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+    chip.addEventListener("click", function () { if (items[sel]) pick(items[sel]); });
     function me() { return (s && s.username ? s.username : "").toLowerCase(); }
     function pool() {
       var m = Object.create(null);
       Object.keys(Je || {}).forEach(function (k) { var u = Je[k]; u && u.username && (m[k] = { username: u.username, avatar: u.avatar, v: u.hasImg ? u.imgV : void 0 }); });
       (mpMnOn || []).forEach(function (u) { var n = "string" == typeof u ? u : u && u.username; if (!n) return; var k = n.toLowerCase(); m[k] || (m[k] = { username: n, avatar: u.avatar, v: u.hasAvatarImg ? u.avatarV : void 0 }); });
+      var id = window.MPDM?.target(), threads = window.MPDM?.state?.threads || [];
+      if (id) {
+        var group = threads.find(function (t) { return t.id === id; });
+        if (group) {
+          m = Object.create(null);
+          group.members.forEach(function (u) { m[u.username.toLowerCase()] = u; });
+        }
+      }
       return Object.keys(m).filter(function (k) { return k !== me() && !(window.mpHide && mpHide.is(m[k].username)); }).map(function (k) { return m[k]; });
     }
     function loadOnline() {
@@ -3440,7 +3503,7 @@
       var m = /(^|\s)@([A-Za-z0-9_.]{0,30})$/.exec(v.slice(0, c));
       return m ? { start: c - m[2].length - 1, end: c, q: m[2].toLowerCase() } : null;
     }
-    function close() { box && box.remove(); box = null; items = []; tok = null; }
+    function close() { next.hidden = chip.hidden = true; status.textContent = ""; items = []; tok = null; }
     function pick(u) {
       if (!tok) return;
       var v = inp.value, after = v.slice(tok.end).replace(/^[A-Za-z0-9_.]*/, "");
@@ -3451,7 +3514,9 @@
       inp.dispatchEvent(new Event("input", { bubbles: true }));
     }
     function paint() {
-      [].forEach.call(box.children, function (b, i) { b.classList.toggle("is-sel", i === sel); i === sel && b.scrollIntoView && b.scrollIntoView({ block: "nearest" }); });
+      var name = mpAt(items[sel].username);
+      chip.textContent = name; chip.hidden = false; next.hidden = items.length < 2;
+      status.textContent = name + " suggested" + (items.length > 1 ? ", " + (sel + 1) + " of " + items.length + "; use arrow keys for more" : "");
     }
     function update() {
       tok = token();
@@ -3463,28 +3528,20 @@
       pre.sort(function (a, b) { return a.username.localeCompare(b.username); });
       items = pre.concat(con).slice(0, 30);
       if (!items.length) return close();
-      var row = inp.closest(".chat-inputrow") || inp.parentNode;
-      if (!box) { box = document.createElement("div"); box.className = "chat-plus-menu chat-mention-menu is-in"; box.setAttribute("role", "listbox"); row.appendChild(box); }
-      box.innerHTML = ""; sel = Math.min(sel, items.length - 1);
-      items.forEach(function (u, i) {
-        var b = document.createElement("button"); b.type = "button"; b.className = "chat-pmenu-row"; b.setAttribute("role", "option");
-        try { var av = J(u.username, u.avatar, "xs", u.v); av && b.appendChild(av); } catch (_) {}
-        var t = document.createElement("span"); t.textContent = mpAt(u.username); b.appendChild(t);
-        b.addEventListener("pointerdown", function (e) { e.preventDefault(); });
-        b.addEventListener("click", function (e) { e.preventDefault(); pick(u); });
-        box.appendChild(b);
-      });
+      sel = Math.min(sel, items.length - 1);
       paint();
     }
-    inp.addEventListener("input", function () { sel = 0; update(); });
+    inp.addEventListener("input", function (e) { sel = 0; if (e.isComposing) close(); else update(); });
+    inp.addEventListener("compositionend", update);
+    inp.addEventListener("mp-chat-draft-restored", close);
     inp.addEventListener("click", update);
     inp.addEventListener("keyup", function (e) { /^Arrow(Left|Right)$|^Home$|^End$/.test(e.key) && update(); });
-    inp.addEventListener("blur", function () { setTimeout(close, 120); });
+    field.addEventListener("focusout", function (e) { if (!field.contains(e.relatedTarget)) close(); });
     inp.addEventListener("keydown", function (e) {
-      if (!box) return;
+      if (chip.hidden || e.isComposing) return;
       if (e.key === "ArrowDown") { e.preventDefault(); sel = (sel + 1) % items.length; paint(); }
       else if (e.key === "ArrowUp") { e.preventDefault(); sel = (sel - 1 + items.length) % items.length; paint(); }
-      else if ((e.key === "Enter" || e.key === "Tab") && items[sel]) { e.preventDefault(); e.stopImmediatePropagation(); pick(items[sel]); }
+      else if ((e.key === "Enter" || (e.key === "Tab" && !e.shiftKey)) && items[sel]) { e.preventDefault(); e.stopImmediatePropagation(); pick(items[sel]); }
       else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
     }, true);
   }
@@ -7314,38 +7371,29 @@
     ((j.className = "chat-pw-title"),
       (j.textContent = "Notifications"),
       o.appendChild(j));
-    var R = document.createElement("div"),
-      B = !1;
-    try {
-      B =
-        !(
-          !window.matchMedia || !window.matchMedia("(display-mode: standalone)").matches
-        ) || !!navigator.standalone;
-    } catch (e) {}
-    ((R.textContent = B
-      ? "Get notified for mentions, replies, whispers, and VIP upgrades."
-      : "Download the web app to enable push notifications."),
-      (R.style.cssText = "font-size:12px;opacity:.55;margin:2px 0 2px;"),
-      o.appendChild(R));
+    var R = document.createElement("p"),
+      B = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || !!navigator.standalone;
+    R.className = "mp-notice-help";
+    R.textContent = "Add Misère Perdue to your Home Screen, then open it from there to turn on push notifications.";
+    if (!B) o.appendChild(R);
+    var pushStatus = document.createElement("p");
+    pushStatus.className = "mp-notice-error";
+    pushStatus.setAttribute("role", "status");
     var U = (function (e, t) {
         var n = document.createElement("div");
-        n.style.cssText =
-          "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;";
-        var a = document.createElement("span");
-        ((a.textContent = "Push notifications"), (a.style.cssText = "font-size:14px;"));
+        n.className = "mp-notice-row";
+        var a = document.createElement("span"), title = document.createElement("strong"), help = document.createElement("small");
+        title.textContent = "Push notifications";
+        help.textContent = "Get alerts for messages, mentions and replies.";
+        a.append(title, help);
         var r = document.createElement("button");
-        ((r.type = "button"),
-          r.setAttribute("aria-label", "Toggle push notifications"),
-          (r.style.cssText =
-            "position:relative;flex:none;width:46px;height:27px;border-radius:999px;border:none;cursor:pointer;transition:background .2s;padding:0;"));
-        var o = document.createElement("span");
-        ((o.style.cssText =
-          "position:absolute;top:2px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,0.3);transition:left .2s;"),
-          r.appendChild(o));
+        r.type = "button";
+        r.className = "mp-notice-switch";
+        r.setAttribute("role", "switch");
+        r.setAttribute("aria-label", "Push notifications");
         var i = !!e,
           c = function () {
-            ((r.style.background = i ? "#4ade80" : "rgba(255,255,255,0.25)"),
-              (o.style.left = i ? "21px" : "2px"));
+            r.setAttribute("aria-checked", String(i));
           };
         return (
           c(),
@@ -7365,6 +7413,7 @@
           }
         );
       })(!1, function (e) {
+        pushStatus.textContent = "";
         e
           ? ("Notification" in window
               ? Notification.requestPermission()
@@ -7392,23 +7441,15 @@
               : Promise.reject(new Error("Notifications not supported on this browser"))
             ).catch(function (e) {
               (U.set(!1),
-                (be.textContent =
+                (pushStatus.textContent =
                   (e && e.message) || "Couldn't enable notifications."));
             })
           : kt().catch(function () {});
-      }),
-      D = !1;
-    try {
-      D =
-        !(
-          !window.matchMedia || !window.matchMedia("(display-mode: standalone)").matches
-        ) || !!navigator.standalone;
-    } catch (e) {}
-    D && o.appendChild(U.el);
-    var F = document.createElement("div");
-    ((F.style.cssText = "font-size:11px;opacity:.45;margin:2px 0 8px;"),
-      (F.textContent = "Push ID: —"),
-      D && o.appendChild(F));
+      });
+    var F = document.createElement("p");
+    if (B) o.append(U.el, pushStatus, F);
+    F.className = "mp-notice-device";
+    F.hidden = true;
     function V(e, t, n, a) {
       var r = document.createElement(e);
       return (
@@ -7438,7 +7479,8 @@
                   })
                   .join("")
                   .slice(0, 12);
-                F.textContent = "Push ID: " + t;
+                F.textContent = "Device ID: " + t;
+                F.hidden = false;
               })
               .catch(function () {});
         } catch (e) {}
