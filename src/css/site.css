@@ -5275,8 +5275,6 @@ html.mp-dm-loading #journal #chat.dmx-thread .chat-msgs,
 html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-msgs,
 html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-inputrow,
 html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-typing{visibility:hidden;opacity:0;pointer-events:none}
-.mp-chat-load-status{position:fixed;z-index:24;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;pointer-events:none}
-.mp-chat-load-status[hidden]{display:none}
 .mp-chat-load-note{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 html.mp-pr-hold,html.mp-pr-hold body{overscroll-behavior-y:none}
 html.mp-pr-hold #shop.on,html.mp-pr-hold #product.on,html.mp-pr-hold #cart.on{will-change:transform}
@@ -7096,13 +7094,12 @@ svg[data-hi].hi-play {
   border-radius: var(--r-3);
   background: rgba(128, 128, 128, 0.12);
 }
-/* Reserve the photo slot from the first paint, including on a cold image cache.
-   Keep the whole photo visible; the full-size viewer remains unchanged. */
-#chat .chat-photo-card .chat-layout-image {
-  display: block;
-  width: min(200px, 56vw);
-  height: min(150px, 42vw);
-  object-fit: contain;
+/* Keep the original aspect ratio. Reserve the exact thumbnail shape when
+   dimensions are already known; unknown photos fall back to intrinsic sizing. */
+#chat .chat-photo-card .chat-layout-image.has-known-size {
+  width: var(--chat-photo-width);
+  height: auto;
+  aspect-ratio: var(--chat-photo-ratio);
 }
 #chat .chat-photo-card .chat-layout-image.is-unavailable {
   display: grid;
@@ -7123,9 +7120,11 @@ svg[data-hi].hi-play {
 .chat-photo-stacked {
   position: relative;
 }
-#chat .chat-photo-stacked .chat-photo-card .chat-media {
+#chat .chat-photo-stacked .chat-photo-card .chat-media,
+#chat .chat-photo-stacked .chat-photo-card .chat-layout-image.has-known-size {
   width: min(180px, 50vw);
   height: min(180px, 50vw);
+  aspect-ratio: 1;
   max-height: none;
   display: block;
 }
