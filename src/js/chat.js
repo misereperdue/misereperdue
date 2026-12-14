@@ -7006,27 +7006,7 @@
           else if (e.size > 10485760) k("That image is too big (10 MB max).");
           else {
             var t = function () {
-              var t = URL.createObjectURL(e),
-                n = new Image();
-              ((n.onload = function () {
-                var e = 256,
-                  a = document.createElement("canvas");
-                ((a.width = e), (a.height = e));
-                var r = a.getContext("2d"),
-                  o = Math.min(n.width, n.height);
-                (r.drawImage(
-                  n,
-                  (n.width - o) / 2,
-                  (n.height - o) / 2,
-                  o,
-                  o,
-                  0,
-                  0,
-                  e,
-                  e,
-                ),
-                  URL.revokeObjectURL(t));
-                var i = a.toDataURL("image/jpeg", 0.85);
+              MPProfiles.cropAvatar(o, e, function(i) {
                 ((be.textContent = ""),
                   phFx("busy"),
                   E("/api/avatar", { method: "POST", body: { image: i } })
@@ -7043,12 +7023,7 @@
                     .catch(function () {
                       phFx(null); phErr("Couldn't reach the server");
                     }));
-              }),
-                (n.onerror = function () {
-                  (URL.revokeObjectURL(t),
-                    (be.textContent = "Couldn't read that image."));
-                }),
-                (n.src = t));
+              }, function(message) { be.textContent = message; });
             };
             if ("image/gif" === e.type) {
               var n = new FileReader();

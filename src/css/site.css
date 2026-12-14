@@ -13759,3 +13759,29 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 [data-theme="dark"] .dmx-ring{--dg-a:rgba(40,110,72,.55);--dg-b:rgba(20,56,44,.7)}
 .dmx-ring>span{flex:1;min-width:0;display:flex;flex-direction:column}
 .dmx-audio{display:none}
+/* Shared interaction rhythm: compositor-only entrances, measured pill travel. */
+.mp-avatar-crop{display:flex;flex-direction:column;gap:16px;padding:8px 4px 12px;text-align:center;animation:mp-content-in 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1)) both}
+.mp-avatar-crop>strong{font-size:22px}.mp-avatar-crop>p{margin:0;color:var(--muted);font-size:13px}
+.mp-avatar-frame{position:relative;width:min(240px,100%);aspect-ratio:1;margin:0 auto;overflow:hidden;border-radius:50%;background:var(--fill);outline:1px solid var(--stroke);touch-action:none;cursor:grab;isolation:isolate}
+.mp-avatar-frame:active{cursor:grabbing}.mp-avatar-frame img{position:absolute;left:50%;top:50%;translate:-50% -50%;max-width:none!important;object-fit:fill;pointer-events:none;user-select:none}
+.mp-avatar-crop input[type=range]{width:min(280px,100%);margin:4px auto;accent-color:var(--ink);touch-action:pan-x}
+.mp-avatar-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.mp-avatar-actions button,.fm-reaction-edit{border:0;box-shadow:inset 0 0 0 1px var(--stroke);border-radius:999px;padding:8px 16px;background:var(--fill);color:var(--ink);font:600 14px var(--font);cursor:pointer}
+.mp-avatar-actions button:last-child{background:var(--ink);color:var(--bg)}
+.fm-reaction-edit{display:block;margin:8px auto 0;padding:8px 12px;font-size:13px;color:var(--muted)}
+.fm-reaction-editor{padding:16px 4px;text-align:center}.fm-reaction-editor>strong{font-size:22px}.fm-reaction-editor p{font-size:13px;color:var(--muted)}
+.fm-reaction-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}.fm-reaction-slots label{min-width:0;display:grid;gap:4px}.fm-reaction-slots label>span{font-size:11px;color:var(--muted)}
+.fm-reaction-slots input{width:100%;min-width:0;box-sizing:border-box;text-align:center;font-size:28px;border-radius:16px;border:0;box-shadow:inset 0 0 0 1px var(--stroke);background:var(--fill);color:var(--ink);padding:12px 4px}
+.fm-reaction-status:empty{display:none}
+.dmx-pill.mp-sliding-tabs{isolation:isolate}.dmx-pill.mp-sliding-tabs>button{position:relative;z-index:1;transition:color 250ms ease,transform 150ms ease}
+.dmx-pill.mp-sliding-tabs>button.on{background:transparent;box-shadow:none}
+.dmx-pill>.mp-menu-tab-ind{background:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.mp-menu-tab-ind{transition:transform 420ms var(--nv-spring,cubic-bezier(.32,.72,0,1)),width 420ms var(--nv-spring,cubic-bezier(.32,.72,0,1)),height 250ms ease!important}
+.mp-profile-bar,.chat-sheet-backdrop>.chat-sheet,.dmx-head,.chat-plus-menu,.nv-smenu{translate:0 var(--dismiss-offset,0px);transition:translate 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1))}
+:where(.mp-profile-bar,.fm-c,.dmx-pane,.dmx-sheet) button{transition:background-color 150ms ease,color 150ms ease,border-color 150ms ease,box-shadow 150ms ease}
+.dmx-row{transition:background-color 150ms ease,transform 150ms var(--nv-spring,cubic-bezier(.32,.72,0,1))}.dmx-row:active{transform:scale(.985)}
+.dmx-inbox,.dmx-head-row,.mp-avatar-crop,.fm-reaction-editor{animation:mp-content-in 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1)) both}
+@keyframes mp-content-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.mp-avatar-crop,.fm-reaction-editor,.dmx-inbox,.dmx-head-row{animation:none}.mp-profile-bar,.chat-sheet-backdrop,.dmx-head,.mp-menu-tab-ind,.dmx-pill button,.dmx-row,:where(.mp-profile-bar,.fm-c,.dmx-pane,.dmx-sheet) button{transition:none!important}}
+.dmx-scrim.dmx-inline-sheet{position:static;inset:auto;padding:0;background:none;backdrop-filter:none;display:block}.dmx-inline-sheet .dmx-sheet{width:100%;max-width:none;box-sizing:border-box;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:12px 0 0}.dmx-inline-sheet .dmx-sheet-h{display:none}
+
+html body .mp-sliding-tabs>button:is(.is-on,.on,[aria-selected="true"]){background:transparent!important;box-shadow:none!important}
