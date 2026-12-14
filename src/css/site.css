@@ -14048,9 +14048,11 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox .dmx-globe-row .dmx-row-m small{color:var(--signal-text)}
 .dmx-inbox .dmx-globe-row .dmx-row-m small[hidden]{display:none}
 .dmx-globe-row .dmx-row-m,.dmx-globe-next{position:relative;z-index:1}
+.dmx-globe-row .dmx-row-m{flex:0 1 auto}
 .dmx-globe-next{display:grid;place-items:center;color:var(--signal);transform:rotate(180deg)}
-.dmx-signal-wave{flex:none;display:grid;place-items:center;width:46px;height:20px;color:var(--signal);pointer-events:none}
-.dmx-signal-wave svg{width:100%;height:auto;fill:none;stroke-width:1.4}
+.dmx-signal-wave{flex:1 0 32px;min-width:0;display:block;height:22px;color:var(--signal);pointer-events:none}
+.dmx-signal-wave svg{display:block;width:100%;height:100%;fill:none;stroke-width:1.4}
+.dmx-signal-wave path{vector-effect:non-scaling-stroke}
 .dmx-signal-wave path:first-child{opacity:.48}
 .dmx-signal-tracer{stroke-dasharray:18 102;stroke-dashoffset:18;animation:dmx-trace-glide 2.8s linear infinite}
 @keyframes dmx-trace-glide{0%{stroke-dashoffset:18}68%,100%{stroke-dashoffset:-100}}
@@ -14058,7 +14060,6 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 @media(max-width:360px){
   .dmx-inbox button.dmx-globe-row{gap:4px;--dmx-world-gutter:56px;padding:8px 8px 8px var(--dmx-world-gutter)}
   .dmx-globe-row .dmx-world{left:-29px;top:-25px;width:105px;height:105px;-webkit-mask-image:linear-gradient(90deg,#000 50%,transparent 84%);mask-image:linear-gradient(90deg,#000 50%,transparent 84%)}
-  .dmx-signal-wave{width:28px}
   .dmx-inbox .dmx-globe-row .dmx-row-m small{white-space:normal}
 }
 .dmx-inbox-filters{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,350px);box-sizing:border-box;margin:0 auto 16px}
