@@ -2738,6 +2738,7 @@
     /* The keyboard can go away while the field keeps focus (swiping it down, or iOS hiding it on its own). iOS 26
        then leaves its ⌃ ⌄ ✓ bar floating over the box (per dc, Dec 6). Once the keyboard has been seen and the
        visible area is back to full height with the field still focused, let go of the focus so the bar goes too. */
+    var keyboardCloseTimer=0, keepKeyboardUntil=0, lastSendPointer=-Infinity;
     function kbGoneCheck() {
       var v = window.visualViewport;
       if (!v || document.activeElement !== a) { KB.seen = 0; return; }
@@ -2746,28 +2747,45 @@
       if (v.width !== KB.w) { KB.w = v.width; KB.max = 0; }
       KB.max = Math.max(KB.max || 0, v.height, window.innerHeight);
       if (v.height < KB.max - 110) { KB.seen = 1; return; }
-      if (KB.seen) { KB.seen = 0; a.blur(); }
+      if (!KB.seen) return;
+      var wait=keepKeyboardUntil-performance.now();
+      if(wait>0){keyboardCloseTimer=setTimeout(kbGoneCheck,wait+70);return;}
+      KB.seen=0;a.blur();
     }
-    window.visualViewport && window.visualViewport.addEventListener("resize", function () { setTimeout(kbGoneCheck, 160); });
+    if(window.visualViewport)visualViewport.addEventListener("resize",function(){
+      clearTimeout(keyboardCloseTimer);keyboardCloseTimer=setTimeout(kbGoneCheck,240);
+    });
     (a.addEventListener("focus", i),
-      a.addEventListener("blur", function () { KB.seen = 0; clearTimeout(KB.t); kbApply(0, !0); }),
+      a.addEventListener("blur", function () { KB.seen = 0; clearTimeout(KB.t); clearTimeout(keyboardCloseTimer); kbApply(0, !0); }),
       window.visualViewport && window.visualViewport.addEventListener("resize", i),
       window.visualViewport && window.visualViewport.addEventListener("scroll", function () { (document.activeElement === a || KB.shift) && i(); }),
       i(),
       window.addEventListener("pageshow", i),
       n.addEventListener("submit", function (e) {
-        (e.preventDefault(), l());
+        e.preventDefault();
+        var focused=document.activeElement;
+        var preserve=focused===a||(performance.now()-lastSendPointer<700&&(focused===sendBtn||focused===document.body));
+        lastSendPointer=-Infinity;
+        if(preserve){
+          keepKeyboardUntil=performance.now()+620;
+          if(focused!==a&&!a.disabled)a.focus({preventScroll:true});
+        }
+        l();
       }));
-    var d = n.querySelector(".chat-send");
-    (d &&
-      d.addEventListener(
-        "touchstart",
-        function (e) {
-          (e.preventDefault(), l());
-        },
-        { passive: !1 },
-      ),
-      (function () {
+    var sendBtn=n.querySelector(".chat-send");
+    if(sendBtn){
+      // Cancel the press's focus transfer, not the click. Only the form submits,
+      // so a tap, a mouse click, or keyboard activation still sends exactly once.
+      var keepFocus=function(e){
+        if(document.activeElement!==a||(e.button!=null&&e.button!==0))return;
+        lastSendPointer=performance.now();
+        keepKeyboardUntil=lastSendPointer+620;
+        if(e.cancelable)e.preventDefault();
+      };
+      sendBtn.addEventListener("pointerdown",keepFocus);
+      sendBtn.addEventListener("mousedown",keepFocus);
+    }
+    ((function () {
         var e = null;
         try {
           e = sessionStorage.getItem("mp-share-draft");
@@ -6240,9 +6258,15 @@
           } else t.classList.remove("clamped");
       });
   }
+  var chatExpandSeq=0;
   function inlineExpand(text){
-    const more=document.createElement("button");
-    more.type="button";more.className="chat-more";more.textContent="Show more ⌄";more.setAttribute("aria-expanded","false");
+    const more=document.createElement("button"),label=document.createElement("span");
+    const chevron=document.createElementNS("http://www.w3.org/2000/svg","svg"),path=document.createElementNS("http://www.w3.org/2000/svg","path");
+    more.type="button";more.className="chat-more";label.textContent="See more";
+    chevron.setAttribute("viewBox","0 0 12 12");chevron.setAttribute("aria-hidden","true");
+    path.setAttribute("d","m3 4.5 3 3 3-3");chevron.appendChild(path);more.append(label,chevron);
+    text.id=text.id||"chat-more-text-"+(++chatExpandSeq);
+    more.setAttribute("aria-controls",text.id);more.setAttribute("aria-expanded","false");
     text.after(more);
     function toggle(e){
       if(e.target.closest("a")||window.getSelection()?.toString())return;
@@ -6257,7 +6281,7 @@
       }
       text.getAnimations().forEach(a=>a.cancel());
       const folded=more.getAttribute("aria-expanded")==="true";text.classList.toggle("clamped",folded);
-      more.textContent=folded?"Show more ⌄":"Show less ⌃";more.setAttribute("aria-expanded",String(!folded));
+      label.textContent=folded?"See more":"See less";more.setAttribute("aria-expanded",String(!folded));
       const to=text.offsetHeight;
       if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
         text.classList.remove("clamped");

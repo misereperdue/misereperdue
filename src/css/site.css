@@ -3096,13 +3096,14 @@ html {
   overflow: hidden;
 }
 .chat-more {
-  display: inline-block;
-  font-size: var(--t-small);
-  opacity: 0.55;
-  margin-top: 2px;
-  cursor: pointer;
-  font-weight: 600;
+  display:inline-flex;align-items:center;gap:4px;min-height:28px;margin:1px 0 0;padding:2px 0 0;
+  border:0;border-radius:4px;box-shadow:none;background:transparent;cursor:pointer;
+  color:color-mix(in srgb,currentColor 65%,transparent);font:550 12px/1.2 var(--font);
 }
+.chat-more svg{width:11px;height:11px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.chat-more[aria-expanded="true"] svg{transform:rotate(180deg)}
+.chat-more:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(hover:hover){.chat-more:hover{color:inherit;text-decoration:underline;text-underline-offset:2px}}
 .msg-popup {
   position: fixed;
   inset: 0;
@@ -13794,7 +13795,7 @@ html body .gl-nav .fd-tab{flex:1 1 auto;font-size:clamp(13px,3.7vw,15px);white-s
 .gl-toggle{display:grid;place-items:center;flex:none;width:44px;height:44px;color:inherit;background:none;border:0}
 .gl-search input,.gl-edit{background:none;border:0;color:inherit;font:400 16px var(--font);min-width:0;flex:1;padding:8px}
 .gl-results{position:absolute;top:52px;width:100%;max-height:50dvh;overflow:auto;padding:12px;box-sizing:border-box;border-radius:22px}
-.gl-result,.dm-chosen button,.chat-more{display:flex;align-items:center;gap:8px;padding:8px 12px;color:var(--ink);border:0;background:var(--fill);border-radius:16px;font:600 15px var(--font);text-align:left}
+.gl-result,.dm-chosen button{display:flex;align-items:center;gap:8px;padding:8px 12px;color:var(--ink);border:0;background:var(--fill);border-radius:16px;font:600 15px var(--font);text-align:left}
 .gl-result{width:100%;margin:4px 0;min-height:44px}.gl-result>span{flex:1;min-width:0}.gl-result small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--muted);font-weight:400}
 .gl-edit{width:100%;box-sizing:border-box;height:128px;background:var(--fill);border-radius:16px}
 .fd-viewer .fd-download{left:12px;right:auto;z-index:2}.fd-v-n{pointer-events:none}
@@ -13806,7 +13807,7 @@ html body .gl-nav .fd-tab{flex:1 1 auto;font-size:clamp(13px,3.7vw,15px);white-s
 .dmx-head .dmx-ib.dmx-call{width:48px;height:36px;background:var(--ink);color:var(--bg);border-radius:999px;box-shadow:none}.dmx-head .dmx-call.live{background:#148450;color:white}
 .chat-inputbar textarea{min-height:0!important;resize:none;box-sizing:border-box;font-family:inherit;line-height:20px;height:36px;max-height:136px;overflow-y:auto}
 html.mp-bnav .chat-inputrow:has(textarea),html.mp-bnav .chat-inputrow .chat-inputbar:has(textarea){height:auto;align-items:flex-end}
-.chat-text[data-clamped]{overflow:hidden}.chat-more{font-size:13px;padding:4px 8px;opacity:.85}
+.chat-text[data-clamped]{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.gl-nav .fd-tabs,.gl-nav .fd-tab-ink,.gl-search{transition:none}}
 .gl-nav .fd-tab:not(.on){background:none}.gl-result>span:last-of-type{flex:1}.gl-result>.chat-avatar-wrap{flex:none}.gl-search input:focus{outline:none}.gl-search:focus-within{box-shadow:inset 0 0 0 1px var(--muted)}
 .fd-ph.is-vid .fd-ph-snd{pointer-events:auto}.fd-ph.is-vid.is-paused .fd-ph-snd{opacity:1}
@@ -13997,49 +13998,3 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 [data-theme="light"] .dmx-inbox button.dmx-row{background:linear-gradient(170deg,rgba(255,255,255,.82),rgba(106,131,202,.08));box-shadow:inset 0 0 0 1px rgba(58,84,139,.10)}
 [data-theme="light"] .dmx-inbox button.dmx-row.unread{background:linear-gradient(145deg,rgba(123,154,233,.27),rgba(120,140,208,.16))}
 [data-theme="light"] .dmx-inbox .dmx-row-r .dmx-badge{background:#526dc4;color:#fff}
-
-/* Night clouds: broad, irregular puffs with feathered edges and reflected light. */
-.dmx-inbox{
-  --dmx-cloud-a:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20366%2090%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22f%22%20x%3D%22-6%25%22%20y%3D%22-12%25%22%20width%3D%22112%25%22%20height%3D%22124%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%221.3%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M12%2054C8%2043%2019%2034%2034%2033C45%2019%2064%2015%2084%2018C99%206%20121%204%20145%2013C167%205%20190%208%20209%2019C235%2010%20266%2012%20287%2022C304%2018%20325%2022%20337%2032C353%2034%20361%2044%20356%2057C352%2068%20339%2074%20321%2073C303%2081%20284%2081%20267%2077C247%2084%20223%2086%20203%2078C181%2084%20151%2082%20133%2076C111%2082%2089%2078%2074%2073C58%2079%2036%2074%2026%2068C18%2067%2013%2061%2012%2054Z%22%20fill%3D%22black%22%20filter%3D%22url(%23f)%22%2F%3E%3C%2Fsvg%3E");
-  --dmx-cloud-b:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20366%2090%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22f%22%20x%3D%22-6%25%22%20y%3D%22-12%25%22%20width%3D%22112%25%22%20height%3D%22124%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%221.3%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M7%2051C7%2039%2022%2033%2039%2033C52%2023%2068%2021%2083%2024C104%2010%20130%2010%20152%2018C174%208%20201%2010%20225%2017C244%209%20270%209%20286%2020C307%2016%20329%2022%20337%2033C351%2035%20359%2044%20355%2055C350%2067%20336%2073%20317%2074C303%2082%20286%2083%20267%2078C247%2086%20224%2083%20205%2077C180%2086%20150%2081%20135%2076C110%2082%2092%2079%2072%2073C55%2078%2033%2074%2021%2067C12%2063%207%2058%207%2051Z%22%20fill%3D%22black%22%20filter%3D%22url(%23f)%22%2F%3E%3C%2Fsvg%3E");
-  --dmx-cloud-lit:
-    radial-gradient(ellipse 28% 58% at 29% 4%,#c5c9ff80 0%,#94a6e638 43%,transparent 88%),
-    radial-gradient(ellipse 28% 56% at 62% 6%,#98aff57e 0%,#758ad335 44%,transparent 91%),
-    radial-gradient(ellipse 29% 50% at 88% 19%,#8a98d765,transparent 88%),
-    radial-gradient(ellipse 35% 55% at 5% 47%,#5b75c972,transparent 90%),
-    radial-gradient(ellipse 34% 25% at 28% 95%,#6c78c449,transparent 91%),
-    radial-gradient(ellipse 36% 33% at 85% 83%,#67579555,transparent 89%);
-  --dmx-cloud-base:linear-gradient(175deg,#454f8cb0,#323e68ed 46%,#171d3deb 96%);
-  --dmx-cloud-unread:linear-gradient(172deg,#646fb1db,#445281f6 54%,#222746f7 100%);
-  --dmx-cloud-mist:#8c9ff3;
-}
-.dmx-inbox button.dmx-row{--dmx-cloud-shape:var(--dmx-cloud-a);position:relative;isolation:isolate;min-height:72px;margin-top:3px;padding:9px 13px 8px;border-radius:23px}
-.dmx-inbox button.dmx-row:nth-of-type(even){--dmx-cloud-shape:var(--dmx-cloud-b)}
-.dmx-inbox button.dmx-row,.dmx-inbox button.dmx-row.unread{background:none;box-shadow:none}
-.dmx-inbox button.dmx-row::before,.dmx-inbox button.dmx-row+button.dmx-row::before{
-  content:"";display:block;position:absolute;inset:-3px -8px -3px -8px;width:auto;height:auto;z-index:-1;pointer-events:none;
-  -webkit-mask:var(--dmx-cloud-shape) center/100% 100% no-repeat;mask:var(--dmx-cloud-shape) center/100% 100% no-repeat;
-  background:var(--dmx-cloud-lit),var(--dmx-cloud-base);
-}
-.dmx-inbox button.dmx-row.unread::before{background:var(--dmx-cloud-lit),var(--dmx-cloud-unread)}
-.dmx-inbox button.dmx-row::after{
-  content:"";position:absolute;z-index:-2;pointer-events:none;inset:8% 1%;border-radius:50%;
-  background:radial-gradient(ellipse,var(--dmx-cloud-mist),transparent 70%);opacity:.16;filter:blur(11px);
-}
-.dmx-inbox button.dmx-row.unread::after{opacity:.28}
-.dmx-inbox button.dmx-row:focus-visible{outline-color:#d9dcff}
-@media(hover:hover){.dmx-inbox button.dmx-row:hover{box-shadow:none}.dmx-inbox button.dmx-row:hover::after{opacity:.38}}
-[data-theme="light"] .dmx-inbox{
-  --dmx-cloud-base:linear-gradient(175deg,#e9f1ff,#dfe7fa 53%,#cbd9f0 100%);
-  --dmx-cloud-unread:linear-gradient(175deg,#edf2ff,#cddcfe 58%,#c2d2f5 100%);
-  --dmx-cloud-lit:
-    radial-gradient(ellipse 30% 60% at 30% 2%,#fff,transparent 88%),
-    radial-gradient(ellipse 29% 64% at 63% 7%,#fff,transparent 90%),
-    radial-gradient(ellipse 27% 50% at 90% 18%,#eaf3ff,transparent 99%),
-    radial-gradient(ellipse 35% 51% at 6% 41%,#ffffffbf,transparent 89%),
-    radial-gradient(ellipse 35% 35% at 80% 93%,#c0caeb,transparent 80%);
-  --dmx-cloud-mist:#6f95eb;
-}
-[data-theme="light"] .dmx-inbox button.dmx-row,[data-theme="light"] .dmx-inbox button.dmx-row.unread{background:none;box-shadow:none}
-[data-theme="light"] .dmx-inbox button.dmx-row:focus-visible{outline-color:#4059a0}
-@media(forced-colors:active){.dmx-inbox button.dmx-row{border:1px solid ButtonText}.dmx-inbox button.dmx-row.unread{border-width:2px}}
