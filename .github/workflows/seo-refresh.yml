@@ -32,7 +32,7 @@ jobs:
         run: python3 tools/build-products.py
       - name: Site checks before committing
         run: |
-          npm install --no-save --no-audit --no-fund terser@5.51.2 clean-css@5.3.3
+          npm install --no-save --no-audit --no-fund terser@5.51.4 clean-css@5.3.3
           node tools/check.mjs
       - name: Commit and push if anything changed
         run: |

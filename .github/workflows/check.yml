@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 20
       - name: Install minifiers (pinned, same versions as package.json)
-        run: npm install --no-save --no-audit --no-fund terser@5.51.2 clean-css@5.3.3
+        run: npm install --no-save --no-audit --no-fund terser@5.51.4 clean-css@5.3.3
       - name: Site sanity (JS syntax, local links, sitemap, canonicals, SW pins)
         run: node tools/check.mjs
       - name: Minified files match src/ (npm run verify)
