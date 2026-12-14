@@ -2,7 +2,7 @@
    Existing Globe, dashboard and account sliders keep their own selection logic. */
 (function () {
   'use strict';
-  var selector = '.mp-activity-tabs,.fm-tabs,.dmx-pill', mounted = new Map();
+  var selector = '.mp-activity-tabs,.fm-tabs,.dmx-pill,.dmx-inbox-filters', mounted = new Map();
   function mount(bar) {
     if (mounted.has(bar)) return;
     bar.querySelectorAll(":scope > .mp-menu-tab-ind").forEach(function(n){n.remove();});
