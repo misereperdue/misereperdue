@@ -2572,10 +2572,11 @@
     return true;
   }
   if (!document._chatReactDelegated) {
-    var lastReactTouch = -Infinity;
+    var lastReactTouch = -Infinity, mpReactTouchHold = false;
     function Tt(e, t) {
       if (!e.target.closest("a, button, .chat-embed, .chat-react-badge")) {
         (Ce(), (he = t), (ge = !1));
+        mpReactTouchHold = !!e.touches;
         var n = (e.touches && e.touches[0]) || e;
         ((ve = n.clientX),
           (fe = n.clientY),
@@ -2593,6 +2594,7 @@
       }
     }
     function Nt() {
+      mpReactTouchHold = false;
       (pe && (clearTimeout(pe), (pe = null)), (he = null));
     }
     function Pt(e) {
@@ -2612,6 +2614,14 @@
         },
         { passive: !0 },
       ),
+      document.addEventListener("selectstart", function (e) {
+        // Keep the native iOS selection gesture from racing a reaction hold.
+        // Never cancel selection in the composer or other pages.
+        if ((he && mpReactTouchHold) || mpRSlide) {
+          var target = e.target.nodeType === 1 ? e.target : e.target.parentElement;
+          if (target?.closest("#chat .chat-msgs")) e.preventDefault();
+        }
+      }, true),
       document.addEventListener("touchmove", At, { passive: !0 }),
       /* hold and slide (per dc, Dec 6f): after the long press, slide onto a reaction and let go to pick it */
       document.addEventListener("touchmove", function (e) {
