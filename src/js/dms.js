@@ -101,6 +101,7 @@
   function upsert(t) { if(staleMembership(t))return false;revoked.delete(t.id);versions[t.id]=++revision; var i = S.threads.findIndex(function (x) { return x.id === t.id; }); i >= 0 ? (S.threads[i] = t) : S.threads.unshift(t); S.threads.sort(function (a, b) { return (b.lastTs || 0) - (a.lastTs || 0); }); return true; }
 
   /* ---------- shell ---------- */
+  var inboxTouchUntil = 0, inboxTouchRefresh = 0;
   var filt = null, inboxFilter = "all", inboxScroll = 0, inboxReady = false, savedInbox = null;
   function saveInbox() {
     var el = pane && pane.firstElementChild;
@@ -128,15 +129,16 @@
     // Safari may defer the compatibility click well past a completed touch.
     // Open directly on a confirmed stationary tap, not on touchstart: vertical
     // scrolls, swipes, edge-back, long presses and accessibility clicks still work.
-    var tap = null, tapTarget = '[data-open],[data-act="room"]';
+    var tap = null, tapTarget = '[data-open],[data-act="room"],[data-act="back"]';
     pane.addEventListener("touchstart", function (e) {
       var node = e.target.closest(tapTarget), point = e.touches[0];
       tap = node && e.touches.length === 1 ? {node:node,id:point.identifier,x:point.clientX,y:point.clientY,at:performance.now()} : null;
+      if (tap && node.hasAttribute("data-open")) inboxTouchUntil=Date.now()+500;
     }, {passive:true});
     pane.addEventListener("touchmove", function (e) {
-      if (tap && (e.touches.length !== 1 || movedFromTap(e.touches[0]))) tap = null;
+      if (tap && (e.touches.length !== 1 || movedFromTap(e.touches[0]))) { tap = null; inboxTouchUntil=0; }
     }, {passive:true});
-    pane.addEventListener("touchcancel", function () {tap = null;}, {passive:true});
+    pane.addEventListener("touchcancel", function () {tap = null; inboxTouchUntil=0;}, {passive:true});
     function movedFromTap(point) {
       return !point || point.identifier !== tap.id || Math.abs(point.clientX-tap.x)>8 || Math.abs(point.clientY-tap.y)>8;
     }
@@ -144,13 +146,14 @@
       var accepted = tap && e.cancelable && !e.defaultPrevented && !e.touches.length &&
         !movedFromTap(e.changedTouches[0]) && tap.node.isConnected && performance.now()-tap.at<480 &&
         e.target.closest(tapTarget) === tap.node;
-      var node = tap?.node;
-      tap = null;
+      var node = tap?.node, origin = tap?.y;
+      tap = null; inboxTouchUntil=0;
       if (!accepted || node.disabled) return;
       e.preventDefault(); // Suppress the delayed click; don't open twice.
+      if (node.dataset.act === "back") return backToInbox();
       inboxScroll = window.scrollY;
       var id = node.getAttribute("data-open");
-      if (id) openThread(id,true,true); else setMode("room",null,true);
+      if (id) { returnFocus=node; node.dataset.keyboardOpen="0"; openThread(id,true,origin); } else setMode("room",null,origin);
     }, {passive:false});
     pane.addEventListener("error", function (e) {
       var image = e.target;
@@ -167,7 +170,7 @@
       var nav = document.createElement("div");
       nav.className = "dmx-room-nav";
       nav.innerHTML = '<button type="button" class="dmx-room-back dmx-ib" aria-label="Back to Chats">' + I.back + '</button><b>Globe</b>';
-      nav.firstElementChild.onclick = function () { setMode("dms"); };
+      nav.firstElementChild.onclick = backToInbox;
       chat.appendChild(nav);
     }
     if (pill.parentNode !== chat) chat.appendChild(pill);
@@ -210,7 +213,7 @@
   }
   // Animate the real visible controls, not a detached empty tile. Keep the
   // document, composer layout, and message anchors fixed for iOS Safari.
-  var chatMotions = new Set(), routeArrival = false;
+  var chatMotions = new Set(), routeArrival = false, backTimer = 0, returnFocus = null;
   var loadingList = null, chatSkeleton = null, historySeen = new Set(), anchorFrame = 0, anchorDeadline = 0, skeletonExit = 0;
   function clearChatSkeleton() {
     cancelAnimationFrame(anchorFrame);
@@ -221,14 +224,17 @@
     loadingList?.removeAttribute("aria-busy");
     chatSkeleton = loadingList = null;
   }
-  function showChatSkeleton(list, anchorOnly) {
+  function showChatSkeleton(list, anchorOnly, origin) {
     if (!list || chatSkeleton?.parentNode === list) return;
     clearChatSkeleton();
     loadingList = list;
     chatSkeleton = document.createElement("div");
     chatSkeleton.className = "dmx-history-skeleton" + (anchorOnly ? " is-anchor-only" : "");
     chatSkeleton.setAttribute("aria-hidden", "true");
-    chatSkeleton.innerHTML = '<span></span><span></span><span></span><span></span><span></span>';
+    if (!anchorOnly) {
+      chatSkeleton.style.setProperty("--dmx-grow-y", Math.round(Math.max(0,Math.min(1, (typeof origin === "number" ? origin : innerHeight*.68)/innerHeight))*100)+"%");
+      chatSkeleton.innerHTML = '<div class="dmx-skeleton-bubbles"><span></span><span></span><span></span><span></span><span></span></div>';
+    }
     list.setAttribute("aria-busy", "true");
     list.append(chatSkeleton);
   }
@@ -274,6 +280,8 @@
     anchorDeadline = setTimeout(function(){C().scrollToLatest?.(true);complete();}, 250);
   }
   function cancelChatMotion() {
+    clearTimeout(backTimer); backTimer = 0;
+    chat?.classList.remove("dmx-exiting");
     chatMotions.forEach(function (stop) { stop(); });
     chatMotions.clear();
   }
@@ -336,7 +344,7 @@
           (row.dataset.dm || null) !== (S.cur || null)) continue;
       var body = row.querySelector(".chat-msg-main,.chat-photo-col,.chat-bubble");
       if (!body) continue;
-      enterChrome(body, 0, 0, 158, .38, "dm-chat-messages");
+      enterChrome(body, 10, 0, 184, .42, "dm-chat-messages");
       count++;
     }
   }
@@ -347,6 +355,21 @@
   window.addEventListener("resize",function () {
     if (chatMotionWidth !== innerWidth) { chatMotionWidth = innerWidth; cancelChatMotion(); }
   });
+  function backToInbox() {
+    if (backTimer) return;
+    var active = document.activeElement;
+    if (active?.closest(".chat-inputrow")) active.blur();
+    if (!canMoveChat() || active?.closest(".chat-inputrow") ||
+        (window.visualViewport && innerHeight-window.visualViewport.height>110)) return setMode("dms");
+    var epoch = threadEpoch, outgoing = S.cur, mode = S.mode;
+    cancelChatMotion();
+    routeArrival = false;
+    chat.classList.add("dmx-exiting");
+    backTimer = setTimeout(function() {
+      if (epoch === threadEpoch && outgoing === S.cur && mode === S.mode) setMode("dms");
+      else cancelChatMotion();
+    }, 132);
+  }
   function setMode(m, id, origin) {
     if (!mount()) return;
     paintPill();
@@ -390,13 +413,11 @@
     }
     window.scrollTo(0, inboxScroll);
     if (returning) {
-      enterChrome(pane.querySelector(".dmx-inbox-h"),-14,-6,242,.5,"dm-chat-return");
-      enterChrome(pane.querySelector(".dmx-globe-row"),-14,0,242,.55,"dm-chat-return");
-      enterChrome(pane.querySelector(".dmx-inbox-filters"),-12,0,236,.6,"dm-chat-return");
-      var rows = pane.querySelector(".dmx-inbox-rows");
-      for (var child = rows?.firstElementChild, i = 0; child && i < 4; child = child.nextElementSibling, i++) {
-        enterChrome(child,-12,0,236,.55,"dm-chat-return");
-      }
+      enterChrome(pane.querySelector(".dmx-inbox"),-22,0,210,.57,"dm-chat-return");
+      var from = returnFocus;
+      if (from && (from.matches("[data-open]") || from.matches(".dmx-globe-row")) &&
+          from.isConnected && from.dataset.keyboardOpen === "1") from.focus({preventScroll:true});
+      returnFocus = null;
     }
     // The socket keeps a recently fetched inbox current; don't refetch on each Back.
     if (!inboxReady || loadError || Date.now() - inboxSyncedAt > 10000) load();
@@ -454,6 +475,12 @@
   var LIVE_WAVE = '<span class="dmx-signal-wave" aria-hidden="true"><svg viewBox="0 0 180 22" preserveAspectRatio="none" focusable="false"><path d="' + SIGNAL_PATH + '"/><path class="dmx-signal-tracer" pathLength="100" d="' + SIGNAL_PATH + '"/></svg></span>';
   function renderInbox() {
     if (!pane || !me()) return;
+    // A live preview update must not remove Safari's touch target mid-tap.
+    if (Date.now() < inboxTouchUntil) {
+      clearTimeout(inboxTouchRefresh);
+      inboxTouchRefresh=setTimeout(function(){if(S.mode==="dms"&&!S.cur)renderInbox();},inboxTouchUntil-Date.now()+12);
+      return;
+    }
     var active = document.activeElement;
     var key = pane.contains(active) ? active.getAttribute("data-open") || active.getAttribute("data-filter") || active.getAttribute("data-act") : null;
     var owner = low(me().username);
@@ -603,14 +630,19 @@
     S.cur = id;
     saveInbox();
     pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Chat</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
-    paintFilter();
     var list = chat.querySelector(".chat-msgs"), cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
-    var arrival = null;
-    showChatSkeleton(list, !!cached || historySeen.has(id));
-    if (!cached && !historySeen.has(id)) arrival = nextChatPaint();
-    paintCall(); // Already paints the header, including membership and the call button.
+    var epoch = threadEpoch, arrival = nextChatPaint();
+    // Build and mask the interactive shell before changing lanes. History starts
+    // now, but the tap can paint before cached scrolling or a large batch lays out.
+    showChatSkeleton(list, !!cached || historySeen.has(id), origin);
+    renderHead(true);
+    paintFilter();
     if (animate !== false) enterChatHead(pane.querySelector(".dmx-head"));
-    if (cached) finishChatSkeleton();
+    arrival.then(function() {
+      if (threadEpoch !== epoch || S.cur !== id || backTimer) return;
+      if (S.call || callProblem) paintCall();
+      if (cached) finishChatSkeleton();
+    });
     syncThread(id,true,arrival);
     thread(id) || load();
   }
@@ -655,7 +687,7 @@
     }).catch(function(){if(initial&&current()){clearChatSkeleton();toast("Couldn’t load messages yet. Retrying…");}}).finally(function(){if(historyRequest===req)historyRequest=null;});
     historyRequest=req;return req.promise;
   }
-  function renderHead() {
+  function renderHead(skipFilter) {
     var t = thread(S.cur), h = pane && pane.querySelector(".dmx-head-row");
     if (!t || !h) return;
     var inCall = S.call && S.call.id === t.id, n = (S.calls[t.id] || []).length;
@@ -677,7 +709,7 @@
     if (h._dmxHeadKey !== headKey) { h._dmxHeadKey = headKey; h.innerHTML = headMarkup; }
     var hd = pane.querySelector(".dmx-head.open");
     hd && renderDrop(t);
-    paintFilter();
+    if (!skipFilter) paintFilter();
   }
   function dmRows(id) {
     if (!chat || !/^[a-z0-9-]{6,40}$/.test(id || "")) return [];
@@ -774,7 +806,7 @@
   }
   function onPaneClick(e) {
     var o = e.target.closest("[data-open]");
-    if (o) { inboxScroll = window.scrollY; return openThread(o.getAttribute("data-open"), true, true); }
+    if (o && !S.cur) { inboxScroll = window.scrollY; returnFocus=o; o.dataset.keyboardOpen=String(e.detail===0?1:0); return openThread(o.getAttribute("data-open"), true, e.detail ? e.clientY : undefined); }
     var filter = e.target.closest("[data-filter]");
     if (filter) { inboxFilter = filter.dataset.filter; renderInbox(); return; }
     var b = e.target.closest("[data-act]");
@@ -783,7 +815,7 @@
     if (a === "retry") return load();
     if (a === "new") return newSheet("", false);
     if (a === "room") { inboxScroll = window.scrollY; return setMode("room", null, true); }
-    if (a === "back") return setMode("dms");
+    if (a === "back") return backToInbox();
     if (a === "edit" && t) return toggleDrop(t);
     if (a === "remove-open" && t && t.canRemoveMembers) {
       var roster=b.closest(".dmx-mems");

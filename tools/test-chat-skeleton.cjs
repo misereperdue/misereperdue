@@ -47,7 +47,15 @@ async function run(browser, theme, reduce){
     const skeleton=p.locator('.dmx-history-skeleton');
     const busy=()=>p.locator('.chat-msgs').getAttribute('aria-busy');
     const open=(id)=>p.evaluate(id=>{const el=document.querySelector('[data-open="'+id+'"]'); if(!el?.isConnected)throw Error("Missing current inbox row: "+id); el.click();},id);
-    const inboxBack=()=>p.locator('.dmx-head [data-act="back"]').evaluate(el=>el.click());
+    const inboxBack=async()=> {
+      const exit=await p.locator('.dmx-head [data-act="back"]').evaluate(el=>{
+        el.click();
+        const chat=document.querySelector('#chat');
+        return {exiting:chat.classList.contains('dmx-exiting'), motion:getComputedStyle(chat.querySelector('.chat-msgs')).animationName};
+      });
+      assert.deepEqual(exit,{exiting:!reduce,motion:reduce?'none':'dmx-chat-slide-away'});
+      await p.locator('.dmx-inbox').waitFor();
+    };
     // The shell can begin Globe history before the inbox opens. Let that
     // request complete rather than relying on the network abort clock here.
     gates.get('globe').release();
@@ -57,7 +65,9 @@ async function run(browser, theme, reduce){
     assert.equal(await busy(),null);
     await p.locator('.dmx-room-back').evaluate(el=>el.click());
     await p.locator('[data-open="solo-msgs"]').waitFor();
-    await open('group-msgs');
+    const input=p.locator('[data-open="group-msgs"]');
+    const hit=await input.boundingBox();
+    await p.touchscreen.tap(hit.x+hit.width/2,hit.y+hit.height/2);
     await skeleton.waitFor({state:'visible'});
     assert.equal(await busy(),'true');
     assert.equal(await skeleton.getAttribute('aria-hidden'),'true');
@@ -68,7 +78,8 @@ async function run(browser, theme, reduce){
     if(reduce)assert.equal(await bubble.evaluate(e=>getComputedStyle(e).animationName),'none');
     else {
       const motion=await bubble.evaluate(e=>[...e.getAnimations()].map(a=>a.animationName));
-      assert.deepEqual(motion,['dmx-bubble-in','dmx-bubble-wait']);
+      assert.deepEqual(motion,['dmx-bubble-in']);
+      assert.equal(await skeleton.locator('.dmx-skeleton-bubbles').evaluate(e=>getComputedStyle(e).animationName),'dmx-shell-expand');
     }
     assert.ok(await p.locator('.dmx-head-row').evaluate(e=>e.getAnimations().every(a=>!a.effect.getKeyframes().some(k=>k.translate||k.transform))), 'header stays in its fixed position');
     assert.ok(await p.locator('.chat-inputrow').evaluate(e=>e.getAnimations().every(a=>!a.effect.getKeyframes().some(k=>k.translate||k.transform))), 'composer stays in its fixed position');

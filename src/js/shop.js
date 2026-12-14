@@ -1129,24 +1129,9 @@ var MPShop = (function () {
   var openingCleanup=null;
   function productOrigin(tile) {
     if (!tile || !tile.isConnected || !tile.getClientRects().length) return null;
-    var picture=tile.querySelector("img"), box=tile.getBoundingClientRect();
+    var box=tile.getBoundingClientRect();
     if(box.width<1||box.height<1||box.bottom<0||box.top>innerHeight)return null;
-    return {rect:box,url:picture&&picture.complete&&picture.naturalWidth?picture.currentSrc||picture.src:""};
-  }
-  function stagePoster(hero, url) {
-    if (!hero || !url) return;
-    var stage=hero.querySelector(".vip-3d-stage");
-    if(!stage||stage.querySelector("canvas,img"))return;
-    var poster=document.createElement("img");
-    poster.className="mp-product-poster";poster.alt="";poster.src=url;
-    hero.insertBefore(poster,stage);
-    var observer=new MutationObserver(function(){
-      if(!hero.isConnected||!stage.querySelector("canvas,img"))return;
-      observer.disconnect();
-      requestAnimationFrame(function(){requestAnimationFrame(function(){if(poster.isConnected)poster.remove();});});
-    });
-    observer.observe(stage,{childList:true});
-    setTimeout(function(){observer.disconnect();},12000);
+    return box;
   }
   var returnProductCleanup;
   function shopCanAnimate() {
@@ -1201,20 +1186,25 @@ var MPShop = (function () {
     var panel=view.closest("#product"),hero=view.querySelector(".article-card > :is(.carousel,.vip-3d)");
     if(!panel||!hero||!panel.classList.contains("on"))return;
     watchProductReturn(panel, productId);
-    stagePoster(hero,origin&&origin.url);
     if(!origin||!hero.animate||!shopCanAnimate())return;
-    var target=hero.getBoundingClientRect(), source=origin.rect;
-    var dx=source.left+source.width/2-target.left-target.width/2;
-    var dy=source.top+source.height/2-target.top-target.height/2;
-    var scale=Math.max(.46,Math.min(.94,source.width/Math.max(1,target.width)));
-    // Lift the real hero from the tapped card, not a screenshot of its art.
-    // Transform-only means the carousel, controls and document geometry stay put.
-    var motions=[], watch;
-    motions.push(hero.animate([
-      {opacity:.58,transform:"translate3d("+dx+"px,"+dy+"px,0) scale("+scale+")"},
-      {opacity:1,transform:"none"}
-    ],{duration:360,easing:"cubic-bezier(.22,.76,.22,1)"}));
-    motions[0].id="shop-product-lift";
+    var motions=[], watch, stage=hero.querySelector(".vip-3d-stage");
+    if(stage){
+      // The grid JPEG has a baked backdrop. Never carry it into the viewer:
+      // only the alpha canvas moves, and a static fallback can only fade in.
+      stage.classList.add("mp-product-stage-enter");
+    }else{
+      var target=hero.getBoundingClientRect(),source=origin;
+      var dx=source.left+source.width/2-target.left-target.width/2;
+      var dy=source.top+source.height/2-target.top-target.height/2;
+      var scale=Math.max(.46,Math.min(.94,source.width/Math.max(1,target.width)));
+      // Move the real gallery without a screenshot or a layout change.
+      var lift=hero.animate([
+        {opacity:.58,transform:"translate3d("+dx+"px,"+dy+"px,0) scale("+scale+")"},
+        {opacity:1,transform:"none"}
+      ],{duration:360,easing:"cubic-bezier(.22,.76,.22,1)"});
+      lift.id="shop-product-lift";
+      motions.push(lift);
+    }
     var details = view.querySelectorAll(".article-card > :not(.carousel,.vip-3d)");
     // Animate the first-screen heading, price, and controls, not a long tail of copy.
     for (var index = 0; index < details.length && index < 5; index++) {
@@ -1231,8 +1221,9 @@ var MPShop = (function () {
       window.removeEventListener("pagehide",cleanup);
       motions.forEach(function(motion){motion.cancel();});
     }
+    if(!motions.length)return;
     openingCleanup=cleanup;
-    motions[0].onfinish=cleanup;
+    Promise.allSettled(motions.map(function(motion){return motion.finished;})).then(cleanup);
     window.addEventListener("resize",cleanup,{once:true});
     window.addEventListener("pagehide",cleanup,{once:true});
     watch=new MutationObserver(function(){if(!panel.classList.contains("on"))cleanup();});
