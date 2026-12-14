@@ -13901,3 +13901,22 @@ html.mp-standalone{background-color:var(--bg)!important}
 
 /* Directory categories apply to typed results, not Globe trends. */
 .gl-filters[hidden]{display:none!important}
+
+/* Voice calls: the chat's neutral glass, with color reserved for an actionable state. */
+.dmx-callbar{height:54px;gap:5px;padding:0 4px 0 8px;border-radius:27px;background:var(--glass-regular-tint,var(--bg))}
+[data-theme="dark"] .dmx-callbar,[data-theme="dark"] .dmx-ring{background:var(--glass-regular-tint,var(--bg))}
+.dmx-ring{height:58px;gap:8px;background:var(--glass-regular-tint,var(--bg))}
+.dmx-callbar .dmx-ib,.dmx-ring .dmx-ib{width:44px;height:44px;flex:0 0 44px}
+.dmx-callbar .dmx-ib.dmx-ib-soft{background:transparent;box-shadow:none}
+.dmx-callbar .dmx-ib.on{background:var(--dg-fill);color:var(--ink)}
+.dmx-callbar .dmx-end,.dmx-ring .dmx-end{background:#b5323d;box-shadow:none}
+.dmx-ring .dmx-go{background:#167448;box-shadow:none}
+.dmx-callbar .dmx-ib:focus-visible,.dmx-ring .dmx-ib:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.dmx-callface{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:26px;margin-inline-end:3px}
+.dmx-callface .dmx-av + .dmx-av{margin-inline-start:-9px;box-shadow:0 0 0 1px var(--bg)}
+.dmx-callface-symbol{width:28px;height:28px;border-radius:50%;background:var(--dg-fill);color:var(--muted)}
+.dmx-pane .dmx-callface-symbol svg{width:15px;height:15px}
+.dmx-callbar[data-call-state="live"] .dmx-callface::after,.dmx-callbar[data-call-state="reconnecting"] .dmx-callface::after{content:"";position:absolute;right:-1px;bottom:-1px;width:8px;height:8px;border-radius:50%;background:#148450;box-shadow:0 0 0 1px var(--bg)}
+.dmx-callbar[data-call-state="reconnecting"] .dmx-callface::after{background:#c27815}
+.dmx-callbar-t b{font-size:13px}.dmx-callbar-t small{font-size:11px}.dmx-callbar[data-call-view="problem"] .dmx-callbar-t small{white-space:normal;line-height:1.15}
+@media (max-width:374px){.dmx-callface .dmx-av+.dmx-av{display:none}.dmx-callbar{gap:2px}}
