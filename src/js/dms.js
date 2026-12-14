@@ -150,7 +150,7 @@
   function paintFilter() {
     if (!filt) return;
     var id = S.mode === "dms" && S.cur ? String(S.cur).replace(/[^a-z0-9-]/g, "") : "";
-    var rules = id ? '#chat.dmx-on .chat-msgs>:not(.chat-msg[data-dm="' + id + '"]){display:none!important}' : "#chat .chat-msgs>.chat-msg[data-dm]{display:none!important}";
+    var rules = id ? '#chat.dmx-on .chat-msgs>:not(.chat-msg[data-dm="' + id + '"],.dmx-history-skeleton){display:none!important}' : "#chat .chat-msgs>.chat-msg[data-dm]{display:none!important}";
     if(filt.textContent!==rules)filt.textContent=rules;
     chat && chat.classList.toggle("dmx-thread", !!id);
     var viewKey = S.mode + ":" + id;
@@ -657,7 +657,7 @@
     var owner = low((me() || {}).username);
     readTimers.set(id, setTimeout(function() {
       readTimers.delete(id);
-      if (!owner || low((me() || {}).username) !== owner || !threadVisible(id) || document.documentElement.classList.contains("mp-dm-loading")) return;
+      if (!owner || low((me() || {}).username) !== owner || !threadVisible(id)) return;
       var composer=chat&&chat.querySelector(".chat-inputrow"), floor=Math.min(window.innerHeight,composer ? composer.getBoundingClientRect().top : window.innerHeight);
       var rows=dmRows(id).filter(function(row){var r=row.getBoundingClientRect();return r.bottom>0&&r.top<floor&&r.height>0;});
       var row=rows[rows.length-1], sent=S.readSent[id];
