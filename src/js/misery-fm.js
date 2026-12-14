@@ -751,6 +751,7 @@
     var st = body.scrollTop;
     body.innerHTML = editingReactions ? reactionEditor() : tab === "queue" ? queueHTML() : tab === "station" ? stationHTML() : nowHTML();
     body.scrollTop = st;
+    if(swap&&!RM.matches&&body.animate){body.getAnimations().forEach(function(a){a.cancel();});body.animate([{opacity:0,transform:"translateY(4px)"},{opacity:1,transform:"translateY(0)"}],{duration:250,easing:"cubic-bezier(.32,.72,0,1)"});}
     sheet.setAttribute("data-tab", tab);
     if (swap && !RM.matches && sheet.animate && !sheet.classList.contains("fm-dock")) { var h1 = sheet.offsetHeight; h1 !== h0 && sheet.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 260, easing: "cubic-bezier(.22,.8,.25,1)" }); }
     vizStart();

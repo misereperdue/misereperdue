@@ -67,7 +67,7 @@ const BASE=process.env.MP_BASE||'http://localhost:8811';
   holdInbox=true;inboxes=0;await p.evaluate(()=>{for(let i=0;i<5;i++)document.dispatchEvent(new Event('mp-live-connected'));});await p.waitForTimeout(100);assert.equal(inboxes,1,'deduplicated inbox requests');if(typeof holdInbox==='function')holdInbox();holdInbox=null;await p.waitForTimeout(150);
   await p.screenshot({path:`${OUT}/dms-${theme}-${motion}.png`});
   // The new message composer uses the same morph and closes through its shared controls.
-  await p.locator('[data-act=new]').click();await p.locator('.dmx-inline-sheet').waitFor();
+  await p.locator('[data-act=new]').click();await p.locator('.dmx-inline-sheet').waitFor();await p.waitForTimeout(500);assert(await p.locator('.mp-profile-bar').evaluate(n=>n.getBoundingClientRect().height>200),'new DM morph fits the form');
   await p.screenshot({path:`${OUT}/new-dm-${theme}-${motion}.png`});
   await p.locator('.dmx-inline-sheet input[name=to]').fill('b');await p.locator('.dmx-inline-sheet input[name=title]').fill('New friends');holdCreate=true;
   await p.locator('.dmx-inline-sheet form').evaluate(f=>{f.requestSubmit();f.requestSubmit();});await p.waitForTimeout(100);assert.equal(creates,1,'start submitted only once');

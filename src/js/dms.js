@@ -160,7 +160,7 @@
     w.className = "dmx-scrim";
     w.innerHTML = '<form class="dmx-sheet" data-form="new"><div class="dmx-sheet-h"><b>' + (group ? "New group" : "New message") + '</b><button type="button" class="dmx-ib dmx-ib-soft" data-act="cancel" aria-label="Close">' + I.x + '</button></div><label>To<input name="to" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="usernames, comma separated" value="' + esc(prefill || "") + '"></label><label>Group name (optional)<input name="title" maxlength="40" autocomplete="off" placeholder="boutique"></label><div class="dmx-sheet-b"><button type="button" data-act="cancel">Cancel</button><button type="submit" class="on">' + I.msg + 'Start</button></div></form>';
     var morph=window.MPProfiles&&MPProfiles.openSheet({title:group?"New group":"New message",owner:"dm",maxHeight:440,onClose:function(){closed=true;}});
-    if(morph){w.classList.add("dmx-inline-sheet");morph.body.appendChild(w);}else document.body.appendChild(w);
+    if(morph){w.classList.add("dmx-inline-sheet");morph.body.appendChild(w);morph.resize();}else document.body.appendChild(w);
     function dismiss(){closed=true;if(morph)morph.close();else w.remove();}
     w.addEventListener("click", function (e) { if (e.target === w || e.target.closest("[data-act=cancel]")) dismiss(); });
     w.querySelector("form").addEventListener("submit", function (e) {
@@ -258,10 +258,11 @@
     var mine = low((me() || {}).username);
     var rows = (t.members || []).map(function (m) { return '<div class="dmx-mem">' + av(m, 34) + "<b>" + esc(m.username) + "</b><small>" + (low(m.username) === mine ? "you" : m.online ? "online" : "") + "</small></div>"; }).join("");
     var keep = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id : "";
+    var selection=keep?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
     var vals = {}; box.querySelectorAll("input").forEach(function (i) { vals[i.id] = i.value; });
     box.innerHTML = '<form class="dmx-field" data-f="name"><label for="dmx-gname">Group name</label><div class="dmx-inline"><input id="dmx-gname" name="title" maxlength="40" autocomplete="off" placeholder="' + esc(title(t)) + '" value="' + esc(t.title || "") + '"><button type="submit" class="on">Save</button></div></form><div class="dmx-field"><label>' + t.members.length + ' members</label><div class="dmx-mems">' + rows + '</div></div><form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="usernames"><button type="submit">' + I.addp + 'Add</button></div></form><button type="button" class="dmx-leave" data-act="leave">Leave group</button>';
-    Object.keys(vals).forEach(function (k) { var i = document.getElementById(k); i && vals[k] && (i.value = vals[k]); });
-    keep && document.getElementById(keep) && document.getElementById(keep).focus();
+    Object.keys(vals).forEach(function (k) { var i = document.getElementById(k); i && (i.value = vals[k]); });
+    if(keep&&document.getElementById(keep)){var input=document.getElementById(keep);input.focus({preventScroll:true});if(selection&&selection[0]!=null)input.setSelectionRange(selection[0],selection[1]);}
   }
   function outside(e) { var h = pane && pane.querySelector(".dmx-head"); h && !h.contains(e.target) && closeDrop(); }
   function closeDrop() {
