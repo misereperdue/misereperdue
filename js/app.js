@@ -46,7 +46,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       var shop, forum;
       function loadShop() {
         return shop || (shop = Promise.all([
-          loadOne(MP_PIN("js/catalog.js"), 0), loadOne(MP_PIN("js/cart.js"), 0)
+          loadOne(MP_PIN("js/catalog.js"), 0), window.MP ? Promise.resolve() : loadOne(MP_PIN("js/cart.js"), 0)
         ]).then(function () { return loadOne(MP_PIN("js/shop.js"), 0); }));
       }
       function loadForum() {

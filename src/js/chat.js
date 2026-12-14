@@ -231,6 +231,7 @@
     } catch (e) {}
     var r = null,
       o = { method: n.method || "GET", headers: a, body: n.body ? JSON.stringify(n.body) : void 0 };
+    if (n.priority === "low") o.priority = "low";
     try {
       if(n.signal){o.signal=n.signal;}
       else if (window.AbortController) {
@@ -248,19 +249,19 @@
     }
     return fetch(e + t, o).then(
       function (e) {
-        (c(), Mt(!1));
+        (c(), n.quiet || Mt(!1));
         var t = "";
         try {
           t = e.headers.get("content-type") || "";
         } catch (e) {}
         if (t.indexOf("application/json") < 0) {
-          var n = new Error("Request failed" + (e.status ? " (" + e.status + ")" : ""));
-          throw ((n.status = e.status || 0), n);
+          var responseError = new Error("Request failed" + (e.status ? " (" + e.status + ")" : ""));
+          throw ((responseError.status = e.status || 0), responseError);
         }
         return e.json();
       },
       function (e) {
-        throw (c(), e && !e.status && Mt(!0), e);
+        throw (c(), !n.quiet && e && !e.status && Mt(!0), e);
       },
     );
   }

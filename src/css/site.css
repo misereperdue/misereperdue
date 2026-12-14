@@ -10910,10 +10910,9 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .stars-note,.vip-err{margin:0 0 12px;font-size:13px;opacity:.75}
 .vip-err:empty{display:none}
 /* VIP price and renewal stay in the page flow, without a details card. */
-.vip-terms{margin:14px 0 18px;text-align:center}
-.vt-step{display:flex;flex-direction:column;align-items:center;gap:2px}
-.vt-amt{font-size:var(--t-display);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.vt-when{font-size:var(--t-small);color:var(--muted)}
+.article-card .product-service-price{font-size:var(--t-body);font-weight:600;font-variant-numeric:tabular-nums}
+.vip-terms{margin:0 0 8px}
+.vt-when:not([hidden]){display:block;margin-top:3px;font-size:var(--t-small);color:var(--muted)}
 .vip-buy{width:100%}
 .vip-status{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;border-radius:var(--r-3);border:var(--glass-hairline);background:var(--glass-clear-tint);text-align:center}
 .vip-status p{margin:0}
