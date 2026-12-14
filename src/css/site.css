@@ -7106,10 +7106,11 @@ svg[data-hi].hi-play {
 .chat-photo-stacked {
   position: relative;
 }
-.chat-photo-stacked .chat-photo-card .chat-media {
+#chat .chat-photo-stacked .chat-photo-card .chat-media {
   width: min(180px, 50vw);
   height: min(180px, 50vw);
   max-height: none;
+  display: block;
 }
 .chat-msg.chat-photo-follow {
   margin-top: calc(-1 * min(180px, 50vw) - 8px);
@@ -7168,8 +7169,8 @@ svg[data-hi].hi-play {
   transform: scale(1.2);
 }
 
-.chat-msg.chat-photo-stacked + .chat-msg:not(.chat-photo-follow) {
-  margin-top: 14px;
+.chat-msg.chat-photo-tail {
+  margin-bottom: 18px;
 }
 /* Full-screen viewer: blurred backdrop fades in, photo zooms from its card */
 .chat-photo-viewer {
@@ -11352,7 +11353,7 @@ html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-sc
 
 /* App feel (per dc, 2026-11-18): grouped runs from one person, springy entrances, press feedback
    and a fuller input bar. Grouping classes come from mpGroupMsgs in chat.js. */
-.chat-msgs .chat-msg.is-cont{margin-top:-5px!important}
+.chat-msgs .chat-msg.is-cont:not(.chat-photo-follow){margin-top:-5px!important}
 .chat-msgs .chat-msg.is-cont .chat-msg-head{display:none!important}
 .chat-msgs .chat-msg.has-next>.chat-avatar-wrap{visibility:hidden}
 .chat-msgs .chat-msg:not(.mine).has-next .chat-bubble{border-bottom-left-radius:6px!important}
@@ -11422,6 +11423,7 @@ html.mp-bnav #mp-dock{display:block;position:fixed;z-index:45;left:50%;width:370
 html.mp-standalone.mp-bnav,html.mp-bnav.mp-standalone{--mpd-edge:max(6px,calc(env(safe-area-inset-bottom,0px) - 16px));--mpd-clear:calc(var(--mpd-edge) + 56px)}
 @media (display-mode: standalone),(display-mode: fullscreen){html.mp-bnav{--mpd-edge:max(6px,calc(env(safe-area-inset-bottom,0px) - 16px));--mpd-clear:calc(var(--mpd-edge) + 56px)}}
 html.mp-bnav #mp-dock.mpd-away{opacity:0;pointer-events:none}
+html.mp-bnav.mp-chat-keyboard-transit #mp-dock{visibility:hidden;pointer-events:none}
 /* zero specificity: the profile, Powers, Stars, settings and fm sheets open inside #mp-dock, and an id rule here
    overrode their own button fonts and colours (font changes across the site) */
 :where(#mp-dock button,#mp-dock [role=button]){font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
@@ -13864,7 +13866,7 @@ html.mp-standalone{background-color:var(--bg)!important}
 html.mp-bnav #mp-dock .mp-avatar-crop{padding-block-end:max(8px,calc(env(safe-area-inset-bottom,0px) + 2px - var(--mpd-b,var(--mpd-edge,12px))))}
 .fm-reaction-editor{padding:0;margin:8px 0 0}.fm-reaction-slots{margin:0;padding:4px;border-radius:24px;background:var(--fill);gap:2px}.fm-reaction-slots input{height:38px;background:transparent;box-shadow:none;padding:0;font-size:23px}.fm-reaction-slots input:focus{outline:2px solid var(--accent);outline-offset:-2px}.fm-edit-actions{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px}.fm-edit-actions button{border:0;border-radius:18px;background:var(--fill);color:var(--ink);padding:8px 14px;font:600 13px var(--font)}.fm-edit-actions button:last-child{background:var(--ink);color:var(--bg)}
 
-.chat-seen{align-self:flex-start;margin:3px 1px 0}.chat-msg.mine .chat-seen{align-self:flex-end}.chat-seen img{width:13px;height:13px;object-fit:cover;border-radius:50%}
+#chat .chat-msg .chat-seen{display:flex;width:max-content;max-width:100%;align-self:flex-start;margin:3px 1px 0}#chat .chat-msg.mine .chat-seen{align-self:flex-end}.chat-seen img{width:13px;height:13px;object-fit:cover;border-radius:50%}
 
 .mp-crop-range{-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
 .mp-crop-range::-webkit-slider-runnable-track{height:4px;border-radius:8px;background:var(--stroke)}

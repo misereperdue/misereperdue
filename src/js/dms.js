@@ -8,7 +8,7 @@
   var ICE = [{ urls: "stun:stun.cloudflare.com:3478" }, { urls: "stun:stun.l.google.com:19302" }];
   var S = { mode: "dms", threads: [], cur: null, reads: Object.create(null), readSent: Object.create(null), call: null, ring: null, calls: {}, speaking: Object.create(null), muted: Object.create(null) };
   var historyRequest = null, lastHistorySync = 0;
-  var delivered = new Set(), revoked = new Map();
+  var delivered = new Set(), revoked = new Map(), unreadSnapshot = new Map();
   var chat, pill, pane, ringBar, loading=null, loadedUser="", loadError=false, threadEpoch=0, revision=0, readTimers=new Map(), versions=Object.create(null), account=null,pageObserver=null,observedPage=null;
   function C() { return window.MPChat || {}; }
   function me() { var m = C().getMe && C().getMe(); return m && m.username ? m : null; }
@@ -49,6 +49,11 @@
     return (revoked.has(t.id) && Number.isSafeInteger(t.membersV) && t.membersV <= revoked.get(t.id)) ||
       (t.membersV || 0) < (thread(t.id)?.membersV || 0);
   }
+  function keepNewerPreview(t, previous) {
+    if(previous && (previous.lastTs||0)>(t.lastTs||0)){t.last=previous.last;t.lastTs=previous.lastTs;t.unread=previous.unread;}
+    return t;
+  }
+  function noteUnreadSnapshot(t) { unreadSnapshot.set(t.id, Math.max(unreadSnapshot.get(t.id) || 0, t.lastTs || 0)); }
   function upsert(t) { if(staleMembership(t))return false;revoked.delete(t.id);versions[t.id]=++revision; var i = S.threads.findIndex(function (x) { return x.id === t.id; }); i >= 0 ? (S.threads[i] = t) : S.threads.unshift(t); S.threads.sort(function (a, b) { return (b.lastTs || 0) - (a.lastTs || 0); }); return true; }
 
   /* ---------- shell ---------- */
@@ -117,7 +122,7 @@
     if(account!==null&&account!==user){
       clearCallProblem();
       threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;loading=null;loadError=false;
-      S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
+      S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
     chat.classList.toggle("dmx-on", on && S.mode === "dms");
@@ -206,7 +211,7 @@
       loadError=false;inboxReady=true;
       // Merge around newer live events/read receipts rather than issuing another inbox fetch.
       var old=S.threads,seen=new Set();
-      S.threads=j.threads.filter(function(t){return !(revoked.has(t.id)&&Number.isSafeInteger(t.membersV)&&t.membersV<=revoked.get(t.id))&&!((versions[t.id]||0)>rev&&!old.some(function(x){return x.id===t.id;}));}).map(function(t){seen.add(t.id);var newer=old.find(function(x){return x.id===t.id;});if(newer&&((versions[t.id]||0)>rev||(newer.membersV||0)>(t.membersV||0)))return newer;revoked.delete(t.id);S.calls[t.id]=t.call||[];return t;});
+      S.threads=j.threads.filter(function(t){return !(revoked.has(t.id)&&Number.isSafeInteger(t.membersV)&&t.membersV<=revoked.get(t.id))&&!((versions[t.id]||0)>rev&&!old.some(function(x){return x.id===t.id;}));}).map(function(t){seen.add(t.id);var newer=old.find(function(x){return x.id===t.id;});if(newer&&((versions[t.id]||0)>rev||(newer.membersV||0)>(t.membersV||0)))return newer;revoked.delete(t.id);noteUnreadSnapshot(t);S.calls[t.id]=t.call||[];return keepNewerPreview(t,newer);});
       old.forEach(function(t){if(!seen.has(t.id)&&(versions[t.id]||0)>rev)S.threads.push(t);});
       S.threads.sort(function(a,b){return(b.lastTs||0)-(a.lastTs||0);});
       paintPill();
@@ -413,26 +418,26 @@
     var epoch=threadEpoch, owner=low((me()||{}).username);
     if(!owner)return;
     if(historyRequest&&historyRequest.epoch===epoch&&historyRequest.owner===owner)return historyRequest.promise;
-    var req={epoch:epoch,owner:owner}, started=revision;
+    var req={epoch:epoch,owner:owner}, requestedMembersV=thread(id)?.membersV||0;
     function current(){return epoch===threadEpoch&&S.cur===id&&S.mode==="dms"&&low((me()||{}).username)===owner;}
     lastHistorySync=Date.now();
     req.promise=api("/api/dms/"+encodeURIComponent(id)+"/messages").then(function(j){
       if(!current())return;
       if(!j||!j.ok||!j.thread){
-        if(j&&j.error==="not found")forgetGroup(id,(thread(id)?.membersV||0),"That DM isn’t available");
+        if(j&&j.error==="not found")forgetGroup(id,requestedMembersV,"That DM isn’t available");
         else if(initial){toast("That DM isn’t available");setMode("dms");}
         return;
       }
       // A socket event may have arrived after this request's snapshot.
       // Keep its newer preview and don't discard any message already drawn.
-      var prev=thread(id);
-      if(prev&&(versions[id]||0)>started&&(prev.lastTs||0)>(j.thread.lastTs||0)){
-        j.thread.last=prev.last;j.thread.lastTs=prev.lastTs;j.thread.unread=prev.unread;
-      }
-      if(!upsert(j.thread))return;S.calls[id]=j.thread.call||[];
+      var prev=thread(id), snapshotTs=j.thread.lastTs||0;
+      keepNewerPreview(j.thread,prev);
+      if(!upsert(j.thread))return;
+      noteUnreadSnapshot({id:id,lastTs:snapshotTs});S.calls[id]=j.thread.call||[];
       if(C().dmIngest)C().dmIngest(id,j.messages||[]);
       mergeReceipts(id,j.seen);paintReceipts(id);
-      if(initial){renderHead();paintFilter();paintCall();C().scrollToLatest?.(true);positioned?.();}
+      if(initial || (prev?.membersV||0)!==(j.thread.membersV||0)){renderHead();paintFilter();paintCall();}
+      if(initial){C().scrollToLatest?.(true);positioned?.();}
       paintPill();
       markRead(id);
     }).catch(function(){if(initial&&current())toast("Couldn’t load messages yet. Retrying…");}).finally(function(){if(historyRequest===req)historyRequest=null;});
@@ -541,12 +546,13 @@
   }
 
   function addMsg(id, m) {
+    if (!me() || !thread(id) || revoked.has(id)) return;
     if(m.id&&delivered.has(m.id))return;
     if(m.id){delivered.add(m.id);if(delivered.size>512)delivered.delete(delivered.values().next().value);}
     var t = thread(id), mine = low(m.user) === low((me() || {}).username);
     if (t && (m.ts || 0) >= (t.lastTs || 0)) { t.last = { user: m.user, text: m.text || (m.media ? "sent a photo" : ""), ts: m.ts }; t.lastTs = m.ts; }
     if (threadVisible(id)) { mine || markRead(id); requestAnimationFrame(function() { paintReceipts(id); }); }
-    else if (t && !mine) { t.unread = (t.unread || 0) + 1; }
+    else if (t && !mine && (m.ts || 0) > (unreadSnapshot.get(id) || 0)) { t.unread = (t.unread || 0) + 1; }
     if (t) upsert(t);
     paintPill();
     if (S.mode === "dms" && !S.cur) renderInbox();
@@ -755,7 +761,8 @@
   }
   function forgetGroup(id, at, notice) {
     if(!id || !/^[a-z0-9-]{6,40}$/.test(id) || (thread(id)?.membersV||0)>at)return;
-    revoked.set(id,at); versions[id]=++revision;
+    revoked.set(id,Math.max(at,revoked.get(id)??0)); versions[id]=++revision;
+    unreadSnapshot.delete(id);
     S.threads=S.threads.filter(function(t){return t.id!==id;});
     delete S.calls[id];delete S.reads[id];delete S.readSent[id];
     clearTimeout(readTimers.get(id));readTimers.delete(id);
@@ -763,7 +770,8 @@
     if(S.ring===id)hideRing();
     if(S.cur===id){setMode("dms");if(notice)toast(notice);}
     else if(S.mode==="dms"&&!S.cur&&pane)renderInbox();
-    chat?.querySelectorAll('.chat-msg[data-dm="'+id+'"]').forEach(function(node){node.remove();});
+    if(C().dmForget)C().dmForget(id);
+    else chat?.querySelectorAll('.chat-msg[data-dm="'+id+'"]').forEach(function(node){node.remove();});
     paintPill();
   }
   function leaveGroup(t,b) {
@@ -1121,7 +1129,12 @@
   /* ---------- live events from the chat socket ---------- */
   document.addEventListener("mp-dm", function (ev) {
     var d = ev.detail || {};
-    if (d.t === "dm_msg" && d.m) { thread(d.threadId) ? addMsg(d.threadId, d.m) : load().then(function () { addMsg(d.threadId, d.m); }); }
+    if (d.t === "dm_msg" && d.m && !revoked.has(d.threadId)) {
+      var owner=low((me()||{}).username);
+      if(!owner)return;
+      if(thread(d.threadId))addMsg(d.threadId,d.m);
+      else load().then(function(){if(low((me()||{}).username)===owner)addMsg(d.threadId,d.m);});
+    }
     else if (d.t === "dm_read" && d.user && d.threadId) {
       var t = thread(d.threadId);
       if (t && t.kind === "group" && others(t).some(function(member) { return low(member.username) === low(d.user); })) {
@@ -1130,7 +1143,7 @@
       }
     }
     else if (d.t === "dm_removed" && Number.isSafeInteger(d.membersV)) { forgetGroup(d.threadId,d.membersV,d.left?"":"You were removed from this group"); }
-    else if (d.t === "dm_thread" && d.thread && upsert(d.thread)) { S.calls[d.thread.id] = d.thread.call || []; paintPill(); S.mode === "dms" && !S.cur && renderInbox(); if (S.cur === d.thread.id) { renderHead(); paintReceipts(d.thread.id); } }
+    else if (d.t === "dm_thread" && d.thread && !staleMembership(d.thread)) { noteUnreadSnapshot(d.thread); upsert(keepNewerPreview(d.thread,thread(d.thread.id))); S.calls[d.thread.id] = d.thread.call || []; paintPill(); S.mode === "dms" && !S.cur && renderInbox(); if (S.cur === d.thread.id) { renderHead(); paintReceipts(d.thread.id); } }
     else if (d.t === "dm_call_ring") showRing(d);
     else if (d.t === "dm_call_state") {
       S.calls[d.threadId] = d.participants || [];
@@ -1183,10 +1196,12 @@
   document.addEventListener("visibilitychange",function(){if(!document.hidden)catchUpDM();});
   window.addEventListener("scroll",function(){if(S.cur)markRead(S.cur);},{passive:true});
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { dismiss:closeDrop, open: setMode, start: start, call: joinCall, leave: leaveCall, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, call: joinCall, leave: leaveCall, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
-    if (mount() && me() && S.mode === "dms" && !S.cur) {
+    if (!mount()) return;
+    paintPill();
+    if (me() && S.mode === "dms" && !S.cur) {
       renderInbox();
       load();
     }

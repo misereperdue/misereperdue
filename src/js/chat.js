@@ -1537,34 +1537,56 @@
       lanes.set(lane,row);
     });
   }
-  let seenRow=null, seenSocket=null, seenId=null;
+  let seenRow=null, seenSocket=null, seenId=null, seenViewer="";
   function latestPublicRow(){
-    return document.querySelector('#journal.on #chat:not(.dmx-on) .chat-msg[data-id]:not(.chat-private):not([data-dm]):not([data-id^="opt-"]):not(:has(~ .chat-msg[data-id]:not(.chat-private):not([data-dm]):not([data-id^="opt-"])))');
+    if(!c.closest("#journal.on")||c.classList.contains("dmx-on"))return null;
+    const list=Le();
+    // Read backwards: unrelated DM rows and typing/optimistic placeholders are not eligible.
+    for(let row=list?.lastElementChild;row;row=row.previousElementSibling){
+      if(row.matches('.chat-msg[data-id]:not(.chat-private,.chat-typing-msg,[data-dm],[data-id^="opt-"])'))return row;
+    }
+    return null;
   }
   function trackSeen(){
-    const row=latestPublicRow();
-    if(row!==seenRow){seenRow?.querySelector(".chat-seen")?.remove();seenRow=row;}
-    if(!row || document.hidden || !s || p?.readyState!==1)return;
-    const box=row.getBoundingClientRect();
-    if(box.bottom<=0 || box.top>= (window.visualViewport?.height||innerHeight)-78)return;
+    const viewer=String(s?.username||"").toLowerCase(), row=latestPublicRow();
+    if(viewer!==seenViewer || (row && row!==seenRow)){
+      seenRow?.querySelector(".chat-seen")?.remove();seenRow=row;seenViewer=viewer;
+    }
+    // Re-query after closing/reopening Globe or switching tabs; don't erase a valid badge on exit.
+    if(!row || document.hidden || !viewer){seenId=null;return;}
+    if(p?.readyState!==1)return;
+    const box=(row.querySelector(".chat-bubble")||row).getBoundingClientRect(), vv=window.visualViewport;
+    const viewportTop=vv?.offsetTop||0, viewportBottom=viewportTop+(vv?.height||innerHeight);
+    const header=c.querySelector(".dmx-room-nav"), composer=c.querySelector(".chat-inputrow");
+    const top=Math.max(viewportTop,header?.getBoundingClientRect().bottom||0), bottom=Math.min(viewportBottom,composer?.getBoundingClientRect().top||viewportBottom);
+    if(!box.width||!box.height||Math.min(box.bottom,bottom)-Math.max(box.top,top)<Math.min(12,box.height))return;
     if(seenSocket===p && seenId===row.dataset.id)return;
-    p.send(JSON.stringify({t:"public_seen",id:row.dataset.id}));
+    try{p.send(JSON.stringify({t:"public_seen",id:row.dataset.id}));}
+    catch(_){return;}
     seenSocket=p;seenId=row.dataset.id;
   }
   function paintSeen(packet){
-    const row=latestPublicRow();if(!row||row.dataset.id!==packet.id)return;
+    const row=latestPublicRow();if(!row||row.dataset.id!==packet.id||!s?.username)return;
+    if(seenRow!==row){seenRow?.querySelector(".chat-seen")?.remove();seenRow=row;seenViewer=s.username.toLowerCase();}
     let line=row.querySelector(".chat-seen");
-    if(!packet.total){line?.remove();return;}
-    const readers=(Array.isArray(packet.readers)?packet.readers:[]).filter(r=>r&&r.name).slice(-3);
-    const remaining=Math.max(0,packet.total-readers.length);
-    const label="Seen by "+(readers.length?readers.map(r=>"@"+r.name).join(", ")+(remaining?" and "+remaining+" more":""):packet.total+(packet.total===1?" person":" people"));
+    const total=Math.max(0,Math.floor(Number(packet.total)||0)), viewer=s.username.toLowerCase();
+    const named=(Array.isArray(packet.readers)?packet.readers:[]).filter(r=>r&&typeof r.name==="string"&&r.name);
+    const namedOthers=named.filter(r=>r.name.toLowerCase()!==viewer);
+    const others=Math.max(0,total-(named.length-namedOthers.length));
+    if(!others){line?.remove();return;}
+    const readers=namedOthers.slice(-3), remaining=Math.max(0,others-readers.length);
+    const label="Seen by "+(readers.length?readers.map(r=>"@"+r.name).join(", ")+(remaining?" and "+remaining+" more":""):others+(others===1?" person":" people"));
     if(!line){line=document.createElement("small");line.className="chat-seen dmx-receipt-faces";line.setAttribute("role","img");(row.querySelector(".chat-msg-main")||row).append(line);}
     if(line.getAttribute("aria-label")===label&&line.dataset.pictureIds===JSON.stringify(readers))return;
     line.setAttribute("aria-label",label);line.title=label;line.dataset.pictureIds=JSON.stringify(readers);
     line.replaceChildren();
     readers.forEach(reader=>{
-      const face=document.createElement("img");face.className="dmx-av";face.alt="";
-      face.src=reader.av?e+"/api/avatarimg/"+encodeURIComponent(reader.name)+"?v="+reader.av:"img/default-avatar.jpg";
+      const face=document.createElement("img");face.className="dmx-av";face.alt="";face.width=13;face.height=13;
+      const version=Number(reader.av), profile=Je[reader.name.toLowerCase()];
+      if(version>0 || profile?.hasImg){
+        face.src=e+"/api/avatarimg/"+encodeURIComponent(reader.name)+"?v="+(version||profile.imgV||0);
+        face.addEventListener("error",()=>{face.src="img/default-avatar.jpg";},{once:true});
+      }else face.src="img/default-avatar.jpg";
       line.append(face);
     });
     if(remaining){const more=document.createElement("span");more.className="dmx-receipt-count";more.setAttribute("aria-hidden","true");more.textContent="+"+remaining;line.append(more);}
@@ -2582,6 +2604,7 @@
     mpAuthEmit();
     if (
       (mt(),
+      (Object.values(We).forEach(function(rec){rec.settle();})),
       (We = Object.create(null)),
       Y(),
       (u = Object.create(null)),
@@ -2696,8 +2719,9 @@
     }
     function l() {
       switchComposerLane();
-      var e = a.value.trim(), dmT = window.MPDM && MPDM.target ? MPDM.target() : null, to = dmT ? null : mpPM.to;
-      if(c.classList.contains("dmx-on")&&!/^[a-z0-9-]{6,40}$/.test(dmT||""))return;
+      var e = a.value.trim(), dmT = composerLane.startsWith("dm:") ? composerLane.slice(3) : null,
+        to = composerLane.startsWith("whisper:") ? composerLane.slice(8) : null;
+      if(!s?.username||!d||composerLane==="inbox"||(dmT&&!/^[a-z0-9-]{6,40}$/.test(dmT)))return;
       if (H.some(function (e) { return e.uploading; })) return;
       if (e || h) {
         a.value = "";grow();
@@ -2723,14 +2747,14 @@
             if(dmT)pending.threadId=dmT;
             else if(to){pending.to=to;pending.private=true;}
             if(t)pending.media=t;
-            We[n]={tempId:tempId,ts:pending.ts,lane:dmT||null,fail:failed};
+            We[n]={tempId:tempId,ts:pending.ts,lane:dmT||null,to:to||null,token:ownerToken,fail:failed,settle:function(){clearTimeout(timeout);busy=false;}};
             Fe(pending);Ne(!0);
             function sameAccount(){return s&&s.username===owner&&d===ownerToken;}
             function failed(label){
               clearTimeout(timeout);busy=false;
               if(!We[n]||!sameAccount())return;
               var el=c.querySelector('.chat-msg[data-id="'+CSS.escape(tempId)+'"]');
-              if(!el)return void delete We[n];
+              if(!el){delete We[n];delete De[tempId];delete u[tempId];return;}
               el.classList.add("is-failed");
               var main=el.querySelector(".chat-msg-main")||el,note=el.querySelector(".chat-failed");
               if(!note){note=document.createElement("button");note.type="button";note.className="chat-failed";main.appendChild(note);}
@@ -2742,23 +2766,23 @@
               busy=true;
               var generation=++attempt;
               if(p&&p.readyState===1){
-                try{p.send(JSON.stringify(packet));timeout=setTimeout(function(){if(attempt===generation)failed();},10000);return;}
+                try{p.send(JSON.stringify(packet));timeout=setTimeout(function(){if(attempt===generation&&We[n])failed("Delivery unconfirmed · Tap to retry");},10000);return;}
                 catch(_){}
               }
               // A DM never falls back to the public send route, including during a socket reconnect.
               var endpoint=dmT?"/api/dms/"+encodeURIComponent(dmT)+"/messages":"/api/send";
               E(endpoint,{method:"POST",token:ownerToken,body:{text:e,media:t||null,cid:n,to:dmT?void 0:to||void 0}}).then(function(j){
-                if(!sameAccount()||attempt!==generation)return;
-                if(!j||!j.ok||!j.message){failed();return;}
+                if(!sameAccount()||attempt!==generation||(dmT&&window.MPDM?.isRevoked?.(dmT)))return;
+                if(!j||!j.ok||!j.message){failed(j?.error ? j.error+" · Tap to retry" : undefined);return;}
                 busy=false;
                 var msg=Object.assign({},j.message,{cid:j.message.cid||n});
                 if(dmT){
                   msg.threadId=dmT;
-                  document.dispatchEvent(new CustomEvent("mp-dm",{detail:{t:"dm_msg",threadId:dmT,m:msg}}));
+                  if(!msg.deleted)document.dispatchEvent(new CustomEvent("mp-dm",{detail:{t:"dm_msg",threadId:dmT,m:msg}}));
                 }
                 mpAcceptChatSend(msg)||Fe(msg);
                 if(typeof j.points==="number")te(j.points);
-              }).catch(function(){if(attempt===generation)failed();});
+              }).catch(function(){if(attempt===generation)failed("Delivery unconfirmed · Tap to retry");});
             }
             transmit();
           })(tI === tL.length - 1 ? e : "", t);
@@ -2770,8 +2794,36 @@
        phase on viewport events (not after a debounce that can miss a quick open/close).
        Release stale focus only after the viewport is full again, never while typing. */
     var keyboardCloseTimer=0, keepKeyboardUntil=0, lastSendPointer=-Infinity;
-    var vv = window.visualViewport;
+    var vv = window.visualViewport, dockSettleTimer = 0, dockClosingAt = 0, chatPanel = a.closest("#journal");
     var iosAccessory = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var html = document.documentElement;
+    function composerVisible() {
+      return a.isConnected && (!chatPanel || chatPanel.classList.contains("on")) &&
+        !(c.classList.contains("dmx-on") && !c.classList.contains("dmx-thread"));
+    }
+    function settleChatDock() {
+      clearTimeout(dockSettleTimer);
+      if (!html.classList.contains("mp-chat-keyboard-transit")) return;
+      // Wait for the viewport's last resize/pan after blur; don't flash a
+      // lifted dock between keyboard dismissal and the new page's first frame.
+      if (!dockClosingAt) dockClosingAt = performance.now();
+      dockSettleTimer = setTimeout(function () {
+        if (mpComposerViewport.signal.aborted || document.activeElement !== a || !composerVisible()) {
+          if (vv && vv.scale !== undefined && vv.scale === 1 && KB.max - vv.height > 80 &&
+              performance.now() - dockClosingAt < 850) { settleChatDock(); return; }
+          dockClosingAt = 0;
+          html.classList.remove("mp-chat-keyboard-transit");
+          window.MPDock?.kb?.();
+        }
+      }, 220);
+    }
+    function releaseHiddenComposer() {
+      if (!composerVisible() && document.activeElement === a) {
+        keepKeyboardUntil = 0;
+        lastSendPointer = -Infinity;
+        a.blur();
+      }
+    }
     function rememberKeyboardFrame() {
       if (!vv) return false;
       if (!KB.w || Math.abs(vv.width - KB.w) > 4) {
@@ -2795,7 +2847,11 @@
     }
     function keyboardFrame() {
       var open = rememberKeyboardFrame();
-      if (!a.isConnected || document.activeElement !== a) { cancelKeyboardClose(); return; }
+      releaseHiddenComposer();
+      if (!a.isConnected || document.activeElement !== a) { cancelKeyboardClose(); settleChatDock(); return; }
+      clearTimeout(dockSettleTimer);
+      dockClosingAt = 0;
+      if (iosAccessory && composerVisible()) html.classList.add("mp-chat-keyboard-transit");
       if (iosAccessory && open) {
         KB.seen = 1;
         cancelKeyboardClose();
@@ -2807,16 +2863,26 @@
     rememberKeyboardFrame();
     a.addEventListener("focus", keyboardFrame);
     a.addEventListener("blur", function () {
-      KB.seen = 0; clearTimeout(KB.t); cancelKeyboardClose(); kbApply(0, !0);
+      KB.seen = 0; clearTimeout(KB.t); cancelKeyboardClose(); kbApply(0, !0); settleChatDock();
     });
     if (mpComposerViewport) mpComposerViewport.abort();
     mpComposerViewport = new AbortController();
     var kbWatch = {passive:true,signal:mpComposerViewport.signal};
+    var composerVisibilityObserver = new MutationObserver(releaseHiddenComposer);
+    if (chatPanel) composerVisibilityObserver.observe(chatPanel, {attributes:true,attributeFilter:["class"]});
+    composerVisibilityObserver.observe(c, {attributes:true,attributeFilter:["class"]});
+    kbWatch.signal.addEventListener("abort", function () {
+      composerVisibilityObserver.disconnect();
+      clearTimeout(dockSettleTimer);
+      clearTimeout(KB.t);
+      cancelKeyboardClose();
+      html.classList.remove("mp-chat-keyboard-transit");
+    }, {once:true});
     window.addEventListener("resize", keyboardFrame, kbWatch);
     if (vv) {
       vv.addEventListener("resize", keyboardFrame, kbWatch);
       vv.addEventListener("scroll", function () {
-        if (document.activeElement === a || KB.shift) keyboardFrame();
+        if (document.activeElement === a || KB.shift || html.classList.contains("mp-chat-keyboard-transit")) keyboardFrame();
       }, kbWatch);
     }
     i();
@@ -2906,6 +2972,11 @@
     }
     document.addEventListener("mp-chat-view-change", switchComposerLane, {signal:mpComposerViewport.signal});
     document.addEventListener("mp-chat-recipient-change", switchComposerLane, {signal:mpComposerViewport.signal});
+    document.addEventListener("mp-chat-dm-forgotten", function (event) {
+      var lane="dm:"+event.detail, stale=composerDrafts.get(lane);
+      stale?.media.forEach(releasePreview);
+      composerDrafts.delete(lane);
+    }, {signal:mpComposerViewport.signal});
     try {
       var sharedText = sessionStorage.getItem("mp-share-draft");
       if (sharedText) {
@@ -3283,7 +3354,7 @@
     mpChatSkeletonOff();
   }
   function mpIngestHistory(list) {
-    list = list || [];
+    list = (list || []).filter(function (message) { return !mpAcceptChatSend(message); });
     if (window.__chatMsgsLoaded) {
       var bx0 = Le(), oldest = Infinity;
       bx0 && bx0.querySelectorAll(".chat-msg[data-ts]:not([data-dm])").forEach(function (n) { var ts = +n.getAttribute("data-ts") || 0; ts && ts < oldest && (oldest = ts); });
@@ -3555,7 +3626,9 @@
     return (
       (t.className = "chat-photo-card" + (vid ? " is-video" : "")),
       t.setAttribute("role", "button"),
-      t.setAttribute("aria-label", vid ? "Play video" : "Open photo"),
+      t.tabIndex = 0,
+      t.dataset.mediaLabel = vid ? "Play video" : "Open photo",
+      t.setAttribute("aria-label", t.dataset.mediaLabel),
       (e.draggable = !1),
       t.appendChild(e),
       t
@@ -3606,11 +3679,20 @@
       var r = (t - a + n) % n;
       (e.setAttribute("data-pos", String(Math.min(r, 3))), (e.style.zIndex = String(10 + n - r)));
       var o = e.querySelector(".chat-photo-card");
-      o && (o.style.transform = "");
+      if (o) {
+        o.style.transform = "";
+        o.tabIndex = r ? -1 : 0;
+        if (r) o.setAttribute("aria-hidden", "true");
+        else {
+          o.removeAttribute("aria-hidden");
+          o.setAttribute("aria-label", (o.dataset.mediaLabel || "Open media") + " " + (a + 1) + " of " + n);
+        }
+      }
       var i = e.querySelector(".chat-stack-dots");
       i && i.remove();
     });
-    var r = e[n - 1].querySelector(".chat-photo-only");
+    e[n - 1].classList.add("chat-photo-tail");
+    var r = e[a].querySelector(".chat-photo-only");
     if (r) {
       var o = document.createElement("div");
       o.className = "chat-stack-dots";
@@ -3624,15 +3706,21 @@
   function mpPhotoStack(e) {
     for (var t = e.querySelectorAll(".chat-msg:not(.chat-typing-msg)"), n = null, a = [], r = [], o = 0; o < t.length; o++) {
       var i = t[o],
-        c = !!i.querySelector(".chat-photo-only"),
+        c = !i.classList.contains("chat-private") && !!i.querySelector(".chat-photo-only"),
+        lane = i.getAttribute("data-dm") || "",
         l = i.getAttribute("data-user") || "",
         d = parseInt(i.getAttribute("data-ts") || "0", 10) || 0;
-      (i.classList.remove("chat-photo-stacked", "chat-photo-follow"), i.removeAttribute("data-pos"), (i.style.zIndex = ""));
+      (i.classList.remove("chat-photo-stacked", "chat-photo-follow", "chat-photo-tail"), i.removeAttribute("data-pos"), (i.style.zIndex = ""));
       var s = i.querySelector(".chat-stack-dots");
       s && s.remove();
-      c && n && n.u === l && Math.abs(d - n.ts) < 12e4
-        ? (n.el.classList.add("chat-photo-stacked"), i.classList.add("chat-photo-stacked", "chat-photo-follow"), a.push(i), (n = { el: i, u: l, ts: d }))
-        : (a.length > 1 && r.push(a), (a = c ? [i] : []), (n = c ? { el: i, u: l, ts: d } : null));
+      var card = i.querySelector(".chat-photo-only > .chat-photo-card");
+      if (card) {
+        card.tabIndex = 0; card.removeAttribute("aria-hidden");
+        card.setAttribute("aria-label", card.dataset.mediaLabel || "Open media");
+      }
+      c && n && n.u === l && n.lane === lane && Math.abs(d - n.ts) < 12e4
+        ? (n.el.classList.add("chat-photo-stacked"), i.classList.add("chat-photo-stacked", "chat-photo-follow"), a.push(i), (n = { el: i, u: l, ts: d, lane: lane }))
+        : (a.length > 1 && r.push(a), (a = c ? [i] : []), (n = c ? { el: i, u: l, ts: d, lane: lane } : null));
     }
     (a.length > 1 && r.push(a), r.forEach(mpStackLayout));
   }
@@ -3850,7 +3938,7 @@
       }
     }
   }
-  function mpPressEnd() {
+  function mpPressEnd(event) {
     var e = mpPress;
     if (((mpPress = null), e)) {
       if (e.h) {
@@ -3858,7 +3946,7 @@
           n = e.group,
           a = n[0].getAttribute("data-id"),
           r = e.dx;
-        if (((t.style.transition = "transform .32s cubic-bezier(.2,.8,.2,1)"), Math.abs(r) > 50)) {
+        if (((t.style.transition = "transform .32s cubic-bezier(.2,.8,.2,1)"), event?.type !== "touchcancel" && Math.abs(r) > 50)) {
           ((t.style.transform = "translateX(" + (r > 0 ? 130 : -130) + "%) rotate(" + (r > 0 ? 14 : -14) + "deg)"), window.haptic && window.haptic(8));
           var o = r < 0 ? 1 : -1;
           setTimeout(function () {
@@ -3894,13 +3982,22 @@
         var n = t.closest(".chat-msg"),
           a = mpStackGroup(n),
           r = a.indexOf(n);
-        if (a.length > 1) {
-          var o = mpStackCur[a[0].getAttribute("data-id")] || 0;
-          r = ((o % a.length) + a.length) % a.length;
-        }
         mpPhotoViewer(a, Math.max(0, r));
       }
     }));
+  document.addEventListener("keydown", function (event) {
+    var card = event.target.closest("#chat .chat-photo-card");
+    if (!card || event.altKey || event.metaKey || event.ctrlKey) return;
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); card.click(); return; }
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    var group = mpStackGroup(card.closest(".chat-msg"));
+    if (group.length < 2) return;
+    event.preventDefault();
+    var id = group[0].getAttribute("data-id"), next = (mpStackCur[id] || 0) + (event.key === "ArrowRight" ? 1 : -1);
+    mpStackCur[id] = (next % group.length + group.length) % group.length;
+    mpStackLayout(group);
+    group[mpStackCur[id]].querySelector(".chat-photo-card")?.focus({preventScroll:true});
+  });
   /* "Now listening" (per dc): a message like "+frank ocean nights" becomes a
      glass card with the song resolved client-side via the iTunes Search API.
      Derived from the text, so it looks the same for everyone. */
@@ -6199,7 +6296,7 @@
     De = Object.create(null),
     ze = !1;
   function Fe(e, t) {
-    if (e && e.id && !u[e.id]) {
+    if (e && e.id && !e.deleted && !u[e.id]) {
       ((u[e.id] = !0), (De[e.id] = e));
       for (var n = 0; n < Ue.length; n++)
         if (Ue[n] && Ue[n].id === e.id) {
@@ -6418,12 +6515,25 @@
   var We = Object.create(null);
   function mpAcceptChatSend(e) {
     if(!e||!s||pwKey(e.user)!==pwKey(s.username)||!e.cid||!e.id)return false;
-    var rec=We[e.cid];if(!rec)return false;
+    var rec=We[e.cid];if(!rec||rec.token!==d)return false;
+    if(!e.deleted&&((e.threadId||null)!==rec.lane||(e.to?pwKey(e.to):null)!==rec.to))return false;
     var prev=rec.tempId,node=c.querySelector('.chat-msg[data-id="'+CSS.escape(prev)+'"]');
-    delete We[e.cid];
+    delete We[e.cid];rec.settle();
+    if(e.deleted){Ze(prev);return true;}
     if(!node){delete De[prev];delete u[prev];return false;}
     if(u[e.id]&&e.id!==prev){node.remove();delete De[prev];delete u[prev];mpGroupNow(Le()?.firstElementChild);return true;}
     node.setAttribute("data-id",e.id);if(e.ts)node.setAttribute("data-ts",String(e.ts));
+    if (e.threadId && e.ts && node.parentElement) {
+      var prior = null, later = null, crossed = false, misplaced = false;
+      for (var peer = node.parentElement.firstElementChild; peer; peer = peer.nextElementSibling) {
+        if (peer === node) { crossed = true; continue; }
+        if (peer.dataset.dm !== e.threadId || !peer.dataset.ts) continue;
+        if (+peer.dataset.ts > e.ts) { later = peer; misplaced = misplaced || !crossed; break; }
+        prior = peer;
+        misplaced = misplaced || crossed;
+      }
+      if (misplaced) { if (later) later.before(node); else if (prior) prior.after(node); }
+    }
     node.classList.remove("is-failed");node.querySelector(".chat-failed")?.remove();
     mpGroupNow(node);if("pw" in e)mpPwSet(e.user,e.pw);
     De[e.id]=e;delete De[prev];u[e.id]=true;delete u[prev];if(!e.threadId&&e.ts&&e.ts>m)m=e.ts;
@@ -6686,9 +6796,9 @@
             return;
           }
           if (t && t.t && /^dm_/.test(t.t)) {
-            document.dispatchEvent(new CustomEvent("mp-dm", { detail: t }));
+            if(!t.m?.deleted)document.dispatchEvent(new CustomEvent("mp-dm", { detail: t }));
             /* DM messages draw through the normal Chat path (reactions, powers, media); dms.js filters the list */
-            if ("dm_msg" !== t.t || !t.m) return;
+            if ("dm_msg" !== t.t || !t.m || window.MPDM?.isRevoked?.(t.threadId)) return;
             t = { t: "msg", m: Object.assign({ threadId: t.threadId }, t.m) };
           }
           if (t && t.t)
@@ -6845,9 +6955,9 @@
                   (Ye = setTimeout(tt, 3e3))));
             else if ("err" === t.t) {
               var g = String((t && (t.error || t.message)) || "Something went wrong.");
-              k(g);
-              // A socket error without a client ID cannot identify a particular pending send.
-              if(t.cid&&We[t.cid])We[t.cid].fail();
+              // A correlated error belongs to that bubble, not a blocking global dialog.
+              if(t.cid&&We[t.cid])We[t.cid].fail(g+" · Tap to retry");
+              else if(!t.cid)k(g);
             } else if ("msg" === t.t) {
               var x = s && t.m && pwKey(t.m.user)===pwKey(s.username);
               (mpAcceptChatSend(t.m) || Fe(t.m),
@@ -6881,7 +6991,7 @@
               // The room clear does not delete DMs on the server; leave those lanes alone.
               Ue=Ue.filter(function(msg){return msg&&msg.threadId;});
               Object.keys(De).forEach(function(key){if(!De[key]?.threadId){delete De[key];delete u[key];}});
-              Object.keys(We).forEach(function(key){if(!We[key]?.lane)delete We[key];});
+              Object.keys(We).forEach(function(key){if(!We[key]?.lane){We[key].settle();delete We[key];}});
               Ge=Object.create(null);clearTimeout(Ye);
               c.querySelectorAll(".chat-msg:not([data-dm])").forEach(function(row){row.remove();});
               qe();
@@ -6940,7 +7050,7 @@
   function ut() {
     if (catchUpRequest) return catchUpRequest;
     var token = d;
-    catchUpRequest = E("/api/messages?since=" + m + "&limit=200")
+    catchUpRequest = E("/api/messages?since=" + Math.max(0, m - 1500) + "&limit=200")
       .then(function (e) {
         if (token !== d) return;
         if (e && e.badges) for (var t in e.badges) T[t] = e.badges[t];
@@ -10318,6 +10428,7 @@
       var rows=new Map(Array.from(bx.querySelectorAll(base), function(n){return [n.getAttribute("data-id"),n];}));
       (list || []).slice().sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); }).forEach(function (m) {
         if(!m||!m.id||rows.has(String(m.id)))return;
+        if(mpAcceptChatSend(Object.assign({},m,{threadId:id})))return;
         var newer=Array.from(bx.querySelectorAll(base)).find(function(n){return (+n.getAttribute("data-ts")||0)>(m.ts||0);});
         delete u[m.id];
         Fe(Object.assign({},m,{threadId:id}),!!newer);
@@ -10326,6 +10437,13 @@
         if(node)rows.set(String(m.id),node);
       });
       mpGroupMsgs(bx);
+    }),
+    (window.MPChat.dmForget = function (id) {
+      Ue=Ue.filter(function(msg){return msg?.threadId!==id;});
+      Object.keys(De).forEach(function(key){if(De[key]?.threadId===id){delete De[key];delete u[key];}});
+      Object.keys(We).forEach(function(key){if(We[key]?.lane===id){We[key].settle();delete We[key];}});
+      document.dispatchEvent(new CustomEvent("mp-chat-dm-forgotten",{detail:id}));
+      Le()?.querySelectorAll('.chat-msg[data-dm="' + CSS.escape(id) + '"]').forEach(function(node){node.remove();});
     }),
     (window.MPChat.wsSend = function (o) { try { if (p && 1 === p.readyState) { p.send(JSON.stringify(o)); return !0; } } catch (e) {} return !1; }),
     (window.MPChat.closeMsgPopup = Ve),
