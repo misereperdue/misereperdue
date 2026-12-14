@@ -13794,18 +13794,23 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .dmx-mems{display:flex;flex-direction:column;border-radius:18px;background:var(--dg-fill);padding:4px 12px}
 .dmx-mem{display:flex;align-items:center;gap:10px;min-height:48px}.dmx-mem b{flex:1}
 .dmx-mem-wrap+.dmx-mem-wrap{border-top:.5px solid var(--dg-sep)}
-.dmx-mem-remove{position:relative;display:grid;place-items:center;width:44px;min-height:44px;flex:none;border:0;border-radius:var(--r-pill);background:var(--dg-fill);color:var(--muted);margin-right:-7px;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.dmx-pane .dmx-mem-remove svg{width:15px;height:15px;stroke-width:2.2}
-.dmx-mem-remove span{position:absolute;inset:0;display:grid;place-items:center;font:600 13px/1 var(--font);white-space:nowrap;opacity:0;pointer-events:none}
-.dmx-mem-remove:is(:hover,:focus-visible,:active){background:color-mix(in srgb,var(--ink) 12%,transparent);color:var(--ink)}
-.dmx-mem-remove[data-act=remove-now]{width:78px;background:rgba(255,59,48,.12);color:#a9201b}
+.dmx-mem-remove{position:relative;display:grid;place-items:center;width:44px;min-height:44px;flex:none;border:0;border-radius:var(--r-pill);background:none;color:var(--muted);margin-right:-7px;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* Keep the full touch target while the visible surface stays compact. */
+.dmx-mem-remove::before{content:"";position:absolute;inset:9px;border-radius:inherit;background:var(--dg-fill);pointer-events:none}
+.dmx-pane .dmx-mem-remove svg{position:relative;width:13px;height:13px;stroke-width:2.2}
+.dmx-mem-remove span{position:absolute;inset:0;display:grid;place-items:center;font:600 var(--t-xs,12px)/1 var(--font);white-space:nowrap;opacity:0;pointer-events:none}
+.dmx-mem-remove:is(:hover,:focus-visible,:active){color:var(--ink)}
+.dmx-mem-remove:is(:hover,:focus-visible,:active)::before{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.dmx-mem-remove[data-act=remove-now]{width:64px;color:#a9201b}
+.dmx-mem-remove[data-act=remove-now]::before{inset-inline:3px;background:rgba(255,59,48,.12)}
 [data-theme="dark"] .dmx-mem-remove[data-act=remove-now]{color:#ff8c86}
 .dmx-mem-remove[data-act=remove-now] svg{opacity:0}
 .dmx-mem-remove[data-act=remove-now] span{opacity:1}
 .dmx-mem-remove:disabled{opacity:.55;cursor:default}
 .dmx-mem b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){
-  .dmx-mem-remove{transition:width var(--d-fast) ease,background-color var(--d-fast) ease,color var(--d-fast) ease}
+  .dmx-mem-remove{transition:width var(--d-fast) ease,color var(--d-fast) ease}
+  .dmx-mem-remove::before{transition:inset-inline-start var(--d-fast) ease,inset-inline-end var(--d-fast) ease,background-color var(--d-fast) ease}
   .dmx-mem-remove :is(svg,span){transition:opacity var(--d-fast) ease}
 }
 .dmx-leave{height:46px;border-radius:16px;border:0;background:rgba(255,59,48,.1);color:#ff3b30;font:600 16px/1 var(--font)}

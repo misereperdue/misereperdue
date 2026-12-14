@@ -68,14 +68,20 @@ async function run(browser, theme, reduce){
     await sw.tap();
     await p.waitForFunction(()=>document.querySelector('[data-act=group-notifications]').getAttribute('aria-checked')==='true');
     const rem=p.locator('.dmx-mem-remove');
-    assert.ok((await rem.boundingBox()).width>=44);
+    const buttonGeometry=()=>rem.evaluate(el=>{
+      const rect=el.getBoundingClientRect(), bubble=getComputedStyle(el,'::before');
+      return {hitWidth:rect.width,hitHeight:rect.height,shapeWidth:rect.width-parseFloat(bubble.left)-parseFloat(bubble.right),
+        shapeHeight:rect.height-parseFloat(bubble.top)-parseFloat(bubble.bottom)};
+    });
+    assert.deepEqual(await buttonGeometry(),{hitWidth:44,hitHeight:44,shapeWidth:26,shapeHeight:26});
     const top=await p.locator('.dmx-drop-in').evaluate(el=>el.firstElementChild.getBoundingClientRect().top-el.getBoundingClientRect().top);
     assert.equal(top,5);
     if(screenshots){await p.waitForTimeout(400);await p.screenshot({path:path.join(screenshots,theme+'-group.png')});}
     await rem.tap();
     assert.equal(removes,0);
     assert.equal(await rem.getAttribute('aria-label'),'Remove @mika');
-    await p.waitForFunction(()=>document.querySelector('.dmx-mem-remove')?.offsetWidth===78);
+    await p.waitForFunction(()=>{const b=document.querySelector('.dmx-mem-remove');return b?.offsetWidth===64&&getComputedStyle(b,'::before').left==='3px';});
+    assert.deepEqual(await buttonGeometry(),{hitWidth:64,hitHeight:44,shapeWidth:58,shapeHeight:26});
     assert.equal(await p.getByText('Remove @mika?',{exact:true}).count(),0);
     if(screenshots)await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-remove.png')});
     await rem.press('Escape');
