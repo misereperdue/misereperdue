@@ -3365,7 +3365,7 @@
       dk = document.documentElement.classList.contains("mp-bnav") && document.getElementById("mp-dock");
     /* Bottom dock: messages fade under the slim sky band at the top and just before the dock above the box. */
     if (c.matches(".dmx-thread,.dmx-room")) {
-      var chatHeader = c.querySelector(".dmx-head,.chat-head");
+      var chatHeader = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-head" : ".dmx-room-nav");
       n = chatHeader ? chatHeader.getBoundingClientRect().bottom : n;
     } else if (dk) {
       // per dc: the top fade starts a little below the status bar
@@ -9451,18 +9451,54 @@
     requestAnimationFrame(function () { MPDM.open("dms", n.dmThreadId); });
     return true;
   };
+  function mpChatView() {
+    if (document.hidden || !s || !c || !c.closest("#journal.on")) return null;
+    var id = window.MPDM && MPDM.target();
+    if (id && c.classList.contains("dmx-thread")) return {lane:"dm",threadId:id};
+    if (c.classList.contains("dmx-room")) return {lane:"room"};
+    return null;
+  }
+  function mpViewingNotificationSource(n) {
+    var view = mpChatView();
+    if (!view || !n) return false;
+    if (n.type === "dm") return view.lane === "dm" && view.threadId === n.dmThreadId;
+    return view.lane === "room" && n.kind === "chat" && (n.type === "mention" || n.type === "reaction");
+  }
+  // This only describes the authenticated socket's foreground view. Expiry belongs to the Worker.
+  (function () {
+    var previous = null;
+    function report(force, away) {
+      var view = !away && mpChatView(), key = view ? view.lane + ":" + (view.threadId || "") : "none";
+      if ((key !== previous || force) && window.MPChat && MPChat.wsSend &&
+          MPChat.wsSend(Object.assign({t:"chat_view"},view || {lane:"none"}))) previous = key;
+    }
+    var chatRoot = document.getElementById("chat"), panel = chatRoot && chatRoot.closest("#journal");
+    if (panel && window.MutationObserver) {
+      var watch = new MutationObserver(function () { report(false); });
+      watch.observe(panel,{attributes:true,attributeFilter:["class"]});
+      watch.observe(chatRoot,{attributes:true,attributeFilter:["class"]});
+    }
+    document.addEventListener("mp-chat-view-change",function () { report(false); });
+    document.addEventListener("visibilitychange",function () { report(true); });
+    document.addEventListener("mp-live-connected",function () { report(true); });
+    window.addEventListener("pageshow",function () { report(true); });
+    window.addEventListener("pagehide",function () { report(true,true); });
+    setInterval(function () { if (mpChatView()) report(true); },15000);
+  })();
   function mpNotifPop(n) {
-    if (s && s.status === "dnd") return; /* Do Not Disturb (per dc): no live notification pops */
+    if ((s && s.status === "dnd") || mpViewingNotificationSource(n)) return; /* Do Not Disturb (per dc): no live notification pops */
     try { window.MPForum && MPForum.refreshNotifs && MPForum.refreshNotifs(); } catch (_) {}
     if (mpIsWhisper(n) && n.from && window.mpHide && mpHide.is(n.from)) return; /* hidden users stay quiet */
     ntfQ.push(n);
     ntfBusy || mpNotifNext();
   }
   function mpNotifNext() {
-    var n = ntfQ.shift();
+    var n;
+    do { n = ntfQ.shift(); } while (n && mpViewingNotificationSource(n));
     if (!n) return void (ntfBusy = !1);
-    // DMs use the same glass toast as app information, not the old header overlay.
-    if(n.type==="dm"&&!document.hidden&&window.mpHide&&mpHide.toast){
+    // Chat alerts use the info toast; the old header is no longer shown in open chats.
+    var publicChat = n.kind === "chat" && (n.type === "mention" || n.type === "reaction");
+    if((n.type==="dm"||publicChat)&&!document.hidden&&window.mpHide&&mpHide.toast){
       ntfBusy=true;
       var sender=String(n.from||"").toLowerCase(), known=Je[sender]||{}, info=mpNotifInfo(n);
       var version=Number(n.fromAvatarV||n.avatarV||known.imgV)||0;
@@ -9470,7 +9506,10 @@
       var picture=face.querySelector("img");if(picture)picture.loading="eager";
       mpHide.toast(info.title,null,null,{
         icon:face, duration:3200, actionLabel:info.title+". Open chat",
-        onTap:function(){if(!window.mpOpenDmNotification(n)&&window.MPForum)MPForum.showNotifications();},
+        onTap:function(){
+          if (publicChat && window.MPNav && window.MPDM) { MPNav.show("journal"); MPDM.open("room"); }
+          else if(!window.mpOpenDmNotification(n)&&window.MPForum) MPForum.showNotifications();
+        },
         onDismiss:mpNotifNext
       });
       return;
