@@ -1,6 +1,6 @@
 // Effects only on the glass controls the app already renders. Never play on
 // mount, swipe, hover, or programmatic selection.
-import { play, stop, stopSound } from 'jiggicons';
+import { play, stop, playSound, stopSound } from 'jiggicons';
 import cues from 'misere-free-jiggicons-cues';
 
 const soundKey = 'mp-icon-sounds';
@@ -32,6 +32,16 @@ document.addEventListener('click', event => {
   const use = svg.querySelector(':scope > use');
   if (!use) return;
   const cue = Object.hasOwn(cues, name) && cues[name];
+  if (name === 'globe') {
+    if (cue && soundOn) playSound(cue, {variant:'glass', volume:.4});
+    if (reduced.matches || !use.animate) return;
+    use.style.transformOrigin = '12px 12px';
+    const tap = use.animate([{transform:'scale(1)'}, {transform:'scale(.94)', offset:.38}, {transform:'scale(1)'}],
+      {duration:190, easing:'ease-in-out'});
+    active.set(svg, () => tap.cancel());
+    tap.onfinish = () => active.delete(svg);
+    return;
+  }
   if (reduced.matches || !use.animate) {
     if (cue && soundOn) play(svg, cue, { variant:'glass', sound:true, volume:.4 });
     return;
