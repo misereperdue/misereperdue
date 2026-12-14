@@ -14113,3 +14113,20 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
   --mp-jigg-metal:#f2f4fa;--mp-jigg-deep:#a9b0c1;--mp-jigg-face:#b0b6c4;--mp-jigg-face-low:#596171;
 }
 #mp-dock.nv-skin-old .nv-tab.on [data-glass]{filter:invert(1)}
+/* Icons only in measured pill sliders. Do not style adjacent action buttons. */
+:is(.chat-tabs,.mp-activity-tabs,.fm-tabs,.dz-segc)>button.mp-pill-has-ico {
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+}
+:is(.fd-tabs,.chat-tabs,.mp-activity-tabs,.fm-tabs,.dz-segc) .mp-pill-ico{
+  width:13px!important;height:13px!important;flex:none;vertical-align:middle;
+}
+.dz-segc .dz-tab-ico.mp-pill-ico{width:16px!important;height:16px!important}
+:is(#nav,.fd-tabs,.dmx-pill,.dmx-inbox-filters,.mp-activity-tabs,.fm-tabs,.chat-gp-tabs,.chat-tabs,.dz-segc)
+>button:is(.on,.is-on,.is-sel,[aria-selected="true"]) [data-glass]{filter:invert(1)}
+@media (max-width:360px) {
+  .gl-nav .fd-tab-c{gap:3px}
+  html body .gl-nav .fd-tab{font-size:13px}
+  .gl-nav .fd-tabs .mp-pill-ico{width:11px!important;height:11px!important}
+  .dz-range>button.mp-pill-has-ico{gap:2px;padding-inline:2px}
+  .dz-range .mp-pill-ico{width:11px!important;height:11px!important}
+}
