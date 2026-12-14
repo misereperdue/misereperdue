@@ -14012,6 +14012,28 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 @keyframes dmx-show-online{0%,48%{opacity:0;transform:translateY(3px)}52%,92%{opacity:1;transform:translateY(0)}96%,100%{opacity:0;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.dmx-head-presence>span:first-child{animation:none}.dmx-head-presence>span:last-child{display:none;animation:none}}
 
+/* Chat uses the Search palette without hard rims. Simulate frost on repeated rows instead of
+   adding a blur layer per message; only the fixed chrome needs to blur moving content. */
+#chat{
+  --chat-frost:color-mix(in srgb,var(--bg) 91%,var(--accent));
+  --chat-frost-hi:color-mix(in srgb,var(--bg) 88%,var(--accent));
+  --chat-frost-chrome:color-mix(in srgb,var(--chat-frost) 86%,transparent);
+  --chat-frost-sheen:linear-gradient(155deg,rgba(165,198,246,.13),transparent 76%);
+  --chat-frost-shadow:0 4px 18px rgba(6,16,39,.15);
+  --chat-frost-own:linear-gradient(150deg,#b9d8ed,#91b9d8);
+  --chat-frost-own-ink:#0a1230;
+}
+[data-theme="light"] #chat{
+  --chat-frost:#eff3fa;
+  --chat-frost-hi:#e7effa;
+  --chat-frost-sheen:linear-gradient(155deg,rgba(255,255,255,.62),transparent 76%);
+  --chat-frost-shadow:0 3px 14px rgba(40,65,115,.07);
+  --chat-frost-own:linear-gradient(150deg,#deedf8,#c7dff1);
+}
+@media(prefers-reduced-transparency:reduce){
+  #chat{--chat-frost-chrome:var(--chat-frost);--chat-frost-sheen:none}
+}
+
 /* Chats index: pinned public room above an intentionally quiet list of glass capsules. */
 #chat.dmx-on:not(.dmx-thread) .dmx-pane{padding-top:4px;min-height:calc(100dvh - var(--mpd-top,14px))}
 #journal .dmx-pill{display:none}
@@ -14019,33 +14041,32 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox-h{height:56px;justify-content:space-between;padding:0 4px}
 .dmx-inbox-h h2{margin:0;font:700 28px/1.1 var(--font);letter-spacing:-.04em;color:var(--ink)}
 .dmx-inbox-actions{display:flex;gap:8px}
-.dmx-inbox .dmx-ib,.dmx-head-row .dmx-ib,.dmx-room-back{width:44px;height:44px;background:var(--fill);box-shadow:inset 0 0 0 .5px var(--stroke),inset 0 1px 0 var(--spec)}
+.dmx-inbox .dmx-ib,.dmx-head-row .dmx-ib,.dmx-room-back{width:44px;height:44px;border:0;background:var(--chat-frost-sheen),var(--chat-frost);box-shadow:var(--chat-frost-shadow)}
 .dmx-inbox-rows{display:grid;gap:12px}
-.dmx-inbox button.dmx-row{margin:0;padding:8px 12px;min-height:62px;border-radius:var(--r-pill);background:linear-gradient(160deg,rgba(126,150,214,.17),rgba(96,116,188,.07));box-shadow:inset 0 0 0 .5px var(--stroke),inset 0 1px 0 rgba(180,205,255,.09);backdrop-filter:none;-webkit-backdrop-filter:none}
-.dmx-inbox button.dmx-row.unread{background:linear-gradient(160deg,rgba(118,145,218,.25),rgba(87,109,173,.1))}
+.dmx-inbox button.dmx-row{margin:0;padding:8px 12px;min-height:62px;border-radius:var(--r-pill);background:var(--chat-frost-sheen),var(--chat-frost);border:0;box-shadow:var(--chat-frost-shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
+.dmx-inbox button.dmx-row.unread{background:var(--chat-frost-sheen),var(--chat-frost-hi)}
 .dmx-inbox .dmx-row-m b{font-size:15px}
 .dmx-inbox .dmx-row-m small{font-size:13px}
 .dmx-inbox .dmx-row-r .dmx-badge{display:grid;place-items:center;box-sizing:border-box;min-width:21px;height:21px;padding:0 4px;border-radius:var(--r-pill);background:#e6edf8;color:#152342;box-shadow:inset 0 1px 0 #fff;font-size:11px}
-.dmx-group-orb,.dmx-world{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:var(--fill);box-shadow:inset 0 0 0 .5px var(--stroke)}
-.dmx-inbox button.dmx-globe-row{min-height:73px;margin:8px 0 16px;border-radius:var(--r-5);padding:8px 12px;background:radial-gradient(ellipse at 16% 4%,rgba(95,164,255,.27),transparent 70%),linear-gradient(150deg,rgba(63,107,192,.24),rgba(87,124,211,.09));box-shadow:inset 0 0 0 1px rgba(159,203,255,.65),inset 0 2px 12px rgba(147,197,255,.1),0 0 14px rgba(112,167,250,.15)}
-.dmx-globe-row .dmx-world{width:52px;height:52px;color:#d6efff;background:radial-gradient(circle at 30% 25%,#416fba,#12284e 70%);box-shadow:inset 0 0 0 1px #95c6fc,inset 0 0 14px rgba(150,216,255,.55),0 0 12px rgba(130,192,255,.31)}
+.dmx-group-orb,.dmx-world{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:var(--chat-frost-hi);box-shadow:none}
+.dmx-inbox button.dmx-globe-row{min-height:73px;margin:8px 0 16px;border-radius:var(--r-5);padding:8px 12px;background:radial-gradient(ellipse at 15% 0%,rgba(95,164,255,.21),transparent 75%),var(--chat-frost-sheen),var(--chat-frost);box-shadow:var(--chat-frost-shadow)}
+.dmx-globe-row .dmx-world{width:52px;height:52px;color:#d6efff;background:radial-gradient(circle at 30% 25%,#416fba,#12284e 70%);box-shadow:inset 0 0 14px rgba(150,216,255,.4),0 0 12px rgba(130,192,255,.23)}
 .dmx-globe-row .dmx-world svg{width:31px;height:31px;stroke-width:1.25}
 .dmx-globe-row small i{display:inline-block;width:7px;height:7px;margin-inline-end:4px;border-radius:50%;background:#30b65a}
 .dmx-globe-next{display:grid;place-items:center;color:var(--muted);transform:rotate(180deg)}
 .dmx-inbox-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px}
-.dmx-inbox-filters button{height:40px;border:0;border-radius:var(--r-pill);font:600 13px/1 var(--font);color:var(--muted);background:var(--fill);box-shadow:inset 0 0 0 .5px var(--stroke)}
+.dmx-inbox-filters button{height:40px;border:0;border-radius:var(--r-pill);font:600 13px/1 var(--font);color:var(--muted);background:var(--chat-frost-sheen),var(--chat-frost);box-shadow:none}
 .dmx-inbox-filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:0 0 12px rgba(122,167,255,.24)}
 .dmx-inbox :is(button,.dmx-row):focus-visible,.dmx-room-back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(hover:hover){.dmx-inbox button:hover,.dmx-head-row button:hover{filter:brightness(1.12)}}
-[data-theme="light"] .dmx-inbox button.dmx-row:not(.dmx-globe-row){background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(118,146,202,.11))}
 [data-theme="light"] .dmx-inbox .dmx-row-r .dmx-badge{background:#d9e5fa;color:#20375a}
 
 /* The rounded @ capsule stays readable on both dark glass and the bright outgoing bubble. */
 .dmx-mention{display:inline-block;padding:0 4px;margin-inline:1px;border-radius:var(--r-pill);background:color-mix(in srgb,#629cff 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#629cff 58%,transparent);color:var(--accent);font-weight:600;line-height:1.4}
 [data-theme="light"] .dmx-mention{color:#254d85}
 #chat:is(.dmx-thread,.dmx-room) .chat-msg .chat-mention[data-u]{padding:0 8px;line-height:1.35}
-#chat:is(.dmx-thread,.dmx-room) .chat-msg:not(.pw-bubble):not(.chat-private) .chat-bubble:not(.chat-photo-only,.chat-np-bubble,.chat-poll-bubble){border-radius:var(--r-5);box-shadow:inset 0 1px 0 rgba(195,222,255,.36),inset 0 0 0 .5px rgba(170,201,255,.28),inset 0 0 10px rgba(152,185,242,.13),0 3px 12px rgba(11,29,65,.23)}
-#chat:is(.dmx-thread,.dmx-room) .chat-msg.mine:not(.pw-bubble):not(.chat-private) .chat-bubble:not(.chat-photo-only,.chat-np-bubble,.chat-poll-bubble){box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 .5px rgba(218,239,255,.7),inset 0 0 10px rgba(239,249,255,.26),0 3px 13px rgba(108,169,239,.27)}
+#chat:is(.dmx-thread,.dmx-room) .chat-msg:not(.pw-bubble):not(.chat-private) .chat-bubble:not(.chat-photo-only,.chat-np-bubble,.chat-poll-bubble){border:0;border-radius:var(--r-5);background:var(--chat-frost-sheen),var(--chat-frost);color:var(--ink);box-shadow:var(--chat-frost-shadow)}
+#chat:is(.dmx-thread,.dmx-room) .chat-msg.mine:not(.pw-bubble):not(.chat-private) .chat-bubble:not(.chat-photo-only,.chat-np-bubble,.chat-poll-bubble){background:var(--chat-frost-own);color:var(--chat-frost-own-ink);box-shadow:var(--chat-frost-shadow)}
 [data-theme="light"] #chat:is(.dmx-thread,.dmx-room) .chat-bubble .chat-mention{color:#254d85}
 
 /* A conversation is its own screen. Only the regular dock is hidden; profile and other morph sheets still work. */
@@ -14055,7 +14076,19 @@ html.mp-bnav #journal.on #chat.dmx-room .chat-head{display:flex!important;positi
 .dmx-room-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dmx-head{top:calc(env(safe-area-inset-top,0px) + 6px)}
 .dmx-head-row button[aria-label="Group options"]{order:2}
-.dmx-head-row .dmx-ib.dmx-call:not(.live){width:44px;height:44px;border-radius:50%;color:var(--ink);background:var(--fill);box-shadow:inset 0 0 0 .5px var(--stroke),inset 0 1px 0 var(--spec)}
+.dmx-head-row .dmx-ib.dmx-call:not(.live){width:44px;height:44px;border-radius:50%;color:var(--ink);background:var(--chat-frost-sheen),var(--chat-frost);box-shadow:none}
+#journal.on #chat:is(.dmx-thread,.dmx-room) :is(.dmx-head,.chat-head:not(.is-profile-bar),.chat-inputrow .chat-inputbar,.chat-inputrow .chat-plus){
+  border:0;background:var(--chat-frost-sheen),var(--chat-frost-chrome);box-shadow:var(--chat-frost-shadow);
+  -webkit-backdrop-filter:var(--glass-regular);backdrop-filter:var(--glass-regular)
+}
+#chat.dmx-room .chat-head:not(.is-profile-bar)::before{content:none}
+#chat:is(.dmx-thread,.dmx-room) .chat-inputrow :is(.chat-mic,.chat-send){border:0;box-shadow:none}
+#chat:is(.dmx-thread,.dmx-room) .chat-inputrow .chat-mic{background:var(--chat-frost-hi);color:var(--ink)}
+#chat:is(.dmx-thread,.dmx-room) .chat-inputrow .chat-send{background:var(--chat-frost-own);color:var(--chat-frost-own-ink)}
+#chat:is(.dmx-thread,.dmx-room) :is(.dmx-head-row,.chat-head,.chat-inputrow) button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(hover:hover){
+  #chat:is(.dmx-thread,.dmx-room) .chat-inputrow :is(.chat-plus,.chat-send,.chat-mic):hover{filter:brightness(1.1)}
+}
 #journal.on #chat:is(.dmx-thread,.dmx-room) .chat-msgs{padding-top:64px}
 html.mp-bnav:not(.mpd-typing) #journal.on #chat:is(.dmx-thread,.dmx-room) .chat-inputrow{--cr-up:8px}
 html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}
