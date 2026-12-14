@@ -1539,7 +1539,7 @@
   }
   let seenRow=null, seenSocket=null, seenId=null, seenViewer="";
   function latestPublicRow(){
-    if(!c.closest("#journal.on")||c.classList.contains("dmx-on"))return null;
+    if(!c?.closest("#journal.on")||c.classList.contains("dmx-on"))return null;
     const list=Le();
     // Read backwards: unrelated DM rows and typing/optimistic placeholders are not eligible.
     for(let row=list?.lastElementChild;row;row=row.previousElementSibling){
