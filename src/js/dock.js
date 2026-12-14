@@ -29,6 +29,9 @@
   var state = pref === "me" && !hasToken() ? "tabs" : pref, view = "", signedIn = false, onlineN = 0, unreadN = 0, kbLift = 0, away = false, lastBox = "";
   var H = 48, S = 44, G = 6, P = 4, C = 40, MOVE_MS = 128;
 
+  // Keep the profile slot's geometry while a saved session is being restored.
+  function profileSlot() { return signedIn || hasToken(); }
+
   function panelView() { var p = document.querySelector("main.page > .panel.on"); return p ? p.id : "shop"; }
   function tabOf(v) { return v === "product" ? "shop" : v; }
   function menuOpen() { return dock.classList.contains("is-profile-bar"); }
@@ -74,9 +77,9 @@
     /* Keep width in sync while a sheet is open so the reverse morph does not jump after a resize. */
     if (menuOpen()) return;
     dock.style.height = H + "px";
-    var hasBack = !el.back.hidden, showMe = signedIn, rgW = showMe ? P + C + P + C + P : P + C + P;
+    var hasBack = !el.back.hidden, showMe = profileSlot(), rgW = showMe ? P + C + P + C + P : P + C + P;
     dock.setAttribute("data-state", state);
-    if (state === "me" && !showMe) state = "tabs";
+    if (state === "me" && !showMe) { state = "tabs"; dock.setAttribute("data-state", state); }
     if (state === "tabs") {
       var x = 0;
       box(el.back, 0, 0, H, H, null, hasBack); if (hasBack) x = H + G;
@@ -100,8 +103,9 @@
         box(el.rg, W - S, y, S, S, null, false);
       }
     }
-    el.me.setAttribute("aria-hidden", showMe ? "false" : "true");
-    if (showMe) el.me.removeAttribute("tabindex"); else el.me.setAttribute("tabindex", "-1");
+    el.me.inert = !signedIn;
+    el.me.setAttribute("aria-hidden", signedIn ? "false" : "true");
+    if (signedIn) el.me.removeAttribute("tabindex"); else el.me.setAttribute("tabindex", "-1");
     // fm/you sit inside the right group in tabs (no glass of their own), and are glass shapes otherwise
     [el.fm, el.me].forEach(function (e) { e.classList.toggle("nv-glass", state !== "tabs"); e.classList.toggle("nv-wide", e === (state === "fm" ? el.fm : state === "me" ? el.me : null)); });
     seat();
@@ -213,7 +217,7 @@
     el.bag.setAttribute("aria-label", "Bag, " + n + (n === 1 ? " item" : " items"));
     if (needBack) { needBack = false; el.back.hidden = !contentBack(); }
     onlineB.hidden = true;
-    var sig = [state, el.back.hidden, el.bag.hidden, signedIn, viewW()].join("|");
+    var sig = [state, el.back.hidden, el.bag.hidden, signedIn, profileSlot(), viewW()].join("|");
     if (changed || sig !== lastSig) { lastSig = sig; layout(); }
     if (from && cur !== prev) seat(from);
   }
@@ -254,6 +258,7 @@
     sBtn.className = sBtn.className.replace(/nv-sb-\w+/g, "").trim() + " nv-sb-" + st;
     rows.forEach(function (r) { var on = r.getAttribute("data-s") === st; r.classList.toggle("is-on", on); r.setAttribute("aria-checked", on ? "true" : "false"); });
   }
+  var paintedProfileSlot = null;
   function avatar() {
     var src = srcMe(), user = window.MPAuthUser || (window.MPChat && MPChat.getMe && MPChat.getMe());
     var was = signedIn;
@@ -275,10 +280,12 @@
         meAv.replaceChildren(c);
       }
       window.MPPwDock && MPPwDock(); // hat, Sphere and other avatar powers on the nav avatar
-    } else if (meAv._key !== "") { meAv._key = ""; meAv.innerHTML = PERSON; if (state === "me") state = "tabs"; }
+    } else if (meAv._key !== "") { meAv._key = ""; meAv.innerHTML = PERSON; if (state === "me" && !profileSlot()) state = "tabs"; }
     unread.hidden = true;
     paintStatus();
-    if (was !== signedIn) { if (!menuOpen() && signedIn && pref === "me" && state !== "me") state = "me"; sync(); fmPaint(); }
+    if (was !== signedIn) { if (!menuOpen() && signedIn && pref === "me" && state !== "me") state = "me"; fmPaint(); }
+    var slot = profileSlot();
+    if (was !== signedIn || slot !== paintedProfileSlot) { paintedProfileSlot = slot; sync(); }
   }
   var avFrame = 0;
   function avSoon() { if (!avFrame) avFrame = requestAnimationFrame(function () { avFrame = 0; avatar(); }); }
@@ -570,7 +577,12 @@
     var b = null, v = panelView(), typing = false;
     if (kbLift) b = kbLift;
     else if (v === "journal") {
-      var ir = document.querySelector("#journal .chat-inputrow");
+      // The Chats inbox uses the same edge as Shop/Globe. In a conversation
+      // the dock is hidden, even if the shared composer retains a keyboard offset.
+      var chat = document.querySelector("#journal #chat");
+      var ownsDock = chat && !chat.matches(".dmx-on,.dmx-room,.dmx-thread") && !(window.MPDM && hasToken());
+      var ir = ownsDock && chat.querySelector(".chat-inputrow");
+      if (ir && !ir.offsetHeight) ir = null;
       /* typing: the nav rides up with the box (it fades out on the way) instead of the box sliding through it */
       if (ir && ir.style.bottom) { b = Math.round(parseFloat(ir.style.bottom) + ir.offsetHeight + 10); ir = null; typing = true; }
       /* the box's resting spot, not its computed one: right after the keyboard closes the box is still sliding
