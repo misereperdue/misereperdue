@@ -810,7 +810,8 @@
     function slide() {
       var p = document.querySelector("main.page > .panel.on");
       if (!p || !p.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-      p.animate([{ opacity: 0, transform: "translate3d(-28px,0,0)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.32,.72,0,1)" });
+      var mover=(p.id==="forum"&&p.querySelector(".fd-pull-body"))||p;
+      mover.animate([{ opacity: 0, transform: "translate3d(-28px,0,0)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.32,.72,0,1)" });
     }
     /* plays once per Back: on the history change it causes, or after a moment for a Back that changes the page itself */
     function go() { if (!at) return; at = 0; clearTimeout(t); requestAnimationFrame(function () { requestAnimationFrame(slide); }); }
