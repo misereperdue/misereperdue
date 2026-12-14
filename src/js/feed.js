@@ -1498,30 +1498,38 @@
   /* Latest / Saved (per dc, #460): left-aligned pills with icons; the raised pill slides to the one you pick */
   function directory(t) {
     var nav=el("div","gl-nav"), search=el("div","gl-search"), field=el("input"), toggle=btn("gl-toggle",I.search,"Search directory");
-    var clear=btn("gl-clear","×","Clear search"), out=el("div","gl-results"), filters=el("div","gl-filters"), results=el("div","gl-result-list"), status=el("span","gl-sr");
+    var out=el("div","gl-results"), filters=el("div","gl-filters"), results=el("div","gl-result-list"), status=el("span","gl-sr");
     var arrow='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-    field.type="search";field.enterKeyHint="search";field.placeholder="People, posts, brands";field.setAttribute("aria-label","Search people, posts and brands");
+    field.type="search";field.enterKeyHint="search";field.placeholder="Search Globe";field.setAttribute("aria-label","Search people, posts, replies and brands");
     status.setAttribute("role","status");out.id="gl-directory-results";out.setAttribute("role","region");out.setAttribute("aria-label","Search results");
     toggle.setAttribute("aria-controls",out.id);toggle.setAttribute("aria-expanded","false");filters.setAttribute("role","group");filters.setAttribute("aria-label","Filter search results");
-    field.hidden=out.hidden=clear.hidden=true;search.append(toggle,field,clear);out.append(filters,status,results);nav.append(t,search,out);
+    field.hidden=out.hidden=true;search.append(toggle,field);out.append(filters,status,results);nav.append(t,search,out);
     var epoch=0,timer,current=null,trendStatus="loading",active="All",buttons=[],recent=new Map();
-    ["All","People","Posts","Brands"].forEach(function(name){
+    ["All","People","Posts","Replies","Brands"].forEach(function(name){
       var b=btn("gl-filter",name);buttons.push([name,b]);filters.append(b);
       b.onclick=function(){active=name;results.scrollTop=0;paint();};
     });
+    var vv=window.visualViewport;
+    function fitSearch(){
+      if(!vv)return;
+      if(!nav.isConnected||field.hidden){vv.removeEventListener("resize",fitSearch);vv.removeEventListener("scroll",fitSearch);return;}
+      var room=vv.height+vv.offsetTop-out.getBoundingClientRect().top-48;
+      out.style.setProperty("--gl-room",Math.max(96,Math.floor(room))+"px");
+    }
     function close(restore){
-      epoch++;clearTimeout(timer);nav.classList.remove("searching");field.hidden=out.hidden=clear.hidden=true;t.inert=false;
+      epoch++;clearTimeout(timer);nav.classList.remove("searching");field.hidden=out.hidden=true;t.inert=false;
+      fitSearch();
       toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Search directory");toggle.innerHTML=I.search;
       if(restore)toggle.focus();
     }
     toggle.onclick=function(){
       if(!field.hidden)return close(true);
       nav.classList.add("searching");t.inert=true;field.hidden=out.hidden=false;
-      toggle.setAttribute("aria-expanded","true");toggle.setAttribute("aria-label","Close search");toggle.textContent="×";field.focus();queue();
+      toggle.setAttribute("aria-expanded","true");toggle.setAttribute("aria-label","Close search");toggle.textContent="×";field.focus();vv?.addEventListener("resize",fitSearch);vv?.addEventListener("scroll",fitSearch);requestAnimationFrame(fitSearch);queue();
     };
     nav.onkeydown=function(e){if(e.key==="Escape"&&!field.hidden){e.preventDefault();e.stopPropagation();close(true);}};
     nav.onfocusout=function(e){if(e.relatedTarget&&!nav.contains(e.relatedTarget))close(false);};
-    clear.onclick=function(){field.value="";field.focus();queue();};field.oninput=queue;
+    field.oninput=queue;
     function state(title,hint,icon){
       var box=el("div","gl-state",icon||I.search), head=el("strong"), small=el("small");
       head.textContent=title;small.textContent=hint;box.append(head,small);results.append(box);
@@ -1553,7 +1561,7 @@
       var p=S.place&&S.place.feed&&/^[A-Z]{2}$/.test(S.place.cc)?S.place:null;
       if(!tags.length&&!brands.length&&!p){
         status.textContent=trendStatus==="ready"?"Nothing is trending yet":"Trending unavailable";
-        state(status.textContent,"You can still search for people, posts, or brands.",I.trend);return;
+        state(status.textContent,"You can still search for people, posts, replies, or brands.",I.trend);return;
       }
       status.textContent="Trending on Globe";
       var group=section("Trending on Globe");
@@ -1571,20 +1579,22 @@
       }
     }
     function paint(){
-      results.replaceChildren();buttons.forEach(function(item){item[1].setAttribute("aria-pressed",String(item[0]===active));});
+      results.replaceChildren();
+      if((!current||!current.repliesAvailable)&&active==="Replies")active="All";
+      buttons.forEach(function(item){item[1].hidden=item[0]==="Replies"&&(!current||!current.repliesAvailable);item[1].setAttribute("aria-pressed",String(item[0]===active));});
       filters.hidden=!current;
       if(!current){paintTrending();return;}
       if(current.initial){showSkeleton("Searching");return;}
       if(current.error){status.textContent="Search unavailable";state("Search unavailable","Try again in a moment.");return;}
-      var users=(active==="All"||active==="People")?current.people:[], posts=(active==="All"||active==="Posts")?current.posts:[], brands=(active==="All"||active==="Brands")?current.brands:[];
-      var moreVisible=(active==="All"||active==="Posts")&&!!current.next, group, count=users.length+posts.length+brands.length;
+      var users=(active==="All"||active==="People")?current.people:[], posts=(active==="All"||active==="Posts")?current.posts:[], replies=(active==="All"||active==="Replies")?current.replies:[], brands=(active==="All"||active==="Brands")?current.brands:[];
+      var moreVisible=["All","Posts","Replies"].indexOf(active)>=0&&!!current.next, group, count=users.length+posts.length+replies.length+brands.length;
       status.textContent=count?count+(count===1?" result":" results"):"No matches in loaded results";
       if(users.length){
         group=section("People");users.forEach(function(u){
           row(group,"person","@"+u.username,u.numId==null?"Profile":"Profile · #"+u.numId,"",avatarNode(u.username,u,"sm"),null,function(b){openProfile(u.username,b);});
         });
       }
-      if(posts.length||moreVisible){
+      if(posts.length){
         group=section("Posts");posts.forEach(function(p){
           var photo=p.media&&(typeof p.media==="object"?p.media.id:p.media),thumb;
           if(photo&&p.media.kind!=="video"){
@@ -1592,31 +1602,60 @@
           }
           row(group,"post","@"+p.author,p.text||"Media post",p.stars?p.stars+(p.stars===1?" Star":" Stars"):"",avatarNode(p.author,null,"sm"),thumb,function(){openPost(p.id);});
         });
-        if(moreVisible){
-          var more=btn("gl-more",current.loading?"Searching older posts…":"Search older posts");
-          more.disabled=current.loading;more.onclick=function(){loadMore(current);};group.append(more);
-        }
+      }
+      if(replies.length){
+        group=section("Replies");replies.forEach(function(r){
+          var item=Array.isArray(r.media)?r.media[0]:r.media, photo=item&&(typeof item==="object"?item.id:item),thumb;
+          if(photo&&r.mediaKind!=="video"&&item.kind!=="video"){
+            thumb=el("img","gl-post-thumb");thumb.src=media(photo);thumb.alt="";thumb.loading="lazy";thumb.onerror=function(){thumb.remove();};
+          }
+          row(group,"post","@"+r.author,r.text||"Media reply",r.stars?r.stars+(r.stars===1?" Star":" Stars"):"Reply",avatarNode(r.author,r.authorInfo||null,"sm"),thumb,function(){openPost(r.postId,false,r.replyId);});
+        });
       }
       if(brands.length){
         group=section("Brands");brands.forEach(function(b){
           row(group,"brand",b.name,"Tagged posts","",el("span","gl-brand-face",brandFace(b.id).mark),null,function(){openBrand(b.id);});
         });
       }
+      if(moreVisible){
+        var kind=active==="Replies"?"replies":active==="Posts"||!current.repliesAvailable?"posts":"posts and replies";
+        var more=btn("gl-more",(current.loading?"Searching older ":"Search older ")+kind+(current.loading?"…":""));
+        more.disabled=current.loading;more.onclick=function(){loadMore(current);};results.append(more);
+      }
       if(!count&&!moreVisible)state(active==="All"?"No results":"No "+active.toLowerCase()+" found","Try a different search.");
     }
-    function pageFor(q,offset){return api("/api/directory?q="+encodeURIComponent(q)+(offset?"&offset="+offset:"")).then(function(r){if(!r||!r.ok||!Array.isArray(r.posts))throw Error("directory unavailable");return r;});}
+    function pageFor(q,cursor){
+      var page=typeof cursor==="string"?"&cursor="+encodeURIComponent(cursor):cursor?"&offset="+encodeURIComponent(cursor):"";
+      return api("/api/directory?q="+encodeURIComponent(q)+"&includeReplies=1"+page).then(function(r){if(!r||!r.ok||!Array.isArray(r.posts))throw Error("directory unavailable");return r;});
+    }
+    function nextPage(page,previous){
+      if(Object.prototype.hasOwnProperty.call(page,"nextCursor")){
+        return typeof page.nextCursor==="string"&&page.nextCursor&&page.nextCursor!==previous?page.nextCursor:null;
+      }
+      return typeof page.next==="number"&&page.next>(Number(previous)||0)?page.next:null;
+    }
+    function mergeSearchHits(items, more, key){
+      var seen=new Set(items.map(key));
+      return items.concat((more||[]).filter(function(item){
+        var id=key(item);if(!id||seen.has(id))return false;seen.add(id);return true;
+      }));
+    }
+    function searchPostKey(item){return item&&item.id;}
+    function searchReplyKey(item){return item&&item.postId&&item.replyId?item.postId+":"+item.replyId:null;}
     function still(r){return current===r&&r.epoch===epoch&&nav.isConnected;}
     async function loadMore(r){
       if(!r||!r.next||r.loading)return;
       r.loading=true;paint();
       try{
         var page=await pageFor(r.q,r.next);if(!still(r))return;
-        r.posts=r.posts.concat(page.posts||[]);r.next=page.next>r.next?page.next:null;
-      }catch(_){if(still(r))toast("Couldn't load more posts. Try again.");}
+        r.posts=mergeSearchHits(r.posts,page.posts,searchPostKey);
+        r.replies=mergeSearchHits(r.replies,Array.isArray(page.replies)?page.replies:[],searchReplyKey);
+        r.next=nextPage(page,r.next);
+      }catch(_){if(still(r))toast("Couldn't load more results. Try again.");}
       finally{if(still(r)){r.loading=false;paint();var next=results.querySelector(".gl-more");if(next)next.focus({preventScroll:true});}}
     }
     function queue(){
-      var q=field.value.trim(),token=++epoch;clearTimeout(timer);clear.hidden=!field.value;results.scrollTop=0;
+      var q=field.value.trim(),token=++epoch;clearTimeout(timer);results.scrollTop=0;
       current=q?{q:q,epoch:token,initial:true}:null;
       if(!q){
         // The visible feed and this menu share one request and the same real Globe rankings.
@@ -1636,17 +1675,22 @@
           var hit=recent.get(q),pair=hit&&Date.now()-hit.time<15000?hit.results:await Promise.all([lookupPeople(q),pageFor(q)]);
           recent.set(q,{time:Date.now(),results:pair});if(recent.size>24)recent.delete(recent.keys().next().value);
           if(!still(r))return;
-          var data=pair[1],found=data.posts||[],next=data.next;
-          while(!found.length&&next&&next<=120&&still(r)){
+          var data=pair[1],found=mergeSearchHits([],data.posts,searchPostKey),
+            foundReplies=mergeSearchHits([],Array.isArray(data.replies)?data.replies:[],searchReplyKey),
+            next=nextPage(data),checked=0;
+          while(!found.length&&!foundReplies.length&&next&&checked++<3&&still(r)){
             var page=await pageFor(q,next);if(!still(r))return;
-            found=page.posts||[];next=page.next>next?page.next:null;
+            found=mergeSearchHits(found,page.posts,searchPostKey);
+            foundReplies=mergeSearchHits(foundReplies,Array.isArray(page.replies)?page.replies:[],searchReplyKey);
+            next=nextPage(page,next);
           }
           if(data.brands&&data.brands.length)await brandList().catch(function(){});
           if(!still(r))return;
-          Object.assign(r,{initial:false,people:pair[0]||[],posts:found,brands:data.brands||[],next:next});paint();
+          Object.assign(r,{initial:false,people:pair[0]||[],posts:found,replies:foundReplies,repliesAvailable:Array.isArray(data.replies),brands:data.brands||[],next:next});paint();
         }catch(_){if(still(r)){r.initial=false;r.error=true;paint();}}
       },240);
     }
+    nav._closeDirectory = function () { if (!field.hidden) close(false); };
     return nav;
   }
   function editAction(items,p,r){
@@ -1663,38 +1707,63 @@
       }catch(e){toast(e.message);save.disabled=false;}};
     }});
   }
-  function tabs(prev) {
+  function tabs() {
     var t = el("div", "fd-tabs"); t.setAttribute("role", "tablist");
-    var ink = el("i", "fd-tab-ink"); t.appendChild(ink);
+    var ink = el("i", "fd-tab-ink"); ink.setAttribute("aria-hidden", "true"); t.appendChild(ink);
     var items = {};
-    [["all","For You",""],["following","Following",""],["saved","Saved",""]].forEach(function (d) {
-      var b = btn("fd-tab" + (S.feed === d[0] ? " on" : ""), '<span class="fd-tab-c">' + d[2] + "<span>" + d[1] + "</span></span>"); /* icon and word move as one, centred (dc, Dec 3) */ b.setAttribute("role", "tab"); b.setAttribute("aria-selected", S.feed === d[0] ? "true" : "false");
+    [["all", "For You"], ["following", "Following"], ["saved", "Saved"]].forEach(function (d) {
+      var b = btn("fd-tab", '<span class="fd-tab-c"><span>' + d[1] + "</span></span>");
+      b.setAttribute("role", "tab");
       b.addEventListener("click", function () {
         if (S.feed === d[0]) { window.scrollTo({ top: 0, behavior: RM.matches ? "auto" : "smooth" }); return; }
         feedState(curKey()).y = window.scrollY;
-        var from = S.feed;
         S.feed = d[0]; S.tag = ""; S.brand = "";
-        try { history.replaceState(null, "", d[0]==="all"?"#globe":"#globe/"+d[0]); } catch (e) {}
+        try { history.replaceState(null, "", d[0] === "all" ? "#globe" : "#globe/" + d[0]); } catch (e) {}
         haptic(6);
-        renderList(true, from);
+        renderList(true);
       });
       items[d[0]] = b;
       t.appendChild(b);
     });
-    function place(b, anim) {
-      if (!b || !b.offsetWidth) return;
-      ink.style.transition = anim && !RM.matches ? "" : "none";
-      ink.style.width = b.offsetWidth + "px";
-      ink.style.height = b.offsetHeight + "px";
-      ink.style.transform = "translate3d(" + b.offsetLeft + "px," + b.offsetTop + "px,0)"; /* match the pill exactly (dc: it sat 2px high) */
-    }
-    requestAnimationFrame(function () {
-      var from = items[prev], to = items[S.feed];
-      if (from && from !== to) { place(from, false); ink.offsetWidth; requestAnimationFrame(function () { place(to, true); }); }
-      else place(to, false);
-      t.classList.add("is-ready");
-    });
+    t._select = function (feed) {
+      t.dataset.active = feed;
+      Object.keys(items).forEach(function (name) {
+        var active = name === feed;
+        items[name].classList.toggle("on", active);
+        items[name].setAttribute("aria-selected", String(active));
+      });
+    };
+    t._select(S.feed);
     return t;
+  }
+  /* Keep the connected glass/tab strip while replacing feed content. An interrupted
+     slide then naturally continues from its displayed position, never from a rebuilt pill. */
+  var mainFeedShell = null;
+  function closeFeedDirectory() {
+    if (mainFeedShell) mainFeedShell.nav._closeDirectory();
+  }
+  function prepareFeedShell(subpage) {
+    if (subpage) {
+      closeFeedDirectory();
+      var nested = el("div", "fd fd-tagview");
+      root.replaceChildren(nested);
+      return nested;
+    }
+    var account = meKey();
+    if (!mainFeedShell || mainFeedShell.account !== account) {
+      closeFeedDirectory();
+      var wrap = el("div", "fd fd-tabview"), strip = tabs(), nav = directory(strip);
+      wrap.appendChild(nav);
+      mainFeedShell = { wrap: wrap, strip: strip, nav: nav, account: account };
+    }
+    var shell = mainFeedShell;
+    shell.strip._select(S.feed);
+    if (shell.wrap.parentNode !== root) {
+      closeFeedDirectory();
+      root.replaceChildren(shell.wrap);
+    }
+    while (shell.wrap.lastChild !== shell.nav) shell.wrap.lastChild.remove();
+    return shell.wrap;
   }
   function sendPost(body) {
     return api("/api/feed", { method: "POST", body: body }).then(function (r) {
@@ -1703,10 +1772,9 @@
       if (r.post.tags && r.post.tags.length) { S.trendAt = 0; loadTrend(); }
     });
   }
-  function renderList(fromTab, prevFeed) {
+  function renderList(fromTab) {
     S.view = "list"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
-    root.innerHTML = "";
-    var wrap = el("div", "fd" + (S.feed === "tag" || S.feed === "brand" || S.feed === "place" ? " fd-tagview" : ""));
+    var wrap = prepareFeedShell(S.feed === "tag" || S.feed === "brand" || S.feed === "place");
     if (S.feed === "place") {
       /* a place's page (per dc, Dec 9): its flag and name, every post from there since */
       var pq = S.placeQ.split("|"), pcity = pq[0], pcc = pq[1] || "", pcn = pcc;
@@ -1737,9 +1805,6 @@
       th.appendChild(tb);
       th.append(el("div", "fd-tag-sub", "Posts tagged"), el("div", "fd-tag-big", "#" + esc(S.tag)));
       wrap.appendChild(th);
-    } else {
-      /* no page title (per dc, #460): the tabs lead the page */
-      wrap.appendChild(directory(tabs(prevFeed)));
     }
     if (S.feed === "all") { var tr = el("div", "fd-trend"); tr.hidden = true; wrap.appendChild(tr); }
     if (S.feed !== "saved" && S.feed !== "brand" && S.feed !== "place") wrap.appendChild(composer({ send: sendPost, prefill: S.feed === "tag" ? "#" + S.tag + " " : "", placeholder: S.feed === "tag" ? "Post in #" + S.tag : "" }));
@@ -1748,7 +1813,6 @@
     wrap.appendChild(pill);
     list = el("div", "fd-list"); wrap.appendChild(list);
     sentinel = el("div", "fd-sentinel"); wrap.appendChild(sentinel);
-    root.appendChild(wrap);
     if (S.feed === "all") { paintTrend(); loadTrend(); }
     if(S.feed==="following"&&fromTab)delete F.following;
     var st = feedState(curKey());
@@ -1913,8 +1977,9 @@
     });
     return a;
   }
-  function renderPost(id, focus) {
+  function renderPost(id, focus, replyId) {
     S.view = "post"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
+    closeFeedDirectory();
     root.innerHTML = "";
     var wrap = el("div", "fd fd-detail");
     /* top bar (per dc, #467, after Threads): Back, a "Post" pill with the views under it, and a bell for replies.
@@ -1952,10 +2017,18 @@
       if (!(p.replies || []).length) replies.appendChild(el("div", "fd-noreplies", "No replies yet. Start the conversation."));
       holder.appendChild(replies);
       if (focus) setTimeout(focusReply, 80);
+      if (replyId) requestAnimationFrame(function () {
+        if (!holder.isConnected || S.view !== "post" || S.postId !== id) return;
+        var row=Array.from(replies.querySelectorAll(".fd-r[data-id]")).find(function(node){return node.dataset.id===replyId;});
+        if (!row) return toast("That reply is no longer available.");
+        row.tabIndex=-1;
+        row.focus({preventScroll:true});
+        row.scrollIntoView({block:"center",behavior:"instant"});
+      });
     }).catch(function () {
       holder.innerHTML = "";
       var er = el("div", "fd-err", "<p>Couldn't load this post</p>"), b = btn("fd-btn", "Try again");
-      b.addEventListener("click", function () { renderPost(id); }); er.appendChild(b); holder.appendChild(er);
+      b.addEventListener("click", function () { renderPost(id, focus, replyId); }); er.appendChild(b); holder.appendChild(er);
     });
   }
 
@@ -2004,13 +2077,13 @@
   /* in-app navigation marks history as ours, so Back pops it instead of leaving the site */
   function push(hash) { try { if (location.hash !== hash) { history.pushState(null, "", hash); S.navved = true; } } catch (e) {} }
   function rememberY() { if (S.view === "list") feedState(curKey()).y = window.scrollY; }
-  function openPost(id, focus) {
+  function openPost(id, focus, replyId) {
     if (!id) return;
     rememberY();
     S.postId = id;
     push("#globe/" + encodeURIComponent(id));
     ensureRoot();
-    renderPost(id, focus);
+    renderPost(id, focus, replyId);
   }
   function openTag(t) {
     t = lc(t).replace(/^#/, ""); if (!/^[a-z0-9_]{1,30}$/.test(t)) return;
