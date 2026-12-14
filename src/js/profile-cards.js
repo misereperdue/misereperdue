@@ -467,7 +467,9 @@
     document.addEventListener('mp-topbar-claim',onClaim);
     document.addEventListener('keydown',key,true);window.addEventListener('hashchange',navigate);window.addEventListener('popstate',navigate);window.addEventListener('resize',resize);window.visualViewport&&visualViewport.addEventListener('resize',resize);
     render(directChatProfile||hint&&hint.phase==='full'?'full':'compact');
-    flyAvatar(options.anchor,root);
+    // The full Chat profile grows from the info pill. A second avatar flight
+    // hides just the photo, separating it from the equipped hat and ring.
+    if(!directChatProfile)flyAvatar(options.anchor,root);
     if(!reduced()){previous.forEach(function(s){if(s.el.animate)fades.push(s.el.animate([{opacity:hint?0:s.opacity},{opacity:0}],{duration:180,fill:'forwards',easing:'ease-out'}));});entryTimer=setTimeout(function(){bar.classList.remove('is-profile-entering');restoreStyles();fades.forEach(function(a){a.cancel();});fades=[];},400);}
     entering=false;
     (root.querySelector('.mp-profile-summary-open')||root.querySelector('.mp-profile-bar-head button')||root).focus({preventScroll:true});

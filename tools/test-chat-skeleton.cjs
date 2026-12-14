@@ -29,7 +29,7 @@ async function run(browser, theme, reduce){
       const ans=o=>r.fulfill({status:200,headers,json:o});
       const url=location.pathname;
       if(url==='/api/me')return ans({ok:true,user});
-      if(url==='/api/user/mika')return ans({ok:true,user:{username:'mika',numId:29,powers:[],powersOn:[],badges:[]}});
+      if(url==='/api/user/mika')return ans({ok:true,user:{username:'mika',numId:29,powers:['hat'],powersOn:['hat'],powerSettings:{hat:{style:'beanie'}},badges:[]}});
       if(url==='/api/dms')return ans({ok:true,threads:[solo,group,empty,bad]});
       const t=[solo,group,empty,bad].find(x=>url==='/api/dms/'+x.id || url==='/api/dms/'+x.id+'/messages');
       if(t){await gates.get(t.id).pending;return ans(t===bad?{ok:false,error:'not found'}:{ok:true,thread:t,messages:t===empty?[]:[{id:t.id+'-real',user:'mika',text:t.id+' real message',ts:now}]});}
@@ -72,6 +72,13 @@ async function run(browser, theme, reduce){
       assert.equal(await profile.getAttribute('data-phase'),'full','avatar goes straight to the expanded profile');
       assert.equal(await profile.locator('.mp-profile-summary-open').count(),0,'no compact stop');
       await profile.locator('.mp-profile-bar-head').waitFor();
+      const hat=await profile.locator('.mp-pb-av > .mp-hat svg').evaluate(node=>{
+        const bounds=el=>el.getBoundingClientRect();
+        const art=bounds(node), slot=bounds(node.parentElement), av=bounds(node.closest('.mp-pb-av'));
+        return {fitted:Math.abs(art.width-slot.width)<1, wide:art.width>av.width, centered:Math.abs(art.x+art.width/2-av.x-av.width/2)<8};
+      });
+      assert.deepEqual(hat,{fitted:true,wide:true,centered:true},'equipped hat stays full-size on the profile avatar');
+      assert.equal(await p.locator('.mp-av-fly').count(),0,'only the info pill morphs; no detached avatar overlay');
       if(screenshots){await p.waitForTimeout(420);await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-'+(await host.getAttribute('class')).includes('dmx-room-nav')+'-profile.png')});}
       await profile.getByRole('button',{name:back?'Back':'Close profile',exact:true}).tap();
       await profile.waitFor({state:'detached'});

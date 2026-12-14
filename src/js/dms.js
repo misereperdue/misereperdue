@@ -898,6 +898,7 @@
     if (a === "back") return backToInbox();
     if (a === "profile" && t && b.dataset.user) return C().openUserSheet?.(b.dataset.user, b);
     if (a === "edit" && t) return toggleDrop(t);
+    if (a === "group-notifications" && t?.kind === "group" && !b.disabled) return toggleGroupNotifications(t,b);
     if (a === "remove-open" && t && t.canRemoveMembers) {
       var roster=b.closest(".dmx-mems");
       roster.dataset.remove=b.dataset.user;
@@ -933,6 +934,7 @@
       box.setAttribute("role","region");box.setAttribute("aria-label","Group settings");
       box.innerHTML=        '<form class="dmx-field" data-f="name"><label for="dmx-gname">Group name</label><div class="dmx-inline"><input id="dmx-gname" name="title" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="submit" class="on" disabled>Save</button></div></form>'+
         '<form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><div class="dmx-user-search"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="@user(s)"><span class="dmx-user-actions"><button type="button" class="dmx-user-next" aria-label="Next username suggestion" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><button type="button" class="dmx-user-accept mp-at-chip" aria-label="Accept username suggestion" hidden></button></span></div><button type="submit" disabled>'+I.addp+'Add</button></div><p class="dmx-set-help">Separate usernames with commas to add several.</p><small class="dmx-username-notice gl-sr" role="status" aria-live="polite"></small></form>'+
+        '<button type="button" class="dmx-set-notifications" data-act="group-notifications" role="switch" aria-checked="false" hidden><span>Mute notifications</span><i aria-hidden="true"></i></button>'+
         '<section class="dmx-field dmx-set-members" aria-label="Group members"><div class="dmx-set-section"><span class="dmx-set-count"></span><small class="dmx-set-online"></small></div><div class="dmx-mems"></div></section>'+
         '<footer class="dmx-set-footer"><button type="button" class="dmx-leave" data-act="leave">Leave group</button></footer>';
       var rename=box.querySelector("[data-f=name]"), add=box.querySelector("[data-f=add]");
@@ -1007,6 +1009,9 @@
     var saved=String(t.title||"").trim(), old=nameField.dataset.original;
     if(old!==undefined&&old!==saved&&nameField.value.trim()===old)nameField.value=saved;
     nameField.dataset.original=saved;nameField.placeholder=title(t);nameField.oninput();
+    var notifications=box.querySelector(".dmx-set-notifications");
+    notifications.hidden=typeof t.notificationsMuted!=="boolean";
+    notifications.setAttribute("aria-checked",String(t.notificationsMuted===true));
     var live=members.filter(function(m){return low(m.username)!==mine&&m.online;}).length;
     box.querySelector(".dmx-set-count").textContent=members.length+(members.length===1?" member":" members");
     box.querySelector(".dmx-set-online").textContent=live+" online";
@@ -1017,7 +1022,7 @@
       roster.innerHTML=members.map(function(m){
         var user=low(m.username), own=user===mine, removable=mayRemove&&!own;
         var attrs=' data-user="'+esc(user)+'"';
-        var opt=removable&&pending!==user?'<button type="button" class="dmx-mem-remove" data-act="remove-open"'+attrs+' aria-label="Remove @'+esc(user)+'">'+I.x+'</button>':"";
+        var opt=removable&&pending!==user?'<button type="button" class="dmx-mem-remove" data-act="remove-open"'+attrs+' aria-label="Remove @'+esc(user)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg></button>':"";
         var confirm=removable&&pending===user?'<div class="dmx-mem-confirm"><span>Remove @'+esc(user)+'?</span><button type="button" data-act="remove-cancel"'+attrs+'>Cancel</button><button type="button" data-act="remove-confirm"'+attrs+'>Remove</button></div>':"";
         return '<div class="dmx-mem-wrap"><div class="dmx-mem">'+av(m,28)+'<b>@'+esc(user)+'</b>'+(own?'<small class="dmx-set-you">You</small>':'<small class="dmx-set-status'+(m.online?' online':'')+'"><i aria-hidden="true"></i>'+(m.online?'Online':'Offline')+'</small>')+opt+'</div>'+confirm+'</div>';
       }).join("");
@@ -1070,6 +1075,22 @@
     }).catch(function(){if(S.cur===id&&low((me()||{}).username)===owner)toast(err);}).finally(function(){
       delete f.dataset.working;f.removeAttribute("aria-busy");if(input.isConnected)input.oninput();
     });
+  }
+  function toggleGroupNotifications(t,b) {
+    if(typeof t.notificationsMuted!=="boolean")return;
+    var owner=low((me()||{}).username), muted=!t.notificationsMuted;
+    b.disabled=true;
+    api("/api/dms/"+encodeURIComponent(t.id)+"/notifications",{muted:muted}).then(function(j){
+      if(low((me()||{}).username)!==owner)return;
+      if(!j?.ok||typeof j.notificationsMuted!=="boolean")throw Error("notification preference");
+      var current=thread(t.id);
+      if(!current)return;
+      current.notificationsMuted=j.notificationsMuted;
+      versions[t.id]=++revision;
+      if(S.cur===t.id)renderDrop(current);
+    }).catch(function(){
+      if(S.cur===t.id&&low((me()||{}).username)===owner)toast("Couldn’t update notifications");
+    }).finally(function(){b.disabled=false;});
   }
   function removeGroupMember(t,b) {
     var user=b.dataset.user, roster=b.closest(".dmx-mems"), owner=low((me()||{}).username);
