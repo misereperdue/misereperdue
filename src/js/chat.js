@@ -9353,6 +9353,7 @@
     if (k === "reply") t = who + " replied to you";
     else if (k === "reaction") t = who + (n.kind === "chat" ? " reacted to your message" : " liked your post");
     else if (k === "mention") t = who + " mentioned you" + (n.kind === "chat" ? " in Chat" : " on the Globe");
+    else if (k === "dm") t = who + (n.kind === "group" ? " sent a group message" : " sent you a message");
     else if (k === "whisper" || n.kind === "whisper") t = who + " whispered you";
     else if (k === "vip") t = "You're VIP now";
     else if (k === "milestone") t = n.text || "You hit a milestone";
@@ -9371,11 +9372,17 @@
     var globe = k === "reply" || k === "repost" || k === "follow" || k === "quote" || k === "like" ||
       ((k === "reaction" || k === "mention") && n.kind !== "chat");
     chip = gift ? "Gift" : globe ? "Globe" : k === "reaction" ? "Reaction" : k === "mention" ? "Mention" :
-      (k === "whisper" || n.kind === "whisper") ? "Whisper" : k === "vip" ? "VIP" : k === "milestone" && /^(power-new|everypower)/.test(String(n.kind || "")) ? "Powers" : k === "milestone" ? "Milestone" :
+      k === "dm" ? "DM" : (k === "whisper" || n.kind === "whisper") ? "Whisper" : k === "vip" ? "VIP" : k === "milestone" && /^(power-new|everypower)/.test(String(n.kind || "")) ? "Powers" : k === "milestone" ? "Milestone" :
       k === "purchase" ? "Purchase" : k === "fm" || n.kind === "fm-live" ? "FM" : k === "badge" ? "Badge" : "Notification";
     return { title: t, sub: n.preview && k !== "milestone" ? mpMediaText(n.preview) : "", chip: chip, site: !who };
   }
   function mpIsWhisper(n) { return !!n && (n.type === "whisper" || n.kind === "whisper"); }
+  window.mpOpenDmNotification = function (n) {
+    if (!n || n.type !== "dm" || !/^[a-z0-9-]{6,40}$/.test(n.dmThreadId || "") || !window.MPDM) return false;
+    if (!/^#(?:chat|journal)(?:$|[/?])/.test(location.hash)) location.hash = "#journal";
+    requestAnimationFrame(function () { MPDM.open("dms", n.dmThreadId); });
+    return true;
+  };
   function mpNotifPop(n) {
     if (s && s.status === "dnd") return; /* Do Not Disturb (per dc): no live notification pops */
     try { window.MPForum && MPForum.refreshNotifs && MPForum.refreshNotifs(); } catch (_) {}
@@ -9392,9 +9399,13 @@
     if (bar && bar.classList.contains("mpd-away")) bar = null;
     if (!bar || bar.classList.contains("is-profile-bar") || document.hidden) {
       /* off Chat/Globe (Shop, a profile...) a whisper still surfaces: a toast with Reply */
-      if (!document.hidden && mpIsWhisper(n) && n.from && window.mpHide && mpHide.toast)
-        mpHide.toast(mpNotifInfo(n).title, function () { mpWhisperTo(n.from); }, "Reply");
-      ntfQ.length = 0; return void (ntfBusy = !1);
+      if (!document.hidden && window.mpHide && mpHide.toast) {
+        if (n.type === "dm") mpHide.toast(mpNotifInfo(n).title, function () { window.mpOpenDmNotification(n); }, "Open");
+        else if (mpIsWhisper(n) && n.from) mpHide.toast(mpNotifInfo(n).title, function () { mpWhisperTo(n.from); }, "Reply");
+      }
+      if (ntfQ.length) { ntfBusy = !0; setTimeout(mpNotifNext, 0); }
+      else ntfBusy = !1;
+      return;
     }
     ntfBusy = !0;
     var info = mpNotifInfo(n), lay = document.createElement("button"), av;
@@ -9412,6 +9423,7 @@
       e.stopPropagation();
       var bell = document.querySelector(".panel.on #chat-bell, .panel.on #forum-bell, #chat-bell, #forum-bell");
       done();
+      if (window.mpOpenDmNotification(n)) return;
       if (mpIsWhisper(n) && n.from && mpWhisperTo(n.from)) return;
       bell && bell.click();
     });
