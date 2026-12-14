@@ -2973,6 +2973,7 @@
         row.classList.toggle("chat-pm-mode", whisper);
         Le()?.style.setProperty("--pm-h", whisper ? "46px" : "0px");
       }
+      var hadText = !!a.value, hadAttachments = H.length > 0;
       var ready = H.filter(function(file) {
         if (!file.uploading) return true;
         releasePreview(file); return false;
@@ -2992,8 +2993,9 @@
       composerEpoch++;
       a.value = next?.text || "";
       H = next?.media || [];
-      grow();
-      b();
+      // An empty-to-empty lane has no draft geometry or attachment tray to rebuild.
+      if (hadText || a.value) grow();
+      if (hadAttachments || H.length) b();
       a.dispatchEvent(new Event("mp-chat-draft-restored"));
     }
     document.addEventListener("mp-chat-view-change", switchComposerLane, {signal:mpComposerViewport.signal});
@@ -3470,7 +3472,7 @@
     if (Te() && !c.matches(".dmx-on:not(.dmx-thread)")) {
       var t = document.documentElement.classList.contains("mp-loading");
       (e || t
-        ? window.scrollTo(0, document.documentElement.scrollHeight)
+        ? window.scrollTo({top:(document.scrollingElement || document.documentElement).scrollHeight, behavior:"instant"})
         : window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }),
         (Me = Date.now() + 5e3),
         qe());
@@ -10527,6 +10529,7 @@
       return l;
     }),
     (window.MPChat.refreshMessageFades = qe),
+    (window.MPChat.isNearLatest = Se),
     (window.MPChat.initialHistoryReady = function () { return mpInitialHistoryReady; }),
     (window.MPChat.scrollToLatest = function (instant) {
       var e = document.getElementById("journal");

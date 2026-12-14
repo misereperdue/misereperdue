@@ -15,17 +15,25 @@
     return w && t && w.id === id && w.owner === owner && !revoked.has(id) &&
       Date.now() - w.at < warmMaxAge && w.membersV === (t.membersV || 0) && w.lastTs === (t.lastTs || 0) ? w : null;
   }
+  function dropWarmThread() {
+    var w = warmHistory;
+    warmHistory = null;
+    if (w?.pending) w.abort?.abort();
+  }
   function warmThread(id) {
     var owner = low(me()?.username), t = id && thread(id);
     if (!owner || !t || revoked.has(id) || document.hidden || !observedPage?.classList.contains("on") ||
         S.cur || S.mode !== "dms" || navigator.connection?.saveData || navigator.onLine === false || !C().api ||
         usableWarm(id, owner) || (warmHistory?.pending && Date.now() - warmHistory.at < warmMaxAge) ||
         chat?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]')) return;
-    var w = {id:id, owner:owner, membersV:t.membersV || 0, lastTs:t.lastTs || 0, at:Date.now(), pending:true};
+    dropWarmThread();
+    var abort = window.AbortController ? new AbortController() : null;
+    var expiry = abort && setTimeout(function(){abort.abort();},warmMaxAge);
+    var w = {id:id, owner:owner, membersV:t.membersV || 0, lastTs:t.lastTs || 0, at:Date.now(), pending:true, abort:abort};
     warmHistory = w;
-    w.promise = C().api(historyPath(id), {priority:"low", quiet:true}).then(function (snapshot) {
-      return snapshot?.ok && snapshot.thread?.id === id && !staleMembership(snapshot.thread) ? snapshot : null;
-    }).catch(function () { return null; }).finally(function () { w.pending = false; });
+    C().api(historyPath(id), {priority:"low", quiet:true, signal:abort?.signal}).then(function (snapshot) {
+      if (warmHistory === w && snapshot?.ok && snapshot.thread?.id === id && !staleMembership(snapshot.thread)) w.snapshot = snapshot;
+    }).catch(function () {}).finally(function () { w.pending = false; clearTimeout(expiry); });
   }
   // Warm one visible inbox candidate, without rendering or marking messages read.
   function queueWarmThread() {
@@ -117,11 +125,33 @@
     pill.addEventListener("click", function (e) { var b = e.target.closest("button[data-m]"); b && setMode(b.getAttribute("data-m")); });
     ["click", "contextmenu", "touchstart", "pointerdown", "dblclick"].forEach(function (ev) { pane.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: ev === "touchstart" }); });
     pane.addEventListener("click", onPaneClick);
-    pane.addEventListener("pointerdown", function (e) {
-      if (e.button !== 0 || e.isPrimary === false) return;
-      var id = e.target.closest("[data-open]")?.dataset.open;
-      if (id) warmThread(id);
+    // Safari may defer the compatibility click well past a completed touch.
+    // Open directly on a confirmed stationary tap, not on touchstart: vertical
+    // scrolls, swipes, edge-back, long presses and accessibility clicks still work.
+    var tap = null, tapTarget = '[data-open],[data-act="room"]';
+    pane.addEventListener("touchstart", function (e) {
+      var node = e.target.closest(tapTarget), point = e.touches[0];
+      tap = node && e.touches.length === 1 ? {node:node,id:point.identifier,x:point.clientX,y:point.clientY,at:performance.now()} : null;
     }, {passive:true});
+    pane.addEventListener("touchmove", function (e) {
+      if (tap && (e.touches.length !== 1 || movedFromTap(e.touches[0]))) tap = null;
+    }, {passive:true});
+    pane.addEventListener("touchcancel", function () {tap = null;}, {passive:true});
+    function movedFromTap(point) {
+      return !point || point.identifier !== tap.id || Math.abs(point.clientX-tap.x)>8 || Math.abs(point.clientY-tap.y)>8;
+    }
+    pane.addEventListener("touchend", function (e) {
+      var accepted = tap && e.cancelable && !e.defaultPrevented && !e.touches.length &&
+        !movedFromTap(e.changedTouches[0]) && tap.node.isConnected && performance.now()-tap.at<480 &&
+        e.target.closest(tapTarget) === tap.node;
+      var node = tap?.node;
+      tap = null;
+      if (!accepted || node.disabled) return;
+      e.preventDefault(); // Suppress the delayed click; don't open twice.
+      inboxScroll = window.scrollY;
+      var id = node.getAttribute("data-open");
+      if (id) openThread(id,true,true); else setMode("room",null,true);
+    }, {passive:false});
     pane.addEventListener("error", function (e) {
       var image = e.target;
       if (image.matches && image.matches(".dmx-inbox img.dmx-av") && !image.src.endsWith("/default-avatar.jpg")) image.src = "img/default-avatar.jpg";
@@ -166,7 +196,7 @@
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
       clearCallProblem();
-      clearChatSkeleton();historySeen.clear();warmHistory=null;warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;loading=null;loadError=false;
+      clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;loading=null;loadError=false;
       S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
@@ -181,8 +211,10 @@
   // Animate the real visible controls, not a detached empty tile. Keep the
   // document, composer layout, and message anchors fixed for iOS Safari.
   var chatMotions = new Set(), routeArrival = false;
-  var loadingList = null, chatSkeleton = null, historySeen = new Set();
+  var loadingList = null, chatSkeleton = null, historySeen = new Set(), anchorFrame = 0;
   function clearChatSkeleton() {
+    cancelAnimationFrame(anchorFrame);
+    anchorFrame = 0;
     chatSkeleton?.remove();
     loadingList?.removeAttribute("aria-busy");
     chatSkeleton = loadingList = null;
@@ -199,9 +231,29 @@
     list.append(chatSkeleton);
   }
   function finishChatSkeleton() {
-    clearChatSkeleton();
+    var shell = chatSkeleton, epoch = threadEpoch, steady = 0, attempts = 0;
+    if (!shell || anchorFrame) return;
     C().scrollToLatest?.(true);
-    revealChatMessages();
+    function verifyAnchor() {
+      anchorFrame = 0;
+      if (epoch !== threadEpoch || shell !== chatSkeleton) return;
+      if (!chat.closest("#journal.on")) { clearChatSkeleton(); return; }
+      var root = document.scrollingElement || document.documentElement;
+      if (root.scrollHeight - root.clientHeight - root.scrollTop <= 2) steady++;
+      else {
+        steady = 0;
+        C().scrollToLatest?.(true);
+      }
+      // Wait for two layout frames at the bottom. If WebKit has an
+      // unscrollable root during a viewport change, don't trap the user.
+      if (steady < 2 && ++attempts < 8) {
+        anchorFrame = requestAnimationFrame(verifyAnchor);
+        return;
+      }
+      clearChatSkeleton();
+      revealChatMessages();
+    }
+    anchorFrame = requestAnimationFrame(verifyAnchor);
   }
   function cancelChatMotion() {
     chatMotions.forEach(function (stop) { stop(); });
@@ -228,13 +280,28 @@
     chatMotions.add(stop);
     motion.onfinish = motion.oncancel = stop;
   }
-  function enterChatHead(head, origin) {
+  function enterChatHead(head, fromTile) {
     if (!head || !canMoveChat()) return;
     var node = head.matches(".dmx-head") ? head.firstElementChild : head;
-    var destination = node.getBoundingClientRect(), y = origin ?
-      Math.min(22, Math.max(10, origin.top - destination.top)) : 12;
-    enterChrome(node, 8, y, 238, .4, "dm-chat-enter");
-    enterChrome(chat.querySelector(".chat-inputrow"), 0, 10, 224, .55, "dm-chat-composer");
+    // Don't force a reflow by measuring both the old inbox and the new header.
+    enterChrome(node, 8, fromTile ? 18 : 12, 238, .6, "dm-chat-enter");
+    enterChrome(chat.querySelector(".chat-inputrow"), 0, 10, 224, .7, "dm-chat-composer");
+  }
+  function nextChatPaint() {
+    if (document.hidden || !window.requestAnimationFrame) return Promise.resolve();
+    return new Promise(function (resolve) {
+      // Let the browser paint the interactive shell before laying out an
+      // immediately resolved history batch. The fetch still starts now.
+      var frame = 0;
+      function done(){
+        document.removeEventListener("visibilitychange", onVisibility);
+        cancelAnimationFrame(frame);
+        resolve();
+      }
+      function onVisibility(){if(document.hidden)done();}
+      document.addEventListener("visibilitychange", onVisibility);
+      frame = requestAnimationFrame(function(){frame = requestAnimationFrame(done);});
+    });
   }
   function revealChatMessages() {
     C().refreshMessageFades?.();
@@ -278,10 +345,9 @@
       if (me() && C().initialHistoryReady?.() === false &&
           !list?.querySelector(".chat-msg:not([data-dm],.chat-typing-msg)")) {
         showChatSkeleton(list);
-        C().scrollToLatest?.(true);
-      } else {
-        C().scrollToLatest?.(true);
-        revealChatMessages();
+      } else if (!wasRoom && me()) {
+        showChatSkeleton(list);
+        finishChatSkeleton();
       }
       return;
     }
@@ -516,21 +582,17 @@
     saveInbox();
     pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Chat</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
     paintFilter();
-    renderHead();
-    paintCall();
     var list = chat.querySelector(".chat-msgs"), cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
+    var arrival = null;
+    showChatSkeleton(list);
+    if (!cached && !historySeen.has(id)) arrival = nextChatPaint();
+    paintCall(); // Already paints the header, including membership and the call button.
     if (animate !== false) enterChatHead(pane.querySelector(".dmx-head"),origin);
-    if (cached) {
-      C().scrollToLatest?.(true);
-      revealChatMessages();
-    } else if (!historySeen.has(id)) {
-      showChatSkeleton(list);
-      C().scrollToLatest?.(true);
-    }
-    syncThread(id,true);
+    if (cached) finishChatSkeleton();
+    syncThread(id,true,arrival);
     thread(id) || load();
   }
-  function syncThread(id, initial) {
+  function syncThread(id, initial, arrival) {
     if(!id || S.mode!=="dms" || S.cur!==id || (!initial&&!threadVisible(id))) return;
     var epoch=threadEpoch, owner=low((me()||{}).username);
     if(!owner)return;
@@ -539,16 +601,12 @@
     var req={epoch:epoch,owner:owner}, requestedMembersV=thread(id)?.membersV||0;
     function current(){return epoch===threadEpoch&&S.cur===id&&S.mode==="dms"&&low((me()||{}).username)===owner;}
     lastHistorySync=Date.now();
-    var warm = initial && !hadRows && usableWarm(id,owner);
-    if (warm) warmHistory = null;
-    var snapshot = warm ? warm.promise.then(function (j) {
-      if (!current()) return null;
-      // Live updates during handoff invalidate the cached snapshot.
-      var t = thread(id);
-      return j && !revoked.has(id) && t && (t.membersV || 0) === warm.membersV &&
-        (t.lastTs || 0) === warm.lastTs ? j : api(historyPath(id));
-    }) : api(historyPath(id));
-    req.promise=snapshot.then(function(j){
+    var warm = initial && !hadRows ? usableWarm(id,owner)?.snapshot : null;
+    if (initial) dropWarmThread();
+    // An in-flight speculative request must never gate an explicit tap.
+    var snapshot = warm ? Promise.resolve(warm) : api(historyPath(id));
+    req.promise=Promise.all([snapshot,arrival]).then(function(result){
+      var j = result[0];
       if(!current())return;
       if(!j||!j.ok||!j.thread){
         if(initial)clearChatSkeleton();
@@ -564,10 +622,12 @@
       if (!hadRows && !j.messages?.length) historySeen.add(id);
       else historySeen.delete(id);
       noteUnreadSnapshot({id:id,lastTs:snapshotTs});S.calls[id]=j.thread.call||[];
+      var keepLatest = initial && hadRows && C().isNearLatest?.();
       if(C().dmIngest)C().dmIngest(id,j.messages||[]);
       mergeReceipts(id,j.seen);paintReceipts(id);
-      if(initial || (prev?.membersV||0)!==(j.thread.membersV||0)){renderHead();paintFilter();paintCall();}
-      if(initial && !hadRows) finishChatSkeleton();
+      if(initial || (prev?.membersV||0)!==(j.thread.membersV||0))paintCall();
+      if(initial && chatSkeleton) finishChatSkeleton();
+      else if(keepLatest) C().scrollToLatest?.(true);
       paintPill();
       markRead(id);
     }).catch(function(){if(initial&&current()){clearChatSkeleton();toast("Couldn’t load messages yet. Retrying…");}}).finally(function(){if(historyRequest===req)historyRequest=null;});
@@ -692,7 +752,7 @@
   }
   function onPaneClick(e) {
     var o = e.target.closest("[data-open]");
-    if (o) { inboxScroll = window.scrollY; return openThread(o.getAttribute("data-open"), true, canMoveChat() ? o.getBoundingClientRect() : null); }
+    if (o) { inboxScroll = window.scrollY; return openThread(o.getAttribute("data-open"), true, true); }
     var filter = e.target.closest("[data-filter]");
     if (filter) { inboxFilter = filter.dataset.filter; renderInbox(); return; }
     var b = e.target.closest("[data-act]");
@@ -700,7 +760,7 @@
     var a = b.getAttribute("data-act"), t = thread(S.cur);
     if (a === "retry") return load();
     if (a === "new") return newSheet("", false);
-    if (a === "room") { inboxScroll = window.scrollY; return setMode("room", null, canMoveChat() ? b.getBoundingClientRect() : null); }
+    if (a === "room") { inboxScroll = window.scrollY; return setMode("room", null, true); }
     if (a === "back") return setMode("dms");
     if (a === "edit" && t) return toggleDrop(t);
     if (a === "remove-open" && t && t.canRemoveMembers) {
@@ -894,7 +954,7 @@
   }
   function forgetGroup(id, at, notice) {
     if(!id || !/^[a-z0-9-]{6,40}$/.test(id) || (thread(id)?.membersV||0)>at)return;
-    if (warmHistory?.id === id) warmHistory = null;
+    if (warmHistory?.id === id) dropWarmThread();
     revoked.set(id,Math.max(at,revoked.get(id)??0)); versions[id]=++revision;
     unreadSnapshot.delete(id);
     S.threads=S.threads.filter(function(t){return t.id!==id;});
@@ -1308,7 +1368,7 @@
   // iOS can leave the socket open on paper after suspending the Home Screen app.
   // Catch up while this conversation is actually on screen, without reopening it.
   setInterval(function(){if(Date.now()-lastHistorySync>=14e3)catchUpDM();},15e3);
-  window.addEventListener("pagehide", function () { warmHistory = null; S.call && leaveCall(); });
+  window.addEventListener("pagehide", function () { dropWarmThread(); S.call && leaveCall(); });
 
   /* ---------- boot + /?dm=<id> deep link (push notifications open here) ---------- */
   var want = null;
