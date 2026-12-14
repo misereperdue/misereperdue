@@ -12306,9 +12306,54 @@ html body .mp-pb-tool.mp-pb-pill{height:var(--btn-md)!important;font-size:var(--
 /* destructive: the secondary shape with the one red */
 html body :is(.chat-logout,.mp-profile-signout){background:var(--fill)!important;color:var(--danger)!important;border:0!important;border-radius:var(--r-pill)!important;box-shadow:none!important;min-height:var(--btn-md);font:600 var(--t-small)/1 var(--font)!important}
 html body :is(.chat-logout,.mp-profile-signout).is-confirm{background:var(--danger)!important;color:#fff!important}
-/* press feedback, the same everywhere */
-html body :is(.btn,.chat-submit,.gp-acct,.pow-get,.stars-get,.fd-c-post,.fd-btn,.chat-poll-go,.fd-follow,.mp-social-follow,.sig-embed-btn,.mp-pb-act,.mp-pb-pill,.mp-profile-button,.chat-xlink,.chat-logout,.mp-profile-signout,.mp-profile-control,.fd-chip,.fd-tab){transition:transform var(--d-fast) var(--ease),opacity var(--d-fast) var(--ease),background-color var(--d-base) var(--ease),color var(--d-base) var(--ease)}
-html body :is(.btn,.chat-submit,.gp-acct,.pow-get,.stars-get,.fd-c-post,.fd-btn,.chat-poll-go,.fd-follow,.mp-social-follow,.sig-embed-btn,.mp-pb-act,.mp-pb-pill,.mp-profile-button,.chat-xlink,.chat-logout,.mp-profile-signout,.mp-profile-control,.fd-chip,.fd-tab):active:not(:disabled){transform:scale(.96)}
+/* Button feedback also covers dynamically inserted controls and keyboard users.
+   Use the independent scale property so dock movement keeps its own transform. */
+:where(button, input:is([type="button"], [type="submit"], [type="reset"]),
+       [role="button"], [role="tab"], [role="switch"], [role="menuitem"],
+       [role="menuitemcheckbox"], [role="menuitemradio"]):where(:not(:disabled, [aria-disabled="true"], [aria-hidden="true"], [inert] *)) {
+  transition: scale var(--d-fast) var(--ease), opacity var(--d-fast) var(--ease);
+}
+:where(button, input:is([type="button"], [type="submit"], [type="reset"]),
+       [role="button"], [role="tab"], [role="switch"], [role="menuitem"],
+       [role="menuitemcheckbox"], [role="menuitemradio"]):where(:not(:disabled, [aria-disabled="true"], [aria-hidden="true"], [inert] *)):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(button, input:is([type="button"], [type="submit"], [type="reset"]),
+         [role="button"], [role="tab"], [role="switch"], [role="menuitem"],
+         [role="menuitemcheckbox"], [role="menuitemradio"]):where(:not(:disabled, [aria-disabled="true"], [aria-hidden="true"], [inert] *)):hover {
+    outline: 2px solid var(--line);
+    outline-offset: 2px;
+  }
+  :where(button, input:is([type="button"], [type="submit"], [type="reset"]),
+         [role="button"], [role="tab"], [role="switch"], [role="menuitem"],
+         [role="menuitemcheckbox"], [role="menuitemradio"]):where(:not(:disabled, [aria-disabled="true"], [aria-hidden="true"], [inert] *)):hover:focus-visible {
+    outline-color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (pointer: fine) {
+    :where(button, input:is([type="button"], [type="submit"], [type="reset"]),
+           [role="button"], [role="tab"], [role="switch"], [role="menuitem"],
+           [role="menuitemcheckbox"], [role="menuitemradio"]):where(:not(:disabled, [aria-disabled="true"], [aria-hidden="true"], [inert] *)):hover {
+      scale: 1.02;
+    }
+  }
+  :where(button, input:is([type="button"], [type="submit"], [type="reset"]),
+         [role="button"], [role="tab"], [role="switch"], [role="menuitem"],
+         [role="menuitemcheckbox"], [role="menuitemradio"]):where(:not(:disabled, [aria-disabled="true"], [aria-hidden="true"], [inert] *)):active {
+    scale: .96;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, input:is([type="button"], [type="submit"], [type="reset"]),
+         [role="button"], [role="tab"], [role="switch"], [role="menuitem"],
+         [role="menuitemcheckbox"], [role="menuitemradio"]):where(:not(:disabled, [aria-disabled="true"], [aria-hidden="true"], [inert] *)):active {
+    outline: 2px solid var(--muted);
+    outline-offset: 2px;
+  }
+}
 /* icon buttons: round, 34 (in sheets) / 44 (floating over content) */
 html body :is(.mp-profile-control,.mp-st-x){width:34px!important;height:34px!important;min-width:34px;border-radius:50%!important;background:var(--fill)!important;border:0!important;box-shadow:none!important}
 /* segmented tabs: a solid ink pill that slides (the nav's style C) */
