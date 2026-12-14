@@ -186,6 +186,11 @@
       members.map(function (m) { return av(m, size, "dmx-preview-avatar"); }).join("") + '</span>';
   }
   var WORLD = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><ellipse cx="24" cy="24" rx="10" ry="20"/><path d="M4 24h40M8 14q16 7 32 0M8 34q16-7 32 0"/><path class="dmx-world-land" d="m15 9 7 1-2 4 3 3-5 3-2 5-4-2-4-6 3-5zm9 13 6 1 3 5-3 3-1 7-4 3-2-7-3-5zm9-9 5 2 4 6-5 3-3-3-5 1-2-4z"/></svg>';
+  function mountInboxGlobe() {
+    var canvas = pane && pane.querySelector(".dmx-world canvas");
+    if (canvas && window.MPChatGlobeWire) MPChatGlobeWire(canvas);
+  }
+  document.addEventListener("mp-chat-globe-wire",mountInboxGlobe);
   function renderInbox() {
     if (!pane || !me()) return;
     var active = document.activeElement;
@@ -212,9 +217,10 @@
       }).join("");
       pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><h2>Chats</h2><div class="dmx-inbox-actions">'
         + '<button type="button" class="dmx-new" data-act="new" aria-label="New message">' + I.plus + 'New</button>'
-        + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world">' + WORLD + '</span><span class="dmx-row-m"><b>Globe</b><small><i aria-hidden="true"></i>Global chat<span class="dmx-online-count"></span></small></span><span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
+        + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world"><canvas aria-hidden="true"></canvas>' + WORLD + '</span><span class="dmx-row-m"><b>Globe</b><small><i aria-hidden="true"></i>Global chat<span class="dmx-online-count"></span></small></span><span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
         + '<div class="dmx-inbox-filters" role="group" aria-label="Filter conversations">' + filters + '</div><div class="dmx-inbox-rows"></div></div>';
       list = pane.querySelector(".dmx-inbox-rows");
+      mountInboxGlobe();
     }
     pane.querySelectorAll(".dmx-inbox-filters button").forEach(function (button) {
       var on = button.dataset.filter === inboxFilter;
