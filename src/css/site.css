@@ -12701,6 +12701,12 @@ html .mp-toast{--tst-in:420ms}
 html .mp-toast.is-in{transition:transform var(--tst-in) var(--spring),opacity var(--d-base) var(--ease),bottom var(--d-move) var(--ease),width var(--d-move) var(--ease)}
 .mp-toast-i{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 20%,transparent),color-mix(in srgb,var(--ink) 9%,transparent));box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 16%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 14%,transparent)}
 .mp-toast-i svg{width:18px;height:18px}
+.mp-toast-i.is-avatar{overflow:hidden;box-shadow:none}
+.mp-toast-i.is-avatar .chat-avatar-wrap,.mp-toast-i.is-avatar .chat-avatar-img{width:100%;height:100%;display:block;border-radius:inherit}
+.mp-toast-i.is-avatar .chat-avatar-img{object-fit:cover;box-shadow:none;border:0}
+html .mp-toast.is-action{cursor:pointer}
+html .mp-toast .mp-toast-hit{position:absolute;inset:0;min-width:100%;padding:0;margin:0;border-radius:inherit}
+html .mp-toast .mp-toast-hit:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
 /* ---- dc, Dec 3: smaller post options bar ---- */
 .fd{--fa-p:3px;--fa-p2:2px;--fa-badge-h:13px}

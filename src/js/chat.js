@@ -55,14 +55,23 @@
     emit: function () { H.css(); try { window.dispatchEvent(new CustomEvent("mp-hidden-change")); } catch (e) {} },
     /* Toast (per dc, #462): a slim glass pill the width of the nav, just above it, with an info bubble on the
        left; it pops in, and fades away (tap to dismiss). */
-    toast: function (msg, undo, label) {
+    toast: function (msg, undo, label, options) {
+      options=options||{};
       var old = document.querySelector(".mp-toast");
-      if (old) { clearTimeout(old._t); old.remove(); }
+      if(old&&old._dismiss)old._dismiss(true);
+      else if(old){clearTimeout(old._t);old.remove();}
       var t = document.createElement("div"); t.className = "mp-toast"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite");
       var ic = document.createElement("i"); ic.className = "mp-toast-i"; ic.setAttribute("aria-hidden", "true");
       ic.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.1" r="1.55"/><path d="M10.1 10.4h2.6c.44 0 .8.36.8.8v5.6h.9a.85.85 0 0 1 0 1.7h-4.3a.85.85 0 0 1 0-1.7h.9v-4.7h-.9a.85.85 0 0 1 0-1.7Z"/></svg>';
       var sp = document.createElement("span"); sp.className = "mp-toast-t"; sp.textContent = msg;
-      t.append(ic, sp);
+      if(options.icon){ic.replaceChildren(options.icon);ic.classList.add("is-avatar");}
+      t.append(ic,sp);
+      if(options.onTap){
+        t.classList.add("is-action");
+        var hit=document.createElement("button");hit.type="button";hit.className="mp-toast-hit";hit.setAttribute("aria-label",options.actionLabel||msg);
+        hit.addEventListener("click",function(e){e.stopPropagation();hide();options.onTap();});
+        t.appendChild(hit);
+      }
       if (undo) { var b = document.createElement("button"); b.type = "button"; b.textContent = label || "Undo"; b.addEventListener("click", function (e) { e.stopPropagation(); undo(); hide(); }); t.appendChild(b); }
       /* match the nav: its width, sitting just above it (or near the bottom edge when the nav is away), and above
          the Globe reply pill when it is on screen (#467). It follows whichever bar is there while it shows, so it
@@ -82,15 +91,21 @@
       }
       place();
       (function follow() { if (t._gone || !t.isConnected && t._shown) return; t._shown = t.isConnected || t._shown; place(); requestAnimationFrame(follow); })();
-      function hide() {
-        if (t._gone) return; t._gone = true; clearTimeout(t._t);
-        t.classList.remove("is-in"); t.classList.add("is-out");
-        setTimeout(function () { t.remove(); }, 320);
+      function finish(){
+        if(t._done)return;t._done=true;t.remove();
+        if(options.onDismiss)setTimeout(options.onDismiss,0);
       }
-      t.addEventListener("click", hide);
+      function hide(immediate){
+        if(t._gone){if(immediate===true)finish();return;}
+        t._gone=true;clearTimeout(t._t);
+        if(immediate===true){finish();return;}
+        t.classList.remove("is-in");t.classList.add("is-out");setTimeout(finish,320);
+      }
+      t._dismiss=hide;
+      t.addEventListener("click",function(){hide();});
       document.body.appendChild(t);
-      requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.add("is-in"); }); });
-      t._t = setTimeout(hide, undo ? 4200 : 2800);
+      requestAnimationFrame(function(){requestAnimationFrame(function(){if(!t._gone)t.classList.add("is-in");});});
+      t._t=setTimeout(hide,options.duration||(undo?4200:2800));
     },
     /* small glass action menu anchored to an element */
     menu: function (anchor, items) {
@@ -9395,6 +9410,20 @@
   function mpNotifNext() {
     var n = ntfQ.shift();
     if (!n) return void (ntfBusy = !1);
+    // DMs use the same glass toast as app information, not the old header overlay.
+    if(n.type==="dm"&&!document.hidden&&window.mpHide&&mpHide.toast){
+      ntfBusy=true;
+      var sender=String(n.from||"").toLowerCase(), known=Je[sender]||{}, info=mpNotifInfo(n);
+      var version=Number(n.fromAvatarV||n.avatarV||known.imgV)||0;
+      var face=J(sender,known.avatar,"sm",/^[a-z0-9_]{1,16}$/.test(sender)?version:void 0);
+      var picture=face.querySelector("img");if(picture)picture.loading="eager";
+      mpHide.toast(info.title,null,null,{
+        icon:face, duration:3200, actionLabel:info.title+". Open chat",
+        onTap:function(){if(!window.mpOpenDmNotification(n)&&window.MPForum)MPForum.showNotifications();},
+        onDismiss:mpNotifNext
+      });
+      return;
+    }
     var bar, heads = document.querySelectorAll(".panel.on .chat-head"), i;
     for (i = 0; i < heads.length; i++) if (heads[i].getClientRects().length) { bar = heads[i]; break; }
     if (!bar && window.MPProfiles && MPProfiles.chatHead) bar = MPProfiles.chatHead(); // bottom dock
@@ -9402,8 +9431,7 @@
     if (!bar || bar.classList.contains("is-profile-bar") || document.hidden) {
       /* off Chat/Globe (Shop, a profile...) a whisper still surfaces: a toast with Reply */
       if (!document.hidden && window.mpHide && mpHide.toast) {
-        if (n.type === "dm") mpHide.toast(mpNotifInfo(n).title, function () { window.mpOpenDmNotification(n); }, "Open");
-        else if (mpIsWhisper(n) && n.from) mpHide.toast(mpNotifInfo(n).title, function () { mpWhisperTo(n.from); }, "Reply");
+        if (mpIsWhisper(n) && n.from) mpHide.toast(mpNotifInfo(n).title, function () { mpWhisperTo(n.from); }, "Reply");
       }
       if (ntfQ.length) { ntfBusy = !0; setTimeout(mpNotifNext, 0); }
       else ntfBusy = !1;
