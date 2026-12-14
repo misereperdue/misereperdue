@@ -14116,3 +14116,14 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
 .fd-star.is-on [data-glass="star"]{--mp-jigg-face:var(--fd-gold);--mp-jigg-face-low:var(--fd-gold);--mp-jigg-metal:var(--fd-gold);--mp-jigg-deep:var(--fd-gold)}
 #mp-dock .nv-tab.on [data-glass]{--mp-jigg-face:var(--bg);--mp-jigg-face-low:color-mix(in srgb,var(--bg) 78%,var(--ink));--mp-jigg-metal:var(--bg);--mp-jigg-deep:var(--bg)}
 .fd-thbell.is-on [data-glass="bell"],.chat-send [data-glass="arrow-up"],.fd-compose [data-glass="arrow-up"],.dmx-inbox .dmx-new [data-glass="add"]{--mp-jigg-face:currentColor;--mp-jigg-face-low:currentColor;--mp-jigg-metal:currentColor;--mp-jigg-deep:currentColor}
+
+/* Sharper Glass: preserve rim/face separation and contrast on inverted controls. */
+:root[data-theme="light"]{
+  --mp-jigg-metal:#5b606d;--mp-jigg-deep:#161617;--mp-jigg-face:#e3e3e5;--mp-jigg-face-low:#9ba0ae;
+}
+:root[data-theme="dark"]{
+  --mp-jigg-metal:#f2f4fa;--mp-jigg-deep:#a9b0c1;--mp-jigg-face:#b0b6c4;--mp-jigg-face-low:#596171;
+}
+.fd-star:not(.is-on) [data-glass="star"],.fd-save:not(.is-on) [data-glass="bookmark"]{opacity:.92}
+html[data-theme="light"] :is(#mp-dock .nv-tab.on,.dmx-inbox-filters button.on) [data-glass]{filter:invert(1)}
+html[data-theme="dark"] :is(#mp-dock .nv-tab.on,.dmx-inbox-filters button.on,.dmx-inbox .dmx-new) [data-glass]{filter:invert(1)}
