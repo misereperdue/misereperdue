@@ -14156,6 +14156,13 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
   --mp-jigg-highlight:#f6fbff;
   filter:url("#mp-ice-pale") drop-shadow(0 .5px .45px var(--mp-jigg-selected-edge));
 }
+/* Pale selected pills need a darker land layer so the Globe does not read
+   as a flat blue dot. Keep the catalogue shape and bypass its tint matrix. */
+:root[data-theme="dark"] :is(#mp-dock.nv-skin-old .nv-tab.on [data-glass="globe"],
+:is(#nav,.dmx-pill,.dmx-inbox-filters)>button:is(.on,.is-on,.is-sel,[aria-selected="true"]) [data-glass="globe"]){
+  --mp-jigg-metal:#263e67;--mp-jigg-face:#dcecff;--mp-jigg-face-low:#6386b9;
+  filter:drop-shadow(0 .5px .45px var(--mp-jigg-selected-edge));
+}
 @media (max-width:360px) {
   .gl-nav .fd-tab-c{gap:3px}
   html body .gl-nav .fd-tab{font-size:13px}
