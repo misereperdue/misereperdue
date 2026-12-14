@@ -3,7 +3,7 @@
 var MPCatalog = (function () {
   "use strict";
 
-  var CONFIG = { source: "/data/catalog.json?v=3" };
+  var CONFIG = { source: "/data/catalog.json?v=4" };
 
   function configured() {
     return true;
