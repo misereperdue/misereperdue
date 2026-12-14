@@ -8,6 +8,7 @@
   var ICE = [{ urls: "stun:stun.cloudflare.com:3478" }, { urls: "stun:stun.l.google.com:19302" }];
   var S = { mode: "room", threads: [], cur: null, reads: Object.create(null), readSent: Object.create(null), call: null, ring: null, calls: {}, speaking: {}, muted: {} };
   var historyRequest = null, lastHistorySync = 0;
+  var delivered = new Set();
   var chat, pill, pane, ringBar, loading=null, loadedUser="", loadError=false, threadEpoch=0, revision=0, readTimers=new Map(), versions=Object.create(null), account=null,pageObserver=null,observedPage=null;
   function C() { return window.MPChat || {}; }
   function me() { var m = C().getMe && C().getMe(); return m && m.username ? m : null; }
@@ -94,7 +95,7 @@
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
       threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="room";loading=null;loadError=false;
-      S.reads=Object.create(null);S.readSent=Object.create(null);readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
+      S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
     pill.hidden = !on;
@@ -302,24 +303,33 @@
       var at = known[low(member.username)] || 0;
       for (var i = rows.length - 1; i >= 0 && at > 0; i--) {
         if (Number(rows[i].dataset.ts) > at) continue;
-        var names = readers.get(rows[i]) || [];
-        names.push("@" + member.username);
-        readers.set(rows[i], names);
+        var faces = readers.get(rows[i]) || [];
+        faces.push(member);
+        readers.set(rows[i], faces);
         break;
       }
     });
     rows.forEach(function(row) {
       var main = row.querySelector(".chat-msg-main");
       if (!main) return;
-      var badge = main.querySelector(".dmx-receipt"), names = readers.get(row);
-      if (!names) { if (badge) badge.remove(); return; }
+      var badge = main.querySelector(".dmx-receipt"), faces = readers.get(row);
+      if (!faces) { if (badge) badge.remove(); return; }
       if (!badge) {
-        badge = document.createElement("small");
+        badge = document.createElement("span");
         badge.className = "dmx-receipt";
+        badge.setAttribute("role", "img");
         main.appendChild(badge);
       }
-      var label = "Seen by " + names.join(", ");
-      if (badge.textContent !== label) badge.textContent = label;
+      var label = "Seen by " + faces.map(function(member) { return "@" + member.username; }).join(", ");
+      var shown = faces.slice(0, 3), extra = faces.length - shown.length;
+      var key = label + "|" + shown.map(avUrl).join("|");
+      if (badge.dataset.readers === key) return;
+      badge.dataset.readers = key;
+      badge.setAttribute("aria-label", label);
+      badge.title = label;
+      badge.innerHTML = '<span class="dmx-receipt-faces" aria-hidden="true">' +
+        shown.map(function(member) { return av(member, 13); }).join("") +
+        (extra ? '<span class="dmx-receipt-count">+' + extra + '</span>' : "") + '</span>';
     });
   }
   function threadVisible(id){var page=document.getElementById("journal");return !document.hidden&&S.mode==="dms"&&S.cur===id&&page&&page.classList.contains("on");}
@@ -351,8 +361,10 @@
   }
 
   function addMsg(id, m) {
+    if(m.id&&delivered.has(m.id))return;
+    if(m.id){delivered.add(m.id);if(delivered.size>512)delivered.delete(delivered.values().next().value);}
     var t = thread(id), mine = low(m.user) === low((me() || {}).username);
-    if (t) { t.last = { user: m.user, text: m.text || (m.media ? "sent a photo" : ""), ts: m.ts }; t.lastTs = m.ts; }
+    if (t && (m.ts || 0) >= (t.lastTs || 0)) { t.last = { user: m.user, text: m.text || (m.media ? "sent a photo" : ""), ts: m.ts }; t.lastTs = m.ts; }
     if (threadVisible(id)) { mine || markRead(id); requestAnimationFrame(function() { paintReceipts(id); }); }
     else if (t && !mine) { t.unread = (t.unread || 0) + 1; }
     if (t) upsert(t);

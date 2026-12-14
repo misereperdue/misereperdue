@@ -1432,10 +1432,17 @@
 
 
   /* ---------- trending ---------- */
+  var trendRequest = null;
   function loadTrend() {
-    if (Date.now() - S.trendAt < 60e3) return Promise.resolve(S.trend);
-    S.trendAt = Date.now();
-    return api("/api/feed/tags").then(function (r) { S.trend = (r && r.ok && r.tags) || []; S.trendBrands = (r && r.ok && r.brands) || []; S.place = (r && r.ok && r.place) || null; paintTrend(); return S.trend; }, function () { S.trendAt = 0; return S.trend; });
+    if (trendRequest) return trendRequest;
+    if (S.trendAt && Date.now() - S.trendAt < 60e3) return Promise.resolve(true);
+    trendRequest = api("/api/feed/tags").then(function (r) {
+      if (!r || !r.ok) { S.trendAt = 0; return false; }
+      S.trendAt = Date.now();
+      S.trend = r.tags || []; S.trendBrands = r.brands || []; S.place = r.place || null;
+      paintTrend(); return true;
+    }, function () { S.trendAt = 0; return false; }).finally(function () { trendRequest = null; });
+    return trendRequest;
   }
   function paintTrend() {
     var box = root && root.querySelector(".fd-trend"); if (!box) return;
@@ -1497,7 +1504,7 @@
     status.setAttribute("role","status");out.id="gl-directory-results";out.setAttribute("role","region");out.setAttribute("aria-label","Search results");
     toggle.setAttribute("aria-controls",out.id);toggle.setAttribute("aria-expanded","false");filters.setAttribute("role","group");filters.setAttribute("aria-label","Filter search results");
     field.hidden=out.hidden=clear.hidden=true;search.append(toggle,field,clear);out.append(filters,status,results);nav.append(t,search,out);
-    var epoch=0,timer,current=null,active="All",buttons=[],recent=new Map();
+    var epoch=0,timer,current=null,trendStatus="loading",active="All",buttons=[],recent=new Map();
     ["All","People","Posts","Brands"].forEach(function(name){
       var b=btn("gl-filter",name);buttons.push([name,b]);filters.append(b);
       b.onclick=function(){active=name;results.scrollTop=0;paint();};
@@ -1529,14 +1536,45 @@
       b.append(face,copy);if(thumb)b.append(thumb);if(type!=="post")b.append(el("span","gl-row-arrow",arrow));
       b.onclick=function(){close(false);action(b);};group.append(b);
     }
+    function showSkeleton(message) {
+      status.textContent=message;
+      var skel=el("div","gl-result-skeletons");skel.setAttribute("aria-hidden","true");
+      for(var i=0;i<3;i++)skel.append(el("div","gl-result-skeleton","<i></i><span><b></b><b></b></span>"));
+      results.append(skel);
+    }
+    function trendFace(label) {
+      var face=el("span","gl-brand-face"), mark=el("span","fd-br-logo is-ini");
+      mark.textContent=label;face.append(mark);face.setAttribute("aria-hidden","true");return face;
+    }
+    function paintTrending() {
+      if(trendStatus==="loading"){showSkeleton("Loading what’s trending");return;}
+      var tags=S.trend.filter(function(x){return x&&x.tag;}).slice(0,4);
+      var brands=S.trendBrands.filter(function(x){return x&&x.brand;}).slice(0,3);
+      var p=S.place&&S.place.feed&&/^[A-Z]{2}$/.test(S.place.cc)?S.place:null;
+      if(!tags.length&&!brands.length&&!p){
+        status.textContent=trendStatus==="ready"?"Nothing is trending yet":"Trending unavailable";
+        state(status.textContent,"You can still search for people, posts, or brands.",I.trend);return;
+      }
+      status.textContent="Trending on Globe";
+      var group=section("Trending on Globe");
+      tags.forEach(function(t){
+        row(group,"topic","#"+t.tag,"Popular topic this week","",trendFace("#"),null,function(){openTag(t.tag);});
+      });
+      brands.forEach(function(b){
+        var label=BR&&BR[b.brand]&&BR[b.brand].n||b.brand;
+        row(group,"brand",label,"Popular brand this week","",BR&&BR[b.brand]?el("span","gl-brand-face",brandFace(b.brand).mark):trendFace(label.slice(0,2).toUpperCase()),null,function(){openBrand(b.brand);});
+      });
+      if(p){
+        var country=p.cc;try{country=new Intl.DisplayNames(["en"],{type:"region"}).of(p.cc)||p.cc;}catch(_){}
+        var flag=Array.from(p.cc).map(function(c){return String.fromCodePoint(c.charCodeAt(0)+127397);}).join("");
+        row(group,"place",p.city||country,"Most active place this week","",trendFace(flag),null,function(){openPlace(p.city||"",p.cc);});
+      }
+    }
     function paint(){
       results.replaceChildren();buttons.forEach(function(item){item[1].setAttribute("aria-pressed",String(item[0]===active));});
-      if(!current){status.textContent="";state("Explore Globe","Search for people, conversations, or brands.");return;}
-      if(current.initial){
-        status.textContent="Searching";var skel=el("div","gl-result-skeletons");skel.setAttribute("aria-hidden","true");
-        for(var i=0;i<3;i++)skel.append(el("div","gl-result-skeleton","<i></i><span><b></b><b></b></span>"));
-        results.append(skel);return;
-      }
+      filters.hidden=!current;
+      if(!current){paintTrending();return;}
+      if(current.initial){showSkeleton("Searching");return;}
       if(current.error){status.textContent="Search unavailable";state("Search unavailable","Try again in a moment.");return;}
       var users=(active==="All"||active==="People")?current.people:[], posts=(active==="All"||active==="Posts")?current.posts:[], brands=(active==="All"||active==="Brands")?current.brands:[];
       var moreVisible=(active==="All"||active==="Posts")&&!!current.next, group, count=users.length+posts.length+brands.length;
@@ -1579,8 +1617,20 @@
     }
     function queue(){
       var q=field.value.trim(),token=++epoch;clearTimeout(timer);clear.hidden=!field.value;results.scrollTop=0;
-      current=q?{q:q,epoch:token,initial:true}:null;paint();if(!q)return;
-      var r=current;
+      current=q?{q:q,epoch:token,initial:true}:null;
+      if(!q){
+        // The visible feed and this menu share one request and the same real Globe rankings.
+        trendStatus=S.trendAt?"ready":"loading";paint();
+        loadTrend().then(async function(ok){
+          if(ok&&S.trendBrands.length)try{await brandList();}catch(_){}
+          if(token!==epoch||field.hidden||!nav.isConnected)return;
+          trendStatus=ok?"ready":"unavailable";paint();
+        }).catch(function(){
+          if(token===epoch&&!field.hidden&&nav.isConnected){trendStatus="unavailable";paint();}
+        });
+        return;
+      }
+      paint();var r=current;
       timer=setTimeout(async function(){
         try{
           var hit=recent.get(q),pair=hit&&Date.now()-hit.time<15000?hit.results:await Promise.all([lookupPeople(q),pageFor(q)]);
