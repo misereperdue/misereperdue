@@ -14105,7 +14105,7 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
 
 #shop.on #shop-grid:empty::before{content:"";height:180px;border-radius:var(--r-4);background:var(--fill)}
 
-/* Glass stays graphite in light mode and silver in dark mode, even on selected pills. */
+/* Resting glass tones follow the theme. Selected icons use ice blue. */
 :root{
   --mp-jigg-metal:#626c7b;--mp-jigg-deep:#202b3b;--mp-jigg-face:#49566a;--mp-jigg-face-low:#253249;
   --mp-jigg-selected-edge:rgba(197,218,244,.42);
@@ -14128,7 +14128,7 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
 >button:is(.on,.is-on,.is-sel,[aria-selected="true"]) [data-glass]){
   --mp-jigg-metal:#9aadc6;--mp-jigg-deep:#435570;--mp-jigg-face:#7086a6;--mp-jigg-face-low:#3d506e;
   --mp-jigg-highlight:#b8cce7;
-  filter:brightness(1.65) drop-shadow(0 .5px .45px var(--mp-jigg-selected-edge));
+  filter:url("#mp-ice") drop-shadow(0 .5px .45px var(--mp-jigg-selected-edge));
 }
 /* The active pill has a pale surface even in dark mode. Keep the face
    light, but deepen the bevel rather than outlining it with a gray haze. */
@@ -14137,7 +14137,7 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
 >button:is(.on,.is-on,.is-sel,[aria-selected="true"]) [data-glass]){
   --mp-jigg-metal:#dce9fa;--mp-jigg-deep:#536f9b;--mp-jigg-face:#d8e8fc;--mp-jigg-face-low:#7692bc;
   --mp-jigg-highlight:#f6fbff;
-  filter:brightness(.70) contrast(1.12) drop-shadow(0 .5px .45px var(--mp-jigg-selected-edge));
+  filter:url("#mp-ice-pale") drop-shadow(0 .5px .45px var(--mp-jigg-selected-edge));
 }
 @media (max-width:360px) {
   .gl-nav .fd-tab-c{gap:3px}
