@@ -314,9 +314,8 @@
     return new Promise(function (resolve) {
       // Let the browser paint the interactive shell before laying out an
       // immediately resolved history batch. The fetch still starts now.
-      var frame = 0, deadline = setTimeout(done, 150);
+      var frame = 0;
       function done(){
-        clearTimeout(deadline);
         document.removeEventListener("visibilitychange", onVisibility);
         cancelAnimationFrame(frame);
         resolve();
