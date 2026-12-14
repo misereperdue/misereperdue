@@ -232,7 +232,7 @@
     closeDrop();
     ++threadEpoch;
     S.cur = id;
-    pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"></div><div class="dmx-drop" aria-hidden="true"><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
+    pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
     paintFilter();
     renderHead();
     paintCall();
@@ -275,7 +275,7 @@
     var on = others(t).filter(function (m) { return m.online; }).length;
     var o1 = others(t)[0], sub = n ? n + " on call" : t.kind === "group" ? t.members.length + " members · " + on + " online" : on ? "online" : o1 && o1.numId != null ? "#" + o1.numId : "";
     var g = t.kind === "group";
-    h.innerHTML = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to DMs">' + I.back + "</button>" + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-label="Edit group" aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + stack(t, 32) + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b><small>" + esc(sub) + "</small></span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-ib-soft" data-act="edit" aria-label="Edit group">' + I.pen + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phone + "</button>";
+    h.innerHTML = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to DMs">' + I.back + "</button>" + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group" aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + stack(t, 32) + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b><small>" + esc(sub) + "</small></span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-ib-soft" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group">' + I.pen + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phone + "</button>";
     var hd = pane.querySelector(".dmx-head.open");
     hd && renderDrop(t);
     paintFilter();
@@ -382,7 +382,10 @@
     if (a === "new") return newSheet("", false);
     if (a === "back") return setMode("dms");
     if (a === "edit" && t) return toggleDrop(t);
-    if (a === "leave" && t) return leaveGroup(t);
+    if (a === "edit-done") {closeDrop();pane.querySelector(".dmx-head-id[data-act=edit]")?.focus({preventScroll:true});return;}
+    if (a === "leave" && t) return groupConfirm(b,true);
+    if (a === "leave-cancel") return groupConfirm(b,false);
+    if (a === "leave-confirm" && t) {b.disabled=true;return leaveGroup(t,b);}
     if (a === "call" && t) return S.call && S.call.id === t.id ? null : joinCall(t.id);
     if (a === "mute") return setMute(!S.call.muted);
     if (a === "deaf") return setDeaf(!S.call.deaf);
@@ -393,16 +396,66 @@
   function names(v) { return String(v || "").split(/[\s,]+/).map(function (s) { return s.replace(/^@/, "").toLowerCase(); }).filter(Boolean); }
   /* Edit group (dc t781u/t782u): a morph dropdown that grows out of the group header. */
   function renderDrop(t) {
-    var box = pane && pane.querySelector(".dmx-drop-in");
-    if (!box) return;
-    var mine = low((me() || {}).username);
-    var rows = (t.members || []).map(function (m) { return '<div class="dmx-mem">' + av(m, 34) + "<b>" + esc(m.username) + "</b><small>" + (low(m.username) === mine ? "you" : m.online ? "online" : "") + "</small></div>"; }).join("");
-    var keep = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id : "";
-    var selection=keep?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
-    var vals = {}; box.querySelectorAll("input").forEach(function (i) { vals[i.id] = i.value; });
-    box.innerHTML = '<form class="dmx-field" data-f="name"><label for="dmx-gname">Group name</label><div class="dmx-inline"><input id="dmx-gname" name="title" maxlength="40" autocomplete="off" placeholder="' + esc(title(t)) + '" value="' + esc(t.title || "") + '"><button type="submit" class="on">Save</button></div></form><div class="dmx-field"><label>' + t.members.length + ' members</label><div class="dmx-mems">' + rows + '</div></div><form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="usernames"><button type="submit">' + I.addp + 'Add</button></div></form><button type="button" class="dmx-leave" data-act="leave">Leave group</button>';
-    Object.keys(vals).forEach(function (k) { var i = document.getElementById(k); i && (i.value = vals[k]); });
-    if(keep&&document.getElementById(keep)){var input=document.getElementById(keep);input.focus({preventScroll:true});if(selection&&selection[0]!=null)input.setSelectionRange(selection[0],selection[1]);}
+    var box=pane&&pane.querySelector(".dmx-drop-in");
+    if(!box||t.kind!=="group")return;
+    var mine=low((me()||{}).username), members=t.members||[];
+    if(box.dataset.group!==t.id){
+      box.dataset.group=t.id;box.classList.add("dmx-group-edit");
+      box.innerHTML='<div class="dmx-group-intro"><span class="dmx-setting-icon" aria-hidden="true">'+I.group+'</span><div><strong>Group settings</strong><small>Manage this conversation</small></div><button type="button" class="dmx-group-done" data-act="edit-done">Done</button></div>'+
+        '<form class="dmx-field dmx-set-card" data-f="name"><label for="dmx-gname">Group name</label><div class="dmx-inline"><input id="dmx-gname" name="title" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="submit" class="on" disabled>Save</button></div></form>'+
+        '<section class="dmx-set-card dmx-set-members" aria-label="Group members"><div class="dmx-set-section"><strong>Members <span></span></strong><small class="dmx-set-online"></small></div><div class="dmx-mems"></div></section>'+
+        '<form class="dmx-field dmx-set-card" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="Search usernames" aria-controls="dmx-gmatches"><button type="submit" disabled>'+I.addp+'Add</button></div><p class="dmx-set-help">Separate usernames with commas to add several.</p><div id="dmx-gmatches" class="dmx-set-matches"></div><small class="dmx-set-hint" role="status"></small></form>'+
+        '<footer class="dmx-set-footer"><button type="button" class="dmx-leave" data-act="leave">Leave group</button><div class="dmx-leave-check" hidden><span>You’ll lose access to this group’s messages.</span><span><button type="button" data-act="leave-cancel">Stay</button><button type="button" data-act="leave-confirm">Leave</button></span></div></footer>';
+      var rename=box.querySelector("[data-f=name]"), add=box.querySelector("[data-f=add]");
+      var name=rename.elements.namedItem("title"), input=add.elements.namedItem("who");
+      name.value=t.title||"";
+      name.oninput=function(){rename.querySelector("button").disabled=!!rename.dataset.working||!name.value.trim()||name.value.trim()===name.dataset.original;};
+      var timer,epoch=0,matches=add.querySelector(".dmx-set-matches"),hint=add.querySelector(".dmx-set-hint");
+      input.oninput=function(){
+        var value=input.value, query=value.split(/[,\s]+/).pop().replace(/^@/,"").toLowerCase(), token=++epoch;
+        add.querySelector("button").disabled=!!add.dataset.working||!names(value).length;
+        clearTimeout(timer);matches.replaceChildren();hint.textContent="";
+        if(!/^[a-z0-9_]{1,16}$/.test(query))return;
+        var isCurrent=function(){return token===epoch&&box.dataset.group===t.id&&input.isConnected&&input.value===value&&!!input.closest(".dmx-head.open");};
+        timer=setTimeout(function(){
+          if(!isCurrent())return;
+          api("/api/feed/people?q="+encodeURIComponent(query)).then(function(r){
+            if(!isCurrent()||!r||!r.ok||!Array.isArray(r.users))return;
+            var group=thread(t.id), existing=new Set(((group&&group.members)||[]).map(function(m){return low(m.username);}));
+            var typed=new Set(names(value.replace(/@?[a-z0-9_]+$/i,"")));
+            r.users.filter(function(u){var n=low(u.username);return n&&!existing.has(n)&&!typed.has(n);}).slice(0,4).forEach(function(u){
+              var b=document.createElement("button");b.type="button";b.className="dmx-set-match";
+              b.innerHTML=av(u,28)+"<span>@"+esc(low(u.username))+"</span>"+I.plus;
+              b.onclick=function(){input.value=value.replace(/@?[a-z0-9_]+$/i,low(u.username))+", ";input.focus();input.oninput();};
+              matches.append(b);
+            });
+            if(!matches.children.length)hint.textContent="No matching accounts outside this group.";
+          }).catch(function(){if(isCurrent())hint.textContent="Can’t search right now. You can still enter an exact username.";});
+        },190);
+      };
+      box.onkeydown=function(e){if(e.key==="Escape"){e.stopPropagation();closeDrop();pane.querySelector(".dmx-head-id[data-act=edit]")?.focus({preventScroll:true});}};
+    }
+    var nameField=box.querySelector("#dmx-gname"), roster=box.querySelector(".dmx-mems");
+    var saved=String(t.title||"").trim(), old=nameField.dataset.original;
+    if(old!==undefined&&old!==saved&&nameField.value.trim()===old)nameField.value=saved;
+    nameField.dataset.original=saved;nameField.placeholder=title(t);nameField.oninput();
+    var live=members.filter(function(m){return low(m.username)!==mine&&m.online;}).length;
+    box.querySelector(".dmx-set-section strong span").textContent=members.length;
+    box.querySelector(".dmx-set-online").textContent=live+" online";
+    var key=JSON.stringify(members.map(function(m){return [m.username,m.avatarV,Boolean(m.hasAvatarImg),Boolean(m.online)];}));
+    if(roster.dataset.members!==key){
+      roster.dataset.members=key;
+      roster.innerHTML=members.map(function(m){
+        var own=low(m.username)===mine;
+        return '<div class="dmx-mem">'+av(m,34)+'<b>@'+esc(low(m.username))+'</b>'+(own?'<small class="dmx-set-you">You</small>':'<small class="dmx-set-status'+(m.online?' online':'')+'"><i aria-hidden="true"></i>'+(m.online?'Online':'Offline')+'</small>')+'</div>';
+      }).join("");
+    }
+  }
+  function groupConfirm(b,open) {
+    var footer=b.closest(".dmx-set-footer"), ask=footer&&footer.querySelector(".dmx-leave-check"), trigger=footer&&footer.querySelector(".dmx-leave");
+    if(!ask||!trigger)return;
+    ask.hidden=!open;trigger.hidden=open;
+    if(open)ask.querySelector("[data-act=leave-cancel]").focus();else trigger.focus();
   }
   function outside(e) { var h = pane && pane.querySelector(".dmx-head"); h && !h.contains(e.target) && closeDrop(); }
   function closeDrop() {
@@ -411,6 +464,8 @@
     if (!h) return;
     h.classList.remove("open");
     h.querySelector(".dmx-drop").setAttribute("aria-hidden", "true");
+    h.querySelector(".dmx-drop").inert=true;
+    var edit=h.querySelector(".dmx-drop-in");if(edit)delete edit.dataset.group;
     h.querySelectorAll("[data-act=edit]").forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
   }
   function toggleDrop(t) {
@@ -419,32 +474,44 @@
     renderDrop(t);
     h.classList.add("open");
     h.querySelector(".dmx-drop").setAttribute("aria-hidden", "false");
+    h.querySelector(".dmx-drop").inert=false;
     h.querySelectorAll("[data-act=edit]").forEach(function (b) { b.setAttribute("aria-expanded", "true"); });
     setTimeout(function () { document.addEventListener("pointerdown", outside, true); }, 0);
   }
   function onDropSubmit(e) {
-    var f = e.target, kind = f.getAttribute("data-f"), t = thread(S.cur);
-    if (!kind || !t) return;
-    e.preventDefault();
-    if (kind === "name") {
-      api("/api/dms/" + encodeURIComponent(t.id) + "/title", { title: f.elements.namedItem("title").value.trim() }).then(function (j) {
-        if (!j || !j.ok) return toast((j && j.error) || "Couldn't rename");
-        upsert(j.thread); closeDrop(); renderHead(); toast("Group renamed");
-      }).catch(function () { toast("Couldn't rename"); });
-    } else if (kind === "add") {
-      var n = names(f.who.value);
-      if (!n.length) return toast("Type a username to add");
-      api("/api/dms/" + encodeURIComponent(t.id) + "/members", { members: n }).then(function (j) {
-        if (!j || !j.ok) return toast((j && j.error) || "Couldn't add them");
-        upsert(j.thread); f.who.value = ""; j.created ? (closeDrop(), openThread(j.thread.id)) : renderHead();
-      }).catch(function () { toast("Couldn't add them"); });
-    }
+    var f=e.target,kind=f.getAttribute("data-f"),t=thread(S.cur);
+    if(!kind||!t||t.kind!=="group")return;
+    e.preventDefault();if(f.dataset.working)return;
+    var control=f.querySelector("button[type=submit]"), input=f.querySelector("input");
+    var value=input.value.trim(), owner=low((me()||{}).username), id=t.id, payload, path, err;
+    if(kind==="name") {
+      if(!value||value===String(t.title||"").trim())return;
+      payload={title:value};path="/title";err="Couldn’t rename the group";
+    }else if(kind==="add"){
+      var existing=new Set((t.members||[]).map(function(m){return low(m.username);}));
+      var n=Array.from(new Set(names(value))).filter(function(u){return !existing.has(u);});
+      if(!n.length)return toast("Enter a username that isn’t already in the group");
+      payload={members:n};path="/members";err="Couldn’t add those people";
+    }else return;
+    f.dataset.working="1";control.disabled=true;f.setAttribute("aria-busy","true");
+    api("/api/dms/"+encodeURIComponent(id)+path,payload).then(function(j){
+      if(low((me()||{}).username)!==owner)return;
+      if(!j||!j.ok||!j.thread)return toast((j&&j.error)||err);
+      upsert(j.thread);if(S.cur!==id||!f.isConnected)return;
+      if(kind==="name"){input.value=j.thread.title||value;renderHead();toast("Group renamed");}
+      else{input.value="";input.oninput();renderHead();toast("People added");}
+    }).catch(function(){if(S.cur===id&&low((me()||{}).username)===owner)toast(err);}).finally(function(){
+      delete f.dataset.working;f.removeAttribute("aria-busy");if(input.isConnected)input.oninput();
+    });
   }
-  function leaveGroup(t) {
-    api("/api/dms/" + encodeURIComponent(t.id) + "/leave", {}).then(function (j) {
-      if (!j || !j.ok) return toast((j && j.error) || "Couldn't leave");
-      versions[t.id]=++revision;S.threads = S.threads.filter(function (x) { return x.id !== t.id; }); S.call && S.call.id === t.id && leaveCall(); setMode("dms");
-    }).catch(function () {});
+  function leaveGroup(t,b) {
+    var owner=low((me()||{}).username);
+    api("/api/dms/"+encodeURIComponent(t.id)+"/leave",{}).then(function(j){
+      if(low((me()||{}).username)!==owner)return;
+      if(!j||!j.ok)return toast((j&&j.error)||"Couldn’t leave the group");
+      versions[t.id]=++revision;S.threads=S.threads.filter(function(x){return x.id!==t.id;});S.call&&S.call.id===t.id&&leaveCall();
+      if(S.cur===t.id)setMode("dms");else paintPill();
+    }).catch(function(){if(low((me()||{}).username)===owner)toast("Couldn’t leave the group");}).finally(function(){if(b.isConnected)b.disabled=false;});
   }
 
   /* ---------- voice calls (WebRTC mesh) ---------- */

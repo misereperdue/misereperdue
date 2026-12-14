@@ -4,7 +4,7 @@
 // Cache-first for static assets, network-first for HTML (so updates land fast).
 
 /* P-H1: CACHE derives from a single version constant matching the sw.js ?v= in index.html */
-var SW_VERSION = 979;
+var SW_VERSION = 980;
 var CACHE = "mp-shell-v" + SW_VERSION;
 // Emoji images (/emoji/<set>/<key>.svg, Twemoji, see js/emoji.js) live in
 // their own cache: filled on first use (never precached: ~4,000 files), kept
@@ -15,7 +15,7 @@ var EMOJI_MAX = 800;
 var SHELL = [
   "/",
   "/webapp.json?v=25",
-  "/css/site.css?v=1240",
+  "/css/site.css?v=1241",
   "/js/theme.js?v=14",
   "/js/rain.js?v=25",
   "/js/emoji.js?v=2",
@@ -23,7 +23,7 @@ var SHELL = [
   "/js/beacon.js?v=1",
   "/js/app.js?v=33",
   "/js/pull-refresh.js?v=6",
-  "/js/feed.js?v=82",
+  "/js/feed.js?v=83",
   "/js/dock.js?v=50",
   "/js/skeleton-cascade.js?v=1",
   "/js/swipe-tabs.js?v=7",
@@ -34,7 +34,7 @@ var SHELL = [
   "/js/profile-cards.js?v=80",
   "/js/power-icons.js?v=13",
   "/js/chat.js?v=658",
-  "/js/dms.js?v=12",
+  "/js/dms.js?v=13",
   "/js/social.js?v=19",
   "/js/menu-tabs.js?v=2",
   "/js/sphere-orb.js?v=8",
