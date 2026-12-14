@@ -12,6 +12,7 @@ const now=Date.now();
 const user={username:'skeleton_test',numId:28,powers:['sphere'],powersOn:[],badges:[]};
 const make=(id, kind, ofs)=>({id,kind,title:kind==='group'?'Friends':'',members:[user,{username:'mika',numId:29}],lastTs:now+ofs});
 const solo=make('solo-msgs','dm',3), group=make('group-msgs','group',2), empty=make('empty-msgs','dm',1), bad=make('error-msgs','group',0);
+group.members.push({username:'ari',numId:30},{username:'jules',numId:31});
 const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'};
 const later=()=>{let release;const pending=new Promise(r=>release=r);return {pending,release};};
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2'};
@@ -29,7 +30,7 @@ async function run(browser, theme, reduce){
       const ans=o=>r.fulfill({status:200,headers,json:o});
       const url=location.pathname;
       if(url==='/api/me')return ans({ok:true,user});
-      if(url==='/api/user/mika')return ans({ok:true,user:{username:'mika',numId:29,powers:['hat'],powersOn:['hat'],powerSettings:{hat:{style:'beanie'}},badges:[]}});
+      if(/^\/api\/user\/(mika|ari|jules)$/.test(url))return ans({ok:true,user:{username:url.split('/').pop(),numId:29,powers:['hat'],powersOn:['hat'],powerSettings:{hat:{style:'beanie'}},badges:[]}});
       if(url==='/api/dms')return ans({ok:true,threads:[solo,group,empty,bad]});
       const t=[solo,group,empty,bad].find(x=>url==='/api/dms/'+x.id || url==='/api/dms/'+x.id+'/messages');
       if(t){await gates.get(t.id).pending;return ans(t===bad?{ok:false,error:'not found'}:{ok:true,thread:t,messages:t===empty?[]:[{id:t.id+'-real',user:'mika',text:t.id+' real message',ts:now}]});}
@@ -63,11 +64,11 @@ async function run(browser, theme, reduce){
     };
     // The shell can begin Globe history before the inbox opens. Let that
     // request complete rather than relying on the network abort clock here.
-    async function profileFrom(trigger, host, back=false){
+    async function profileFrom(trigger, host, back=false, name='mika'){
       await trigger.tap();
       const profile=host.locator(':scope > .mp-profile-bar');
       await profile.waitFor();
-      assert.equal(await profile.getAttribute('aria-label'),"mika's profile");
+      assert.equal(await profile.getAttribute('aria-label'),`${name}'s profile`);
       assert.equal(await p.locator('#mp-dock > .mp-profile-bar').count(),0,'profile grows out of the info pill');
       assert.equal(await profile.getAttribute('data-phase'),'full','avatar goes straight to the expanded profile');
       assert.equal(await profile.locator('.mp-profile-summary-open').count(),0,'no compact stop');
@@ -143,22 +144,34 @@ async function run(browser, theme, reduce){
     assert.equal(await p.locator('.chat-inputrow textarea').isEnabled(),true);
     assert.equal(await p.locator('.chat-msgs').innerText(),'');
     const layout=skeleton.locator('.dmx-skeleton-bubbles');
-    assert.equal(await layout.evaluate(e=>getComputedStyle(e).animationName),reduce?'none':'dmx-bubbles-appear, dmx-bubbles-wait');
+    const bubbles=layout.locator('span');
+    assert.equal(await bubbles.first().evaluate(e=>getComputedStyle(e).animationName),reduce?'none':'dmx-bubbles-appear, dmx-bubbles-wait');
     if (!reduce) {
-      const sample=await layout.evaluate(e=>{
+      const sample=await bubbles.evaluateAll(nodes=>nodes.map(e=>{
         const animations=e.getAnimations(), enter=animations.find(a=>a.animationName==='dmx-bubbles-appear');
         const wait=animations.find(a=>a.animationName==='dmx-bubbles-wait');
         return {delay:enter?.effect.getTiming().delay, cycles:wait?.effect.getTiming().iterations,
+          movement:enter?.effect.getKeyframes().map(k=>k.transform),
           keyframes:wait?.effect.getKeyframes().map(k=>Number(k.opacity))};
-      });
-      assert.equal(sample.delay,0,'entrance begins on the first frame');
-      assert.equal(sample.cycles,Infinity,'pulse continues while history is pending');
-      assert.deepEqual(sample.keyframes,[1,.58,1],'waiting pulse returns to full opacity smoothly');
+      }));
+      assert.deepEqual(sample.map(n=>n.delay),[0,28,56,84,112],'placeholder rows rise immediately, then cascade');
+      assert.deepEqual(sample[0].movement,['translateY(9px)','translateY(0px)'],'bubbles rise without scaling');
+      assert.equal(sample[0].cycles,Infinity,'pulse continues while history is pending');
+      assert.deepEqual(sample[0].keyframes,[1,.49,1],'waiting pulse returns to full opacity');
     }
-    assert.equal(await layout.evaluate(e=>getComputedStyle(e).transform),'none','placeholder geometry is never animated');
+    assert.equal(await layout.evaluate(e=>getComputedStyle(e).transform),'none','placeholder container is fixed');
     assert.ok(await p.locator('.dmx-pane .dmx-head-row').evaluate(e=>e.getAnimations().every(a=>!a.effect.getKeyframes().some(k=>k.translate||k.transform))), 'header stays in its fixed position');
     assert.ok(await p.locator('.chat-inputrow').evaluate(e=>e.getAnimations().every(a=>!a.effect.getKeyframes().some(k=>k.translate||k.transform))), 'composer stays in its fixed position');
     if(screenshots){await p.waitForTimeout(250);await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-skeleton.png')});}
+    const groupPill=p.locator('.dmx-pane>.dmx-head');
+    const groupStack=groupPill.locator('.dmx-head-avatars-stack');
+    const stack=await groupStack.evaluate(el=>[...el.children].map(b=>{
+      const hit=b.getBoundingClientRect(), face=b.firstElementChild.getBoundingClientRect();
+      return [hit.width,face.width,document.elementFromPoint(hit.x+hit.width/2,hit.y+hit.height/2)?.closest('button')===b];
+    }));
+    assert.deepEqual(stack,[[12,24,true],[12,24,true],[24,24,true]],'three stacked inbox-style faces have separate tap areas');
+    if(screenshots)await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-avatars.png')});
+    for(const name of ['mika','ari','jules'])await profileFrom(groupPill.getByRole('button',{name:`View @${name} profile`}),groupPill,true,name);
     await inboxBack();
     await skeleton.waitFor({state:"detached"});
     assert.equal(await busy(),null);
@@ -174,6 +187,7 @@ async function run(browser, theme, reduce){
     const distance=await p.evaluate(()=>document.documentElement.scrollHeight-innerHeight-scrollY);
     assert.ok(distance<4,'newest message anchored to the bottom: '+distance);
     const dmPill=p.locator('.dmx-pane>.dmx-head');
+    assert.equal(await dmPill.locator('.dmx-head-avatars-stack').count(),0,'solo DM keeps its original avatar style');
     await profileFrom(dmPill.getByRole('button',{name:'View @mika profile'}),dmPill,true);
     await profileFrom(p.locator('[data-id="solo-msgs-real"] .chat-avatar-click'),dmPill);
     const powers=await p.evaluate(()=>{

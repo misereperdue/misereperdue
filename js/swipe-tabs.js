@@ -1,23 +1,22 @@
-/* Installed app: interior horizontal gestures move between the app's pages,
-   with a rightward swipe leaving a subpage before it changes tabs. Fixed chrome stays put. */
+/* Interior swipes step through local tabs before moving to another page. Rightward
+   swipes leave a subpage first. Browser edge gestures and fixed chrome stay put. */
 (function () {
   "use strict";
   var standalone = navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
-  var gestures = standalone || new URLSearchParams(location.search).has("swipetest");
   var page = document.querySelector("main.page"), nav = document.getElementById("nav");
   if (!page || !nav) return;
   var RM = matchMedia("(prefers-reduced-motion: reduce)");
   var SKIP = "input,textarea,select,[contenteditable]:not([contenteditable=false]),canvas,video,iframe,[role=slider],.chat-bubble,.chat-photo-card,.chat-photo-stacked,.no-swipe,[data-noswipe],[data-social-stack],.mp-notice-picker,.gl-nav,[role=tablist],.dash-tabs,.chat-tabs,.dmx-inbox-filters,.dmx-head,.dmx-room-nav,.carousel,.fd-car-deck,.fd-v-strip,.vip-3d,.vipc,.fd-rbar,.chat-inputrow,.chat-plus-menu";
-  var MODAL = "dialog[open],[aria-modal=true]:not([hidden]),.sheet.open,.sheet.on,.modal.open,.modal.on,#mp-dock.is-profile-bar,.fm-scrim,.chat-zoom";
+  var MODAL = "dialog[open],[aria-modal=true]:not([hidden]),.sheet.open,.sheet.on,.modal.open,.modal.on,#mp-dock.is-profile-bar,.fm-scrim,.chat-zoom,.chat-react-layer";
   var EASE = "cubic-bezier(.22,.72,.24,1)";
   var active = null, swiping = false, frame = 0, watchdog = 0, effects = [];
-  if (gestures) document.documentElement.classList.add("mp-page-swipe");
+  if (standalone) document.documentElement.classList.add("mp-page-swipe");
 
   function edge(x) { return x <= 18 || x >= document.documentElement.clientWidth - 18; }
   // Safari can claim edge input before touchmove. Consume only the outer gutter
   // and don't remap these gestures to Back. Keep browser Back and in-app buttons intact.
   document.addEventListener("touchstart", function (e) {
-    if (gestures && e.touches.length === 1 && edge(e.touches[0].clientX) && e.cancelable) e.preventDefault();
+    if (standalone && e.touches.length === 1 && edge(e.touches[0].clientX) && e.cancelable) e.preventDefault();
   }, {capture:true, passive:false});
   function panel() { return page.querySelector(":scope > .panel.on"); }
   function route(p) { return p.id === "product" ? "shop" : p.id; }
@@ -27,12 +26,30 @@
       var c = p.querySelector("#chat:is(.dmx-room,.dmx-thread)");
       if (c) return c.classList.contains("dmx-room") ? "room" : "dm";
     }
-    if (p.id === "forum" && /^#(?:globe|thread)\/.+/.test(location.hash)) return "feed";
+    if (p.id === "forum" && /^#(?:globe|thread)\/.+/.test(location.hash) && !/^#globe\/(?:following|saved)\/?$/.test(location.hash)) return "feed";
     return "";
+  }
+  function localTabs(p, detail) {
+    if (detail) return [];
+    if (p.id === "journal") return Array.from(p.querySelectorAll(".dmx-inbox-filters button[data-filter]"));
+    if (p.id === "forum") return Array.from(p.querySelectorAll(".fd-tabview .fd-tabs button[role=tab]"));
+    return [];
+  }
+  function selected(btn) {
+    return btn.matches('[aria-pressed="true"],[aria-selected="true"]');
   }
   function key(p) {
     var detail = subpage(p);
-    return location.hash + "|" + detail + (detail === "dm" ? "|" + (window.MPDM?.target?.() || "") : "");
+    var local = localTabs(p, detail), index = local.findIndex(selected);
+    return location.hash + "|" + detail + "|" + index + (detail === "dm" ? "|" + (window.MPDM?.target?.() || "") : "");
+  }
+  function destination(st, dir) {
+    if (dir < 0 && st.detail) return {back:true};
+    var local = localTabs(st.p, st.detail), i = local.findIndex(selected);
+    var button = i >= 0 && local[i + dir];
+    if (button && !button.disabled) return {button:button, local:true};
+    var tab = st.list[st.i + dir];
+    return tab && tabs(route(st.p)).includes(tab) ? {button:tab} : null;
   }
   function backOne(p, detail) {
     var selector = {product:"#shop-back",room:".dmx-room-nav button",dm:".dmx-head [data-act=back]",feed:"button.fd-thback,button.forum-back"}[detail];
@@ -75,7 +92,7 @@
     if (p.id === "journal") {
       var main = p.querySelector("#chat");
       if (!main) return [];
-      var good = Array.from(main.querySelectorAll(".dmx-inbox,.chat-msgs")).filter(function (el) { return el.getClientRects().length; });
+      var good = Array.from(main.querySelectorAll(".dmx-inbox-rows,.chat-msgs")).filter(function (el) { return el.getClientRects().length; });
       if (good.length) return good;
       return Array.from(main.children).filter(function (el) { return !el.matches(".chat-head,.chat-inputrow,.dmx-pill,.dmx-room-nav,.dmx-pane,.chat-typing,.chat-attach") && getComputedStyle(el).position !== "fixed"; });
     }
@@ -134,7 +151,6 @@
     st.movers.forEach(function (m) { m.el.style.translate = st.x + "px 0"; });
   }
   document.addEventListener("touchstart", function (e) {
-    if (!gestures) return;
     if (active) { abandon(); return; }
     if (e.defaultPrevented || e.touches.length !== 1 || blocked()) return;
     var t = e.touches[0], el = e.target;
@@ -164,6 +180,8 @@
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       if (Math.abs(dx) < Math.abs(dy) * 1.45) { cancel(); return; }
       st.locked = true;
+      st.canNext = !!destination(st, 1);
+      st.canPrev = !!destination(st, -1);
       if (!RM.matches) st.movers = movers(st.p).map(function (el) { return {el:el,original:el.style.translate}; });
     }
     if (e.cancelable) e.preventDefault();
@@ -173,7 +191,7 @@
       st.at = now; st.last = t.clientX;
     }
     st.dx = dx;
-    var boundary = (dx > 0 && st.i === 0 && !st.detail) || (dx < 0 && st.i === st.list.length - 1);
+    var boundary = dx < 0 ? !st.canNext : !st.canPrev;
     st.x = Math.sign(dx) * (boundary ? Math.min(25, Math.abs(dx)*.16) : Math.min(106,Math.abs(dx)*.68));
     if (!frame && !RM.matches) frame = requestAnimationFrame(function () { paint(st); });
     kickWatch();
@@ -182,23 +200,23 @@
     var st = active;
     if (!st || !Array.from(e.changedTouches).some(function (t) { return t.identifier === st.id; })) return;
     detach(st); active = null;
-    var dir = st.dx < 0 ? 1 : -1, back = dir < 0 && st.detail, target = st.list[st.i + dir];
+    var dir = st.dx < 0 ? 1 : -1, target = destination(st, dir);
     var width = document.documentElement.clientWidth;
     var flick = performance.now() - st.at < 95 && Math.abs(st.velocity) > .44 && Math.sign(st.velocity) === Math.sign(st.dx);
-    if (!st.locked || (!back && !target) || panel() !== st.p || key(st.p) !== st.pageKey || (Math.abs(st.dx) < width*.26 && !(Math.abs(st.dx) >= 32 && flick))) { settle(st); return; }
+    if (!st.locked || !target || panel() !== st.p || key(st.p) !== st.pageKey || (Math.abs(st.dx) < width*.26 && !(Math.abs(st.dx) >= 32 && flick))) { settle(st); return; }
     if (blocked()) { settle(st); return; }
     clearDrag(st); clearEffects();
     swiping = true;
     try {
-      if (back) {
+      if (target.back) {
         if (!backOne(st.p, st.detail)) return; // use the matching nested Back animation
       } else {
-        if (!tabs(route(st.p)).includes(target)) return;
-        target.click();
+        target.button.click();
       }
       var next = panel(), velocity = flick ? Math.abs(st.velocity) : 0;
-      if (next && (next !== st.p || back)) {
-        enter(next,dir*Math.min(132,width*.34,56+Math.abs(st.x)*.52+velocity*18),velocity);
+      if (next && (next !== st.p || target.back || target.local)) {
+        var distance = target.local ? Math.min(62, 26 + Math.abs(st.x)*.38) : Math.min(132,width*.34,56+Math.abs(st.x)*.52+velocity*18);
+        enter(next,dir*distance,velocity);
       }
     } finally { swiping = false; }
   }

@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 
 // Catalogue artwork present in ui-glass's sprite, not the full icon pack.
 // Glass animates like Solid; sound uses the original free-catalogue foley.
-const names = ['bell', 'bookmark', 'cart', 'clock', 'globe', 'lock', 'message', 'music-note-2', 'star'];
+const names = ['bell', 'book', 'bookmark', 'cart', 'clock', 'globe', 'lock', 'megaphone', 'message', 'music-note-2', 'star'];
 const require = createRequire(import.meta.url);
 
 export async function iconMotionBundle(root, input) {

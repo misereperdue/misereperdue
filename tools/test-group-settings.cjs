@@ -22,6 +22,7 @@ async function run(browser, theme, reduce){
     const p=await context.newPage();
     p.on('pageerror', e=>console.error('page error:',e.message));
     p.setDefaultTimeout(35000);
+    let removes=0;
     await context.route(/^https:/,async r=>{
       const location=new URL(r.request().url());
       if(location.hostname!=='api.misereperdue.com')return r.abort();
@@ -35,6 +36,13 @@ async function run(browser, theme, reduce){
         assert.equal(r.request().method(),'POST');
         group.notificationsMuted=r.request().postDataJSON().muted;
         return ans({ok:true,notificationsMuted:group.notificationsMuted});
+      }
+      if(url==='/api/dms/group-msgs/remove-member'){
+        assert.equal(r.request().method(),'POST');
+        assert.equal(r.request().postDataJSON().username,'mika');
+        removes++;
+        group.members=[user];
+        return ans({ok:true,thread:{...group,membersV:1}});
       }
       const t=[solo,group,empty,bad].find(x=>url==='/api/dms/'+x.id || url==='/api/dms/'+x.id+'/messages');
       if(t){await gates.get(t.id).pending;return ans(t===bad?{ok:false,error:'not found'}:{ok:true,thread:t,messages:t===empty?[]:[{id:t.id+'-real',user:'mika',text:t.id+' real message',ts:now}]});}
@@ -50,7 +58,7 @@ async function run(browser, theme, reduce){
     await p.goto(base+'/#journal',{waitUntil:'domcontentloaded'});
     await p.locator('[data-open="solo-msgs"]').waitFor({timeout:45000});
     console.log(engine,theme,'inbox ready');
-    group.notificationsMuted=false;gates.forEach(g=>g.release());
+    group.notificationsMuted=false;group.members=[user,{username:'mika',numId:29}];gates.forEach(g=>g.release());
     await p.locator('[data-open="group-msgs"]').tap();
     await p.getByText('group-msgs real message',{exact:true}).waitFor();
     await p.locator('[data-act=edit]').first().tap();
@@ -59,18 +67,29 @@ async function run(browser, theme, reduce){
     assert.equal(await sw.getAttribute('aria-checked'),'false');
     await sw.tap();
     await p.waitForFunction(()=>document.querySelector('[data-act=group-notifications]').getAttribute('aria-checked')==='true');
-    const rem=p.getByRole('button',{name:'Remove @mika'});
+    const rem=p.locator('.dmx-mem-remove');
     assert.ok((await rem.boundingBox()).width>=44);
     const top=await p.locator('.dmx-drop-in').evaluate(el=>el.firstElementChild.getBoundingClientRect().top-el.getBoundingClientRect().top);
     assert.equal(top,5);
     if(screenshots){await p.waitForTimeout(400);await p.screenshot({path:path.join(screenshots,theme+'-group.png')});}
     await rem.tap();
-    await p.getByText('Remove @mika?',{exact:true}).waitFor();
-    await p.getByRole('button',{name:'Cancel',exact:true}).tap();
-    await rem.waitFor();
+    assert.equal(removes,0);
+    assert.equal(await rem.getAttribute('aria-label'),'Remove @mika');
+    await p.waitForFunction(()=>document.querySelector('.dmx-mem-remove')?.offsetWidth===78);
+    assert.equal(await p.getByText('Remove @mika?',{exact:true}).count(),0);
+    if(screenshots)await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-remove.png')});
+    await rem.press('Escape');
+    assert.equal(await rem.getAttribute('aria-label'),'Show remove action for @mika');
+    await rem.tap();
+    await p.locator('#dmx-gname').tap();
+    assert.equal(await rem.getAttribute('aria-label'),'Show remove action for @mika');
+    await rem.tap();
+    await rem.tap();
+    await rem.waitFor({state:'detached'});
+    assert.equal(removes,1);
     await sw.tap();
     await p.waitForFunction(()=>document.querySelector('[data-act=group-notifications]').getAttribute('aria-checked')==='false');
-    console.log(engine,theme,'group mute toggle, remove/cancel and spacing pass');
+    console.log(engine,theme,'group mute toggle, morph/remove and spacing pass');
   } finally {gates.forEach(g=>g.release());await context.close();}
 }
 (async()=>{
