@@ -2559,6 +2559,8 @@
       (u = Object.create(null)),
       (De = Object.create(null)),
       (Ue = []),
+      (window.__chatMsgsLoaded = false),
+      (window.__chatFromCache = false),
       (m = 0),
       (c.innerHTML =
         '<div class="chat-head glassbar"><div class="chat-title" style="display:flex;align-items:center;gap:6px;">Chat <span class="online-pill-wrap" style="position:relative;display:inline-flex;align-items:center;"><button type="button" class="easyui-live-badge chat-online" hidden style="cursor:pointer;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:4px;animation:onlinePulse 2s ease-in-out infinite;box-shadow:0 0 4px 1px rgba(74,222,128,0.5);"><span class="live-dot"></span><span class="live-num chat-online-num"></span></button></span></div><div class="chat-head-right"><span class="chat-points" title="Your points"><span class="chat-star" aria-hidden="true">' + mpStar() + '</span> <span class="chat-points-num">0</span></span><button type="button" class="forum-bell" id="chat-bell" aria-label="Notifications" data-ph-bell="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" data-hi="wiggle"><path d="M15.5 18C15.5 19.933 13.933 21.5 12 21.5C10.067 21.5 8.5 19.933 8.5 18"/><path d="M19.2311 18H4.76887C3.79195 18 3 17.208 3 16.2311C3 15.762 3.18636 15.3121 3.51809 14.9803L4.12132 14.3771C4.68393 13.8145 5 13.0514 5 12.2558V9.5C5 5.63401 8.13401 2.5 12 2.5C15.866 2.5 19 5.634 19 9.5V12.2558C19 13.0514 19.3161 13.8145 19.8787 14.3771L20.4819 14.9803C20.8136 15.3121 21 15.762 21 16.2311C21 17.208 20.208 18 19.2311 18Z"/></svg><span id="chat-bell-badge" class="forum-bell-badge hidden"></span></button><button type="button" class="chat-me" aria-label="Profile"></button></div></div><div class="chat-msgs" aria-live="polite"></div><div class="chat-attach" hidden></div><div class="chat-typing" hidden></div><div class="chat-inputrow"><button type="button" class="chat-plus" aria-label="Add to chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="rotate"><path d="M12.001 4.00101V20.001"/><path d="M20.001 12.001L4.00098 12.001"/></svg></button><form class="chat-inputbar"><textarea rows="1" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"></textarea><button type="submit" class="chat-send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="float"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></form></div><input type="file" class="chat-file" accept="image/*,video/*" hidden>'),
@@ -3064,9 +3066,9 @@
           e && e.caps && e.caps.poll && (window.mpPollOn = !0);
           e && e.badges && (T = Object.assign(Object.create(null), e.badges));
           e && e.pw && mpPwMerge(e.pw, !0);
-          var ok = !!(e && Array.isArray(e.messages)), list = ok ? e.messages : [];
-          mpIngestFull(list);
-          if (ok) mpChatCacheSave(list, e.pw); // a malformed reply must not wipe the offline copy
+          if(!e||!Array.isArray(e.messages))throw Error("History unavailable");
+          mpIngestFull(e.messages);
+          mpChatCacheSave(e.messages,e.pw);
         })
         .catch(function () {
           mpChatSkeletonOff();
@@ -6072,7 +6074,7 @@
       if (a) {
         /* Speed: "am I at the bottom" forces a layout; it is only used outside batch loads. */
         var dmView = window.MPDM && MPDM.target ? MPDM.target() : null;
-        var inView = e.threadId ? e.threadId === dmView : !c.classList.contains("dmx-on");
+        var inView = e.threadId ? e.threadId === dmView : !(window.MPDM && MPDM.state.mode === "dms");
         var r = !window.__chatBatchLoading && inView && Se(),
           o = document.createElement("div");
         if (
@@ -6552,7 +6554,7 @@
                 t.pw && mpPwMerge(t.pw, !0),
                 t.you && te((s = rcKeep(t.you)).points || 0),
                 t.caps && t.caps.private && mpPMEnable(), t.caps && t.caps.poll && (window.mpPollOn = !0),
-                mpIngestFull(t.messages),
+                Array.isArray(t.messages) && mpIngestHistory(t.messages),
                 followHello && Ne(!0),
                 window.MPFM && MPFM.setMe(s), mpStatusEmit());
             } else if ("status" === t.t && t.user) {
