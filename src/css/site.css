@@ -13829,3 +13829,5 @@ html.mp-bnav #mp-dock.is-ready{transition:translate .42s var(--ease),transform .
 .mp-gem{width:100%;background-size:12000% 100%;will-change:auto;animation-name:mp-gem-frames;animation-timing-function:steps(119,end)}
 @keyframes mp-gem-frames{from{background-position:0% 0}to{background-position:100% 0}}
 @media(prefers-reduced-motion:reduce){.mp-gem{animation:none}}
+.gl-nav .gl-results{background:color-mix(in srgb,var(--bg) 97%,transparent);box-shadow:inset 0 0 0 1px var(--stroke),0 12px 32px rgb(0 0 0/.14)}
+.gl-results .gl-heading{letter-spacing:.045em;text-transform:uppercase;font-size:10px}.gl-results .gl-heading:not(:first-child){border-top:1px solid var(--stroke);margin-top:3px}
