@@ -16,6 +16,7 @@ class Fake {
   constructor(cls) { this.cls = cls; this.dataset = {}; this.children = []; this.attrs = {}; this.events = {}; this.names = new Set(); this.classList = {
     toggle: (name, on) => on ? this.names.add(name) : this.names.delete(name)
   }; }
+  append(...children) { children.forEach(child=>this.appendChild(child)); }
   setAttribute(key, value) { this.attrs[key] = value; }
   get lastChild() { return this.children.at(-1); }
   appendChild(child) { child.remove(); child.parentNode = this; this.children.push(child); }
@@ -33,22 +34,25 @@ vm.createContext(globals);
 vm.runInContext(script.slice(at, end), globals);
 
 // A content page refresh keeps the exact connected nav and slider as the same nodes.
-const firstWrap = globals.prepareFeedShell(false);
+const surface = globals.prepareFeedShell(false);
+const firstWrap=surface.parentNode;
+assert.equal(surface.cls,"fd-pull-body");
+assert.equal(firstWrap.children[1],surface);
 const nav = firstWrap.children[0], rail = nav.children[0], ink = rail.children[0];
 assert.equal(rail.dataset.active, "all");
 assert.equal(rail.children[1].attrs["aria-selected"], "true");
-firstWrap.appendChild(new Fake("content"));
+surface.appendChild(new Fake("content"));
 globals.S.feed = "following";
 const two = globals.prepareFeedShell(false);
-assert.equal(two, firstWrap);
-assert.equal(two.children.length, 1);
-assert.equal(two.children[0].children[0].children[0], ink);
+assert.equal(two, surface);
+assert.equal(two.children.length, 0);
+assert.equal(firstWrap.children[0].children[0].children[0], ink);
 assert.equal(globals.root.replacements, 1);
 assert.equal(rail.dataset.active, "following");
 assert.equal(rail.children[2].attrs["aria-selected"], "true");
 globals.S.feed = "saved";
-assert.equal(globals.prepareFeedShell(false), firstWrap);
-assert.equal(globals.prepareFeedShell(false).children[0], nav);
+assert.equal(globals.prepareFeedShell(false), surface);
+assert.equal(globals.prepareFeedShell(false).parentNode.children[0], nav);
 assert.equal(rail.dataset.active, "saved");
 assert.equal(rail.children[3].attrs["aria-selected"], "true");
 assert.equal(globals.root.replacements, 1);
@@ -58,11 +62,11 @@ assert.equal(prepared, 1);
 assert.equal(globals.prepareFeedShell(true).children.length, 0);
 assert.equal(nav.parentNode, firstWrap);
 assert.equal(firstWrap.parentNode, null);
-assert.equal(globals.prepareFeedShell(false), firstWrap);
+assert.equal(globals.prepareFeedShell(false), surface);
 assert.equal(rail.dataset.active, "saved");
 assert.ok(closed);
 
 // Cross-account navigation creates a clean directory instance, not another account's search state.
 account = "bob";
-assert.notEqual(globals.prepareFeedShell(false), firstWrap);
+assert.notEqual(globals.prepareFeedShell(false), surface);
 assert.equal(prepared, 2);

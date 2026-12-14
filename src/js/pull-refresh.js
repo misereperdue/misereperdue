@@ -11,6 +11,7 @@
       isActive: opts.isActive || function () { return true; },
       scroller: opts.scroller || function () { return window; },
       content: opts.content,
+      chrome: opts.chrome,
       refresh: opts.refresh
     };
     hosts.push(host);
@@ -254,7 +255,11 @@
       if (!(dy > 0 && dy > Math.abs(dx) * 1.25)) { locked = -1; startY = null; return; }
       locked = 1;
       mountTip();
-      if (tip) { tip.classList.add("is-on", "is-dragging"); tip.classList.remove("is-busy"); }
+      if (tip) {
+        var rail=active.chrome&&active.chrome(), bottom=rail&&rail.getBoundingClientRect().bottom;
+        tip.style.top=bottom>0?Math.round(bottom+4)+"px":"";
+        tip.classList.add("is-on", "is-dragging"); tip.classList.remove("is-busy");
+      }
       html.classList.add("mp-pr-hold");
       natTop = null;
       if (pullEl) { try { natTop = firstSeenTop(pullEl); } catch (e) {} pullEl.style.transition = "none"; pullEl.style.willChange = "transform"; }
@@ -263,7 +268,7 @@
     if (ev.cancelable) ev.preventDefault();
     dist = Math.max(0, dy);
     pendingY = RM.matches ? Math.min(36, dist * 0.4) : resisted(dist);
-    pendingP = Math.max(0, Math.min(1, pendingY / THRESH));
+    pendingP = Math.max(0, Math.min(1, resisted(dist) / THRESH));
     if (!raf) {
       raf = requestAnimationFrame(function () {
         raf = 0;
@@ -290,8 +295,7 @@
       hide();
       return;
     }
-    var yOff = RM.matches ? Math.min(36, dist * 0.4) : resisted(dist);
-    var go = yOff >= THRESH && !sheetOpen() && host.isActive();
+    var go = resisted(dist) >= THRESH && !sheetOpen() && host.isActive();
     startY = null; locked = 0; active = null; dist = 0;
     if (!go) {
       html.classList.remove("mp-pr-hold");
