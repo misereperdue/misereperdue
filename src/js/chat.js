@@ -5805,15 +5805,21 @@
             host = card.querySelector(".chat-np-am-mark");
           if (started) {
             await new Promise(function (resolve) {
-              var t0 = Date.now();
+              // A stalled decoder may never issue another video frame.
+              var done = false, deadline = setTimeout(finish, 1500);
+              function finish() {
+                done = true;
+                clearTimeout(deadline);
+                resolve();
+              }
               function check() {
-                if (epoch !== playbackEpoch) return resolve();
+                if (done) return;
+                if (epoch !== playbackEpoch) return finish();
                 if (keyed && video.readyState >= 2 && mpAmKey(keyed, video) && keyed._mpCover >= 0.035) {
                   host && host.classList.add("is-keyed");
                   video.classList.add("is-playing");
-                  return resolve();
+                  return finish();
                 }
-                if (Date.now() - t0 > 1500) return resolve();
                 video.requestVideoFrameCallback ? video.requestVideoFrameCallback(check) : requestAnimationFrame(check);
               }
               check();
@@ -9889,8 +9895,10 @@
     setInterval(function () { if (mpChatView()) report(true); },15000);
   })();
   function mpNotifPop(n) {
-    if ((s && s.status === "dnd") || mpViewingNotificationSource(n)) return; /* Do Not Disturb (per dc): no live notification pops */
+    // Do Not Disturb silences the popup, but the bell still tracks unread items.
+    if (mpViewingNotificationSource(n)) return;
     try { window.MPForum && MPForum.refreshNotifs && MPForum.refreshNotifs(); } catch (_) {}
+    if (s && s.status === "dnd") return;
     if (mpIsWhisper(n) && n.from && window.mpHide && mpHide.is(n.from)) return; /* hidden users stay quiet */
     ntfQ.push(n);
     ntfBusy || mpNotifNext();

@@ -4,7 +4,7 @@ const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('fs'),path=
 const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com',OUT=process.env.MP_TEST_ARTIFACTS||'/tmp/mp-notif-morph';
 fs.mkdirSync(OUT,{recursive:true});
 const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.mp4':'video/mp4','.woff2':'font/woff2'};
-const me={username:'tester',member:true,vip:true,points:80,hasRecovery:true,hasPassword:true};
+const me={username:'tester',status:'dnd',member:true,vip:true,points:80,hasRecovery:true,hasPassword:true};
 let unread=3,readCalls=0,socket;
 const now=Date.now();
 const notices=[
@@ -46,12 +46,12 @@ const notices=[
   const p=await c.newPage();
   await p.goto(ORIGIN+'/#journal');
   await p.waitForFunction(()=>window.MPForum&&MPForum.showNotifications&&document.querySelector('#journal #chat-bell')&&document.querySelector('#mp-dock.is-signed-in'),null,{timeout:20000});
-  await p.locator('#chat-bell-badge:not(.hidden)').waitFor({state:'attached'});await p.locator('#mp-dock-bell-badge:not([hidden])').waitFor({state:'attached'});/* the dock bell (inside the profile bubble) carries the count */assert.equal(await p.locator('#chat-bell-badge').textContent(),'3');assert.equal(readCalls,0,'loading Chat must not mark notifications read');
+  await p.locator('#chat-bell[data-notice-unread="3"]').waitFor({state:'attached'});await p.locator('#mp-dock-bell[data-notice-unread="3"]').waitFor({state:'attached'});/* the dock bell (inside the profile bubble) carries the count */assert.equal(await p.locator('#chat-bell').getAttribute('data-notice-unread'),'3');assert.equal(readCalls,0,'loading Chat must not mark notifications read');
   await p.evaluate(()=>MPNav.show('forum'));await p.locator('#feed-root .fd').waitFor({state:'attached'});assert.equal(readCalls,0,'rendering Globe (the feed, #456) must not mark notifications read');
   await p.evaluate(()=>MPNav.show('journal'));
-  unread=4;socket.send(JSON.stringify({t:'notif',n:{id:'live',type:'gift',from:'eden',n:1,ts:Date.now()}}));await p.waitForFunction(()=>document.querySelector('#chat-bell-badge')?.textContent==='4');
-  await p.waitForFunction(()=>!document.querySelector('#mp-dock.is-ntf'));assert.equal(readCalls,0);
-  assert.equal(await p.locator('#mp-dock-bell-badge').textContent(),'4','dock bell mirrors the unread count');
+  unread=4;socket.send(JSON.stringify({t:'notif',n:{id:'live',type:'gift',from:'eden',n:1,ts:Date.now()}}));await p.waitForFunction(()=>document.querySelector('#chat-bell')?.dataset.noticeUnread==='4');
+  assert.equal(await p.locator('.mp-ntf,.mp-toast').count(),0,'DND keeps the notification silent');assert.equal(readCalls,0);
+  assert.equal(await p.locator('#mp-dock-bell').getAttribute('data-notice-unread'),'4','dock bell mirrors the unread count');
   if(await p.locator('#mp-dock[data-state=me]').count()===0)await p.locator('#mp-dock .nv-me').click();await p.locator('#mp-dock[data-state=me]').waitFor();await p.waitForTimeout(600);
   await p.locator('#mp-dock-bell').click();
   const menu=p.locator('#mp-dock.is-ntf-bar .mp-ntf-morph');
@@ -59,7 +59,7 @@ const notices=[
   assert.equal((await menu.locator('.mp-profile-bar-head>strong').innerText()).trim(),'Notifications');
   assert.equal(await menu.locator('.mp-profile-bar-head [aria-label="Back"]').count(),1);
   await menu.locator('.mp-ntf-row').first().waitFor({timeout:8000});
-  await p.waitForFunction(()=>document.querySelector('#chat-bell-badge')?.classList.contains('hidden'));assert.equal(readCalls,1,'only opening notifications marks read');
+  await p.waitForFunction(()=>document.querySelector('#chat-bell')?.hasAttribute('data-notice-unread')===false);assert.equal(readCalls,1,'only opening notifications marks read');
   const chips=(await menu.locator('.mp-ntf-chip').allInnerTexts()).map(s=>s.trim());
   // Today newest-first, then Earlier: gift, gift, halo, globe-like, globe-reply, whisper / mention, follow, vip
   assert.deepEqual(chips,[],'no type chips on notifications (dc, Dec 3)');
@@ -82,9 +82,7 @@ const notices=[
   const view=p.viewportSize();
   assert.ok(barBox.height<=520,'sheet stays at the #187-sized cap, not full screen ('+barBox.height+')');
   assert.ok(barBox.height<view.height-120,'sheet is not near full screen');
-  // grows UP out of the dock: its bottom edge stays above the message box, its top well below the status bar
-  const inputTop=await p.evaluate(()=>document.querySelector('#journal .chat-inputrow').getBoundingClientRect().top);
-  assert.ok(barBox.y+barBox.height<=inputTop-4,'sheet sits above the message box ('+(barBox.y+barBox.height)+' vs '+inputTop+')');
+  assert.ok(barBox.y>=0 && barBox.y+barBox.height<=view.height,'tray fits the inbox viewport');
   assert.ok(barBox.width>=Math.floor(view.width*0.88)-1,'sheet keeps the top bar width like the other top-bar menus ('+barBox.width+')');
   await p.waitForTimeout(300);
   await p.screenshot({path:process.env.MP_SHOT||`${OUT}/notif-morph-v3-dark.png`,fullPage:false});

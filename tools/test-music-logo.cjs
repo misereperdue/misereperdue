@@ -37,6 +37,8 @@ for(const[theme,reduced]of[['dark',false],['light',false],['light',true]]){
   await route.fulfill({json:{data:{products:{edges:[]}}}});
  });
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(ORIGIN+'/#journal');
+ await page.locator('.dmx-globe-row').click();
+
  const card=page.locator('[data-id="incoming"] .chat-np:not(.is-loading)');await card.waitFor();const mark=card.locator('.chat-np-am-mark');await page.waitForFunction(()=>document.querySelector('.chat-np-am-mark.is-keyed'));
  const styles=await card.locator('.chat-np-am').evaluate(el=>{const out=[];for(let n=el;n&&!n.classList.contains('chat-np');n=n.parentElement){const s=getComputedStyle(n);out.push([n.className,s.mixBlendMode,s.backgroundImage,s.backgroundColor,s.boxShadow,s.backdropFilter||s.webkitBackdropFilter||'none']);}for(const n of el.querySelectorAll('*')){const s=getComputedStyle(n);out.push([n.className,s.mixBlendMode,s.backgroundImage,s.backgroundColor,s.boxShadow,s.backdropFilter||s.webkitBackdropFilter||'none']);}return out;});
  for(const[name,blend,image,color,shadow,backdrop]of styles){assert.equal(blend,'normal',name+' blend');assert.equal(image,'none',name+' background');assert(/rgba\(0, 0, 0, 0\)|transparent/.test(color),name+' background colour '+color);assert.equal(shadow,'none',name+' shadow');assert(/none/.test(backdrop),name+' backdrop');}
