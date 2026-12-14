@@ -88,6 +88,21 @@
     try { if (window.MPChat && MPChat.avatarNode) return MPChat.avatarNode(name, info && info.avatar, size || "sm", info && info.hasAvatarImg ? info.avatarV : void 0); } catch (e) {}
     return el("span", "chat-avatar-wrap");
   }
+  /* Search summaries can omit avatar metadata. The public avatar route is still
+     authoritative, and rendering it here avoids depending on Chat's initialization. */
+  function directoryAvatar(name, info) {
+    var wrap=el("span","chat-avatar-wrap"), img=el("img","chat-avatar-img sm");
+    var username=lc(name), fallback="/img/default-avatar.jpg", version=Number(info&&info.avatarV);
+    img.alt="";img.decoding="async";img.loading="lazy";img.width=36;img.height=36;
+    if (/^[a-z0-9_]{1,16}$/.test(username) && (!info || info.hasAvatarImg !== false)) {
+      // Use the actual upload version when known. Unversioned search authors
+      // share a short cache window rather than pinning a stale avatar at v=0.
+      var v=version>0?String(version):"search-"+Math.floor(Date.now()/300000);
+      img.onerror=function(){img.onerror=null;img.src=fallback;};
+      img.src=API+"/api/avatarimg/"+encodeURIComponent(username)+"?v="+v;
+    } else img.src=fallback;
+    wrap.appendChild(img);return wrap;
+  }
   function openProfile(name, anchor) { if (window.MPChat && MPChat.openUserSheet) MPChat.openUserSheet(name, anchor); }
   function signIn() { if (window.MPOpenSignUp) MPOpenSignUp(); else if (window.MPNav && MPNav.show) MPNav.show("journal"); else location.hash = "#chat"; }
   function canRemove(authorName, postAuthor) { var k = meKey(); return !!k && (k === lc(authorName) || (postAuthor && k === lc(postAuthor)) || isOwner()); }
@@ -1007,9 +1022,9 @@
 
   /* ---------- composer ---------- */
   var people = {};
-  function lookupPeople(q) {
-    if (people[q]) return Promise.resolve(people[q]);
-    return api("/api/feed/people?q=" + encodeURIComponent(q)).then(function (r) { var u = (r && r.ok && r.users) || []; people[q] = u; return u; }, function () { return []; });
+  function lookupPeople(q, fresh) {
+    if (!fresh && people[q]) return Promise.resolve(people[q]);
+    return api("/api/feed/people?q=" + encodeURIComponent(q)).then(function (r) { if (!r || !r.ok || !Array.isArray(r.users)) return []; people[q] = r.users; return r.users; }, function () { return []; });
   }
   function ring(left, max) {
     var C = 2 * Math.PI * 9, used = Math.min(1, (max - left) / max);
@@ -1591,7 +1606,7 @@
       status.textContent=count?count+(count===1?" result":" results"):"No matches in loaded results";
       if(users.length){
         group=section("People");users.forEach(function(u){
-          row(group,"person","@"+u.username,u.numId==null?"Profile":"Profile · #"+u.numId,"",avatarNode(u.username,u,"sm"),null,function(b){openProfile(u.username,b);});
+          row(group,"person","@"+u.username,u.numId==null?"Profile":"Profile · #"+u.numId,"",directoryAvatar(u.username,u),null,function(b){openProfile(u.username,b);});
         });
       }
       if(posts.length){
@@ -1600,7 +1615,7 @@
           if(photo&&p.media.kind!=="video"){
             thumb=el("img","gl-post-thumb");thumb.src=media(photo);thumb.alt="";thumb.loading="lazy";thumb.onerror=function(){thumb.remove();};
           }
-          row(group,"post","@"+p.author,p.text||"Media post",p.stars?p.stars+(p.stars===1?" Star":" Stars"):"",avatarNode(p.author,null,"sm"),thumb,function(){openPost(p.id);});
+          row(group,"post","@"+p.author,p.text||"Media post",p.stars?p.stars+(p.stars===1?" Star":" Stars"):"",directoryAvatar(p.author,p.authorInfo),thumb,function(){openPost(p.id);});
         });
       }
       if(replies.length){
@@ -1609,7 +1624,7 @@
           if(photo&&r.mediaKind!=="video"&&item.kind!=="video"){
             thumb=el("img","gl-post-thumb");thumb.src=media(photo);thumb.alt="";thumb.loading="lazy";thumb.onerror=function(){thumb.remove();};
           }
-          row(group,"post","@"+r.author,r.text||"Media reply",r.stars?r.stars+(r.stars===1?" Star":" Stars"):"Reply",avatarNode(r.author,r.authorInfo||null,"sm"),thumb,function(){openPost(r.postId,false,r.replyId);});
+          row(group,"post","@"+r.author,r.text||"Media reply",r.stars?r.stars+(r.stars===1?" Star":" Stars"):"Reply",directoryAvatar(r.author,r.authorInfo),thumb,function(){openPost(r.postId,false,r.replyId);});
         });
       }
       if(brands.length){
@@ -1672,8 +1687,9 @@
       paint();var r=current;
       timer=setTimeout(async function(){
         try{
-          var hit=recent.get(q),pair=hit&&Date.now()-hit.time<15000?hit.results:await Promise.all([lookupPeople(q),pageFor(q)]);
-          recent.set(q,{time:Date.now(),results:pair});if(recent.size>24)recent.delete(recent.keys().next().value);
+          var hit=recent.get(q),reuse=hit&&Date.now()-hit.time<15000;
+          var pair=await Promise.all([lookupPeople(q, true),reuse?hit.page:pageFor(q)]);
+          if(!reuse)recent.set(q,{time:Date.now(),page:pair[1]});if(recent.size>24)recent.delete(recent.keys().next().value);
           if(!still(r))return;
           var data=pair[1],found=mergeSearchHits([],data.posts,searchPostKey),
             foundReplies=mergeSearchHits([],Array.isArray(data.replies)?data.replies:[],searchReplyKey),
