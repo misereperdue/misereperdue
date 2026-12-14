@@ -382,9 +382,7 @@
     if (a === "new") return newSheet("", false);
     if (a === "back") return setMode("dms");
     if (a === "edit" && t) return toggleDrop(t);
-    if (a === "leave" && t) return groupConfirm(b,true);
-    if (a === "leave-cancel") return groupConfirm(b,false);
-    if (a === "leave-confirm" && t) {b.disabled=true;return leaveGroup(t,b);}
+    if (a === "leave" && t && !b.disabled) {b.disabled=true;return leaveGroup(t,b);}
     if (a === "call" && t) return S.call && S.call.id === t.id ? null : joinCall(t.id);
     if (a === "mute") return setMute(!S.call.muted);
     if (a === "deaf") return setDeaf(!S.call.deaf);
@@ -403,34 +401,51 @@
       box.setAttribute("role","region");box.setAttribute("aria-label","Group settings");
       box.innerHTML=        '<form class="dmx-field" data-f="name"><label for="dmx-gname">Group name</label><div class="dmx-inline"><input id="dmx-gname" name="title" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="submit" class="on" disabled>Save</button></div></form>'+
         '<section class="dmx-field dmx-set-members" aria-label="Group members"><div class="dmx-set-section"><span class="dmx-set-count"></span><small class="dmx-set-online"></small></div><div class="dmx-mems"></div></section>'+
-        '<form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="usernames" aria-controls="dmx-gmatches"><button type="submit" disabled>'+I.addp+'Add</button></div><p class="dmx-set-help">Separate usernames with commas to add several.</p><div id="dmx-gmatches" class="dmx-set-matches"></div><small class="dmx-set-hint" role="status"></small></form>'+
-        '<footer class="dmx-set-footer"><button type="button" class="dmx-leave" data-act="leave">Leave group</button><div class="dmx-leave-check" hidden><span>You’ll lose access to this group’s messages.</span><span><button type="button" data-act="leave-cancel">Stay</button><button type="button" data-act="leave-confirm">Leave</button></span></div></footer>';
+        '<form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="@user(s)" aria-autocomplete="both" aria-controls="dmx-gmatches"><button type="submit" disabled>'+I.addp+'Add</button></div><p class="dmx-set-help">Separate usernames with commas to add several.</p><div id="dmx-gmatches" class="dmx-set-matches"></div><small class="dmx-set-hint" role="status"></small></form>'+
+        '<footer class="dmx-set-footer"><button type="button" class="dmx-leave" data-act="leave">Leave group</button></footer>';
       var rename=box.querySelector("[data-f=name]"), add=box.querySelector("[data-f=add]");
       var name=rename.elements.namedItem("title"), input=add.elements.namedItem("who");
       name.value=t.title||"";
       name.oninput=function(){rename.querySelector("button").disabled=!!rename.dataset.working||!name.value.trim()||name.value.trim()===name.dataset.original;};
-      var timer,epoch=0,matches=add.querySelector(".dmx-set-matches"),hint=add.querySelector(".dmx-set-hint");
-      input.oninput=function(){
-        var value=input.value, query=value.split(/[,\s]+/).pop().replace(/^@/,"").toLowerCase(), token=++epoch;
-        add.querySelector("button").disabled=!!add.dataset.working||!names(value).length;
+      var timer,epoch=0,completion,matches=add.querySelector(".dmx-set-matches"),hint=add.querySelector(".dmx-set-hint");
+      input.oninput=function(ev){
+        var value=input.value, typedToken=value.match(/(^|[,\s])@?([a-z0-9_]{1,16})$/i), token=++epoch;
+        completion=null;add.querySelector("button").disabled=!!add.dataset.working||!names(value).length;
         clearTimeout(timer);matches.replaceChildren();hint.textContent="";
-        if(!/^[a-z0-9_]{1,16}$/.test(query))return;
+        if(!typedToken||ev&&ev.isComposing)return;
+        var query=typedToken[2].toLowerCase(), prefix=value.slice(0,typedToken.index+typedToken[1].length);
+        var canFill=!(ev&&String(ev.inputType||"").indexOf("delete")===0);
         var isCurrent=function(){return token===epoch&&box.dataset.group===t.id&&input.isConnected&&input.value===value&&!!input.closest(".dmx-head.open");};
         timer=setTimeout(function(){
           if(!isCurrent())return;
           api("/api/feed/people?q="+encodeURIComponent(query)).then(function(r){
             if(!isCurrent()||!r||!r.ok||!Array.isArray(r.users))return;
             var group=thread(t.id), existing=new Set(((group&&group.members)||[]).map(function(m){return low(m.username);}));
-            var typed=new Set(names(value.replace(/@?[a-z0-9_]+$/i,"")));
-            r.users.filter(function(u){var n=low(u.username);return n&&!existing.has(n)&&!typed.has(n);}).slice(0,4).forEach(function(u){
-              var b=document.createElement("button");b.type="button";b.className="dmx-set-match";
-              b.innerHTML=av(u,28)+"<span>@"+esc(low(u.username))+"</span>"+I.plus;
-              b.onclick=function(){input.value=value.replace(/@?[a-z0-9_]+$/i,low(u.username))+", ";input.focus();input.oninput();};
-              matches.append(b);
+            var typed=new Set(names(prefix)), unique=new Set();
+            var options=r.users.filter(function(u){
+              var n=low(u.username);
+              if(!/^[a-z0-9_]{1,16}$/.test(n)||n.indexOf(query)!==0||existing.has(n)||typed.has(n)||unique.has(n))return false;
+              unique.add(n);return true;
             });
-            if(!matches.children.length)hint.textContent="No matching accounts outside this group.";
+            var exact=options.find(function(u){return low(u.username)===query;});
+            var pick=exact||(query.length>1&&options.length===1?options[0]:null);
+            if(pick&&canFill&&document.activeElement===input&&input.selectionStart===value.length&&input.selectionEnd===value.length){
+              var full=prefix+"@"+low(pick.username), from=prefix.length+query.length+1;
+              if(full!==value){input.value=full;input.setSelectionRange(from,full.length);completion={value:value,full:full,from:from};}
+            }
+            options.slice(0,4).forEach(function(u){
+              var btn=document.createElement("button");btn.type="button";btn.className="dmx-set-match";
+              btn.innerHTML=av(u,28)+"<span>@"+esc(low(u.username))+"</span>"+I.plus;
+              btn.onclick=function(){input.value=prefix+"@"+low(u.username)+", ";input.focus();input.oninput();};
+              matches.append(btn);
+            });
+            if(!options.length)hint.textContent="No matching accounts outside this group.";
           }).catch(function(){if(isCurrent())hint.textContent="Can’t search right now. You can still enter an exact username.";});
         },190);
+      };
+      input.onkeydown=function(e){
+        if(e.key!=="Escape"||!completion||input.value!==completion.full||input.selectionStart!==completion.from||input.selectionEnd!==completion.full.length)return;
+        e.preventDefault();e.stopPropagation();input.value=completion.value;input.setSelectionRange(input.value.length,input.value.length);completion=null;
       };
       box.onkeydown=function(e){if(e.key==="Escape"){e.stopPropagation();closeDrop();pane.querySelector(".dmx-head-id[data-act=edit]")?.focus({preventScroll:true});}};
     }
@@ -449,12 +464,6 @@
         return '<div class="dmx-mem">'+av(m,34)+'<b>@'+esc(low(m.username))+'</b>'+(own?'<small class="dmx-set-you">You</small>':'<small class="dmx-set-status'+(m.online?' online':'')+'"><i aria-hidden="true"></i>'+(m.online?'Online':'Offline')+'</small>')+'</div>';
       }).join("");
     }
-  }
-  function groupConfirm(b,open) {
-    var footer=b.closest(".dmx-set-footer"), ask=footer&&footer.querySelector(".dmx-leave-check"), trigger=footer&&footer.querySelector(".dmx-leave");
-    if(!ask||!trigger)return;
-    ask.hidden=!open;trigger.hidden=open;
-    if(open)ask.querySelector("[data-act=leave-cancel]").focus();else trigger.focus();
   }
   function outside(e) { var h = pane && pane.querySelector(".dmx-head"); h && !h.contains(e.target) && closeDrop(); }
   function closeDrop() {
