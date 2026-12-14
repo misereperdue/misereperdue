@@ -478,7 +478,7 @@
     S.cur = id;
     document.dispatchEvent(new Event("mp-chat-close-room"));
     saveInbox();
-    pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Opening chat…</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
+    pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Chat</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
     paintFilter();
     renderHead();
     paintCall();

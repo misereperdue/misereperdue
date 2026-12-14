@@ -6242,6 +6242,20 @@
       g(e);
     });
   }
+  // Only remember thumbnail geometry in memory, not private media in storage.
+  var mpPhotoSizes = new Map();
+  function mpFitChatPhoto(node, size) {
+    if (!size || size[0] <= 0 || size[1] <= 0 || size[0] > 32768 || size[1] > 32768) return;
+    var width = Math.min(200, size[0], 260 * size[0] / size[1]);
+    node.classList.add("has-known-size");
+    node.style.setProperty("--chat-photo-width", "min(" + width + "px, 56vw)");
+    node.style.setProperty("--chat-photo-ratio", size[0] + " / " + size[1]);
+  }
+  function mpRememberPhotoSize(node, id) {
+    if (!node.naturalWidth || !node.naturalHeight) return;
+    if (mpPhotoSizes.size >= 150) mpPhotoSizes.delete(mpPhotoSizes.keys().next().value);
+    mpPhotoSizes.set(id, [node.naturalWidth, node.naturalHeight]);
+  }
   function He(t) {
     return t && t.id && /^[A-Za-z0-9]+$/.test(t.id)
       ? "video" === t.kind
@@ -6261,10 +6275,13 @@
             (n.src = e + "/api/media/" + t.id),
             (n.alt = ""),
             (n.className = "chat-media chat-layout-image"),
+            mpFitChatPhoto(n, mpPhotoSizes.get(t.id)),
+            n.addEventListener("load", function () { mpRememberPhotoSize(n, t.id); }, { once: true }),
             (n.onerror = function () {
               var e = document.createElement("div");
               ((e.className = "chat-unsupported chat-media chat-layout-image is-unavailable"),
                 (e.textContent = "Photo unavailable."),
+                mpFitChatPhoto(e, mpPhotoSizes.get(t.id)),
                 n.parentNode && n.parentNode.replaceChild(e, n));
             }),
             n)

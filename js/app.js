@@ -212,8 +212,6 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
     function closeChatCover() {
       if (!chatCover) return;
       clearTimeout(chatCover.timer);
-      clearTimeout(chatCover.showTimer);
-      chatCover.node.remove();
       chatCover = null;
       document.documentElement.classList.remove("mp-chat-loading", "mp-dm-loading");
       document.getElementById("journal").removeAttribute("aria-busy");
@@ -227,7 +225,6 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       if (chatCover !== state || state.finishing) return;
       state.finishing = true;
       clearTimeout(state.timer);
-      clearTimeout(state.showTimer);
       // Keep Safari's final positioning out of sight without adding an animation wait.
       requestAnimationFrame(function () {
           if (chatCover !== state) return;
@@ -250,16 +247,9 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
     function openChatCover(thread) {
       if (!window.MPChat || (!thread && window.MPDM && MPDM.state.mode !== "room")) return null;
       if (chatCover) return chatCover;
-      var node = document.createElement("div");
-      node.className = "mp-chat-load-status" + (thread ? " mp-dm-load-status" : "");
-      node.setAttribute("role", "status");
-      node.hidden = true;
-      node.textContent = "Loading messages…";
       document.documentElement.classList.add(thread ? "mp-dm-loading" : "mp-chat-loading");
       document.getElementById("journal").setAttribute("aria-busy", "true");
-      document.body.appendChild(node);
-      var state = chatCover = { node: node, thread: thread };
-      state.showTimer = setTimeout(function () { if (chatCover === state && !state.finishing) node.hidden = false; }, 180);
+      var state = chatCover = { thread: thread };
       state.timer = setTimeout(function () { finishChatCover(state, true); }, 8000);
       return state;
     }
