@@ -8,19 +8,34 @@ var MPVip3D = (function () {
         r = null,
         loop = null;
       function sheetOpen() { return document.documentElement.classList.contains("mp-pay-open"); }
-      var painted = false;
+      var painted = false, pendingFaces = 2, failedFace = false;
+      var placeholder = e.querySelector("img");
+      if (!placeholder) {
+        placeholder = document.createElement("img");
+        placeholder.src = "/img/vip-card-front.png";
+        placeholder.alt = "VIP card";
+        placeholder.dataset.vipStill = "";
+        placeholder.draggable = false;
+        e.appendChild(placeholder);
+      }
       function noteReady() {
         if (painted) return;
         painted = true;
+        r.domElement.style.removeProperty("visibility");
+        placeholder.remove();
         try { window.dispatchEvent(new Event("mp-3d-ready")); } catch (_) {}
       }
       function kickLoop() {
-        if (!t && !a && loop && !sheetOpen()) a = requestAnimationFrame(loop);
+        if (!t && !failedFace && !pendingFaces && !a && loop && !sheetOpen()) a = requestAnimationFrame(loop);
       }
       window.addEventListener("mp-pay-open", kickLoop);
       document.addEventListener("visibilitychange", kickLoop);
       function o() {
-        t || (e.innerHTML = '<img src="/img/vip-card-front.png" alt="VIP card">');
+        if (t) return;
+        failedFace = true;
+        if (a) { cancelAnimationFrame(a); a = 0; }
+        r?.domElement.remove();
+        if (!placeholder.isConnected) e.appendChild(placeholder);
       }
       return (
         Promise.all([import("/vendor/three-0.160.0/build/three.module.min.js"), import("/vendor/three-0.160.0/examples/jsm/environments/RoomEnvironment.js?v=2")])
@@ -42,6 +57,9 @@ var MPVip3D = (function () {
                     (r.outputColorSpace = i.SRGBColorSpace),
                     (r.shadowMap.enabled = !0),
                     (r.shadowMap.type = i.PCFShadowMap),
+                    (r.domElement.dataset.vipCanvas = ""),
+                    (r.domElement.style.visibility = "hidden"),
+                    Object.assign(r.domElement.style, {position:"absolute", inset:"0"}),
                     e.appendChild(r.domElement));
                   var l = new i.Scene(),
                     p = new i.PMREMGenerator(r);
@@ -140,7 +158,11 @@ var MPVip3D = (function () {
                     (e.repeat.set(1 / M, 1 / g), e.offset.set(0.5, 0.5));
                   }
                   function E(e) {
-                    var t = P.load(e);
+                    var t = P.load(e, function () {
+                      if (failedFace) return;
+                      pendingFaces--;
+                      kickLoop();
+                    }, void 0, o);
                     return (
                       (t.colorSpace = i.SRGBColorSpace),
                       (t.anisotropy = r.capabilities.getMaxAnisotropy()),
@@ -415,7 +437,7 @@ var MPVip3D = (function () {
                   var Ee = new i.Clock();
                   function Ie() {
                     loop = Ie;
-                    if (t) return;
+                    if (t || failedFace || pendingFaces) { a = 0; return; }
                     if (sheetOpen()) { a = 0; return; }
                     a = requestAnimationFrame(Ie);
                     if (1) {

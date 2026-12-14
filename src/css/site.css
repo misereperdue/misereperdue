@@ -1156,6 +1156,9 @@ textarea {
   height: 100%;
   object-fit: contain;
 }
+.vip-3d-stage>img[data-vip-still]{
+  position:absolute;left:50%;top:63%;width:42%;height:auto;transform:translate(-50%,-50%);border-radius:var(--r-1);
+}
 /* One shared placement for every 3D product viewer (VIP card, mask, any new one). */
 .vip-3d-hint {
   position: absolute;
@@ -13708,7 +13711,7 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .dmx-pill,.dmx-inbox-filters,.dmx-head,.dmx-callbar,.dmx-sheet,.dmx-ring{--dg-a:rgba(255,255,255,.82);--dg-b:rgba(246,248,252,.62);--dg-line:rgba(255,255,255,.8);--dg-edge:rgba(10,18,48,.08);--dg-spec:rgba(255,255,255,.95);--dg-sh:0 14px 44px rgba(10,18,48,.14),0 2px 6px rgba(10,18,48,.06);--dg-fill:rgba(10,18,48,.05);--dg-sep:rgba(10,18,48,.08);background:linear-gradient(180deg,var(--dg-a),var(--dg-b));-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:.5px solid var(--dg-line);box-shadow:inset 0 1px 0 var(--dg-spec),0 0 0 .5px var(--dg-edge),var(--dg-sh);color:var(--ink)}
 [data-theme="dark"] :is(.dmx-pill,.dmx-inbox-filters,.dmx-head,.dmx-callbar,.dmx-inbox,.dmx-sheet,.dmx-ring){--dg-a:rgba(70,82,128,.5);--dg-b:rgba(26,32,64,.62);--dg-line:rgba(255,255,255,.12);--dg-edge:rgba(0,0,0,.25);--dg-spec:rgba(255,255,255,.18);--dg-sh:0 18px 50px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);--dg-fill:rgba(255,255,255,.08);--dg-sep:rgba(255,255,255,.09)}
 .dmx-pill svg,.dmx-pane svg,.dmx-ring svg,.dmx-sheet svg,.dmx-open-proxy svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.dmx-pane svg.dmx-fill,.dmx-ring svg.dmx-fill{fill:currentColor;stroke:none}
+.dmx-pane svg.dmx-fill,.dmx-ring svg.dmx-fill,.dmx-open-proxy svg.dmx-fill{fill:currentColor;stroke:none}
 .dmx-pill,.dmx-inbox-filters{gap:2px;padding:3px;border-radius:22px}
 .dmx-pill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:45;display:flex}
 .dmx-pill[hidden],#journal:not(.on) .dmx-pill{display:none}
@@ -14002,7 +14005,7 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 /* Keep the 3D stage stationary; only its transparent canvas lifts in. */
 @media(prefers-reduced-motion:no-preference){
   .mp-product-stage-enter{--product-enter-ease:cubic-bezier(.22,.58,.3,1)}
-  .mp-product-stage-enter>canvas{animation:mp-product-art-enter 340ms var(--product-enter-ease)}
+  .mp-product-stage-enter>canvas:not([data-vip-canvas]){animation:mp-product-art-enter 340ms var(--product-enter-ease)}
   .mp-product-stage-enter>img{animation:mp-product-fallback-enter 280ms var(--product-enter-ease)}
   @keyframes mp-product-art-enter{from{opacity:.66;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
   @keyframes mp-product-fallback-enter{from{opacity:.38}to{opacity:1}}
@@ -14124,10 +14127,13 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 .dmx-room-nav .dmx-room-back{width:36px;height:44px}
 .dmx-room-icon{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--dg-fill)}
 .dmx-room-online[hidden]{display:none}
-/* A single disposable preview flies above the real, fixed conversation pill. */
-#chat>.dmx-open-proxy{position:fixed;z-index:46;margin:0;padding:0;transform-origin:0 0;pointer-events:none;contain:layout}
+/* A single traveling shell changes its face before seating the real pill. */
+#chat>.dmx-open-proxy{position:fixed;z-index:46;margin:0;padding:0;transform-origin:0 0;pointer-events:none;contain:layout;overflow:hidden;box-shadow:var(--chat-frost-shadow)}
 .dmx-open-proxy button.dmx-row{height:100%;min-height:0;margin:0}
+.dmx-open-preview-copy{display:flex;align-items:center;flex:1;min-width:0;gap:var(--dmx-preview-gap,12px)}
+@media(max-width:360px){.dmx-open-proxy button.dmx-globe-row{--dmx-preview-gap:4px}}
 .dmx-open-proxy .dmx-signal-tracer{animation:none}
+.dmx-open-destination{position:absolute;inset:0 auto auto 0;box-sizing:border-box;transform-origin:0 0;opacity:0}
 .dmx-head{top:calc(env(safe-area-inset-top,0px) + 6px);left:0;right:0;width:min(320px,calc(100% - 48px));max-width:none;border-radius:24px;transition:width 150ms var(--mpd-e),border-radius 150ms var(--mpd-e),translate 250ms var(--mpd-e)}
 .dmx-head.open{width:min(464px,calc(100% - 36px))}
 .dmx-head-row>.dmx-ib{width:36px;height:44px}
@@ -14136,14 +14142,14 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 .dmx-head-avatar:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .dmx-head-row>.dmx-ib svg{width:16px;height:16px}
 .dmx-head-row>.dmx-more{order:2}
-.dmx-head .dmx-head-row>:is(.dmx-call,.dmx-more){position:relative;isolation:isolate;width:40px;height:44px;border:0;background:none;box-shadow:none;color:var(--ink)}
-.dmx-head .dmx-head-row>:is(.dmx-call,.dmx-more)::before{content:"";position:absolute;inset:5px 3px;border-radius:50%;background:var(--dg-fill);z-index:-1;pointer-events:none}
-.dmx-head .dmx-head-row>.dmx-call{color:var(--bg)}
-.dmx-head .dmx-head-row>.dmx-call::before{background:var(--ink)}
-.dmx-head .dmx-head-row>.dmx-call.live{color:#fff}
-.dmx-head .dmx-head-row>.dmx-call.live::before{background:#148450}
-.dmx-head .dmx-head-row>:is(.dmx-call,.dmx-more):focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
-@media(hover:hover){.dmx-head .dmx-head-row>:is(.dmx-call,.dmx-more):hover::before{filter:brightness(1.12)}}
+:is(.dmx-head,.dmx-open-destination) .dmx-head-row>:is(.dmx-call,.dmx-more){position:relative;isolation:isolate;width:40px;height:44px;border:0;background:none;box-shadow:none;color:var(--ink)}
+:is(.dmx-head,.dmx-open-destination) .dmx-head-row>:is(.dmx-call,.dmx-more)::before{content:"";position:absolute;inset:5px 3px;border-radius:50%;background:var(--dg-fill);z-index:-1;pointer-events:none}
+:is(.dmx-head,.dmx-open-destination) .dmx-head-row>.dmx-call{color:var(--bg)}
+:is(.dmx-head,.dmx-open-destination) .dmx-head-row>.dmx-call::before{background:var(--ink)}
+:is(.dmx-head,.dmx-open-destination) .dmx-head-row>.dmx-call.live{color:#fff}
+:is(.dmx-head,.dmx-open-destination) .dmx-head-row>.dmx-call.live::before{background:#148450}
+:is(.dmx-head,.dmx-open-destination) .dmx-head-row>:is(.dmx-call,.dmx-more):focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+@media(hover:hover){:is(.dmx-head,.dmx-open-destination) .dmx-head-row>:is(.dmx-call,.dmx-more):hover::before{filter:brightness(1.12)}}
 #journal.on #chat:is(.dmx-thread,.dmx-room) .chat-msgs{padding-top:64px}
 html.mp-bnav:not(.mpd-typing) #journal.on #chat:is(.dmx-thread,.dmx-room) .chat-inputrow{--cr-up:8px}
 html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}

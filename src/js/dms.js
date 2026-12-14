@@ -318,54 +318,74 @@
     if (!row?.isConnected || !row.matches(".dmx-row") || !canMoveChat()) return null;
     var rect = row.getBoundingClientRect();
     if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= innerHeight) return null;
-    var copy = row.cloneNode(true);
+    var copy = row.cloneNode(true), preview = document.createElement("span");
+    preview.className = "dmx-open-preview-copy";
+    while (copy.firstChild) preview.append(copy.firstChild);
+    copy.append(preview);
     // Keep the actual preview, not a painted screenshot or a second live world.
     copy.querySelectorAll("canvas").forEach(function (node) { node.remove(); });
     copy.removeAttribute("data-open");
     copy.removeAttribute("data-act");
     copy.tabIndex = -1;
-    return {rect:rect, copy:copy};
+    return {rect:rect, copy:copy, preview:preview, radius:Math.min(rect.width/2,rect.height/2,parseFloat(getComputedStyle(row).borderTopLeftRadius)||0)};
   }
-  function morphChatTile(snapshot, head, ease) {
-    if (!snapshot || !head?.animate || !canMoveChat()) return false;
+  function morphChatTile(snapshot, head) {
+    var contents = head?.firstElementChild;
+    if (!snapshot || !contents?.matches(".dmx-head-row") || !head.animate || !canMoveChat()) return false;
     var from = snapshot.rect, to = head.getBoundingClientRect();
     if (!to.width || !to.height) return false;
-    var proxy = document.createElement("div");
+    var skin = getComputedStyle(head);
+    var destRadius = Math.min(to.width/2,to.height/2,parseFloat(skin.borderTopLeftRadius)||0);
+    var sx = to.width/from.width, sy = to.height/from.height;
+    var proxy = document.createElement("div"), face = document.createElement("div"), row = contents.cloneNode(true);
     proxy.className = "dmx-open-proxy";
     proxy.setAttribute("aria-hidden", "true");
     proxy.inert = true;
+    face.className = "dmx-open-destination";
+    row.querySelectorAll("[id]").forEach(function (node) { node.removeAttribute("id"); });
     Object.assign(proxy.style,{left:from.left+"px",top:from.top+"px",width:from.width+"px",height:from.height+"px"});
-    proxy.append(snapshot.copy);
+    // The traveling shell shrinks around its contents. Lay the pill face out
+    // at its real size so its controls, avatar and type land pixel-for-pixel.
+    Object.assign(face.style,{width:to.width+"px",height:to.height+"px",
+      transform:"scale("+(1/sx)+","+(1/sy)+")",background:skin.background,border:skin.border,boxShadow:skin.boxShadow});
+    face.append(row);
+    proxy.append(snapshot.copy, face);
     chat.append(proxy);
-    var last = "translate3d("+(to.left-from.left)+"px,"+(to.top-from.top)+"px,0) scale("+(to.width/from.width)+","+(to.height/from.height)+")";
-    var flight, reveal;
-    try {
-      flight = proxy.animate([
-        {transform:"translate3d(0,0,0)",opacity:1},
-        {opacity:1,offset:.56},
-        {transform:last,opacity:0}
-      ],{duration:315,easing:ease,fill:"backwards"});
-      // The destination is already interactive. Fade its real glass in
-      // behind the flying preview, without moving any fixed controls.
-      reveal = head.animate([{opacity:0},{opacity:0,offset:.48},{opacity:1}],
-        {duration:315,easing:ease,fill:"backwards"});
-    } catch (_) { flight?.cancel(); proxy.remove(); return false; }
-    flight.id = "dm-chat-tile-morph";
-    reveal.id = "dm-chat-pill-reveal";
+    var last = "translate3d("+(to.left-from.left)+"px,"+(to.top-from.top)+"px,0) scale("+sx+","+sy+")";
+    var motions = [], flight, duration = 360;
+    function start(element, id, frames, easing) {
+      var motion = element.animate(frames,{duration:duration,easing:easing || "linear",fill:"both"});
+      motion.id = id;
+      motions.push(motion);
+      return motion;
+    }
     function stop() {
       chatMotions.delete(stop);
-      flight.onfinish = flight.oncancel = null;
-      flight.cancel();
-      reveal.cancel();
+      if (flight) flight.onfinish = flight.oncancel = null;
+      motions.forEach(function (motion) { motion.cancel(); });
       proxy.remove();
     }
+    try {
+      flight = start(proxy, "dm-chat-tile-morph", [
+        {transform:"translate3d(0,0,0)",borderRadius:snapshot.radius+"px"},
+        {transform:last,borderRadius:(destRadius/sx)+"px / "+(destRadius/sy)+"px"}
+      ], "cubic-bezier(.32,.12,.22,1)");
+      start(snapshot.copy,"dm-chat-preview-face",[{opacity:1},{opacity:1,offset:.22},{opacity:0,offset:.77},{opacity:0}]);
+      start(face,"dm-chat-pill-face",[{opacity:0},{opacity:0,offset:.22},{opacity:1,offset:.77},{opacity:1}]);
+      // Trade the text only once: no two copies of the name overlap in flight.
+      start(snapshot.preview,"dm-chat-preview-content",[{opacity:1},{opacity:1,offset:.08},{opacity:0,offset:.43},{opacity:0}]);
+      start(row,"dm-chat-pill-content",[{opacity:0},{opacity:0,offset:.43},{opacity:1,offset:.86},{opacity:1}]);
+      // Keep one silhouette on screen. Reveal the already interactive real
+      // pill in the same frame the matched shell is removed.
+      start(head,"dm-chat-pill-seat",[{opacity:0},{opacity:0}]);
+    } catch (_) { stop(); return false; }
     chatMotions.add(stop);
     flight.onfinish = flight.oncancel = stop;
     return true;
   }
   function enterConversation(head, list, snapshot) {
     var ease = "cubic-bezier(.22,.58,.3,1)";
-    if (!morphChatTile(snapshot, head, ease)) {
+    if (!morphChatTile(snapshot, head)) {
       enterChrome(head?.firstElementChild, 0, 0, 256, .52, "dm-chat-enter", ease, .95);
     }
     enterChrome(list, 0, 0, 256, .62, "dm-chat-timeline", ease);

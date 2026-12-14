@@ -1,4 +1,4 @@
-// Real Shop → product opening: honest artwork, zero-delay motion, Reduce Motion.
+// Real Shop entry, including VIP holding its front artwork until the first textured 3D frame.
 const { strict: assert } = require('node:assert');
 const fs = require('node:fs'), path = require('node:path');
 const pw = require('playwright');
@@ -31,6 +31,12 @@ const catalog=[
         return route.fulfill({json:{ok:true,user:null,messages:[],data:{products:{edges:[]}}},headers:{'access-control-allow-origin':'*'}});
       });
       const p=await c.newPage();
+      let release;
+      const held=new Promise(resolve=>release=resolve);
+      if(!noGL) await c.route('**/img/vip-card-back.png*',async r=>{
+        await held;
+        return r.fulfill({path:path.join(ROOT,'img/vip-card-back.png'),contentType:'image/png'});
+      });
       for(const [handle,id] of [['membership','p-vip'],['fixture-gallery','p-gallery']]){
         await p.goto(ORIGIN+'/#shop');
         const tile = p.locator('[data-product="'+handle+'"],[data-product="'+id+'"]').first();
@@ -48,18 +54,23 @@ const catalog=[
         });
         assert.deepEqual(result,{panel:true,detail:reduce?null:{duration:330,delay:0,opacity:.28},gallery:reduce||handle==='membership'?null:{duration:390,delay:0,opacity:.58},stage:!reduce&&handle==='membership',clone:false});
         if(handle==='membership'){
-          const art=p.locator('.vip-3d-stage > :is(canvas,img)');
-          await art.waitFor();
-          const style=await art.evaluate(e=>{
-            const cs=getComputedStyle(e);
-            const a=e.getAnimations().find(a=>a.animationName?.includes('mp-product'));
-            return {tag:e.tagName,duration:parseFloat(cs.animationDuration),delay:parseFloat(cs.animationDelay),
-              first:a?.effect.getKeyframes()[0].transform ?? null,src:e.getAttribute('src')};
-          });
-          assert.equal(style.duration,reduce?0:style.tag==='CANVAS'?.34:.28);
-          assert.equal(style.delay,0);
-          if(noGL)assert.equal(style.tag,'IMG');
-          if(style.tag==='IMG'){assert(!style.src.includes('vip-card-light.jpg'),'no baked grid backdrop');assert.equal(style.first,null,'fallback fades without translation');}
+          const still=p.locator('.vip-3d-stage > img'), canvas=p.locator('.vip-3d-stage > canvas');
+          await still.waitFor({state:'visible'});
+          assert.equal(await still.getAttribute('src'),'/img/vip-card-front.png');
+          assert.equal(await still.evaluate(e=>getComputedStyle(e).animationDuration),reduce?'0s':'0.28s');
+          await p.waitForFunction(()=>document.querySelector('.vip-3d-stage img[data-vip-still]')?.naturalWidth>0);
+          if(out)await p.screenshot({path:path.join(out,engine+'-'+theme+'-'+(reduce?'reduce':'normal')+'-vip-still.png')});
+          if(!noGL){
+            await canvas.waitFor({state:'attached'});
+            assert.equal(await canvas.isVisible(),false,'no black silhouette while a face is missing');
+            release();
+            await canvas.waitFor({state:'visible'});
+            await still.waitFor({state:'detached'});
+            assert.equal(await canvas.evaluate(e=>getComputedStyle(e).animationName),'none','no second entrance at the textured handoff');
+          }else{
+            await p.waitForFunction(()=>!!window.MPVip3D);
+            assert.equal(await canvas.count(),0,'still remains with no WebGL');
+          }
           if(out)await p.screenshot({path:path.join(out,engine+'-'+theme+'-'+(reduce?'reduce':'normal')+'-product.png')});
         }
       }
