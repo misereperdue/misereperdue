@@ -86,7 +86,13 @@
   function av(m, size, extra) { return '<img class="dmx-av' + (extra ? " " + extra : "") + '" data-u="' + esc(low(m.username)) + '" alt="" src="' + esc(avUrl(m)) + '" style="width:' + size + "px;height:" + size + 'px" decoding="async"' + (extra === "dmx-preview-avatar" ? ' loading="lazy"' : "") + ">"; }
   function others(t) { var u = low((me() || {}).username); return (t.members || []).filter(function (m) { return low(m.username) !== u; }); }
   function title(t) { if (t.title) return t.title; var o = others(t).map(function (m) { return m.username; }); if (!o.length) return "just you"; if (o.length === 1) return o[0]; return o.slice(0, -1).join(", ") + " & " + o[o.length - 1]; }
-  function stack(t, size) { return '<span class="dmx-stack">' + others(t).slice(0, 3).map(function (m) { return av(m, size); }).join("") + "</span>"; }
+  function headAvatars(t) {
+    var buttons = others(t).slice(0, 3).map(function (m) {
+      var user = low(m.username);
+      return '<button type="button" class="dmx-head-avatar" data-act="profile" data-user="' + esc(user) + '" aria-label="View @' + esc(user) + ' profile">' + av(m, 26) + '</button>';
+    });
+    return buttons.length ? '<span class="dmx-head-avatars">' + buttons.join("") + '</span>' : "";
+  }
   function unread() { return S.threads.reduce(function (a, t) { return a + (t.unread || 0); }, 0); }
   function thread(id) { return S.threads.filter(function (t) { return t.id === id; })[0] || null; }
   function staleMembership(t) {
@@ -146,14 +152,14 @@
       var accepted = tap && e.cancelable && !e.defaultPrevented && !e.touches.length &&
         !movedFromTap(e.changedTouches[0]) && tap.node.isConnected && performance.now()-tap.at<480 &&
         e.target.closest(tapTarget) === tap.node;
-      var node = tap?.node, origin = tap?.y;
+      var node = tap?.node;
       tap = null; inboxTouchUntil=0;
       if (!accepted || node.disabled) return;
       e.preventDefault(); // Suppress the delayed click; don't open twice.
       if (node.dataset.act === "back") return backToInbox();
       inboxScroll = window.scrollY;
       var id = node.getAttribute("data-open");
-      if (id) { returnFocus=node; node.dataset.keyboardOpen="0"; openThread(id,true,origin); } else setMode("room",null,origin);
+      if (id) { returnFocus=node; node.dataset.keyboardOpen="0"; openThread(id,true,node); } else setMode("room",null,node);
     }, {passive:false});
     pane.addEventListener("error", function (e) {
       var image = e.target;
@@ -168,10 +174,11 @@
     if (!chat || !pill || !pane) return;
     if (!chat.querySelector(".dmx-room-nav")) {
       var nav = document.createElement("div");
-      nav.className = "dmx-room-nav";
-      nav.innerHTML = '<button type="button" class="dmx-room-back dmx-ib" aria-label="Back to Chats">' + I.back + '</button><b>Globe</b>';
-      nav.firstElementChild.onclick = backToInbox;
+      nav.className = "dmx-head dmx-room-nav";
+      nav.innerHTML = '<div class="dmx-head-row"><button type="button" class="dmx-room-back dmx-ib dmx-ib-soft" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-id"><span class="dmx-room-icon" aria-hidden="true">' + I.globe + '</span><span class="dmx-head-t"><b>Globe</b><small class="dmx-room-online" hidden></small></span></span></div>';
+      nav.querySelector(".dmx-room-back").onclick = backToInbox;
       chat.appendChild(nav);
+      paintGlobePresence();
     }
     if (pill.parentNode !== chat) chat.appendChild(pill);
     if (pane.parentNode !== chat) { chat.appendChild(pane); S.mode === "dms" && (S.cur ? openThread(S.cur, false) : renderInbox()); }
@@ -307,11 +314,60 @@
     chatMotions.add(stop);
     motion.onfinish = motion.oncancel = stop;
   }
-  function enterConversation(head, list) {
-    // Let the contents expand into the fixed pill, not the pill itself.
-    // Keep the scroll geometry, placeholder size and composer untouched.
-    var dm = head?.matches(".dmx-head"), ease = "cubic-bezier(.22,.58,.3,1)";
-    enterChrome(dm ? head.firstElementChild : head, 0, 0, 256, .52, "dm-chat-enter", ease, dm ? .95 : 0);
+  function captureChatTile(row) {
+    if (!row?.isConnected || !row.matches(".dmx-row") || !canMoveChat()) return null;
+    var rect = row.getBoundingClientRect();
+    if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= innerHeight) return null;
+    var copy = row.cloneNode(true);
+    // Keep the actual preview, not a painted screenshot or a second live world.
+    copy.querySelectorAll("canvas").forEach(function (node) { node.remove(); });
+    copy.removeAttribute("data-open");
+    copy.removeAttribute("data-act");
+    copy.tabIndex = -1;
+    return {rect:rect, copy:copy};
+  }
+  function morphChatTile(snapshot, head, ease) {
+    if (!snapshot || !head?.animate || !canMoveChat()) return false;
+    var from = snapshot.rect, to = head.getBoundingClientRect();
+    if (!to.width || !to.height) return false;
+    var proxy = document.createElement("div");
+    proxy.className = "dmx-open-proxy";
+    proxy.setAttribute("aria-hidden", "true");
+    proxy.inert = true;
+    Object.assign(proxy.style,{left:from.left+"px",top:from.top+"px",width:from.width+"px",height:from.height+"px"});
+    proxy.append(snapshot.copy);
+    chat.append(proxy);
+    var last = "translate3d("+(to.left-from.left)+"px,"+(to.top-from.top)+"px,0) scale("+(to.width/from.width)+","+(to.height/from.height)+")";
+    var flight, reveal;
+    try {
+      flight = proxy.animate([
+        {transform:"translate3d(0,0,0)",opacity:1},
+        {opacity:1,offset:.56},
+        {transform:last,opacity:0}
+      ],{duration:315,easing:ease,fill:"backwards"});
+      // The destination is already interactive. Fade its real glass in
+      // behind the flying preview, without moving any fixed controls.
+      reveal = head.animate([{opacity:0},{opacity:0,offset:.48},{opacity:1}],
+        {duration:315,easing:ease,fill:"backwards"});
+    } catch (_) { flight?.cancel(); proxy.remove(); return false; }
+    flight.id = "dm-chat-tile-morph";
+    reveal.id = "dm-chat-pill-reveal";
+    function stop() {
+      chatMotions.delete(stop);
+      flight.onfinish = flight.oncancel = null;
+      flight.cancel();
+      reveal.cancel();
+      proxy.remove();
+    }
+    chatMotions.add(stop);
+    flight.onfinish = flight.oncancel = stop;
+    return true;
+  }
+  function enterConversation(head, list, snapshot) {
+    var ease = "cubic-bezier(.22,.58,.3,1)";
+    if (!morphChatTile(snapshot, head, ease)) {
+      enterChrome(head?.firstElementChild, 0, 0, 256, .52, "dm-chat-enter", ease, .95);
+    }
     enterChrome(list, 0, 0, 256, .62, "dm-chat-timeline", ease);
   }
   function nextChatPaint() {
@@ -331,6 +387,9 @@
     });
   }
   window.addEventListener("pagehide",cancelChatMotion);
+  document.addEventListener("mp-topbar-claim", function (event) {
+    if (event.detail?.owner === "profile") cancelChatMotion();
+  });
   // iOS resizes the viewport during a keyboard or toolbar change. That must
   // not cancel an active transition; these are offsets on the real controls.
   var chatMotionWidth = innerWidth;
@@ -347,7 +406,7 @@
   function setMode(m, id, origin) {
     if (!mount()) return;
     paintPill();
-    var wasRoom = S.mode === "room", previous = S.cur;
+    var wasRoom = S.mode === "room", previous = S.cur, tile = m === "room" ? captureChatTile(origin) : null;
     var returning = wasRoom || !!previous;
     cancelChatMotion();
     clearChatSkeleton();
@@ -358,7 +417,7 @@
       S.cur = null; saveInbox(); pane.replaceChildren(); paintFilter(); paintPill();
       document.dispatchEvent(new Event("mp-chat-open-room"));
       var list = chat.querySelector(".chat-msgs");
-      enterConversation(chat.querySelector(".dmx-room-nav"), list);
+      enterConversation(chat.querySelector(".dmx-room-nav"), list, tile);
       if (me() && C().initialHistoryReady?.() === false &&
           !list?.querySelector(".chat-msg:not([data-dm],.chat-typing-msg)")) {
         showChatSkeleton(list);
@@ -426,12 +485,20 @@
     return parts.map(function (part, i) { return i % 3 === 2 ? '<span class="dmx-mention">' + esc(part) + '</span>' : esc(part); }).join("");
   }
   function paintGlobePresence() {
-    var tag = pane && pane.querySelector(".dmx-online-count");
-    if (!tag) return;
+    var tag = pane && pane.querySelector(".dmx-online-count"), room = chat?.querySelector(".dmx-room-online");
     var count = window.MPOnlineCount, n = Number(count);
-    tag.parentElement.hidden = count == null || !Number.isFinite(n) || n < 0;
-    tag.textContent = tag.parentElement.hidden ? "" : n.toLocaleString();
-    tag.setAttribute("aria-label", tag.textContent + " online");
+    var known = count != null && Number.isFinite(n) && n >= 0;
+    var digits = known ? n.toLocaleString() : "";
+    if (tag) {
+      tag.parentElement.hidden = !known;
+      if (tag.textContent !== digits) tag.textContent = digits;
+      tag.setAttribute("aria-label", digits + " online");
+    }
+    if (room) {
+      room.hidden = !known;
+      var label = known ? digits + " online" : "";
+      if (room.textContent !== label) room.textContent = label;
+    }
   }
   document.addEventListener("mp-chat-online-count", paintGlobePresence);
   function inboxGroupFaces(members, size, extra) {
@@ -596,6 +663,7 @@
 
   /* ---------- thread ---------- */
   function openThread(id, animate, origin) {
+    var tile = animate === false ? null : captureChatTile(origin);
     cancelChatMotion();
     clearChatSkeleton();
     closeDrop();
@@ -610,7 +678,7 @@
     showChatSkeleton(list, !!cached || historySeen.has(id));
     renderHead(true);
     paintFilter();
-    if (animate !== false) enterConversation(pane.querySelector(".dmx-head"), list);
+    if (animate !== false) enterConversation(pane.querySelector(".dmx-head"), list, tile);
     // The warm timeline is already in memory; seat it now and reveal it on
     // the next layout frame, rather than waiting through the cold paint gate.
     if (cached) finishChatSkeleton(true);
@@ -678,7 +746,7 @@
       sub='<small class="dmx-head-presence" aria-hidden="true" style="--dmx-presence-delay:-'+Math.round(phase)+'ms"><span>'+esc(members)+'</span><span>'+esc(online)+'</span></small><span class="gl-sr" id="dmx-head-counts">'+esc(members+", "+online)+'</span>';
       describe=' aria-describedby="dmx-head-counts"';
     }
-    var headMarkup = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + "</button>" + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group"' + describe + ' aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + stack(t, 26) + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b>" + sub + "</span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options" aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' + I.down + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phoneF + "</button>";
+    var headMarkup = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + "</button>" + headAvatars(t) + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group"' + describe + ' aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b>" + sub + "</span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options" aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' + I.down + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phoneF + "</button>";
     // An unchanged snapshot should not rebuild the moving header or reset the presence text.
     var headKey = headMarkup.replace(/--dmx-presence-delay:-\d+ms/, "--dmx-presence-delay");
     if (h._dmxHeadKey !== headKey) { h._dmxHeadKey = headKey; h.innerHTML = headMarkup; }
@@ -786,7 +854,7 @@
   }
   function onPaneClick(e) {
     var o = e.target.closest("[data-open]");
-    if (o && !S.cur) { inboxScroll = window.scrollY; returnFocus=o; o.dataset.keyboardOpen=String(e.detail===0?1:0); return openThread(o.getAttribute("data-open"), true, e.detail ? e.clientY : undefined); }
+    if (o && !S.cur) { inboxScroll = window.scrollY; returnFocus=o; o.dataset.keyboardOpen=String(e.detail===0?1:0); return openThread(o.getAttribute("data-open"), true, o); }
     var filter = e.target.closest("[data-filter]");
     if (filter) { inboxFilter = filter.dataset.filter; renderInbox(); return; }
     var b = e.target.closest("[data-act]");
@@ -794,8 +862,9 @@
     var a = b.getAttribute("data-act"), t = thread(S.cur);
     if (a === "retry") return load();
     if (a === "new") return newSheet("", false);
-    if (a === "room") { inboxScroll = window.scrollY; return setMode("room", null, true); }
+    if (a === "room") { inboxScroll = window.scrollY; return setMode("room", null, b); }
     if (a === "back") return backToInbox();
+    if (a === "profile" && t && b.dataset.user) return C().openUserSheet?.(b.dataset.user, b);
     if (a === "edit" && t) return toggleDrop(t);
     if (a === "remove-open" && t && t.canRemoveMembers) {
       var roster=b.closest(".dmx-mems");
