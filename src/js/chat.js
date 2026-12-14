@@ -3306,7 +3306,7 @@
     return !n || !n.classList.contains("on");
   }
   function Ae(e) {
-    if (Te()) {
+    if (Te() && !c.matches(".dmx-on:not(.dmx-thread)")) {
       var t = document.documentElement.matches(".mp-loading,.mp-chat-loading");
       (e || t
         ? window.scrollTo(0, document.documentElement.scrollHeight)
@@ -3316,7 +3316,7 @@
     }
   }
   function Ne(e) {
-    Te() &&
+    Te() && !c.matches(".dmx-on:not(.dmx-thread)") &&
       (e || Se()) &&
       (document.documentElement.classList.contains("mp-chat-loading") ? Ae(!0) :
         (window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }), qe()));
@@ -3332,7 +3332,10 @@
       a = t ? t.getBoundingClientRect().top : window.innerHeight - 90,
       dk = document.documentElement.classList.contains("mp-bnav") && document.getElementById("mp-dock");
     /* Bottom dock: messages fade under the slim sky band at the top and just before the dock above the box. */
-    if (dk) {
+    if (c.matches(".dmx-thread,.dmx-room")) {
+      var chatHeader = c.querySelector(".dmx-head,.chat-head");
+      n = chatHeader ? chatHeader.getBoundingClientRect().bottom : n;
+    } else if (dk) {
       // per dc: the top fade starts a little below the status bar
       var dr = dk.getBoundingClientRect();
       n = (window.MPDock && MPDock.topInset ? MPDock.topInset() : 0) + 12;
@@ -4536,6 +4539,7 @@
         if (window.MPNav && MPNav.show) MPNav.show("journal");
         else location.hash = "#chat";
       }
+      window.MPDM?.open("room");
       var n = 0;
       (function tryIt() {
         var m = document.querySelector("#journal.on") && mpGpMeasure();
@@ -6346,6 +6350,7 @@
     Je = Object.create(null);
   function Xe(e) {
     window.MPOnlineCount = e;
+    document.dispatchEvent(new Event("mp-chat-online-count"));
     var t = document.querySelector(".dashboard-online-badge .live-num");
     t && (t.textContent = e);
     var n = document.querySelector(".dashboard-online-badge");

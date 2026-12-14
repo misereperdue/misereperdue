@@ -216,7 +216,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       document.getElementById("journal").removeAttribute("aria-busy");
     }
     function positionChat() {
-      if (document.querySelector("#chat.dmx-on")) return;
+      if (window.MPDM && MPDM.state.mode !== "room") return;
       if (window.MPChat && MPChat.scrollToLatest) MPChat.scrollToLatest(true);
       else window.scrollTo(0, document.documentElement.scrollHeight);
     }
@@ -256,7 +256,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       else reveal();
     }
     function openChatCover(initial) {
-      if (!window.MPEyes || !window.MPChat || !MPChat.initialHistoryReady) return null;
+      if (!window.MPEyes || !window.MPChat || !MPChat.initialHistoryReady || (window.MPDM && MPDM.state.mode !== "room")) return null;
       if (chatCover) return chatCover;
       var node = document.createElement("div");
       node.className = "mp-chat-load-logo";
@@ -275,6 +275,13 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       if (current.type !== "journal") return;
       if (e.detail && e.detail.user) openChatCover(true);
       else closeChatCover();
+    });
+    document.addEventListener("mp-chat-close-room", closeChatCover);
+    document.addEventListener("mp-chat-open-room", function () {
+      if (current.type !== "journal") return;
+      var initial = !MPChat.initialHistoryReady(), state = openChatCover(initial);
+      positionChat();
+      if (!initial && state) MPChat.catchUp().then(function () { finishChatCover(state); });
     });
     document.addEventListener("mp-chat-history-ready", function () {
       if (chatCover && chatCover.initial) finishChatCover(chatCover);

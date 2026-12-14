@@ -13802,7 +13802,7 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .mp-profile-bar,.chat-sheet-backdrop>.chat-sheet,.dmx-head,.chat-plus-menu,.nv-smenu{translate:0 var(--dismiss-offset,0px);transition:translate 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1))}
 :where(.mp-profile-bar,.fm-c,.dmx-pane,.dmx-sheet) button{transition:background-color 150ms ease,color 150ms ease,border-color 150ms ease,box-shadow 150ms ease}
 .dmx-row{transition:background-color 150ms ease,transform 150ms var(--nv-spring,cubic-bezier(.32,.72,0,1))}.dmx-row:active{transform:scale(.985)}
-.dmx-inbox,.dmx-head-row,.mp-avatar-crop,.fm-reaction-editor{animation:mp-content-in 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1)) both}
+.dmx-head-row,.mp-avatar-crop,.fm-reaction-editor{animation:mp-content-in 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1)) both}
 @keyframes mp-content-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.mp-avatar-crop,.fm-reaction-editor,.dmx-inbox,.dmx-head-row{animation:none}.mp-profile-bar,.chat-sheet-backdrop,.dmx-head,.mp-menu-tab-ind,.dmx-pill button,.dmx-row,:where(.mp-profile-bar,.fm-c,.dmx-pane,.dmx-sheet) button{transition:none!important}}
 .dmx-scrim.dmx-inline-sheet{position:static;inset:auto;padding:0;background:none;backdrop-filter:none;display:block}.dmx-inline-sheet .dmx-sheet{width:100%;max-width:none;box-sizing:border-box;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:12px 0 0}.dmx-inline-sheet .dmx-sheet-h{display:none}
@@ -13861,7 +13861,7 @@ html.mp-bnav #mp-dock.is-ready{transition:translate .42s var(--ease),transform .
 .gl-nav{width:min(350px,94vw);height:43px}.gl-nav .fd-tabs{width:calc(100% - 49px);height:43px;padding:3px;border-radius:22px}.gl-nav .gl-search,.gl-toggle{width:43px;height:43px;border-radius:22px}.gl-nav.searching .gl-search{width:100%}html body .gl-nav .fd-tab{font:600 15px/1 var(--font);height:36px;border-radius:19px}.gl-nav .gl-result>.gl-brand-face{flex:0 0 36px}.gl-brand-face .fd-br-logo{width:34px;height:34px}
 html.mp-standalone{background-color:var(--bg)!important}
 /* The Chat page already includes the top safe area. */
-#chat.dmx-on:not(.dmx-thread) .dmx-pane{padding-top:44px}.dmx-inbox{max-width:550px;margin-inline:auto;padding:0 12px}.dmx-inbox-h{justify-content:space-between;height:42px;padding:0 4px}.dmx-inbox-h h2{margin:0;font:700 20px/1.2 var(--font);letter-spacing:-.035em;color:var(--ink)}.dmx-inbox .dmx-row{background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;padding:10px 4px}.dmx-row-m small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dmx-inline-sheet .dmx-sheet{gap:10px;padding:8px}.dmx-sheet .dm-chosen:empty,.dm-matches:empty{display:none}.dmx-sheet-b button.on{justify-content:center;width:100%;min-height:44px}
+.dmx-inline-sheet .dmx-sheet{gap:10px;padding:8px}.dmx-sheet .dm-chosen:empty,.dm-matches:empty{display:none}.dmx-sheet-b button.on{justify-content:center;width:100%;min-height:44px}
 /* Compact avatar crop: a shared rail inside the profile bar. */
 .mp-avatar-crop{width:min(192px,55vw,100%);width:min(192px,55vw,max(132px,33dvh),100%);box-sizing:border-box;margin:0 auto;padding:7px 0 9px;gap:4px}
 .mp-avatar-crop>.mp-avatar-frame{width:100%;aspect-ratio:1;flex:none}
@@ -14002,7 +14002,6 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inline .dmx-user-actions button[hidden]{display:none}.dmx-inline .dmx-user-actions button svg{width:15px;height:15px}
 .dmx-inline .dmx-user-actions button:is(:active,:focus-visible){background:var(--dg-fill);color:var(--ink)}
 .dmx-set-help{margin:0 4px;font:500 11px/1.3 var(--font);color:var(--muted)}
-.dmx-inbox .dmx-row:first-of-type{margin-top:9px}
 
 /* The DM info bar uses one quiet presence line and unoutlined avatars. */
 .dmx-head-row .dmx-stack .dmx-av{box-shadow:none;border:0}
@@ -14014,12 +14013,50 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 @keyframes dmx-show-online{0%,48%{opacity:0;transform:translateY(3px)}52%,92%{opacity:1;transform:translateY(0)}96%,100%{opacity:0;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.dmx-head-presence>span:first-child{animation:none}.dmx-head-presence>span:last-child{display:none;animation:none}}
 
-/* Frosted rows: the approved DM inbox design, separate from the thread UI. */
-.dmx-inbox button.dmx-row{margin:5px 0 0;padding:7px 11px;min-height:65px;border-radius:18px;background:linear-gradient(170deg,rgba(130,155,230,.16),rgba(96,116,188,.08));box-shadow:inset 0 0 0 1px rgba(190,203,255,.09)}
-.dmx-inbox button.dmx-row.unread{background:linear-gradient(145deg,rgba(115,142,231,.28),rgba(95,114,192,.18))}
-.dmx-inbox .dmx-row-r .dmx-badge{background:#b3c3fb;color:#131c3b}
-.dmx-inbox button.dmx-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-@media(hover:hover){.dmx-inbox button.dmx-row:hover{box-shadow:inset 0 0 0 1px rgba(190,203,255,.28)}}
-[data-theme="light"] .dmx-inbox button.dmx-row{background:linear-gradient(170deg,rgba(255,255,255,.82),rgba(106,131,202,.08));box-shadow:inset 0 0 0 1px rgba(58,84,139,.10)}
-[data-theme="light"] .dmx-inbox button.dmx-row.unread{background:linear-gradient(145deg,rgba(123,154,233,.27),rgba(120,140,208,.16))}
-[data-theme="light"] .dmx-inbox .dmx-row-r .dmx-badge{background:#526dc4;color:#fff}
+/* Chats index: pinned public room above an intentionally quiet list of glass capsules. */
+#chat.dmx-on:not(.dmx-thread) .dmx-pane{padding-top:4px;min-height:calc(100dvh - var(--mpd-top,14px))}
+#journal .dmx-pill{display:none}
+.dmx-inbox{max-width:550px;margin-inline:auto;padding:0 12px calc(var(--mpd-clear,80px) + 24px)}
+.dmx-inbox-h{height:56px;justify-content:space-between;padding:0 4px}
+.dmx-inbox-h h2{margin:0;font:700 28px/1.1 var(--font);letter-spacing:-.04em;color:var(--ink)}
+.dmx-inbox-actions{display:flex;gap:8px}
+.dmx-inbox .dmx-ib,.dmx-head-row .dmx-ib,.dmx-room-back{width:44px;height:44px;background:var(--fill);box-shadow:inset 0 0 0 .5px var(--stroke),inset 0 1px 0 var(--spec)}
+.dmx-inbox-rows{display:grid;gap:12px}
+.dmx-inbox button.dmx-row{margin:0;padding:8px 12px;min-height:62px;border-radius:var(--r-pill);background:linear-gradient(160deg,rgba(126,150,214,.17),rgba(96,116,188,.07));box-shadow:inset 0 0 0 .5px var(--stroke),inset 0 1px 0 rgba(180,205,255,.09);backdrop-filter:none;-webkit-backdrop-filter:none}
+.dmx-inbox button.dmx-row.unread{background:linear-gradient(160deg,rgba(118,145,218,.25),rgba(87,109,173,.1))}
+.dmx-inbox .dmx-row-m b{font-size:15px}
+.dmx-inbox .dmx-row-m small{font-size:13px}
+.dmx-inbox .dmx-row-r .dmx-badge{display:grid;place-items:center;box-sizing:border-box;min-width:21px;height:21px;padding:0 4px;border-radius:var(--r-pill);background:#e6edf8;color:#152342;box-shadow:inset 0 1px 0 #fff;font-size:11px}
+.dmx-group-orb,.dmx-world{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:var(--fill);box-shadow:inset 0 0 0 .5px var(--stroke)}
+.dmx-inbox button.dmx-globe-row{min-height:73px;margin:8px 0 16px;border-radius:var(--r-5);padding:8px 12px;background:radial-gradient(ellipse at 16% 4%,rgba(95,164,255,.27),transparent 70%),linear-gradient(150deg,rgba(63,107,192,.24),rgba(87,124,211,.09));box-shadow:inset 0 0 0 1px rgba(159,203,255,.65),inset 0 2px 12px rgba(147,197,255,.1),0 0 14px rgba(112,167,250,.15)}
+.dmx-globe-row .dmx-world{width:52px;height:52px;color:#d6efff;background:radial-gradient(circle at 30% 25%,#416fba,#12284e 70%);box-shadow:inset 0 0 0 1px #95c6fc,inset 0 0 14px rgba(150,216,255,.55),0 0 12px rgba(130,192,255,.31)}
+.dmx-globe-row .dmx-world svg{width:31px;height:31px;stroke-width:1.25}
+.dmx-globe-row small i{display:inline-block;width:7px;height:7px;margin-inline-end:4px;border-radius:50%;background:#30b65a}
+.dmx-globe-next{display:grid;place-items:center;color:var(--muted);transform:rotate(180deg)}
+.dmx-inbox-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.dmx-inbox-filters button{height:40px;border:0;border-radius:var(--r-pill);font:600 13px/1 var(--font);color:var(--muted);background:var(--fill);box-shadow:inset 0 0 0 .5px var(--stroke)}
+.dmx-inbox-filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:0 0 12px rgba(122,167,255,.24)}
+.dmx-inbox :is(button,.dmx-row):focus-visible,.dmx-room-back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(hover:hover){.dmx-inbox button:hover,.dmx-head-row button:hover{filter:brightness(1.12)}}
+[data-theme="light"] .dmx-inbox button.dmx-row:not(.dmx-globe-row){background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(118,146,202,.11))}
+[data-theme="light"] .dmx-inbox .dmx-row-r .dmx-badge{background:#d9e5fa;color:#20375a}
+
+/* The rounded @ capsule stays readable on both dark glass and the bright outgoing bubble. */
+.dmx-mention{display:inline-block;padding:0 4px;margin-inline:1px;border-radius:var(--r-pill);background:color-mix(in srgb,#629cff 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#629cff 58%,transparent);color:var(--accent);font-weight:600;line-height:1.4}
+[data-theme="light"] .dmx-mention{color:#254d85}
+#chat:is(.dmx-thread,.dmx-room) .chat-msg .chat-mention[data-u]{padding:0 8px;line-height:1.35}
+#chat:is(.dmx-thread,.dmx-room) .chat-msg:not(.pw-bubble):not(.chat-private) .chat-bubble:not(.chat-photo-only,.chat-np-bubble,.chat-poll-bubble){border-radius:var(--r-5);box-shadow:inset 0 1px 0 rgba(195,222,255,.36),inset 0 0 0 .5px rgba(170,201,255,.28),inset 0 0 10px rgba(152,185,242,.13),0 3px 12px rgba(11,29,65,.23)}
+#chat:is(.dmx-thread,.dmx-room) .chat-msg.mine:not(.pw-bubble):not(.chat-private) .chat-bubble:not(.chat-photo-only,.chat-np-bubble,.chat-poll-bubble){box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 .5px rgba(218,239,255,.7),inset 0 0 10px rgba(239,249,255,.26),0 3px 13px rgba(108,169,239,.27)}
+[data-theme="light"] #chat:is(.dmx-thread,.dmx-room) .chat-bubble .chat-mention{color:#254d85}
+
+/* A conversation is its own screen. Only the regular dock is hidden; profile and other morph sheets still work. */
+html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) #mp-dock:not(.is-profile-bar){display:none!important}
+html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px}
+html.mp-bnav #journal.on #chat.dmx-room .chat-head{display:flex!important;position:fixed;inset:calc(env(safe-area-inset-top,0px) + 6px) 12px auto;max-width:520px;margin-inline:auto;min-height:54px;top:calc(env(safe-area-inset-top,0px) + 6px);padding:4px 8px;z-index:44}
+.dmx-room-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dmx-head{top:calc(env(safe-area-inset-top,0px) + 6px)}
+.dmx-head-row button[aria-label="Group options"]{order:2}
+.dmx-head-row .dmx-ib.dmx-call:not(.live){width:44px;height:44px;border-radius:50%;color:var(--ink);background:var(--fill);box-shadow:inset 0 0 0 .5px var(--stroke),inset 0 1px 0 var(--spec)}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .chat-msgs{padding-top:64px}
+html.mp-bnav:not(.mpd-typing) #journal.on #chat:is(.dmx-thread,.dmx-room) .chat-inputrow{--cr-up:8px}
+html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}
