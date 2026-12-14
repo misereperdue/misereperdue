@@ -652,6 +652,7 @@
   }
   function avButton(name, info, small) {
     var av = btn("fd-av fd-pwav" + (small ? " is-sm" : ""), "", lc(name) + "'s profile");
+    av.dataset.pwUser = lc(name);
     var w = avatarNode(name, info, "sm");
     try { var bd = info && window.MPChat && MPChat.badgeFor ? MPChat.badgeFor(Object.assign({ username: name }, info)) : ""; if (bd) w.insertAdjacentHTML("beforeend", bd); } catch (e) {}
     av.appendChild(w);

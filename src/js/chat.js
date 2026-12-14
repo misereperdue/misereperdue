@@ -1101,6 +1101,9 @@
     ++mpPBreq;
     if (b._close) b._close(fast);
   }
+  document.addEventListener("mp-chat-view-change",function(){
+    if (mpPBel?.parentElement?.classList.contains("dmx-head")) mpPBclose(true);
+  });
   function mpPBput(u) {
     if (u && u.username) mpPBcache[String(u.username).toLowerCase()] = { t: Date.now(), u: u };
   }
@@ -1311,7 +1314,7 @@
       avatar:function(user,size){return J(user.username,user.avatar,size||"sm",user.hasAvatarImg ? user.avatarV : void 0);},
       current:function(){return me && s ? s : b._profile;},
       edit:function(show, back){mpProfileSheet(false,{show:show,back:back});},
-      close:function(){mpPBclose();},
+      close:function(fast){mpPBclose(fast);},
       sync:function(user){
         var opw=body.querySelector('.mp-pb-pow'),npw=powRow(user);opw&&opw.remove();var npx=body.querySelector(':scope>.mp-profile-np-wrap');npw&&hd.parentNode&&hd.parentNode.insertBefore(npw,(npx||hd).nextSibling);
         mpPwApply(n1,user.username,mpPwFromProfile(user));var ib=avw.querySelector('.mp-pb-ib')||n1.querySelector('.mp-pb-ib');if(ib)ib.remove();var pill=pbPill(user),badge=pill?'':P(user);if(badge)avw.insertAdjacentHTML('beforeend','<span class="mp-pb-ib mp-pb-av-badge">'+badge+'</span>');
@@ -1469,8 +1472,10 @@
   }
   function mpPwApply(el, user, look) {
     var pw = look !== void 0 ? look : PW[pwKey(user)] || null;
+    var selfSphereOff = s?.username && pwKey(user) === pwKey(s.username) &&
+      Array.isArray(s.powersOn) && !s.powersOn.includes("sphere");
     PW_KEYS.forEach(function (k) {
-      var v = pw && pw[k], c = typeof v === "string" && v.charAt(0) === "#" && !PW_NOCOLOR[k] ? v : null;
+      var v = k === "sphere" && selfSphereOff ? null : pw && pw[k], c = typeof v === "string" && v.charAt(0) === "#" && !PW_NOCOLOR[k] ? v : null;
       el.classList.toggle("pw-" + k, !!v);
       c ? el.style.setProperty("--pw-" + k, c) : el.style.removeProperty("--pw-" + k);
     });
@@ -1625,7 +1630,16 @@
       var u = m.getAttribute("data-user");
       (!user || pwKey(u) === pwKey(user)) && mpPwApply(m, u);
     });
+    if (!user || pwKey(user) === pwKey(s?.username)) mpPwOwnGlobeSphere();
     mpPwDock();
+  }
+  function mpPwOwnGlobeSphere() {
+    if (s?.username && Array.isArray(s.powersOn)) {
+      var self = CSS.escape(pwKey(s.username)), equipped = s.powersOn.includes("sphere");
+      document.querySelectorAll('.fd-pwav[data-pw-user="' + self + '"]').forEach(function (avatar) {
+        avatar.classList.toggle("pw-sphere", equipped);
+      });
+    }
   }
   /* Bottom dock (per dc): your avatar in the nav pill wears the same avatar powers (hat, Sphere, ...) */
   function mpPwDock() {
@@ -1723,11 +1737,13 @@
     if (mpPBel && String(mpPBel._u).toLowerCase() === String(u).toLowerCase()) return mpPBclose();
     mpPBclose(!0);
     var route = location.hash, rq = ++mpPBreq,
+      host = MPProfiles.topBar(), chatHost = host?.classList.contains("dmx-head") ? host : null,
       cached = mpPBget(u);
+    if (chatHost) window.MPDM?.dismiss();
     if (cached) mpPBshow(cached, anchor, rq, !0, u);
     E("/api/user/" + encodeURIComponent(u))
       .then(function (t) {
-        if (rq !== mpPBreq || route !== location.hash || !(t && t.ok && t.user)) return;
+        if (rq !== mpPBreq || route !== location.hash || (chatHost && MPProfiles.topBar() !== chatHost) || !(t && t.ok && t.user)) return;
         mpPBput(t.user);
         mpPBshow(t.user, anchor, rq, !1, u);
       })
@@ -1917,6 +1933,7 @@
   function mpAuthEmit() {
     try {
       window.MPAuthUser = s || null;
+      mpPwOwnGlobeSphere();
       document.dispatchEvent(new CustomEvent("mp-auth", { detail: { user: s || null } }));
     } catch (e) {}
   }
@@ -3585,7 +3602,7 @@
       dk = document.documentElement.classList.contains("mp-bnav") && document.getElementById("mp-dock");
     /* Bottom dock: messages fade under the slim sky band at the top and just before the dock above the box. */
     if (c.matches(".dmx-thread,.dmx-room")) {
-      var chatHeader = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-head" : ".dmx-room-nav");
+      var chatHeader = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
       n = chatHeader ? chatHeader.getBoundingClientRect().bottom : n;
     } else if (dk) {
       // per dc: the top fade starts a little below the status bar
@@ -7044,8 +7061,8 @@
               ("number" == typeof t.online && Xe(t.online),
                 "boolean" == typeof t.paused && st(t.paused),
                 t.badges && (T = Object.assign(Object.create(null), t.badges)),
-                t.pw && mpPwMerge(t.pw, !0),
                 t.you && te((s = rcKeep(t.you)).points || 0),
+                t.pw && mpPwMerge(t.pw, !0),
                 t.caps && t.caps.private && mpPMEnable(), t.caps && t.caps.poll && (window.mpPollOn = !0),
                 Array.isArray(t.messages) && (mpIngestHistory(t.messages), mpInitialHistoryDone(d)),
                 followHello && Ne(!0),

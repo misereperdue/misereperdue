@@ -9,7 +9,7 @@ const screenshots=process.env.MP_SHOTS;
 const dir=path.join(__dirname,'..');
 let base;
 const now=Date.now();
-const user={username:'skeleton_test',numId:28,powers:[],badges:[]};
+const user={username:'skeleton_test',numId:28,powers:['sphere'],powersOn:[],badges:[]};
 const make=(id, kind, ofs)=>({id,kind,title:kind==='group'?'Friends':'',members:[user,{username:'mika',numId:29}],lastTs:now+ofs});
 const solo=make('solo-msgs','dm',3), group=make('group-msgs','group',2), empty=make('empty-msgs','dm',1), bad=make('error-msgs','group',0);
 const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'};
@@ -29,6 +29,7 @@ async function run(browser, theme, reduce){
       const ans=o=>r.fulfill({status:200,headers,json:o});
       const url=location.pathname;
       if(url==='/api/me')return ans({ok:true,user});
+      if(url==='/api/user/mika')return ans({ok:true,user:{username:'mika',numId:29,powers:[],powersOn:[],badges:[]}});
       if(url==='/api/dms')return ans({ok:true,threads:[solo,group,empty,bad]});
       const t=[solo,group,empty,bad].find(x=>url==='/api/dms/'+x.id || url==='/api/dms/'+x.id+'/messages');
       if(t){await gates.get(t.id).pending;return ans(t===bad?{ok:false,error:'not found'}:{ok:true,thread:t,messages:t===empty?[]:[{id:t.id+'-real',user:'mika',text:t.id+' real message',ts:now}]});}
@@ -55,36 +56,70 @@ async function run(browser, theme, reduce){
         const inbox=chat.querySelector('.dmx-pane>.dmx-inbox');
         const animation=inbox?.getAnimations().find(a=>a.id==='dm-chat-return');
         const timing=animation?.effect.getTiming();
-        return {visible:!!inbox&&!inbox.inert, current:MPDM.target(), ghost:!!chat.querySelector('.dmx-return-preview'), duration:timing?.duration??0, delay:timing?.delay??0};
+        return {visible:!!inbox&&!inbox.inert, current:MPDM.target(), ghost:!!chat.querySelector('.dmx-return-preview,.dmx-open-proxy'), duration:timing?.duration??0, delay:timing?.delay??0};
       });
       assert.deepEqual(state,{visible:true,current:null,ghost:false,duration:reduce?0:236,delay:0});
       await home.waitFor();
     };
     // The shell can begin Globe history before the inbox opens. Let that
     // request complete rather than relying on the network abort clock here.
+    async function profileFrom(trigger, host){
+      await trigger.tap();
+      const profile=host.locator(':scope > .mp-profile-bar');
+      await profile.waitFor();
+      assert.equal(await profile.getAttribute('aria-label'),"mika's profile");
+      assert.equal(await p.locator('#mp-dock > .mp-profile-bar').count(),0,'profile grows out of the info pill');
+      await profile.locator('.mp-profile-summary-open').tap();
+      await profile.locator('.mp-profile-bar-head').waitFor();
+      if(screenshots)await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-'+(await host.getAttribute('class')).includes('dmx-room-nav')+'-profile.png')});
+      await profile.getByRole('button',{name:'Close profile'}).tap();
+      await profile.waitFor({state:'detached'});
+    }
+    const globe = p.locator('.dmx-globe-row');
+    const globeSource=await globe.boundingBox();
+    await p.touchscreen.tap(globeSource.x+globeSource.width/2,globeSource.y+globeSource.height/2);
+    const globePill=p.locator('#chat.dmx-room > .dmx-room-nav.dmx-head');
+    await globePill.waitFor();
+    assert.equal(await globePill.locator('.dmx-head-t b').textContent(),'Globe');
+    assert.equal(await p.locator('.dmx-open-proxy').count(),reduce?0:1);
     gates.get('globe').release();
-    await p.evaluate(()=>MPDM.open('room'));
     await p.getByText('Globe real message',{exact:true}).waitFor({state:'visible'});
     await skeleton.waitFor({state:"detached"});
     assert.equal(await busy(),null);
+    await p.evaluate(()=>{window.MPOnlineCount=7;document.dispatchEvent(new Event('mp-chat-online-count'));});
+    assert.equal(await globePill.locator('.dmx-room-online').innerText(),'7 online');
+    await profileFrom(p.locator('[data-id="globe-real"] .chat-avatar-click'),globePill);
     await p.locator('.dmx-room-back').evaluate(el=>el.click());
     await p.locator('[data-open="solo-msgs"]').waitFor();
-    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await p.waitForFunction(()=>!document.querySelector('.dmx-inbox')?.getAnimations().some(a=>a.id==='dm-chat-return'));
     const input=p.locator('[data-open="group-msgs"]');
     const hit=await input.boundingBox();
     await p.touchscreen.tap(hit.x+hit.width/2,hit.y+hit.height/2);
     const entry=await p.evaluate(()=>{
-        const head=document.querySelector('.dmx-head-row'), list=document.querySelector('.chat-msgs');
-        const timing=(el,id)=>{
-          const effect=el?.getAnimations().find(a=>a.id===id)?.effect;
-          return effect ? {duration:effect.getTiming().duration,delay:effect.getTiming().delay,
-            opacity:Number(effect.getKeyframes()[0].opacity),scale:Number(effect.getKeyframes()[0].scale||1)} : null;
-        };
-        return {head:timing(head,'dm-chat-enter'),list:timing(list,'dm-chat-timeline'),
-          active:MPDM.target()==='group-msgs', fixed:head && getComputedStyle(head.parentElement).position==='fixed'};
+      const head=document.querySelector('.dmx-pane>.dmx-head'), list=document.querySelector('.chat-msgs');
+      const proxy=document.querySelector('.dmx-open-proxy');
+      const duration=(el,id)=>el?.getAnimations().find(a=>a.id===id)?.effect.getTiming().duration || 0;
+      const anim=proxy?.getAnimations().find(a=>a.id==='dm-chat-tile-morph');
+      let endpoint=null;
+      if(anim){
+        const end=new DOMMatrix(anim.effect.getKeyframes().at(-1).transform);
+        const target=head.getBoundingClientRect();
+        endpoint=Math.max(Math.abs(parseFloat(proxy.style.left)+end.e-target.x),Math.abs(parseFloat(proxy.style.top)+end.f-target.y),
+          Math.abs(parseFloat(proxy.style.width)*end.a-target.width),Math.abs(parseFloat(proxy.style.height)*end.d-target.height));
+      }
+      return {active:MPDM.target()==='group-msgs',fixed:head && getComputedStyle(head).position==='fixed',
+        pill:duration(head,'dm-chat-pill-reveal'),flight:duration(proxy,'dm-chat-tile-morph'),list:duration(list,'dm-chat-timeline'),
+        source:proxy&&{left:parseFloat(proxy.style.left),top:parseFloat(proxy.style.top),name:proxy.textContent},endpoint,
+        inert:proxy?.inert??false, delay:anim?.effect.getTiming().delay??0};
     });
-    assert.deepEqual(entry,{active:true,fixed:true,head:reduce?null:{duration:256,delay:0,opacity:.52,scale:.95},
-      list:reduce?null:{duration:256,delay:0,opacity:.62,scale:1}},'chat entry runs on tap without moving the fixed shell');
+    assert.deepEqual([entry.active,entry.fixed,entry.pill,entry.flight,entry.list,entry.delay],
+      reduce?[true,true,0,0,0,0]:[true,true,315,315,256,0],'the real chat opens immediately and the pill gets one morph');
+    if(!reduce){
+      assert.match(entry.source.name,/Friends/,'the actual tapped preview travels');
+      assert.ok(Math.abs(entry.source.left-hit.x)<2 && Math.abs(entry.source.top-hit.y)<2,'flies from the tapped geometry');
+      assert.ok(entry.endpoint<1,'lands at the live info pill');
+      assert.equal(entry.inert,true,'preview never intercepts touches');
+    }
     await skeleton.waitFor({state:'visible'});
     assert.equal(await busy(),'true');
     assert.equal(await skeleton.getAttribute('aria-hidden'),'true');
@@ -105,7 +140,7 @@ async function run(browser, theme, reduce){
       assert.deepEqual(sample.keyframes,[1,.58,1],'waiting pulse returns to full opacity smoothly');
     }
     assert.equal(await layout.evaluate(e=>getComputedStyle(e).transform),'none','placeholder geometry is never animated');
-    assert.ok(await p.locator('.dmx-head-row').evaluate(e=>e.getAnimations().every(a=>!a.effect.getKeyframes().some(k=>k.translate||k.transform))), 'header stays in its fixed position');
+    assert.ok(await p.locator('.dmx-pane .dmx-head-row').evaluate(e=>e.getAnimations().every(a=>!a.effect.getKeyframes().some(k=>k.translate||k.transform))), 'header stays in its fixed position');
     assert.ok(await p.locator('.chat-inputrow').evaluate(e=>e.getAnimations().every(a=>!a.effect.getKeyframes().some(k=>k.translate||k.transform))), 'composer stays in its fixed position');
     if(screenshots){await p.waitForTimeout(250);await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-skeleton.png')});}
     await inboxBack();
@@ -117,18 +152,29 @@ async function run(browser, theme, reduce){
     await p.waitForTimeout(130);
     assert.equal(await busy(),'true','late previous chat must not clear this one');
     gates.get(solo.id).release();
-    await p.getByText('solo-msgs real message',{exact:true}).waitFor({state:'visible',timeout:35000}).catch(async e=>{console.error(await p.evaluate(()=>({route:location.href, journal:document.querySelector('#journal')?.className,head:document.querySelector('.dmx-head-row')?.innerText, list:document.querySelector('.chat-msgs')?.className,busy:document.querySelector('.chat-msgs')?.getAttribute('aria-busy'),skeleton:document.querySelector('.dmx-history-skeleton')?.outerHTML,rows:[...document.querySelectorAll('.chat-msg')].map(el=>({dm:el.dataset.dm,visibility:getComputedStyle(el).visibility,display:getComputedStyle(el).display})),cur:window.MPDM?.state?.cur})));throw e;});
+    await p.getByText('solo-msgs real message',{exact:true}).waitFor({state:'visible',timeout:35000}).catch(async e=>{console.error(await p.evaluate(()=>({route:location.href, journal:document.querySelector('#journal')?.className,head:document.querySelector('.dmx-pane .dmx-head-row')?.innerText, list:document.querySelector('.chat-msgs')?.className,busy:document.querySelector('.chat-msgs')?.getAttribute('aria-busy'),skeleton:document.querySelector('.dmx-history-skeleton')?.outerHTML,rows:[...document.querySelectorAll('.chat-msg')].map(el=>({dm:el.dataset.dm,visibility:getComputedStyle(el).visibility,display:getComputedStyle(el).display})),cur:window.MPDM?.state?.cur})));throw e;});
     await skeleton.waitFor({state:"detached"});
     assert.equal(await busy(),null);
     const distance=await p.evaluate(()=>document.documentElement.scrollHeight-innerHeight-scrollY);
     assert.ok(distance<4,'newest message anchored to the bottom: '+distance);
+    const dmPill=p.locator('.dmx-pane>.dmx-head');
+    await profileFrom(dmPill.getByRole('button',{name:'View @mika profile'}),dmPill);
+    await profileFrom(p.locator('[data-id="solo-msgs-real"] .chat-avatar-click'),dmPill);
+    const powers=await p.evaluate(()=>{
+      const own=document.createElement('span'), friend=document.createElement('span');
+      MPChat.pwApply(own,'SKELETON_TEST',{sphere:1});
+      MPChat.pwApply(friend,'mika',{sphere:1});
+      return [own.classList.contains('pw-sphere'),friend.classList.contains('pw-sphere')];
+    });
+    assert.deepEqual(powers,[false,true],'stale Sphere snapshots respect the signed-in user’s equipped powers only');
+
     if(screenshots){await p.waitForTimeout(250);await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-loaded.png')});}
     await inboxBack();
     const revalidate=later();
     gates.set(solo.id,revalidate);
     await open('solo-msgs');
     assert.equal(await skeleton.locator('.dmx-skeleton-bubbles').count(),0,'cached reopen has no visible loading bubbles');
-    await p.getByText('solo-msgs real message',{exact:true}).waitFor({state:'visible',timeout:35000}).catch(async e=>{console.error(await p.evaluate(()=>({route:location.href, journal:document.querySelector('#journal')?.className,head:document.querySelector('.dmx-head-row')?.innerText, list:document.querySelector('.chat-msgs')?.className,busy:document.querySelector('.chat-msgs')?.getAttribute('aria-busy'),skeleton:document.querySelector('.dmx-history-skeleton')?.outerHTML,rows:[...document.querySelectorAll('.chat-msg')].map(el=>({dm:el.dataset.dm,visibility:getComputedStyle(el).visibility,display:getComputedStyle(el).display})),cur:window.MPDM?.state?.cur})));throw e;});
+    await p.getByText('solo-msgs real message',{exact:true}).waitFor({state:'visible',timeout:35000}).catch(async e=>{console.error(await p.evaluate(()=>({route:location.href, journal:document.querySelector('#journal')?.className,head:document.querySelector('.dmx-pane .dmx-head-row')?.innerText, list:document.querySelector('.chat-msgs')?.className,busy:document.querySelector('.chat-msgs')?.getAttribute('aria-busy'),skeleton:document.querySelector('.dmx-history-skeleton')?.outerHTML,rows:[...document.querySelectorAll('.chat-msg')].map(el=>({dm:el.dataset.dm,visibility:getComputedStyle(el).visibility,display:getComputedStyle(el).display})),cur:window.MPDM?.state?.cur})));throw e;});
     await skeleton.waitFor({state:"detached"});
     revalidate.release();
     await inboxBack();
@@ -143,8 +189,9 @@ async function run(browser, theme, reduce){
     await open('error-msgs');
     await skeleton.waitFor();
     gates.get(bad.id).release();
-    await p.locator('.dmx-inbox').waitFor();
+    await home.waitFor();
     assert.equal(await skeleton.count(),0,'failed open clears skeleton');
+    assert.equal(await p.locator('.dmx-open-proxy').count(),0,'failed open removes its preview');
     console.log(engine,theme,'cold / stale / warm / empty / failure / Globe passed');
   } finally {gates.forEach(g=>g.release());await context.close();}
 }

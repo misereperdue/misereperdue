@@ -167,7 +167,11 @@
   }
   function pillH(){var n=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mpd-h'));return n>0?Math.round(n):48;}
   function pillR(h){return Math.round((h||pillH())/2)+'px';}
+  function chatInfoPill() {
+    return document.querySelector('#journal.on #chat.dmx-thread .dmx-pane > .dmx-head, #journal.on #chat.dmx-room > .dmx-room-nav');
+  }
   function topBar() {
+    var pill=chatInfoPill();if(pill)return pill;
     var d=dock();if(d)return d;
     var bar=document.querySelector('.panel.on .chat-head');
     return bar && bar.getClientRects().length ? bar : document.querySelector('.nav');
@@ -192,7 +196,7 @@
   function closeBar(fast) {
     var root=document.querySelector('.mp-profile-bar');
     if(root&&root._close)root._close(!!fast);
-    commitPendingExit(dock()||document.querySelector('.panel.on .chat-head')||document.querySelector('.nav'));
+    commitPendingExit(topBar());
   }
   /* Generic top-bar morph sheet (per dc): same machinery as the profile bar — the status bar
      keeps its glass (no transparent flash), height eases open, Back closes with a reverse morph.
@@ -326,7 +330,7 @@
      profile view's avatar (no dimming of the page). */
   function flyAvatar(anchor,root){
     if(reduced()||!anchor||!anchor.getBoundingClientRect||!document.body.animate)return;
-    var src=anchor.matches&&anchor.matches('.chat-avatar-wrap')?anchor:(anchor.querySelector&&anchor.querySelector('.chat-avatar-wrap'))||(anchor.closest&&anchor.closest('.chat-avatar-wrap'));
+    var src=anchor.matches&&anchor.matches('.chat-avatar-wrap,.dmx-head-avatar')?anchor:(anchor.querySelector&&anchor.querySelector('.chat-avatar-wrap'))||(anchor.closest&&anchor.closest('.chat-avatar-wrap'));
     var target=root.querySelector('.mp-profile-summary-open .chat-avatar-wrap');
     if(!src||!target||!src.getClientRects().length)return;
     var img=src.querySelector('img');if(!img||!img.src)return;
@@ -365,7 +369,7 @@
     commitPendingExit(bar);
     if(bar._profileExit){try{bar._profileExit.cancel()}catch(e){}bar._profileExit=null;}
     window.MPFM && MPFM.yieldBar && MPFM.yieldBar();
-    var style=bar.getAttribute('style'), baseHeight=bar.getBoundingClientRect().height, animation=null, phase='compact', closed=false, detail=null, entering=true, entryTimer, fades=[], contentObserver=null, contentSize={w:0,h:0};
+    var chatBar=bar===chatInfoPill(), style=bar.getAttribute('style'), baseHeight=bar.getBoundingClientRect().height, animation=null, phase='compact', closed=false, detail=null, entering=true, entryTimer, fades=[], contentObserver=null, contentSize={w:0,h:0};
     var backdrop=el('div','mp-profile-backdrop');backdrop.setAttribute('aria-hidden','true');
     var barRect=bar.getBoundingClientRect();
     var previous=[].map.call(bar.children,function(child){var rect=child.getBoundingClientRect();var state={el:child,inert:child.inert,hidden:child.getAttribute('aria-hidden'),opacity:getComputedStyle(child).opacity,style:child.getAttribute('style'),rect:rect};child.inert=true;child.setAttribute('aria-hidden','true');return state;});
@@ -451,10 +455,10 @@
       document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key,true);window.removeEventListener('hashchange',navigate);window.removeEventListener('popstate',navigate);window.removeEventListener('resize',resize);window.visualViewport&&visualViewport.removeEventListener('resize',resize);document.removeEventListener('mp-topbar-claim',onClaim);
       observer.disconnect();if(contentObserver)contentObserver.disconnect();root.remove();restoreStyles();bar.classList.remove('is-profile-bar','is-profile-expanded','is-profile-entering');if(style===null)bar.removeAttribute('style');else bar.setAttribute('style',style);
       previous.forEach(function(s){s.el.inert=s.inert;if(s.hidden===null)s.el.removeAttribute('aria-hidden');else s.el.setAttribute('aria-hidden',s.hidden);});
-      if(!fast&&!reduced()&&bar.animate){var backH=pillH();bar._profileExit=bar.animate([{height:closingHeight+'px',borderRadius:closingHeight>backH?'28px':pillR(backH)},{height:backH+'px',borderRadius:pillR(backH)}],{duration:380,easing:MP_EASE});previous.forEach(function(s){s.el.animate&&s.el.animate([{opacity:0},{opacity:1}],{duration:260});});}
+      if(!fast&&!reduced()&&bar.animate){var backH=chatBar?baseHeight:pillH();bar._profileExit=bar.animate([{height:closingHeight+'px',borderRadius:closingHeight>backH?'28px':pillR(backH)},{height:backH+'px',borderRadius:pillR(backH)}],{duration:380,easing:MP_EASE});previous.forEach(function(s){s.el.animate&&s.el.animate([{opacity:0},{opacity:1}],{duration:260});});}
       if(!fast&&options.anchor.isConnected)options.anchor.focus&&options.anchor.focus({preventScroll:true});
     };
-    var observer=new MutationObserver(function(){if(!bar.isConnected)options.close();});observer.observe(document.body,{childList:true,subtree:true});
+    var observer=new MutationObserver(function(){if(!bar.isConnected)options.close(true);});observer.observe(document.body,{childList:true,subtree:true});
     if(window.ResizeObserver)contentObserver=new ResizeObserver(function(){var content=root.querySelector('.mp-profile-bar-scroll>*');if(content&&(Math.abs(content.offsetWidth-contentSize.w)>.5||Math.abs(content.offsetHeight-contentSize.h)>.5))size(true);});
     // Defer the outside listener so the opening avatar tap is never treated as dismissal.
     setTimeout(function(){if(!closed)document.addEventListener('pointerdown',outside,true);},0);
