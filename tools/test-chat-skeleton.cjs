@@ -73,6 +73,18 @@ async function run(browser, theme, reduce){
     const input=p.locator('[data-open="group-msgs"]');
     const hit=await input.boundingBox();
     await p.touchscreen.tap(hit.x+hit.width/2,hit.y+hit.height/2);
+    const entry=await p.evaluate(()=>{
+        const head=document.querySelector('.dmx-head-row'), list=document.querySelector('.chat-msgs');
+        const timing=(el,id)=>{
+          const effect=el?.getAnimations().find(a=>a.id===id)?.effect;
+          return effect ? {duration:effect.getTiming().duration,delay:effect.getTiming().delay,
+            opacity:Number(effect.getKeyframes()[0].opacity),scale:Number(effect.getKeyframes()[0].scale||1)} : null;
+        };
+        return {head:timing(head,'dm-chat-enter'),list:timing(list,'dm-chat-timeline'),
+          active:MPDM.target()==='group-msgs', fixed:head && getComputedStyle(head.parentElement).position==='fixed'};
+    });
+    assert.deepEqual(entry,{active:true,fixed:true,head:reduce?null:{duration:256,delay:0,opacity:.52,scale:.95},
+      list:reduce?null:{duration:256,delay:0,opacity:.62,scale:1}},'chat entry runs on tap without moving the fixed shell');
     await skeleton.waitFor({state:'visible'});
     assert.equal(await busy(),'true');
     assert.equal(await skeleton.getAttribute('aria-hidden'),'true');

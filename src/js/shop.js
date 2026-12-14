@@ -1187,7 +1187,7 @@ var MPShop = (function () {
     if(!panel||!hero||!panel.classList.contains("on"))return;
     watchProductReturn(panel, productId);
     if(!origin||!hero.animate||!shopCanAnimate())return;
-    var motions=[], watch, stage=hero.querySelector(".vip-3d-stage");
+    var motions=[], watch, stage=hero.querySelector(".vip-3d-stage"), ease="cubic-bezier(.22,.58,.3,1)";
     if(stage){
       // The grid JPEG has a baked backdrop. Never carry it into the viewer:
       // only the alpha canvas moves, and a static fallback can only fade in.
@@ -1201,17 +1201,19 @@ var MPShop = (function () {
       var lift=hero.animate([
         {opacity:.58,transform:"translate3d("+dx+"px,"+dy+"px,0) scale("+scale+")"},
         {opacity:1,transform:"none"}
-      ],{duration:360,easing:"cubic-bezier(.22,.76,.22,1)"});
+      ],{duration:390,easing:ease,fill:"backwards"});
       lift.id="shop-product-lift";
       motions.push(lift);
     }
     var details = view.querySelectorAll(".article-card > :not(.carousel,.vip-3d)");
     // Animate the first-screen heading, price, and controls, not a long tail of copy.
     for (var index = 0; index < details.length && index < 5; index++) {
-      motions.push(details[index].animate([
-        {opacity:0,transform:"translateY(15px)"},
+      var detail=details[index].animate([
+        {opacity:.28,transform:"translateY(10px)"},
         {opacity:1,transform:"none"}
-      ],{duration:260,delay:70,easing:"cubic-bezier(.22,.72,.25,1)",fill:"backwards"}));
+      ],{duration:330,easing:ease,fill:"backwards"});
+      detail.id="shop-product-detail";
+      motions.push(detail);
     }
     function cleanup(){
       if(openingCleanup!==cleanup)return;
