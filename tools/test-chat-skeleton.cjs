@@ -46,6 +46,16 @@ async function run(browser, theme, reduce){
     await p.goto(base+'/#journal',{waitUntil:'domcontentloaded'});
     await p.locator('[data-open="solo-msgs"]').waitFor({timeout:45000});
     console.log(engine,theme,'inbox ready');
+    const waveform=await p.locator('.dmx-globe-row .dmx-signal-wave').evaluate(slot=>{
+      const svg=slot.querySelector('svg'), tracer=svg.querySelector('.dmx-signal-tracer'), rect=svg.getBoundingClientRect();
+      return {width:rect.width,slot:slot.getBoundingClientRect().width, height:rect.height,stroke:getComputedStyle(svg).strokeWidth,
+        animation:getComputedStyle(tracer).animationName,hidden:getComputedStyle(tracer).display==='none'};
+    });
+    assert(waveform.width>100&&Math.abs(waveform.width-waveform.slot)<1,'Globe waveform fills the tile instead of rendering as an icon');
+    assert.equal(waveform.height,22);
+    assert.equal(waveform.stroke,'1.4px');
+    assert.equal(waveform.animation,reduce?'none':'dmx-trace-glide');
+    assert.equal(waveform.hidden,reduce);
     const skeleton=p.locator('.dmx-history-skeleton');
     const busy=()=>p.locator('.chat-msgs').getAttribute('aria-busy');
     const open=(id)=>p.evaluate(id=>{const el=document.querySelector('[data-open="'+id+'"]'); if(!el?.isConnected)throw Error("Missing current inbox row: "+id); el.click();},id);
