@@ -14065,8 +14065,6 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-mention{display:inline-block;padding:0 4px;margin-inline:1px;border-radius:var(--r-pill);background:color-mix(in srgb,#629cff 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#629cff 58%,transparent);color:var(--accent);font-weight:600;line-height:1.4}
 [data-theme="light"] .dmx-mention{color:#254d85}
 #chat:is(.dmx-thread,.dmx-room) .chat-msg .chat-mention[data-u]{padding:0 8px;line-height:1.35}
-#chat:is(.dmx-thread,.dmx-room) .chat-msg:not(.pw-bubble):not(.chat-private) .chat-bubble:not(.chat-photo-only,.chat-np-bubble,.chat-poll-bubble){border:0;border-radius:var(--r-5);background:var(--chat-frost-sheen),var(--chat-frost);color:var(--ink);box-shadow:var(--chat-frost-shadow)}
-#chat:is(.dmx-thread,.dmx-room) .chat-msg.mine:not(.pw-bubble):not(.chat-private) .chat-bubble:not(.chat-photo-only,.chat-np-bubble,.chat-poll-bubble){background:var(--chat-frost-own);color:var(--chat-frost-own-ink);box-shadow:var(--chat-frost-shadow)}
 [data-theme="light"] #chat:is(.dmx-thread,.dmx-room) .chat-bubble .chat-mention{color:#254d85}
 
 /* A conversation is its own screen. Only the regular dock is hidden; profile and other morph sheets still work. */
