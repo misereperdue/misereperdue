@@ -123,7 +123,7 @@
       var a = others(t).length > 1 ? '<span class="dmx-duo">' + others(t).slice(0, 2).map(function (m) { return av(m, 34); }).join("") + "</span>" : av(others(t)[0] || { username: "?" }, 50);
       return '<button type="button" class="dmx-row" data-open="' + esc(t.id) + '">' + a + '<span class="dmx-row-m"><b>' + esc(title(t)) + "</b><small>" + esc(last) + '</small></span><span class="dmx-row-r"><small>' + esc(t.last ? ago(t.last.ts) : "") + "</small>" + (call ? '<i class="dmx-oncall">' + I.phoneF + "on call</i>" : t.unread ? '<i class="dmx-badge">' + t.unread + "</i>" : "") + "</span></button>";
     }).join("");
-    pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><b>Messages</b><button type="button" class="dmx-new" data-act="new">' + I.plus + "New</button></div>" + (rows || '<p class="dmx-empty">No DMs yet. Tap someone in Globe chat or hit New.</p>') + "</div>";
+    pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><button type="button" class="dmx-new" data-act="new">' + I.plus + "New</button></div>" + (rows || '<p class="dmx-empty">No DMs yet. Tap someone in Globe chat or hit New.</p>') + "</div>";
     paintPill();
   }
 
