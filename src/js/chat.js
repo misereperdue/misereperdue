@@ -1522,8 +1522,9 @@
   }
   /* App feel (per dc, 2026-11-18): a run of messages from the same person within 5 minutes is grouped: later ones
      hide the repeated name and time, and only the last one in the run shows the avatar (iMessage style). */
-  function mpGroupMsgs(list) {
-    var ms = [].filter.call(list.children, function (n) { return n.classList && n.classList.contains("chat-msg") && !n.classList.contains("chat-typing-msg"); });
+  function mpGroupMsgs(list, onlyDM) {
+    var ms = onlyDM ? list.querySelectorAll('.chat-msg[data-dm="' + CSS.escape(onlyDM) + '"]:not(.chat-typing-msg)') :
+      list.querySelectorAll(".chat-msg:not(.chat-typing-msg)");
     var same = function (a, b) {
       return !!(a && b && a.getAttribute("data-user") && a.getAttribute("data-user") === b.getAttribute("data-user") &&
         Math.abs((+b.getAttribute("data-ts") || 0) - (+a.getAttribute("data-ts") || 0)) < 3e5);
@@ -1601,7 +1602,20 @@
       obs && obs.disconnect();
       watched = l;
       /* MutationObserver callbacks run before the next paint, so grouping never shows a frame of ungrouped messages */
-      obs = new MutationObserver(function () { watched && mpGroupMsgs(watched); });
+      obs = new MutationObserver(function (changes) {
+        if (!watched) return;
+        var lanes = new Set(), full = false;
+        changes.forEach(function (change) {
+          [change.addedNodes, change.removedNodes].forEach(function(nodes) {
+            nodes.forEach(function(row) {
+              if (!row.matches?.(".chat-msg:not(.chat-typing-msg)")) return;
+              if (row.dataset.dm) lanes.add(row.dataset.dm); else full = true;
+            });
+          });
+        });
+        if (full) mpGroupMsgs(watched);
+        else lanes.forEach(function(id) { mpGroupMsgs(watched,id); });
+      });
       obs.observe(l, { childList: true });
       mpGroupMsgs(l);
     }, 700);
@@ -2643,6 +2657,8 @@
       (u = Object.create(null)),
       (De = Object.create(null)),
       (Ue = []),
+      (mpDMOlderHistory.clear()),
+      (mpDeletedChatIds.clear()),
       (window.__chatMsgsLoaded = false),
       (window.__chatFromCache = false),
       (m = 0),
@@ -3790,8 +3806,9 @@
       r.appendChild(o);
     }
   }
-  function mpPhotoStack(e) {
-    for (var t = e.querySelectorAll(".chat-msg:not(.chat-typing-msg)"), n = null, a = [], r = [], o = 0; o < t.length; o++) {
+  function mpPhotoStack(e, onlyDM) {
+    var selector = onlyDM ? '.chat-msg[data-dm="' + CSS.escape(onlyDM) + '"]:not(.chat-typing-msg)' : ".chat-msg:not(.chat-typing-msg)";
+    for (var t = e.querySelectorAll(selector), n = null, a = [], r = [], o = 0; o < t.length; o++) {
       var i = t[o],
         c = !i.classList.contains("chat-private") && !!i.querySelector(".chat-photo-only"),
         lane = i.getAttribute("data-dm") || "",
@@ -3806,7 +3823,11 @@
         card.tabIndex = 0; card.removeAttribute("aria-hidden");
         card.setAttribute("aria-label", card.dataset.mediaLabel || "Open media");
       }
-      c && n && n.u === l && n.lane === lane && Math.abs(d - n.ts) < 12e4
+      // The carousel walks neighboring rows; another conversation between
+      // two cards is still a boundary even when doing a DM-only layout pass.
+      var next = n?.el.nextElementSibling;
+      while (next && !next.matches(".chat-msg:not(.chat-typing-msg)")) next = next.nextElementSibling;
+      c && n && next === i && n.u === l && n.lane === lane && Math.abs(d - n.ts) < 12e4
         ? (n.el.classList.add("chat-photo-stacked"), i.classList.add("chat-photo-stacked", "chat-photo-follow"), a.push(i), (n = { el: i, u: l, ts: d, lane: lane }))
         : (a.length > 1 && r.push(a), (a = c ? [i] : []), (n = c ? { el: i, u: l, ts: d, lane: lane } : null));
     }
@@ -6408,6 +6429,7 @@
       n
     );
   }
+  var mpDMOlderHistory = new Map(), mpDeletedChatIds = new Set(), mpDMOlderFrame = 0, mpDMOlderTimer = 0;
   var Ue = [],
     De = Object.create(null),
     ze = !1;
@@ -6525,7 +6547,7 @@
           (!e.media && mpNowListening(k, mpMusicRef(e.text) ? e.text : S, e.user, o), mpGlobeEmbed(k, e.text), mpPollRender(k, e), w.appendChild(k), o.appendChild(w));
         }
         if (
-          (e.ts && Date.now() - e.ts < 2e3 && o.classList.add("chat-msg-in"),
+          (!window.__chatBatchLoading && e.ts && Date.now() - e.ts < 2e3 && o.classList.add("chat-msg-in"),
           (place ? place(o) : (function () {
             for (
               var t = e.ts || 0, n = a.querySelectorAll(".chat-msg:not(.chat-typing-msg)"), r = 0;
@@ -6537,7 +6559,7 @@
             }
             a.appendChild(o);
           })()),
-          !window.__chatBatchLoading && mpPhotoStack(a),
+          !window.__chatBatchLoading && mpPhotoStack(a, e.threadId),
           e.private && mpPMCaption(o, e),
           !window.__chatBatchLoading &&
           a.querySelectorAll(".chat-typing-msg").forEach(function (e) {
@@ -6614,6 +6636,107 @@
     }
     more.onclick=toggle;text.addEventListener("click",toggle);
   }
+  // Draw only the newest screenfuls for a cold DM. Keep the rest in memory
+  // and prepend it when needed, restoring the visible row's screen position.
+  // No message is discarded, and no extra history request is required.
+  function mpStageOlderDM(id, sorted, current, known) {
+    var pending = mpDMOlderHistory.get(id), coldLimit = 28;
+    if (!pending && current.length < 4 && sorted.length > coldLimit) {
+      pending = new Map();
+      mpDMOlderHistory.set(id,pending);
+      sorted.slice(0,-coldLimit).forEach(function(m){if(!known.has(String(m.id)))stash(m);});
+      return sorted.slice(-coldLimit);
+    }
+    if (!pending?.size) return sorted;
+    var floor = Number(current[0]?.dataset.ts) || 0;
+    return sorted.filter(function(m) {
+      if (!known.has(String(m.id)) && (pending.has(String(m.id)) || (floor && m.ts < floor))) {
+        stash(m);
+        return false;
+      }
+      return true;
+    });
+    function stash(m) {
+      var key=String(m.id), item=Object.assign({},m,{threadId:id});
+      pending.set(key,item);
+      if (!u[key]) De[key]=item;
+    }
+  }
+  function mpQueueOlderDM() {
+    if (!mpDMOlderFrame && window.MPDM?.target() && mpDMOlderHistory.get(MPDM.target())?.size)
+      mpDMOlderFrame=requestAnimationFrame(mpFillOlderDM);
+  }
+  function mpFillOlderDM() {
+    mpDMOlderFrame=0;
+    var id=window.MPDM?.target(), pending=mpDMOlderHistory.get(id), box=Le();
+    if (!id || !pending?.size || !box || !c.closest("#journal.on") ||
+        box.getAttribute("aria-busy")==="true" || window.__chatBatchLoading ||
+        window.scrollY > Math.max(450,innerHeight*.8)) return;
+    var elapsed=Date.now()-mpLastScroll;
+    if (window.scrollY>24 && elapsed<110) {
+      clearTimeout(mpDMOlderTimer);
+      mpDMOlderTimer=setTimeout(mpQueueOlderDM,115-elapsed);
+      return;
+    }
+    var first=box.querySelector('.chat-msg[data-dm="'+CSS.escape(id)+'"]'), top=first?.getBoundingClientRect().top;
+    var batch=Array.from(pending.values()).sort(function(a,b){return(a.ts||0)-(b.ts||0);}).slice(-18);
+    batch.forEach(function(m){pending.delete(String(m.id));});
+    if (!pending.size) mpDMOlderHistory.delete(id);
+    mpIngestDM(id,batch,false);
+    document.dispatchEvent(new CustomEvent("mp-chat-older-dm",{detail:id}));
+    if(first?.isConnected && Number.isFinite(top)) {
+      var delta=first.getBoundingClientRect().top-top;
+      if(delta>0)window.scrollBy({top:delta,behavior:"instant"});
+    }
+  }
+  window.addEventListener("scroll",mpQueueOlderDM,{passive:true});
+  function mpIngestDM(id, list, snapshot) {
+    var bx = Le();
+    if(!bx)return;
+    var base='.chat-msg[data-dm="' + CSS.escape(id) + '"]';
+    var current = Array.from(bx.querySelectorAll(base));
+    var known = new Set(current.map(function (node) { return node.dataset.id; }));
+    var sorted = (list || []).filter(function (m) { return m?.id && !m.deleted && !mpDeletedChatIds.has(String(m.id)); }).sort(function (x,y) { return (x.ts||0)-(y.ts||0); });
+    if (snapshot) sorted = mpStageOlderDM(id,sorted,current,known);
+    var added = [], cursor = 0, wasBatching = window.__chatBatchLoading, fragment = null, anchor = null;
+    var typing = bx.querySelector(".chat-typing-msg");
+    function flush() {
+      if (!fragment) return;
+      bx.insertBefore(fragment,anchor?.parentNode===bx?anchor:null);
+      fragment = null;
+    }
+    // The snapshot is sorted; walk existing rows once and lay out new bubbles as one batch.
+    window.__chatBatchLoading = true;
+    try {
+      sorted.forEach(function (m) {
+        if (!m?.id || known.has(String(m.id))) return;
+        var message = Object.assign({}, m, {threadId:id});
+        if (mpAcceptChatSend(message)) return;
+        while (cursor < current.length && (current[cursor].parentNode !== bx || (+current[cursor].dataset.ts || 0) <= (m.ts || 0))) cursor++;
+        delete u[m.id];
+        Fe(message, true, function (node) {
+          // A recent snapshot row is history here, not a second live
+          // pop animation running underneath the conversation handoff.
+          node.classList.remove("chat-msg-in");
+          var next = current[cursor] || typing;
+          if (fragment && anchor !== next) flush();
+          if (!fragment) { fragment=document.createDocumentFragment(); anchor=next; }
+          fragment.append(node);
+          known.add(String(m.id));
+          added.push(node);
+        });
+      });
+    } finally {
+      flush();
+      window.__chatBatchLoading = wasBatching;
+    }
+    if (added.length) {
+      mpClampBatch(added);
+      mpPhotoStack(bx,id);
+      mpGroupMsgs(bx,id);
+      qe();
+    }
+  }
   function Ve() {
     var e = document.getElementById("msg-popup");
     e && e.parentNode && e.parentNode.removeChild(e);
@@ -6646,6 +6769,10 @@
     return true;
   }
   function Ze(e) {
+    var key=String(e);
+    mpDeletedChatIds.add(key);
+    if (mpDeletedChatIds.size>512) mpDeletedChatIds.delete(mpDeletedChatIds.values().next().value);
+    mpDMOlderHistory.forEach(function (rows) { rows.delete(key); });
     var t = c.querySelector('.chat-msg[data-id="' + CSS.escape(e) + '"]');
     (t && t.parentNode && t.parentNode.removeChild(t), u[e] && delete u[e], De[e] && delete De[e]);
   }
@@ -7084,14 +7211,12 @@
               );
             else if ("del" === t.t)
               !(function (e) {
-                (delete u[e], delete De[e]);
+                Ze(e);
                 for (var t = 0; t < Ue.length; t++)
                   if (Ue[t] && Ue[t].id === e) {
                     Ue.splice(t, 1);
                     break;
                   }
-                var n = c.querySelector('.chat-msg[data-id="' + CSS.escape(e) + '"]');
-                n && n.parentNode && n.parentNode.removeChild(n);
               })(t.id);
             else if ("clear" === t.t) {
               // The room clear does not delete DMs on the server; leave those lanes alone.
@@ -10527,43 +10652,11 @@
       return s;
     }),
     (window.MPChat.api = E),
-    (window.MPChat.dmIngest = function (id, list) {
-      var bx = Le();
-      if(!bx)return;
-      var base='.chat-msg[data-dm="' + CSS.escape(id) + '"]';
-      var current = Array.from(bx.querySelectorAll(base));
-      var known = new Set(current.map(function (node) { return node.dataset.id; }));
-      var added = [], cursor = 0, wasBatching = window.__chatBatchLoading;
-      var typing = bx.querySelector(".chat-typing-msg");
-      // The snapshot is sorted; walk existing rows once and lay out new bubbles as one batch.
-      window.__chatBatchLoading = true;
-      try {
-        (list || []).slice().sort(function (x, y) { return (x?.ts || 0) - (y?.ts || 0); }).forEach(function (m) {
-          if (!m?.id || known.has(String(m.id))) return;
-          var message = Object.assign({}, m, {threadId:id});
-          if (mpAcceptChatSend(message)) return;
-          while (cursor < current.length && (current[cursor].parentNode !== bx || (+current[cursor].dataset.ts || 0) <= (m.ts || 0))) cursor++;
-          delete u[m.id];
-          Fe(message, true, function (node) {
-            // A recent snapshot row is history here, not a second live
-            // pop animation running underneath the conversation handoff.
-            node.classList.remove("chat-msg-in");
-            bx.insertBefore(node, current[cursor] || typing);
-            known.add(String(m.id));
-            added.push(node);
-          });
-        });
-      } finally {
-        window.__chatBatchLoading = wasBatching;
-      }
-      if (added.length) {
-        mpClampBatch(added);
-        mpPhotoStack(bx);
-        mpGroupMsgs(bx);
-        qe();
-      }
+    (window.MPChat.dmIngest = function (id, list, snapshot) {
+      mpIngestDM(id,list,snapshot);
     }),
     (window.MPChat.dmForget = function (id) {
+      mpDMOlderHistory.delete(id);
       Ue=Ue.filter(function(msg){return msg?.threadId!==id;});
       Object.keys(De).forEach(function(key){if(De[key]?.threadId===id){delete De[key];delete u[key];}});
       Object.keys(We).forEach(function(key){if(We[key]?.lane===id){We[key].settle();delete We[key];}});

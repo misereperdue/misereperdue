@@ -103,7 +103,6 @@
   /* ---------- shell ---------- */
   var inboxTouchUntil = 0, inboxTouchRefresh = 0;
   var filt = null, inboxFilter = "all", inboxScroll = 0, inboxReady = false, savedInbox = null;
-  var inboxTop = null, inboxTopFrame = 0;
   function saveInbox() {
     var el = pane && pane.firstElementChild;
     if (el?.classList.contains("dmx-inbox")) savedInbox = el;
@@ -200,7 +199,7 @@
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
       clearCallProblem();
-      clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;inboxTop=null;cancelChatMotion();loading=null;loadError=false;
+      clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;cancelChatMotion();loading=null;loadError=false;
       S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
@@ -214,7 +213,7 @@
   }
   // Animate the real visible controls, not a detached empty tile. Keep the
   // document, composer layout, and message anchors fixed for iOS Safari.
-  var chatMotions = new Set(), routeArrival = false, backTimer = 0, returnFocus = null, returnLayer = null;
+  var chatMotions = new Set(), returnFocus = null;
   var loadingList = null, chatSkeleton = null, historySeen = new Set(), anchorFrame = 0, anchorDeadline = 0, skeletonExit = 0;
   function clearChatSkeleton() {
     cancelAnimationFrame(anchorFrame);
@@ -225,7 +224,7 @@
     loadingList?.removeAttribute("aria-busy");
     chatSkeleton = loadingList = null;
   }
-  function showChatSkeleton(list, anchorOnly, origin) {
+  function showChatSkeleton(list, anchorOnly) {
     if (!list || chatSkeleton?.parentNode === list) return;
     clearChatSkeleton();
     loadingList = list;
@@ -233,7 +232,6 @@
     chatSkeleton.className = "dmx-history-skeleton" + (anchorOnly ? " is-anchor-only" : "");
     chatSkeleton.setAttribute("aria-hidden", "true");
     if (!anchorOnly) {
-      chatSkeleton.style.setProperty("--dmx-grow-y", Math.round(Math.max(0,Math.min(1, (typeof origin === "number" ? origin : innerHeight*.68)/innerHeight))*100)+"%");
       chatSkeleton.innerHTML = '<div class="dmx-skeleton-bubbles"><span></span><span></span><span></span><span></span><span></span></div>';
     }
     list.setAttribute("aria-busy", "true");
@@ -273,7 +271,7 @@
         shell.classList.add("is-leaving");
         skeletonExit = setTimeout(function(){if(chatSkeleton === shell) clearChatSkeleton();}, 148);
       } else clearChatSkeleton();
-      revealChatMessages();
+      C().refreshMessageFades?.();
     }
     anchorFrame = requestAnimationFrame(verifyAnchor);
     // If WebKit suspends animation frames during a viewport transition,
@@ -281,9 +279,6 @@
     anchorDeadline = setTimeout(function(){C().scrollToLatest?.(true);complete();}, 250);
   }
   function cancelChatMotion() {
-    clearTimeout(backTimer); backTimer = 0;
-    chat?.classList.remove("dmx-exiting");
-    returnLayer?.remove(); returnLayer=null;
     chatMotions.forEach(function (stop) { stop(); });
     chatMotions.clear();
   }
@@ -298,9 +293,6 @@
       var frames = x || y ?
         [{opacity:opacity,translate:x+"px "+y+"px"},{opacity:1,translate:"0px 0px"}] :
         [{opacity:opacity},{opacity:1}];
-      if (id === "dm-chat-enter") {
-        frames[0].scale = ".86"; frames[1].scale = "1";
-      }
       motion = node.animate(
         frames,
         {duration:duration,easing:"cubic-bezier(.2,.74,.26,1)",fill:"backwards"});
@@ -319,8 +311,7 @@
     // The fixed pill and composer own glass effects and menus. A transform
     // changes their containing block; fade just the chrome, in its final seat.
     var node = head.matches(".dmx-head") ? head.firstElementChild : head;
-    enterChrome(node, 0, 0, 176, .59, "dm-chat-enter");
-    enterChrome(chat.querySelector(".chat-inputrow"), 0, 0, 160, .78, "dm-chat-composer");
+    enterChrome(node, 0, 0, 126, .84, "dm-chat-enter");
   }
   function nextChatPaint() {
     if (document.hidden || !window.requestAnimationFrame) return Promise.resolve();
@@ -338,21 +329,6 @@
       frame = requestAnimationFrame(function(){frame = requestAnimationFrame(done);});
     });
   }
-  function revealChatMessages() {
-    C().refreshMessageFades?.();
-    if (!routeArrival) return;
-    routeArrival = false;
-    if (!canMoveChat()) return;
-    var list = chat.querySelector(".chat-msgs"), count = 0;
-    for (var row = list?.lastElementChild; row && count < 5; row = row.previousElementSibling) {
-      if (!row.classList.contains("chat-msg") || row.classList.contains("chat-photo-follow") ||
-          (row.dataset.dm || null) !== (S.cur || null)) continue;
-      var body = row.querySelector(".chat-msg-main,.chat-photo-col,.chat-bubble");
-      if (!body) continue;
-      enterChrome(body, 22, 0, 154, .54, "dm-chat-messages");
-      count++;
-    }
-  }
   window.addEventListener("pagehide",cancelChatMotion);
   // iOS resizes the viewport during a keyboard or toolbar change. That must
   // not cancel an active transition; these are offsets on the real controls.
@@ -361,45 +337,24 @@
     if (chatMotionWidth !== innerWidth) { chatMotionWidth = innerWidth; cancelChatMotion(); }
   });
   function backToInbox() {
-    if (backTimer) return;
+    // Commit the real inbox on release; don't mount a second copy or make
+    // Back wait for the old timeline to finish animating.
     var active = document.activeElement;
     if (active?.closest(".chat-inputrow")) active.blur();
-    if (!canMoveChat() || active?.closest(".chat-inputrow") ||
-        (window.visualViewport && innerHeight-window.visualViewport.height>110)) return setMode("dms");
-    var epoch = threadEpoch, outgoing = S.cur, mode = S.mode;
-    cancelChatMotion();
-    routeArrival = false;
-    // Bring back the existing inbox in the very same frame the chat starts
-    // sliding away. Transfer it back into normal layout at the end, without
-    // adding a second entrance animation or moving the document meanwhile.
-    if (savedInbox && Number.isFinite(inboxTop)) {
-      returnLayer=document.createElement("div");
-      returnLayer.className="dmx-return-preview";
-      returnLayer.setAttribute("aria-hidden","true");
-      returnLayer.inert=true;
-      returnLayer.style.setProperty("--dmx-return-top",(inboxTop-inboxScroll)+"px");
-      returnLayer.append(savedInbox); chat.append(returnLayer);
-    }
-    chat.classList.add("dmx-exiting");
-    backTimer = setTimeout(function() {
-      if (epoch === threadEpoch && outgoing === S.cur && mode === S.mode) setMode("dms",null,null,!!returnLayer);
-      else cancelChatMotion();
-    }, 96);
+    setMode("dms");
   }
-  function setMode(m, id, origin, inboxAlreadyMoving) {
+  function setMode(m, id, origin) {
     if (!mount()) return;
     paintPill();
     var wasRoom = S.mode === "room", previous = S.cur;
     var returning = wasRoom || !!previous;
     cancelChatMotion();
     clearChatSkeleton();
-    routeArrival = false;
     closeDrop(); threadEpoch++;
     S.mode = m === "dms" ? "dms" : "room";
     chat.classList.toggle("dmx-on", S.mode === "dms");
     if (S.mode === "room") {
       S.cur = null; saveInbox(); pane.replaceChildren(); paintFilter(); paintPill();
-      routeArrival = !wasRoom;
       document.dispatchEvent(new Event("mp-chat-open-room"));
       enterChatHead(chat.querySelector(".dmx-room-nav"));
       var list = chat.querySelector(".chat-msgs");
@@ -427,9 +382,9 @@
     } else {
       renderInbox();
     }
-    window.scrollTo(0, inboxScroll);
+    window.scrollTo({top:inboxScroll,left:0,behavior:"instant"});
     if (returning) {
-      if (!inboxAlreadyMoving) enterChrome(pane.querySelector(".dmx-inbox"),-28,0,156,.52,"dm-chat-return");
+      enterChrome(pane.querySelector(".dmx-inbox"),-16,0,154,.76,"dm-chat-return");
       var from = returnFocus;
       if (from && (from.matches("[data-open]") || from.matches(".dmx-globe-row")) &&
           from.isConnected && from.dataset.keyboardOpen === "1") from.focus({preventScroll:true});
@@ -536,15 +491,6 @@
     if (list._lastMarkup !== content) { list.innerHTML = content; list._lastMarkup = content; }
     paintGlobePresence();
     queueWarmThread();
-    // Snapshot only the inbox's top edge, after its normal layout, never in
-    // the tap handler. Preserve its saved scroll position on the way back.
-    cancelAnimationFrame(inboxTopFrame);
-    inboxTopFrame=requestAnimationFrame(function(){
-      if (S.mode==="dms"&&!S.cur) {
-        var inbox=pane.querySelector(".dmx-inbox");
-        if (inbox) inboxTop=inbox.getBoundingClientRect().top+window.scrollY;
-      }
-    });
     if (key) Array.from(pane.querySelectorAll('button')).find(function (b) { return b.dataset.open === key || b.dataset.filter === key || b.dataset.act === key; })?.focus({preventScroll:true});
   }
 
@@ -651,7 +597,6 @@
     clearChatSkeleton();
     closeDrop();
     ++threadEpoch;
-    routeArrival = animate !== false;
     S.cur = id;
     saveInbox();
     pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Chat</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
@@ -659,7 +604,7 @@
     var epoch = threadEpoch, arrival = nextChatPaint();
     // Build and mask the interactive shell before changing lanes. History starts
     // now, but the tap can paint before cached scrolling or a large batch lays out.
-    showChatSkeleton(list, !!cached || historySeen.has(id), origin);
+    showChatSkeleton(list, !!cached || historySeen.has(id));
     renderHead(true);
     paintFilter();
     if (animate !== false) enterChatHead(pane.querySelector(".dmx-head"));
@@ -667,7 +612,7 @@
     // the next layout frame, rather than waiting through the cold paint gate.
     if (cached) finishChatSkeleton(true);
     arrival.then(function() {
-      if (threadEpoch !== epoch || S.cur !== id || backTimer) return;
+      if (threadEpoch !== epoch || S.cur !== id) return;
       if (S.call || callProblem) paintCall();
     });
     syncThread(id,true,arrival);
@@ -704,7 +649,7 @@
       else historySeen.delete(id);
       noteUnreadSnapshot({id:id,lastTs:snapshotTs});S.calls[id]=j.thread.call||[];
       var keepLatest = initial && hadRows && C().isNearLatest?.();
-      if(C().dmIngest)C().dmIngest(id,j.messages||[]);
+      if(C().dmIngest)C().dmIngest(id,j.messages||[],true);
       mergeReceipts(id,j.seen);paintReceipts(id);
       if(initial || (prev?.membersV||0)!==(j.thread.membersV||0))paintCall();
       if(initial && chatSkeleton) finishChatSkeleton();
@@ -791,6 +736,7 @@
         (extra ? '<span class="dmx-receipt-count">+' + extra + '</span>' : "") + '</span>';
     });
   }
+  document.addEventListener("mp-chat-older-dm",function(e){if(e.detail===S.cur)paintReceipts(e.detail);});
   function threadVisible(id){var page=document.getElementById("journal");return !document.hidden&&S.mode==="dms"&&S.cur===id&&page&&page.classList.contains("on");}
   function markRead(id) {
     if(!threadVisible(id))return;
@@ -800,8 +746,12 @@
       readTimers.delete(id);
       if (!owner || low((me() || {}).username) !== owner || !threadVisible(id)) return;
       var composer=chat&&chat.querySelector(".chat-inputrow"), floor=Math.min(window.innerHeight,composer ? composer.getBoundingClientRect().top : window.innerHeight);
-      var rows=dmRows(id).filter(function(row){var r=row.getBoundingClientRect();return r.bottom>0&&r.top<floor&&r.height>0;});
-      var row=rows[rows.length-1], sent=S.readSent[id];
+      var rows=dmRows(id), row;
+      for (var i=rows.length-1;i>=0;i--) {
+        var rect=rows[i].getBoundingClientRect();
+        if (rect.bottom>0&&rect.top<floor&&rect.height>0) {row=rows[i];break;}
+      }
+      var sent=S.readSent[id];
       if(!row||(sent&&sent.ts>=Number(row.dataset.ts)))return;
       var messageId = row.dataset.id, t = thread(id), prev = t && t.unread || 0;
       S.readSent[id] = {id:messageId,ts:Number(row.dataset.ts)};
