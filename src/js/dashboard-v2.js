@@ -195,18 +195,19 @@
       (o.marks || []).forEach(function (i) {
         sv("path", { d: "M" + (X(i) - 6) + " " + B + "L" + X(i) + " " + (B - 10) + "L" + (X(i) + 6) + " " + B + "Z", class: "dz-ch-mark" }, marks);
       });
-      var peakG = sv("g", {}, svg);
+      var peakG = sv("g", {}, svg), peakIndex = -1, peakDot;
       if (pts.length > 2) {
         var pk = 0; pts.forEach(function (q, i) { q.v > pts[pk].v && (pk = i); });
         if (pk < pts.length - 2 && pts[pk].v > 0 && o.kind !== "dash") {
-          sv("circle", { cx: pts[pk].x, cy: pts[pk].y, r: 5, class: "dz-ch-peak" }, peakG);
-          var pl = sv("text", { x: Math.max(14, pts[pk].x), y: pts[pk].y - 11, class: "dz-ch-pv", "text-anchor": "middle" }, peakG); pl.textContent = short(pts[pk].v);
+          peakIndex = pk;
+          peakDot = sv("circle", { cx: pts[pk].x, cy: pts[pk].y, r: 5, class: "dz-ch-peak" }, peakG);
         }
       }
       var nowG = sv("g", { class: "dz-ch-now" }, svg);
       sv("line", { y1: T - 8, y2: B, class: "dz-ch-nowl" }, nowG);
       var halo = sv("circle", { r: 13, class: "dz-ch-halo" }, nowG), dot = sv("circle", { r: 6, class: "dz-ch-dot" }, nowG);
-      var nl = sv("text", { class: "dz-ch-pv", "text-anchor": "middle" }, nowG);
+      /* Share one plot label: the selected value replaces the peak while scrubbing. */
+      var valueLabel = sv("text", { class: "dz-ch-pv", "text-anchor": "middle" }, svg);
       /* x labels: about five, the latest last and brightest */
       var every = Math.max(1, Math.ceil(n / 5));
       for (var k = n - 1; k >= 0; k -= every) {
@@ -219,8 +220,15 @@
         var q = pts[i];
         nowG.setAttribute("transform", "translate(" + q.x + " 0)");
         halo.setAttribute("cy", q.y); dot.setAttribute("cy", q.y);
-        nl.setAttribute("y", q.y - 20); nl.setAttribute("x", Math.max(14 - q.x, Math.min(0, L + PW - 8 - q.x)));
-        nl.textContent = scrub ? short(q.v) : "";
+        var point = scrub ? q : pts[peakIndex];
+        var value = point ? short(point.v) : "";
+        if (point) {
+          var inset = Math.max(14, value.length * 4 + 2);
+          valueLabel.setAttribute("x", Math.max(L + inset, Math.min(point.x, L + PW - inset)));
+          valueLabel.setAttribute("y", Math.max(12, point.y - (scrub ? 20 : 11)));
+        }
+        if (valueLabel.textContent !== value) valueLabel.textContent = value;
+        if (peakDot) peakDot.setAttribute("visibility", scrub && i === peakIndex ? "hidden" : "visible");
         big(scrub ? i : null, !scrub && animate);
       }
       place(n - 1, !1);

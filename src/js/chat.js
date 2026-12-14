@@ -2440,7 +2440,7 @@
     var composer = c.querySelector(".chat-inputrow");
     var composerTop = composer && composer.getBoundingClientRect().top;
     if (composerTop > minY && composerTop < maxY) maxY = composerTop - 6;
-    var b = bubble.getBoundingClientRect(), h = 48, gap = 7;
+    var b = bubble.getBoundingClientRect(), h = 42, gap = 7;
     if (!b.width || !b.height || b.bottom < minY || b.top > maxY || maxY - minY < h) return null;
     var above = b.top - h - gap, below = b.bottom + gap;
     var useBelow = above < minY && (below + h <= maxY || maxY - b.bottom > b.top - minY);
@@ -2450,9 +2450,13 @@
       below: useBelow, rect: b
     };
   }
-  function mpReactRoundedPath(x, y, w, h) {
-    var rx = x + w, by = y + h, r = Math.min(22, w / 2, h / 2);
-    return ["M",x+r,y,"H",rx-r,"Q",rx,y,rx,y+r,"V",by-r,"Q",rx,by,rx-r,by,"H",x+r,"Q",x,by,x,by-r,"V",y+r,"Q",x,y,x+r,y,"Z"].join(" ");
+  function mpReactCutout(bubble, box) {
+    var pad = 3, x = box.left - pad, y = box.top - pad, right = box.right + pad, bottom = box.bottom + pad;
+    var style = getComputedStyle(bubble);
+    function radius(value) { return Math.min((parseFloat(value) || 0) + pad, box.width / 2 + pad, box.height / 2 + pad); }
+    var tl = radius(style.borderTopLeftRadius), tr = radius(style.borderTopRightRadius);
+    var br = radius(style.borderBottomRightRadius), bl = radius(style.borderBottomLeftRadius);
+    return ["M",x+tl,y,"H",right-tr,"Q",right,y,right,y+tr,"V",bottom-br,"Q",right,bottom,right-br,bottom,"H",x+bl,"Q",x,bottom,x,bottom-bl,"V",y+tl,"Q",x,y,x+tl,y,"Z"].join(" ");
   }
   function mpReactChoose(id, emoji) {
     var n = De[id], user = pwKey(s?.username);
@@ -2481,24 +2485,24 @@
       if (pwKey(message.user || row.dataset.user) === pwKey(s.username)) return true;
       return !!s.owner && !threadId && !message.private && !message.to && !row.classList.contains("chat-private");
     }
-    var canDelete = mayDelete(), width = canDelete ? 176 : 128;
+    var canDelete = mayDelete(), width = canDelete ? 166 : 122;
     var layout = mpReactViewport(bubble, row, width);
     if (!layout) return false;
     var old = De[id].reactions?.[pwKey(s.username)];
     var portal = document.createElement("div");
     portal.className = "chat-react-layer";
-    portal.innerHTML = '<svg class="chat-react-shade" aria-hidden="true"><path fill-rule="evenodd"/><path class="chat-react-outline"/></svg><div class="chat-react-picker" role="toolbar" aria-label="Message actions"></div>';
-    var picker = portal.lastElementChild, paths = portal.firstElementChild.children;
-    var box = layout.rect, outline = mpReactRoundedPath(box.left - 2, box.top - 2, box.width + 4, box.height + 4);
-    paths[0].setAttribute("d","M0 0H" + Math.max(innerWidth, box.right + width) + "V" + Math.max(innerHeight, box.bottom + 80) + "H0Z " + outline);
-    paths[1].setAttribute("d",outline);
+    portal.innerHTML = '<svg class="chat-react-shade" aria-hidden="true"><path fill-rule="evenodd"/></svg><div class="chat-react-picker" role="toolbar" aria-label="Message actions"></div>';
+    var picker = portal.lastElementChild, shade = portal.firstElementChild.firstElementChild;
+    // Keep the original bubble and its glass edge clear of the shade.
+    var box = layout.rect, cutout = mpReactCutout(bubble, box);
+    shade.setAttribute("d","M0 0H" + Math.max(innerWidth, box.right + width) + "V" + Math.max(innerHeight, box.bottom + 80) + "H0Z " + cutout);
     picker.style.cssText = "width:" + width + "px;left:" + layout.left + "px;top:" + layout.top + "px";
     picker.dataset.below = String(layout.below);
     re.forEach(function (emoji) {
       var button = document.createElement("button");
       button.type = "button"; button.className = "chat-react-opt" + (old === emoji ? " on" : "");
       button.setAttribute("aria-label", "React " + (oe[emoji] || ""));
-      button.setAttribute("aria-pressed", String(old === emoji)); button.innerHTML = se(emoji, 22);
+      button.setAttribute("aria-pressed", String(old === emoji)); button.innerHTML = se(emoji, 19);
       button.disabled = mpRBusy.has(id);
       button.addEventListener("click", function () { mpReactChoose(id, emoji); });
       picker.appendChild(button);

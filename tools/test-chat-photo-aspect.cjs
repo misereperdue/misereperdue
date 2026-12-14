@@ -101,6 +101,11 @@ async function run(browser, theme, reduce){
     await video.waitFor();
     assert.equal(await video.getAttribute('aria-label'),'Play video');
     assert.equal(await video.locator('video').evaluate(n=>getComputedStyle(n).objectFit),'contain');
+    assert.deepEqual(await video.evaluate(n=>{
+      const css=getComputedStyle(n,'::after');
+      const atCenter=(v,size)=>v==='50%' || Math.abs(parseFloat(v)-size/2)<1;
+      return [atCenter(css.left,n.clientWidth),atCenter(css.top,n.clientHeight),css.backgroundPosition,css.width,css.height,css.marginLeft,css.marginTop];
+    }),[true,true,'50% 50%','40px','40px','-20px','-20px'],'video play circle and glyph are centered');
     const videoAndPhoto=await video.evaluate(n=>{
       const photo=document.querySelector('[data-id="mine-caption"] .chat-photo-card');
       const caption=document.querySelector('[data-id="mine-caption"] .chat-bubble');
@@ -109,6 +114,29 @@ async function run(browser, theme, reduce){
     assert.ok(videoAndPhoto.every(x=>Math.abs(x-videoAndPhoto[0])<1),'mine: video, photo, and caption share right sender gutter');
     await p.evaluate(()=>document.activeElement?.blur());
     if(screenshots)await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-chat-media-bubbles.png')});
+    const row=p.locator('[data-id="mine-caption"]');
+    await row.scrollIntoViewIfNeeded();
+    await row.focus();
+    await p.keyboard.press('Shift+F10');
+    const picker=p.locator('.chat-react-picker');
+    await picker.waitFor();
+    await p.waitForFunction(()=>document.querySelector('.chat-react-picker')?.getBoundingClientRect().height > 41.95);
+    const pb=await picker.boundingBox();
+    assert.ok(Math.abs(pb.height-42)<.1,'compact reaction pill');
+    assert.ok(Math.abs(pb.width-166)<.2,'compact reaction pill with delete');
+    assert.equal(await picker.getByRole('button',{name:'Delete message'}).count(),1);
+    assert.equal(await p.locator('.chat-react-shade path').count(),1,'no extra bubble outline');
+    const clipping=await row.locator('.chat-bubble').evaluate(el=>{
+      const b=el.getBoundingClientRect(), shade=document.querySelector('.chat-react-shade path');
+      const css=getComputedStyle(el);
+      const inset=radius=>Math.min(b.height/2,b.width/2,parseFloat(radius)||0)*.32;
+      const tl=inset(css.borderTopLeftRadius),tr=inset(css.borderTopRightRadius),bl=inset(css.borderBottomLeftRadius),br=inset(css.borderBottomRightRadius);
+      return [[b.left+tl,b.top+tl],[b.right-tr,b.top+tr],[b.left+bl,b.bottom-bl],[b.right-br,b.bottom-br]].some(([x,y])=>shade.isPointInFill(new DOMPoint(x,y)));
+    });
+    assert.equal(clipping,false,'dim overlay leaves all four bubble corners untouched');
+    if(screenshots)await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-reaction-pill.png')});
+    await p.keyboard.press('Escape');
+    await picker.waitFor({state:'detached'});
     console.log(engine, theme, 'Globe portrait + DM landscape preserve size', before.width, before.height, beforeDm.width, beforeDm.height);
   } finally {img.release();dmImg.release();gates.forEach(g=>g.release());await context.close();}
 }
