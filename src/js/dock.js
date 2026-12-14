@@ -27,7 +27,7 @@
   if (pref !== "fm" && pref !== "me") pref = "tabs";
   function hasToken() { try { return !!localStorage.getItem("chat_token"); } catch (e) { return false; } }
   var state = pref === "me" && !hasToken() ? "tabs" : pref, view = "", signedIn = false, onlineN = 0, unreadN = 0, kbLift = 0, away = false, lastBox = "";
-  var H = 48, S = 44, G = 6, P = 4, C = 40;
+  var H = 48, S = 44, G = 6, P = 4, C = 40, MOVE_MS = 128;
 
   function panelView() { var p = document.querySelector("main.page > .panel.on"); return p ? p.id : "shop"; }
   function tabOf(v) { return v === "product" ? "shop" : v; }
@@ -104,178 +104,81 @@
     if (showMe) el.me.removeAttribute("tabindex"); else el.me.setAttribute("tabindex", "-1");
     // fm/you sit inside the right group in tabs (no glass of their own), and are glass shapes otherwise
     [el.fm, el.me].forEach(function (e) { e.classList.toggle("nv-glass", state !== "tabs"); e.classList.toggle("nv-wide", e === (state === "fm" ? el.fm : state === "me" ? el.me : null)); });
-    if (lastBox && lastBox !== state + W) L.followUntil = performance.now() + 560;
-    if (lastBox && lastBox !== state + W + (signedIn ? "i" : "o")) { dock.classList.add("nv-moving"); clearTimeout(layout._mv); layout._mv = setTimeout(function () { dock.classList.remove("nv-moving"); }, 460); }
-    seat(!lastBox);
+    seat();
     lastBox = state + W + (signedIn ? "i" : "o");
     place();
   }
 
-  /* ---------- the tab lens (Apple Liquid Glass) ----------
-     Driven by real springs every frame, not fixed keyframes, so it is smooth and can be grabbed or
-     retargeted mid-flight. Press: the selected capsule lifts into clear glass, bigger than the bar, and
-     the tabs under it are seen magnified through it. It travels to the new tab, stretching with its speed,
-     lands with a soft overshoot, then sinks back into the tinted capsule. Hold and drag: it follows the
-     finger; let go and it snaps to the nearest tab and opens it.
-     Magnification: the lens holds a copy of the tab row scaled about its centre, and the real tabs get a
-     lens-shaped hole (clip-path), so it works the same on iPhone Safari as in Chromium. */
-  var lensRow = document.createElement("div");
-  lensRow.className = "nv-lens-row"; lensRow.setAttribute("aria-hidden", "true");
-  var lensClip = document.createElement("div"); lensClip.className = "nv-lens-clip";
-  lensClip.appendChild(lensRow); lens.appendChild(lensClip);
-  var L = { followUntil: 0, target: null, x: 0, v: 0, tx: 0, w: 0, wv: 0, tw: 0, l: 0, lv: 0, tl: 0, y: 4, h: 54, hold: false, drag: null, raf: 0, t: 0, lifted: false, holed: false };
-  function curTab() { return tabBtns.filter(function (b) { return b.classList.contains("on") && !b.hidden; })[0] || null; }
-  function aim(t) { if (!t) return; L.target = t; L.tx = t.offsetLeft; L.tw = t.offsetWidth; L.y = t.offsetTop; L.h = t.offsetHeight; }
-  function cloneRow() {
-    var html = "";
-    tabBtns.forEach(function (b) {
-      if (b.hidden) return;
-      html += '<div class="' + b.className + '" style="position:absolute;left:' + b.offsetLeft + "px;top:" + b.offsetTop + "px;width:" + b.offsetWidth + "px;height:" + b.offsetHeight + 'px">' + b.innerHTML.replace(/<svg /g, '<svg data-ph="skip" ') + "</div>";
-    });
-    lensRow.innerHTML = html;
-    lensRow.style.width = el.tabs.clientWidth + "px"; lensRow.style.height = el.tabs.clientHeight + "px";
-  }
-  function syncClone() {
-    if (!L.lifted) return;
-    var c = lensRow.children, i = 0;
-    tabBtns.forEach(function (b) { if (!b.hidden && c[i]) { c[i].classList.toggle("on", b.classList.contains("on")); i++; } });
-  }
-  function capsule(x, y, w, h) {
-    var r = Math.min(h, w) / 2;
-    return "M" + (x + r) + " " + y + "H" + (x + w - r) + "A" + r + " " + r + " 0 0 1 " + (x + w - r) + " " + (y + h) + "H" + (x + r) + "A" + r + " " + r + " 0 0 1 " + (x + r) + " " + y + "Z";
-  }
-  function holes(on, lx, ly, lw, lh) {
-    if (!on && !L.holed) return;
-    L.holed = on;
-    tabBtns.forEach(function (b) {
-      if (!on || b.hidden) { b.style.clipPath = b.style.webkitClipPath = ""; return; }
-      var bx = b.offsetLeft, by = b.offsetTop, bw = b.offsetWidth, bh = b.offsetHeight;
-      if (lx > bx + bw || lx + lw < bx) { b.style.clipPath = b.style.webkitClipPath = ""; return; }
-      var p = 'path(evenodd, "M-40 -40H' + (bw + 40) + "V" + (bh + 40) + 'H-40Z' + capsule(lx - bx, ly - by, lw, lh) + '")';
-      b.style.clipPath = p; b.style.webkitClipPath = p;
-    });
-  }
-  /* Resting lens: while it is neither lifted nor moving, its box is pure CSS (calc from the tab's index), so it
-     rides along when the bar resizes (morphs, the bag or back button appearing) with no per-frame script or
-     layout reads. Lifting or moving hands it back to the springs from where it actually is. */
-  function restMode(on) {
-    var s = lens.style;
-    if (on) {
-      var vis = tabBtns.filter(function (b) { return !b.hidden; }), t = curTab(), i = vis.indexOf(t), n = vis.length;
-      if (!t || i < 0 || !n) return;
-      var pad = parseFloat(getComputedStyle(el.tabs).paddingLeft) || 0;
-      s.transform = "none";
-      s.left = "calc(" + pad + "px + (100% - " + 2 * pad + "px) * " + i + " / " + n + ")";
-      s.width = "calc((100% - " + 2 * pad + "px) / " + n + ")";
-      s.top = pad + "px"; s.height = "calc(100% - " + 2 * pad + "px)";
-      s.setProperty("--l", "0");
-      L.rest = true;
-    } else if (L.rest) {
-      L.rest = false;
-      L.x = lens.offsetLeft; L.w = lens.offsetWidth; L.v = L.wv = 0;
-      s.left = ""; s.top = "";
-    }
-  }
-  function render() {
-    var l = Math.max(0, L.l), lc = Math.min(1, l), sp = Math.min(1, Math.abs(L.v) / 1400);
-    var w = L.w + L.w * 0.34 * l + 22 * sp, h = L.h + 13 * l - 6 * sp;
-    var cx = L.x + L.w / 2, cy = L.y + L.h / 2, left = cx - w / 2, top = cy - h / 2;
-    var s = lens.style;
-    s.width = w.toFixed(2) + "px"; s.height = h.toFixed(2) + "px";
-    s.transform = "translate3d(" + left.toFixed(2) + "px," + top.toFixed(2) + "px,0)";
-    s.setProperty("--l", lc.toFixed(3));
-    /* per dc (#460): no Liquid Glass lift (no magnifying lens, rim or swell); the pill just springs between tabs */
-    var lift = false;
-    if (lift && !L.lifted) { L.lifted = true; cloneRow(); lens.classList.add("is-lens"); el.tabs.classList.add("is-gliding"); }
-    else if (!lift && L.lifted) { L.lifted = false; lensRow.innerHTML = ""; lens.classList.remove("is-lens"); el.tabs.classList.remove("is-gliding"); }
-    if (L.lifted) {
-      lens.style.opacity = "";
-      var m = 1 + 0.16 * lc;
-      lensRow.style.transformOrigin = cx.toFixed(2) + "px " + cy.toFixed(2) + "px";
-      lensRow.style.transform = "translate3d(" + (-left).toFixed(2) + "px," + (-top).toFixed(2) + "px,0) scale(" + m.toFixed(4) + ")";
-    }
-    holes(L.lifted, left, top, w, h);
-    // the bar itself swells a touch while the glass is up (Apple)
-    el.tabs.style.scale = L.lifted ? (1 + 0.035 * lc).toFixed(4) : "";
-  }
-  function spring(p, v, target, k, z, dt) { var a = -k * (p - target) - 2 * z * Math.sqrt(k) * v; v += a * dt; return [p + v * dt, v]; }
-  function tick(now) {
-    L.raf = 0;
-    restMode(false);
-    // keep aiming at the tab itself: the bar can be resizing under it (a morph, the bag appearing)
-    if (!L.drag && L.target && L.target.isConnected && !L.target.hidden) aim(L.target);
-    var follow = now < L.followUntil && !L.lifted;
-    var dt = Math.min(0.034, Math.max(0.001, (now - (L.t || now - 16)) / 1000)); L.t = now;
-    for (var n = Math.ceil(dt / 0.004), st = dt / n, i = 0; i < n; i++) {
-      var r = spring(L.x, L.v, L.tx, L.drag ? 900 : 260, L.drag ? 0.9 : 0.74, st); L.x = r[0]; L.v = r[1];
-      r = spring(L.w, L.wv, L.tw, 300, 0.85, st); L.w = r[0]; L.wv = r[1];
-      r = spring(L.l, L.lv, L.tl, L.tl ? 520 : 240, L.tl ? 0.62 : 0.7, st); L.l = r[0]; L.lv = r[1];
-    }
-    if (follow) { L.x = L.tx; L.v = 0; L.w = L.tw; L.wv = 0; }
-    // once it has nearly landed (and nobody is holding it) the glass sinks back in
-    if (!L.hold && L.tl && Math.abs(L.x - L.tx) < 7 && Math.abs(L.v) < 160) L.tl = 0;
-    var rest = !follow && !L.hold && !L.tl && Math.abs(L.x - L.tx) < 0.15 && Math.abs(L.v) < 4 && Math.abs(L.w - L.tw) < 0.15 && Math.abs(L.l) < 0.002 && Math.abs(L.lv) < 0.02;
-    if (rest) { L.x = L.tx; L.v = 0; L.w = L.tw; L.wv = 0; L.l = 0; L.lv = 0; L.t = 0; render(); if (!curTab()) lens.style.opacity = "0"; else restMode(true); return; }
-    render();
-    L.raf = requestAnimationFrame(tick);
-  }
-  function kick() { if (!L.raf) { L.t = 0; L.raf = requestAnimationFrame(tick); } }
-  function seat(instant) {
-    var on = curTab();
-    if (!on) { if (!L.lifted && !L.hold) lens.style.opacity = "0"; return; } // (mid page-swap: keep the glass)
-    lens.style.opacity = "";
-    aim(on);
-    if (instant || RM.matches || state !== "tabs" || !L.w) {
-      if (L.raf) cancelAnimationFrame(L.raf); L.raf = 0;
-      L.x = L.tx; L.w = L.tw; L.v = L.wv = L.lv = 0; L.l = L.tl = 0; L.hold = false; L.drag = null;
-      render(); restMode(true); return;
-    }
-    // at rest the CSS box already follows the bar; only the tab it marks may have changed
-    if (L.rest && !L.raf && !L.hold && !L.tl && !L.lifted) { restMode(true); return; }
-    kick();
-  }
-  function glide(t) { // travel to a tab as lifted glass
-    if (!t) return;
-    restMode(false); // start from where the glass actually is (the previous tab)
-    aim(t);
-    if (RM.matches || state !== "tabs") return seat(true);
-    kick();
-  }
-  function tabAt(clientX) {
-    var r = el.tabs.getBoundingClientRect(), x = clientX - r.left - el.tabs.clientLeft, best = null, bd = 1e9;
-    tabBtns.forEach(function (b) { if (b.hidden) return; var d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - x); if (d < bd) { bd = d; best = b; } });
-    return best;
+  /* Animate only the selected pill’s transform; a normal tap does no per-frame layout work.
+     A drag still follows the finger using positions measured once when the drag starts. */
+  var lensAnimation = null, drag = null, swallowClick = 0;
+  function tabButtons() { return tabBtns.filter(function (b) { return !b.hidden; }); }
+  function seat(from) {
+    if (lensAnimation) { lensAnimation.cancel(); lensAnimation = null; }
+    var tabs = tabButtons(), index = tabs.findIndex(function (b) { return b.classList.contains("on"); }), style = lens.style;
+    style.transform = "";
+    if (index < 0) { style.opacity = "0"; return; }
+    style.opacity = "";
+    style.left = "calc(3px + (100% - 6px) * " + index + " / " + tabs.length + ")";
+    style.width = "calc((100% - 6px) / " + tabs.length + ")";
+    style.top = "3px"; style.height = "calc(100% - 6px)";
+    if (!from || !from.width || RM.matches || !lens.animate || state !== "tabs" || !dock.classList.contains("is-ready")) return;
+    var to = lens.getBoundingClientRect();
+    if (!to.width) return;
+    var dx = from.left + from.width / 2 - to.left - to.width / 2, sx = from.width / to.width;
+    if (Math.abs(dx) < .5 && Math.abs(sx - 1) < .01) return;
+    var anim = lensAnimation = lens.animate([
+      { transform: "translate3d(" + dx + "px,0,0) scaleX(" + sx + ")" },
+      { transform: "none" }
+    ], {duration:MOVE_MS,easing:"cubic-bezier(.2,.72,.28,1)"});
+    anim.onfinish = function () { if (lensAnimation === anim) lensAnimation = null; };
   }
   el.tabs.addEventListener("pointerdown", function (e) {
-    if (state !== "tabs" || e.button > 0 || RM.matches) return;
-    var t = tabAt(e.clientX); if (!t) return;
-    L.drag = { id: e.pointerId, x0: e.clientX, moved: false, t: t };
-    L.hold = true; aim(t); kick();
+    if (state !== "tabs" || e.button > 0 || RM.matches || drag) return;
+    var t = e.target.closest(".nv-tab");
+    if (!t || t.hidden) return;
+    drag = {id:e.pointerId, x0:e.clientX, t:t, moved:false};
     try { el.tabs.setPointerCapture(e.pointerId); } catch (_) {}
   });
   el.tabs.addEventListener("pointermove", function (e) {
-    var d = L.drag; if (!d || d.id !== e.pointerId) return;
-    if (!d.moved && Math.abs(e.clientX - d.x0) < 5) return;
-    d.moved = true;
-    var r = el.tabs.getBoundingClientRect(), pad = 4, w = L.tw;
-    var x = Math.max(pad, Math.min(el.tabs.clientWidth - pad - w, e.clientX - r.left - w / 2));
-    L.tx = x; kick();
+    if (!drag || drag.id !== e.pointerId) return;
+    var dx = e.clientX - drag.x0;
+    if (!drag.moved) {
+      if (Math.abs(dx) < 5) return;
+      var old = lens.getBoundingClientRect(), bar = el.tabs.getBoundingClientRect();
+      var bounds = {left:bar.left + 3, right:bar.right - 3};
+      drag.positions = tabButtons().map(function (button) {
+        var rect = button.getBoundingClientRect(); return {button:button,x:rect.left + rect.width / 2};
+      });
+      seat();
+      drag.base = lens.getBoundingClientRect().left;
+      drag.start = old.left - drag.base;
+      drag.low = bounds.left - drag.base;
+      drag.high = bounds.right - old.width - drag.base;
+      drag.moved = true;
+    }
+    lens.style.transform = "translate3d(" + Math.max(drag.low, Math.min(drag.high, drag.start + dx)) + "px,0,0)";
   });
   function endPress(e, cancel) {
-    var d = L.drag; if (!d || d.id !== e.pointerId) return;
-    L.drag = null; L.hold = false;
+    if (!drag || drag.id !== e.pointerId) return;
+    var d = drag; drag = null;
     swallowClick = Date.now() + 450;
-    var t = cancel ? curTab() : (d.moved ? tabAt(e.clientX) : d.t);
-    if (!t) { L.tl = 0; kick(); return; }
-    aim(t); kick();
-    if (!cancel) go(t.getAttribute("data-view"));
+    var from = d.moved ? lens.getBoundingClientRect() : null, t = d.t;
+    if (d.moved) {
+      var distance = Infinity;
+      d.positions.forEach(function (point) {
+        var diff = Math.abs(point.x - e.clientX);
+        if (diff < distance) { t = point.button; distance = diff; }
+      });
+    }
+    if (cancel || !t) { seat(from); return; }
+    if (!go(t.getAttribute("data-view")) && d.moved) seat(from);
   }
   el.tabs.addEventListener("pointerup", function (e) { endPress(e, false); });
   el.tabs.addEventListener("pointercancel", function (e) { endPress(e, true); });
-  el.tabs.addEventListener("lostpointercapture", function (e) { if (L.drag && L.drag.id === e.pointerId) endPress(e, true); });
-  window.addEventListener("pointerup", function (e) { if (L.drag) endPress(e, false); }, true);
-  window.addEventListener("pointercancel", function (e) { if (L.drag) endPress(e, true); }, true);
-  var swallowClick = 0;
+  el.tabs.addEventListener("lostpointercapture", function (e) { endPress(e, true); });
+  window.addEventListener("pointerup", function (e) { if (drag) endPress(e, false); }, true);
+  window.addEventListener("pointercancel", function (e) { if (drag) endPress(e, true); }, true);
 
   /* ---------- page state ---------- */
   /* sync runs for page, back-button, bag and sign-in changes. It does no work when nothing it shows has
@@ -284,6 +187,7 @@
   var lastSig = "", needBack = true;
   function sync() {
     var v = panelView(), changed = v !== view, tv = tabOf(v), prev = null;
+    var from = changed && state === "tabs" && view && tabOf(view) !== tv && !RM.matches ? lens.getBoundingClientRect() : null;
     tabBtns.forEach(function (b) { if (b.classList.contains("on")) prev = b; });
     view = v;
     if (changed) {
@@ -309,14 +213,9 @@
     el.bag.setAttribute("aria-label", "Bag, " + n + (n === 1 ? " item" : " items"));
     if (needBack) { needBack = false; el.back.hidden = !contentBack(); }
     onlineB.hidden = true;
-    // Safari's mirrored backdrop would show the old page for a moment: let it rest while the page swaps
-    if (changed) { dock.classList.add("nv-paging"); clearTimeout(sync._pg); sync._pg = setTimeout(function () { dock.classList.remove("nv-paging"); }, 400); }
-    // a tab change glides from the old tab: take the lens out of its resting CSS box before the re-layout moves it
-    if (changed && prev && cur !== prev && state === "tabs") restMode(false);
     var sig = [state, el.back.hidden, el.bag.hidden, signedIn, viewW()].join("|");
     if (changed || sig !== lastSig) { lastSig = sig; layout(); }
-    syncClone();
-    if (changed && cur !== prev && prev && state === "tabs") glide(cur);
+    if (from && cur !== prev) seat(from);
   }
   var syncFrame = 0;
   function soon() { if (!syncFrame) syncFrame = requestAnimationFrame(function () { syncFrame = 0; sync(); }); }
@@ -328,6 +227,8 @@
       return void window.scrollTo({ top: v === "journal" ? document.documentElement.scrollHeight : 0, behavior: RM.matches ? "auto" : "smooth" });
     }
     if (b) b.click(); else if (window.MPNav) MPNav.show(v);
+    sync();
+    return true;
   }
 
   /* ---------- states ---------- */
@@ -336,8 +237,6 @@
     closeMenu(true);
     state = s; pref = s;
     try { localStorage.setItem(PREF_KEY, s); } catch (e) {}
-    dock.classList.add("nv-morphing");
-    clearTimeout(setState._t); setState._t = setTimeout(function () { dock.classList.remove("nv-morphing"); }, 360);
     window.haptic && haptic(6);
     layout();
     fmPaint();
@@ -752,7 +651,7 @@
     for (var i = 0; i < ms.length; i++) {
       var m = ms[i], t = m.target;
       if (t === page || t.parentElement === page) { needBack = true; return true; } // a panel switched (.on)
-      if (t.closest && t.closest(".forum-head, #forum")) { needBack = true; return true; } // Globe: its back button may have come or gone
+      if (t.closest && t.closest(".forum-head")) { needBack = true; return true; } // Globe: its back button may have come or gone
       for (var j = 0; j < m.addedNodes.length; j++) if (backNode(m.addedNodes[j])) { needBack = true; return true; }
       for (j = 0; j < m.removedNodes.length; j++) if (backNode(m.removedNodes[j])) { needBack = true; return true; }
     }
@@ -782,7 +681,7 @@
   });
   window.addEventListener("resize", function () { layout(); });
   window.addEventListener("orientationchange", function () { layout(); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { seat(true); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { seat(); });
   var ir = null;
   setInterval(function () {
     var n = document.querySelector("#journal .chat-inputrow");
@@ -811,28 +710,25 @@
       var p = document.querySelector("main.page > .panel.on");
       if (!p || !p.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
       var mover=(p.id==="forum"&&p.querySelector(".fd-pull-body"))||p;
-      mover.animate([{ opacity: 0, transform: "translate3d(-28px,0,0)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.32,.72,0,1)" });
+      mover.animate([{ opacity: 0, transform: "translate3d(-28px,0,0)" }, { opacity: 1, transform: "none" }], { duration: MOVE_MS, easing: "cubic-bezier(.2,.72,.28,1)" });
     }
     /* plays once per Back: on the history change it causes, or after a moment for a Back that changes the page itself */
-    function go() { if (!at) return; at = 0; clearTimeout(t); requestAnimationFrame(function () { requestAnimationFrame(slide); }); }
+    function go() { if (!at) return; at = 0; clearTimeout(t); requestAnimationFrame(slide); }
     document.addEventListener("click", function (e) {
       if (!e.target.closest || !e.target.closest(BACK)) return;
       at = performance.now();
       clearTimeout(t);
-      t = setTimeout(go, 350);
+      t = setTimeout(go, MOVE_MS);
     }, true);
     window.addEventListener("popstate", go);
     window.addEventListener("hashchange", go);
   })();
   sync();
   fmPaint();
-  seat(true);
-  // Seat the dock above the composer before revealing it on a cold chat launch.
-  const started = performance.now();
-  requestAnimationFrame(function reveal(now) {
-    if (panelView() === "journal" && !document.querySelector("#journal .chat-inputrow") && now-started < 1200)
-      return requestAnimationFrame(reveal);
+  seat();
+  // The Chats index does not need to wait for the composer or a network response to show the dock.
+  requestAnimationFrame(function () {
     place();
-    requestAnimationFrame(() => dock.classList.add("is-ready"));
+    dock.classList.add("is-ready");
   });
 })();
