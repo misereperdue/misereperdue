@@ -7088,6 +7088,7 @@ svg[data-hi].hi-play {
   border-radius: var(--r-3);
   background: rgba(128, 128, 128, 0.12);
 }
+#chat .chat-photo-card img.chat-media { object-fit: contain; background: transparent; }
 /* Keep the original aspect ratio. Reserve the exact thumbnail shape when
    dimensions are already known; unknown photos fall back to intrinsic sizing. */
 #chat .chat-photo-card .chat-layout-image.has-known-size {
@@ -7122,6 +7123,7 @@ svg[data-hi].hi-play {
   max-height: none;
   display: block;
 }
+#chat .chat-photo-stacked .chat-photo-card:not(.is-video) { box-shadow: none; }
 .chat-msg.chat-photo-follow {
   margin-top: calc(-1 * min(180px, 50vw) - 8px);
 }

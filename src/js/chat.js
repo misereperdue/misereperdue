@@ -3101,7 +3101,7 @@
           (n.remove(), H.length || (v.hidden = !0));
         }, 2500));
     }
-    function w(e, t, n, a) {
+    function w(e, t, n, a, size) {
       var r = { key: ++hSeq, uploading: !0, kind: t, preview: a || (t === "image" ? e : "") };
       (H.push(r),
         b(),
@@ -3109,7 +3109,7 @@
           .then(function (e) {
             H.indexOf(r) < 0 ||
               (e && e.ok
-                ? ((r.uploading = !1), (r.id = e.id), (r.kind = e.kind), b())
+                ? ((r.uploading = !1), (r.id = e.id), (r.kind = e.kind), mpCachePhotoSize(r.id, mpValidPhotoSize([e.width, e.height]) ? [e.width, e.height] : size), b())
                 : y((e && e.error) || "Couldn't upload.", r));
           })
           .catch(function () {
@@ -3143,9 +3143,9 @@
                   )
                     n += String.fromCharCode(t[a]);
                   if ("GIF8" === n) {
-                    var o = new FileReader();
+                    var o = new FileReader(), size = t.length >= 10 ? [t[6] + t[7] * 256, t[8] + t[9] * 256] : null;
                     ((o.onload = function () {
-                      upload(o.result, "image");
+                      upload(o.result, "image", void 0, void 0, size);
                     }),
                       (o.onerror = function () {
                         failed("Couldn't read that file.");
@@ -3156,7 +3156,7 @@
                 (r.onerror = function () {
                   failed("Couldn't read that file.");
                 }),
-                void r.readAsArrayBuffer(e.slice(0, 4))
+                void r.readAsArrayBuffer(e.slice(0, 10))
               );
             }
             var o = new FileReader();
@@ -3184,7 +3184,7 @@
                       (o.height = a),
                       o.getContext("2d").drawImage(n, 0, 0, e, a),
                       URL.revokeObjectURL(t),
-                      upload(o.toDataURL("image/jpeg", 0.82), "image"));
+                      upload(o.toDataURL("image/jpeg", 0.82), "image", void 0, void 0, [e, a]));
                   }),
                     (n.onerror = function () {
                       (URL.revokeObjectURL(t), failed("Couldn't read that photo."));
@@ -6232,16 +6232,23 @@
   // Only remember thumbnail geometry in memory, not private media in storage.
   var mpPhotoSizes = new Map();
   function mpFitChatPhoto(node, size) {
-    if (!size || size[0] <= 0 || size[1] <= 0 || size[0] > 32768 || size[1] > 32768) return;
+    if (!mpValidPhotoSize(size)) return;
     var width = Math.min(200, size[0], 260 * size[0] / size[1]);
     node.classList.add("has-known-size");
     node.style.setProperty("--chat-photo-width", "min(" + width + "px, 56vw)");
     node.style.setProperty("--chat-photo-ratio", size[0] + " / " + size[1]);
   }
-  function mpRememberPhotoSize(node, id) {
-    if (!node.naturalWidth || !node.naturalHeight) return;
+  function mpValidPhotoSize(size) {
+    return !!size && size.every(function (n) { return Number.isInteger(n) && n > 0 && n <= 32768; });
+  }
+  function mpCachePhotoSize(id, size) {
+    if (!id || !mpValidPhotoSize(size)) return;
+    mpPhotoSizes.delete(id);
     if (mpPhotoSizes.size >= 150) mpPhotoSizes.delete(mpPhotoSizes.keys().next().value);
-    mpPhotoSizes.set(id, [node.naturalWidth, node.naturalHeight]);
+    mpPhotoSizes.set(id, size);
+  }
+  function mpRememberPhotoSize(node, id) {
+    mpCachePhotoSize(id, [node.naturalWidth, node.naturalHeight]);
   }
   function He(t) {
     return t && t.id && /^[A-Za-z0-9]+$/.test(t.id)
@@ -6259,18 +6266,18 @@
           ? ((n = document.createElement("img")),
             (n.loading = "lazy"),
             (n.decoding = "async"),
-            (n.src = e + "/api/media/" + t.id),
             (n.alt = ""),
             (n.className = "chat-media chat-layout-image"),
-            mpFitChatPhoto(n, mpPhotoSizes.get(t.id)),
+            mpFitChatPhoto(n, mpPhotoSizes.get(t.id) || [t.width, t.height]),
             n.addEventListener("load", function () { mpRememberPhotoSize(n, t.id); }, { once: true }),
             (n.onerror = function () {
               var e = document.createElement("div");
               ((e.className = "chat-unsupported chat-media chat-layout-image is-unavailable"),
                 (e.textContent = "Photo unavailable."),
-                mpFitChatPhoto(e, mpPhotoSizes.get(t.id)),
+                mpFitChatPhoto(e, mpPhotoSizes.get(t.id) || [t.width, t.height]),
                 n.parentNode && n.parentNode.replaceChild(e, n));
             }),
+            (n.src = e + "/api/media/" + t.id),
             n)
           : (((n = document.createElement("div")).className = "chat-unsupported"),
             (n.textContent = "This type of file is not supported."),
