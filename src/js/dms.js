@@ -6,7 +6,7 @@
   if (window.MPDM) return;
   var API = "https://api.misereperdue.com";
   var ICE = [{ urls: "stun:stun.cloudflare.com:3478" }, { urls: "stun:stun.l.google.com:19302" }];
-  var S = { mode: "room", threads: [], cur: null, reads: Object.create(null), readSent: Object.create(null), call: null, ring: null, calls: {}, speaking: Object.create(null), muted: Object.create(null) };
+  var S = { mode: "dms", threads: [], cur: null, reads: Object.create(null), readSent: Object.create(null), call: null, ring: null, calls: {}, speaking: Object.create(null), muted: Object.create(null) };
   var historyRequest = null, lastHistorySync = 0;
   var delivered = new Set();
   var chat, pill, pane, ringBar, loading=null, loadedUser="", loadError=false, threadEpoch=0, revision=0, readTimers=new Map(), versions=Object.create(null), account=null,pageObserver=null,observedPage=null;
@@ -47,7 +47,7 @@
   function upsert(t) { versions[t.id]=++revision; var i = S.threads.findIndex(function (x) { return x.id === t.id; }); i >= 0 ? (S.threads[i] = t) : S.threads.unshift(t); S.threads.sort(function (a, b) { return (b.lastTs || 0) - (a.lastTs || 0); }); }
 
   /* ---------- shell ---------- */
-  var filt = null;
+  var filt = null, inboxFilter = "all", inboxScroll = 0;
   function mount() {
     chat = document.getElementById("chat");
     if (!chat) return !!pill;
@@ -74,6 +74,16 @@
   /* Chat re-renders its whole #chat (sign-in / sign-out / reconnect), which wipes the pill + pane: put them back */
   function heal() {
     if (!chat || !pill || !pane) return;
+    var titleNode = chat.querySelector(".chat-title");
+    if (titleNode && !titleNode.querySelector(".dmx-room-back")) {
+      var back = document.createElement("button");
+      back.type = "button";
+      back.className = "dmx-room-back dmx-ib";
+      back.setAttribute("aria-label", "Back to Chats");
+      back.innerHTML = I.back;
+      back.onclick = function () { setMode("dms"); };
+      titleNode.prepend(back);
+    }
     if (pill.parentNode !== chat) chat.appendChild(pill);
     if (pane.parentNode !== chat) { chat.appendChild(pane); S.mode === "dms" && (S.cur ? openThread(S.cur) : renderInbox()); }
     if (!filt.isConnected) document.head.appendChild(filt);
@@ -95,10 +105,12 @@
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
       clearCallProblem();
-      threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="room";loading=null;loadError=false;
+      threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;loading=null;loadError=false;
       S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
+    chat.classList.toggle("dmx-on", on && S.mode === "dms");
+    chat.classList.toggle("dmx-room", on && S.mode === "room");
     pill.hidden = !on;
     pill.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-m") === S.mode); });
     var n = unread(), b = pill.querySelector(".dmx-badge");
@@ -111,13 +123,19 @@
     closeDrop(); threadEpoch++;
     S.mode = m === "dms" ? "dms" : "room";
     chat.classList.toggle("dmx-on", S.mode === "dms");
-    if (S.mode === "room") { S.cur = null; pane.innerHTML = ""; paintFilter(); paintPill(); try { C().scrollToLatest && C().scrollToLatest(); } catch (e) {} return; }
+    if (S.mode === "room") {
+      S.cur = null; pane.innerHTML = ""; paintFilter(); paintPill();
+      document.dispatchEvent(new Event("mp-chat-open-room"));
+      C().scrollToLatest?.(true);
+      return;
+    }
+    document.dispatchEvent(new Event("mp-chat-close-room"));
     paintPill();
     if (id) return openThread(id);
     S.cur = null;
     paintFilter();
     renderInbox();
-    window.scrollTo(0, 0);
+    window.scrollTo(0, inboxScroll);
     load();
   }
   function load() {
@@ -144,17 +162,46 @@
   }
 
   /* ---------- inbox ---------- */
+  function previewText(text) {
+    var clean = String(text || "").replace(/\s+/g, " ").trim();
+    var parts = clean.split(/(^|[\s(])(@[A-Za-z0-9_](?:[A-Za-z0-9_.]{0,29}[A-Za-z0-9_])?)(?![A-Za-z0-9_])/);
+    return parts.map(function (part, i) { return i % 3 === 2 ? '<span class="dmx-mention">' + esc(part) + '</span>' : esc(part); }).join("");
+  }
+  function paintGlobePresence() {
+    var tag = pane && pane.querySelector(".dmx-online-count");
+    if (!tag) return;
+    var n = Number(window.MPOnlineCount);
+    tag.textContent = Number.isFinite(n) ? " · " + n.toLocaleString() + " online" : "";
+  }
+  document.addEventListener("mp-chat-online-count", paintGlobePresence);
   function renderInbox() {
-    if(!pane)return;
-    var scroll=pane.scrollTop;
-    var rows = S.threads.map(function (t) {
-      var call = (S.calls[t.id] || []).length, last = t.last ? (t.kind === "group" ? t.last.user + ": " : "") + t.last.text : "say hi";
-      var a = others(t).length > 1 ? '<span class="dmx-duo">' + others(t).slice(0, 2).map(function (m) { return av(m, 34); }).join("") + "</span>" : av(others(t)[0] || { username: "?" }, 50);
-      return '<button type="button" class="dmx-row' + (t.unread?" unread":"") + '" data-open="' + esc(t.id) + '">' + a + '<span class="dmx-row-m"><b>' + esc(title(t)) + "</b><small>" + esc(last) + '</small></span><span class="dmx-row-r"><small>' + esc(t.last ? ago(t.last.ts) : "") + "</small>" + (call ? '<i class="dmx-oncall">' + I.phone + "on call</i>" : t.unread ? '<i class="dmx-badge">' + t.unread + "</i>" : "") + "</span></button>";
+    if (!pane || !me()) return;
+    var active = document.activeElement;
+    var key = pane.contains(active) ? active.getAttribute("data-open") || active.getAttribute("data-filter") || active.getAttribute("data-act") : null;
+    var owner = low(me().username);
+    var filtered = S.threads.filter(function (t) { return inboxFilter === "all" || (inboxFilter === "groups" ? t.kind === "group" : t.kind !== "group"); });
+    var rows = filtered.map(function (t) {
+      var call = (S.calls[t.id] || []).length, faces = others(t), group = t.kind === "group";
+      var last = t.last, sender = last && last.user;
+      var prefix = sender && low(sender) === owner ? "You: " : sender && group ? sender + ": " : "";
+      var snippet = last ? (last.text || (last.media ? "Attachment" : "New message")) : "Say hi";
+      var time = last?.ts || t.lastTs, n = Math.max(0, Number(t.unread) || 0);
+      var icon = group ? (faces.some(function (m) { return m.hasAvatarImg; }) ? av(faces.find(function (m) { return m.hasAvatarImg; }), 44) : '<span class="dmx-group-orb">' + I.group + '</span>') : av(faces[0] || { username: "?" }, 44);
+      return '<button type="button" class="dmx-row' + (n ? ' unread' : '') + '" data-open="' + esc(t.id) + '">' + icon
+        + '<span class="dmx-row-m"><b>' + esc(title(t)) + '</b><small>' + esc(prefix) + previewText(snippet) + '</small></span><span class="dmx-row-r">'
+        + (time ? '<small>' + ago(time) + '</small>' : '') + (call ? '<i class="dmx-oncall">' + I.phone + 'on call</i>' : n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span></button>';
     }).join("");
-    pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><h2>DMs</h2><button type="button" class="dmx-new" data-act="new">' + I.plus + "New</button></div>" + (loadError?'<p class="dmx-empty" role="status">Couldn’t load your DMs. <button type="button" data-act="retry">Retry</button></p>'+rows:rows || '<p class="dmx-empty">No DMs yet. Tap someone in Globe chat or hit New.</p>') + "</div>";
-    pane.scrollTop=scroll;
-    paintPill();
+    var filters = [["all","All"],["dms","DMs"],["groups","Groups"]].map(function (item) {
+      return '<button type="button" data-filter="' + item[0] + '" aria-pressed="' + (item[0] === inboxFilter) + '">' + item[1] + '</button>';
+    }).join("");
+    pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><h2>Chats</h2><div class="dmx-inbox-actions">'
+      + '<button type="button" class="dmx-ib" data-act="new-group" aria-label="New group">' + I.addp + '</button><button type="button" class="dmx-ib" data-act="new" aria-label="New message">' + I.pen + '</button>'
+      + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world">' + I.globe + '</span><span class="dmx-row-m"><b>Globe</b><small><i aria-hidden="true"></i>Global chat<span class="dmx-online-count"></span></small></span><span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
+      + '<div class="dmx-inbox-filters" role="group" aria-label="Filter conversations">' + filters + '</div><div class="dmx-inbox-rows">'
+      + (loadError ? '<p class="dmx-empty" role="status">Couldn’t load your chats. <button type="button" data-act="retry">Retry</button></p>' : '')
+      + (rows || (loadError ? '' : '<p class="dmx-empty">' + (loading ? 'Loading conversations…' : inboxFilter === "groups" ? "No group chats yet." : inboxFilter === "dms" ? "No direct messages yet." : "No conversations yet.") + '</p>')) + '</div></div>';
+    paintGlobePresence();
+    if (key) Array.from(pane.querySelectorAll('button')).find(function (b) { return b.dataset.open === key || b.dataset.filter === key || b.dataset.act === key; })?.focus({preventScroll:true});
   }
 
   /* ---------- new chat sheet ---------- */
@@ -162,7 +209,7 @@
     const chosen=new Set(prefill?[low(prefill)]:[]),owner=low(me()?.username);
     const faces=new Map();
     let epoch=0,timer,closed=false,pending=false;
-    const morph=MPProfiles.openSheet({title:"New message",owner:"dm",maxHeight:540,onClose(){closed=true;clearTimeout(timer);}});
+    const morph=MPProfiles.openSheet({title:group?"New group":"New message",owner:"dm",maxHeight:540,onClose(){closed=true;clearTimeout(timer);}});
     if(!morph)return;
     const w=document.createElement("div");
     w.className="dmx-scrim dmx-inline-sheet";
@@ -172,7 +219,7 @@
     function paint(){
       chips.replaceChildren();
       chosen.forEach(name=>{const b=document.createElement("button");b.type="button";b.textContent="@"+name+" ×";b.onclick=()=>{chosen.delete(name);paint();search();};chips.append(b);});
-      title.hidden=chosen.size<2;submit.disabled=pending||!chosen.size;
+      title.hidden=!group&&chosen.size<2;submit.disabled=pending||chosen.size<(group?2:1);
       submit.textContent=pending?"Starting…":chosen.size>1?"Start group · "+chosen.size:"Start chat";
       if(chosen.size)submit.insertAdjacentHTML("afterbegin",'<span class="dmx-stack">'+[...chosen].slice(0,3).map(name=>av(faces.get(name)||{username:name},24)).join("")+"</span>");morph.resize();
     }
@@ -209,7 +256,7 @@
       },200);
     }
     input.oninput=search;
-    form.onsubmit=async e=>{e.preventDefault();if(!chosen.size||pending)return;pending=true;paint();
+    form.onsubmit=async e=>{e.preventDefault();if(chosen.size<(group?2:1)||pending)return;pending=true;paint();
       const ok=await start([...chosen],chosen.size>1?title.value.trim():"",false,()=>!closed&&w.isConnected);
       if(ok)morph.close();else{pending=false;paint();}
     };
@@ -232,7 +279,8 @@
     closeDrop();
     ++threadEpoch;
     S.cur = id;
-    pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
+    document.dispatchEvent(new Event("mp-chat-close-room"));
+    pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Opening chat…</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
     paintFilter();
     renderHead();
     paintCall();
@@ -262,7 +310,7 @@
       upsert(j.thread);S.calls[id]=j.thread.call||[];
       if(C().dmIngest)C().dmIngest(id,j.messages||[]);
       mergeReceipts(id,j.seen);paintReceipts(id);
-      if(initial){renderHead();paintFilter();paintCall();if(C().scrollToLatest)C().scrollToLatest();}
+      if(initial){renderHead();paintFilter();paintCall();if(C().scrollToLatest)C().scrollToLatest(true);}
       paintPill();
       markRead(id);
     }).catch(function(){if(initial&&current())toast("Couldn’t load messages yet. Retrying…");}).finally(function(){if(historyRequest===req)historyRequest=null;});
@@ -284,7 +332,7 @@
       sub='<small class="dmx-head-presence" aria-hidden="true" style="--dmx-presence-delay:-'+Math.round(phase)+'ms"><span>'+esc(members)+'</span><span>'+esc(online)+'</span></small><span class="gl-sr" id="dmx-head-counts">'+esc(members+", "+online)+'</span>';
       describe=' aria-describedby="dmx-head-counts"';
     }
-    h.innerHTML = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to DMs">' + I.back + "</button>" + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group"' + describe + ' aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + stack(t, 32) + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b>" + sub + "</span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-ib-soft" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group">' + I.pen + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phone + "</button>";
+    h.innerHTML = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + "</button>" + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group"' + describe + ' aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + stack(t, 32) + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b>" + sub + "</span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-ib-soft" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options">' + '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>' + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phone + "</button>";
     var hd = pane.querySelector(".dmx-head.open");
     hd && renderDrop(t);
     paintFilter();
@@ -383,12 +431,16 @@
   }
   function onPaneClick(e) {
     var o = e.target.closest("[data-open]");
-    if (o) return openThread(o.getAttribute("data-open"));
+    if (o) { inboxScroll = window.scrollY; return openThread(o.getAttribute("data-open")); }
+    var filter = e.target.closest("[data-filter]");
+    if (filter) { inboxFilter = filter.dataset.filter; renderInbox(); return; }
     var b = e.target.closest("[data-act]");
     if (!b) return;
     var a = b.getAttribute("data-act"), t = thread(S.cur);
     if (a === "retry") return load();
     if (a === "new") return newSheet("", false);
+    if (a === "new-group") return newSheet("", true);
+    if (a === "room") { inboxScroll = window.scrollY; return setMode("room"); }
     if (a === "back") return setMode("dms");
     if (a === "edit" && t) return toggleDrop(t);
     if (a === "leave" && t && !b.disabled) {b.disabled=true;return leaveGroup(t,b);}
@@ -953,6 +1005,7 @@
     if (mount() && me()) {
       clearInterval(boot);
       paintPill();
+      if (S.mode === "dms" && !S.cur) renderInbox();
       load().then(function () {
         if (want && /^[a-z0-9-]{6,40}$/.test(want)) {
           try { history.replaceState(null, "", location.pathname + (location.hash || "#journal")); } catch (e) {}
@@ -965,4 +1018,11 @@
   window.addEventListener("scroll",function(){if(S.cur)markRead(S.cur);},{passive:true});
   document.addEventListener("mp-dismiss-menu",closeDrop);
   window.MPDM = { dismiss:closeDrop, open: setMode, start: start, call: joinCall, leave: leaveCall, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  mount();
+  document.addEventListener("mp-auth", function () {
+    if (mount() && me() && S.mode === "dms" && !S.cur) {
+      renderInbox();
+      load();
+    }
+  });
 })();
