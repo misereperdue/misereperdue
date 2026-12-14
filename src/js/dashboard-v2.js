@@ -444,7 +444,7 @@
   }
   function overview(pane, ctx) {
     /* the range switch: every chart and total below follows it */
-    var rangeSeg = segment(RANGES, ctx.range, function (r) { ctx.setRange(r); }, "dz-range");
+    var rangeSeg = segment(RANGES, ctx.range, function (r) { ctx.setRange(r); }, "dz-range dz-time-range");
     /* headline: the numbers that are "now", once */
     var head = el("section", "dz-card dz-head");
     head.innerHTML = '<div class="dz-kpis"><div><small>Members</small><b data-k="members">–</b></div><div><small>VIP</small><b data-k="vip">–</b></div><div><small><i class="dz-dot"></i>Online</small><b data-k="online">–</b></div></div><div class="dz-status"></div>';
