@@ -23,6 +23,7 @@
   var ctx = cv.getContext("2d", { alpha: false });
   if (!ctx) return;
   var root = document.documentElement;
+  var touch = window.matchMedia && matchMedia("(pointer: coarse)");
   var rm = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
   var PAL = {
@@ -292,7 +293,7 @@
   function resize() {
     var rc = cv.getBoundingClientRect();
     var w = Math.max(1, Math.round(rc.width)), h = Math.max(1, Math.round(rc.height));
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.min(touch && touch.matches ? 1.5 : 2, window.devicePixelRatio || 1);
     // --sky-ext (light mode): extra canvas height below the sky that only
     // holds the fade into the page; clouds/moon lay out in the sky part (H)
     var ext = parseFloat(getComputedStyle(cv).getPropertyValue("--sky-ext")) || 0;
@@ -463,6 +464,7 @@
   var raf = 0, visible = true;
   function frame(ts) {
     raf = 0;
+    if (touch && touch.matches && last && ts - last < 32) { schedule(); return; }
     var dt = last ? Math.min(0.05, (ts - last) / 1000) : 0;
     last = ts;
     draw(dt);

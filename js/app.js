@@ -43,28 +43,31 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
           document.head.appendChild(s);
         });
       }
-      /* Snappy boot (per dc): shop + forum first (visible tabs), defer dashboard/icons to idle */
-      var jobs = [];
-      // Shop chain: shop.js renders with MP + MPCatalog.
-      jobs.push(Promise.all([
-        loadOne(MP_PIN("js/catalog.js"), 0),
-        loadOne(MP_PIN("js/cart.js"), 0)
-      ]).then(function () { return loadOne(MP_PIN("js/shop.js"), 0); }));
-      // vip3d.js / mask3d.js are loaded on demand by shop.js (lazy3d).
-      // Forum chain: patch after forum3.js.
-      jobs.push(loadOne(MP_PIN("js/forum3.js"), 0).then(function () { return loadOne(PATCH, 0); }));
-      function loadSecondary() {
-        return Promise.all([
-          loadOne(MP_PIN("js/dashboard-v2.js"), 0),
-          loadOne(MP_PIN("js/social-logos.js"), 0),
-          loadOne(MP_PIN("js/ph-icons.js"), 0)
-        ]);
+      var shop, forum;
+      function loadShop() {
+        return shop || (shop = Promise.all([
+          loadOne(MP_PIN("js/catalog.js"), 0), loadOne(MP_PIN("js/cart.js"), 0)
+        ]).then(function () { return loadOne(MP_PIN("js/shop.js"), 0); }));
       }
-      var boot = (window.Promise && Promise.allSettled) ? Promise.allSettled(jobs) : Promise.all(jobs);
-      boot.then(function () {
-        var ric = window.requestIdleCallback || function (cb) { setTimeout(cb, 200); };
-        ric(function () { loadSecondary(); }, { timeout: 1500 });
-      });
+      function loadForum() {
+        return forum || (forum = loadOne(MP_PIN("js/forum3.js"), 0).then(function () { return loadOne(PATCH, 0); }));
+      }
+      window.MPWarmView = function (view) {
+        if (view === "shop" || view === "cart" || view === "product") return loadShop();
+        if (view === "forum") return loadForum();
+      };
+      // Let the first screen paint before the off-screen tabs compete for CPU or bandwidth.
+      document.addEventListener("mp-first-paint", function () {
+        setTimeout(loadForum, 300); // Notifications also use the forum module outside Globe.
+        setTimeout(function () {
+          var idle = window.requestIdleCallback || function (cb) { setTimeout(cb, 80); };
+          idle(function () {
+            loadOne(MP_PIN("js/dashboard-v2.js"), 0);
+            loadOne(MP_PIN("js/social-logos.js"), 0);
+            loadOne(MP_PIN("js/ph-icons.js"), 0);
+          }, {timeout: 900});
+        }, 500);
+      }, {once:true});
     })();
   
 
@@ -210,6 +213,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       if (!chatCover) return;
       clearTimeout(chatCover.timer);
       clearTimeout(chatCover.finishTimer);
+      clearTimeout(chatCover.showTimer);
       chatCover.node.remove();
       chatCover = null;
       document.documentElement.classList.remove("mp-chat-loading");
@@ -224,6 +228,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       if (chatCover !== state || state.finishing) return;
       state.finishing = true;
       clearTimeout(state.timer);
+      clearTimeout(state.showTimer);
       var reveal = function () {
         if (chatCover !== state || state.revealing) return;
         state.revealing = true;
@@ -251,8 +256,8 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
         });
       };
       positionChat();
-      state.finishTimer = setTimeout(reveal, 1000);
-      if (window.MPEyes && !timedOut) MPEyes.finish(state.node).then(reveal, reveal);
+      state.finishTimer = setTimeout(reveal, 360);
+      if (window.MPEyes && !timedOut && !state.node.hidden) MPEyes.finish(state.node).then(reveal, reveal);
       else reveal();
     }
     function openChatCover(initial) {
@@ -260,6 +265,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       if (chatCover) return chatCover;
       var node = document.createElement("div");
       node.className = "mp-chat-load-logo";
+      node.hidden = true;
       node.setAttribute("role", "status");
       node.setAttribute("aria-label", "Loading chat");
       MPEyes.mount(node);
@@ -268,6 +274,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       document.documentElement.classList.add("mp-chat-loading");
       document.getElementById("journal").setAttribute("aria-busy", "true");
       document.body.appendChild(node);
+      state.showTimer = setTimeout(function () { if (chatCover === state && !state.finishing) node.hidden = false; }, 120);
       state.timer = setTimeout(function () { finishChatCover(state, true); }, initial ? 8000 : 2200);
       return state;
     }
@@ -355,40 +362,27 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
         else positionChat();
       }
     });
-    // Reveal on DOMContentLoaded (HTML parsed), NOT window load — load
-    // waits for every image/video on the page, which made the splash
-    // linger. Images now have reserved boxes (no jump), so they can
-    // finish loading after the reveal. applyCropHero stays on load
-    // (it needs the hero video metadata).
     window.addEventListener("load", function () { applyCropHero(); });
     document.addEventListener("DOMContentLoaded", function () {
-      if (current.type === "journal" && !isAuthView()) {
-        setTimeout(revealPage, 60);
-      } else {
-        // Non-chat + auth: scroll to top first, then reveal.
-        // Wait 500ms to let Safari's async restoration fire (and be held
-        // at 0 by holdScrollAtTop) before revealing.
-        window.scrollTo(0, 0);
-        // Speed: the 500ms wait is for Safari's scroll restoration, which only happens on
-        // reload / back-forward. A fresh open has nothing to restore, so the Store reveals
-        // as soon as it has drawn its products (never later than the old 500ms).
-        var fresh = false;
-        try {
-          var ne = performance.getEntriesByType("navigation")[0];
-          fresh = ne ? ne.type === "navigate" : performance.navigation.type === 0;
-        } catch (e) {}
-        if (!fresh) { setTimeout(revealPage, 500); return; }
-        // fresh open of Globe / signed-out Chat / anything but the Store: nothing to restore, so no 500ms
-        // wait (speed pass; same reveal, ~0.45s sooner). The Store still waits for its products below.
-        if (current.type !== "shop") { setTimeout(revealPage, 60); return; }
-        var t0 = Date.now();
-        (function waitShop() {
-          var el = Date.now() - t0, g = document.getElementById("shop-grid");
-          var ready = !!(g && g.firstElementChild && !g.querySelector(".lg-spin-wrap"));
-          if (el >= 500 || (el >= 60 && ready)) revealPage();
-          else setTimeout(waitShop, 30);
-        })();
-      }
+      // Keep Safari’s scroll correction, but don’t make the whole app sit behind a timer.
+      // The current view can paint immediately while its own payload is still coming in.
+      assertScroll();
+      var route = current.type;
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          revealPage();
+          document.dispatchEvent(new Event("mp-first-paint"));
+          var inputAt = pinState.lastTouchAt;
+          // iOS can restore a position a frame after reload. Correct only on the same
+          // top-anchored screen, and never fight a touch, wheel, or opening a product.
+          [50, 135].forEach(function (delay) {
+            setTimeout(function () {
+              if (current.type === route && route !== "journal" && route !== "product" &&
+                  inputAt === pinState.lastTouchAt && window.scrollY > 2) window.scrollTo(0, 0);
+            }, delay);
+          });
+        });
+      });
     });
     // Disable bfcache entirely: Safari's scroll restoration is tied to it.
     // With bfcache off, every load is fresh and starts at top.
@@ -415,6 +409,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       if (current.type && current.type !== "product") viewScroll[current.type] = window.scrollY;
       var prevType = current.type;
       current = { type: view, id: id || "" };
+      if (window.MPWarmView) MPWarmView(view);
       if (view !== "journal") closeChatCover();
       var signedIn = window.MPAuthUser;
       if (!signedIn && !isAuthView()) {
@@ -568,17 +563,18 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
         return true;
       }
       if ((m = h.match(/^#product\/(.+)$/))) {
+        var productLoad = window.MPWarmView && MPWarmView("product");
         var pid = decodeURIComponent(m[1]);
         var tryOpen = function () {
+          if (location.hash !== h) return true;
           if (window.MPShop && MPShop.openProduct) { MPShop.openProduct(pid); return true; }
           return false;
         };
-        tryOpen();
-        // Retry once products load (the catalog fetch is async)
-        var iv = setInterval(function () {
-          if (tryOpen()) { clearInterval(iv); }
-        }, 500);
-        setTimeout(function () { clearInterval(iv); }, 8000);
+        if (!tryOpen()) {
+          var iv = setInterval(function () { if (tryOpen()) clearInterval(iv); }, 500);
+          if (productLoad) productLoad.then(function () { if (tryOpen()) clearInterval(iv); });
+          setTimeout(function () { clearInterval(iv); }, 8000);
+        }
         return true;
       }
       if (h === "#shop") { show("shop"); return true; }

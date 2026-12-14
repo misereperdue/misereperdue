@@ -5277,13 +5277,12 @@ html:not(.mp-chat-loading) #journal .chat-msgs{transition:opacity .15s ease-out}
 .mp-chat-load-logo{position:fixed;z-index:24;inset:0;display:grid;place-items:center;color:var(--ink);pointer-events:none}
 body:has(#chat.dmx-on) .mp-chat-load-logo{display:none}
 .mp-chat-load-logo .mp-pr-eyes{width:clamp(88px,24vw,108px);animation:mp-chat-eyes-in .18s ease-out both}
-.mp-chat-load-logo:not(.is-winking) .mp-pr-r{transform:scaleY(-.4)}
+.mp-chat-load-logo[hidden]{display:none}
 .mp-chat-load-note{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 @keyframes mp-chat-eyes-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){
   html:not(.mp-chat-loading) #journal .chat-msgs{transition:none}
   .mp-chat-load-logo .mp-pr-eyes{animation:none}
-  .mp-chat-load-logo:not(.is-winking) .mp-pr-r{transform:none}
 }
 html.mp-pr-hold,html.mp-pr-hold body{overscroll-behavior-y:none}
 html.mp-pr-hold #shop.on,html.mp-pr-hold #product.on,html.mp-pr-hold #cart.on{will-change:transform}
@@ -14060,3 +14059,5 @@ html.mp-bnav #journal.on #chat.dmx-room .chat-head{display:flex!important;positi
 #journal.on #chat:is(.dmx-thread,.dmx-room) .chat-msgs{padding-top:64px}
 html.mp-bnav:not(.mpd-typing) #journal.on #chat:is(.dmx-thread,.dmx-room) .chat-inputrow{--cr-up:8px}
 html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}
+
+#shop.on #shop-grid:empty::before{content:"";height:180px;border-radius:var(--r-4);background:var(--fill)}
