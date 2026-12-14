@@ -13977,3 +13977,13 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inline .dmx-user-actions button:is(:active,:focus-visible){background:var(--dg-fill);color:var(--ink)}
 .dmx-set-help{margin:0 4px;font:500 11px/1.3 var(--font);color:var(--muted)}
 .dmx-inbox .dmx-row:first-of-type{margin-top:3px}
+
+/* The DM info bar uses one quiet presence line and unoutlined avatars. */
+.dmx-head-row .dmx-stack .dmx-av{box-shadow:none;border:0}
+.dmx-head-presence{display:grid;position:relative;line-height:1.3}
+.dmx-head-presence>span{grid-area:1/1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmx-head-presence>span:first-child{animation:dmx-show-count 8.4s linear infinite;animation-delay:var(--dmx-presence-delay,0ms)}
+.dmx-head-presence>span:last-child{opacity:0;animation:dmx-show-online 8.4s linear infinite;animation-delay:var(--dmx-presence-delay,0ms)}
+@keyframes dmx-show-count{0%,44%{opacity:1;transform:translateY(0)}48%{opacity:0;transform:translateY(-3px)}49%,96%{opacity:0;transform:translateY(3px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes dmx-show-online{0%,48%{opacity:0;transform:translateY(3px)}52%,92%{opacity:1;transform:translateY(0)}96%,100%{opacity:0;transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.dmx-head-presence>span:first-child{animation:none}.dmx-head-presence>span:last-child{display:none;animation:none}}
