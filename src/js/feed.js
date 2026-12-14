@@ -1489,44 +1489,114 @@
     } else if (e) e.remove();
   }
   /* Latest / Saved (per dc, #460): left-aligned pills with icons; the raised pill slides to the one you pick */
-  function directory(t){
-    var nav=el("div","gl-nav"),search=el("div","gl-search"),field=el("input"),out=el("div","gl-results");
-    var toggle=btn("gl-toggle",'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>',"Search directory");
-    field.placeholder="People, posts, brands";field.setAttribute("aria-label","Search people, posts and brands");field.type="search";field.hidden=out.hidden=true;
-    search.append(toggle,field);nav.append(t,search,out);
-    var epoch=0,timer;const recentQueries=new Map();
-    function close(){epoch++;nav.classList.remove("searching");field.hidden=out.hidden=true;t.inert=false;toggle.setAttribute("aria-expanded","false");}
-    toggle.onclick=()=>{if(!field.hidden)return close();nav.classList.add("searching");t.inert=true;field.hidden=false;field.focus();toggle.setAttribute("aria-expanded","true");field.oninput();};
-    field.onkeydown=e=>{if(e.key==="Escape")close();};
-    nav.onfocusout=e=>{if(!nav.contains(e.relatedTarget)&&!e.relatedTarget)setTimeout(()=>{if(!nav.contains(document.activeElement))close();},180);};
-    field.oninput=()=>{
-      var token=++epoch,q=field.value.trim();clearTimeout(timer);out.hidden=!q;out.textContent="Searching…";if(!q)return;
-      timer=setTimeout(async()=>{
-        try{
-          var query=encodeURIComponent(q),cached=recentQueries.get(q),[users,data]=cached && Date.now()-cached.time<15000 ? cached.results : await Promise.all([lookupPeople(q),api("/api/directory?q="+query)]);
-          recentQueries.set(q,{time:Date.now(),results:[users,data]});if(recentQueries.size>24)recentQueries.delete(recentQueries.keys().next().value);
-          if(token!==epoch||!nav.isConnected)return;
-          out.replaceChildren();
-          function row(title,sub,action,face){
-            var b=btn("gl-result","");if(face)b.append(face);else b.append(el("b","gl-monogram",esc(title.replace(/^@/,"").slice(0,2).toUpperCase())));
-            b.insertAdjacentHTML("beforeend","<span><strong>"+esc(title)+"</strong><small>"+esc(sub)+"</small></span>");
-            b.onclick=()=>{close();action(b);};out.append(b);
-          }
-          if(users.length)out.append(el("small","gl-heading","People"));users.forEach(u=>row("@"+u.username,"Profile · #"+u.numId,b=>openProfile(u.username,b),avButton(u.username,u).firstElementChild));
-          if(data.brands.length)out.append(el("small","gl-heading","Brands"));await brandList();if(token!==epoch)return;data.brands.forEach(b=>row(b.name,"Tagged posts",()=>openBrand(b.id),el("span","gl-brand-face",brandFace(b.id).mark)));
-          async function posts(d){
-            if(token!==epoch||!nav.isConnected)return;
-            if(d.posts.length)out.append(el("small","gl-heading","Posts"));d.posts.forEach(p=>row("@"+p.author+" · "+p.stars+" ★",p.text||"Media post",()=>openPost(p.id)));
-            if(d.next){
-              var more=btn("gl-result","Search older posts");out.append(more);
-              more.onclick=async()=>{more.disabled=true;try{var page=await api("/api/directory?q="+query+"&offset="+d.next);more.remove();await posts(page);}catch(e){more.disabled=false;}};
-              if(out.childElementCount===1&&d.next<=120)more.click();
-            }else if(!out.children.length)out.textContent="No matches";
-          }
-          await posts(data);
-        }catch(e){if(token===epoch)out.textContent="Search unavailable. Try again.";}
-      },240);
+  function directory(t) {
+    var nav=el("div","gl-nav"), search=el("div","gl-search"), field=el("input"), toggle=btn("gl-toggle",I.search,"Search directory");
+    var clear=btn("gl-clear","×","Clear search"), out=el("div","gl-results"), filters=el("div","gl-filters"), results=el("div","gl-result-list"), status=el("span","gl-sr");
+    var arrow='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    field.type="search";field.enterKeyHint="search";field.placeholder="People, posts, brands";field.setAttribute("aria-label","Search people, posts and brands");
+    status.setAttribute("role","status");out.id="gl-directory-results";out.setAttribute("role","region");out.setAttribute("aria-label","Search results");
+    toggle.setAttribute("aria-controls",out.id);toggle.setAttribute("aria-expanded","false");filters.setAttribute("role","group");filters.setAttribute("aria-label","Filter search results");
+    field.hidden=out.hidden=clear.hidden=true;search.append(toggle,field,clear);out.append(filters,status,results);nav.append(t,search,out);
+    var epoch=0,timer,current=null,active="All",buttons=[],recent=new Map();
+    ["All","People","Posts","Brands"].forEach(function(name){
+      var b=btn("gl-filter",name);buttons.push([name,b]);filters.append(b);
+      b.onclick=function(){active=name;results.scrollTop=0;paint();};
+    });
+    function close(restore){
+      epoch++;clearTimeout(timer);nav.classList.remove("searching");field.hidden=out.hidden=clear.hidden=true;t.inert=false;
+      toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Search directory");toggle.innerHTML=I.search;
+      if(restore)toggle.focus();
+    }
+    toggle.onclick=function(){
+      if(!field.hidden)return close(true);
+      nav.classList.add("searching");t.inert=true;field.hidden=out.hidden=false;
+      toggle.setAttribute("aria-expanded","true");toggle.setAttribute("aria-label","Close search");toggle.textContent="×";field.focus();queue();
     };
+    nav.onkeydown=function(e){if(e.key==="Escape"&&!field.hidden){e.preventDefault();e.stopPropagation();close(true);}};
+    nav.onfocusout=function(e){if(e.relatedTarget&&!nav.contains(e.relatedTarget))close(false);};
+    clear.onclick=function(){field.value="";field.focus();queue();};field.oninput=queue;
+    function state(title,hint,icon){
+      var box=el("div","gl-state",icon||I.search), head=el("strong"), small=el("small");
+      head.textContent=title;small.textContent=hint;box.append(head,small);results.append(box);
+    }
+    function section(name){
+      var group=el("section","gl-result-group");group.setAttribute("aria-label",name);group.append(el("h3","gl-heading",name));results.append(group);return group;
+    }
+    function row(group,type,title,sub,meta,face,thumb,action){
+      var b=btn("gl-result gl-row gl-row-"+type,""), copy=el("span","gl-row-copy"), head=el("strong"), detail=el("small");
+      head.textContent=title;detail.textContent=sub;copy.append(head,detail);
+      if(meta){var info=el("span","gl-row-meta");info.textContent=meta;copy.append(info);}
+      b.append(face,copy);if(thumb)b.append(thumb);if(type!=="post")b.append(el("span","gl-row-arrow",arrow));
+      b.onclick=function(){close(false);action(b);};group.append(b);
+    }
+    function paint(){
+      results.replaceChildren();buttons.forEach(function(item){item[1].setAttribute("aria-pressed",String(item[0]===active));});
+      if(!current){status.textContent="";state("Explore Globe","Search for people, conversations, or brands.");return;}
+      if(current.initial){
+        status.textContent="Searching";var skel=el("div","gl-result-skeletons");skel.setAttribute("aria-hidden","true");
+        for(var i=0;i<3;i++)skel.append(el("div","gl-result-skeleton","<i></i><span><b></b><b></b></span>"));
+        results.append(skel);return;
+      }
+      if(current.error){status.textContent="Search unavailable";state("Search unavailable","Try again in a moment.");return;}
+      var users=(active==="All"||active==="People")?current.people:[], posts=(active==="All"||active==="Posts")?current.posts:[], brands=(active==="All"||active==="Brands")?current.brands:[];
+      var moreVisible=(active==="All"||active==="Posts")&&!!current.next, group, count=users.length+posts.length+brands.length;
+      status.textContent=count?count+(count===1?" result":" results"):"No matches in loaded results";
+      if(users.length){
+        group=section("People");users.forEach(function(u){
+          row(group,"person","@"+u.username,u.numId==null?"Profile":"Profile · #"+u.numId,"",avatarNode(u.username,u,"sm"),null,function(b){openProfile(u.username,b);});
+        });
+      }
+      if(posts.length||moreVisible){
+        group=section("Posts");posts.forEach(function(p){
+          var photo=p.media&&(typeof p.media==="object"?p.media.id:p.media),thumb;
+          if(photo&&p.media.kind!=="video"){
+            thumb=el("img","gl-post-thumb");thumb.src=media(photo);thumb.alt="";thumb.loading="lazy";thumb.onerror=function(){thumb.remove();};
+          }
+          row(group,"post","@"+p.author,p.text||"Media post",p.stars?p.stars+(p.stars===1?" Star":" Stars"):"",avatarNode(p.author,null,"sm"),thumb,function(){openPost(p.id);});
+        });
+        if(moreVisible){
+          var more=btn("gl-more",current.loading?"Searching older posts…":"Search older posts");
+          more.disabled=current.loading;more.onclick=function(){loadMore(current);};group.append(more);
+        }
+      }
+      if(brands.length){
+        group=section("Brands");brands.forEach(function(b){
+          row(group,"brand",b.name,"Tagged posts","",el("span","gl-brand-face",brandFace(b.id).mark),null,function(){openBrand(b.id);});
+        });
+      }
+      if(!count&&!moreVisible)state(active==="All"?"No results":"No "+active.toLowerCase()+" found","Try a different search.");
+    }
+    function pageFor(q,offset){return api("/api/directory?q="+encodeURIComponent(q)+(offset?"&offset="+offset:"")).then(function(r){if(!r||!r.ok||!Array.isArray(r.posts))throw Error("directory unavailable");return r;});}
+    function still(r){return current===r&&r.epoch===epoch&&nav.isConnected;}
+    async function loadMore(r){
+      if(!r||!r.next||r.loading)return;
+      r.loading=true;paint();
+      try{
+        var page=await pageFor(r.q,r.next);if(!still(r))return;
+        r.posts=r.posts.concat(page.posts||[]);r.next=page.next>r.next?page.next:null;
+      }catch(_){if(still(r))toast("Couldn't load more posts. Try again.");}
+      finally{if(still(r)){r.loading=false;paint();var next=results.querySelector(".gl-more");if(next)next.focus({preventScroll:true});}}
+    }
+    function queue(){
+      var q=field.value.trim(),token=++epoch;clearTimeout(timer);clear.hidden=!field.value;results.scrollTop=0;
+      current=q?{q:q,epoch:token,initial:true}:null;paint();if(!q)return;
+      var r=current;
+      timer=setTimeout(async function(){
+        try{
+          var hit=recent.get(q),pair=hit&&Date.now()-hit.time<15000?hit.results:await Promise.all([lookupPeople(q),pageFor(q)]);
+          recent.set(q,{time:Date.now(),results:pair});if(recent.size>24)recent.delete(recent.keys().next().value);
+          if(!still(r))return;
+          var data=pair[1],found=data.posts||[],next=data.next;
+          while(!found.length&&next&&next<=120&&still(r)){
+            var page=await pageFor(q,next);if(!still(r))return;
+            found=page.posts||[];next=page.next>next?page.next:null;
+          }
+          if(data.brands&&data.brands.length)await brandList().catch(function(){});
+          if(!still(r))return;
+          Object.assign(r,{initial:false,people:pair[0]||[],posts:found,brands:data.brands||[],next:next});paint();
+        }catch(_){if(still(r)){r.initial=false;r.error=true;paint();}}
+      },240);
+    }
     return nav;
   }
   function editAction(items,p,r){

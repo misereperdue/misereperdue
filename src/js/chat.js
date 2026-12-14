@@ -6195,13 +6195,14 @@
             window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }),
           !t && !window.__chatBatchLoading && r)
         ) {
-          for (var P = a.querySelectorAll(".chat-msg:not(.chat-typing-msg)"); P.length > 100;) {
+          var lane = e.threadId ? '.chat-msg[data-dm="' + CSS.escape(e.threadId) + '"]' : ".chat-msg:not(.chat-typing-msg):not([data-dm])";
+          for (var P = a.querySelectorAll(lane); P.length > 100;) {
             var I = P[0],
               q = I.getAttribute("data-id");
             (q && De[q] && Ue.push(De[q]),
               q && delete u[q],
               I.remove(),
-              (P = a.querySelectorAll(".chat-msg:not(.chat-typing-msg)")));
+              (P = a.querySelectorAll(lane)));
           }
           P.length <= 100 && Te() && window.scrollTo(0, document.documentElement.scrollHeight);
         }
@@ -10124,8 +10125,19 @@
     (window.MPChat.api = E),
     (window.MPChat.dmIngest = function (id, list) {
       var bx = Le();
-      bx && bx.querySelectorAll('.chat-msg[data-dm="' + CSS.escape(id) + '"]').forEach(function (n) { var k = n.getAttribute("data-id"); delete u[k]; delete De[k]; n.remove(); });
-      (list || []).slice().sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); }).forEach(function (m) { m && m.id && Fe(Object.assign({ threadId: id }, m)); });
+      if(!bx)return;
+      var base='.chat-msg[data-dm="' + CSS.escape(id) + '"]';
+      var rows=new Map(Array.from(bx.querySelectorAll(base), function(n){return [n.getAttribute("data-id"),n];}));
+      (list || []).slice().sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); }).forEach(function (m) {
+        if(!m||!m.id||rows.has(String(m.id)))return;
+        var newer=Array.from(bx.querySelectorAll(base)).find(function(n){return (+n.getAttribute("data-ts")||0)>(m.ts||0);});
+        delete u[m.id];
+        Fe(Object.assign({},m,{threadId:id}),!!newer);
+        var node=bx.querySelector(base+'[data-id="'+CSS.escape(String(m.id))+'"]');
+        if(node&&newer)bx.insertBefore(node,newer);
+        if(node)rows.set(String(m.id),node);
+      });
+      mpGroupMsgs(bx);
     }),
     (window.MPChat.wsSend = function (o) { try { if (p && 1 === p.readyState) { p.send(JSON.stringify(o)); return !0; } } catch (e) {} return !1; }),
     (window.MPChat.closeMsgPopup = Ve),

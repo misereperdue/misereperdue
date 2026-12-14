@@ -6,7 +6,8 @@
   if (window.MPDM) return;
   var API = "https://api.misereperdue.com";
   var ICE = [{ urls: "stun:stun.cloudflare.com:3478" }, { urls: "stun:stun.l.google.com:19302" }];
-  var S = { mode: "room", threads: [], cur: null, msgs: {}, call: null, ring: null, calls: {}, speaking: {}, muted: {} };
+  var S = { mode: "room", threads: [], cur: null, reads: Object.create(null), readSent: Object.create(null), call: null, ring: null, calls: {}, speaking: {}, muted: {} };
+  var historyRequest = null, lastHistorySync = 0;
   var chat, pill, pane, ringBar, loading=null, loadedUser="", loadError=false, threadEpoch=0, revision=0, readTimers=new Map(), versions=Object.create(null), account=null,pageObserver=null,observedPage=null;
   function C() { return window.MPChat || {}; }
   function me() { var m = C().getMe && C().getMe(); return m && m.username ? m : null; }
@@ -49,7 +50,7 @@
   function mount() {
     chat = document.getElementById("chat");
     if (!chat) return !!pill;
-    var page=chat.closest('#journal');if(page&&page!==observedPage){if(pageObserver)pageObserver.disconnect();observedPage=page;pageObserver=new MutationObserver(function(){if(S.cur)markRead(S.cur);});pageObserver.observe(page,{attributes:true,attributeFilter:['class']});}
+    var page=chat.closest('#journal');if(page&&page!==observedPage){if(pageObserver)pageObserver.disconnect();observedPage=page;pageObserver=new MutationObserver(function(){if(S.cur&&threadVisible(S.cur))syncThread(S.cur,false);});pageObserver.observe(page,{attributes:true,attributeFilter:['class']});}
     if (pill) { heal(); return true; }
     pill = document.createElement("div");
     pill.className = "dmx-pill";
@@ -93,7 +94,7 @@
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
       threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="room";loading=null;loadError=false;
-      readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
+      S.reads=Object.create(null);S.readSent=Object.create(null);readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
     pill.hidden = !on;
@@ -227,22 +228,43 @@
   /* ---------- thread ---------- */
   function openThread(id) {
     closeDrop();
-    var epoch=++threadEpoch;
+    ++threadEpoch;
     S.cur = id;
     pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"></div><div class="dmx-drop" aria-hidden="true"><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
     paintFilter();
     renderHead();
     paintCall();
-    api("/api/dms/" + encodeURIComponent(id) + "/messages").then(function (j) {
-      if(epoch!==threadEpoch||S.cur!==id||S.mode!=="dms")return;
-      if (!j || !j.ok) { toast("That DM isn't available"); return setMode("dms"); }
-      upsert(j.thread); S.calls[id] = j.thread.call || [];
-      if (S.cur !== id) return;
-      try { C().dmIngest && C().dmIngest(id, j.messages || []); } catch (e) {}
-      renderHead(); paintFilter(); paintCall(); markRead(id);
-      try { C().scrollToLatest && C().scrollToLatest(); } catch (e) {}
-    }).catch(function () {if(epoch===threadEpoch&&S.cur===id)toast("Couldn’t load messages. Reopen this DM to retry.");});
+    syncThread(id,true);
     thread(id) || load();
+  }
+  function syncThread(id, initial) {
+    if(!id || S.mode!=="dms" || S.cur!==id || (!initial&&!threadVisible(id))) return;
+    var epoch=threadEpoch, owner=low((me()||{}).username);
+    if(!owner)return;
+    if(historyRequest&&historyRequest.epoch===epoch&&historyRequest.owner===owner)return historyRequest.promise;
+    var req={epoch:epoch,owner:owner}, started=revision;
+    function current(){return epoch===threadEpoch&&S.cur===id&&S.mode==="dms"&&low((me()||{}).username)===owner;}
+    lastHistorySync=Date.now();
+    req.promise=api("/api/dms/"+encodeURIComponent(id)+"/messages").then(function(j){
+      if(!current())return;
+      if(!j||!j.ok||!j.thread){
+        if(initial){toast("That DM isn’t available");setMode("dms");}
+        return;
+      }
+      // A socket event may have arrived after this request's snapshot.
+      // Keep its newer preview and don't discard any message already drawn.
+      var prev=thread(id);
+      if(prev&&(versions[id]||0)>started&&(prev.lastTs||0)>(j.thread.lastTs||0)){
+        j.thread.last=prev.last;j.thread.lastTs=prev.lastTs;j.thread.unread=prev.unread;
+      }
+      upsert(j.thread);S.calls[id]=j.thread.call||[];
+      if(C().dmIngest)C().dmIngest(id,j.messages||[]);
+      mergeReceipts(id,j.seen);paintReceipts(id);
+      if(initial){renderHead();paintFilter();paintCall();if(C().scrollToLatest)C().scrollToLatest();}
+      paintPill();
+      markRead(id);
+    }).catch(function(){if(initial&&current())toast("Couldn’t load messages yet. Retrying…");}).finally(function(){if(historyRequest===req)historyRequest=null;});
+    historyRequest=req;return req.promise;
   }
   function renderHead() {
     var t = thread(S.cur), h = pane && pane.querySelector(".dmx-head-row");
@@ -256,19 +278,82 @@
     hd && renderDrop(t);
     paintFilter();
   }
+  function dmRows(id) {
+    if (!chat || !/^[a-z0-9-]{6,40}$/.test(id || "")) return [];
+    return Array.from(chat.querySelectorAll('.chat-msg[data-dm="' + id + '"][data-id][data-ts]')).filter(function(row) {
+      return row.dataset.id.indexOf("opt-") !== 0 && Number(row.dataset.ts) > 0;
+    }).sort(function(a,b) { return Number(a.dataset.ts) - Number(b.dataset.ts); });
+  }
+  function mergeReceipts(id, seen) {
+    if (!seen || typeof seen !== "object") return;
+    var known = S.reads[id] || (S.reads[id] = Object.create(null));
+    Object.keys(seen).forEach(function(name) {
+      var at = Number(seen[name]);
+      if (Number.isFinite(at) && at > (known[low(name)] || 0)) known[low(name)] = at;
+    });
+  }
+  function paintReceipts(id) {
+    var t = thread(id);
+    if (S.cur !== id || !t || t.kind !== "group") return;
+    var mine = low((me() || {}).username), known = S.reads[id] || {};
+    var rows = dmRows(id).filter(function(row) { return low(row.dataset.user) === mine; });
+    var readers = new Map();
+    others(t).forEach(function(member) {
+      var at = known[low(member.username)] || 0;
+      for (var i = rows.length - 1; i >= 0 && at > 0; i--) {
+        if (Number(rows[i].dataset.ts) > at) continue;
+        var names = readers.get(rows[i]) || [];
+        names.push("@" + member.username);
+        readers.set(rows[i], names);
+        break;
+      }
+    });
+    rows.forEach(function(row) {
+      var main = row.querySelector(".chat-msg-main");
+      if (!main) return;
+      var badge = main.querySelector(".dmx-receipt"), names = readers.get(row);
+      if (!names) { if (badge) badge.remove(); return; }
+      if (!badge) {
+        badge = document.createElement("small");
+        badge.className = "dmx-receipt";
+        main.appendChild(badge);
+      }
+      var label = "Seen by " + names.join(", ");
+      if (badge.textContent !== label) badge.textContent = label;
+    });
+  }
   function threadVisible(id){var page=document.getElementById("journal");return !document.hidden&&S.mode==="dms"&&S.cur===id&&page&&page.classList.contains("on");}
   function markRead(id) {
     if(!threadVisible(id))return;
-    var t=thread(id);if(t&&t.unread){t.unread=0;versions[id]=++revision;}paintPill();
-    if(readTimers.has(id))return;
-    var owner=low((me()||{}).username);
-    readTimers.set(id,setTimeout(function(){readTimers.delete(id);if(low((me()||{}).username)!==owner)return;api("/api/dms/"+encodeURIComponent(id)+"/read",{}).then(function(j){if(!j||!j.ok)throw Error("unread");}).catch(function(){if(low((me()||{}).username)!==owner)return;var current=thread(id);if(current){current.unread=Math.max(1,current.unread||0);versions[id]=++revision;}paintPill();});},180));
+    if (readTimers.has(id)) return;
+    var owner = low((me() || {}).username);
+    readTimers.set(id, setTimeout(function() {
+      readTimers.delete(id);
+      if (!owner || low((me() || {}).username) !== owner || !threadVisible(id)) return;
+      var composer=chat&&chat.querySelector(".chat-inputrow"), floor=Math.min(window.innerHeight,composer ? composer.getBoundingClientRect().top : window.innerHeight);
+      var rows=dmRows(id).filter(function(row){var r=row.getBoundingClientRect();return r.bottom>0&&r.top<floor&&r.height>0;});
+      var row=rows[rows.length-1], sent=S.readSent[id];
+      if(!row||(sent&&sent.ts>=Number(row.dataset.ts)))return;
+      var messageId = row.dataset.id, t = thread(id), prev = t && t.unread || 0;
+      S.readSent[id] = {id:messageId,ts:Number(row.dataset.ts)};
+      if (prev) { t.unread = 0; versions[id] = ++revision; }
+      paintPill();
+      api("/api/dms/" + encodeURIComponent(id) + "/read", { messageId: messageId }).then(function(j) {
+        if (!j || !j.ok) throw Error("unread");
+      }).catch(function() {
+        if (low((me() || {}).username) !== owner || S.readSent[id]?.id !== messageId) return;
+        delete S.readSent[id];
+        var current = thread(id);
+        if (current && prev) { current.unread = Math.max(prev, current.unread || 0); versions[id] = ++revision; }
+        paintPill();
+      });
+    }, 180));
   }
 
   function addMsg(id, m) {
     var t = thread(id), mine = low(m.user) === low((me() || {}).username);
     if (t) { t.last = { user: m.user, text: m.text || (m.media ? "sent a photo" : ""), ts: m.ts }; t.lastTs = m.ts; }
-    if (threadVisible(id)) { mine || markRead(id); }
+    if (threadVisible(id)) { mine || markRead(id); requestAnimationFrame(function() { paintReceipts(id); }); }
     else if (t && !mine) { t.unread = (t.unread || 0) + 1; }
     if (t) upsert(t);
     paintPill();
@@ -483,7 +568,14 @@
   document.addEventListener("mp-dm", function (ev) {
     var d = ev.detail || {};
     if (d.t === "dm_msg" && d.m) { thread(d.threadId) ? addMsg(d.threadId, d.m) : load().then(function () { addMsg(d.threadId, d.m); }); }
-    else if (d.t === "dm_thread" && d.thread) { upsert(d.thread); S.calls[d.thread.id] = d.thread.call || []; paintPill(); S.mode === "dms" && !S.cur && renderInbox(); S.cur === d.thread.id && renderHead(); }
+    else if (d.t === "dm_read" && d.user && d.threadId) {
+      var t = thread(d.threadId);
+      if (t && t.kind === "group" && others(t).some(function(member) { return low(member.username) === low(d.user); })) {
+        mergeReceipts(d.threadId, { [low(d.user)]: d.seenThrough });
+        paintReceipts(d.threadId);
+      }
+    }
+    else if (d.t === "dm_thread" && d.thread) { upsert(d.thread); S.calls[d.thread.id] = d.thread.call || []; paintPill(); S.mode === "dms" && !S.cur && renderInbox(); if (S.cur === d.thread.id) { renderHead(); paintReceipts(d.thread.id); } }
     else if (d.t === "dm_call_ring") showRing(d);
     else if (d.t === "dm_call_state") {
       S.calls[d.threadId] = d.participants || [];
@@ -497,7 +589,12 @@
     else if (d.t === "dm_call_signal") onSignal(d);
     else if (d.t === "dm_call_speaking" && S.call && S.call.id === d.threadId) { S.speaking[low(d.user)] = !!d.speaking; paintSpeaking(); }
   });
-  document.addEventListener("mp-live-connected", function () { mount(); load(); if (S.call) { send({ t: "dm_call_join", threadId: S.call.id }); } });
+  function catchUpDM(){if(S.cur)syncThread(S.cur,false);}
+  document.addEventListener("mp-live-connected", function () { mount(); load(); catchUpDM(); if (S.call) { send({ t: "dm_call_join", threadId: S.call.id }); } });
+  window.addEventListener("online", catchUpDM);
+  // iOS can leave the socket open on paper after suspending the Home Screen app.
+  // Catch up while this conversation is actually on screen, without reopening it.
+  setInterval(function(){if(Date.now()-lastHistorySync>=14e3)catchUpDM();},15e3);
   window.addEventListener("pagehide", function () { S.call && leaveCall(); });
 
   /* ---------- boot + /?dm=<id> deep link (push notifications open here) ---------- */
@@ -516,7 +613,8 @@
       });
     } else if (tries > 60) clearInterval(boot);
   }, 500);
-  document.addEventListener("visibilitychange",function(){if(!document.hidden&&S.cur)markRead(S.cur);});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)catchUpDM();});
+  window.addEventListener("scroll",function(){if(S.cur)markRead(S.cur);},{passive:true});
   document.addEventListener("mp-dismiss-menu",closeDrop);
   window.MPDM = { dismiss:closeDrop, open: setMode, start: start, call: joinCall, leave: leaveCall, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
 })();
