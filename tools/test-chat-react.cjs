@@ -18,11 +18,10 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
 
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));const cdp=await c.newCDPSession(p);
  const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
- await p.goto(ORIGIN+'/#journal');const bub=p.locator('#chat .chat-msg[data-id=m1] .chat-bubble');await bub.waitFor({timeout:15000});await p.waitForTimeout(800);
+ await p.goto(ORIGIN+'/#journal');await p.locator('.dmx-globe-row').tap();const bub=p.locator('#chat .chat-msg[data-id=m1] .chat-bubble');await bub.waitFor({timeout:15000});await p.waitForTimeout(800);
  const b=await bub.boundingBox();await touch('touchStart',b.x+20,b.y+b.height/2);await p.waitForTimeout(650);
  const pk=p.locator('.chat-react-picker');await pk.waitFor({timeout:3000});await p.waitForTimeout(500);
- assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('mp-reacting')),true,'focus mode on');
- assert.equal(await p.locator('#chat .chat-msg[data-id=m2]').evaluate(e=>getComputedStyle(e).opacity),'0.32','other messages fade back');
+ assert.equal(await p.locator('.chat-react-shade path').count(),1,'one dim layer with a cutout');
  const bb=await bub.boundingBox(),pb=await pk.boundingBox();const gap=bb.y-(pb.y+pb.height);assert(gap>=2&&gap<=12,'picker sits right above the bubble: '+gap);assert(pb.height<=42,'picker is small: '+pb.height);assert(Math.abs(pb.x-bb.x)<10,'picker lines up with the bubble edge: '+(pb.x-bb.x));
  const like=await pk.locator('.chat-react-opt').nth(1).boundingBox();
  for(let i=1;i<=8;i++){await touch('touchMove',b.x+20+(like.x+like.width/2-b.x-20)*i/8,b.y+b.height/2+(like.y+like.height/2-b.y-b.height/2)*i/8);await p.waitForTimeout(20);}
@@ -31,7 +30,7 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  await touch('touchEnd');await p.waitForTimeout(700);
  assert.equal(reacts.length,1,'letting go reacts');assert.equal(reacts[0].id,'m1');assert.equal(reacts[0].emoji,'👍🏼');
  assert.equal(await pk.count(),0,'picker closed');await p.waitForTimeout(300);
- assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('mp-reacting')),false,'focus mode off');
+ assert.equal(await p.locator('.chat-react-layer').count(),0,'dim layer removed');
  // let go on nothing: the picker stays for a tap
  await touch('touchStart',b.x+20,b.y+b.height/2);await p.waitForTimeout(650);await touch('touchEnd');await p.waitForTimeout(300);
  assert.equal(await pk.count(),1,'picker stays open after a plain long press');

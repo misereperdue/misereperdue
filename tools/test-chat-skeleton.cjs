@@ -80,7 +80,18 @@ async function run(browser, theme, reduce){
     assert.equal(await p.locator('.chat-inputrow textarea').isEnabled(),true);
     assert.equal(await p.locator('.chat-msgs').innerText(),'');
     const layout=skeleton.locator('.dmx-skeleton-bubbles');
-    assert.equal(await layout.evaluate(e=>getComputedStyle(e).animationName),reduce?'none':'dmx-bubbles-appear');
+    assert.equal(await layout.evaluate(e=>getComputedStyle(e).animationName),reduce?'none':'dmx-bubbles-appear, dmx-bubbles-wait');
+    if (!reduce) {
+      const sample=await layout.evaluate(e=>{
+        const animations=e.getAnimations(), enter=animations.find(a=>a.animationName==='dmx-bubbles-appear');
+        const wait=animations.find(a=>a.animationName==='dmx-bubbles-wait');
+        return {delay:enter?.effect.getTiming().delay, cycles:wait?.effect.getTiming().iterations,
+          keyframes:wait?.effect.getKeyframes().map(k=>Number(k.opacity))};
+      });
+      assert.equal(sample.delay,0,'entrance begins on the first frame');
+      assert.equal(sample.cycles,Infinity,'pulse continues while history is pending');
+      assert.deepEqual(sample.keyframes,[1,.58,1],'waiting pulse returns to full opacity smoothly');
+    }
     assert.equal(await layout.evaluate(e=>getComputedStyle(e).transform),'none','placeholder geometry is never animated');
     assert.ok(await p.locator('.dmx-head-row').evaluate(e=>e.getAnimations().every(a=>!a.effect.getKeyframes().some(k=>k.translate||k.transform))), 'header stays in its fixed position');
     assert.ok(await p.locator('.chat-inputrow').evaluate(e=>e.getAnimations().every(a=>!a.effect.getKeyframes().some(k=>k.translate||k.transform))), 'composer stays in its fixed position');
