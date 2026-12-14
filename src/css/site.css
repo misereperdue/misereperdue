@@ -5268,6 +5268,23 @@ html.mp-ptr-hold body {
 .mp-pr-face,.mp-pr-spark{transform-box:fill-box;transform-origin:center}
 .mp-pr-r{transform-box:view-box;transform-origin:750px 492px}
 .mp-pr-spark{opacity:0}
+
+/* Chat must keep the message geometry (and document scroll) while the start position settles. */
+html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-msgs,
+html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-inputrow,
+html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-typing{visibility:hidden;opacity:0;pointer-events:none}
+html:not(.mp-chat-loading) #journal .chat-msgs{transition:opacity .18s ease-out}
+.mp-chat-load-logo{position:fixed;z-index:24;inset:0;display:grid;place-items:center;color:var(--ink);pointer-events:none}
+body:has(#chat.dmx-on) .mp-chat-load-logo{display:none}
+.mp-chat-load-logo .mp-pr-eyes{width:clamp(88px,24vw,108px);animation:mp-chat-eyes-in .18s ease-out both}
+.mp-chat-load-logo:not(.is-winking) .mp-pr-r{transform:scaleY(-.4)}
+.mp-chat-load-note{text-align:center;color:var(--muted);padding:20px;font-size:14px}
+@keyframes mp-chat-eyes-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  html:not(.mp-chat-loading) #journal .chat-msgs{transition:none}
+  .mp-chat-load-logo .mp-pr-eyes{animation:none}
+  .mp-chat-load-logo:not(.is-winking) .mp-pr-r{transform:none}
+}
 html.mp-pr-hold,html.mp-pr-hold body{overscroll-behavior-y:none}
 html.mp-pr-hold #shop.on,html.mp-pr-hold #product.on,html.mp-pr-hold #cart.on{will-change:transform}
 html.mp-pr-hold #shop-grid .tile-wrap{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

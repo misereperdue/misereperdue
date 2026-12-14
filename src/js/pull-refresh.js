@@ -342,6 +342,21 @@
   }
 
   window.MPPullRefresh = { attach: attach, isStandalone: isStandalone };
+  // Chat uses the same eyes and spring frames, but holds the peek until history is settled.
+  window.MPEyes = {
+    mount: function (host) { host.innerHTML = EYES; },
+    finish: function (host) {
+      var mark = host.querySelector(".mp-pr-eyes");
+      if (RM.matches || !mark || !mark.animate) return Promise.resolve();
+      var frames = winkFrames(PEEK), opt = { duration: 820, easing: "linear", fill: "forwards" };
+      host.classList.add("is-winking");
+      var a = mark.animate(frames.g, opt);
+      mark.querySelector(".mp-pr-r").animate(frames.r, opt);
+      mark.querySelector(".mp-pr-face").animate(frames.f, opt);
+      mark.querySelector(".mp-pr-spark").animate(frames.k, opt);
+      return a.finished;
+    }
+  };
 })();
 
 /* Default hook: shop, product and Bag pages, home-screen app only. */
