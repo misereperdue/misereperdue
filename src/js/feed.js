@@ -62,25 +62,25 @@
   /* post actions (star, reply, save, share): one 24 grid, the same optical size and stroke (dc, Dec 3) */
   var ACT = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip"';
   var I = {
-    reply: '<svg ' + ACT + '><path d="M20 11.6a8 8 0 0 1-11.5 7.2L4.2 20l1.3-4.1A8 8 0 1 1 20 11.6Z"/></svg>',
+    reply: '<svg ' + ACT + ' data-glass="message"><use href="#mp-ui-message"/></svg>',
     /* share (per dc, #462: nicer): the iOS share mark, a box with an arrow rising out of it */
-    share: '<svg ' + ACT + '><path d="M9.39584 4.5H8.35417C5.40789 4.5 3.93475 4.5 3.01946 5.37868C2.10417 6.25736 2.10417 7.67157 2.10417 10.5V14.5C2.10417 17.3284 2.10417 18.7426 3.01946 19.6213C3.93475 20.5 5.40789 20.5 8.35417 20.5H12.5608C15.5071 20.5 16.9802 20.5 17.8955 19.6213C18.4885 19.052 18.6973 18.2579 18.7708 17"/><path d="M16.1667 7V3.85355C16.1667 3.65829 16.3316 3.5 16.535 3.5C16.6326 3.5 16.7263 3.53725 16.7954 3.60355L21.5275 8.14645C21.7634 8.37282 21.8958 8.67986 21.8958 9C21.8958 9.32014 21.7634 9.62718 21.5275 9.85355L16.7954 14.3964C16.7263 14.4628 16.6326 14.5 16.535 14.5C16.3316 14.5 16.1667 14.3417 16.1667 14.1464V11H13.1157C8.875 11 7.3125 14.5 7.3125 14.5V12C7.3125 9.23858 9.64435 7 12.5208 7H16.1667Z"/></svg>', /* same Share icon as the profile sheet (per dc) */
+    share: '<svg ' + ACT + ' data-glass="share"><use href="#mp-ui-share"/></svg>', /* same Share icon as the profile sheet (per dc) */
     gif: '<svg ' + IC + '><rect x="2.75" y="5" width="18.5" height="14" rx="4"/><path d="M9.5 10.25H8.4c-.9 0-1.4.6-1.4 1.75s.5 1.75 1.4 1.75h1.1V12.2H8.6"/><path d="M12 10.25v3.5"/><path d="M17 10.25h-2.25v3.5M14.75 12h1.75"/></svg>',
     poll: '<svg ' + IC + '><path d="M4 19.5h16"/><rect x="5" y="11" width="3.2" height="6" rx="1"/><rect x="10.4" y="5" width="3.2" height="12" rx="1"/><rect x="15.8" y="8.5" width="3.2" height="8.5" rx="1"/></svg>',
-    music: '<svg ' + IC + '><path d="M4.25276 20.302C5.6554 21.5 7.77027 21.5 12 21.5C16.2297 21.5 18.3446 21.5 19.7472 20.302C19.9464 20.1319 20.1319 19.9464 20.302 19.7472C21.5 18.3446 21.5 16.2297 21.5 12C21.5 7.77027 21.5 5.6554 20.302 4.25276C20.1319 4.05358 19.9464 3.86808 19.7472 3.69797C18.3446 2.5 16.2297 2.5 12 2.5C7.77027 2.5 5.6554 2.5 4.25276 3.69797C4.05358 3.86808 3.86808 4.05358 3.69797 4.25276C2.5 5.6554 2.5 7.77027 2.5 12C2.5 16.2297 2.5 18.3446 3.69797 19.7472C3.86808 19.9464 4.05358 20.1319 4.25276 20.302Z"/><path d="M9.05181 16.0523L7.44711 16.6596C7.17802 16.7615 7 17.0193 7 17.3071C7 17.7968 7.49439 18.1317 7.94888 17.9498L8.87139 17.5806C9.25105 17.4287 9.5 17.0608 9.5 16.6517V9.5M15.5518 14.5517L13.9471 15.159C13.678 15.2608 13.5 15.5186 13.5 15.8064C13.5 16.2961 13.9944 16.631 14.4489 16.4491L15.3714 16.08C15.751 15.928 16 15.5602 16 15.1511V8.20125M9.5 9.5L16 8.20125M9.5 9.5V8.65872M16 8.20125V7.35063M16 7.35063V6.5L9.5 7.81743V8.65872M16 7.35063L9.5 8.65872"/></svg>', /* same note as the chat + menu's Music row (per dc) */
-    search: '<svg ' + IC + '><circle cx="11" cy="11" r="7.25"/><path d="m20.5 20.5-4.25-4.25"/></svg>',
-    back: '<svg ' + IC + '><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>',
-    bell: '<svg ' + IC + '><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>',
-    save: '<svg ' + ACT + '><path d="M6.5 5.6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14.6l-5.5-3.7-5.5 3.7Z"/></svg>',
+    music: '<svg ' + IC + ' data-glass="music-note-2"><use href="#mp-ui-music-note-2"/></svg>', /* same note as the chat + menu's Music row (per dc) */
+    search: '<svg ' + IC + ' data-glass="search"><use href="#mp-ui-search"/></svg>',
+    back: '<svg ' + IC + ' data-glass="chevron-left"><use href="#mp-ui-chevron-left"/></svg>',
+    bell: '<svg ' + IC + ' data-glass="bell"><use href="#mp-ui-bell"/></svg>',
+    save: '<svg ' + ACT + ' data-glass="bookmark"><use href="#mp-ui-bookmark"/></svg>',
     more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
     photo: '<svg ' + IC + '><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="9.5" r="1.6"/><path d="M21 15.5l-4.6-4.6a1.6 1.6 0 0 0-2.3 0L6.6 18.4"/></svg>',
     at: '<svg ' + IC + '><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>',
     hash: '<svg ' + IC + '><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>',
-    close: '<svg ' + IC + '><path d="M18 6 6 18M6 6l12 12"/></svg>',
-    link: '<svg ' + IC + '><path d="M10 13.5a4.5 4.5 0 0 0 6.36.36l3-3a4.5 4.5 0 0 0-6.36-6.36l-1.5 1.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.36-.36l-3 3a4.5 4.5 0 0 0 6.36 6.36l1.5-1.5"/></svg>',
-    trash: '<svg ' + IC + '><path d="m19.5 5.5-.62 10.06c-.16 2.57-.24 3.85-.88 4.77a4 4 0 0 1-1.2 1.13C15.84 22 14.55 22 11.98 22c-2.58 0-3.87 0-4.83-.54a4 4 0 0 1-1.2-1.13c-.64-.93-.72-2.21-.87-4.79L4.5 5.5"/><path d="M3 5.5h18M16.06 5.5l-.68-1.41c-.45-.93-.68-1.4-1.07-1.69a2 2 0 0 0-.27-.17C13.61 2 13.09 2 12.05 2c-1.07 0-1.6 0-2.04.24a2 2 0 0 0-.28.17c-.39.3-.61.78-1.06 1.75L8.06 5.5"/></svg>',
+    close: '<svg ' + IC + ' data-glass="dismiss"><use href="#mp-ui-dismiss"/></svg>',
+    link: '<svg ' + IC + ' data-glass="link"><use href="#mp-ui-link"/></svg>',
+    trash: '<svg ' + IC + ' data-glass="delete"><use href="#mp-ui-delete"/></svg>',
     trend: '<svg ' + IC + '><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>',
-    clock: '<svg ' + IC + '><circle cx="12" cy="12" r="9.25"/><path d="M12 7.5V12l3 2"/></svg>',
+    clock: '<svg ' + IC + ' data-glass="clock"><use href="#mp-ui-clock"/></svg>',
     /* a tag with a circular arrow: run the brand check again */
   };
   function star(cls) { return window.MPStar ? MPStar(cls) : '<span class="' + cls + '" aria-hidden="true">★</span>'; }
@@ -330,7 +330,7 @@
     var dots = el("div", "fd-v-dots");
     if (ids.length > 1) ids.forEach(function () { dots.appendChild(el("i")); });
     var info = el("div", "fd-v-info");
-    var download=btn("fd-v-x fd-download",'<svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></svg>',"Download media");
+    var download=btn("fd-v-x fd-download",'<svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-ph="skip" data-glass="download" aria-hidden="true"><use href="#mp-ui-download"/></svg>',"Download media");
     download.onclick=async function(e){
       e.stopPropagation();var node=strip.children[cur]?.firstElementChild;if(!node)return;
       download.disabled=true;
@@ -544,7 +544,7 @@
   function postMenu(p, anchor) {
     var items = [
       { label: p.saved ? "Remove from saved" : "Save", icon: I.save, run: function () { toggleSave(p); } },
-      { label: "Copy link", icon: I.link, run: function () { copy(postUrl(p.id)); } },
+      { label: "Copy link", icon: (window.MPGlassIcon && MPGlassIcon("copy")) || I.link, run: function () { copy(postUrl(p.id)); } },
       { label: "Share", icon: I.share, run: function () { share(p); } }
     ];
     /* owner only (per dc, Dec 9): run the brand check again (a missed or wrong tag, or after the detector improves) */
@@ -610,7 +610,7 @@
   function starButton(p, reply) {
     var t = reply || p, mine = meKey() && meKey() === lc(t.author);
     var sb = btn("fd-act fd-star" + (t.starred ? " is-on" : "") + (mine ? " is-mine" : ""));
-    sb.innerHTML = '<svg class="fd-star-ic" ' + ACT + '><path d="M12 3.7l2.5 5.1 5.6.8-4.05 3.95.95 5.55L12 16.5l-5 2.6.95-5.55L3.9 9.6l5.6-.8Z"/></svg><span class="fd-n">' + (t.stars || "") + "</span>";
+    sb.innerHTML = '<svg class="fd-star-ic" ' + ACT + ' data-glass="star"><use href="#mp-ui-star"/></svg><span class="fd-n">' + (t.stars || "") + "</span>";
     sb.setAttribute("aria-label", (t.stars || 0) + " Stars" + (mine ? "" : t.starred ? ", you gave a Star" : ", give a Star"));
     sb.addEventListener("click", function (e) { e.stopPropagation(); giveStar(p, reply, sb); });
     return sb;
@@ -1079,7 +1079,7 @@
       /* tools sit in a scrolling tray with labels; the hint, ring and send circle sit under them */
       var tray = el("div", "fd-c-tray");
       [[pick, "Photo"], [gifb, "GIF"], [pollb, "Poll"], [musb, "Song"], [atb, "Mention"], [hsb, "Tag"]].forEach(function (x) { if (!x[0]) return; x[0].appendChild(el("span", "fd-tool-l", x[1])); tray.appendChild(x[0]); });
-      post.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+      post.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip" data-glass="arrow-up"><use href="#mp-ui-arrow-up"/></svg>';
       post.setAttribute("aria-label", "Post");
       bar.append(tray, file, el("span", "fd-sp"), count);
     } else {
@@ -1514,7 +1514,7 @@
   function directory(t) {
     var nav=el("div","gl-nav"), search=el("div","gl-search"), field=el("input"), toggle=btn("gl-toggle",I.search,"Search directory");
     var out=el("div","gl-results"), filters=el("div","gl-filters"), results=el("div","gl-result-list"), status=el("span","gl-sr");
-    var arrow='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    var arrow='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true" data-ph="skip" data-glass="chevron-right"><use href="#mp-ui-chevron-right"/></svg>';
     field.type="search";field.enterKeyHint="search";field.placeholder="Search Globe";field.setAttribute("aria-label","Search people, posts, replies and brands");
     status.setAttribute("role","status");out.id="gl-directory-results";out.setAttribute("role","region");out.setAttribute("aria-label","Search results");
     toggle.setAttribute("aria-controls",out.id);toggle.setAttribute("aria-expanded","false");filters.setAttribute("role","group");filters.setAttribute("aria-label","Filter search results");
@@ -1983,7 +1983,7 @@
     var tm = el("time", "fd-dtime"), dd = new Date(p.createdAt || 0); tm.dateTime = dd.toISOString(); tm.title = fullTime(p.createdAt);
     /* "Dec 3 · 11:58 AM" (the year joins when it isn't this year) in a capsule at the end of the bar (dc, Dec 3) */
     var dOpt = { month: "short", day: "numeric" }; if (dd.getFullYear() !== new Date().getFullYear()) dOpt.year = "numeric";
-    tm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+    tm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip" data-glass="clock"><use href="#mp-ui-clock"/></svg>';
     tm.appendChild(document.createTextNode(dd.toLocaleDateString(void 0, dOpt) + " · " + dd.toLocaleTimeString(void 0, { hour: "numeric", minute: "2-digit" })));
     /* the date and time ride in the actions bubble on the post page (dc, Dec 3) */
     var acts = actions(p, focusReply); acts.classList.add("has-time"); acts.appendChild(tm);

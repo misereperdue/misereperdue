@@ -316,7 +316,7 @@
     var buy = can.filter(function (x) { return !owned[x.id]; }).length;
     var count = !left ? "" : buy === left ? "All " + left : buy + " of " + left;
     var star = '<svg viewBox="2.3 2.3 19.4 18.5" aria-hidden="true"><path fill="currentColor" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/></svg>';
-    var tick = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    var tick = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-ph="skip" data-glass="checkmark"><use href="#mp-ui-checkmark"/></svg>';
     return '<p class="pay-pow-h">Enough to purchase these powers' + (count ? "<span>" + count + "</span>" : "") + "</p>" +
       '<div class="pay-pow-row">' + can.map(function (x) {
         var ico = (window.MPPowerIcon && MPPowerIcon(x.id)) || esc(x.icon || ""), own = !!owned[x.id];
@@ -455,12 +455,12 @@
         '<span class="pay-cp-ico" aria-hidden="true">' + TICKET + "</span>" +
         '<div class="pay-cp-main"><b>' + esc(applied) + "</b></div>" +
         (discount ? '<b class="pay-cp-off" data-off="' + Math.round(discount) + '">−' + money(discount) + "</b>" : "") +
-        '<button type="button" class="pay-code-x" aria-label="Remove code"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>';
+        '<button type="button" class="pay-code-x" aria-label="Remove code"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" data-ph="skip" data-glass="dismiss" aria-hidden="true"><use href="#mp-ui-dismiss"/></svg></button></div></div>';
     }
     return '<div class="pay-code' + (msg ? " is-open is-err" : "") + '"><div class="pay-cpill">' +
       '<button type="button" class="pay-code-open">' + TAG + "<span>Have a code?</span></button>" +
       '<input type="text" class="pay-code-in" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Enter code" aria-label="Promo code"' + (msg ? ' aria-invalid="true" value="' + esc(bad || "") + '"' : ' tabindex="-1"') + ">" +
-      '<button type="button" class="pay-code-go" aria-label="Apply code"' + (msg ? "" : ' tabindex="-1"') + '><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div>' +
+      '<button type="button" class="pay-code-go" aria-label="Apply code"' + (msg ? "" : ' tabindex="-1"') + '><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip" data-glass="arrow-right"><use href="#mp-ui-arrow-right"/></svg></button></div>' +
       (msg ? '<p class="pay-code-err mp-sr" role="alert">' + esc(msg) + "</p>" : "") + "</div>";
   }
   function codeReduced() { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; }

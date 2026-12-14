@@ -826,7 +826,7 @@
         acc.setAttribute("aria-label", "Who can see " + c.name);
         r.append(mv, inp, acc);
         if (c.id !== "general") {
-          var del = el("button", "dz-mv dz-del", '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>');
+          var del = el("button", "dz-mv dz-del", '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-ph="skip" data-glass="dismiss" aria-hidden="true"><use href="#mp-ui-dismiss"/></svg>');
           del.type = "button"; del.setAttribute("aria-label", "Delete " + c.name);
           del.onclick = function () {
             twoTap(del, "Tap again to delete", function () {
@@ -977,7 +977,7 @@
       var d = el("div", "msg-popup"); d.id = "msg-popup";
       var inner = el("div", "msg-popup-inner dz-sheet");
       var head = el("div", "dz-sheet-head", '<h3>Dashboard</h3>');
-      var x = el("button", "dz-x", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" width="16" height="16"><path d="M18 6L6 18M6 6l12 12"/></svg>');
+      var x = el("button", "dz-x", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" width="16" height="16" data-ph="skip" data-glass="dismiss" aria-hidden="true"><use href="#mp-ui-dismiss"/></svg>');
       x.type = "button"; x.setAttribute("aria-label", "Close dashboard");
       x.onclick = function () { M().closeMsgPopup && M().closeMsgPopup(); };
       head.appendChild(x);
