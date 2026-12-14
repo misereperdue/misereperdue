@@ -1453,10 +1453,11 @@ var MPShop = (function () {
           Object.assign(copy.style,{left:end.left+"px",top:end.top+"px",width:end.width+"px",height:end.height+"px"});
           document.body.append(copy);
           const timing = {duration:480,easing:"cubic-bezier(.22,.8,.28,1)"};
-          hero.animate([{opacity:0},{opacity:0,offset:.65},{opacity:1}],timing);
+          hero.animate([{opacity:0},{opacity:.8,offset:.48},{opacity:1}],timing);
+          if(n(i)||starsPack(i)){copy.remove();hero.getAnimations().forEach(animation=>animation.cancel());hero.animate([{opacity:0,transform:"scale(.88) translateY(12px)"},{opacity:1,transform:"none"}],timing);return;}
           const flight = copy.animate([
             {transform:"translate("+(origin.left-end.left)+"px,"+(origin.top-end.top)+"px) scale("+origin.width/end.width+","+origin.height/end.height+")"},
-            {transform:"none",opacity:1,offset:.85},{transform:"none",opacity:0}
+            {opacity:.18,offset:.48},{transform:"none",opacity:0}
           ],timing);
           flight.onfinish = flight.oncancel = () => copy.remove();
         });

@@ -13818,3 +13818,16 @@ html.mp-bnav .chat-inputrow:has(textarea),html.mp-bnav .chat-inputrow .chat-inpu
 .mp-avatar-actions svg{width:21px;height:21px}
 html.mp-bnav #mp-dock:not(.is-ready),html.mp-bnav:not(.mpd-is-menu):has(#journal.on .chat-inputbar textarea.is-multiline:focus) #mp-dock{opacity:0;pointer-events:none}
 html.mp-bnav #mp-dock:not(.is-ready){transition:none}
+
+.gl-nav{width:min(306px,90vw);height:38px}.gl-nav .fd-tabs,.gl-search{height:38px}.gl-search,.gl-toggle{width:38px}.gl-nav .fd-tabs{width:calc(100% - 44px)}html body .gl-nav .fd-tab{font-size:13px}
+.fd:not(.fd-tagview):has(.gl-nav){padding-top:48px}.gl-results{top:45px;padding:8px}.gl-results .gl-result{background:transparent;border-radius:12px;text-align:left;padding:9px;gap:10px}.gl-monogram{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--fill);font-size:13px}.gl-heading{display:block;padding:10px 10px 4px;font-weight:700;color:var(--muted)}
+.fm-reaction-slots{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:0}.fm-reaction-slots label>span{display:none}.fm-reaction-slots input{border-radius:100px;padding:6px 0;font-size:21px}.fm-reaction-status:empty{display:none}
+.mp-avatar-crop{align-items:center;padding:14px;gap:14px}.mp-crop-range{width:min(168px,80%);accent-color:var(--ink)}.dmx-sheet-b button.on{display:inline-flex;align-items:center;gap:8px}.dmx-sheet-b .dmx-stack{display:inline-flex}.dmx-sheet-b .dmx-stack img+img{margin-left:-8px}
+html.mp-bnav #mp-dock.is-ready{transition:translate .42s var(--ease),transform .35s var(--ease),opacity .38s ease}
+.tile-wrap:is(.is-vip,.is-stars){border-radius:20px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--stroke)}.mp-charms .mp-charm{overflow:hidden;contain:paint}
+/* Keep the sprite on a single gem-sized layer while advancing its 120 frames. */
+.mp-gem{width:100%;background-size:12000% 100%;will-change:auto;animation-name:mp-gem-frames;animation-timing-function:steps(119,end)}
+@keyframes mp-gem-frames{from{background-position:0% 0}to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){.mp-gem{animation:none}}
+.gl-nav .gl-results{background:color-mix(in srgb,var(--bg) 97%,transparent);box-shadow:inset 0 0 0 1px var(--stroke),0 12px 32px rgb(0 0 0/.14)}
+.gl-results .gl-heading{letter-spacing:.045em;text-transform:uppercase;font-size:10px}.gl-results .gl-heading:not(:first-child){border-top:1px solid var(--stroke);margin-top:3px}

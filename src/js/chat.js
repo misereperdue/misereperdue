@@ -2704,7 +2704,7 @@
          than the screen, so the screen size can't be used) */
       if (v.width !== KB.w) { KB.w = v.width; KB.max = 0; }
       KB.max = Math.max(KB.max || 0, v.height, window.innerHeight);
-      if (v.height < KB.max - 150) { KB.seen = 1; return; }
+      if (v.height < KB.max - 110) { KB.seen = 1; return; }
       if (KB.seen) { KB.seen = 0; a.blur(); }
     }
     window.visualViewport && window.visualViewport.addEventListener("resize", function () { setTimeout(kbGoneCheck, 160); });

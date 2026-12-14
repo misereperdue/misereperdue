@@ -157,6 +157,7 @@
   /* ---------- new chat sheet ---------- */
   function newSheet(prefill, group) {
     const chosen=new Set(prefill?[low(prefill)]:[]),owner=low(me()?.username);
+    const faces=new Map();
     let epoch=0,timer,closed=false,pending=false;
     const morph=MPProfiles.openSheet({title:"New message",owner:"dm",maxHeight:540,onClose(){closed=true;clearTimeout(timer);}});
     if(!morph)return;
@@ -169,7 +170,8 @@
       chips.replaceChildren();
       chosen.forEach(name=>{const b=document.createElement("button");b.type="button";b.textContent="@"+name+" ×";b.onclick=()=>{chosen.delete(name);paint();search();};chips.append(b);});
       title.hidden=chosen.size<2;submit.disabled=pending||!chosen.size;
-      submit.textContent=pending?"Starting…":chosen.size>1?"Start group · "+chosen.size:"Start chat";morph.resize();
+      submit.textContent=pending?"Starting…":chosen.size>1?"Start group · "+chosen.size:"Start chat";
+      if(chosen.size)submit.insertAdjacentHTML("afterbegin",'<span class="dmx-stack">'+[...chosen].slice(0,3).map(name=>av(faces.get(name)||{username:name},24)).join("")+"</span>");morph.resize();
     }
     async function search(){
       clearTimeout(timer);const q=input.value.trim(),version=++epoch;
@@ -177,10 +179,10 @@
       if(!q){
         const recent=new Map();
         S.threads.forEach(t=>others(t).forEach(u=>{if(!chosen.has(low(u.username)))recent.set(low(u.username),u);}));
-        results.textContent=recent.size?"Recent":"Search by username to start a conversation.";
+        results.textContent=recent.size?"Recent":"";
         for(const [name,u] of [...recent].slice(0,4)){
           const b=document.createElement("button");b.type="button";b.className="gl-result";
-          b.innerHTML=av(u,36)+"<span>@"+esc(name)+"</span>"+I.plus;
+          faces.set(name,u);b.innerHTML=av(u,36)+"<span>@"+esc(name)+"</span>"+I.plus;
           b.onclick=()=>{if(chosen.size<12){chosen.add(name);search();}};
           results.append(b);
         }
@@ -195,7 +197,7 @@
           for(const user of r.users){
             const name=low(user.username);if(owner===name||chosen.has(name))continue;
             const b=document.createElement("button");b.type="button";b.className="gl-result";
-            b.innerHTML=av(user,36)+"<span>@"+esc(name)+"<small>#"+esc(user.numId)+"</small></span>"+I.plus;
+            faces.set(name,user);b.innerHTML=av(user,36)+"<span>@"+esc(name)+"<small>#"+esc(user.numId)+"</small></span>"+I.plus;
             b.onclick=()=>{if(chosen.size>=12)return toast("Up to 12 people");chosen.add(name);input.value="";search();input.focus();};results.append(b);
           }
           if(!results.children.length)results.textContent="No matches";
