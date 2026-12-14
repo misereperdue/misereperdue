@@ -676,6 +676,14 @@
   }
   if (edgeProbe) {
     window.addEventListener("pageshow", recheckRestingEdge);
+    document.addEventListener("mp-first-paint", function () {
+      // The cold inbox may have painted behind the launch splash. Refresh
+      // after reveal, just as the dock is seated again on a page switch.
+      if (panelView() === "journal" && document.querySelector("#chat.dmx-on:not(.dmx-thread)")) {
+        place();
+        recheckRestingEdge();
+      }
+    }, {once:true});
     window.addEventListener("resize", syncRestingEdge);
     window.addEventListener("orientationchange", recheckRestingEdge);
     document.addEventListener("visibilitychange", recheckRestingEdge);
