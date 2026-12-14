@@ -150,7 +150,7 @@
   function paintFilter() {
     if (!filt) return;
     var id = S.mode === "dms" && S.cur ? String(S.cur).replace(/[^a-z0-9-]/g, "") : "";
-    var rules = id ? '#chat.dmx-on .chat-msgs>:not(.chat-msg[data-dm="' + id + '"]){display:none!important}' : "#chat .chat-msgs>.chat-msg[data-dm]{display:none!important}";
+    var rules = id ? '#chat.dmx-on .chat-msgs>:not(.chat-msg[data-dm="' + id + '"],.dmx-history-skeleton){display:none!important}' : "#chat .chat-msgs>.chat-msg[data-dm]{display:none!important}";
     if(filt.textContent!==rules)filt.textContent=rules;
     chat && chat.classList.toggle("dmx-thread", !!id);
     var viewKey = S.mode + ":" + id;
@@ -166,7 +166,7 @@
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
       clearCallProblem();
-      warmHistory=null;warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;loading=null;loadError=false;
+      clearChatSkeleton();historySeen.clear();warmHistory=null;warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;loading=null;loadError=false;
       S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
@@ -181,6 +181,28 @@
   // Animate the real visible controls, not a detached empty tile. Keep the
   // document, composer layout, and message anchors fixed for iOS Safari.
   var chatMotions = new Set(), routeArrival = false;
+  var loadingList = null, chatSkeleton = null, historySeen = new Set();
+  function clearChatSkeleton() {
+    chatSkeleton?.remove();
+    loadingList?.removeAttribute("aria-busy");
+    chatSkeleton = loadingList = null;
+  }
+  function showChatSkeleton(list) {
+    if (!list || chatSkeleton?.parentNode === list) return;
+    clearChatSkeleton();
+    loadingList = list;
+    chatSkeleton = document.createElement("div");
+    chatSkeleton.className = "dmx-history-skeleton";
+    chatSkeleton.setAttribute("aria-hidden", "true");
+    chatSkeleton.innerHTML = '<span></span><span></span><span></span><span></span><span></span>';
+    list.setAttribute("aria-busy", "true");
+    list.append(chatSkeleton);
+  }
+  function finishChatSkeleton() {
+    clearChatSkeleton();
+    C().scrollToLatest?.(true);
+    revealChatMessages();
+  }
   function cancelChatMotion() {
     chatMotions.forEach(function (stop) { stop(); });
     chatMotions.clear();
@@ -242,6 +264,7 @@
     var wasRoom = S.mode === "room", previous = S.cur;
     var returning = wasRoom || !!previous;
     cancelChatMotion();
+    clearChatSkeleton();
     routeArrival = false;
     closeDrop(); threadEpoch++;
     S.mode = m === "dms" ? "dms" : "room";
@@ -251,13 +274,17 @@
       routeArrival = !wasRoom;
       document.dispatchEvent(new Event("mp-chat-open-room"));
       enterChatHead(chat.querySelector(".dmx-room-nav"),origin);
-      if (!document.documentElement.classList.contains("mp-chat-loading")) {
+      var list = chat.querySelector(".chat-msgs");
+      if (me() && C().initialHistoryReady?.() === false &&
+          !list?.querySelector(".chat-msg:not([data-dm],.chat-typing-msg)")) {
+        showChatSkeleton(list);
+        C().scrollToLatest?.(true);
+      } else {
         C().scrollToLatest?.(true);
         revealChatMessages();
       }
       return;
     }
-    document.dispatchEvent(new Event("mp-chat-close-room"));
     paintPill();
     if (id) return openThread(id,true,origin);
     S.cur = null;
@@ -481,30 +508,26 @@
   /* ---------- thread ---------- */
   function openThread(id, animate, origin) {
     cancelChatMotion();
+    clearChatSkeleton();
     closeDrop();
     ++threadEpoch;
     routeArrival = animate !== false;
     S.cur = id;
-    document.dispatchEvent(new Event("mp-chat-close-room"));
     saveInbox();
     pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Chat</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
     paintFilter();
     renderHead();
     paintCall();
     var list = chat.querySelector(".chat-msgs"), cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
-    if (animate !== false) {
-      enterChatHead(pane.querySelector(".dmx-head"),origin);
-      if (cached) {
-        C().scrollToLatest?.(true);
-        revealChatMessages();
-      } else {
-        document.dispatchEvent(new CustomEvent("mp-chat-open-thread",{detail:id}));
-      }
+    if (animate !== false) enterChatHead(pane.querySelector(".dmx-head"),origin);
+    if (cached) {
+      C().scrollToLatest?.(true);
+      revealChatMessages();
+    } else if (!historySeen.has(id)) {
+      showChatSkeleton(list);
+      C().scrollToLatest?.(true);
     }
-    var epoch = threadEpoch;
-    Promise.resolve(syncThread(id,true)).then(function () {
-      if (epoch === threadEpoch && S.cur === id) document.dispatchEvent(new CustomEvent("mp-chat-thread-ready",{detail:id}));
-    });
+    syncThread(id,true);
     thread(id) || load();
   }
   function syncThread(id, initial) {
@@ -528,6 +551,7 @@
     req.promise=snapshot.then(function(j){
       if(!current())return;
       if(!j||!j.ok||!j.thread){
+        if(initial)clearChatSkeleton();
         if(j&&j.error==="not found")forgetGroup(id,requestedMembersV,"That DM isn’t available");
         else if(initial){toast("That DM isn’t available");setMode("dms");}
         return;
@@ -536,15 +560,17 @@
       // Keep its newer preview and don't discard any message already drawn.
       var prev=thread(id), snapshotTs=j.thread.lastTs||0;
       keepNewerPreview(j.thread,prev);
-      if(!upsert(j.thread))return;
+      if(!upsert(j.thread)){if(initial)clearChatSkeleton();return;}
+      if (!hadRows && !j.messages?.length) historySeen.add(id);
+      else historySeen.delete(id);
       noteUnreadSnapshot({id:id,lastTs:snapshotTs});S.calls[id]=j.thread.call||[];
       if(C().dmIngest)C().dmIngest(id,j.messages||[]);
       mergeReceipts(id,j.seen);paintReceipts(id);
       if(initial || (prev?.membersV||0)!==(j.thread.membersV||0)){renderHead();paintFilter();paintCall();}
-      if(initial && !hadRows && !document.documentElement.classList.contains("mp-dm-loading")) C().scrollToLatest?.(true);
+      if(initial && !hadRows) finishChatSkeleton();
       paintPill();
       markRead(id);
-    }).catch(function(){if(initial&&current())toast("Couldn’t load messages yet. Retrying…");}).finally(function(){if(historyRequest===req)historyRequest=null;});
+    }).catch(function(){if(initial&&current()){clearChatSkeleton();toast("Couldn’t load messages yet. Retrying…");}}).finally(function(){if(historyRequest===req)historyRequest=null;});
     historyRequest=req;return req.promise;
   }
   function renderHead() {
@@ -626,12 +652,12 @@
   }
   function threadVisible(id){var page=document.getElementById("journal");return !document.hidden&&S.mode==="dms"&&S.cur===id&&page&&page.classList.contains("on");}
   function markRead(id) {
-    if(!threadVisible(id)||document.documentElement.classList.contains("mp-dm-loading"))return;
+    if(!threadVisible(id))return;
     if (readTimers.has(id)) return;
     var owner = low((me() || {}).username);
     readTimers.set(id, setTimeout(function() {
       readTimers.delete(id);
-      if (!owner || low((me() || {}).username) !== owner || !threadVisible(id) || document.documentElement.classList.contains("mp-dm-loading")) return;
+      if (!owner || low((me() || {}).username) !== owner || !threadVisible(id)) return;
       var composer=chat&&chat.querySelector(".chat-inputrow"), floor=Math.min(window.innerHeight,composer ? composer.getBoundingClientRect().top : window.innerHeight);
       var rows=dmRows(id).filter(function(row){var r=row.getBoundingClientRect();return r.bottom>0&&r.top<floor&&r.height>0;});
       var row=rows[rows.length-1], sent=S.readSent[id];
@@ -1302,9 +1328,8 @@
     } else if (tries > 60) clearInterval(boot);
   }, 500);
   document.addEventListener("visibilitychange",function(){if(!document.hidden)catchUpDM();});
-  document.addEventListener("mp-chat-cover-revealed",function(){
-    if (S.cur || S.mode === "room") revealChatMessages();
-    if (S.cur) markRead(S.cur);
+  document.addEventListener("mp-chat-history-ready",function(){
+    if (S.mode === "room" && chatSkeleton) finishChatSkeleton();
   });
   window.addEventListener("scroll",function(){if(S.cur)markRead(S.cur);},{passive:true});
   document.addEventListener("mp-dismiss-menu",closeDrop);
