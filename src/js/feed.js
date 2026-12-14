@@ -1769,8 +1769,9 @@
     if (!mainFeedShell || mainFeedShell.account !== account) {
       closeFeedDirectory();
       var wrap = el("div", "fd fd-tabview"), strip = tabs(), nav = directory(strip);
-      wrap.appendChild(nav);
-      mainFeedShell = { wrap: wrap, strip: strip, nav: nav, account: account };
+      var content=el("div","fd-pull-body");
+      wrap.append(nav,content);
+      mainFeedShell = { wrap: wrap, strip: strip, nav: nav, content: content, account: account };
     }
     var shell = mainFeedShell;
     shell.strip._select(S.feed);
@@ -1778,8 +1779,8 @@
       closeFeedDirectory();
       root.replaceChildren(shell.wrap);
     }
-    while (shell.wrap.lastChild !== shell.nav) shell.wrap.lastChild.remove();
-    return shell.wrap;
+    shell.content.replaceChildren();
+    return shell.content;
   }
   function sendPost(body) {
     return api("/api/feed", { method: "POST", body: body }).then(function (r) {
@@ -2210,7 +2211,9 @@
   if (window.MPPullRefresh) MPPullRefresh.attach({
     /* the feed and, per dc (Dec 6), a post page too: pulling there reloads the post and its replies */
     isActive: function () { return !!document.querySelector("#forum.on") && (S.view === "list" || (S.view === "post" && !!S.postId)) && MPPullRefresh.isStandalone(); },
-    content: function () { return document.querySelector("#forum.on"); },
+    // A transformed ancestor traps the fixed Globe pills. Move only their sibling.
+    content: function () { return document.querySelector("#forum.on .fd-pull-body")||document.querySelector("#forum.on"); },
+    chrome: function () { return document.querySelector("#forum.on .gl-nav"); },
     refresh: function () { return S.view === "post" ? (renderPost(S.postId) || Promise.resolve()) : reload(); }
   });
   window.MPFeed = {

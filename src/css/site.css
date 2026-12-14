@@ -13940,6 +13940,7 @@ html.mp-bnav #mp-dock .mp-avatar-crop{padding-block-end:max(8px,calc(env(safe-ar
 .gl-nav{left:0;right:0;margin-inline:auto;transform:none}
 /* The page body already includes the iPhone safe area. Reserve only the rail here. */
 .fd.fd-tabview{padding-top:48px}
+.fd-pull-body{display:flex;flex-direction:column;min-width:0}
 .gl-nav .fd-tabs{
   --fd-slot-inset:3px;--fd-slot-gap:2px;
   padding:var(--fd-slot-inset);gap:var(--fd-slot-gap);
