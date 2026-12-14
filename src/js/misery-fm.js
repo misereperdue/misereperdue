@@ -579,7 +579,7 @@
       for (var b = 0; b < N; b++) { var wob = 0.55 + 0.45 * Math.sin(b * 1.9 + t * 7.3 + Math.sin(t * 2.1 + b)), tilt = 1 - Math.abs(b - N * 0.35) / N; lv.push(Math.max(0.04, amp * wob * (0.6 + 0.6 * tilt))); }
       src = on ? "map" : "map-idle";
     } else for (var n = 0; n < N; n++) lv.push(0.08 + 0.07 * (1 + Math.sin(t * 1.6 + n * 0.55)) * (c && !c.paused ? 1 : 0.5));
-    cv.setAttribute("data-src", src);
+    if (cv.dataset.src !== src) cv.dataset.src = src;
     // dc (t521u): smooth layered waves instead of bars. Energy comes from the same sources (live
     // analyser, the song's loudness map, or a calm idle swell) and is eased so motion stays fluid.
     var en = 0;
@@ -591,10 +591,11 @@
     g.clearRect(0, 0, W, H);
     var cs2 = getComputedStyle(cv), c1 = cs2.color, c2 = cs2.getPropertyValue("--fm-viz2").trim() || c1, mid = H / 2, tt = RM.matches ? 0 : t;
     var L = [[1, 1.15, 0.9, 1.9, 0.95], [0.72, 1.75, -1.25, 1.4, 0.55], [0.5, 2.6, 1.7, 1.1, 0.32]];
+    var gr = g.createLinearGradient(0, 0, W, 0);
+    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.18, c1); gr.addColorStop(0.6, c2); gr.addColorStop(0.85, c1); gr.addColorStop(1, "rgba(0,0,0,0)");
     for (var k = L.length - 1; k >= 0; k--) {
       var ly = L[k], A = (H * 0.46) * (0.34 + 0.66 * vizE) * ly[0], fr = ly[1] * Math.PI * 2 / Math.max(1, W), ph = tt * ly[2];
-      var gr = g.createLinearGradient(0, 0, W, 0);
-      gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.18, c1); gr.addColorStop(0.6, c2); gr.addColorStop(0.85, c1); gr.addColorStop(1, "rgba(0,0,0,0)");
+
       g.beginPath();
       for (var x = 0; x <= W; x += 2) {
         var env = Math.pow(Math.sin(Math.PI * x / W), 1.4), y = mid + A * env * (Math.sin(fr * x + ph) * 0.78 + Math.sin(fr * 2.3 * x - ph * 1.6) * 0.22);
@@ -789,13 +790,13 @@
   function openDock() {
     var d = document.documentElement.classList.contains("mp-bnav") && document.getElementById("mp-dock");
     if (!d || !d.getClientRects().length || !window.MPProfiles || !MPProfiles.openSheet) return false;
-    var ps = MPProfiles.openSheet({ title: "misery fm", owner: "fm", bodyClass: "fm-dock", maxHeight: 580, onClose: function () { if (sheet === ps.body) unmount(ps.body); } });
+    var ps = MPProfiles.openSheet({ title: "misery fm", owner: "fm", bodyClass: "fm-dock", maxHeight: 580, deferInitialSize: true, onClose: function () { if (sheet === ps.body) unmount(ps.body); } });
     if (!ps) return false;
-    var last = 0;
-    mount(ps.body, { close: function () { ps.close(); }, fit: function () { var h = ps.body.offsetHeight; if (Math.abs(h - last) > 2) { last = h; ps.resize(); } } });
+    var last = 0, mounted = false;
+    mount(ps.body, { close: function () { ps.close(); }, fit: function () { if (!mounted) return; var h = ps.body.offsetHeight; if (Math.abs(h - last) > 2) { last = h; ps.resize(); } } });
     var hd = q(".fm-hd-t", ps.body), t = q(".mp-profile-bar-head strong", ps.root);
     if (hd && t) { t.textContent = ""; t.appendChild(hd); ps.body._lc = q(".fm-lc", hd); }
-    last = ps.body.offsetHeight; ps.resize();
+    mounted = true; last = ps.body.offsetHeight; ps.resize();
     return true;
   }
   function openSheet(t) {
@@ -881,10 +882,11 @@
     renderSheet(); paint();
     window.addEventListener("resize", fitMnt);
     if (!tickT) tickT = setInterval(tick, 1e3);
-    getMe().then(function () { sheet === m && renderSheet(); });
+    var renderedMe = me;
+    getMe().then(function () { if (sheet === m && me !== renderedMe) renderSheet(); });
   }
   function fitMnt() {
-    if (!sheet || !sheet._mnt) return;
+    if (!sheet || !sheet._mnt || sheet.classList.contains("fm-dock")) return;
     var row = sheet.parentNode, r = row && row.getBoundingClientRect(), top = 0, vh = window.innerHeight;
     document.querySelectorAll(".panel.on .chat-head, .nav").forEach(function (h) { var hr = h.getBoundingClientRect(); if (hr.height && hr.bottom > top && hr.bottom < vh / 2) top = hr.bottom; });
     sheet.style.setProperty("--fm-mh", Math.max(260, Math.min(540, (r ? r.top : vh) - 8 - top - 12)) + "px");

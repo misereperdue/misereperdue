@@ -286,13 +286,14 @@
     return !!chat?.closest("#journal.on") && !document.hidden &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
-  function enterChrome(node, x, y, duration, opacity, id, easing) {
+  function enterChrome(node, x, y, duration, opacity, id, easing, grow) {
     if (!node?.animate || !canMoveChat()) return;
     var motion;
     try {
       var frames = x || y ?
         [{opacity:opacity,translate:x+"px "+y+"px"},{opacity:1,translate:"0px 0px"}] :
         [{opacity:opacity},{opacity:1}];
+      if (grow) { frames[0].scale = grow; frames[1].scale = 1; }
       motion = node.animate(
         frames,
         {duration:duration,easing:easing || "cubic-bezier(.2,.74,.26,1)",fill:"backwards"});
@@ -306,12 +307,12 @@
     chatMotions.add(stop);
     motion.onfinish = motion.oncancel = stop;
   }
-  function enterChatHead(head) {
-    if (!head) return;
-    // The fixed pill and composer own glass effects and menus. A transform
-    // changes their containing block; fade just the chrome, in its final seat.
-    var node = head.matches(".dmx-head") ? head.firstElementChild : head;
-    enterChrome(node, 0, 0, 126, .84, "dm-chat-enter");
+  function enterConversation(head, list) {
+    // Let the contents expand into the fixed pill, not the pill itself.
+    // Keep the scroll geometry, placeholder size and composer untouched.
+    var dm = head?.matches(".dmx-head"), ease = "cubic-bezier(.22,.58,.3,1)";
+    enterChrome(dm ? head.firstElementChild : head, 0, 0, 256, .52, "dm-chat-enter", ease, dm ? .95 : 0);
+    enterChrome(list, 0, 0, 256, .62, "dm-chat-timeline", ease);
   }
   function nextChatPaint() {
     if (document.hidden || !window.requestAnimationFrame) return Promise.resolve();
@@ -356,8 +357,8 @@
     if (S.mode === "room") {
       S.cur = null; saveInbox(); pane.replaceChildren(); paintFilter(); paintPill();
       document.dispatchEvent(new Event("mp-chat-open-room"));
-      enterChatHead(chat.querySelector(".dmx-room-nav"));
       var list = chat.querySelector(".chat-msgs");
+      enterConversation(chat.querySelector(".dmx-room-nav"), list);
       if (me() && C().initialHistoryReady?.() === false &&
           !list?.querySelector(".chat-msg:not([data-dm],.chat-typing-msg)")) {
         showChatSkeleton(list);
@@ -609,7 +610,7 @@
     showChatSkeleton(list, !!cached || historySeen.has(id));
     renderHead(true);
     paintFilter();
-    if (animate !== false) enterChatHead(pane.querySelector(".dmx-head"));
+    if (animate !== false) enterConversation(pane.querySelector(".dmx-head"), list);
     // The warm timeline is already in memory; seat it now and reveal it on
     // the next layout frame, rather than waiting through the cold paint gate.
     if (cached) finishChatSkeleton(true);
