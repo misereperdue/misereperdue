@@ -78,7 +78,7 @@ const BASE=process.env.MP_BASE||'http://localhost:8811';
   await p.evaluate(()=>MPProfiles.closeBar(true));
   // One measured sliding indicator moves between unequal width tabs.
   await p.locator('.dmx-pill [data-m=dms]').click();await p.waitForTimeout(500);
-  const pos=await p.locator('.dmx-pill .mp-menu-tab-ind').evaluate(n=>getComputedStyle(n).transform);assert(!pos.endsWith('0, 0)'),'DM selection slides right');
+  await p.waitForFunction(()=>new DOMMatrix(getComputedStyle(document.querySelector('.dmx-pill .mp-menu-tab-ind')).transform).m41>1);
   assert.equal(await p.locator('.dmx-pill button.on').getAttribute('data-m'),'dms');
   // Opening A then B: a late error from A must never kick the user out of B.
   holdA=true;await p.evaluate(()=>MPDM.open('dms','thread-a'));await p.waitForTimeout(60);
