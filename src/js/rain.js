@@ -361,6 +361,13 @@
   }
 
   var t0 = 0, last = 0, SLANT = 0.2;
+  // Each tile is at least as wide as the viewport. Only draw the wrapped copy
+  // when it can touch the canvas; don't enqueue offscreen bitmap work alongside chat.
+  function drawCloud(k, x, y, w, h) {
+    var tile = clouds[k];
+    ctx.drawImage(tile, x, y, w, h);
+    if (x + w < W) ctx.drawImage(tile, x + w, y, w, h);
+  }
   function draw(dt) {
     if (!W) return;
     var t = (t0 += dt), k, i, still = rm && rm.matches;
@@ -393,9 +400,7 @@
     // a lightning bolt (if any) sits between the far and mid layers
     for (k = 0; k < 3; k++) {
       var L2 = LAYERS[k], tw2 = Math.max(W, 390) * L2.scale, th2 = H * L2.h, y = H * L2.y + shake * (k + 1) * 0.5, off = offs[k];
-      ctx.drawImage(clouds[k], off, y, tw2, th2);
-      ctx.drawImage(clouds[k], off + tw2, y, tw2, th2);
-      if (off + 2 * tw2 < W) ctx.drawImage(clouds[k], off + 2 * tw2, y, tw2, th2);
+      drawCloud(k, off, y, tw2, th2);
       if (k === 0 && bolt && fl > 0.05) drawBolt(fl);
     }
 
@@ -420,8 +425,7 @@
       ctx.globalAlpha = Math.min(0.5, glow * 1.3);
       for (k = 1; k < 3; k++) {
         var L3 = LAYERS[k], tw3 = Math.max(W, 390) * L3.scale;
-        ctx.drawImage(clouds[k], offs[k], H * L3.y, tw3, H * L3.h);
-        ctx.drawImage(clouds[k], offs[k] + tw3, H * L3.y, tw3, H * L3.h);
+        drawCloud(k, offs[k], H * L3.y, tw3, H * L3.h);
       }
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
