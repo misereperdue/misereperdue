@@ -62,7 +62,7 @@
       variables: {
         colorPrimary: ink, colorBackground: dark ? "#050816" : "#fdfdfe", colorText: ink, colorTextSecondary: muted, colorTextPlaceholder: muted,
         colorDanger: dark ? "#ff5a5f" : "#e5484d", colorIcon: muted,
-        fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif',
+        fontFamily: getComputedStyle(document.body).fontFamily,
         fontSizeBase: "16px", fontWeightNormal: "400", fontWeightMedium: "600", spacingUnit: "4px", borderRadius: "14px", gridRowSpacing: "12px", gridColumnSpacing: "8px"
       },
       rules: {
