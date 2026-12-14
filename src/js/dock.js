@@ -637,6 +637,28 @@
     if (chat) requestAnimationFrame(place);
     awayT = setTimeout(function () { if (!isField(document.activeElement) || dock.contains(document.activeElement)) setAway(false); place(); }, chat ? 240 : 120);
   });
+  // Standalone WebKit can keep a keyboard-height scroll offset after a field
+  // disappears. Reconcile the viewport after dismissal, preserving page position.
+  let settleTimer = 0, keyboardWasOpen = false;
+  function settleViewport() {
+    clearTimeout(settleTimer);
+    if (!html.classList.contains("mp-standalone")) return;
+    settleTimer = setTimeout(function () {
+      const viewport = window.visualViewport;
+      if (!viewport || viewport.scale !== 1 || isField(document.activeElement)) return;
+      if (window.innerHeight - viewport.height > 80) return;
+      const root = document.scrollingElement;
+      const limit = Math.max(0, root.scrollHeight - root.clientHeight);
+      const y = Math.min(limit, Math.max(0, window.scrollY));
+      window.scrollTo({top:y,behavior:"instant"});
+      html.classList.remove("mp-kb");
+      kbLift = 0;
+      setAway(false);
+      place();
+    }, 320);
+  }
+  document.addEventListener("focusout", settleViewport, true);
+  window.addEventListener("pageshow", settleViewport);
   let keyboardField = null;
   function vv() {
     var v = window.visualViewport;
@@ -645,9 +667,15 @@
     const focused = document.activeElement;
     // Chat owns its viewport and keeps the composer focused while sending.
     const composer=focused&&focused.matches("#journal .chat-inputbar textarea");
+    const gap = window.innerHeight - v.height;
+    if (gap > 110 && isField(focused)) keyboardWasOpen = true;
+    if (keyboardWasOpen && gap <= 80) {
+      keyboardWasOpen = false;
+      settleViewport();
+    }
     if(composer)keyboardField=null;
     else if(hidden > 110 && isField(focused))keyboardField=focused;
-    if (keyboardField && hidden < 32) {
+    if (keyboardField && gap <= 65) {
       const previous = keyboardField;
       keyboardField = null;
       if (previous === focused) previous.blur();
