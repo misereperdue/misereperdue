@@ -860,17 +860,29 @@
     }, 180));
   }
 
+  // Merge socket bursts into one paint. Resolve the visible conversation
+  // at paint time so an intervening switch cannot redraw the previous one.
+  let liveFrame = 0;
+  function scheduleLivePaint() {
+    if (liveFrame) return;
+    liveFrame = requestAnimationFrame(function () {
+      liveFrame = 0;
+      paintPill();
+      if (S.mode !== "dms") return;
+      if (S.cur) paintReceipts(S.cur);
+      else renderInbox();
+    });
+  }
   function addMsg(id, m) {
     if (!me() || !thread(id) || revoked.has(id)) return;
     if(m.id&&delivered.has(m.id))return;
     if(m.id){delivered.add(m.id);if(delivered.size>512)delivered.delete(delivered.values().next().value);}
     var t = thread(id), mine = low(m.user) === low((me() || {}).username);
     if (t && (m.ts || 0) >= (t.lastTs || 0)) { t.last = { user: m.user, text: m.text || (m.media ? "sent a photo" : ""), ts: m.ts }; t.lastTs = m.ts; }
-    if (threadVisible(id)) { mine || markRead(id); requestAnimationFrame(function() { paintReceipts(id); }); }
+    if (threadVisible(id)) { if (!mine) markRead(id); }
     else if (t && !mine && (m.ts || 0) > (unreadSnapshot.get(id) || 0)) { t.unread = (t.unread || 0) + 1; }
     if (t) upsert(t);
-    paintPill();
-    if (S.mode === "dms" && !S.cur) renderInbox();
+    scheduleLivePaint();
   }
   function onPaneClick(e) {
     var o = e.target.closest("[data-open]");
@@ -1456,7 +1468,7 @@
       var t = thread(d.threadId);
       if (t && t.kind === "group" && others(t).some(function(member) { return low(member.username) === low(d.user); })) {
         mergeReceipts(d.threadId, { [low(d.user)]: d.seenThrough });
-        paintReceipts(d.threadId);
+        if (S.cur === d.threadId) scheduleLivePaint();
       }
     }
     else if (d.t === "dm_removed" && Number.isSafeInteger(d.membersV)) { forgetGroup(d.threadId,d.membersV,d.left?"":"You were removed from this group"); }

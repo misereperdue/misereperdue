@@ -21,6 +21,8 @@ const T={'.html':'text/html','.js':'application/javascript','.css':'text/css','.
   return r.fulfill({json:{}});});
  const p=await c.newPage();
  await p.goto(ORIGIN+'/#journal');
+ await p.locator('.dmx-globe-row').click();
+
  await p.waitForSelector('[data-id="m19"]',{timeout:15000});
  await p.waitForTimeout(800);
  const tap=async sel=>{const b=await p.locator(sel).first().boundingBox();assert(b,'no '+sel);await p.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);};

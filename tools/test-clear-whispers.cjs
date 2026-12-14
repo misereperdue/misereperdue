@@ -16,6 +16,8 @@ await c.route('**/*',async r=>{const u=new URL(r.request().url());
  let d={ok:true,messages:u.pathname==='/api/messages'?history:[]};if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/ws-ticket')d={ok:true,ticket:'t'};
  return r.fulfill({json:d,headers:{'access-control-allow-origin':'*'}});});
 const p=await c.newPage();await p.goto(ORIGIN+'/#journal');
+ await p.locator('.dmx-globe-row').click();
+
 await p.locator('#chat .chat-msg[data-id="pm1"]').waitFor({timeout:10000});
 sock.send(JSON.stringify({t:'clear'}));await p.waitForTimeout(300);
 assert.equal(await p.locator('#chat .chat-msg').count(),0,'clear removes every bubble, whispers included');

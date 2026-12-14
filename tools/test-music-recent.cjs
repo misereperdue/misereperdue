@@ -16,7 +16,9 @@ for(const theme of ['dark','light']){
   if(u.pathname.startsWith('/api/avatarimg/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});
   let d={ok:true,messages:[],count:0};if(u.pathname==='/api/me')d={ok:true,user};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};else if(u.pathname==='/api/messages')d={ok:true,messages:[],badges:{}};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*'}});});
- const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(ORIGIN+'/#journal');await p.locator('.chat-plus').waitFor();await p.waitForTimeout(800);
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(ORIGIN+'/#journal');
+ await p.locator('.dmx-globe-row').click();
+ await p.locator('.chat-plus').waitFor();await p.waitForTimeout(800);
  const menu=p.getByRole('dialog',{name:'Share music'});
  const open=async()=>{await p.locator('.chat-plus').click();await p.locator('[data-act="music"]').click();await menu.waitFor();await p.waitForTimeout(450);};
  const pick=async name=>{await p.locator('.chat-music-q').fill('song');await menu.locator('.chat-music-track',{hasText:name}).first().click();const g=p.getByRole('group',{name:'Music preview'});await g.waitFor();await p.waitForTimeout(450);await g.getByRole('button',{name:'Cancel',exact:true}).click();await p.waitForTimeout(300);};

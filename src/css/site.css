@@ -12356,6 +12356,10 @@ html body :is(.chat-logout,.mp-profile-signout).is-confirm{background:var(--dang
            [role="menuitemcheckbox"], [role="menuitemradio"]):where(:not(:disabled, [aria-disabled="true"], [aria-hidden="true"], [inert] *)):hover {
       scale: 1.02;
     }
+    /* Keep tab geometry aligned with the moving indicator on hover. */
+    :is(.chat-tabs,.dmx-inbox-filters,.fd-tabs,.fm-tabs,.mp-activity-tabs,.dz-segc)>button:hover:not(:active) {
+      scale: 1;
+    }
   }
   :where(button, input:is([type="button"], [type="submit"], [type="reset"]),
          [role="button"], [role="tab"], [role="switch"], [role="menuitem"],

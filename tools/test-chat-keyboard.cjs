@@ -10,13 +10,15 @@ await p.addInitScript(()=>{Object.defineProperty(navigator,'maxTouchPoints',{get
  const real=window.visualViewport;let H=null;const ev=new EventTarget();const fake={get height(){return H==null?real.height:H},get width(){return real.width},get offsetTop(){return window.__ot||0},get offsetLeft(){return 0},get pageTop(){return real.pageTop},get scale(){return 1},addEventListener:(t,f)=>ev.addEventListener(t,f),removeEventListener:(t,f)=>ev.removeEventListener(t,f)};
  Object.defineProperty(window,'visualViewport',{get:()=>fake});window.__kb=(h,ot)=>{H=h;window.__ot=ot||0;ev.dispatchEvent(new Event('resize'));};
  class FWS{constructor(){this.readyState=0;setTimeout(()=>{this.readyState=1;this.onopen&&this.onopen({});setTimeout(()=>this.onmessage&&this.onmessage({data:JSON.stringify({t:'hello',you:{username:'dc',badges:[],powers:[]},messages:[],online:1})}),30);},30);}send(){}close(){}addEventListener(t,f){this['on'+t]=f;}}FWS.OPEN=1;window.WebSocket=FWS;});
-await p.goto('http://localhost:8811/#journal');await p.waitForTimeout(4000);
-const read=()=>p.evaluate(()=>{const r=document.querySelector('#journal .chat-inputrow'),rr=r.getBoundingClientRect(),d=document.getElementById('mp-dock').getBoundingClientRect();return {inner:innerHeight,css:r.style.bottom,rowTop:Math.round(rr.top),rowBot:Math.round(rr.bottom),dockTop:Math.round(d.top),dockBot:Math.round(d.bottom),scrollY:Math.round(scrollY)}});
+await p.goto('http://localhost:8811/#journal');
+ await p.locator('.dmx-globe-row').click();
+ await p.waitForTimeout(4000);
+const read=()=>p.evaluate(()=>{const r=document.querySelector('#journal .chat-inputrow'),rr=r.getBoundingClientRect(),d=document.getElementById('mp-dock').getBoundingClientRect();return {focused:document.activeElement.tagName,view:visualViewport.height,inner:innerHeight,css:r.style.bottom,rowTop:Math.round(rr.top),rowBot:Math.round(rr.bottom),dockTop:Math.round(d.top),dockBot:Math.round(d.bottom),scrollY:Math.round(scrollY)}});
 
-await p.evaluate(()=>document.querySelector('#journal .chat-inputbar input').focus());await p.waitForTimeout(200);
+await p.evaluate(()=>document.querySelector('#journal .chat-inputbar textarea').focus());await p.waitForTimeout(200);
 if(mode==='ios26'){await p.setViewportSize({width:393,height:407});await p.evaluate(()=>window.__kb(407,355));}
 else {await p.evaluate(()=>window.__kb(480,0));}
-await p.waitForTimeout(900);const r=await read();await b.close();return r;}
+await p.waitForTimeout(1500);const r=await read();await b.close();return r;}
 (async()=>{
  const a=await run('ios26');
  assert.equal(a.css,'','iOS 26: the box is not moved '+JSON.stringify(a));

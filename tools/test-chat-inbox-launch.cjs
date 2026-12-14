@@ -30,7 +30,7 @@ async function run(browser,base,installed,engaged){
         if(engaged)window.dispatchEvent(new Event('touchstart'));
         // Give the mock a scroll range even before the inbox API has returned.
         const spacer=document.createElement('div');
-        spacer.style.cssText='height:1600px;pointer-events:none';
+        spacer.style.cssText='height:1600px;pointer-events:none;overflow-anchor:none';
         document.getElementById('journal').appendChild(spacer);
         // Replay after the splash observer has restored its own initial offset.
         setTimeout(()=>{
@@ -47,6 +47,29 @@ async function run(browser,base,installed,engaged){
     assert.equal(result.replay[0],140,JSON.stringify(result));
     const expected=installed&&!engaged?0:140;
     assert.equal(result.replay[1],expected,JSON.stringify({installed,engaged,result}));
+    if (installed && !engaged) {
+      await page.locator('[data-open="launch-test"]').waitFor();
+      const paints = await page.evaluate(async () => {
+        const list = document.querySelector('.dmx-inbox-rows');
+        let paints = 0;
+        const observer = new MutationObserver(() => paints++);
+        observer.observe(list, {childList:true});
+        const now = Date.now();
+        for (let i=0; i<125; i++) {
+          const m = {id:'burst-'+i, user:'demo_friend', ts:now+i, text:'Message '+i};
+          for (let retry=0; retry<2; retry++)
+            document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_msg',threadId:'launch-test',m}}));
+        }
+        const synchronous = observer.takeRecords().length;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        observer.disconnect();
+        return {synchronous, paints};
+      });
+      assert.deepEqual(paints, {synchronous:0, paints:1});
+      const row = page.locator('[data-open="launch-test"]');
+      assert.match(await row.textContent(), /Message 124/);
+      assert.equal(await row.locator('.dmx-badge').getAttribute('aria-label'), '125 unread');
+    }
     console.log(engine,'installed='+installed,'interacted='+engaged, result.replay.join(' → '));
   } finally {await ctx.close();}
 }

@@ -34,6 +34,8 @@ const track=(id,title,artist)=>({trackId:id,trackName:title,artistName:artist,co
   });
   const p=await c.newPage();
   await p.goto(ORIGIN+'/#journal');
+ await p.locator('.dmx-globe-row').click();
+
   await p.waitForSelector('[data-id="m0"]',{timeout:15000});
   await p.locator('.chat-plus').click();
   await p.locator('[data-act="music"]').click();

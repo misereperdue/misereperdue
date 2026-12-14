@@ -46,7 +46,9 @@ const DZ_CASES=[['future some more','SOME MORE','future'],['some more future','S
   if(u.hostname==='api.misereperdue.com'){let d={ok:true,messages:[]};if(u.pathname==='/api/me')d={ok:true,user};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};return r.fulfill({json:d});}
   if(u.hostname==='misereperdue.com'){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   return r.abort();});
- const p=await c.newPage();await p.goto('https://misereperdue.com/#journal');await p.locator('.chat-plus').waitFor();await p.waitForTimeout(600);
+ const p=await c.newPage();await p.goto('https://misereperdue.com/#journal');
+ await p.locator('.dmx-globe-row').click();
+ await p.locator('.chat-plus').waitFor();await p.waitForTimeout(600);
  await p.locator('.chat-plus').click();await p.locator('[data-act="music"]').click();const q=p.locator('.chat-music-q');await q.waitFor();
  const table=[],fails=[];
  for(const[pass,list]of[[0,CASES],[1,DZ_CASES]])for(const[s,title,artist,n]of list){dzOn=!!pass;await q.fill('');await p.waitForTimeout(50);await q.fill(s);await q.press('Enter');
