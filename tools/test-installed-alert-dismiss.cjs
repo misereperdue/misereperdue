@@ -1,0 +1,41 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const src = fs.readFileSync(require.resolve("../js/app.js"), "utf8");
+const body = src.slice(src.indexOf("// Dismiss this installed app's OS alerts"),src.indexOf("// Footer links are real URLs"));
+const tick = () => new Promise(resolve => setImmediate(resolve));
+function launch(installed, visibilityState="visible") {
+  const document = new EventTarget(), window = new EventTarget(), sw = new EventTarget();
+  const closes = [], tray = [];
+  const fixture = {document,window,sw,closes,add(id){tray.push({close(){closes.push(id);tray.shift();}});}};
+  document.visibilityState = visibilityState;
+  const reg = {active:{},getNotifications:()=>Promise.resolve([...tray])};
+  fixture.reg=reg;
+  sw.getRegistration=()=>Promise.resolve(fixture.registered ? reg : undefined);
+  sw.ready = new Promise(resolve=>{fixture.activate=()=>{fixture.registered=true;resolve(reg);};});
+  vm.runInNewContext(body,{document,window,navigator:{standalone:installed,serviceWorker:sw}});
+  return fixture;
+}
+(async()=>{
+  const a=launch(true);
+  a.add("cold-1"); a.add("cold-2"); await tick();
+  assert.deepEqual(a.closes,[]);
+  a.activate(); await tick(); assert.deepEqual(a.closes,["cold-1","cold-2"]);
+  a.add("resume"); a.document.visibilityState="hidden";
+  a.document.dispatchEvent(new Event("visibilitychange")); await tick();
+  assert.equal(a.closes.length,2);
+  a.document.visibilityState="visible";
+  a.document.dispatchEvent(new Event("visibilitychange")); await tick();
+  assert.equal(a.closes.at(-1),"resume");
+  let resolveListing;
+  a.reg.getNotifications=()=>new Promise(resolve=>{resolveListing=resolve;});
+  a.window.dispatchEvent(new Event("pageshow")); await tick();
+  a.document.visibilityState="hidden";
+  resolveListing([{close(){a.closes.push("wrong");}}]); await tick();
+  assert.equal(a.closes.length,3,"must not dismiss after returning to the background");
+  a.reg.getNotifications=undefined;
+  a.document.visibilityState="visible"; a.sw.dispatchEvent(new Event("controllerchange")); await tick();
+  const b=launch(false); b.add("browser-only"); b.activate(); b.window.dispatchEvent(new Event("focus")); await tick();
+  assert.deepEqual(b.closes,[]);
+  console.log("installed alert lifecycle: pass");
+})().catch(error=>{console.error(error);process.exitCode=1;});

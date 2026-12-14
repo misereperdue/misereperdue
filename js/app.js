@@ -573,6 +573,41 @@ document.addEventListener("click", function (e) {
 
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register(MP_PIN("sw.js")).catch(function () {}); }); }
 
+// Dismiss this installed app's OS alerts on launch/return, not its unread
+// activity. Enumerate from the page so even an older active worker can help
+// and so a notification click keeps its original navigation behavior.
+(function () {
+  var installed = navigator.standalone ||
+    (window.matchMedia && matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
+  if (!installed || !("serviceWorker" in navigator)) return;
+  var sw = navigator.serviceWorker, pending = false, again = false;
+  function visible() { return document.visibilityState === "visible"; }
+  function dismiss() {
+    if (!visible()) return;
+    if (pending) { again = true; return; }
+    pending = true;
+    Promise.resolve().then(function () { return sw.getRegistration?.(); }).then(function (registration) {
+      if (!visible() || !registration?.active || typeof registration.getNotifications !== "function") return;
+      return registration.getNotifications().then(function (notifications) {
+        if (!visible()) return;
+        notifications.forEach(function (notice) {
+          try { notice.close(); } catch (_) {} // An OS-dismissed item may already be gone.
+        });
+      });
+    }).catch(function () {}).finally(function () {
+      pending = false;
+      if (again) { again = false; dismiss(); }
+    });
+  }
+  document.addEventListener("visibilitychange", dismiss);
+  window.addEventListener("pageshow", dismiss);
+  window.addEventListener("focus", dismiss);
+  sw.addEventListener("controllerchange", dismiss);
+  // The first visit can precede service-worker registration. Don't block boot.
+  sw.ready.then(dismiss).catch(function () {});
+  dismiss();
+})();
+
 // Footer links are real URLs for crawlers (static pages); in the app they
 // switch views in place instead of leaving for the plain static page.
 document.addEventListener("click", function (e) {
