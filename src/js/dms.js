@@ -182,7 +182,7 @@
   document.addEventListener("mp-chat-online-count", paintGlobePresence);
   function inboxGroupFaces(members, size, extra) {
     if (!members.length) return "";
-    return '<span class="dmx-group-faces' + (extra ? " is-extra" : members.length > 2 ? " is-grid" : "") + '" role="img" aria-label="' + esc(members.map(function (m) { return m.username; }).join(", ")) + '">' +
+    return '<span class="dmx-group-faces' + (extra ? " is-extra" : "") + '" role="img" aria-label="' + esc(members.map(function (m) { return m.username; }).join(", ")) + '">' +
       members.map(function (m) { return av(m, size, "dmx-preview-avatar"); }).join("") + '</span>';
   }
   var WORLD = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><ellipse cx="24" cy="24" rx="10" ry="20"/><path d="M4 24h40M8 14q16 7 32 0M8 34q16-7 32 0"/><path class="dmx-world-land" d="m15 9 7 1-2 4 3 3-5 3-2 5-4-2-4-6 3-5zm9 13 6 1 3 5-3 3-1 7-4 3-2-7-3-5zm9-9 5 2 4 6-5 3-3-3-5 1-2-4z"/></svg>';
@@ -198,9 +198,9 @@
       var prefix = sender && low(sender) === owner ? "You: " : sender && group ? sender + ": " : "";
       var snippet = last ? (last.text || (last.media ? "Attachment" : "New message")) : "Say hi";
       var time = last?.ts || t.lastTs, n = Math.max(0, Number(t.unread) || 0);
-      var members = group ? (t.members || []) : [], first = members.slice(0,4);
-      var icon = group ? '<span class="dmx-group-orb">' + (inboxGroupFaces(first, first.length > 2 ? 20 : 27, false) || I.group) + '</span>' : av(faces[0] || { username: "?" }, 44, "dmx-preview-avatar");
-      var otherFaces = inboxGroupFaces(members.slice(4), 17, true);
+      var members = group ? [...faces, ...(t.members || []).filter(function (m) { return low(m.username) === owner; })] : [], first = members.slice(0,3);
+      var icon = group ? '<span class="dmx-group-orb">' + (inboxGroupFaces(first, 24, false) || I.group) + '</span>' : av(faces[0] || { username: "?" }, 44, "dmx-preview-avatar");
+      var otherFaces = inboxGroupFaces(members.slice(3), 17, true);
       return '<button type="button" class="dmx-row' + (n ? ' unread' : '') + '" data-open="' + esc(t.id) + '">' + icon
         + '<span class="dmx-row-m"><b>' + esc(title(t)) + '</b><small>' + esc(prefix) + previewText(snippet) + '</small>' + otherFaces + '</span><span class="dmx-row-r">'
         + (time ? '<small>' + ago(time) + '</small>' : '') + (call ? '<i class="dmx-oncall">' + I.phone + 'on call</i>' : n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span></button>';
@@ -356,7 +356,7 @@
       sub='<small class="dmx-head-presence" aria-hidden="true" style="--dmx-presence-delay:-'+Math.round(phase)+'ms"><span>'+esc(members)+'</span><span>'+esc(online)+'</span></small><span class="gl-sr" id="dmx-head-counts">'+esc(members+", "+online)+'</span>';
       describe=' aria-describedby="dmx-head-counts"';
     }
-    h.innerHTML = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + "</button>" + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group"' + describe + ' aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + stack(t, 32) + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b>" + sub + "</span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-ib-soft" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options">' + '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>' + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phone + "</button>";
+    h.innerHTML = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + "</button>" + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group"' + describe + ' aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + stack(t, 26) + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b>" + sub + "</span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-ib-soft" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options">' + '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>' + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phone + "</button>";
     var hd = pane.querySelector(".dmx-head.open");
     hd && renderDrop(t);
     paintFilter();
