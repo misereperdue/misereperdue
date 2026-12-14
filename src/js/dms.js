@@ -178,10 +178,9 @@
     b.hidden = !n; var count=n > 99 ? "99+" : String(n); if(b.textContent!==count)b.textContent=count;
     pill.querySelectorAll("button[data-m]").forEach(function(b){b.setAttribute("aria-pressed",String(b.classList.contains("on")));});
   }
-  // Carry the selected tile into the chat header and back, like the Shop hero.
-  // Only a small, flat glass layer moves. Keep the scroll, composer, real glass
-  // and live Globe canvas stationary, even when history resolves mid-transition.
-  var chatMotions = new Set();
+  // Animate the real visible controls, not a detached empty tile. Keep the
+  // document, composer layout, and message anchors fixed for iOS Safari.
+  var chatMotions = new Set(), routeArrival = false;
   function cancelChatMotion() {
     chatMotions.forEach(function (stop) { stop(); });
     chatMotions.clear();
@@ -190,74 +189,72 @@
     return !!chat?.closest("#journal.on") && !document.hidden &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
-  function trackMotion(node, frames, options, id, remove) {
-    if (!node?.animate) { if (remove) node?.remove(); return; }
-    var motion = node.animate(frames, options);
-    motion.id = id;
+  function enterChrome(node, x, y, duration, opacity, id) {
+    if (!node?.animate || !canMoveChat()) return;
+    var motion;
+    try {
+      motion = node.animate(
+        [{opacity:opacity,translate:x+"px "+y+"px"},{opacity:1,translate:"0px 0px"}],
+        {duration:duration,easing:"cubic-bezier(.2,.74,.26,1)",fill:"backwards"});
+    } catch (_) { return; }
+    motion.id = id || "dm-chat-enter";
     function stop() {
       chatMotions.delete(stop);
       motion.onfinish = motion.oncancel = null;
       motion.cancel();
-      if (remove) node.remove();
     }
     chatMotions.add(stop);
     motion.onfinish = motion.oncancel = stop;
   }
-  function enterChrome(node, x, y, duration, delay) {
-    if (!node || !canMoveChat()) return;
-    trackMotion(node, [{opacity:.62,transform:"translate3d("+x+"px,"+y+"px,0)"},{opacity:1,transform:"none"}],
-      {duration:duration,delay:delay||0,fill:"backwards",easing:"cubic-bezier(.22,.76,.22,1)"},"dm-chat-enter");
-  }
-  function onChatScreen(rect) {
-    return rect && rect.width >= 1 && rect.height >= 1 && rect.bottom > 0 && rect.top < innerHeight;
-  }
-  function liftChatTile(from, to, room, back) {
-    if (!canMoveChat() || !onChatScreen(from) || !onChatScreen(to)) return;
-    var tile = document.createElement("div");
-    tile.className = "dmx-route-lift" + (room ? " dmx-route-globe" : "");
-    tile.setAttribute("aria-hidden","true");
-    Object.assign(tile.style,{left:from.left+"px",top:from.top+"px",width:from.width+"px",height:from.height+"px"});
-    chat.closest("#journal").appendChild(tile);
-    var dx=to.left+to.width/2-from.left-from.width/2, dy=to.top+to.height/2-from.top-from.height/2;
-    var travel="translate3d("+dx+"px,"+dy+"px,0) scale("+(to.width/from.width)+","+(to.height/from.height)+")";
-    trackMotion(tile,[{opacity:.96,transform:"none"},{opacity:.58,offset:.64},{opacity:0,transform:travel}],
-      {duration:240,easing:"cubic-bezier(.22,.76,.22,1)"},back?"dm-chat-return":"dm-chat-lift",true);
-  }
-  function chatHeadAnchor(head, room) {
-    var rect = head?.getBoundingClientRect();
-    if (!rect || !room) return rect;
-    var label = head.querySelector("b")?.getBoundingClientRect();
-    // The Globe bar is full width for positioning; only its button and title are visible.
-    return label ? new DOMRect(rect.left,rect.top,label.right-rect.left+8,rect.height) : rect;
-  }
-  function enterChatHead(head, origin, room) {
+  function enterChatHead(head, origin) {
     if (!head || !canMoveChat()) return;
-    if (origin) liftChatTile(origin,chatHeadAnchor(head,room),room,false);
-    // Fade the small strip in just as the tile takes off. Leave the real header
-    // position unchanged so scroll fades and read receipts see its true bounds.
-    trackMotion(head.matches(".dmx-head") ? head.firstElementChild : head.querySelector("b"),
-      [{opacity:origin ? .48 : .66},{opacity:1}],
-      {duration:170,fill:"backwards",easing:"ease-out"},"dm-chat-enter");
+    var node = head.matches(".dmx-head") ? head.firstElementChild : head;
+    var destination = node.getBoundingClientRect(), y = origin ?
+      Math.min(22, Math.max(10, origin.top - destination.top)) : 12;
+    enterChrome(node, 8, y, 238, .4, "dm-chat-enter");
+    enterChrome(chat.querySelector(".chat-inputrow"), 0, 10, 224, .55, "dm-chat-composer");
   }
-  function revealChatMessages() { C().refreshMessageFades?.(); }
+  function revealChatMessages() {
+    C().refreshMessageFades?.();
+    if (!routeArrival) return;
+    routeArrival = false;
+    if (!canMoveChat()) return;
+    var list = chat.querySelector(".chat-msgs"), count = 0;
+    for (var row = list?.lastElementChild; row && count < 4; row = row.previousElementSibling) {
+      if (!row.classList.contains("chat-msg") || row.classList.contains("chat-photo-follow") ||
+          (row.dataset.dm || null) !== (S.cur || null)) continue;
+      var body = row.querySelector(".chat-msg-main,.chat-photo-col,.chat-bubble");
+      if (!body) continue;
+      enterChrome(body, 0, 11, 218, .55, "dm-chat-messages");
+      count++;
+    }
+  }
   window.addEventListener("pagehide",cancelChatMotion);
-  window.addEventListener("resize",cancelChatMotion);
+  // iOS resizes the viewport during a keyboard or toolbar change. That must
+  // not cancel an active transition; these are offsets on the real controls.
+  var chatMotionWidth = innerWidth;
+  window.addEventListener("resize",function () {
+    if (chatMotionWidth !== innerWidth) { chatMotionWidth = innerWidth; cancelChatMotion(); }
+  });
   function setMode(m, id, origin) {
     if (!mount()) return;
     paintPill();
     var wasRoom = S.mode === "room", previous = S.cur;
     var returning = wasRoom || !!previous;
-    var from = m === "dms" && !id && returning && canMoveChat() ?
-      chatHeadAnchor(chat.querySelector(wasRoom ? ".dmx-room-nav" : ".dmx-head-row"),wasRoom) : null;
     cancelChatMotion();
+    routeArrival = false;
     closeDrop(); threadEpoch++;
     S.mode = m === "dms" ? "dms" : "room";
     chat.classList.toggle("dmx-on", S.mode === "dms");
     if (S.mode === "room") {
       S.cur = null; saveInbox(); pane.replaceChildren(); paintFilter(); paintPill();
+      routeArrival = !wasRoom;
       document.dispatchEvent(new Event("mp-chat-open-room"));
-      if (!document.documentElement.classList.contains("mp-chat-loading")) C().scrollToLatest?.(true);
-      enterChatHead(chat.querySelector(".dmx-room-nav"),origin,true);
+      enterChatHead(chat.querySelector(".dmx-room-nav"),origin);
+      if (!document.documentElement.classList.contains("mp-chat-loading")) {
+        C().scrollToLatest?.(true);
+        revealChatMessages();
+      }
       return;
     }
     document.dispatchEvent(new Event("mp-chat-close-room"));
@@ -265,15 +262,26 @@
     if (id) return openThread(id,true,origin);
     S.cur = null;
     paintFilter();
-    if (savedInbox) { if (savedInbox.parentNode !== pane) { pane.replaceChildren(savedInbox); mountInboxGlobe(); } savedInbox = null; }
-    renderInbox();
+    var reused = !!savedInbox;
+    if (reused) { if (savedInbox.parentNode !== pane) pane.replaceChildren(savedInbox); savedInbox = null; }
+    if (returning && reused) {
+      // Paint the parked inbox before doing nonessential preview/canvas work.
+      var returnEpoch = threadEpoch;
+      setTimeout(function () {
+        if (S.mode === "dms" && !S.cur && threadEpoch === returnEpoch) { renderInbox(); mountInboxGlobe(); }
+      }, 245);
+    } else {
+      renderInbox();
+    }
     window.scrollTo(0, inboxScroll);
     if (returning) {
-      var row = pane.querySelector(wasRoom ? ".dmx-globe-row" : '[data-open="'+CSS.escape(previous)+'"]');
-      if (from && row) liftChatTile(from,row.getBoundingClientRect(),wasRoom,true);
-      enterChrome(pane.querySelector(".dmx-inbox-h"),-8,-3,190,0);
-      enterChrome(pane.querySelector(".dmx-inbox-filters"),-8,3,195,0);
-      if (row) enterChrome(row,0,-6,200,0);
+      enterChrome(pane.querySelector(".dmx-inbox-h"),-14,-6,242,.5,"dm-chat-return");
+      enterChrome(pane.querySelector(".dmx-globe-row"),-14,0,242,.55,"dm-chat-return");
+      enterChrome(pane.querySelector(".dmx-inbox-filters"),-12,0,236,.6,"dm-chat-return");
+      var rows = pane.querySelector(".dmx-inbox-rows");
+      for (var child = rows?.firstElementChild, i = 0; child && i < 4; child = child.nextElementSibling, i++) {
+        enterChrome(child,-12,0,236,.55,"dm-chat-return");
+      }
     }
     // The socket keeps a recently fetched inbox current; don't refetch on each Back.
     if (!inboxReady || loadError || Date.now() - inboxSyncedAt > 10000) load();
@@ -475,6 +483,7 @@
     cancelChatMotion();
     closeDrop();
     ++threadEpoch;
+    routeArrival = animate !== false;
     S.cur = id;
     document.dispatchEvent(new Event("mp-chat-close-room"));
     saveInbox();
@@ -484,7 +493,7 @@
     paintCall();
     var list = chat.querySelector(".chat-msgs"), cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
     if (animate !== false) {
-      enterChatHead(pane.querySelector(".dmx-head"),origin,false);
+      enterChatHead(pane.querySelector(".dmx-head"),origin);
       if (cached) {
         C().scrollToLatest?.(true);
         revealChatMessages();
