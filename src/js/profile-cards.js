@@ -127,7 +127,7 @@
   // Group existing controls without recreating them or losing their save handlers.
   function settings(sheet) {
     var nodes=[].slice.call(sheet.children),groups={},current='Profile';
-    var hints={Profile:'Photo, name, bio & badge',Listening:'Choose your song',Signature:'Your forum signature',Notifications:'Push preferences',Account:'Password & recovery',VIP:'Membership & renewal'};
+    var hints={Profile:'Photo, name, bio & badge',Listening:'Choose your song',Signature:'Your forum signature',Notifications:'Push preferences & icon sounds',Account:'Password & recovery',VIP:'Membership & renewal'};
     /* an icon beside each section title (per dc, Dec 6) */
     /* filled section icons (per dc, Dec 8) */
     var fsvg=function(d){return '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="'+d+'"/></svg>';};
@@ -151,6 +151,12 @@
       if(node.matches('.chat-pw-title')){var title=node.textContent.trim();if(['Notifications','Signature','Change password','VIP'].indexOf(title)>=0){current=title==='Change password'?'Account':title;node.remove();return;}}
       group(current).appendChild(node);
     });
+    if(window.MPIconFX){
+      var tone=el('label','mp-icon-sounds'),toggle=el('input');
+      toggle.type='checkbox';toggle.checked=window.MPIconFX.soundsEnabled();
+      toggle.addEventListener('change',function(){window.MPIconFX.setSoundsEnabled(toggle.checked);});
+      tone.appendChild(el('span','','Icon sounds'));tone.appendChild(toggle);group('Notifications').appendChild(tone);
+    }
     /* the photo row is just the avatar and its Change / remove chips (per dc, Dec 8) */
     var photo=sheet.querySelector('.chat-sheet-big');if(photo)photo.classList.add('mp-settings-photo');
   }

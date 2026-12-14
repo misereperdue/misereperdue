@@ -14107,14 +14107,14 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
 
 /* Glass stays graphite in light mode and silver in dark mode, even on selected pills. */
 :root{
-  --mp-jigg-metal:#535b68;--mp-jigg-deep:#20242d;--mp-jigg-face:#434b58;--mp-jigg-face-low:#252c37;
-  --mp-jigg-selected-edge:rgba(224,231,243,.8);
+  --mp-jigg-metal:#626c7b;--mp-jigg-deep:#202b3b;--mp-jigg-face:#49566a;--mp-jigg-face-low:#253249;
+  --mp-jigg-selected-edge:rgba(197,218,244,.42);
 }
 :root[data-theme="dark"]{
-  --mp-jigg-metal:#f5f7fb;--mp-jigg-deep:#a6b2c6;--mp-jigg-face:#eef2f8;--mp-jigg-face-low:#b7c4d8;
-  --mp-jigg-selected-edge:rgba(32,44,65,.82);
+  --mp-jigg-metal:#f2f7ff;--mp-jigg-deep:#7287ac;--mp-jigg-face:#edf5ff;--mp-jigg-face-low:#91a7c9;
+  --mp-jigg-selected-edge:rgba(36,58,90,.34);
 }
-#mp-dock.nv-skin-old .nv-tab.on [data-glass]{filter:drop-shadow(0 0 1px var(--mp-jigg-selected-edge))}
+
 /* Icons only in measured pill sliders. Do not style adjacent action buttons. */
 :is(.chat-tabs,.mp-activity-tabs,.fm-tabs,.dz-segc)>button.mp-pill-has-ico {
   display:inline-flex;align-items:center;justify-content:center;gap:4px;
@@ -14123,8 +14123,22 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
   width:13px!important;height:13px!important;flex:none;vertical-align:middle;
 }
 .dz-segc .dz-tab-ico.mp-pill-ico{width:16px!important;height:16px!important}
+:root:not([data-theme="dark"]) :is(#mp-dock.nv-skin-old .nv-tab.on [data-glass],
 :is(#nav,.fd-tabs,.dmx-pill,.dmx-inbox-filters,.mp-activity-tabs,.fm-tabs,.chat-gp-tabs,.chat-tabs,.dz-segc)
->button:is(.on,.is-on,.is-sel,[aria-selected="true"]) [data-glass]{filter:drop-shadow(0 0 1px var(--mp-jigg-selected-edge))}
+>button:is(.on,.is-on,.is-sel,[aria-selected="true"]) [data-glass]){
+  --mp-jigg-metal:#9aadc6;--mp-jigg-deep:#435570;--mp-jigg-face:#7086a6;--mp-jigg-face-low:#3d506e;
+  --mp-jigg-highlight:#b8cce7;
+  filter:drop-shadow(0 .5px .45px var(--mp-jigg-selected-edge));
+}
+/* The active pill has a pale surface even in dark mode. Keep the face
+   light, but deepen the bevel rather than outlining it with a gray haze. */
+:root[data-theme="dark"] :is(#mp-dock.nv-skin-old .nv-tab.on [data-glass],
+:is(#nav,.fd-tabs,.dmx-pill,.dmx-inbox-filters,.mp-activity-tabs,.fm-tabs,.chat-gp-tabs,.chat-tabs,.dz-segc)
+>button:is(.on,.is-on,.is-sel,[aria-selected="true"]) [data-glass]){
+  --mp-jigg-metal:#dce9fa;--mp-jigg-deep:#536f9b;--mp-jigg-face:#d8e8fc;--mp-jigg-face-low:#7692bc;
+  --mp-jigg-highlight:#f6fbff;
+  filter:drop-shadow(0 .5px .45px var(--mp-jigg-selected-edge));
+}
 @media (max-width:360px) {
   .gl-nav .fd-tab-c{gap:3px}
   html body .gl-nav .fd-tab{font-size:13px}
@@ -14132,3 +14146,6 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
   .dz-range>button.mp-pill-has-ico{gap:2px;padding-inline:2px}
   .dz-range .mp-pill-ico{width:11px!important;height:11px!important}
 }
+
+.mp-icon-sounds{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;color:var(--ink);font-size:14px;cursor:pointer}
+.mp-icon-sounds>input{width:20px;height:20px;margin:0;accent-color:var(--set-ac,var(--ink));cursor:pointer}

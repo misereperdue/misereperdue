@@ -35,7 +35,10 @@ for (const f of fs.readdirSync(path.join(ROOT, 'src/js')).sort())
 for (const f of fs.readdirSync(path.join(ROOT, 'src/css')).sort())
   if (f.endsWith('.css')) jobs.push({ kind: 'css', src: `src/css/${f}`, out: `css/${f}` });
 
+jobs.push({ kind: "bundle", src: "src/vendor/ui-icon-fx.mjs", out: "js/ui-icon-fx.js" });
+
 async function build(job) {
+  if (job.kind === "bundle") return (await import("./icon-motion-bundle.mjs")).iconMotionBundle(ROOT, job.src);
   const code = fs.readFileSync(path.join(ROOT, job.src), 'utf8');
   if (job.kind === 'js') {
     const r = await minify(code, TERSER);
