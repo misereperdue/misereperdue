@@ -11386,14 +11386,16 @@ html.mp-bnav .chat-inputrow .chat-mic-g{width:30px;height:30px}
 html.mp-bnav .chat-inputrow .chat-plus{width:44px;height:44px;background-color:var(--lg-tint);background-image:var(--lg-sheen);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-shadow),inset 0 1px 0 var(--nv-rim,rgba(255,255,255,.16))}
 .chat-inputrow .chat-send:active,.chat-inputrow .chat-plus:active{transform:scale(.9)}
 @media (prefers-reduced-motion:reduce){.chat-msg-in{animation:none!important}.chat-msgs .chat-bubble:active{transform:none}}
-/* Instant chat placeholders (per dc): shimmering bubbles while the first messages load */
+/* Instant chat placeholders while the first messages are loading and anchoring. */
 /* Match the direction and radius of real chat bubbles. One short opacity entry,
    no continuously repainting shimmer or blur while the chat is starting. */
-.dmx-history-skeleton{display:grid;gap:10px;padding:0 3px;pointer-events:none;animation:dmx-skeleton-in .12s var(--ease) both}
-@keyframes dmx-skeleton-in{from{opacity:.62}to{opacity:1}}
-.dmx-history-skeleton>span{display:block;width:min(54%,224px);height:clamp(25px,4.5vh,34px);border-radius:var(--r-3);background:var(--sk-hi)}
+/* Fixed while loading: no document scroll or message layout to measure on tap. */
+.chat-msgs[aria-busy="true"]:has(>.dmx-history-skeleton)>:not(.dmx-history-skeleton){visibility:hidden!important}
+.dmx-history-skeleton{position:fixed;inset-inline:0;bottom:calc(80px + env(safe-area-inset-bottom,0px) + var(--kb-shift,0px) + var(--draft-extra,0px) + var(--tray-h,0px));width:min(510px,calc(100% - 38px));margin-inline:auto;display:grid;gap:10px;padding:0 3px;pointer-events:none;animation:dmx-skeleton-in 160ms cubic-bezier(.22,.75,.28,1) both}
+@keyframes dmx-skeleton-in{from{opacity:.48;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.dmx-history-skeleton>span{display:block;width:min(54%,224px);height:clamp(25px,4.5vh,34px);border-radius:19px 19px 19px 8px;--placeholder-tint:var(--sk-hi);background:linear-gradient(170deg,var(--placeholder-tint),color-mix(in srgb,var(--placeholder-tint) 74%,transparent));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 5%,transparent)}
 .dmx-history-skeleton>span:nth-child(2){width:min(36%,156px)}
-.dmx-history-skeleton>span:nth-child(3),.dmx-history-skeleton>span:nth-child(5){justify-self:end;background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.dmx-history-skeleton>span:nth-child(3),.dmx-history-skeleton>span:nth-child(5){justify-self:end;border-radius:19px 19px 8px 19px;--placeholder-tint:color-mix(in srgb,var(--accent) 18%,transparent)}
 .dmx-history-skeleton>span:nth-child(3){width:min(47%,195px)}
 .dmx-history-skeleton>span:nth-child(4){width:min(62%,250px);height:clamp(32px,6vh,48px)}
 .dmx-history-skeleton>span:nth-child(5){width:min(34%,146px)}

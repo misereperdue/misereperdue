@@ -370,7 +370,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       }
       // Switching back to chat: catch up any messages missed while on
       // another view (WS gaps don't self-heal until a fetch runs).
-      if (view === "journal" && prevType !== "journal" && !waitingHistory && window.MPChat && MPChat.catchUp) {
+      if (view === "journal" && prevType !== "journal" && window.MPChat?.initialHistoryReady?.() && MPChat.catchUp) {
         MPChat.catchUp();
       }
       if (view === "shop" && window.MPShop) MPShop.renderShop();

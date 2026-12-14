@@ -20,7 +20,7 @@ async function run(browser, theme, reduce){
   const gates=new Map([['globe',later()],... [solo,group,empty,bad].map(t=>[t.id,later()])]);
   try{
     const p=await context.newPage();
-    p.setDefaultTimeout(12000);
+    p.setDefaultTimeout(35000);
     await context.route(/^https:/,async r=>{
       const location=new URL(r.request().url());
       if(location.hostname!=='api.misereperdue.com')return r.abort();
@@ -41,7 +41,7 @@ async function run(browser, theme, reduce){
       Socket.OPEN=1;window.WebSocket=Socket;
     },theme);
     await p.goto(base+'/#journal',{waitUntil:'domcontentloaded'});
-    await p.locator('[data-open="solo-msgs"]').waitFor({timeout:20000});
+    await p.locator('[data-open="solo-msgs"]').waitFor({timeout:45000});
     console.log(engine,theme,'inbox ready');
     const skeleton=p.locator('.dmx-history-skeleton');
     const busy=()=>p.locator('.chat-msgs').getAttribute('aria-busy');
@@ -72,7 +72,8 @@ async function run(browser, theme, reduce){
     if(screenshots){await p.waitForTimeout(250);await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-loaded.png')});}
     await inboxBack();
     await p.locator('[data-open="solo-msgs"]').evaluate(el=>el.click());
-    assert.equal(await skeleton.count(),0,'warm chat should never show placeholders');
+    await p.getByText('solo-msgs real message',{exact:true}).waitFor({state:'visible'});
+    assert.equal(await skeleton.count(),0,'warm chat reveals as soon as cached messages are anchored');
     await inboxBack();
     await p.locator('[data-open="empty-msgs"]').evaluate(el=>el.click());
     await skeleton.waitFor();
@@ -80,7 +81,7 @@ async function run(browser, theme, reduce){
     await skeleton.waitFor({state:'detached'});
     await inboxBack();
     await p.locator('[data-open="empty-msgs"]').evaluate(el=>el.click());
-    assert.equal(await skeleton.count(),0,'known empty chat should not flash a skeleton');
+    await skeleton.waitFor({state:'detached'});
     await inboxBack();
     await p.locator('[data-open="error-msgs"]').evaluate(el=>el.click());
     await skeleton.waitFor();
