@@ -8,7 +8,7 @@
   var ICE = [{ urls: "stun:stun.cloudflare.com:3478" }, { urls: "stun:stun.l.google.com:19302" }];
   var S = { mode: "dms", threads: [], cur: null, reads: Object.create(null), readSent: Object.create(null), call: null, ring: null, calls: {}, speaking: Object.create(null), muted: Object.create(null) };
   var historyRequest = null, lastHistorySync = 0;
-  var delivered = new Set();
+  var delivered = new Set(), revoked = new Map();
   var chat, pill, pane, ringBar, loading=null, loadedUser="", loadError=false, threadEpoch=0, revision=0, readTimers=new Map(), versions=Object.create(null), account=null,pageObserver=null,observedPage=null;
   function C() { return window.MPChat || {}; }
   function me() { var m = C().getMe && C().getMe(); return m && m.username ? m : null; }
@@ -45,7 +45,11 @@
   function stack(t, size) { return '<span class="dmx-stack">' + others(t).slice(0, 3).map(function (m) { return av(m, size); }).join("") + "</span>"; }
   function unread() { return S.threads.reduce(function (a, t) { return a + (t.unread || 0); }, 0); }
   function thread(id) { return S.threads.filter(function (t) { return t.id === id; })[0] || null; }
-  function upsert(t) { versions[t.id]=++revision; var i = S.threads.findIndex(function (x) { return x.id === t.id; }); i >= 0 ? (S.threads[i] = t) : S.threads.unshift(t); S.threads.sort(function (a, b) { return (b.lastTs || 0) - (a.lastTs || 0); }); }
+  function staleMembership(t) {
+    return (revoked.has(t.id) && Number.isSafeInteger(t.membersV) && t.membersV <= revoked.get(t.id)) ||
+      (t.membersV || 0) < (thread(t.id)?.membersV || 0);
+  }
+  function upsert(t) { if(staleMembership(t))return false;revoked.delete(t.id);versions[t.id]=++revision; var i = S.threads.findIndex(function (x) { return x.id === t.id; }); i >= 0 ? (S.threads[i] = t) : S.threads.unshift(t); S.threads.sort(function (a, b) { return (b.lastTs || 0) - (a.lastTs || 0); }); return true; }
 
   /* ---------- shell ---------- */
   var filt = null, inboxFilter = "all", inboxScroll = 0, inboxReady = false;
@@ -105,7 +109,7 @@
       document.dispatchEvent(new Event("mp-chat-view-change"));
     }
     var inp = chat && chat.querySelector(".chat-inputrow textarea");
-    if (inp) { var t = id && thread(id); inp.placeholder = t?.kind==="group" ? "Message group" : t ? "Message @" + title(t).replace(/^@/,"") : "Message"; }
+    if (inp) { var t = id && thread(id); if (id || !inp.closest(".chat-pm-mode")) inp.placeholder = t?.kind==="group" ? "Message group" : t ? "Message @" + title(t).replace(/^@/,"") : S.mode==="room" ? "Message Globe" : "Message"; }
   }
   function paintPill() {
     if (!pill) return;
@@ -113,7 +117,7 @@
     if(account!==null&&account!==user){
       clearCallProblem();
       threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;loading=null;loadError=false;
-      S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
+      S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
     chat.classList.toggle("dmx-on", on && S.mode === "dms");
@@ -202,7 +206,7 @@
       loadError=false;inboxReady=true;
       // Merge around newer live events/read receipts rather than issuing another inbox fetch.
       var old=S.threads,seen=new Set();
-      S.threads=j.threads.filter(function(t){return !((versions[t.id]||0)>rev&&!old.some(function(x){return x.id===t.id;}));}).map(function(t){seen.add(t.id);var newer=old.find(function(x){return x.id===t.id;});if((versions[t.id]||0)>rev&&newer)return newer;S.calls[t.id]=t.call||[];return t;});
+      S.threads=j.threads.filter(function(t){return !(revoked.has(t.id)&&Number.isSafeInteger(t.membersV)&&t.membersV<=revoked.get(t.id))&&!((versions[t.id]||0)>rev&&!old.some(function(x){return x.id===t.id;}));}).map(function(t){seen.add(t.id);var newer=old.find(function(x){return x.id===t.id;});if(newer&&((versions[t.id]||0)>rev||(newer.membersV||0)>(t.membersV||0)))return newer;revoked.delete(t.id);S.calls[t.id]=t.call||[];return t;});
       old.forEach(function(t){if(!seen.has(t.id)&&(versions[t.id]||0)>rev)S.threads.push(t);});
       S.threads.sort(function(a,b){return(b.lastTs||0)-(a.lastTs||0);});
       paintPill();
@@ -295,9 +299,34 @@
     if(!morph)return;
     const w=document.createElement("div");
     w.className="dmx-scrim dmx-inline-sheet";
-    w.innerHTML='<form class="dmx-sheet"><div class="dm-chosen"></div><input name="to" type="search" autocomplete="off" placeholder="Search people" aria-label="Search people"><div class="dm-matches"></div><input name="title" maxlength="40" placeholder="Group name (optional)" aria-label="Group name" hidden><div class="dmx-sheet-b"><button type="submit" class="on">Start chat</button></div></form>';
+    w.innerHTML='<form class="dmx-sheet"><div class="dm-chosen"></div><div class="mp-at-field mp-at-recipient"><input name="to" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@username" aria-label="Search people"><button type="button" class="mp-at-chip" hidden></button><button type="button" class="mp-at-next" aria-label="Next username suggestion" hidden>›</button><span class="gl-sr" role="status"></span></div><div class="dm-matches"></div><input name="title" maxlength="40" placeholder="Group name (optional)" aria-label="Group name" hidden><div class="dmx-sheet-b"><button type="submit" class="on">Start chat</button></div></form>';
     morph.body.append(w);
-    const form=w.firstChild,input=form.elements.to,title=form.elements.namedItem("title"),results=w.querySelector(".dm-matches"),chips=w.querySelector(".dm-chosen"),submit=form.querySelector("button");
+    const form=w.firstChild,input=form.elements.to,title=form.elements.namedItem("title"),results=w.querySelector(".dm-matches"),chips=w.querySelector(".dm-chosen"),submit=form.querySelector("button[type=submit]");
+    const field=input.parentElement, chip=field.querySelector(".mp-at-chip"), next=field.querySelector(".mp-at-next"), announce=field.querySelector("[role=status]");
+    let options=[], selected=0;
+    function paintOption(){
+      const name=options[selected];chip.hidden=!name;next.hidden=options.length<2;chip.textContent=name?"@"+name:"";
+      announce.textContent=name?"@"+name+" suggested"+(options.length>1?", "+(selected+1)+" of "+options.length+"; use arrow keys for more":""):"";
+    }
+    function acceptOption(){
+      const name=options[selected];if(!name)return;
+      if(chosen.size>=12)return toast("Up to 12 people");
+      chosen.add(name);input.value="";input.focus();search();
+    }
+    chip.onpointerdown=e=>e.preventDefault();
+    chip.onclick=acceptOption;
+    next.onpointerdown=e=>e.preventDefault();
+    next.onclick=()=>{selected=(selected+1)%options.length;paintOption();};
+    input.onkeydown=e=>{
+      if(!options.length||e.isComposing)return;
+      if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+        e.preventDefault();selected=(selected+(e.key==="ArrowDown"?1:options.length-1))%options.length;paintOption();
+      }else if(e.key==="Enter"||(e.key==="Tab"&&!e.shiftKey)){
+        e.preventDefault();acceptOption();
+      }else if(e.key==="Escape"){options=[];++epoch;paintOption();e.stopPropagation();}
+    };
+    field.onfocusout=e=>{if(!field.contains(e.relatedTarget)){options=[];++epoch;paintOption();}};
+    input.onfocus=()=>{if(input.value.trim())search();};
     function paint(){
       chips.replaceChildren();
       chosen.forEach(name=>{const b=document.createElement("button");b.type="button";b.textContent="@"+name+" ×";b.onclick=()=>{chosen.delete(name);paint();search();};chips.append(b);});
@@ -306,7 +335,8 @@
       if(chosen.size)submit.insertAdjacentHTML("afterbegin",'<span class="dmx-stack">'+[...chosen].slice(0,3).map(name=>av(faces.get(name)||{username:name},24)).join("")+"</span>");morph.resize();
     }
     async function search(){
-      clearTimeout(timer);const q=input.value.trim(),version=++epoch;
+      clearTimeout(timer);const q=input.value.trim().replace(/^@/, ""),version=++epoch;
+      options=[];selected=0;paintOption();
       results.textContent=q?"Searching…":"";
       if(!q){
         const recent=new Map();
@@ -327,17 +357,18 @@
           if(!r.ok)throw Error();
           results.replaceChildren();
           for(const user of r.users){
-            const name=low(user.username);if(owner===name||chosen.has(name))continue;
-            const b=document.createElement("button");b.type="button";b.className="gl-result";
-            faces.set(name,user);b.innerHTML=av(user,36)+"<span>@"+esc(name)+"<small>#"+esc(user.numId)+"</small></span>"+I.plus;
-            b.onclick=()=>{if(chosen.size>=12)return toast("Up to 12 people");chosen.add(name);input.value="";search();input.focus();};results.append(b);
+            const name=low(user.username);if(!name||owner===name||chosen.has(name)||options.includes(name))continue;
+            faces.set(name,user);options.push(name);
           }
-          if(!results.children.length)results.textContent="No matches";
+          options.sort((a,b)=>Number(b===low(q))-Number(a===low(q)));
+          paintOption();
+          if(!options.length)results.textContent="No matches";
         }catch(e){if(version===epoch)results.textContent="Couldn’t search. Try again.";}
         morph.resize();
       },200);
     }
-    input.oninput=search;
+    input.oninput=e=>{if(!e.isComposing)search();};
+    input.oncompositionend=search;
     form.onsubmit=async e=>{e.preventDefault();if(chosen.size<(group?2:1)||pending)return;pending=true;paint();
       const ok=await start([...chosen],chosen.size>1?title.value.trim():"",false,()=>!closed&&w.isConnected);
       if(ok)morph.close();else{pending=false;paint();}
@@ -391,7 +422,8 @@
     req.promise=api("/api/dms/"+encodeURIComponent(id)+"/messages").then(function(j){
       if(!current())return;
       if(!j||!j.ok||!j.thread){
-        if(initial){toast("That DM isn’t available");setMode("dms");}
+        if(j&&j.error==="not found")forgetGroup(id,(thread(id)?.membersV||0),"That DM isn’t available");
+        else if(initial){toast("That DM isn’t available");setMode("dms");}
         return;
       }
       // A socket event may have arrived after this request's snapshot.
@@ -400,7 +432,7 @@
       if(prev&&(versions[id]||0)>started&&(prev.lastTs||0)>(j.thread.lastTs||0)){
         j.thread.last=prev.last;j.thread.lastTs=prev.lastTs;j.thread.unread=prev.unread;
       }
-      upsert(j.thread);S.calls[id]=j.thread.call||[];
+      if(!upsert(j.thread))return;S.calls[id]=j.thread.call||[];
       if(C().dmIngest)C().dmIngest(id,j.messages||[]);
       mergeReceipts(id,j.seen);paintReceipts(id);
       if(initial){renderHead();paintFilter();paintCall();C().scrollToLatest?.(true);positioned?.();}
@@ -535,6 +567,22 @@
     if (a === "room") { inboxScroll = window.scrollY; return setMode("room"); }
     if (a === "back") return setMode("dms");
     if (a === "edit" && t) return toggleDrop(t);
+    if (a === "remove-open" && t && t.canRemoveMembers) {
+      var roster=b.closest(".dmx-mems");
+      roster.dataset.remove=b.dataset.user;
+      renderDrop(t);
+      var cancel=roster.querySelector("[data-act=remove-cancel]");
+      cancel?.scrollIntoView({block:"nearest"});cancel?.focus({preventScroll:true});
+      return;
+    }
+    if (a === "remove-cancel" && t) {
+      var roster=b.closest(".dmx-mems"), user=b.dataset.user;
+      delete roster.dataset.remove;
+      renderDrop(t);
+      roster.querySelector('[data-act=remove-open][data-user="'+CSS.escape(user)+'"]')?.focus({preventScroll:true});
+      return;
+    }
+    if (a === "remove-confirm" && t && t.canRemoveMembers && !b.disabled) return removeGroupMember(t,b);
     if (a === "leave" && t && !b.disabled) {b.disabled=true;return leaveGroup(t,b);}
     if (a === "call" && t) return S.call && S.call.id === t.id ? null : joinCall(t.id);
     if (a === "mute") return setMute(!S.call.muted);
@@ -553,29 +601,26 @@
       box.dataset.group=t.id;box.classList.add("dmx-group-edit");
       box.setAttribute("role","region");box.setAttribute("aria-label","Group settings");
       box.innerHTML=        '<form class="dmx-field" data-f="name"><label for="dmx-gname">Group name</label><div class="dmx-inline"><input id="dmx-gname" name="title" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="submit" class="on" disabled>Save</button></div></form>'+
+        '<form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><div class="dmx-user-search"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="@user(s)"><span class="dmx-user-actions"><button type="button" class="dmx-user-next" aria-label="Next username suggestion" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><button type="button" class="dmx-user-accept mp-at-chip" aria-label="Accept username suggestion" hidden></button></span></div><button type="submit" disabled>'+I.addp+'Add</button></div><p class="dmx-set-help">Separate usernames with commas to add several.</p><small class="dmx-username-notice gl-sr" role="status" aria-live="polite"></small></form>'+
         '<section class="dmx-field dmx-set-members" aria-label="Group members"><div class="dmx-set-section"><span class="dmx-set-count"></span><small class="dmx-set-online"></small></div><div class="dmx-mems"></div></section>'+
-        '<form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><div class="dmx-user-search"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="@user(s)"><span class="dmx-user-ghost" aria-hidden="true"><span><span></span><b></b></span></span><span class="dmx-user-actions"><button type="button" class="dmx-user-next" aria-label="Next username suggestion" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><button type="button" class="dmx-user-accept" aria-label="Accept username suggestion" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12m-5-5 5 5-5 5"/></svg></button></span></div><button type="submit" disabled>'+I.addp+'Add</button></div><p class="dmx-set-help">Separate usernames with commas to add several.</p><small class="dmx-username-notice gl-sr" role="status" aria-live="polite"></small></form>'+
         '<footer class="dmx-set-footer"><button type="button" class="dmx-leave" data-act="leave">Leave group</button></footer>';
       var rename=box.querySelector("[data-f=name]"), add=box.querySelector("[data-f=add]");
       var name=rename.elements.namedItem("title"), input=add.elements.namedItem("who");
       name.value=t.title||"";
       name.oninput=function(){rename.querySelector("button").disabled=!!rename.dataset.working||!name.value.trim()||name.value.trim()===name.dataset.original;};
       var timer,epoch=0,lookup=null;
-      var shell=add.querySelector(".dmx-user-search"), ghost=shell.querySelector(".dmx-user-ghost"), line=ghost.firstElementChild;
-      var lead=line.firstElementChild, tail=line.lastElementChild, notice=add.querySelector(".dmx-username-notice");
+      var shell=add.querySelector(".dmx-user-search"), notice=add.querySelector(".dmx-username-notice");
       var next=shell.querySelector(".dmx-user-next"), accept=shell.querySelector(".dmx-user-accept");
-      function syncScroll(){line.style.transform="translateX("+(-input.scrollLeft)+"px)";}
       function valid(){return lookup&&input.value===lookup.value&&input.isConnected&&!!input.closest(".dmx-head.open");}
       function preferred(list, query) {return list.indexOf(query)>=0?query:query.length>1&&list.length===1?list[0]:"";}
       function paintCompletion(){
         var q=valid()?lookup:null, chosen=q&&q.options[q.index];
         next.hidden=!(chosen&&q.options.length>1);accept.hidden=!chosen;
         shell.dataset.complete=chosen?(q.options.length>1?"many":"one"):"";
-        lead.textContent=chosen?q.value:"";tail.textContent=chosen?chosen.slice(q.query.length):"";
+        accept.textContent=chosen?"@"+chosen:"";
         accept.setAttribute("aria-label",chosen?"Accept @"+chosen:"Accept username suggestion");
         next.setAttribute("aria-label",q&&chosen?"Next username suggestion ("+(q.index+1)+" of "+q.options.length+")":"Next username suggestion");
         notice.textContent=chosen?("@"+chosen+(q.options.length>1?", suggestion "+(q.index+1)+" of "+q.options.length:" suggested")):"";
-        syncScroll();
       }
       function cycle(step){
         if(!valid()||lookup.options.length<2)return;
@@ -593,7 +638,6 @@
       [next,accept].forEach(function(b){b.onpointerdown=function(e){e.preventDefault();};});
       next.onclick=function(){cycle(1);input.focus();};
       accept.onclick=function(){if(valid())take(lookup.options[lookup.index],true);};
-      input.onscroll=syncScroll;
       input.oninput=function(ev){
         var value=input.value, typedToken=value.match(/(^|[,\s])@?([a-z0-9_]{1,16})$/i), token=++epoch;
         lookup=null;clearTimeout(timer);paintCompletion();
@@ -635,12 +679,16 @@
     var live=members.filter(function(m){return low(m.username)!==mine&&m.online;}).length;
     box.querySelector(".dmx-set-count").textContent=members.length+(members.length===1?" member":" members");
     box.querySelector(".dmx-set-online").textContent=live+" online";
-    var key=JSON.stringify(members.map(function(m){return [m.username,m.avatarV,Boolean(m.hasAvatarImg),Boolean(m.online)];}));
+    var pending=roster.dataset.remove||"", mayRemove=t.canRemoveMembers===true;
+    var key=JSON.stringify([mayRemove,pending,members.map(function(m){return [m.username,m.avatarV,Boolean(m.hasAvatarImg),Boolean(m.online)];})]);
     if(roster.dataset.members!==key){
       roster.dataset.members=key;
       roster.innerHTML=members.map(function(m){
-        var own=low(m.username)===mine;
-        return '<div class="dmx-mem">'+av(m,34)+'<b>@'+esc(low(m.username))+'</b>'+(own?'<small class="dmx-set-you">You</small>':'<small class="dmx-set-status'+(m.online?' online':'')+'"><i aria-hidden="true"></i>'+(m.online?'Online':'Offline')+'</small>')+'</div>';
+        var user=low(m.username), own=user===mine, removable=mayRemove&&!own;
+        var attrs=' data-user="'+esc(user)+'"';
+        var opt=removable&&pending!==user?'<button type="button" class="dmx-mem-remove" data-act="remove-open"'+attrs+' aria-label="Remove @'+esc(user)+'">'+I.x+'</button>':"";
+        var confirm=removable&&pending===user?'<div class="dmx-mem-confirm"><span>Remove @'+esc(user)+'?</span><button type="button" data-act="remove-cancel"'+attrs+'>Cancel</button><button type="button" data-act="remove-confirm"'+attrs+'>Remove</button></div>':"";
+        return '<div class="dmx-mem-wrap"><div class="dmx-mem">'+av(m,28)+'<b>@'+esc(user)+'</b>'+(own?'<small class="dmx-set-you">You</small>':'<small class="dmx-set-status'+(m.online?' online':'')+'"><i aria-hidden="true"></i>'+(m.online?'Online':'Offline')+'</small>')+opt+'</div>'+confirm+'</div>';
       }).join("");
     }
   }
@@ -692,13 +740,41 @@
       delete f.dataset.working;f.removeAttribute("aria-busy");if(input.isConnected)input.oninput();
     });
   }
+  function removeGroupMember(t,b) {
+    var user=b.dataset.user, roster=b.closest(".dmx-mems"), owner=low((me()||{}).username);
+    if(!user||user===owner||!others(t).some(function(m){return low(m.username)===user;}))return;
+    b.disabled=true;
+    api("/api/dms/"+encodeURIComponent(t.id)+"/remove-member",{username:user}).then(function(j){
+      if(low((me()||{}).username)!==owner)return;
+      if(!j||!j.ok||!j.thread)return toast((j&&j.error)||"Couldn’t remove that member");
+      delete roster.dataset.remove;
+      upsert(j.thread);
+      if(S.cur===t.id){
+        renderHead();paintReceipts(t.id);
+        pane.querySelector("[data-act=remove-open],#dmx-gadd")?.focus({preventScroll:true});
+      }else if(!S.cur&&S.mode==="dms")renderInbox();
+      paintPill();toast("@"+user+" removed");
+    }).catch(function(){if(low((me()||{}).username)===owner)toast("Couldn’t remove that member");}).finally(function(){b.disabled=false;});
+  }
+  function forgetGroup(id, at, notice) {
+    if(!id || !/^[a-z0-9-]{6,40}$/.test(id) || (thread(id)?.membersV||0)>at)return;
+    revoked.set(id,at); versions[id]=++revision;
+    S.threads=S.threads.filter(function(t){return t.id!==id;});
+    delete S.calls[id];delete S.reads[id];delete S.readSent[id];
+    clearTimeout(readTimers.get(id));readTimers.delete(id);
+    if(S.call&&S.call.id===id)leaveCall(true);
+    if(S.ring===id)hideRing();
+    if(S.cur===id){setMode("dms");if(notice)toast(notice);}
+    else if(S.mode==="dms"&&!S.cur&&pane)renderInbox();
+    chat?.querySelectorAll('.chat-msg[data-dm="'+id+'"]').forEach(function(node){node.remove();});
+    paintPill();
+  }
   function leaveGroup(t,b) {
     var owner=low((me()||{}).username);
     api("/api/dms/"+encodeURIComponent(t.id)+"/leave",{}).then(function(j){
       if(low((me()||{}).username)!==owner)return;
       if(!j||!j.ok)return toast((j&&j.error)||"Couldn’t leave the group");
-      versions[t.id]=++revision;S.threads=S.threads.filter(function(x){return x.id!==t.id;});S.call&&S.call.id===t.id&&leaveCall();
-      if(S.cur===t.id)setMode("dms");else paintPill();
+      forgetGroup(t.id,revoked.get(t.id)??((t.membersV||0)+1));
     }).catch(function(){if(low((me()||{}).username)===owner)toast("Couldn’t leave the group");}).finally(function(){if(b.isConnected)b.disabled=false;});
   }
 
@@ -1056,7 +1132,8 @@
         paintReceipts(d.threadId);
       }
     }
-    else if (d.t === "dm_thread" && d.thread) { upsert(d.thread); S.calls[d.thread.id] = d.thread.call || []; paintPill(); S.mode === "dms" && !S.cur && renderInbox(); if (S.cur === d.thread.id) { renderHead(); paintReceipts(d.thread.id); } }
+    else if (d.t === "dm_removed" && Number.isSafeInteger(d.membersV)) { forgetGroup(d.threadId,d.membersV,d.left?"":"You were removed from this group"); }
+    else if (d.t === "dm_thread" && d.thread && upsert(d.thread)) { S.calls[d.thread.id] = d.thread.call || []; paintPill(); S.mode === "dms" && !S.cur && renderInbox(); if (S.cur === d.thread.id) { renderHead(); paintReceipts(d.thread.id); } }
     else if (d.t === "dm_call_ring") showRing(d);
     else if (d.t === "dm_call_state") {
       S.calls[d.threadId] = d.participants || [];
