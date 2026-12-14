@@ -631,7 +631,7 @@
   const installedIOS = (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) &&
     (navigator.standalone || html.classList.contains("mp-standalone"));
-  let edgeProbe = null, edgeFrame = 0, edgeCorrection = 0;
+  let edgeProbe = null, edgeFrame = 0, edgeCorrection = 0, edgeRechecks = [];
   if (installedIOS && window.visualViewport) {
     edgeProbe = document.createElement("span");
     edgeProbe.setAttribute("aria-hidden", "true");
@@ -639,11 +639,18 @@
     dock.after(edgeProbe);
   }
   function syncRestingEdge() {
-    if (!edgeProbe || edgeFrame) return;
+    if (!edgeProbe || edgeFrame || document.hidden) return;
     edgeFrame = requestAnimationFrame(function () {
       edgeFrame = 0;
       const v = window.visualViewport;
-      if (!v || v.scale !== 1 || isField(document.activeElement)) return;
+      if (!v || document.hidden) return;
+      if (v.scale !== 1 || isField(document.activeElement)) {
+        if (edgeCorrection) {
+          edgeCorrection = 0;
+          html.style.removeProperty("--mpd-rest-edge-adjust");
+        }
+        return;
+      }
       const layoutHeight = Math.max(innerHeight, html.clientHeight, v.height);
       // Ignore stale/panned offsets outside the layout bounds, and do not
       // mistake a keyboard-sized viewport deficit for a resting bottom edge.
@@ -657,10 +664,23 @@
       else html.style.removeProperty("--mpd-rest-edge-adjust");
     });
   }
+  function recheckRestingEdge() {
+    edgeRechecks.forEach(clearTimeout);
+    edgeRechecks = [];
+    if (!edgeProbe || document.hidden) return;
+    syncRestingEdge();
+    // Installed WebKit can update fixed bounds after foregrounding or keyboard
+    // dismissal without emitting another viewport event. Recheck briefly,
+    // without changing scrolling or subtracting space outside the webview.
+    edgeRechecks = [90, 260, 600].map(function (delay) { return setTimeout(syncRestingEdge, delay); });
+  }
   if (edgeProbe) {
-    window.addEventListener("pageshow", syncRestingEdge);
+    window.addEventListener("pageshow", recheckRestingEdge);
     window.addEventListener("resize", syncRestingEdge);
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) syncRestingEdge(); });
+    window.addEventListener("orientationchange", recheckRestingEdge);
+    document.addEventListener("visibilitychange", recheckRestingEdge);
+    document.addEventListener("focusin", syncRestingEdge, true);
+    document.addEventListener("focusout", recheckRestingEdge, true);
   }
   // Standalone WebKit can keep a keyboard-height scroll offset after a field
   // disappears. Reconcile the viewport after dismissal, preserving page position.
@@ -773,7 +793,7 @@
   fmPaint();
   seat();
   // The Chats index does not need to wait for the composer or a network response to show the dock.
-  syncRestingEdge();
+  recheckRestingEdge();
   requestAnimationFrame(function () {
     place();
     dock.classList.add("is-ready");
