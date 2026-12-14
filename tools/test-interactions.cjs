@@ -38,6 +38,7 @@ const BASE=process.env.MP_BASE||'http://localhost:8811';
   const inputBar=p.locator('.chat-inputbar textarea');
   await inputBar.fill('a long message '.repeat(20));await p.waitForTimeout(350);
   await p.waitForFunction(()=>document.querySelector(".chat-inputbar textarea").offsetHeight>60);
+  await p.waitForTimeout(300);assert(await p.evaluate(()=>document.querySelector("#mp-dock").getBoundingClientRect().bottom<=document.querySelector(".chat-inputbar").getBoundingClientRect().top));
   await p.screenshot({path:OUT+'/typing-'+theme+'.png'});
   await inputBar.fill('');await inputBar.blur();await p.waitForTimeout(300);assert(await inputBar.evaluate(n=>n.offsetHeight===36));
   await p.evaluate(()=>location.hash='#globe');await p.locator('.gl-toggle').waitFor();

@@ -2551,6 +2551,7 @@
       const target=a.value?Math.max(36,Math.min(136,a.scrollHeight)):36;
       c.style.setProperty("--draft-extra",(target-36)+"px");
       a.style.height=target+"px";
+      if(before!==target)window.MPDock?.kb?.();
       if(before!==target&&a.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
         a.getAnimations().forEach(x=>x.cancel());
         a.animate([{height:before+"px"},{height:target+"px"}],{duration:220,easing:"cubic-bezier(.32,.72,0,1)"});
