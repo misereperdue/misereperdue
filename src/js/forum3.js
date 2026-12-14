@@ -469,53 +469,24 @@
   var T = -1,
     M = 0;
   function paintUnread(count) {
-              var t = document.getElementById("forum-bell-badge"),
-                r = document.getElementById("forum-bell"),
-                n = document.getElementById("chat-bell-badge"),
-                a = document.getElementById("chat-bell"),
-                db = document.getElementById("mp-dock-bell-badge"),
-                dl = document.getElementById("mp-dock-bell"),
-                o = Math.max(0, Number(count) || 0);
-              try { document.dispatchEvent(new CustomEvent("mp-unread", { detail: { count: o } })); } catch (e) {}
-              try {
-                "setAppBadge" in navigator &&
-                  (o > 0
-                    ? navigator.setAppBadge(o)
-                    : "clearAppBadge" in navigator && navigator.clearAppBadge());
-              } catch (e) {}
-              ([t, n, db].forEach(function (e) {
-                if (e)
-                  if (o > 0) {
-                    var t = o > 99 ? "99+" : String(o);
-                    if (e.textContent !== t && ((e.textContent = t), e.animate))
-                      try {
-                        e.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], {
-                          duration: 350,
-                          easing: "cubic-bezier(.2,.9,.3,1.4)",
-                        });
-                      } catch (e) {}
-                    e.classList.remove("hidden");
-                  } else e.classList.add("hidden");
-              }),
-                [r, a, dl].forEach(function (e) {
-                  if(e){if(window.MPSocial)MPSocial.updateLabel(e,o);else e.setAttribute("aria-label",o>0?"Notifications, "+o+" unread":"Notifications");}
-                  if (o > 0 && e && e.animate && (T < 0 || o > T))
-                    try {
-                      e.animate(
-                        [
-                          { transform: "rotate(0deg)" },
-                          { transform: "rotate(-12deg)" },
-                          { transform: "rotate(10deg)" },
-                          { transform: "rotate(-8deg)" },
-                          { transform: "rotate(6deg)" },
-                          { transform: "rotate(-2deg)" },
-                          { transform: "rotate(0deg)" },
-                        ],
-                        { duration: 500, easing: "ease-in-out" },
-                      );
-                    } catch (e) {}
-                }),
-                (T = o));
+    var o = Math.max(0, Number(count) || 0);
+    try { document.dispatchEvent(new CustomEvent("mp-unread", { detail: { count: o } })); } catch (e) {}
+    try {
+      if ("setAppBadge" in navigator) {
+        if (o > 0) navigator.setAppBadge(o);
+        else if ("clearAppBadge" in navigator) navigator.clearAppBadge();
+      }
+    } catch (e) {}
+    ["forum-bell", "chat-bell", "mp-dock-bell"].forEach(function (id) {
+      var bell = document.getElementById(id), badge = document.getElementById(id + "-badge");
+      if (badge) { badge.classList.add("hidden"); badge.textContent = ""; badge.setAttribute("aria-hidden", "true"); }
+      if (!bell) return;
+      if (o > 0) bell.setAttribute("data-notice-unread", String(o));
+      else bell.removeAttribute("data-notice-unread");
+      if (window.MPSocial) MPSocial.updateLabel(bell, o);
+      else bell.setAttribute("aria-label", o > 0 ? "Notifications, " + o + " unread " + (o === 1 ? "notification" : "notifications") : "Notifications");
+    });
+    T = o;
   }
   var bellEpoch=0;
   function q(force) {

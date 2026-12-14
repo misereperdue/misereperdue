@@ -1513,14 +1513,19 @@
       return !!(a && b && a.getAttribute("data-user") && a.getAttribute("data-user") === b.getAttribute("data-user") &&
         Math.abs((+b.getAttribute("data-ts") || 0) - (+a.getAttribute("data-ts") || 0)) < 3e5);
     };
-    for (var i = 0; i < ms.length; i++) {
-      ms[i].classList.toggle("is-cont", same(ms[i - 1], ms[i]));
-      ms[i].classList.toggle("has-next", same(ms[i], ms[i + 1]));
-    }
+    var lanes = new Map();
+    ms.forEach(function(row) {
+      var lane=row.getAttribute("data-dm") || (row.classList.contains("chat-private") ? "whisper" : "public");
+      var prev=lanes.get(lane), grouped=same(prev,row);
+      row.classList.toggle("is-cont",grouped);
+      row.classList.remove("has-next");
+      if(grouped)prev.classList.add("has-next");
+      lanes.set(lane,row);
+    });
   }
   let seenRow=null, seenSocket=null, seenId=null;
   function latestPublicRow(){
-    return document.querySelector("#journal.on #chat:not(.dmx-on) .chat-msg[data-id]:not(.chat-private):not([data-dm]):not(:has(~ .chat-msg[data-id]:not(.chat-private):not([data-dm])))");
+    return document.querySelector('#journal.on #chat:not(.dmx-on) .chat-msg[data-id]:not(.chat-private):not([data-dm]):not([data-id^="opt-"]):not(:has(~ .chat-msg[data-id]:not(.chat-private):not([data-dm]):not([data-id^="opt-"])))');
   }
   function trackSeen(){
     const row=latestPublicRow();
@@ -1533,16 +1538,22 @@
     seenSocket=p;seenId=row.dataset.id;
   }
   function paintSeen(packet){
-    const row=latestPublicRow();if(!row||row.dataset.id!==packet.id||!packet.total)return;
+    const row=latestPublicRow();if(!row||row.dataset.id!==packet.id)return;
     let line=row.querySelector(".chat-seen");
-    if(!line){line=document.createElement("small");line.className="chat-seen";(row.querySelector(".chat-msg-main")||row).append(line);}
-    line.replaceChildren("Seen ");
-    packet.readers.slice(-4).forEach(reader=>{
-      const face=document.createElement("img");face.alt=reader.name;face.title=reader.name;
+    if(!packet.total){line?.remove();return;}
+    const readers=(Array.isArray(packet.readers)?packet.readers:[]).filter(r=>r&&r.name).slice(-3);
+    const remaining=Math.max(0,packet.total-readers.length);
+    const label="Seen by "+(readers.length?readers.map(r=>"@"+r.name).join(", ")+(remaining?" and "+remaining+" more":""):packet.total+(packet.total===1?" person":" people"));
+    if(!line){line=document.createElement("small");line.className="chat-seen dmx-receipt-faces";line.setAttribute("role","img");(row.querySelector(".chat-msg-main")||row).append(line);}
+    if(line.getAttribute("aria-label")===label&&line.dataset.pictureIds===JSON.stringify(readers))return;
+    line.setAttribute("aria-label",label);line.title=label;line.dataset.pictureIds=JSON.stringify(readers);
+    line.replaceChildren();
+    readers.forEach(reader=>{
+      const face=document.createElement("img");face.className="dmx-av";face.alt="";
       face.src=reader.av?e+"/api/avatarimg/"+encodeURIComponent(reader.name)+"?v="+reader.av:"img/default-avatar.jpg";
       line.append(face);
     });
-    if(packet.total>4)line.append(" +"+(packet.total-4));
+    if(remaining){const more=document.createElement("span");more.className="dmx-receipt-count";more.setAttribute("aria-hidden","true");more.textContent="+"+remaining;line.append(more);}
   }
   function mpGroupNow(el) { var l = el && el.parentNode; l && l.classList && l.classList.contains("chat-msgs") && mpGroupMsgs(l); }
   (function () {
@@ -2654,7 +2665,8 @@
         }));
     }
     function l() {
-      var e = a.value.trim();
+      var e = a.value.trim(), dmT = window.MPDM && MPDM.target ? MPDM.target() : null, to = dmT ? null : mpPM.to;
+      if(c.classList.contains("dmx-on")&&!/^[a-z0-9-]{6,40}$/.test(dmT||""))return;
       if (H.some(function (e) { return e.uploading; })) return;
       if (e || h) {
         a.value = "";grow();
@@ -2666,57 +2678,57 @@
           var t = tL[tI];
           /* one message per photo (the Worker takes one media each); the text rides on the last */
           (function (e, t) {
-            if (!t && mpBangMute(String(e || "").trim())) return;
+            if (!dmT && !to && !t && mpBangMute(String(e || "").trim())) return;
             window.haptic && window.haptic(15);
             var n = "c-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
-              a = { t: "send", text: e, cid: n },
-              dmT = window.MPDM && MPDM.target ? MPDM.target() : null;
-            dmT ? (a.dm = dmT) : mpPM.to && (a.to = mpPM.to);
-            t && (a.media = t);
-            !dmT && !mpPM.to && !t && mpListenFromText(String(e).trim());
-            if (p && 1 === p.readyState) {
-              if (s && s.username) {
-                var r =
-                    "opt-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
-                  o = { id: r, user: s.username, avatar: s.avatar, text: e, ts: Date.now() + tI };
-                dmT ? (o.threadId = dmT) : mpPM.to && ((o.to = mpPM.to), (o.private = !0));
-                (t && (o.media = t),
-                  (We[n] = { tempId: r, ts: o.ts }),
-                  Fe(o),
-                  Ne(!0),
-                  (function arm() {
-                    setTimeout(function () {
-                      if (!We[n]) return;
-                      /* not confirmed yet (per dc: chat glitches): keep it and offer a retry instead of deleting it */
-                      var el = c.querySelector('.chat-msg[data-id="' + CSS.escape(r) + '"]');
-                      if (!el) return void delete We[n];
-                      el.classList.add("is-failed");
-                      var main = el.querySelector(".chat-msg-main") || el, note = el.querySelector(".chat-failed");
-                      if (!note) { note = document.createElement("button"); note.type = "button"; note.className = "chat-failed"; note.textContent = "Not sent \u00b7 Tap to retry"; main.appendChild(note); }
-                      note.onclick = function () {
-                        if (!(p && 1 === p.readyState)) { note.textContent = "No connection \u00b7 Tap to retry"; return; }
-                        el.classList.remove("is-failed"); note.remove();
-                        try { p.send(JSON.stringify(a)); } catch (_) {}
-                        arm();
-                      };
-                    }, 1e4);
-                  })());
+              packet = { t: "send", text: e, cid: n },
+              owner = s && s.username, ownerToken=d, attempt=0, busy=false, timeout;
+            dmT ? (packet.dm = dmT) : to && (packet.to = to);
+            t && (packet.media = t);
+            !dmT && !to && !t && mpListenFromText(String(e).trim());
+            if(!owner)return;
+            var tempId="opt-"+n, pending={id:tempId,user:owner,avatar:s.avatar,text:e,ts:Date.now()+tI};
+            if(dmT)pending.threadId=dmT;
+            else if(to){pending.to=to;pending.private=true;}
+            if(t)pending.media=t;
+            We[n]={tempId:tempId,ts:pending.ts,lane:dmT||null,fail:failed};
+            Fe(pending);Ne(!0);
+            function sameAccount(){return s&&s.username===owner&&d===ownerToken;}
+            function failed(label){
+              clearTimeout(timeout);busy=false;
+              if(!We[n]||!sameAccount())return;
+              var el=c.querySelector('.chat-msg[data-id="'+CSS.escape(tempId)+'"]');
+              if(!el)return void delete We[n];
+              el.classList.add("is-failed");
+              var main=el.querySelector(".chat-msg-main")||el,note=el.querySelector(".chat-failed");
+              if(!note){note=document.createElement("button");note.type="button";note.className="chat-failed";main.appendChild(note);}
+              note.textContent=label||"Not sent · Tap to retry";
+              note.onclick=function(){if(busy||!sameAccount())return;note.remove();el.classList.remove("is-failed");transmit();};
+            }
+            function transmit(){
+              if(!We[n]||busy||!sameAccount())return;
+              busy=true;
+              var generation=++attempt;
+              if(p&&p.readyState===1){
+                try{p.send(JSON.stringify(packet));timeout=setTimeout(function(){if(attempt===generation)failed();},10000);return;}
+                catch(_){}
               }
-              try {
-                p.send(JSON.stringify(a));
-              } catch (e) {}
-            } else
-              E("/api/send", { method: "POST", body: { text: e, media: t || null, cid: n, to: mpPM.to || void 0 } })
-                .then(function (e) {
-                  e && e.ok
-                    ? (e.message && Fe(e.message),
-                      "number" == typeof e.points && te(e.points),
-                      Ne(!0))
-                    : k((e && e.error) || "Couldn't send. Try again.");
-                })
-                .catch(function () {
-                  k("Couldn't send. Check your connection and try again.");
-                });
+              // A DM never falls back to the public send route, including during a socket reconnect.
+              var endpoint=dmT?"/api/dms/"+encodeURIComponent(dmT)+"/messages":"/api/send";
+              E(endpoint,{method:"POST",token:ownerToken,body:{text:e,media:t||null,cid:n,to:dmT?void 0:to||void 0}}).then(function(j){
+                if(!sameAccount()||attempt!==generation)return;
+                if(!j||!j.ok||!j.message){failed();return;}
+                busy=false;
+                var msg=Object.assign({},j.message,{cid:j.message.cid||n});
+                if(dmT){
+                  msg.threadId=dmT;
+                  document.dispatchEvent(new CustomEvent("mp-dm",{detail:{t:"dm_msg",threadId:dmT,m:msg}}));
+                }
+                mpAcceptChatSend(msg)||Fe(msg);
+                if(typeof j.points==="number")te(j.points);
+              }).catch(function(){if(attempt===generation)failed();});
+            }
+            transmit();
           })(tI === tL.length - 1 ? e : "", t);
         }
       }
@@ -3151,7 +3163,7 @@
     list = list || [];
     if (window.__chatMsgsLoaded) {
       var bx0 = Le(), oldest = Infinity;
-      bx0 && bx0.querySelectorAll(".chat-msg[data-ts]").forEach(function (n) { var ts = +n.getAttribute("data-ts") || 0; ts && ts < oldest && (oldest = ts); });
+      bx0 && bx0.querySelectorAll(".chat-msg[data-ts]:not([data-dm])").forEach(function (n) { var ts = +n.getAttribute("data-ts") || 0; ts && ts < oldest && (oldest = ts); });
       var older = [];
       for (var i = 0; i < list.length; i++) {
         var m = list[i];
@@ -6055,11 +6067,13 @@
           break;
         }
       (e.user && Ge[e.user] && (delete Ge[e.user], nt()),
-        e.ts && e.ts > m && 0 !== String(e.id).indexOf("opt-") && (m = e.ts));
+        !e.threadId && e.ts && e.ts > m && 0 !== String(e.id).indexOf("opt-") && (m = e.ts));
       var a = window.__chatBatchRoot || Le();
       if (a) {
         /* Speed: "am I at the bottom" forces a layout; it is only used outside batch loads. */
-        var r = window.__chatBatchLoading ? !1 : Se(),
+        var dmView = window.MPDM && MPDM.target ? MPDM.target() : null;
+        var inView = e.threadId ? e.threadId === dmView : !c.classList.contains("dmx-on");
+        var r = !window.__chatBatchLoading && inView && Se(),
           o = document.createElement("div");
         if (
           ((o.className =
@@ -6256,6 +6270,19 @@
     e && e.parentNode && e.parentNode.removeChild(e);
   }
   var We = Object.create(null);
+  function mpAcceptChatSend(e) {
+    if(!e||!s||pwKey(e.user)!==pwKey(s.username)||!e.cid||!e.id)return false;
+    var rec=We[e.cid];if(!rec)return false;
+    var prev=rec.tempId,node=c.querySelector('.chat-msg[data-id="'+CSS.escape(prev)+'"]');
+    delete We[e.cid];
+    if(!node){delete De[prev];delete u[prev];return false;}
+    if(u[e.id]&&e.id!==prev){node.remove();delete De[prev];delete u[prev];mpGroupNow(Le()?.firstElementChild);return true;}
+    node.setAttribute("data-id",e.id);if(e.ts)node.setAttribute("data-ts",String(e.ts));
+    node.classList.remove("is-failed");node.querySelector(".chat-failed")?.remove();
+    mpGroupNow(node);if("pw" in e)mpPwSet(e.user,e.pw);
+    De[e.id]=e;delete De[prev];u[e.id]=true;delete u[prev];if(!e.threadId&&e.ts&&e.ts>m)m=e.ts;
+    return true;
+  }
   function Ze(e) {
     var t = c.querySelector('.chat-msg[data-id="' + CSS.escape(e) + '"]');
     (t && t.parentNode && t.parentNode.removeChild(t), u[e] && delete u[e], De[e] && delete De[e]);
@@ -6458,6 +6485,7 @@
   }
   var at = 0;
   function rt() {
+    if(mpPM.to||c.classList.contains("dmx-on"))return;
     var e = Date.now();
     if (!(e - at < 2e3) && ((at = e), p && 1 === p.readyState))
       try {
@@ -6669,37 +6697,12 @@
                   (Ye = setTimeout(tt, 3e3))));
             else if ("err" === t.t) {
               var g = String((t && (t.error || t.message)) || "Something went wrong.");
-              if ((k(g), /paus|rate|limit|send|fail/i.test(g) || t.failed)) {
-                var b = null,
-                  y = -1;
-                for (var w in We) We[w] && We[w].ts > y && ((y = We[w].ts), (b = w));
-                if (b) {
-                  var C = We[b].tempId;
-                  (delete We[b], Ze(C));
-                }
-              }
+              k(g);
+              // A socket error without a client ID cannot identify a particular pending send.
+              if(t.cid&&We[t.cid])We[t.cid].fail();
             } else if ("msg" === t.t) {
-              var x = s && t.m && t.m.user === s.username;
-              ((function (e) {
-                if (!e || !e.user || e.user !== (s && s.username)) return !1;
-                var t = e.cid ? We[e.cid] : null;
-                if (!t) return !1;
-                var n = t.tempId,
-                  a = c.querySelector('.chat-msg[data-id="' + CSS.escape(n) + '"]');
-                return (
-                  !!a &&
-                  (delete We[e.cid],
-                  a.setAttribute("data-id", e.id),
-                  e.ts && a.setAttribute("data-ts", String(e.ts)),
-                  a.classList.remove("is-failed"),
-                  mpGroupNow(a),
-                  "pw" in e && mpPwSet(e.user, e.pw),
-                  De[n] && ((De[e.id] = e), delete De[n]),
-                  u[n] && ((u[e.id] = !0), delete u[n]),
-                  e.ts && e.ts > m && (m = e.ts),
-                  !0)
-                );
-              })(t.m) || Fe(t.m),
+              var x = s && t.m && pwKey(t.m.user)===pwKey(s.username);
+              (mpAcceptChatSend(t.m) || Fe(t.m),
                 x &&
                   E("/api/me")
                     .then(function (e) {
@@ -6727,13 +6730,13 @@
                 n && n.parentNode && n.parentNode.removeChild(n);
               })(t.id);
             else if ("clear" === t.t) {
-              ((u = Object.create(null)),
-                (Ue = []),
-                (We = Object.create(null)),
-                (Ge = Object.create(null)),
-                clearTimeout(Ye));
-              for (var L = c.querySelectorAll(".chat-msg"), S = 0; S < L.length; S++)
-                L[S].parentNode.removeChild(L[S]);
+              // The room clear does not delete DMs on the server; leave those lanes alone.
+              Ue=Ue.filter(function(msg){return msg&&msg.threadId;});
+              Object.keys(De).forEach(function(key){if(!De[key]?.threadId){delete De[key];delete u[key];}});
+              Object.keys(We).forEach(function(key){if(!We[key]?.lane)delete We[key];});
+              Ge=Object.create(null);clearTimeout(Ye);
+              c.querySelectorAll(".chat-msg:not([data-dm])").forEach(function(row){row.remove();});
+              qe();
             }
         }),
         (p.onclose = ct),
