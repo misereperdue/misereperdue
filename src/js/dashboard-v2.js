@@ -1,6 +1,6 @@
 /* Owner dashboard (redesign #383, per dc): only the numbers that matter, every admin action in one place.
    Tabs: Overview (status + key stats + recent signups, orders, activity), People (search + per-user
-   actions), Forum (categories), Tools (Yell, FM, chat, media); tab bar: Overview / Categories / People / Tools.
+   actions), Tools (Yell, FM, chat, media); tab bar: Overview / People / Tools.
    Every request goes through MPChat.api with the owner's session; the Worker checks owner on each
    endpoint, and this file only runs for the owner (the Dashboard pill/hash are owner-only).
    Sections whose endpoint isn't live yet (/api/admin/orders, /api/admin/log) stay hidden. */
@@ -756,96 +756,6 @@
     return load();
   }
 
-  /* ---------- Forum categories ---------- */
-  var ACCESS = [["public", "Public"], ["members", "VIP only"], ["private", "Private"]];
-  function forum(pane) {
-    var card = section("Categories");
-    var list = el("div", "dz-list dz-cats");
-    list.appendChild(skel(4, "dz-skel-plain"));
-    var st = el("p", "pow-status"); st.setAttribute("role", "status");
-    var add = el("div", "dz-line");
-    var nin = el("input", "dz-in"); nin.placeholder = "New category"; nin.setAttribute("aria-label", "New category name"); nin.maxLength = 40;
-    var addB = btn("Add", "is-primary", function () {
-      var v = nin.value.trim();
-      v && run(addB, st, function () { return api("/api/forum/categories", { method: "POST", body: { name: v } }); }, "Added " + v + ".", function () { nin.value = ""; load(); });
-    });
-    nin.addEventListener("keydown", function (e) { e.key === "Enter" && addB.click(); });
-    add.append(nin, addB);
-    card.append(list, add, st);
-    pane.appendChild(card);
-    var cats = [];
-    function save(before) {
-      var order = cats.map(function (c) { return c.id; });
-      return api("/api/forum/categories/reorder", { method: "POST", body: { order: order } }).then(function (j) {
-        if (!j || !j.ok) throw new Error((j && j.error) || "Reorder failed");
-        st.textContent = "Order saved.";
-      }).catch(function (e) { cats = before; draw(); st.textContent = (e && e.message) || "Reorder failed"; });
-    }
-    function move(i, d) {
-      var j = i + d;
-      if (j < 0 || j >= cats.length) return;
-      var before = cats.slice();
-      var c = cats.splice(i, 1)[0]; cats.splice(j, 0, c);
-      draw();
-      var b = list.querySelector('[data-cat-id="' + CSS.escape(c.id) + '"] .dz-mv[data-d="' + d + '"]');
-      b && !b.disabled && b.focus();
-      save(before);
-    }
-    function draw() {
-      list.replaceChildren();
-      cats.forEach(function (c, i) {
-        var r = el("div", "dz-cat");
-        r.dataset.catId = c.id;
-        var mv = el("span", "dz-mvs");
-        [[-1, "Move up", "M6 15l6-6 6 6"], [1, "Move down", "M6 9l6 6 6-6"]].forEach(function (m) {
-          var b = el("button", "dz-mv", '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + m[2] + '"/></svg>');
-          b.type = "button"; b.dataset.d = m[0]; b.setAttribute("aria-label", m[1] + ": " + c.name);
-          b.disabled = (m[0] < 0 && i === 0) || (m[0] > 0 && i === cats.length - 1);
-          b.onclick = function () { move(cats.indexOf(c), m[0]); };
-          mv.appendChild(b);
-        });
-        var inp = el("input", "dz-in dz-cat-in");
-        inp.value = c.name; inp.maxLength = 40; inp.setAttribute("aria-label", "Rename " + c.name);
-        function rename() {
-          var v = inp.value.trim();
-          if (!v) return void (inp.value = c.name);
-          v !== c.name && api("/api/forum/categories/" + encodeURIComponent(c.id), { method: "PUT", body: { name: v } }).then(function (j) {
-            if (!j || !j.ok) throw new Error((j && j.error) || "Rename failed");
-            c.name = v; st.textContent = "Renamed.";
-          }).catch(function (e) { inp.value = c.name; st.textContent = e.message; });
-        }
-        inp.addEventListener("blur", rename);
-        inp.addEventListener("keydown", function (e) { e.key === "Enter" && inp.blur(); });
-        var mode = c.ownerOnly ? "private" : c.membersOnly ? "members" : "public";
-        var acc = btn(ACCESS.filter(function (a) { return a[0] === mode; })[0][1], "dz-chip" + (mode !== "public" ? " is-sel" : ""), function () {
-          var nx = ACCESS[(ACCESS.map(function (a) { return a[0]; }).indexOf(mode) + 1) % 3][0];
-          run(acc, st, function () { return api("/api/forum/categories/" + encodeURIComponent(c.id), { method: "PUT", body: { ownerOnly: nx === "private", membersOnly: nx === "members" } }); },
-            c.name + " is now " + ACCESS.filter(function (a) { return a[0] === nx; })[0][1].toLowerCase() + ".",
-            function () { c.ownerOnly = nx === "private"; c.membersOnly = nx === "members"; draw(); });
-        });
-        acc.setAttribute("aria-label", "Who can see " + c.name);
-        r.append(mv, inp, acc);
-        if (c.id !== "general") {
-          var del = el("button", "dz-mv dz-del", '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>');
-          del.type = "button"; del.setAttribute("aria-label", "Delete " + c.name);
-          del.onclick = function () {
-            twoTap(del, "Tap again to delete", function () {
-              run(del, st, function () { return api("/api/forum/categories/" + encodeURIComponent(c.id), { method: "DELETE" }); }, "Deleted " + c.name + ".", load);
-            });
-          };
-          r.appendChild(del);
-        }
-        list.appendChild(r);
-      });
-      cats.length || (list.innerHTML = '<p class="pow-note">No categories.</p>');
-    }
-    function load() {
-      return api("/api/forum/categories").then(function (j) { cats = (j && j.categories) || []; draw(); })
-        .catch(function () { list.innerHTML = '<p class="pow-note">Couldn\u2019t load categories.</p>'; });
-    }
-    return load();
-  }
-
   /* ---------- Tools ---------- */
   function tools(pane) {
     /* Notification to everyone or one member */
@@ -930,7 +840,7 @@
   /* ---------- Shell ---------- */
   /* tab bar: text labels in the shared segmented style (per dc, Dec 6; was icons only) */
   /* tab bar: icons only (per dc, Dec 6), Hugeicons from js/ph-icons.js, in the shared segmented style */
-  var TABS = [["overview", "Overview", "dashboard"], ["forum", "Categories", "layers"], ["people", "People", "users"], ["tools", "Tools", "wrench"]];
+  var TABS = [["overview", "Overview", "dashboard"], ["people", "People", "users"], ["tools", "Tools", "wrench"]];
   function tabIcon(k) { var h = window.PHIcon ? window.PHIcon(k, "dz-tab-ico") : ""; return h.replace("<svg ", '<svg width="18" height="18" style="display:block" '); }
 
   function build(stats) {
@@ -952,12 +862,13 @@
     ctx.go = function (id, user) {
       var toFm = id === "fm";
       toFm && (id = "tools");
+      if (!Object.hasOwn(panes, id)) id = "overview";
       seg._mark(id, !0);
       TABS.forEach(function (t) { panes[t[0]].hidden = t[0] !== id; });
       root.dataset.tab = id;
       if (!made[id]) {
         made[id] = !0;
-        ({ overview: overview, forum: forum, people: people, tools: tools })[id](panes[id], ctx);
+        ({ overview: overview, people: people, tools: tools })[id](panes[id], ctx);
       }
       user && ctx.focusUser && ctx.focusUser(user);
       if (toFm) {

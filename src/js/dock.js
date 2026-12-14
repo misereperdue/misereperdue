@@ -131,10 +131,14 @@
     if (!to.width) return;
     var dx = from.left + from.width / 2 - to.left - to.width / 2, sx = from.width / to.width;
     if (Math.abs(dx) < .5 && Math.abs(sx - 1) < .01) return;
+    // A short release settles quickly. Longer jumps glide and stretch in transit.
+    var travel = Math.min(1, Math.abs(dx) / to.width);
+    var duration = 180 + 150 * travel;
     var anim = lensAnimation = lens.animate([
       { transform: "translate3d(" + dx + "px,0,0) scaleX(" + sx + ")" },
+      { transform: "translate3d(" + dx * .48 + "px,0,0) scaleX(" + (1 + .09 * travel) + ")", offset:.52 },
       { transform: "none" }
-    ], {duration:MOVE_MS,easing:"cubic-bezier(.2,.72,.28,1)"});
+    ], {duration:duration,easing:"cubic-bezier(.22,.72,.26,1)"});
     anim.onfinish = function () { if (lensAnimation === anim) lensAnimation = null; };
   }
   el.tabs.addEventListener("pointerdown", function (e) {
@@ -175,7 +179,7 @@
         if (diff < distance) { t = point.button; distance = diff; }
       });
     }
-    if (cancel || !t) { seat(from); return; }
+    if (cancel || !t) { if (from) seat(from); return; }
     if (!go(t.getAttribute("data-view")) && d.moved) seat(from);
   }
   el.tabs.addEventListener("pointerup", function (e) { endPress(e, false); });

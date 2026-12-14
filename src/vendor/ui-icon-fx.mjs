@@ -32,33 +32,27 @@ document.addEventListener('click', event => {
   const use = svg.querySelector(':scope > use');
   if (!use) return;
   const cue = Object.hasOwn(cues, name) && cues[name];
-  if (name === 'globe') {
-    if (cue && soundOn) playSound(cue, {variant:'glass', volume:.4});
-    if (reduced.matches || !use.animate) return;
-    use.style.transformOrigin = '12px 12px';
-    const tap = use.animate([{transform:'scale(1)'}, {transform:'scale(.94)', offset:.38}, {transform:'scale(1)'}],
-      {duration:190, easing:'ease-in-out'});
-    active.set(svg, () => tap.cancel());
-    tap.onfinish = () => active.delete(svg);
-    return;
-  }
   if (reduced.matches || !use.animate) {
-    if (cue && soundOn) play(svg, cue, { variant:'glass', sound:true, volume:.4 });
+    if (cue && soundOn) playSound(cue, {variant:'glass', volume:.4});
     return;
   }
 
   const art = cue && document.getElementById('mp-ui-' + name);
-  if (!art) {
-    // The bonus pack contains drawings only. Give those controls the site's
-    // own quiet press feedback, without borrowing a different icon's sound.
-    if (!svg.hasAttribute('data-hi')) {
-      const tap = use.animate([
-        {scale:'1'}, {scale:'.87', offset:.3}, {scale:'1.06', offset:.66}, {scale:'1'},
-      ], {duration:230, easing:'ease-out'});
-      const clear = () => { tap.cancel(); active.delete(svg); };
-      active.set(svg, clear);
-      tap.onfinish = clear;
-    }
+  if (name === 'globe' || !art) {
+    if (cue && soundOn) playSound(cue, {variant:'glass', volume:.4});
+    if (svg.hasAttribute('data-hi')) return;
+    // Keep the artwork centered inside the moving selection.
+    const tilt = name === 'settings' ? 22 : name === 'dashboard' ? -5 : 0;
+    const lift = name === 'people' ? -1.6 : -.8;
+    use.style.transformOrigin = '12px 12px';
+    const tap = use.animate([
+      {transform:'none', easing:'ease-out'},
+      {transform:'scale(.9)', offset:.22, easing:'cubic-bezier(.2,.75,.3,1)'},
+      {transform:`translateY(${lift}px) rotate(${tilt}deg) scale(1.06)`, offset:.56, easing:'ease-in-out'},
+      {transform:'none'}
+    ], {duration:300});
+    active.set(svg, () => tap.cancel());
+    tap.onfinish = () => active.delete(svg);
     return;
   }
 
