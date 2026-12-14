@@ -728,7 +728,10 @@
     if (!v) return;
     var hidden = Math.round(window.innerHeight - (Math.max(0, Math.min(v.offsetTop || 0, window.innerHeight - v.height)) + v.height));
     const focused = document.activeElement;
-    if (hidden > 110 && isField(focused)) keyboardField = focused;
+    // Chat owns its viewport and keeps the composer focused while sending.
+    const composer=focused&&focused.matches("#journal .chat-inputbar textarea");
+    if(composer)keyboardField=null;
+    else if(hidden > 110 && isField(focused))keyboardField=focused;
     if (keyboardField && hidden < 32) {
       const previous = keyboardField;
       keyboardField = null;
