@@ -1299,7 +1299,7 @@ var MPShop = (function () {
         h =
           '<div class="vip-3d-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-hi="rotate"><circle cx="12" cy="12" r="10"/><path d="M2 12C7.18491 16.8269 16.4642 16.3877 22 12.3556"/><path d="M11.5368 2C6.98945 6.5 6.48414 17 11.9941 22"/></svg><span>Drag to spin</span></div></div>',
         g = n(i)
-          ? '<div class="vip-3d"><div class="vip-3d-stage"></div>' + h
+          ? '<div class="vip-3d"><div class="vip-3d-stage"><img data-vip-still src="/img/vip-card-front.png" alt="VIP card" draggable="false"></div>' + h
           : a(i)
             ? '<div class="vip-3d mask-3d"><div class="vip-3d-stage"></div>' + h
             : sk
@@ -1479,7 +1479,7 @@ var MPShop = (function () {
       ) {
         var M = p.querySelector(".vip-3d-stage"),
           S = p.querySelector(".vip-3d-hint");
-        if (M && ((t = lazy3d("MPVip3D", "js/vip3d.js?v=11", M)), S)) {
+        if (M && ((t = lazy3d("MPVip3D", "js/vip3d.js?v=12", M)), S)) {
           var C = 0,
             E = function () {
               (C && clearTimeout(C),

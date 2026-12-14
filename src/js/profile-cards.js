@@ -331,11 +331,12 @@
   function flyAvatar(anchor,root){
     if(reduced()||!anchor||!anchor.getBoundingClientRect||!document.body.animate)return;
     var src=anchor.matches&&anchor.matches('.chat-avatar-wrap,.dmx-head-avatar')?anchor:(anchor.querySelector&&anchor.querySelector('.chat-avatar-wrap'))||(anchor.closest&&anchor.closest('.chat-avatar-wrap'));
-    var target=root.querySelector('.mp-profile-summary-open .chat-avatar-wrap');
+    var target=root.querySelector('.mp-profile-summary-open .chat-avatar-wrap,.mp-pb-av .chat-avatar-wrap');
     if(!src||!target||!src.getClientRects().length)return;
     var img=src.querySelector('img');if(!img||!img.src)return;
     var a=src.getBoundingClientRect();if(a.width<8||a.bottom<0||a.top>innerHeight)return;
     requestAnimationFrame(function(){
+      if(!root.isConnected||!target.isConnected)return;
       /* aim where the avatar will rest: measure with the view's entrance animations at their end, then put them back */
       var anims=root.getAnimations({subtree:true}),times=anims.map(function(x){return x.currentTime;});
       anims.forEach(function(x){try{var t=x.effect.getComputedTiming();x.currentTime=(t.delay||0)+(t.activeDuration||0);}catch(e){}});
@@ -370,6 +371,7 @@
     if(bar._profileExit){try{bar._profileExit.cancel()}catch(e){}bar._profileExit=null;}
     window.MPFM && MPFM.yieldBar && MPFM.yieldBar();
     var chatBar=bar===chatInfoPill(), style=bar.getAttribute('style'), baseHeight=bar.getBoundingClientRect().height, animation=null, phase='compact', closed=false, detail=null, entering=true, entryTimer, fades=[], contentObserver=null, contentSize={w:0,h:0};
+    var directChatProfile=chatBar && !!options.anchor?.closest?.('.dmx-head-avatar,#chat .chat-avatar-click');
     var backdrop=el('div','mp-profile-backdrop');backdrop.setAttribute('aria-hidden','true');
     var barRect=bar.getBoundingClientRect();
     var previous=[].map.call(bar.children,function(child){var rect=child.getBoundingClientRect();var state={el:child,inert:child.inert,hidden:child.getAttribute('aria-hidden'),opacity:getComputedStyle(child).opacity,style:child.getAttribute('style'),rect:rect};child.inert=true;child.setAttribute('aria-hidden','true');return state;});
@@ -391,7 +393,7 @@
     }
     var pageTitle='';function sub(p){return p==='edit'||p==='manage'||p==='page';}
     function pageBack(){var page=root.querySelector('.mp-profile-bar-scroll>*');return !!(page&&typeof page._back==='function'&&page._back());}
-    function goBack(){if(pageBack())return;if(hint&&hint.back&&phase==='full'){var f=hint.back;hint=null;morphFrom({});f();return;}if(sub(phase))render('full');else if(phase==='full')render('compact');else options.close();}
+    function goBack(){if(pageBack())return;if(hint&&hint.back&&phase==='full'){var f=hint.back;hint=null;morphFrom({});f();return;}if(sub(phase))render('full');else if(phase==='full'&&!directChatProfile)render('compact');else options.close();}
     function header(title,back,pills){var h=el('div','mp-profile-bar-head'+(pills?' has-pills':''));h.appendChild(icon('Back','M15 6 9 12 15 18',back));h.appendChild(pills||el('strong','',title));h.appendChild(icon('Close profile','M6 6 18 18M18 6 6 18',options.close));return h;}
     function render(next,editor){
       if(closed)return;
@@ -464,7 +466,7 @@
     setTimeout(function(){if(!closed)document.addEventListener('pointerdown',outside,true);},0);
     document.addEventListener('mp-topbar-claim',onClaim);
     document.addEventListener('keydown',key,true);window.addEventListener('hashchange',navigate);window.addEventListener('popstate',navigate);window.addEventListener('resize',resize);window.visualViewport&&visualViewport.addEventListener('resize',resize);
-    render(hint&&hint.phase==='full'?'full':'compact');
+    render(directChatProfile||hint&&hint.phase==='full'?'full':'compact');
     flyAvatar(options.anchor,root);
     if(!reduced()){previous.forEach(function(s){if(s.el.animate)fades.push(s.el.animate([{opacity:hint?0:s.opacity},{opacity:0}],{duration:180,fill:'forwards',easing:'ease-out'}));});entryTimer=setTimeout(function(){bar.classList.remove('is-profile-entering');restoreStyles();fades.forEach(function(a){a.cancel();});fades=[];},400);}
     entering=false;
