@@ -582,7 +582,8 @@
     };
     /* whispers open Chat with a whisper back to the sender armed */
     var whisperBack = (n.type === "whisper" || n.kind === "whisper") && n.from && window.MPChat && MPChat.whisper;
-    var canGo = !!n.threadId || !!whisperBack;
+    var dmGo = n.type === "dm" && !!n.dmThreadId && !!window.mpOpenDmNotification;
+    var canGo = !!n.threadId || !!whisperBack || dmGo;
     var row = document.createElement(canGo ? "button" : "div");
     if (canGo) row.type = "button";
     row.className = "mp-ntf-row" + (n.read ? "" : " is-unread") + (canGo ? " is-link" : "");
@@ -640,6 +641,7 @@
         ev.preventDefault();
         ev.stopPropagation();
         closeNotifications(true);
+        if (dmGo) return void window.mpOpenDmNotification(n);
         if (whisperBack) return void MPChat.whisper(n.from);
         location.hash = "#globe/" + encodeURIComponent(n.threadId);
       });
