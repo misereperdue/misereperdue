@@ -6224,8 +6224,10 @@
           (n.className = "chat-media"),
           n)
         : "image" === t.kind
-          ? (((n = document.createElement("img")).src = e + "/api/media/" + t.id),
+          ? ((n = document.createElement("img")),
             (n.loading = "lazy"),
+            (n.decoding = "async"),
+            (n.src = e + "/api/media/" + t.id),
             (n.alt = ""),
             (n.className = "chat-media"),
             (n.onerror = function () {
@@ -6321,7 +6323,7 @@
   var Ue = [],
     De = Object.create(null),
     ze = !1;
-  function Fe(e, t) {
+  function Fe(e, t, place) {
     if (e && e.id && !e.deleted && !u[e.id]) {
       ((u[e.id] = !0), (De[e.id] = e));
       for (var n = 0; n < Ue.length; n++)
@@ -6435,7 +6437,7 @@
         }
         if (
           (e.ts && Date.now() - e.ts < 2e3 && o.classList.add("chat-msg-in"),
-          (function () {
+          (place ? place(o) : (function () {
             for (
               var t = e.ts || 0, n = a.querySelectorAll(".chat-msg:not(.chat-typing-msg)"), r = 0;
               r < n.length;
@@ -6445,7 +6447,7 @@
                 return void a.insertBefore(o, n[r]);
             }
             a.appendChild(o);
-          })(),
+          })()),
           !window.__chatBatchLoading && mpPhotoStack(a),
           e.private && mpPMCaption(o, e),
           !window.__chatBatchLoading &&
@@ -10451,18 +10453,33 @@
       var bx = Le();
       if(!bx)return;
       var base='.chat-msg[data-dm="' + CSS.escape(id) + '"]';
-      var rows=new Map(Array.from(bx.querySelectorAll(base), function(n){return [n.getAttribute("data-id"),n];}));
-      (list || []).slice().sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); }).forEach(function (m) {
-        if(!m||!m.id||rows.has(String(m.id)))return;
-        if(mpAcceptChatSend(Object.assign({},m,{threadId:id})))return;
-        var newer=Array.from(bx.querySelectorAll(base)).find(function(n){return (+n.getAttribute("data-ts")||0)>(m.ts||0);});
-        delete u[m.id];
-        Fe(Object.assign({},m,{threadId:id}),!!newer);
-        var node=bx.querySelector(base+'[data-id="'+CSS.escape(String(m.id))+'"]');
-        if(node&&newer)bx.insertBefore(node,newer);
-        if(node)rows.set(String(m.id),node);
-      });
-      mpGroupMsgs(bx);
+      var current = Array.from(bx.querySelectorAll(base));
+      var known = new Set(current.map(function (node) { return node.dataset.id; }));
+      var added = [], cursor = 0, wasBatching = window.__chatBatchLoading;
+      // The snapshot is sorted; walk existing rows once and lay out new bubbles as one batch.
+      window.__chatBatchLoading = true;
+      try {
+        (list || []).slice().sort(function (x, y) { return (x?.ts || 0) - (y?.ts || 0); }).forEach(function (m) {
+          if (!m?.id || known.has(String(m.id))) return;
+          var message = Object.assign({}, m, {threadId:id});
+          if (mpAcceptChatSend(message)) return;
+          while (cursor < current.length && (current[cursor].parentNode !== bx || (+current[cursor].dataset.ts || 0) <= (m.ts || 0))) cursor++;
+          delete u[m.id];
+          Fe(message, true, function (node) {
+            bx.insertBefore(node, current[cursor] || bx.querySelector(".chat-typing-msg"));
+            known.add(String(m.id));
+            added.push(node);
+          });
+        });
+      } finally {
+        window.__chatBatchLoading = wasBatching;
+      }
+      if (added.length) {
+        added.forEach(mpClampMsg);
+        mpPhotoStack(bx);
+        mpGroupMsgs(bx);
+        qe();
+      }
     }),
     (window.MPChat.dmForget = function (id) {
       Ue=Ue.filter(function(msg){return msg?.threadId!==id;});

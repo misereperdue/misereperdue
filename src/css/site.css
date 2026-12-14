@@ -5260,13 +5260,12 @@ html.mp-ptr-hold body {
 .mp-pr-spark{opacity:0}
 
 /* Chat must keep the message geometry (and document scroll) while the start position settles. */
-html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-msgs,
-html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-inputrow,
-html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-typing{visibility:hidden;opacity:0;pointer-events:none}
+html.mp-chat-loading #journal #chat:is(.dmx-thread,:not(.dmx-on)) .chat-msgs,
+html.mp-chat-loading #journal #chat:is(.dmx-thread,:not(.dmx-on)) .chat-inputrow,
+html.mp-chat-loading #journal #chat:is(.dmx-thread,:not(.dmx-on)) .chat-typing{visibility:hidden;opacity:0;pointer-events:none}
 html:not(.mp-chat-loading) #journal .chat-msgs{transition:opacity .15s ease-out}
 .mp-chat-load-logo{position:fixed;z-index:24;inset:0;display:grid;place-items:center;color:var(--ink);pointer-events:none}
-body:has(#chat.dmx-on) .mp-chat-load-logo{display:none}
-.mp-chat-load-logo .mp-pr-eyes{width:clamp(88px,24vw,108px);animation:mp-chat-eyes-in .18s ease-out both}
+.mp-chat-load-logo .mp-pr-eyes{width:clamp(88px,24vw,108px);animation:mp-chat-eyes-in .12s ease-out both}
 .mp-chat-load-logo[hidden]{display:none}
 .mp-chat-load-note{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 @keyframes mp-chat-eyes-in{from{opacity:0}to{opacity:1}}

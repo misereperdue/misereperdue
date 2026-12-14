@@ -212,15 +212,14 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
     function closeChatCover() {
       if (!chatCover) return;
       clearTimeout(chatCover.timer);
-      clearTimeout(chatCover.finishTimer);
-      clearTimeout(chatCover.showTimer);
+      chatCover.wink.cancel();
       chatCover.node.remove();
       chatCover = null;
       document.documentElement.classList.remove("mp-chat-loading");
       document.getElementById("journal").removeAttribute("aria-busy");
     }
-    function positionChat() {
-      if (window.MPDM && MPDM.state.mode !== "room") return;
+    function positionChat(allowThread) {
+      if (window.MPDM && MPDM.state.mode !== "room" && !(allowThread && MPDM.target())) return;
       if (window.MPChat && MPChat.scrollToLatest) MPChat.scrollToLatest(true);
       else window.scrollTo(0, document.documentElement.scrollHeight);
     }
@@ -228,70 +227,64 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       if (chatCover !== state || state.finishing) return;
       state.finishing = true;
       clearTimeout(state.timer);
-      clearTimeout(state.showTimer);
-      var reveal = function () {
-        if (chatCover !== state || state.revealing) return;
-        state.revealing = true;
-        clearTimeout(state.finishTimer);
-        positionChat();
-        // Keep Safari’s last layout pass behind the logo as well.
+      state.wink.done.then(function () {
+        if (chatCover !== state) return;
+        positionChat(true);
+        // Settle the last Safari layout pass with the conversation still hidden.
         requestAnimationFrame(function () {
           if (chatCover !== state) return;
-          positionChat();
-          requestAnimationFrame(function () {
-            if (chatCover !== state) return;
-            positionChat();
-            if (timedOut && state.initial && !MPChat.initialHistoryReady() && !document.querySelector(".chat-msg,.chat-load-err")) {
-              var list = document.querySelector("#chat .chat-msgs");
-              if (list) {
-                var notice = document.createElement("p");
-                notice.className = "chat-load-err mp-chat-load-note";
-                notice.textContent = "Chat is taking longer than usual to load.";
-                list.appendChild(notice);
-                document.addEventListener("mp-chat-history-ready", function () { notice.remove(); }, { once: true });
-              }
+          positionChat(true);
+          if (timedOut && !state.thread && !MPChat.initialHistoryReady() &&
+              !document.querySelector("#chat .chat-msg:not([data-dm]),#chat .chat-load-err")) {
+            var list = document.querySelector("#chat .chat-msgs");
+            if (list) {
+              var notice = document.createElement("p");
+              notice.className = "chat-load-err mp-chat-load-note";
+              notice.textContent = "Chat is taking longer than usual to load.";
+              list.appendChild(notice);
+              document.addEventListener("mp-chat-history-ready", function () { notice.remove(); }, { once: true });
             }
-            closeChatCover();
-          });
+          }
+          closeChatCover();
+          document.dispatchEvent(new Event("mp-chat-cover-revealed"));
         });
-      };
-      positionChat();
-      state.finishTimer = setTimeout(reveal, 360);
-      if (window.MPEyes && !timedOut && !state.node.hidden) MPEyes.finish(state.node).then(reveal, reveal);
-      else reveal();
+      });
     }
-    function openChatCover(initial) {
-      if (!window.MPEyes || !window.MPChat || !MPChat.initialHistoryReady || (window.MPDM && MPDM.state.mode !== "room")) return null;
+    function openChatCover(thread) {
+      if (!window.MPEyes || !window.MPChat || (!thread && window.MPDM && MPDM.state.mode !== "room")) return null;
       if (chatCover) return chatCover;
       var node = document.createElement("div");
       node.className = "mp-chat-load-logo";
-      node.hidden = true;
       node.setAttribute("role", "status");
       node.setAttribute("aria-label", "Loading chat");
       MPEyes.mount(node);
       node.firstElementChild.setAttribute("aria-hidden", "true");
-      var state = chatCover = { node: node, initial: initial };
       document.documentElement.classList.add("mp-chat-loading");
       document.getElementById("journal").setAttribute("aria-busy", "true");
       document.body.appendChild(node);
-      state.showTimer = setTimeout(function () { if (chatCover === state && !state.finishing) node.hidden = false; }, 120);
-      state.timer = setTimeout(function () { finishChatCover(state, true); }, initial ? 8000 : 2200);
+      var state = chatCover = { node: node, thread: thread, wink: MPEyes.play(node) };
+      state.timer = setTimeout(function () { finishChatCover(state, true); }, 8000);
       return state;
     }
     document.addEventListener("mp-auth", function (e) {
-      if (current.type !== "journal") return;
-      if (e.detail && e.detail.user) openChatCover(true);
-      else closeChatCover();
+      if (!e.detail || !e.detail.user) closeChatCover();
     });
     document.addEventListener("mp-chat-close-room", closeChatCover);
     document.addEventListener("mp-chat-open-room", function () {
-      if (current.type !== "journal") return;
-      var initial = !MPChat.initialHistoryReady(), state = openChatCover(initial);
+      if (current.type !== "journal" || !window.MPChat) return;
+      var cached = document.querySelector("#chat .chat-msg:not([data-dm])");
+      if (!MPChat.initialHistoryReady() && !cached) openChatCover();
       positionChat();
-      if (!initial && state) MPChat.catchUp().then(function () { finishChatCover(state); });
+      if (MPChat.initialHistoryReady()) MPChat.catchUp();
+    });
+    document.addEventListener("mp-chat-open-thread", function (e) {
+      if (current.type === "journal") openChatCover(e.detail);
+    });
+    document.addEventListener("mp-chat-thread-ready", function (e) {
+      if (chatCover && chatCover.thread === e.detail) finishChatCover(chatCover);
     });
     document.addEventListener("mp-chat-history-ready", function () {
-      if (chatCover && chatCover.initial) finishChatCover(chatCover);
+      if (chatCover && !chatCover.thread) finishChatCover(chatCover);
     });
     function assertScroll() {
       // Single-shot scroll positioning. No polling intervals — those caused
@@ -357,9 +350,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
           document.documentElement.classList.remove("mp-loading");
         }, 100);
       } else {
-        var cover = openChatCover(false);
-        if (cover) finishChatCover(cover);
-        else positionChat();
+        positionChat(true);
       }
     });
     window.addEventListener("load", function () { applyCropHero(); });
@@ -416,7 +407,8 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
         try { signedIn = localStorage.getItem("chat_token"); } catch (_) {}
       }
       var waitingHistory = !!(window.MPChat && MPChat.initialHistoryReady && !MPChat.initialHistoryReady());
-      var cover = view === "journal" && signedIn && prevType !== "journal" ? openChatCover(waitingHistory) : chatCover;
+      if (view === "journal" && signedIn && prevType !== "journal" && waitingHistory &&
+          !document.querySelector("#chat .chat-msg:not([data-dm])")) openChatCover();
       try { localStorage.setItem("mp-last-view", view === "product" ? "shop" : view); } catch (e) {}
       var reading = view === "product";
       refreshTitle();
@@ -448,7 +440,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
         // Chat always lands on the latest message when switching back —
         // restoring the saved scroll put it up at old messages.
         // Auth view stays at top even though it's in the journal panel.
-        positionChat();
+        positionChat(true);
       } else {
         // Shop opens at the top (per dc); Back from a product returns to where you were in the grid.
         var y = view === "shop" && prevType !== "product" ? 0 : viewScroll[view] || 0;
@@ -457,11 +449,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       // Switching back to chat: catch up any messages missed while on
       // another view (WS gaps don't self-heal until a fetch runs).
       if (view === "journal" && prevType !== "journal" && !waitingHistory && window.MPChat && MPChat.catchUp) {
-        MPChat.catchUp().then(function () {
-          if (current.type !== "journal") return;
-          if (cover) finishChatCover(cover);
-          else positionChat();
-        });
+        MPChat.catchUp();
       }
       if (view === "shop" && window.MPShop) MPShop.renderShop();
       if (view === "cart" && window.MPShop) MPShop.renderCartPanel();
