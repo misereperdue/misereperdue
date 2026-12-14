@@ -401,20 +401,52 @@
       box.setAttribute("role","region");box.setAttribute("aria-label","Group settings");
       box.innerHTML=        '<form class="dmx-field" data-f="name"><label for="dmx-gname">Group name</label><div class="dmx-inline"><input id="dmx-gname" name="title" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="submit" class="on" disabled>Save</button></div></form>'+
         '<section class="dmx-field dmx-set-members" aria-label="Group members"><div class="dmx-set-section"><span class="dmx-set-count"></span><small class="dmx-set-online"></small></div><div class="dmx-mems"></div></section>'+
-        '<form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="@user(s)" aria-autocomplete="both" aria-controls="dmx-gmatches"><button type="submit" disabled>'+I.addp+'Add</button></div><p class="dmx-set-help">Separate usernames with commas to add several.</p><div id="dmx-gmatches" class="dmx-set-matches"></div><small class="dmx-set-hint" role="status"></small></form>'+
+        '<form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><div class="dmx-user-search"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="@user(s)"><span class="dmx-user-ghost" aria-hidden="true"><span><span></span><b></b></span></span><span class="dmx-user-actions"><button type="button" class="dmx-user-next" aria-label="Next username suggestion" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><button type="button" class="dmx-user-accept" aria-label="Accept username suggestion" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12m-5-5 5 5-5 5"/></svg></button></span></div><button type="submit" disabled>'+I.addp+'Add</button></div><p class="dmx-set-help">Separate usernames with commas to add several.</p><small class="dmx-username-notice gl-sr" role="status" aria-live="polite"></small></form>'+
         '<footer class="dmx-set-footer"><button type="button" class="dmx-leave" data-act="leave">Leave group</button></footer>';
       var rename=box.querySelector("[data-f=name]"), add=box.querySelector("[data-f=add]");
       var name=rename.elements.namedItem("title"), input=add.elements.namedItem("who");
       name.value=t.title||"";
       name.oninput=function(){rename.querySelector("button").disabled=!!rename.dataset.working||!name.value.trim()||name.value.trim()===name.dataset.original;};
-      var timer,epoch=0,completion,matches=add.querySelector(".dmx-set-matches"),hint=add.querySelector(".dmx-set-hint");
+      var timer,epoch=0,lookup=null;
+      var shell=add.querySelector(".dmx-user-search"), ghost=shell.querySelector(".dmx-user-ghost"), line=ghost.firstElementChild;
+      var lead=line.firstElementChild, tail=line.lastElementChild, notice=add.querySelector(".dmx-username-notice");
+      var next=shell.querySelector(".dmx-user-next"), accept=shell.querySelector(".dmx-user-accept");
+      function syncScroll(){line.style.transform="translateX("+(-input.scrollLeft)+"px)";}
+      function valid(){return lookup&&input.value===lookup.value&&input.isConnected&&!!input.closest(".dmx-head.open");}
+      function preferred(list, query) {return list.indexOf(query)>=0?query:query.length>1&&list.length===1?list[0]:"";}
+      function paintCompletion(){
+        var q=valid()?lookup:null, chosen=q&&q.options[q.index];
+        next.hidden=!(chosen&&q.options.length>1);accept.hidden=!chosen;
+        shell.dataset.complete=chosen?(q.options.length>1?"many":"one"):"";
+        lead.textContent=chosen?q.value:"";tail.textContent=chosen?chosen.slice(q.query.length):"";
+        accept.setAttribute("aria-label",chosen?"Accept @"+chosen:"Accept username suggestion");
+        next.setAttribute("aria-label",q&&chosen?"Next username suggestion ("+(q.index+1)+" of "+q.options.length+")":"Next username suggestion");
+        notice.textContent=chosen?("@"+chosen+(q.options.length>1?", suggestion "+(q.index+1)+" of "+q.options.length:" suggested")):"";
+        syncScroll();
+      }
+      function cycle(step){
+        if(!valid()||lookup.options.length<2)return;
+        lookup.index=(lookup.index+step+lookup.options.length)%lookup.options.length;
+        paintCompletion();
+      }
+      function take(name,separator){
+        if(!valid()||!name)return false;
+        var value=lookup.prefix+"@"+name+(separator?", ":"");
+        input.value=value;input.oninput();
+        if(separator){input.focus();input.setSelectionRange(value.length,value.length);}
+        return true;
+      }
+      input._dmxTakeUnique=function(){return valid()&&take(preferred(lookup.options,lookup.query),false);};
+      [next,accept].forEach(function(b){b.onpointerdown=function(e){e.preventDefault();};});
+      next.onclick=function(){cycle(1);input.focus();};
+      accept.onclick=function(){if(valid())take(lookup.options[lookup.index],true);};
+      input.onscroll=syncScroll;
       input.oninput=function(ev){
         var value=input.value, typedToken=value.match(/(^|[,\s])@?([a-z0-9_]{1,16})$/i), token=++epoch;
-        completion=null;add.querySelector("button").disabled=!!add.dataset.working||!names(value).length;
-        clearTimeout(timer);matches.replaceChildren();hint.textContent="";
+        lookup=null;clearTimeout(timer);paintCompletion();
+        add.querySelector("button[type=submit]").disabled=!!add.dataset.working||!names(value).length;
         if(!typedToken||ev&&ev.isComposing)return;
         var query=typedToken[2].toLowerCase(), prefix=value.slice(0,typedToken.index+typedToken[1].length);
-        var canFill=!(ev&&String(ev.inputType||"").indexOf("delete")===0);
         var isCurrent=function(){return token===epoch&&box.dataset.group===t.id&&input.isConnected&&input.value===value&&!!input.closest(".dmx-head.open");};
         timer=setTimeout(function(){
           if(!isCurrent())return;
@@ -422,30 +454,24 @@
             if(!isCurrent()||!r||!r.ok||!Array.isArray(r.users))return;
             var group=thread(t.id), existing=new Set(((group&&group.members)||[]).map(function(m){return low(m.username);}));
             var typed=new Set(names(prefix)), unique=new Set();
-            var options=r.users.filter(function(u){
+            r.users.forEach(function(u){
               var n=low(u.username);
-              if(!/^[a-z0-9_]{1,16}$/.test(n)||n.indexOf(query)!==0||existing.has(n)||typed.has(n)||unique.has(n))return false;
-              unique.add(n);return true;
+              if(/^[a-z0-9_]{1,16}$/.test(n)&&n.indexOf(query)===0&&!existing.has(n)&&!typed.has(n))unique.add(n);
             });
-            var exact=options.find(function(u){return low(u.username)===query;});
-            var pick=exact||(query.length>1&&options.length===1?options[0]:null);
-            if(pick&&canFill&&document.activeElement===input&&input.selectionStart===value.length&&input.selectionEnd===value.length){
-              var full=prefix+"@"+low(pick.username), from=prefix.length+query.length+1;
-              if(full!==value){input.value=full;input.setSelectionRange(from,full.length);completion={value:value,full:full,from:from};}
-            }
-            options.slice(0,4).forEach(function(u){
-              var btn=document.createElement("button");btn.type="button";btn.className="dmx-set-match";
-              btn.innerHTML=av(u,28)+"<span>@"+esc(low(u.username))+"</span>"+I.plus;
-              btn.onclick=function(){input.value=prefix+"@"+low(u.username)+", ";input.focus();input.oninput();};
-              matches.append(btn);
-            });
-            if(!options.length)hint.textContent="No matching accounts outside this group.";
-          }).catch(function(){if(isCurrent())hint.textContent="Can’t search right now. You can still enter an exact username.";});
+            var options=Array.from(unique).slice(0,4);
+            if(!options.length)return;
+            lookup={value:value,prefix:prefix,query:query,options:options,index:Math.max(0,options.indexOf(preferred(options,query)))};
+            paintCompletion();
+          }).catch(function(){});
         },190);
       };
       input.onkeydown=function(e){
-        if(e.key!=="Escape"||!completion||input.value!==completion.full||input.selectionStart!==completion.from||input.selectionEnd!==completion.full.length)return;
-        e.preventDefault();e.stopPropagation();input.value=completion.value;input.setSelectionRange(input.value.length,input.value.length);completion=null;
+        if(!valid())return;
+        if(e.key==="Escape"){e.preventDefault();e.stopPropagation();lookup=null;paintCompletion();}
+        else if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();cycle(e.key==="ArrowDown"?1:-1);}
+        else if(e.key==="ArrowRight"&&input.selectionStart===input.value.length&&input.selectionEnd===input.value.length){
+          e.preventDefault();take(lookup.options[lookup.index],true);
+        }else if(e.key==="Tab"&&!e.shiftKey&&lookup.options.length===1){take(lookup.options[0],false);}
       };
       box.onkeydown=function(e){if(e.key==="Escape"){e.stopPropagation();closeDrop();pane.querySelector(".dmx-head-id[data-act=edit]")?.focus({preventScroll:true});}};
     }
@@ -491,6 +517,7 @@
     if(!kind||!t||t.kind!=="group")return;
     e.preventDefault();if(f.dataset.working)return;
     var control=f.querySelector("button[type=submit]"), input=f.querySelector("input");
+    if(kind==="add"&&input._dmxTakeUnique)input._dmxTakeUnique();
     var value=input.value.trim(), owner=low((me()||{}).username), id=t.id, payload, path, err;
     if(kind==="name") {
       if(!value||value===String(t.title||"").trim())return;
