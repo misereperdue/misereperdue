@@ -135,8 +135,9 @@
   }
 
   function isChrome(t) {
-    /* Narrow: real chrome only. Do not skip product cards or other content. */
-    return !!(t && t.closest && t.closest("#nav, .nav-wrap, #mp-dock, #mpd-scrim, .hero, .mp-pr, .chat-inputrow, .chat-inputbar, .chat-plus-menu, .mp-sheet, .mp-pay-sheet, input, textarea, select"));
+    /* Fixed directory search owns its touch stream, even at the top of its result list. */
+    if (t && t.nodeType === 3) t = t.parentElement;
+    return !!(t && t.closest && t.closest("#nav, .nav-wrap, #mp-dock, #mpd-scrim, .hero, .mp-pr, .chat-inputrow, .chat-inputbar, .chat-plus-menu, .mp-sheet, .mp-pay-sheet, .gl-nav, input, textarea, select"));
   }
 
   /* 1:1 for the first 24px, then rubber resistance. GPU transform only. */
