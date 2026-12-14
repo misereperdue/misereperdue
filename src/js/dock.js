@@ -625,11 +625,49 @@
     if (chat) requestAnimationFrame(place);
     awayT = setTimeout(function () { if (!isField(document.activeElement) || dock.contains(document.activeElement)) setAway(false); place(); }, chat ? 240 : 120);
   });
+  // A fixed-position containing block can lag the visible viewport on launch
+  // or after keyboard dismissal in the installed iOS app. Measure that edge
+  // independently of the dock so the correction cannot feed back into itself.
+  const installedIOS = (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) &&
+    (navigator.standalone || html.classList.contains("mp-standalone"));
+  let edgeProbe = null, edgeFrame = 0, edgeCorrection = 0;
+  if (installedIOS && window.visualViewport) {
+    edgeProbe = document.createElement("span");
+    edgeProbe.setAttribute("aria-hidden", "true");
+    edgeProbe.style.cssText = "position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none";
+    dock.after(edgeProbe);
+  }
+  function syncRestingEdge() {
+    if (!edgeProbe || edgeFrame) return;
+    edgeFrame = requestAnimationFrame(function () {
+      edgeFrame = 0;
+      const v = window.visualViewport;
+      if (!v || v.scale !== 1 || isField(document.activeElement)) return;
+      const layoutHeight = Math.max(innerHeight, html.clientHeight, v.height);
+      // Ignore stale/panned offsets outside the layout bounds, and do not
+      // mistake a keyboard-sized viewport deficit for a resting bottom edge.
+      const visibleBottom = v.height + Math.max(0, Math.min(v.offsetTop || 0, layoutHeight - v.height));
+      const keyboardSized = Math.max(layoutHeight, screen.height) - v.height > 95;
+      const extra = Math.round(visibleBottom - edgeProbe.getBoundingClientRect().bottom);
+      const correction = !keyboardSized && extra > 2 && extra <= 80 ? extra : 0;
+      if (correction === edgeCorrection) return;
+      edgeCorrection = correction;
+      if (correction) html.style.setProperty("--mpd-rest-edge-adjust", correction + "px");
+      else html.style.removeProperty("--mpd-rest-edge-adjust");
+    });
+  }
+  if (edgeProbe) {
+    window.addEventListener("pageshow", syncRestingEdge);
+    window.addEventListener("resize", syncRestingEdge);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) syncRestingEdge(); });
+  }
   // Standalone WebKit can keep a keyboard-height scroll offset after a field
   // disappears. Reconcile the viewport after dismissal, preserving page position.
   let settleTimer = 0, keyboardWasOpen = false;
   function settleViewport() {
     clearTimeout(settleTimer);
+    syncRestingEdge();
     if (!html.classList.contains("mp-standalone")) return;
     settleTimer = setTimeout(function () {
       const viewport = window.visualViewport;
@@ -641,6 +679,7 @@
       window.scrollTo({top:y,behavior:"instant"});
       html.classList.remove("mp-kb");
       kbLift = 0;
+      syncRestingEdge();
       setAway(false);
       place();
     }, 320);
@@ -651,6 +690,7 @@
   function vv() {
     var v = window.visualViewport;
     if (!v) return;
+    syncRestingEdge();
     var hidden = Math.round(window.innerHeight - (Math.max(0, Math.min(v.offsetTop || 0, window.innerHeight - v.height)) + v.height));
     const focused = document.activeElement;
     // Chat owns its viewport and keeps the composer focused while sending.
@@ -733,6 +773,7 @@
   fmPaint();
   seat();
   // The Chats index does not need to wait for the composer or a network response to show the dock.
+  syncRestingEdge();
   requestAnimationFrame(function () {
     place();
     dock.classList.add("is-ready");

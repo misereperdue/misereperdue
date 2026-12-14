@@ -231,6 +231,7 @@
     } catch (e) {}
     var r = null,
       o = { method: n.method || "GET", headers: a, body: n.body ? JSON.stringify(n.body) : void 0 };
+    if (n.priority === "low") o.priority = "low";
     try {
       if(n.signal){o.signal=n.signal;}
       else if (window.AbortController) {
@@ -248,19 +249,19 @@
     }
     return fetch(e + t, o).then(
       function (e) {
-        (c(), Mt(!1));
+        (c(), n.quiet || Mt(!1));
         var t = "";
         try {
           t = e.headers.get("content-type") || "";
         } catch (e) {}
         if (t.indexOf("application/json") < 0) {
-          var n = new Error("Request failed" + (e.status ? " (" + e.status + ")" : ""));
-          throw ((n.status = e.status || 0), n);
+          var responseError = new Error("Request failed" + (e.status ? " (" + e.status + ")" : ""));
+          throw ((responseError.status = e.status || 0), responseError);
         }
         return e.json();
       },
       function (e) {
-        throw (c(), e && !e.status && Mt(!0), e);
+        throw (c(), !n.quiet && e && !e.status && Mt(!0), e);
       },
     );
   }
@@ -3479,7 +3480,7 @@
   }
   function Ae(e) {
     if (Te() && !c.matches(".dmx-on:not(.dmx-thread)")) {
-      var t = document.documentElement.matches(".mp-loading,.mp-chat-loading");
+      var t = document.documentElement.matches(".mp-loading,.mp-chat-loading,.mp-dm-loading");
       (e || t
         ? window.scrollTo(0, document.documentElement.scrollHeight)
         : window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }),
@@ -3490,7 +3491,7 @@
   function Ne(e) {
     Te() && !c.matches(".dmx-on:not(.dmx-thread)") &&
       (e || Se()) &&
-      (document.documentElement.classList.contains("mp-chat-loading") ? Ae(!0) :
+      (document.documentElement.matches(".mp-chat-loading,.mp-dm-loading") ? Ae(!0) :
         (window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }), qe()));
   }
   var fadeList, fadeWatch, fadeObserve, fadeNearby = new Set();
@@ -6259,11 +6260,11 @@
             (n.decoding = "async"),
             (n.src = e + "/api/media/" + t.id),
             (n.alt = ""),
-            (n.className = "chat-media"),
+            (n.className = "chat-media chat-layout-image"),
             (n.onerror = function () {
               var e = document.createElement("div");
-              ((e.className = "chat-unsupported"),
-                (e.textContent = "This type of file is not supported."),
+              ((e.className = "chat-unsupported chat-media chat-layout-image is-unavailable"),
+                (e.textContent = "Photo unavailable."),
                 n.parentNode && n.parentNode.replaceChild(e, n));
             }),
             n)
