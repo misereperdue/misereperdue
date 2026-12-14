@@ -11566,7 +11566,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-rain,[data-theme="light"] html.
 html.mp-bnav main.page .forum-head>.forum-back{display:none!important}
 /* Chat: the shape floats above the message box; the list keeps clear of both */
 html.mp-bnav body.home:has(#journal.on){padding-bottom:0!important}
-html.mp-bnav .chat-msgs{min-height:calc(100vh - 14px - env(safe-area-inset-top,0px) + var(--kb-shift,0px));padding-bottom:calc(100px + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--vr-h,0px))!important}
+html.mp-bnav .chat-msgs{min-height:calc(100vh - 14px - env(safe-area-inset-top,0px) + var(--kb-shift,0px));padding-bottom:calc(112px + var(--draft-extra,0px) + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--vr-h,0px))!important}
 /* typing: the dock steps aside and its room under the messages eases away with the keyboard (no jump, no gap above the box) */
 /* (the chat keeps its bottom room while typing: dropping it shifted the messages as the keyboard opened) */
 html.mp-bnav .mp-toast{bottom:calc(var(--mpd-clear) + 6px)}
@@ -13807,7 +13807,7 @@ html body .gl-nav .fd-tab{flex:1 1 auto;font-size:clamp(13px,3.7vw,15px);white-s
 .dmx-inbox .dmx-row{border-radius:22px;margin:8px 0;padding:12px}.dmx-row.unread .dmx-row-m small{color:var(--ink);font-weight:600}.dmx-row+.dmx-row:before{display:none}
 .dm-chosen{display:flex;gap:4px;flex-wrap:wrap}.dm-chosen:empty,.dm-matches:empty,.dmx-sheet input[hidden]{display:none}.dm-matches{max-height:25dvh;overflow:auto}.dm-chosen button{font-size:13px}.dmx-sheet button:disabled{opacity:.45}
 .dmx-head .dmx-ib.dmx-call{width:48px;height:36px;background:var(--ink);color:var(--bg);border-radius:999px;box-shadow:none}.dmx-head .dmx-call.live{background:#148450;color:white}
-.chat-inputbar textarea{resize:none;box-sizing:border-box;font-family:inherit;line-height:20px;height:36px;max-height:136px;overflow-y:auto}
+.chat-inputbar textarea{min-height:0!important;resize:none;box-sizing:border-box;font-family:inherit;line-height:20px;height:36px;max-height:136px;overflow-y:auto}
 html.mp-bnav .chat-inputrow:has(textarea),html.mp-bnav .chat-inputrow .chat-inputbar:has(textarea){height:auto;align-items:flex-end}
 .chat-text[data-clamped]{overflow:hidden}.chat-more{font-size:13px;padding:4px 8px;opacity:.85}
 @media(prefers-reduced-motion:reduce){.gl-nav .fd-tabs,.gl-nav .fd-tab-ink,.gl-search{transition:none}}
