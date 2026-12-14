@@ -34,6 +34,7 @@ async function run(browser, theme, reduce){
       const url=location.pathname;
       if(url==='/api/media/fixtureimage'){await img.pending;return r.fulfill({status:200,contentType:'image/svg+xml',body:svg(120,240)});}
       if(url==='/api/media/fixturedmimage'){await dmImg.pending;return r.fulfill({status:200,contentType:'image/svg+xml',body:svg(240,120)});}
+      if(url==='/api/media/fixturevideo')return r.fulfill({status:200,contentType:'video/mp4',body:fs.readFileSync(path.join(dir,'video/globe-banner.mp4'))});
       if(url==='/api/me')return ans({ok:true,user});
       if(url==='/api/dms')return ans({ok:true,threads:[solo,group,empty,bad]});
       const t=[solo,group,empty,bad].find(x=>url==='/api/dms/'+x.id || url==='/api/dms/'+x.id+'/messages');
@@ -62,6 +63,13 @@ async function run(browser, theme, reduce){
     const after=await photo.boundingBox();
     assert.deepEqual([after.width,after.height],[before.width,before.height]);
     if(screenshots)await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-photo-original.png')});
+    const frameInset=await photo.evaluate(n=>n.getBoundingClientRect().left-n.parentNode.getBoundingClientRect().left);
+    assert.ok(Math.abs(frameInset-4)<1);
+    const globeAligned=await photo.evaluate(n=>{
+      const b=document.querySelector('[data-id="globe-real"] .chat-bubble');
+      return Math.abs(b.getBoundingClientRect().left-n.parentNode.getBoundingClientRect().left)<1;
+    });
+    assert.ok(globeAligned,'Globe photo shares left sender gutter');
     await p.locator('.dmx-room-back').evaluate(el=>el.click());
     await p.locator('[data-open="solo-msgs"]').evaluate(el=>el.click());
     gates.get('solo-msgs').release();
@@ -82,6 +90,25 @@ async function run(browser, theme, reduce){
     await front.evaluate(e=>e.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})));
     assert.match(await front.getAttribute('aria-label'), /2 of 2/);
     assert.equal(await front.locator('img').evaluate(n=>getComputedStyle(n).objectFit),'contain');
+    await p.waitForFunction(()=>getComputedStyle(document.querySelector('.chat-photo-stacked[data-pos="0"] .chat-photo-card')).transform==='none');
+    const stack=await front.evaluate(n=>{const a=n.getBoundingClientRect(),b=n.firstElementChild.getBoundingClientRect();return {inset:a.width-b.width,ratio:b.width/b.height,fit:getComputedStyle(n.firstElementChild).objectFit};});
+    assert.ok(Math.abs(stack.inset-8)<1 && Math.abs(stack.ratio-0.5)<.01 && stack.fit==='contain', JSON.stringify(stack));
+    await p.evaluate(({pic,ts})=>MPChat.dmIngest('solo-msgs',[
+      {id:'mine-caption',user:'skeleton_test',text:'Here’s the portrait',media:pic,ts},
+      {id:'mine-video',user:'skeleton_test',media:{id:'fixturevideo',kind:'video'},ts:ts+10}
+    ]),{pic:picture,ts:now+500});
+    const video=p.locator('[data-id="mine-video"] .chat-photo-card');
+    await video.waitFor();
+    assert.equal(await video.getAttribute('aria-label'),'Play video');
+    assert.equal(await video.locator('video').evaluate(n=>getComputedStyle(n).objectFit),'contain');
+    const videoAndPhoto=await video.evaluate(n=>{
+      const photo=document.querySelector('[data-id="mine-caption"] .chat-photo-card');
+      const caption=document.querySelector('[data-id="mine-caption"] .chat-bubble');
+      return [n,photo,caption].map(el=>el.getBoundingClientRect().right);
+    });
+    assert.ok(videoAndPhoto.every(x=>Math.abs(x-videoAndPhoto[0])<1),'mine: video, photo, and caption share right sender gutter');
+    await p.evaluate(()=>document.activeElement?.blur());
+    if(screenshots)await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-chat-media-bubbles.png')});
     console.log(engine, theme, 'Globe portrait + DM landscape preserve size', before.width, before.height, beforeDm.width, beforeDm.height);
   } finally {img.release();dmImg.release();gates.forEach(g=>g.release());await context.close();}
 }
