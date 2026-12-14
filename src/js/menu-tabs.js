@@ -5,6 +5,7 @@
   var selector = '.mp-activity-tabs,.fm-tabs,.dmx-pill', mounted = new Map();
   function mount(bar) {
     if (mounted.has(bar)) return;
+    bar.querySelectorAll(":scope > .mp-menu-tab-ind").forEach(function(n){n.remove();});
     var thumb = document.createElement('span'), frame = 0, seated = false;
     thumb.className = 'mp-menu-tab-ind';
     thumb.setAttribute('aria-hidden', 'true');
@@ -32,7 +33,7 @@
     changes.observe(bar, {subtree:true, childList:true, attributes:true, attributeFilter:['class','aria-selected']});
     var resize = new ResizeObserver(function () { place(!seated); });
     resize.observe(bar);
-    mounted.set(bar, function () { changes.disconnect(); resize.disconnect(); cancelAnimationFrame(frame); });
+    mounted.set(bar, function () { changes.disconnect(); resize.disconnect(); cancelAnimationFrame(frame); thumb.remove();bar.classList.remove("mp-sliding-tabs"); });
     place(true);
   }
   function scan(root) {
