@@ -13718,7 +13718,7 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .dmx-drop{display:grid;grid-template-rows:0fr;transition:grid-template-rows .34s var(--mpd-e,cubic-bezier(.32,.72,0,1))}
 .dmx-head.open .dmx-drop{grid-template-rows:1fr}
 .dmx-drop-in{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:0 14px;opacity:0;transition:opacity .2s,padding .34s var(--mpd-e,cubic-bezier(.32,.72,0,1))}
-.dmx-head.open .dmx-drop-in{opacity:1;padding:2px 14px 14px;border-top:.5px solid var(--dg-sep)}
+.dmx-head.open .dmx-drop-in{opacity:1;padding:2px 14px 14px}
 .dmx-head.open .dmx-drop-in>:first-child{margin-top:10px}
 @media (prefers-reduced-motion:reduce){.dmx-head,.dmx-drop,.dmx-drop-in{transition:none}}
 .dmx-head-id{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
@@ -14206,3 +14206,11 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
 .mp-at-next[hidden]{display:none}
 .mp-at-field:has(>.mp-at-next:not([hidden])){--mp-at-space:54%}
 .mp-at-field:has(>.mp-at-next:not([hidden]))>.mp-at-chip{inset-inline-end:30px;max-width:calc(var(--mp-at-space) - 31px)}
+
+/* Chat tile handoff: a flat visual echo, never a second live or blurred surface. */
+.dmx-route-lift{position:fixed;z-index:42;pointer-events:none;border-radius:var(--r-pill);background:linear-gradient(140deg,color-mix(in srgb,var(--ink) 18%,var(--bg)),color-mix(in srgb,var(--ink) 7%,var(--bg)));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 20%,transparent);contain:strict}
+.dmx-route-globe{background:linear-gradient(125deg,color-mix(in srgb,#60d0af 32%,var(--bg)),color-mix(in srgb,#4f9eaa 18%,var(--bg)))}
+.dmx-head .dmx-head-row>.dmx-more svg{width:17px;height:17px;transition:transform 150ms var(--mpd-e)}
+.dmx-head.open .dmx-head-row>.dmx-more svg{transform:rotate(180deg)}
+.dmx-head .dmx-head-row>.dmx-call svg{width:18px;height:18px}
+@media(prefers-reduced-motion:reduce){.dmx-head .dmx-head-row>.dmx-more svg{transition:none}}

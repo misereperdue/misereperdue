@@ -3417,9 +3417,7 @@
       window.__chatBatchRoot = null;
     }
     if (box) {
-      box.querySelectorAll(".chat-msg").forEach(function (n) {
-        mpClampMsg(n);
-      });
+      mpClampBatch(box.querySelectorAll(".chat-msg"));
       mpPhotoStack(box);
       mpGroupMsgs(box);
     }
@@ -6486,20 +6484,7 @@
           a.querySelectorAll(".chat-typing-msg").forEach(function (e) {
             a.appendChild(e);
           }),
-          !window.__chatBatchLoading &&
-          (function (e) {
-            e.querySelectorAll(".chat-text").forEach(function (t) {
-              if (!t.dataset.clamped)
-                if (
-                  ((t.dataset.clamped = "1"),
-                  t.classList.add("clamped"),
-                  t.offsetHeight,
-                  t.scrollHeight > t.clientHeight + 4)
-                ) {
-                  inlineExpand(t);
-                } else t.classList.remove("clamped");
-            });
-          })(o),
+          !window.__chatBatchLoading && mpClampMsg(o),
           !t && !window.__chatBatchLoading && r)
         ) {
           var lane = e.threadId ? '.chat-msg[data-dm="' + CSS.escape(e.threadId) + '"]' : ".chat-msg:not(.chat-typing-msg):not([data-dm])";
@@ -6518,19 +6503,24 @@
       }
     }
   }
-  function mpClampMsg(e) {
-    e &&
-      e.querySelectorAll(".chat-text").forEach(function (t) {
-        if (!t.dataset.clamped)
-          if (
-            ((t.dataset.clamped = "1"),
-            t.classList.add("clamped"),
-            t.offsetHeight,
-            t.scrollHeight > t.clientHeight + 4)
-          ) {
-            inlineExpand(t);
-          } else t.classList.remove("clamped");
+  function mpClampMsg(row) {
+    if (row) mpClampBatch([row]);
+  }
+  function mpClampBatch(rows) {
+    var pending = [];
+    rows.forEach(function (row) {
+      row.querySelectorAll(".chat-text:not([data-clamped])").forEach(function (text) {
+        text.dataset.clamped = "1";
+        text.classList.add("clamped");
+        pending.push(text);
       });
+    });
+    // One layout for a history batch, not a forced layout between every bubble.
+    var overflow = pending.map(function (text) { return text.scrollHeight > text.clientHeight + 4; });
+    pending.forEach(function (text, i) {
+      if (overflow[i]) inlineExpand(text);
+      else text.classList.remove("clamped");
+    });
   }
   var chatExpandSeq=0;
   function inlineExpand(text){
@@ -10485,6 +10475,7 @@
       var current = Array.from(bx.querySelectorAll(base));
       var known = new Set(current.map(function (node) { return node.dataset.id; }));
       var added = [], cursor = 0, wasBatching = window.__chatBatchLoading;
+      var typing = bx.querySelector(".chat-typing-msg");
       // The snapshot is sorted; walk existing rows once and lay out new bubbles as one batch.
       window.__chatBatchLoading = true;
       try {
@@ -10495,7 +10486,7 @@
           while (cursor < current.length && (current[cursor].parentNode !== bx || (+current[cursor].dataset.ts || 0) <= (m.ts || 0))) cursor++;
           delete u[m.id];
           Fe(message, true, function (node) {
-            bx.insertBefore(node, current[cursor] || bx.querySelector(".chat-typing-msg"));
+            bx.insertBefore(node, current[cursor] || typing);
             known.add(String(m.id));
             added.push(node);
           });
@@ -10504,7 +10495,7 @@
         window.__chatBatchLoading = wasBatching;
       }
       if (added.length) {
-        added.forEach(mpClampMsg);
+        mpClampBatch(added);
         mpPhotoStack(bx);
         mpGroupMsgs(bx);
         qe();

@@ -1171,10 +1171,14 @@ var MPShop = (function () {
       entering = true;
       // Route restoration may rebuild the grid or restore its scroll position
       // before we arrive. Use the live visible tiles, never the detached source.
-      var visible = Array.from(shop.querySelectorAll("#shop-grid > .product-card")).filter(function (card) {
-        var r = card.getBoundingClientRect();
-        return r.width && r.height && r.bottom > 0 && r.top < innerHeight;
-      }).slice(0, 8);
+      var cards = shop.querySelectorAll("#shop-grid > .product-card"), visible = [];
+      var fold = innerHeight;
+      for (var i = 0; i < cards.length && visible.length < 8; i++) {
+        var card = cards[i], r = card.getBoundingClientRect();
+        if (r.width && r.height && r.bottom > 0 && r.top < fold) visible.push(card);
+        // The Shop grid is in row order; its next rows cannot enter this frame.
+        else if (r.height && r.top >= fold) break;
+      }
       if (!visible.length) { cleanup(); return; }
       visible.forEach(function (card, index) {
         var anchor = card.dataset.product === productId;
@@ -1212,12 +1216,13 @@ var MPShop = (function () {
     ],{duration:360,easing:"cubic-bezier(.22,.76,.22,1)"}));
     motions[0].id="shop-product-lift";
     var details = view.querySelectorAll(".article-card > :not(.carousel,.vip-3d)");
-    details.forEach(function(node){
-      motions.push(node.animate([
+    // Animate the first-screen heading, price, and controls, not a long tail of copy.
+    for (var index = 0; index < details.length && index < 5; index++) {
+      motions.push(details[index].animate([
         {opacity:0,transform:"translateY(15px)"},
         {opacity:1,transform:"none"}
       ],{duration:260,delay:70,easing:"cubic-bezier(.22,.72,.25,1)",fill:"backwards"}));
-    });
+    }
     function cleanup(){
       if(openingCleanup!==cleanup)return;
       openingCleanup=null;
@@ -1678,17 +1683,19 @@ var MPShop = (function () {
   /* VIP terms: a flat CA$4.99 every 30 days (Stripe). */
   function vipTerms() {
     return '<p class="vip-terms vt-step"><span class="vt-amt">' + cad(4.99) +
-      '</span><span class="vt-when">Every 30 days · Renews automatically · Cancel anytime</span></p>';
+      '</span><span class="vt-when" hidden>Every 30 days · Renews automatically · Cancel anytime</span></p>';
   }
   function vipAction(p, i) {
     var box = p.querySelector("#bag-action");
     if (!box) return;
+    var renewal = p.querySelector(".vt-when");
     var tok = mpTok();
     function btn(label) {
       box.innerHTML = '<button class="btn accent vip-buy" id="vip-buy" type="button">' + label + '</button><p class="vip-err" id="vip-err" role="alert"></p>';
       return box.querySelector("#vip-buy");
     }
     if (!tok) {
+      if (renewal) renewal.hidden = false;
       btn("Sign in to upgrade").onclick = function () { y("journal"); };
       return;
     }
@@ -1703,16 +1710,16 @@ var MPShop = (function () {
       .catch(function () { return { unavailable: true }; })
       .then(function (v) {
         if (!box.isConnected) return;
+        if (!v.vip && renewal) renewal.hidden = false;
         if (v.unavailable) { var retry = btn("Check VIP status again"); retry.onclick = function () { vipAction(p, i); }; return; }
         if (v.signedOut) return void (btn("Sign in to upgrade").onclick = function () { y("journal"); });
         var returned = paidReturn();
         if (v.vip) {
           var when = v.paidThrough ? new Date(v.paidThrough).toLocaleDateString(void 0, { month: "short", day: "numeric", year: "numeric" }) : "";
-          box.innerHTML = '<div class="vip-status"><p class="vip-status-h">You\u2019re already subscribed</p><p class="vip-status-s">' +
-            (v.cancelled && when ? "Cancelled \u00b7 VIP ends " + l(when) : "Thank you for your contribution!") + "</p>" +
-            ("subscription" === v.source && v.cancelled && v.provider === "stripe"
-              ? '<button class="btn vip-manage" type="button" id="vip-resume">Keep VIP</button><p class="vip-err" role="alert"></p>'
-              : "") + "</div>";
+          if (renewal) renewal.hidden = true;
+          var canResume = "subscription" === v.source && v.cancelled && v.provider === "stripe";
+          box.innerHTML = (v.cancelled && when ? '<p class="vip-status-s">Cancelled · VIP ends ' + l(when) + '</p>' : '') +
+            (canResume ? '<button class="btn vip-manage" type="button" id="vip-resume">Keep VIP</button><p class="vip-err" role="alert"></p>' : '');
           var resume = box.querySelector("#vip-resume");
           if (resume) resume.onclick = function () {
             if (resume.disabled) return;

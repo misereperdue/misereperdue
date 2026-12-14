@@ -31,7 +31,8 @@
     addp: '<svg viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg>',
     group: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><path d="M15.5 4.9a3.3 3.3 0 0 1 0 6.3M17.5 13.8a6 6 0 0 1 3.5 5.7"/></svg>',
     user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>',
-    phoneF: '<svg viewBox="0 0 24 24" class="dmx-fill"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>',
+    phoneF: '<svg viewBox="0 0 24 24" class="dmx-fill" aria-hidden="true" focusable="false"><path d="M7.08 2.7c.88-.18 1.75.29 2.1 1.11l1.58 3.68c.3.71.15 1.53-.4 2.08l-1.47 1.47a12.9 12.9 0 0 0 4.06 4.06l1.47-1.47c.55-.55 1.37-.7 2.08-.4l3.68 1.58c.82.35 1.29 1.22 1.11 2.1l-.49 2.42a2.4 2.4 0 0 1-2.6 1.91C10.12 20.36 3.64 13.88 2.76 5.8A2.4 2.4 0 0 1 4.67 3.2l2.41-.5Z"/></svg>',
+    down: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     pen: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
     recent: '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 4.5v4h4M3.4 8.5A6.7 6.7 0 1 1 4.3 14M10 6.7v3.6l2.2 1.3"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.6 5 12 5S6 11 6 11"/></svg>',
@@ -137,46 +138,77 @@
     b.hidden = !n; var count=n > 99 ? "99+" : String(n); if(b.textContent!==count)b.textContent=count;
     pill.querySelectorAll("button[data-m]").forEach(function(b){b.setAttribute("aria-pressed",String(b.classList.contains("on")));});
   }
-  // Animate only the incoming content. The chat itself, fixed composer and
-  // scroll position stay put; old messages are filtered before the first frame.
+  // Carry the selected tile into the chat header and back, like the Shop hero.
+  // Only a small, flat glass layer moves. Keep the scroll, composer, real glass
+  // and live Globe canvas stationary, even when history resolves mid-transition.
   var chatMotions = new Set();
   function cancelChatMotion() {
-    chatMotions.forEach(function (a) { a.cancel(); });
+    chatMotions.forEach(function (stop) { stop(); });
     chatMotions.clear();
   }
   function canMoveChat() {
     return !!chat?.closest("#journal.on") && !document.hidden &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
-  function moveChatContent(el, x, duration, y, delay) {
-    if (!el?.animate || !canMoveChat()) return;
-    var a = el.animate([
-      {opacity:.52,transform:"translate3d(" + x + "px," + (y || 0) + "px,0)"},
-      {opacity:1,transform:"translate3d(0,0,0)"}
-    ],{duration:duration,delay:delay||0,fill:"backwards",easing:"cubic-bezier(.20,.76,.23,1)"});
-    a.id = "dm-chat-enter";
-    chatMotions.add(a);
-    a.onfinish = a.oncancel = function () { chatMotions.delete(a); };
+  function trackMotion(node, frames, options, id, remove) {
+    if (!node?.animate) { if (remove) node?.remove(); return; }
+    var motion = node.animate(frames, options);
+    motion.id = id;
+    function stop() {
+      chatMotions.delete(stop);
+      motion.onfinish = motion.oncancel = null;
+      motion.cancel();
+      if (remove) node.remove();
+    }
+    chatMotions.add(stop);
+    motion.onfinish = motion.oncancel = stop;
   }
-  // Carry the row's upward motion into the title without moving the fixed composer.
-  function enterChatHead(head, origin) {
+  function enterChrome(node, x, y, duration, delay) {
+    if (!node || !canMoveChat()) return;
+    trackMotion(node, [{opacity:.62,transform:"translate3d("+x+"px,"+y+"px,0)"},{opacity:1,transform:"none"}],
+      {duration:duration,delay:delay||0,fill:"backwards",easing:"cubic-bezier(.22,.76,.22,1)"},"dm-chat-enter");
+  }
+  function onChatScreen(rect) {
+    return rect && rect.width >= 1 && rect.height >= 1 && rect.bottom > 0 && rect.top < innerHeight;
+  }
+  function liftChatTile(from, to, room, back) {
+    if (!canMoveChat() || !onChatScreen(from) || !onChatScreen(to)) return;
+    var tile = document.createElement("div");
+    tile.className = "dmx-route-lift" + (room ? " dmx-route-globe" : "");
+    tile.setAttribute("aria-hidden","true");
+    Object.assign(tile.style,{left:from.left+"px",top:from.top+"px",width:from.width+"px",height:from.height+"px"});
+    chat.closest("#journal").appendChild(tile);
+    var dx=to.left+to.width/2-from.left-from.width/2, dy=to.top+to.height/2-from.top-from.height/2;
+    var travel="translate3d("+dx+"px,"+dy+"px,0) scale("+(to.width/from.width)+","+(to.height/from.height)+")";
+    trackMotion(tile,[{opacity:.96,transform:"none"},{opacity:.58,offset:.64},{opacity:0,transform:travel}],
+      {duration:240,easing:"cubic-bezier(.22,.76,.22,1)"},back?"dm-chat-return":"dm-chat-lift",true);
+  }
+  function chatHeadAnchor(head, room) {
+    var rect = head?.getBoundingClientRect();
+    if (!rect || !room) return rect;
+    var label = head.querySelector("b")?.getBoundingClientRect();
+    // The Globe bar is full width for positioning; only its button and title are visible.
+    return label ? new DOMRect(rect.left,rect.top,label.right-rect.left+8,rect.height) : rect;
+  }
+  function enterChatHead(head, origin, room) {
     if (!head || !canMoveChat()) return;
-    var rise = origin ? Math.max(0, Math.min(24, (origin.top - head.getBoundingClientRect().top) * .16)) : 8;
-    moveChatContent(head, 13, 205, rise);
+    if (origin) liftChatTile(origin,chatHeadAnchor(head,room),room,false);
+    // Fade the small strip in just as the tile takes off. Leave the real header
+    // position unchanged so scroll fades and read receipts see its true bounds.
+    trackMotion(head.matches(".dmx-head") ? head.firstElementChild : head.querySelector("b"),
+      [{opacity:origin ? .48 : .66},{opacity:1}],
+      {duration:170,fill:"backwards",easing:"ease-out"},"dm-chat-enter");
   }
-  function revealChatMessages() {
-    // Don't transform or fade the entire scrolling message history. The header carries the transition.
-    C().refreshMessageFades?.();
-  }
-  function showRoomMotion(origin) {
-    if (!canMoveChat()) return;
-    enterChatHead(chat.querySelector(".dmx-room-nav"),origin);
-    if (!document.documentElement.classList.contains("mp-chat-loading")) revealChatMessages();
-  }
+  function revealChatMessages() { C().refreshMessageFades?.(); }
+  window.addEventListener("pagehide",cancelChatMotion);
+  window.addEventListener("resize",cancelChatMotion);
   function setMode(m, id, origin) {
     if (!mount()) return;
     paintPill();
-    var returning = S.mode === "room" || !!S.cur;
+    var wasRoom = S.mode === "room", previous = S.cur;
+    var returning = wasRoom || !!previous;
+    var from = m === "dms" && !id && returning && canMoveChat() ?
+      chatHeadAnchor(chat.querySelector(wasRoom ? ".dmx-room-nav" : ".dmx-head-row"),wasRoom) : null;
     cancelChatMotion();
     closeDrop(); threadEpoch++;
     S.mode = m === "dms" ? "dms" : "room";
@@ -184,21 +216,24 @@
     if (S.mode === "room") {
       S.cur = null; saveInbox(); pane.replaceChildren(); paintFilter(); paintPill();
       document.dispatchEvent(new Event("mp-chat-open-room"));
-      C().scrollToLatest?.(true);
-      showRoomMotion(origin);
+      if (!document.documentElement.classList.contains("mp-chat-loading")) C().scrollToLatest?.(true);
+      enterChatHead(chat.querySelector(".dmx-room-nav"),origin,true);
       return;
     }
     document.dispatchEvent(new Event("mp-chat-close-room"));
     paintPill();
-    if (id) return openThread(id);
+    if (id) return openThread(id,true,origin);
     S.cur = null;
     paintFilter();
     if (savedInbox) { if (savedInbox.parentNode !== pane) { pane.replaceChildren(savedInbox); mountInboxGlobe(); } savedInbox = null; }
     renderInbox();
     window.scrollTo(0, inboxScroll);
     if (returning) {
-      moveChatContent(pane.querySelector(".dmx-inbox-h"), -13, 205, -3);
-      moveChatContent(pane.querySelector(".dmx-inbox-rows"), -13, 226, 3, 12);
+      var row = pane.querySelector(wasRoom ? ".dmx-globe-row" : '[data-open="'+CSS.escape(previous)+'"]');
+      if (from && row) liftChatTile(from,row.getBoundingClientRect(),wasRoom,true);
+      enterChrome(pane.querySelector(".dmx-inbox-h"),-8,-3,190,0);
+      enterChrome(pane.querySelector(".dmx-inbox-filters"),-8,3,195,0);
+      if (row) enterChrome(row,0,-6,200,0);
     }
     // The socket keeps a recently fetched inbox current; don't refetch on each Back.
     if (!inboxReady || loadError || Date.now() - inboxSyncedAt > 10000) load();
@@ -408,7 +443,7 @@
     paintCall();
     var list = chat.querySelector(".chat-msgs"), cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
     if (animate !== false) {
-      enterChatHead(pane.querySelector(".dmx-head-row"),origin);
+      enterChatHead(pane.querySelector(".dmx-head"),origin,false);
       if (cached) {
         C().scrollToLatest?.(true);
         revealChatMessages();
@@ -469,7 +504,7 @@
       sub='<small class="dmx-head-presence" aria-hidden="true" style="--dmx-presence-delay:-'+Math.round(phase)+'ms"><span>'+esc(members)+'</span><span>'+esc(online)+'</span></small><span class="gl-sr" id="dmx-head-counts">'+esc(members+", "+online)+'</span>';
       describe=' aria-describedby="dmx-head-counts"';
     }
-    var headMarkup = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + "</button>" + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group"' + describe + ' aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + stack(t, 26) + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b>" + sub + "</span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options">' + '<svg viewBox="0 0 24 24" class="dmx-fill" aria-hidden="true"><circle cx="5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="19" cy="12" r="1.65"/></svg>' + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phoneF + "</button>";
+    var headMarkup = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + "</button>" + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group"' + describe + ' aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + stack(t, 26) + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b>" + sub + "</span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options" aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' + I.down + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phoneF + "</button>";
     // An unchanged snapshot should not rebuild the moving header or reset the presence text.
     var headKey = headMarkup.replace(/--dmx-presence-delay:-\d+ms/, "--dmx-presence-delay");
     if (h._dmxHeadKey !== headKey) { h._dmxHeadKey = headKey; h.innerHTML = headMarkup; }
