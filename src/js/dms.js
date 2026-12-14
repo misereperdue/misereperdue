@@ -211,20 +211,22 @@
   // Animate the real visible controls, not a detached empty tile. Keep the
   // document, composer layout, and message anchors fixed for iOS Safari.
   var chatMotions = new Set(), routeArrival = false;
-  var loadingList = null, chatSkeleton = null, historySeen = new Set(), anchorFrame = 0;
+  var loadingList = null, chatSkeleton = null, historySeen = new Set(), anchorFrame = 0, anchorDeadline = 0, skeletonExit = 0;
   function clearChatSkeleton() {
     cancelAnimationFrame(anchorFrame);
-    anchorFrame = 0;
+    clearTimeout(anchorDeadline);
+    clearTimeout(skeletonExit);
+    anchorFrame = anchorDeadline = skeletonExit = 0;
     chatSkeleton?.remove();
     loadingList?.removeAttribute("aria-busy");
     chatSkeleton = loadingList = null;
   }
-  function showChatSkeleton(list) {
+  function showChatSkeleton(list, anchorOnly) {
     if (!list || chatSkeleton?.parentNode === list) return;
     clearChatSkeleton();
     loadingList = list;
     chatSkeleton = document.createElement("div");
-    chatSkeleton.className = "dmx-history-skeleton";
+    chatSkeleton.className = "dmx-history-skeleton" + (anchorOnly ? " is-anchor-only" : "");
     chatSkeleton.setAttribute("aria-hidden", "true");
     chatSkeleton.innerHTML = '<span></span><span></span><span></span><span></span><span></span>';
     list.setAttribute("aria-busy", "true");
@@ -232,7 +234,7 @@
   }
   function finishChatSkeleton() {
     var shell = chatSkeleton, epoch = threadEpoch, steady = 0, attempts = 0;
-    if (!shell || anchorFrame) return;
+    if (!shell || anchorFrame || skeletonExit) return;
     C().scrollToLatest?.(true);
     function verifyAnchor() {
       anchorFrame = 0;
@@ -250,10 +252,26 @@
         anchorFrame = requestAnimationFrame(verifyAnchor);
         return;
       }
-      clearChatSkeleton();
+      complete();
+    }
+    function complete() {
+      if (epoch !== threadEpoch || shell !== chatSkeleton) return;
+      clearTimeout(anchorDeadline);
+      cancelAnimationFrame(anchorFrame);
+      anchorFrame = anchorDeadline = 0;
+      // Crossfade in place, only after anchoring. Don't move either chrome
+      // bar, or let the overlay take focus or affect message layout.
+      loadingList?.removeAttribute("aria-busy");
+      if (canMoveChat() && !shell.classList.contains("is-anchor-only")) {
+        shell.classList.add("is-leaving");
+        skeletonExit = setTimeout(function(){if(chatSkeleton === shell) clearChatSkeleton();}, 148);
+      } else clearChatSkeleton();
       revealChatMessages();
     }
     anchorFrame = requestAnimationFrame(verifyAnchor);
+    // If WebKit suspends animation frames during a viewport transition,
+    // do not leave cached messages hidden indefinitely.
+    anchorDeadline = setTimeout(function(){C().scrollToLatest?.(true);complete();}, 250);
   }
   function cancelChatMotion() {
     chatMotions.forEach(function (stop) { stop(); });
@@ -267,8 +285,11 @@
     if (!node?.animate || !canMoveChat()) return;
     var motion;
     try {
+      var frames = x || y ?
+        [{opacity:opacity,translate:x+"px "+y+"px"},{opacity:1,translate:"0px 0px"}] :
+        [{opacity:opacity},{opacity:1}];
       motion = node.animate(
-        [{opacity:opacity,translate:x+"px "+y+"px"},{opacity:1,translate:"0px 0px"}],
+        frames,
         {duration:duration,easing:"cubic-bezier(.2,.74,.26,1)",fill:"backwards"});
     } catch (_) { return; }
     motion.id = id || "dm-chat-enter";
@@ -280,20 +301,22 @@
     chatMotions.add(stop);
     motion.onfinish = motion.oncancel = stop;
   }
-  function enterChatHead(head, fromTile) {
-    if (!head || !canMoveChat()) return;
+  function enterChatHead(head) {
+    if (!head) return;
+    // The fixed pill and composer own glass effects and menus. A transform
+    // changes their containing block; fade just the chrome, in its final seat.
     var node = head.matches(".dmx-head") ? head.firstElementChild : head;
-    // Don't force a reflow by measuring both the old inbox and the new header.
-    enterChrome(node, 8, fromTile ? 18 : 12, 238, .6, "dm-chat-enter");
-    enterChrome(chat.querySelector(".chat-inputrow"), 0, 10, 224, .7, "dm-chat-composer");
+    enterChrome(node, 0, 0, 160, .72, "dm-chat-enter");
+    enterChrome(chat.querySelector(".chat-inputrow"), 0, 0, 160, .78, "dm-chat-composer");
   }
   function nextChatPaint() {
     if (document.hidden || !window.requestAnimationFrame) return Promise.resolve();
     return new Promise(function (resolve) {
       // Let the browser paint the interactive shell before laying out an
       // immediately resolved history batch. The fetch still starts now.
-      var frame = 0;
+      var frame = 0, deadline = setTimeout(done, 150);
       function done(){
+        clearTimeout(deadline);
         document.removeEventListener("visibilitychange", onVisibility);
         cancelAnimationFrame(frame);
         resolve();
@@ -309,12 +332,12 @@
     routeArrival = false;
     if (!canMoveChat()) return;
     var list = chat.querySelector(".chat-msgs"), count = 0;
-    for (var row = list?.lastElementChild; row && count < 4; row = row.previousElementSibling) {
+    for (var row = list?.lastElementChild; row && count < 10; row = row.previousElementSibling) {
       if (!row.classList.contains("chat-msg") || row.classList.contains("chat-photo-follow") ||
           (row.dataset.dm || null) !== (S.cur || null)) continue;
       var body = row.querySelector(".chat-msg-main,.chat-photo-col,.chat-bubble");
       if (!body) continue;
-      enterChrome(body, 0, 11, 218, .55, "dm-chat-messages");
+      enterChrome(body, 0, 0, 158, .38, "dm-chat-messages");
       count++;
     }
   }
@@ -340,13 +363,13 @@
       S.cur = null; saveInbox(); pane.replaceChildren(); paintFilter(); paintPill();
       routeArrival = !wasRoom;
       document.dispatchEvent(new Event("mp-chat-open-room"));
-      enterChatHead(chat.querySelector(".dmx-room-nav"),origin);
+      enterChatHead(chat.querySelector(".dmx-room-nav"));
       var list = chat.querySelector(".chat-msgs");
       if (me() && C().initialHistoryReady?.() === false &&
           !list?.querySelector(".chat-msg:not([data-dm],.chat-typing-msg)")) {
         showChatSkeleton(list);
       } else if (!wasRoom && me()) {
-        showChatSkeleton(list);
+        showChatSkeleton(list,true);
         finishChatSkeleton();
       }
       return;
@@ -584,10 +607,10 @@
     paintFilter();
     var list = chat.querySelector(".chat-msgs"), cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
     var arrival = null;
-    showChatSkeleton(list);
+    showChatSkeleton(list, !!cached || historySeen.has(id));
     if (!cached && !historySeen.has(id)) arrival = nextChatPaint();
     paintCall(); // Already paints the header, including membership and the call button.
-    if (animate !== false) enterChatHead(pane.querySelector(".dmx-head"),origin);
+    if (animate !== false) enterChatHead(pane.querySelector(".dmx-head"));
     if (cached) finishChatSkeleton();
     syncThread(id,true,arrival);
     thread(id) || load();

@@ -1,6 +1,6 @@
 /* Header weather (per dc): animated rain, drifting clouds, a faded moon and
  * periodic lightning behind the glass nav pill and the Chat/Globe top bars.
- * One <canvas class="hero-rain"> inside header.hero, drawn with rAF.
+ * One <canvas class="hero-rain"> inside header.hero, drawn in a worker when supported.
  *  - DPR capped at 2, ~80 streaks batched into 3 strokes per frame.
  *  - Clouds: 3 periodic soft-noise textures generated once (small offscreen
  *    canvases, scaled up smoothly) and scrolled at different speeds. The moon
@@ -18,13 +18,14 @@
  *  - Re-themes when <html data-theme> changes. */
 (function () {
   "use strict";
-  var cv = document.querySelector("canvas.hero-rain");
-  if (!cv || !cv.getContext) return;
-  var ctx = cv.getContext("2d", { alpha: false });
-  if (!ctx) return;
-  var root = document.documentElement;
-  var touch = window.matchMedia && matchMedia("(pointer: coarse)");
-  var rm = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  var workerSide = typeof document === "undefined";
+  var root = workerSide ? null : document.documentElement;
+  // Same paint routine on both paths; workers use OffscreenCanvas only for
+  // scratch textures and the transferred display canvas.
+  function renderer(cv, makeCanvas, requestFrame) {
+    var ctx = cv.getContext("2d", { alpha: false });
+    if (!ctx) return null;
+    var state = null;
 
   var PAL = {
     dark: {
@@ -71,7 +72,7 @@
       var a = n.g[y0 * n.cx + x0], b = n.g[y0 * n.cx + x1], c = n.g[y1 * n.cx + x0], d = n.g[y1 * n.cx + x1];
       return a + (b - a) * tx + (c - a + (a - b - c + d) * tx) * ty;
     }
-    var c = document.createElement("canvas");
+    var c = makeCanvas();
     c.width = w; c.height = h;
     var x2 = c.getContext("2d"), img = x2.createImageData(w, h), d = img.data, p = 0, cover = new Float32Array(w * h);
     for (j = 0; j < h; j++) {
@@ -110,7 +111,7 @@
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
   }
   function moonTex(col, alpha) {
-    var s = 128, c = document.createElement("canvas");
+    var s = 128, c = makeCanvas();
     c.width = c.height = s;
     var m = c.getContext("2d"), img = m.createImageData(s, s), d = img.data, r = rng(5), spots = [], i, x, y, p = 0;
     for (i = 0; i < 7; i++) spots.push([0.25 + r() * 0.5, 0.25 + r() * 0.5, 0.08 + r() * 0.12, 0.1 + r() * 0.12]);
@@ -134,7 +135,7 @@
     }
     // Bake a Gaussian alpha blur once, including on iOS canvas implementations
     // without ctx.filter. Padding lets the limb fade without clipped edges.
-    var size = s + 32, soft = document.createElement("canvas");
+    var size = s + 32, soft = makeCanvas();
     soft.width = soft.height = size;
     var smoothed = soft.getContext("2d"), out = smoothed.createImageData(size, size);
     var horizontal = new Float32Array(size * size), weights = [], sum = 0;
@@ -169,7 +170,7 @@
   ];
   var TW = 192, TH = 48;
 
-  function theme() { return root.getAttribute("data-theme") === "light" ? "light" : "dark"; }
+  function theme() { return state.theme; }
 
   function build() {
     pal = PAL[theme()];
@@ -239,65 +240,14 @@
     ctx.globalAlpha = 1;
   }
 
-  // ---- real moon numbers (MPRain.moonAt only; the drawn moon no longer follows
-  // them, per dc 17:40). Zenith angle of the bright limb = illumination angle -
-  // parallactic angle, measured from straight up (SunCalc-style math, inlined).
-  // Location is guessed from the timezone (no geolocation prompt).
-  var RAD = Math.PI / 180, OBL = RAD * 23.4397;
-  function raOf(l, b) { return Math.atan2(Math.sin(l) * Math.cos(OBL) - Math.tan(b) * Math.sin(OBL), Math.cos(l)); }
-  function decOf(l, b) { return Math.asin(Math.sin(b) * Math.cos(OBL) + Math.cos(b) * Math.sin(OBL) * Math.sin(l)); }
-  function moonSky(date, lat, lon) {
-    var d = date.valueOf() / 864e5 - 0.5 + 2440588 - 2451545;
-    var M = RAD * (357.5291 + 0.98560028 * d), C = RAD * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
-    var sl = M + C + RAD * 102.9372 + Math.PI, sDec = decOf(sl, 0), sRa = raOf(sl, 0);
-    var mL = RAD * (218.316 + 13.176396 * d), mM = RAD * (134.963 + 13.064993 * d), mF = RAD * (93.272 + 13.22935 * d);
-    var ml = mL + RAD * 6.289 * Math.sin(mM), mb = RAD * 5.128 * Math.sin(mF), mDist = 385001 - 20905 * Math.cos(mM);
-    var mDec = decOf(ml, mb), mRa = raOf(ml, mb), sDist = 149598000;
-    var phi = Math.acos(Math.sin(sDec) * Math.sin(mDec) + Math.cos(sDec) * Math.cos(mDec) * Math.cos(sRa - mRa));
-    var inc = Math.atan2(sDist * Math.sin(phi), mDist - sDist * Math.cos(phi));
-    var ang = Math.atan2(Math.cos(sDec) * Math.sin(sRa - mRa), Math.sin(sDec) * Math.cos(mDec) - Math.cos(sDec) * Math.sin(mDec) * Math.cos(sRa - mRa));
-    var ph = RAD * lat, Hh = RAD * (280.16 + 360.9856235 * d) + RAD * lon - mRa;
-    var pa = Math.atan2(Math.sin(Hh), Math.tan(ph) * Math.cos(mDec) - Math.sin(mDec) * Math.cos(Hh));
-    var alt = Math.asin(Math.sin(ph) * Math.sin(mDec) + Math.cos(ph) * Math.cos(mDec) * Math.cos(Hh));
-    return { zenith: ang - pa, fraction: (1 + Math.cos(inc)) / 2, alt: alt, angle: ang, parallactic: pa };
-  }
-  var ZONES = {
-    "America/Toronto": [43.65, -79.38], "America/Montreal": [45.5, -73.57], "America/New_York": [40.71, -74.01],
-    "America/Detroit": [42.33, -83.05], "America/Chicago": [41.88, -87.63], "America/Winnipeg": [49.9, -97.14],
-    "America/Denver": [39.74, -104.99], "America/Edmonton": [53.55, -113.49], "America/Phoenix": [33.45, -112.07],
-    "America/Los_Angeles": [34.05, -118.24], "America/Vancouver": [49.28, -123.12], "America/Halifax": [44.65, -63.57],
-    "America/Mexico_City": [19.43, -99.13], "America/Sao_Paulo": [-23.55, -46.63], "America/Bogota": [4.71, -74.07],
-    "America/Argentina/Buenos_Aires": [-34.6, -58.38], "Europe/London": [51.51, -0.13], "Europe/Dublin": [53.35, -6.26],
-    "Europe/Paris": [48.86, 2.35], "Europe/Berlin": [52.52, 13.4], "Europe/Madrid": [40.42, -3.7], "Europe/Rome": [41.9, 12.5],
-    "Europe/Amsterdam": [52.37, 4.9], "Europe/Brussels": [50.85, 4.35], "Europe/Stockholm": [59.33, 18.07],
-    "Europe/Moscow": [55.76, 37.62], "Europe/Istanbul": [41.01, 28.98], "Africa/Lagos": [6.52, 3.38], "Africa/Cairo": [30.04, 31.24],
-    "Africa/Johannesburg": [-26.2, 28.05], "Asia/Dubai": [25.2, 55.27], "Asia/Kolkata": [28.61, 77.21], "Asia/Singapore": [1.35, 103.82],
-    "Asia/Hong_Kong": [22.32, 114.17], "Asia/Shanghai": [31.23, 121.47], "Asia/Tokyo": [35.68, 139.69], "Asia/Seoul": [37.57, 126.98],
-    "Australia/Sydney": [-33.87, 151.21], "Australia/Melbourne": [-37.81, 144.96], "Pacific/Auckland": [-36.85, 174.76],
-  };
-  function where() {
-    var tz = "";
-    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
-    if (ZONES[tz]) return ZONES[tz];
-    if (!tz) return [43.65, -79.38]; // Toronto
-    // unknown zone: longitude from the UTC offset (15 deg/hour), mid-latitude
-    return [45, Math.max(-180, Math.min(180, -new Date().getTimezoneOffset() / 4))];
-  }
-  var LOC = where(), moonForced = null;
-  function moonAim() { return moonSky(moonForced || new Date(), LOC[0], LOC[1]); }
-
   function drawMoon(img, mp) {
     var radius = mp.r * img.width / 128;
     ctx.drawImage(img, mp.x - radius, mp.y - radius, radius * 2, radius * 2);
   }
   function resize() {
-    var rc = cv.getBoundingClientRect();
-    var w = Math.max(1, Math.round(rc.width)), h = Math.max(1, Math.round(rc.height));
-    dpr = Math.min(touch && touch.matches ? 1.5 : 2, window.devicePixelRatio || 1);
-    // --sky-ext (light mode): extra canvas height below the sky that only
-    // holds the fade into the page; clouds/moon lay out in the sky part (H)
-    var ext = parseFloat(getComputedStyle(cv).getPropertyValue("--sky-ext")) || 0;
-    if (w === W && h === HF && cv.width === Math.round(w * dpr)) return;
+    var w = state.w, h = state.h, ext = state.ext;
+    dpr = Math.min(state.coarse ? 1.5 : 2, state.dpr);
+    if (w === W && h === HF && H === Math.max(1, h - ext) && cv.width === Math.round(w * dpr)) return;
     W = w; HF = h; H = Math.max(1, h - ext);
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(HF * dpr);
@@ -370,7 +320,7 @@
   }
   function draw(dt) {
     if (!W) return;
-    var t = (t0 += dt), k, i, still = rm && rm.matches;
+    var t = (t0 += dt), k, i, still = state.reduced;
     if (!still && dt > 0 && t >= nextFlash) trigger(t);
     var fl = still ? 0 : flashLevel(t), th = still ? 0 : thunderLevel(t);
     var shake = th ? Math.sin(t * 38) * 0.6 * th : 0;
@@ -465,63 +415,201 @@
     ctx.stroke();
   }
 
-  var raf = 0, visible = true;
+  var raf = 0;
   function frame(ts) {
     raf = 0;
-    if (touch && touch.matches && last && ts - last < 32) { schedule(); return; }
+    if (!running()) return;
+    if (state.coarse && last && ts - last < 32) { schedule(); return; }
     var dt = last ? Math.min(0.05, (ts - last) / 1000) : 0;
     last = ts;
     draw(dt);
     schedule();
   }
-  function running() { return visible && !document.hidden && !(rm && rm.matches); }
+  function running() { return state.visible && !state.reduced; }
   function schedule() {
-    if (!started) return;
-    if (!raf && running()) raf = requestAnimationFrame(frame);
+    if (!raf && running()) raf = requestFrame(frame);
     if (!running()) last = 0;
   }
 
-  // Speed pass: building the cloud and moon textures is the costliest startup work on the page, and as a
-  // deferred script it ran before DOMContentLoaded, holding back the reveal. Start once the page reveals
-  // (html loses .mp-loading); the page fades in over 0.5s, so the first frames of rain are not visible yet.
-  var started = false;
-  function start() {
-    if (started) return;
-    started = true;
-    build();
-    resize();
-    if (rm && rm.matches) draw(0.6); // static frame with rain mid-fall
-    schedule();
+  return {
+    update: function (next) {
+      var prev = state;
+      state = next;
+      if (!prev || prev.theme !== state.theme) build();
+      resize();
+      if (!prev || prev.reduced !== state.reduced) { if (state.reduced) draw(0.6); }
+      else if (state.reduced && prev.theme !== state.theme) draw(0);
+      schedule();
+    },
+    flash: function () { if (state && !state.reduced) trigger(t0); }
+  };
   }
+  // ---- real moon numbers (MPRain.moonAt only; the drawn moon no longer follows
+  // them, per dc 17:40). Zenith angle of the bright limb = illumination angle -
+  // parallactic angle, measured from straight up (SunCalc-style math, inlined).
+  // Location is guessed from the timezone (no geolocation prompt).
+  var RAD = Math.PI / 180, OBL = RAD * 23.4397;
+  function raOf(l, b) { return Math.atan2(Math.sin(l) * Math.cos(OBL) - Math.tan(b) * Math.sin(OBL), Math.cos(l)); }
+  function decOf(l, b) { return Math.asin(Math.sin(b) * Math.cos(OBL) + Math.cos(b) * Math.sin(OBL) * Math.sin(l)); }
+  function moonSky(date, lat, lon) {
+    var d = date.valueOf() / 864e5 - 0.5 + 2440588 - 2451545;
+    var M = RAD * (357.5291 + 0.98560028 * d), C = RAD * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+    var sl = M + C + RAD * 102.9372 + Math.PI, sDec = decOf(sl, 0), sRa = raOf(sl, 0);
+    var mL = RAD * (218.316 + 13.176396 * d), mM = RAD * (134.963 + 13.064993 * d), mF = RAD * (93.272 + 13.22935 * d);
+    var ml = mL + RAD * 6.289 * Math.sin(mM), mb = RAD * 5.128 * Math.sin(mF), mDist = 385001 - 20905 * Math.cos(mM);
+    var mDec = decOf(ml, mb), mRa = raOf(ml, mb), sDist = 149598000;
+    var phi = Math.acos(Math.sin(sDec) * Math.sin(mDec) + Math.cos(sDec) * Math.cos(mDec) * Math.cos(sRa - mRa));
+    var inc = Math.atan2(sDist * Math.sin(phi), mDist - sDist * Math.cos(phi));
+    var ang = Math.atan2(Math.cos(sDec) * Math.sin(sRa - mRa), Math.sin(sDec) * Math.cos(mDec) - Math.cos(sDec) * Math.sin(mDec) * Math.cos(sRa - mRa));
+    var ph = RAD * lat, Hh = RAD * (280.16 + 360.9856235 * d) + RAD * lon - mRa;
+    var pa = Math.atan2(Math.sin(Hh), Math.tan(ph) * Math.cos(mDec) - Math.sin(mDec) * Math.cos(Hh));
+    var alt = Math.asin(Math.sin(ph) * Math.sin(mDec) + Math.cos(ph) * Math.cos(mDec) * Math.cos(Hh));
+    return { zenith: ang - pa, fraction: (1 + Math.cos(inc)) / 2, alt: alt, angle: ang, parallactic: pa };
+  }
+  var ZONES = {
+    "America/Toronto": [43.65, -79.38], "America/Montreal": [45.5, -73.57], "America/New_York": [40.71, -74.01],
+    "America/Detroit": [42.33, -83.05], "America/Chicago": [41.88, -87.63], "America/Winnipeg": [49.9, -97.14],
+    "America/Denver": [39.74, -104.99], "America/Edmonton": [53.55, -113.49], "America/Phoenix": [33.45, -112.07],
+    "America/Los_Angeles": [34.05, -118.24], "America/Vancouver": [49.28, -123.12], "America/Halifax": [44.65, -63.57],
+    "America/Mexico_City": [19.43, -99.13], "America/Sao_Paulo": [-23.55, -46.63], "America/Bogota": [4.71, -74.07],
+    "America/Argentina/Buenos_Aires": [-34.6, -58.38], "Europe/London": [51.51, -0.13], "Europe/Dublin": [53.35, -6.26],
+    "Europe/Paris": [48.86, 2.35], "Europe/Berlin": [52.52, 13.4], "Europe/Madrid": [40.42, -3.7], "Europe/Rome": [41.9, 12.5],
+    "Europe/Amsterdam": [52.37, 4.9], "Europe/Brussels": [50.85, 4.35], "Europe/Stockholm": [59.33, 18.07],
+    "Europe/Moscow": [55.76, 37.62], "Europe/Istanbul": [41.01, 28.98], "Africa/Lagos": [6.52, 3.38], "Africa/Cairo": [30.04, 31.24],
+    "Africa/Johannesburg": [-26.2, 28.05], "Asia/Dubai": [25.2, 55.27], "Asia/Kolkata": [28.61, 77.21], "Asia/Singapore": [1.35, 103.82],
+    "Asia/Hong_Kong": [22.32, 114.17], "Asia/Shanghai": [31.23, 121.47], "Asia/Tokyo": [35.68, 139.69], "Asia/Seoul": [37.57, 126.98],
+    "Australia/Sydney": [-33.87, 151.21], "Australia/Melbourne": [-37.81, 144.96], "Pacific/Auckland": [-36.85, 174.76],
+  };
+  function where() {
+    var tz = "";
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    if (ZONES[tz]) return ZONES[tz];
+    if (!tz) return [43.65, -79.38]; // Toronto
+    // unknown zone: longitude from the UTC offset (15 deg/hour), mid-latitude
+    return [45, Math.max(-180, Math.min(180, -new Date().getTimezoneOffset() / 4))];
+  }
+  var LOC = where(), moonForced = null;
+  function moonAim() { return moonSky(moonForced || new Date(), LOC[0], LOC[1]); }
+
+  function moonAt(date) {
+    moonForced = date ? new Date(date) : null;
+    var m = moonAim();
+    var deg = function (x) { return Math.round(x / RAD * 10) / 10; };
+    return { zenithDeg: deg(m.zenith), rotDeg: 90, mirrored: true, angleDeg: deg(m.angle), parallacticDeg: deg(m.parallactic), altitudeDeg: deg(m.alt), illuminated: Math.round(m.fraction * 1000) / 1000, lat: LOC[0], lon: LOC[1] };
+  }
+
+  if (workerSide) {
+    var engine = null;
+    self.onmessage = function (event) {
+      var msg = event.data;
+      if (msg.type === "init") {
+        try {
+          engine = renderer(msg.canvas, function () { return new OffscreenCanvas(1, 1); }, function (callback) {
+            if (self.requestAnimationFrame) {
+              try { return self.requestAnimationFrame(callback); } catch (_) {}
+            }
+            return setTimeout(function () { callback(performance.now()); }, 16);
+          });
+          if (!engine) throw Error("Rain canvas unavailable");
+          engine.update(msg.state);
+          self.postMessage("drawn");
+        } catch (_) { self.postMessage("unavailable"); }
+      } else if (msg.type === "update") engine?.update(msg.state);
+      else if (msg.type === "flash") engine?.flash();
+    };
+    try { self.postMessage(new OffscreenCanvas(1, 1).getContext("2d") ? "ready" : "unavailable"); }
+    catch (_) { self.postMessage("unavailable"); }
+    return;
+  }
+
+  var cv = document.querySelector("canvas.hero-rain");
+  if (!cv) return;
+  var scriptURL = document.currentScript?.src;
+  var touch = window.matchMedia?.("(pointer: coarse)");
+  var rm = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  var visible = true, local = null, worker = null, transferred = false, timer = 0;
+  var ro, io, lastState, previousKey;
+  function state() {
+    var box = cv.getBoundingClientRect();
+    return {
+      w: Math.max(1, Math.round(box.width)), h: Math.max(1, Math.round(box.height)),
+      dpr: devicePixelRatio || 1, ext: parseFloat(getComputedStyle(cv).getPropertyValue("--sky-ext")) || 0,
+      theme: root.getAttribute("data-theme") === "light" ? "light" : "dark",
+      visible: visible && !document.hidden,
+      reduced: !!rm?.matches, coarse: !!touch?.matches
+    };
+  }
+  function update() {
+    var next = state(), key = JSON.stringify(next);
+    if (key === previousKey) return;
+    previousKey = key; lastState = next;
+    if (local) local.update(next);
+    else if (transferred) worker?.postMessage({type:"update",state:next});
+  }
+  function observeCanvas() {
+    ro?.disconnect(); io?.disconnect();
+    if (window.ResizeObserver) (ro = new ResizeObserver(update)).observe(cv);
+    if (window.IntersectionObserver) {
+      io = new IntersectionObserver(function (entries) {
+        visible = entries[entries.length - 1].isIntersecting;
+        update();
+      });
+      io.observe(cv);
+    }
+  }
+  function fallback() {
+    clearTimeout(timer);
+    worker?.terminate(); worker = null;
+    if (local) return;
+    if (transferred) {
+      var replacement = cv.cloneNode();
+      cv.replaceWith(replacement);
+      cv = replacement;
+      observeCanvas();
+    }
+    transferred = false;
+    local = renderer(cv, function () { return document.createElement("canvas"); }, requestAnimationFrame.bind(window));
+    if (local) local.update(lastState || state());
+  }
+  function start() {
+    update();
+    observeCanvas();
+    if (!window.ResizeObserver) window.addEventListener("resize", update);
+    rm?.addEventListener?.("change", update);
+    touch?.addEventListener?.("change", update);
+    document.addEventListener("visibilitychange", update);
+    window.addEventListener("pageshow", update);
+    if (window.MutationObserver) new MutationObserver(update).observe(root, {attributes:true,attributeFilter:["data-theme"]});
+    if (!scriptURL || !window.Worker || !cv.transferControlToOffscreen) return fallback();
+    try {
+      worker = new Worker(scriptURL);
+      timer = setTimeout(fallback, 1800);
+      worker.onerror = fallback;
+      worker.onmessageerror = fallback;
+      worker.onmessage = function (event) {
+        if (!worker) return;
+        if (event.data === "ready") {
+          try {
+            var surface = cv.transferControlToOffscreen();
+            transferred = true;
+            worker.postMessage({type:"init",canvas:surface,state:lastState},[surface]);
+          } catch (_) { fallback(); }
+        } else if (event.data === "drawn") clearTimeout(timer);
+        else if (event.data === "unavailable") fallback();
+      };
+    } catch (_) { fallback(); }
+  }
+  window.MPRain = {
+    flash: function () { if (local) local.flash(); else if (transferred) worker?.postMessage({type:"flash"}); },
+    moonAt: moonAt
+  };
+  var started = false;
+  function once() { if (!started) { started = true; start(); } }
   if (root.classList.contains("mp-loading") && window.MutationObserver) {
     var wait = new MutationObserver(function () {
-      if (!root.classList.contains("mp-loading")) { wait.disconnect(); requestAnimationFrame(start); }
+      if (!root.classList.contains("mp-loading")) { wait.disconnect(); requestAnimationFrame(once); }
     });
-    wait.observe(root, { attributes: true, attributeFilter: ["class"] });
-    setTimeout(function () { wait.disconnect(); start(); }, 3000); // never later than 3s
-  } else start();
-
-  // Preview hook (screenshots/recordings): MPRain.flash() fires a strike now.
-  window.MPRain = {
-    flash: function () { if (started && !(rm && rm.matches)) trigger(t0); },
-    // MPRain.moonAt(date) pins the moon to that moment (null = live again) and
-    // returns the numbers: zenithDeg = bright-limb angle from straight up
-    // (eastward). The drawn crescent is fixed (per dc 17:40/17:44): rotDeg is its
-    // constant quarter-turn clockwise from the original crescent, mirrored = true.
-    moonAt: function (date) {
-      moonForced = date ? new Date(date) : null;
-      var m = moonAim();
-      var deg = function (x) { return Math.round((x / RAD) * 10) / 10; };
-      return { zenithDeg: deg(m.zenith), rotDeg: 90, mirrored: true, angleDeg: deg(m.angle), parallacticDeg: deg(m.parallactic), altitudeDeg: deg(m.alt), illuminated: Math.round(m.fraction * 1000) / 1000, lat: LOC[0], lon: LOC[1] };
-    },
-  };
-
-  if (window.ResizeObserver) new ResizeObserver(function () { if (started) resize(); }).observe(cv);
-  else window.addEventListener("resize", function () { if (started) resize(); });
-  document.addEventListener("visibilitychange", schedule);
-  if (rm && rm.addEventListener) rm.addEventListener("change", function () { if (started) { draw(0.6); schedule(); } });
-  if (window.IntersectionObserver)
-    new IntersectionObserver(function (es) { visible = es[es.length - 1].isIntersecting; schedule(); }).observe(cv);
-  if (window.MutationObserver)
-    new MutationObserver(function () { if (started) { build(); draw(0); } }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    wait.observe(root, {attributes:true,attributeFilter:["class"]});
+    setTimeout(function () { wait.disconnect(); once(); }, 3000);
+  } else once();
 })();
