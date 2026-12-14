@@ -208,6 +208,18 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
     function isAuthView() {
       return !!document.querySelector(".chat-auth");
     }
+    function isChatInbox() {
+      return current.type === "journal" && window.MPDM?.state?.mode === "dms" && !MPDM.target() && !isAuthView();
+    }
+    function isInstalledIOS() {
+      return (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) &&
+        (navigator.standalone || document.documentElement.classList.contains("mp-standalone"));
+    }
+    function scrollDocumentTop() {
+      window.scrollTo({top:0,left:0,behavior:"instant"});
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    }
     function positionChat() {
       if (window.MPDM && MPDM.state.mode !== "room" && !MPDM.target()) return;
       if (window.MPChat && MPChat.scrollToLatest) MPChat.scrollToLatest(true);
@@ -220,7 +232,9 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       // Single-shot scroll positioning. No polling intervals — those caused
       // the jitter by fighting image/font loads. Set once per lifecycle event.
       // Auth view is inside the journal panel but should be at TOP, not bottom.
-      if (current.type === "journal" && !isAuthView()) {
+      if (isInstalledIOS() && isChatInbox()) {
+        if (!pinState.lastTouchAt) scrollDocumentTop();
+      } else if (current.type === "journal" && !isAuthView()) {
         positionChat();
       } else {
         window.scrollTo(0, 0);
@@ -246,7 +260,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
     // Globe/Shop before load fires, and a dead loop can't catch that.
     function holdScrollAtTop() {
       if (!document.documentElement.classList.contains("mp-loading")) return;
-      if (!(current.type === "journal" && !isAuthView())) {
+      if (!(current.type === "journal" && !isAuthView()) || (isInstalledIOS() && isChatInbox())) {
         if (window.scrollY > 0) {
           window.scrollTo(0, 0);
           document.documentElement.scrollTop = 0;
@@ -293,7 +307,19 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
         requestAnimationFrame(function () {
           revealPage();
           document.dispatchEvent(new Event("mp-first-paint"));
-          var inputAt = pinState.lastTouchAt;
+          var inputAt = pinState.lastTouchAt, coldInbox = isInstalledIOS() && isChatInbox();
+          // The inbox has the same top-anchored layout as Shop, not a chat
+          // timeline. On an installed launch, repeat the page switch's scroll
+          // reset once the splash and fixed bottom bar have both settled.
+          if (coldInbox && !inputAt) [50, 135].forEach(function (delay) {
+            setTimeout(function () {
+              if (!document.hidden && !pinState.lastTouchAt && isChatInbox() &&
+                  !document.activeElement?.matches("textarea,input,select,[contenteditable]") &&
+                  (!window.visualViewport || (visualViewport.scale === 1 && innerHeight - visualViewport.height < 95))) {
+                scrollDocumentTop();
+              }
+            }, delay);
+          });
           // iOS can restore a position a frame after reload. Correct only on the same
           // top-anchored screen, and never fight a touch, wheel, or opening a product.
           [50, 135].forEach(function (delay) {
