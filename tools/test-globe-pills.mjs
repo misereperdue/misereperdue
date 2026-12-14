@@ -6,7 +6,8 @@ const css = fs.readFileSync(new URL("../src/css/site.css", import.meta.url), "ut
 const at = script.indexOf("  function tabs() {"), end = script.indexOf("  function sendPost(body) {", at);
 assert.ok(at >= 0 && end > at);
 assert.doesNotMatch(script.slice(at, end), /offset(?:Left|Top|Width|Height)|requestAnimationFrame/);
-assert.match(css, /\.fd\.fd-tabview:has\(>\.gl-nav\)\{padding-top:calc\(60px \+ env\(safe-area-inset-top/);
+assert.match(css, /\.fd\.fd-tabview\{padding-top:48px\}/);
+assert.doesNotMatch(css, /\.fd\.fd-tabview[^{}]*\{[^{}]*padding-top:[^{}]*safe-area-inset-top/);
 assert.match(css, /data-active="following"[^{}]+\.fd-tab-ink\{transform:translate3d\(calc\(100%/);
 assert.match(css, /data-active="saved"[^{}]+\.fd-tab-ink\{transform:translate3d\(calc\(200%/);
 assert.match(css, /prefers-reduced-motion:reduce\)\s*\{\s*\.gl-nav \.fd-tabs,\.gl-nav \.fd-tab-ink\{transition:none\}/);
