@@ -15,7 +15,7 @@ await c.addInitScript(theme=>{
  localStorage.setItem('mp_theme',theme);sessionStorage.setItem('mp-splash-shown','1');sessionStorage.setItem('rc_later','1');
  window.frameSamples={};window.snapMode='initial';window.takeMeasure=(name,src,camera)=>{
   const stage=src.parentElement;
-  const key=name+(stage.dataset.pack?'-'+stage.dataset.pack:'')+'-'+snapMode;
+  const key=name+(stage.dataset.pack?'-'+stage.dataset.pack.replace(/[^0-9]/g,''):'')+'-'+snapMode;
   if(frameSamples[key])return;
   const w=src.width,h=src.height, cv=document.createElement('canvas');cv.width=w;cv.height=h;
   const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(src,0,0);
@@ -47,7 +47,8 @@ for(const [handle,mod] of [['misery-v_v-sleeping-mask','mask3d'],['membership','
  if(process.env.SHOTS)await stage.screenshot({path:'/tmp/mp-render-shots/'+process.env.SHOTS+'-'+mode+'-'+w+'-'+theme+'-'+mod+'.png',timeout:30000});
  if(mod==='stars3d'){
    for(const n of ['500','1100','2400','6500']){
-    const opt=p.locator('#product.on [data-size="'+n+'"],#product.on [data-amt="'+n+'"]').first();
+    const label=Number(n).toLocaleString('en-US');
+    const opt=p.locator('#product.on .stars-packs [data-size="'+label+'"]');
     assert.equal(await opt.count(),1,'public pack option '+n);
     await opt.evaluate(e=>e.click());
     await p.waitForFunction(n=>Object.keys(frameSamples).some(k=>k==='stars3d-'+n+'-initial'),n,{timeout:20000});
