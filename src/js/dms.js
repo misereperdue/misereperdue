@@ -47,7 +47,7 @@
   function upsert(t) { versions[t.id]=++revision; var i = S.threads.findIndex(function (x) { return x.id === t.id; }); i >= 0 ? (S.threads[i] = t) : S.threads.unshift(t); S.threads.sort(function (a, b) { return (b.lastTs || 0) - (a.lastTs || 0); }); }
 
   /* ---------- shell ---------- */
-  var filt = null, inboxFilter = "all", inboxScroll = 0;
+  var filt = null, inboxFilter = "all", inboxScroll = 0, inboxReady = false;
   function mount() {
     chat = document.getElementById("chat");
     if (!chat) return !!pill;
@@ -105,7 +105,7 @@
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
       clearCallProblem();
-      threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;loading=null;loadError=false;
+      threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;loading=null;loadError=false;
       S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
@@ -148,7 +148,7 @@
     var request=api("/api/dms").then(function(j){
       if(low((me()||{}).username)!==user)return;
       if(!j||!j.ok||!Array.isArray(j.threads))throw Error("unavailable");
-      loadError=false;
+      loadError=false;inboxReady=true;
       // Merge around newer live events/read receipts rather than issuing another inbox fetch.
       var old=S.threads,seen=new Set();
       S.threads=j.threads.filter(function(t){return !((versions[t.id]||0)>rev&&!old.some(function(x){return x.id===t.id;}));}).map(function(t){seen.add(t.id);var newer=old.find(function(x){return x.id===t.id;});if((versions[t.id]||0)>rev&&newer)return newer;S.calls[t.id]=t.call||[];return t;});
@@ -199,7 +199,7 @@
       + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world">' + I.globe + '</span><span class="dmx-row-m"><b>Globe</b><small><i aria-hidden="true"></i>Global chat<span class="dmx-online-count"></span></small></span><span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
       + '<div class="dmx-inbox-filters" role="group" aria-label="Filter conversations">' + filters + '</div><div class="dmx-inbox-rows">'
       + (loadError ? '<p class="dmx-empty" role="status">Couldn’t load your chats. <button type="button" data-act="retry">Retry</button></p>' : '')
-      + (rows || (loadError ? '' : '<p class="dmx-empty">' + (loading ? 'Loading conversations…' : inboxFilter === "groups" ? "No group chats yet." : inboxFilter === "dms" ? "No direct messages yet." : "No conversations yet.") + '</p>')) + '</div></div>';
+      + (rows || (loadError ? '' : '<p class="dmx-empty">' + (!inboxReady ? 'Loading conversations…' : inboxFilter === "groups" ? "No group chats yet." : inboxFilter === "dms" ? "No direct messages yet." : "No conversations yet.") + '</p>')) + '</div></div>';
     paintGlobePresence();
     if (key) Array.from(pane.querySelectorAll('button')).find(function (b) { return b.dataset.open === key || b.dataset.filter === key || b.dataset.act === key; })?.focus({preventScroll:true});
   }

@@ -342,19 +342,19 @@
   }
 
   window.MPPullRefresh = { attach: attach, isStandalone: isStandalone };
-  // Chat uses the same eyes and spring frames, but holds the peek until history is settled.
+  // Chat uses one short eyelid motion. The more elaborate refresh wink stays with the pull gesture.
   window.MPEyes = {
     mount: function (host) { host.innerHTML = EYES; },
     finish: function (host) {
-      var mark = host.querySelector(".mp-pr-eyes");
-      if (RM.matches || !mark || !mark.animate) return Promise.resolve();
-      var frames = winkFrames(PEEK), opt = { duration: 820, easing: "linear", fill: "forwards" };
+      var eye = host.querySelector(".mp-pr-r");
+      if (RM.matches || !eye || !eye.animate) return Promise.resolve();
       host.classList.add("is-winking");
-      var a = mark.animate(frames.g, opt);
-      mark.querySelector(".mp-pr-r").animate(frames.r, opt);
-      mark.querySelector(".mp-pr-face").animate(frames.f, opt);
-      mark.querySelector(".mp-pr-spark").animate(frames.k, opt);
-      return a.finished;
+      return eye.animate([
+        {transform:"scaleY(1)",offset:0},
+        {transform:"scaleY(-.62)",offset:.41},
+        {transform:"scaleY(1)",offset:.86},
+        {transform:"scaleY(1)",offset:1}
+      ], {duration:240,easing:"cubic-bezier(.32,.72,0,1)"}).finished;
     }
   };
 })();

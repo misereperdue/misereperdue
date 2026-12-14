@@ -3259,7 +3259,7 @@
   var mpLastScroll = 0;
   window.addEventListener("scroll", function () { mpLastScroll = Date.now(); }, { passive: !0 });
   function mpFillOlder() {
-    if (ze || !Ue.length || window.__chatBatchLoading) return;
+    if (ze || !Ue.length || window.__chatBatchLoading || c.classList.contains("dmx-on")) return;
     var e = document.getElementById("journal");
     if (!e || !e.classList.contains("on")) return;
     var ahead = Math.max(1200, window.innerHeight * 2);
@@ -3323,7 +3323,7 @@
   }
   var Pe = 0;
   function Ie() {
-    if (((Pe = 0), !c)) return;
+    if (((Pe = 0), !c) || !c.closest("#journal.on") || c.matches(".dmx-on:not(.dmx-thread)")) return;
     /* Speed: measure every message first, then write. Reading a box right after writing a style on
        the previous message made the browser redo layout once per message on every scroll frame. */
     var e = c.querySelector(".fm-bar:not([hidden])") || c.querySelector(".chat-head"),
@@ -6349,8 +6349,9 @@
     Ye = null,
     Je = Object.create(null);
   function Xe(e) {
+    var changed = window.MPOnlineCount !== e;
     window.MPOnlineCount = e;
-    document.dispatchEvent(new Event("mp-chat-online-count"));
+    if (changed) document.dispatchEvent(new Event("mp-chat-online-count"));
     var t = document.querySelector(".dashboard-online-badge .live-num");
     t && (t.textContent = e);
     var n = document.querySelector(".dashboard-online-badge");
