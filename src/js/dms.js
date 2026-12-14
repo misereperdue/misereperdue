@@ -191,15 +191,25 @@
         + '<span class="dmx-row-m"><b>' + esc(title(t)) + '</b><small>' + esc(prefix) + previewText(snippet) + '</small></span><span class="dmx-row-r">'
         + (time ? '<small>' + ago(time) + '</small>' : '') + (call ? '<i class="dmx-oncall">' + I.phone + 'on call</i>' : n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span></button>';
     }).join("");
-    var filters = [["all","All"],["dms","DMs"],["groups","Groups"]].map(function (item) {
-      return '<button type="button" data-filter="' + item[0] + '" aria-pressed="' + (item[0] === inboxFilter) + '">' + item[1] + '</button>';
-    }).join("");
-    pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><h2>Chats</h2><div class="dmx-inbox-actions">'
-      + '<button type="button" class="dmx-ib" data-act="new-group" aria-label="New group">' + I.addp + '</button><button type="button" class="dmx-ib" data-act="new" aria-label="New message">' + I.pen + '</button>'
-      + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world">' + I.globe + '</span><span class="dmx-row-m"><b>Globe</b><small><i aria-hidden="true"></i>Global chat<span class="dmx-online-count"></span></small></span><span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
-      + '<div class="dmx-inbox-filters" role="group" aria-label="Filter conversations">' + filters + '</div><div class="dmx-inbox-rows">'
-      + (loadError ? '<p class="dmx-empty" role="status">Couldn’t load your chats. <button type="button" data-act="retry">Retry</button></p>' : '')
-      + (rows || (loadError ? '' : '<p class="dmx-empty">' + (!inboxReady ? 'Loading conversations…' : inboxFilter === "groups" ? "No group chats yet." : inboxFilter === "dms" ? "No direct messages yet." : "No conversations yet.") + '</p>')) + '</div></div>';
+    var list = pane.querySelector(".dmx-inbox-rows");
+    if (!list) {
+      var filters = [["all","All",I.globe],["dms","DMs",I.msg],["groups","Groups",I.group]].map(function (item) {
+        return '<button type="button" data-filter="' + item[0] + '">' + item[2].replace("<svg ",'<svg aria-hidden="true" ') + '<span>' + item[1] + '</span></button>';
+      }).join("");
+      pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><h2>Chats</h2><div class="dmx-inbox-actions">'
+        + '<button type="button" class="dmx-ib" data-act="new-group" aria-label="New group">' + I.addp + '</button><button type="button" class="dmx-ib" data-act="new" aria-label="New message">' + I.pen + '</button>'
+        + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world">' + I.globe + '</span><span class="dmx-row-m"><b>Globe</b><small><i aria-hidden="true"></i>Global chat<span class="dmx-online-count"></span></small></span><span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
+        + '<div class="dmx-inbox-filters" role="group" aria-label="Filter conversations">' + filters + '</div><div class="dmx-inbox-rows"></div></div>';
+      list = pane.querySelector(".dmx-inbox-rows");
+    }
+    pane.querySelectorAll(".dmx-inbox-filters button").forEach(function (button) {
+      var on = button.dataset.filter === inboxFilter;
+      button.classList.toggle("on", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
+    var content = (loadError ? '<p class="dmx-empty" role="status">Couldn’t load your chats. <button type="button" data-act="retry">Retry</button></p>' : '')
+      + (rows || (loadError ? '' : '<p class="dmx-empty">' + (!inboxReady ? 'Loading conversations…' : inboxFilter === "groups" ? "No group chats yet." : inboxFilter === "dms" ? "No direct messages yet." : "No conversations yet.") + '</p>'));
+    if (list._lastMarkup !== content) { list.innerHTML = content; list._lastMarkup = content; }
     paintGlobePresence();
     if (key) Array.from(pane.querySelectorAll('button')).find(function (b) { return b.dataset.open === key || b.dataset.filter === key || b.dataset.act === key; })?.focus({preventScroll:true});
   }
