@@ -23,14 +23,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <style>
   :root {
-    --bg:#070f29; --ink:#f5f5f7; --mp-jigg-face:#b7bdd0; --mp-jigg-face-low:#8a99ad; --muted:#b7bdd0; --accent:#a9d7f5; color-scheme:dark;
+    --bg:#070f29; --ink:#f5f5f7; --muted:#b7bdd0; --accent:#a9d7f5; color-scheme:dark;
     --glass-clear: blur(12px) saturate(150%);
     --glass-clear-tint: rgba(10, 12, 24, 0.42);
     --glass-hairline: 0.5px solid rgba(255, 255, 255, 0.22);
   }
   @media (prefers-color-scheme: light) {
     :root {
-      --bg:#ffffff; --ink:#1c1c1e; --mp-jigg-face:#858d9c; --mp-jigg-face-low:#5f697c; --muted:#636366; --accent:#0a1230; color-scheme:light;
+      --bg:#ffffff; --ink:#1c1c1e; --muted:#636366; --accent:#0a1230; color-scheme:light;
       --glass-clear: blur(12px) saturate(150%);
       --glass-clear-tint: rgba(255, 255, 255, 0.42);
       --glass-hairline: 0.5px solid rgba(0, 0, 0, 0.1);
@@ -79,10 +79,9 @@
   ul { padding-left: 1.2em; }
   li { margin: 0 0 6px; }
 </style>
-<script src="/js/ui-glass.js?v=1" defer></script>
 </head>
 <body>
-<button type="button" class="forum-back forum-glass-pill" id="info-back" aria-label="Back"><svg class="mp-gl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-glass="chevron-left"><use href="#mp-ui-chevron-left"/></svg>Back</button>
+<button type="button" class="forum-back forum-glass-pill" id="info-back" aria-label="Back"><svg class="mp-gl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6C15 6 9.00001 10.4189 9 12C8.99999 13.5812 15 18 15 18"/></svg>Back</button>
 <main>
 <h1>Info</h1>
 <p class="updated">Last updated Dec 8, 2026</p>

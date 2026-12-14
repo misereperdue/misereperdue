@@ -28,13 +28,10 @@
   /* followers pill (per dc, t637u): UserGroup from @hugeicons/core-free-icons 4.4.0 (MIT), stroke 1.8 */
   /* dashboard tabs + followers (per dc, t635u/t636u): DashboardSquare01, Layers01, UserMultiple, Wrench01 from @hugeicons/core-free-icons 4.4.0 (MIT), stroke 1.8 like the rest */
 };
-  var glassNames = {"chat": "message", "forum": "globe", "shop": "shop-bag", "cart": "cart", "post": "edit", "back": "chevron-left", "forward": "chevron-right", "close": "dismiss", "plus": "add", "search": "search", "bell": "bell", "star": "star", "heart": "heart", "share": "share", "check": "checkmark", "users": "people", "followers": "people"};
   function ph(name, cls) {
     var inner = PH[name];
     if (!inner) return '';
     var safeClass = String(cls || '').replace(/[^a-zA-Z0-9 _-]/g, '');
-    var glass = glassNames[name];
-    if (glass && window.MPGlassIcon) return window.MPGlassIcon(glass, safeClass, 'scale');
     return '<svg class="' + safeClass + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="scale">' + inner + '</svg>';
   }
   window.PHIcon = ph;

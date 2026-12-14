@@ -720,8 +720,8 @@
   var XF_MAX = 6;
   function xfLabel(v) { return v ? v + "s" : "Off"; }
   function stepHTML(v) {
-    return '<span class="fm-step" role="group" aria-label="Crossfade"><button type="button" class="fm-step-b" data-a="xfm" aria-label="Less crossfade"' + (v <= 0 ? " disabled" : "") + '><svg ' + SV + ' data-glass="subtract"><use href="#mp-ui-subtract"/></svg></button>' +
-      '<output class="fm-xf-v" aria-live="polite">' + xfLabel(v) + '</output><button type="button" class="fm-step-b" data-a="xfp" aria-label="More crossfade"' + (v >= XF_MAX ? " disabled" : "") + '><svg ' + SV + ' data-glass="add"><use href="#mp-ui-add"/></svg></button></span>';
+    return '<span class="fm-step" role="group" aria-label="Crossfade"><button type="button" class="fm-step-b" data-a="xfm" aria-label="Less crossfade"' + (v <= 0 ? " disabled" : "") + '><svg ' + SV + '><path d="M20 12L4 12"/></svg></button>' +
+      '<output class="fm-xf-v" aria-live="polite">' + xfLabel(v) + '</output><button type="button" class="fm-step-b" data-a="xfp" aria-label="More crossfade"' + (v >= XF_MAX ? " disabled" : "") + '><svg ' + SV + '><path d="M12.001 4.00101V20.001"/><path d="M20.001 12.001L4.00098 12.001"/></svg></button></span>';
   }
   function stationHTML() {
     var st = S.stats || {}, c = calc(), lv = live(), up = c && st.since ? fmt((now() - st.since) / 1e3) : "–";
@@ -841,9 +841,9 @@
      with the real misery fm logo as the title. */
   var SV = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
   function frameHTML() {
-    return '<div class="chat-pbig-hd fm-sh-hd"><button type="button" class="chat-pbig-btn fm-back" data-a="back" aria-label="Back"><svg ' + SV + ' data-glass="chevron-left"><use href="#mp-ui-chevron-left"/></svg></button>' +
+    return '<div class="chat-pbig-hd fm-sh-hd"><button type="button" class="chat-pbig-btn fm-back" data-a="back" aria-label="Back"><svg ' + SV + '><path d="M15 6C15 6 9.00001 10.4189 9 12C8.99999 13.5812 15 18 15 18"/></svg></button>' +
       '<div class="fm-hd-t"><span class="fm-hd-logo" role="img" aria-label="misery fm"></span><span class="fm-lc" aria-live="polite"></span></div>' +
-      '<button type="button" class="chat-pbig-btn fm-x" data-a="close" aria-label="Close"><svg ' + SV + ' data-glass="dismiss"><use href="#mp-ui-dismiss"/></svg></button></div><div class="fm-sh-body"></div>';
+      '<button type="button" class="chat-pbig-btn fm-x" data-a="close" aria-label="Close"><svg ' + SV + '><path d="M18.9991 19L5 5.00098"/><path d="M19 5L5.00092 18.999"/></svg></button></div><div class="fm-sh-body"></div>';
   }
   function tabsSync() {
     var tb = q(".fm-tabs", sheet);
@@ -1103,7 +1103,7 @@
     var keep = {};
     edit.querySelectorAll("[name]").forEach(function (i) { keep[i.name] = i.type === "checkbox" ? i.checked : i.value; });
     var v = function (k) { return k in keep ? keep[k] : t[k]; }, queued=(S.q||[]).indexOf(t.id)>=0;
-    edit.innerHTML = '<div class="chat-pbig-hd fm-ed-hd"><button type="button" class="chat-pbig-btn fm-back" data-a="edclose" aria-label="Back"><svg ' + SV + ' data-glass="chevron-left"><use href="#mp-ui-chevron-left"/></svg></button><b>Edit song</b><i class="fm-ed-sp" aria-hidden="true"></i></div>' +
+    edit.innerHTML = '<div class="chat-pbig-hd fm-ed-hd"><button type="button" class="chat-pbig-btn fm-back" data-a="edclose" aria-label="Back"><svg ' + SV + '><path d="M15 6C15 6 9.00001 10.4189 9 12C8.99999 13.5812 15 18 15 18"/></svg></button><b>Edit song</b><i class="fm-ed-sp" aria-hidden="true"></i></div>' +
       '<div class="fm-ed-body"><div class="fm-ed-art">' + art(t, "fm-ed-cover") + '<div class="fm-ed-artb"><b class="fm-ed-artt">Cover</b><div class="fm-ed-cb"><button type="button" class="fm-btn" data-a="cover">' + (t.art ? "Replace" : "Upload") + "</button>" +
       (t.art ? '<button type="button" class="fm-btn fm-ed-rm" data-a="coverdel">Remove</button>' : "") + '</div><small class="fm-hint">Square JPEG or PNG works best</small></div></div><div class="fm-ed-fs">' +
       fld("title", "Song name", v("title"), 'maxlength="120" autocomplete="off"') + fld("artist", "Artist", v("artist"), 'maxlength="120" autocomplete="off"') + fld("album", "Album", v("album"), 'maxlength="120" autocomplete="off"') +
