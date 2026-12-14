@@ -14104,3 +14104,15 @@ html.mp-bnav:not(.mpd-typing) #journal.on #chat:is(.dmx-thread,.dmx-room) .chat-
 html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}
 
 #shop.on #shop-grid:empty::before{content:"";height:180px;border-radius:var(--r-4);background:var(--fill)}
+
+/* Jiggicons glass. Keep chrome readable on both nav glass and flat panels. */
+:root{
+  --mp-jigg-face:color-mix(in srgb,var(--ink) 58%,var(--bg));
+  --mp-jigg-face-low:color-mix(in srgb,var(--ink) 76%,var(--bg));
+  --mp-jigg-metal:color-mix(in srgb,var(--ink) 78%,var(--accent));
+  --mp-jigg-deep:var(--ink);
+}
+.fd-star:not(.is-on) [data-glass="star"],.fd-save:not(.is-on) [data-glass="bookmark"]{opacity:.72}
+.fd-star.is-on [data-glass="star"]{--mp-jigg-face:var(--fd-gold);--mp-jigg-face-low:var(--fd-gold);--mp-jigg-metal:var(--fd-gold);--mp-jigg-deep:var(--fd-gold)}
+#mp-dock .nv-tab.on [data-glass]{--mp-jigg-face:var(--bg);--mp-jigg-face-low:color-mix(in srgb,var(--bg) 78%,var(--ink));--mp-jigg-metal:var(--bg);--mp-jigg-deep:var(--bg)}
+.fd-thbell.is-on [data-glass="bell"],.chat-send [data-glass="arrow-up"],.fd-compose [data-glass="arrow-up"],.dmx-inbox .dmx-new [data-glass="add"]{--mp-jigg-face:currentColor;--mp-jigg-face-low:currentColor;--mp-jigg-metal:currentColor;--mp-jigg-deep:currentColor}

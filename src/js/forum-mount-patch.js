@@ -100,7 +100,7 @@
       var e = document.getElementById(t);
       if (e && !e.getAttribute("data-ph-bell")) {
         var r = e.querySelector("svg");
-        r &&
+        r && !r.hasAttribute("data-glass") &&
           (r.setAttribute("viewBox", "0 0 24 24"),
           r.setAttribute("fill", "none"),
           r.setAttribute("stroke", "currentColor"),
