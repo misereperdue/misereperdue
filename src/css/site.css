@@ -14054,17 +14054,13 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-globe-row .dmx-row-m,.dmx-globe-next{position:relative;z-index:1}
 .dmx-globe-row .dmx-row-m{flex:0 1 auto}
 .dmx-globe-next{display:grid;place-items:center;color:var(--signal);transform:rotate(180deg)}
-.dmx-signal-wave{flex:1 0 32px;min-width:0;height:32px;color:var(--signal);pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14% 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14% 86%,transparent)}
-.dmx-signal-wave svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
-.dmx-signal-wave path{vector-effect:non-scaling-stroke;transform-origin:center;opacity:.28}
-.dmx-signal-wave path:nth-child(2){opacity:.46}
-.dmx-signal-wave .dmx-signal-tracer{opacity:.95;stroke-width:1.7}
-@media(prefers-reduced-motion:no-preference){
-  .dmx-signal-wave path{animation:dmx-wave 3.6s ease-in-out infinite alternate}
-  .dmx-signal-wave path:nth-child(2){animation-delay:-2s;animation-duration:2.6s}
-  .dmx-signal-wave path:last-child{animation-delay:-1s;animation-duration:2.1s}
-}
-@keyframes dmx-wave{from{transform:scaleY(.45)}to{transform:scaleY(1.12)}}
+.dmx-signal-wave{flex:1 0 32px;min-width:0;display:block;height:22px;color:var(--signal);pointer-events:none}
+.dmx-signal-wave svg{display:block;width:100%;height:100%;fill:none;stroke-width:1.4}
+.dmx-signal-wave path{vector-effect:non-scaling-stroke}
+.dmx-signal-wave path:first-child{opacity:.48}
+.dmx-signal-tracer{stroke-dasharray:18 102;stroke-dashoffset:18;animation:dmx-trace-glide 2.8s linear infinite}
+@keyframes dmx-trace-glide{0%{stroke-dashoffset:18}68%,100%{stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){.dmx-signal-tracer{display:none;animation:none}}
 @media(max-width:360px){
   .dmx-inbox button.dmx-globe-row{gap:4px;--dmx-world-gutter:56px;padding:8px 8px 8px var(--dmx-world-gutter)}
   .dmx-globe-row .dmx-world{left:-29px;top:-25px;width:105px;height:105px;-webkit-mask-image:linear-gradient(90deg,#000 50%,transparent 84%);mask-image:linear-gradient(90deg,#000 50%,transparent 84%)}
