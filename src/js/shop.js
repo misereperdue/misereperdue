@@ -1129,14 +1129,9 @@ var MPShop = (function () {
   var openingCleanup=null;
   function productOrigin(tile) {
     if (!tile || !tile.isConnected || !tile.getClientRects().length) return null;
-    var picture=tile.querySelector("img"), box=tile.getBoundingClientRect(), style=getComputedStyle(tile);
+    var picture=tile.querySelector("img"), box=tile.getBoundingClientRect();
     if(box.width<1||box.height<1||box.bottom<0||box.top>innerHeight)return null;
-    var imageStyle=picture&&getComputedStyle(picture);
-    return {
-      box:box, url:picture&&picture.complete&&picture.naturalWidth?picture.currentSrc||picture.src:"",
-      radius:style.borderRadius, fill:style.backgroundColor,
-      fit:imageStyle&&imageStyle.objectFit, position:imageStyle&&imageStyle.objectPosition
-    };
+    return {url:picture&&picture.complete&&picture.naturalWidth?picture.currentSrc||picture.src:""};
   }
   function stagePoster(hero, url) {
     if (!hero || !url) return;
@@ -1158,54 +1153,22 @@ var MPShop = (function () {
     if(!panel||!hero||!panel.classList.contains("on"))return;
     stagePoster(hero,origin&&origin.url);
     if(!origin||!hero.animate||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;
-    var end=hero.getBoundingClientRect(), from=origin.box;
-    if(!end.width||!end.height)return;
-    var layer=null, animations=[], watch;
-    var settle={duration:224,easing:"cubic-bezier(.18,.76,.28,1)"};
-    if(origin.url){
-      // Only the selected picture flies. Keeping the old grid off-screen avoids a second blurred
-      // page layer while Safari resolves the newly opened artwork.
-      layer=document.createElement("div");
-      layer.className="mp-product-flight";layer.setAttribute("aria-hidden","true");
-      var endRadius=getComputedStyle(hero).borderRadius;
-      Object.assign(layer.style,{left:end.left+"px",top:end.top+"px",width:end.width+"px",height:end.height+"px",
-        backgroundColor:origin.fill||"transparent",borderRadius:endRadius});
-      var img=document.createElement("img");
-      img.alt="";img.src=origin.url;
-      if(origin.fit&&origin.fit!=="fill")img.style.objectFit=origin.fit;
-      if(origin.position)img.style.objectPosition=origin.position;
-      layer.appendChild(img);
-      document.body.appendChild(layer);
-      var dx=from.left-end.left,dy=from.top-end.top,sx=from.width/end.width,sy=from.height/end.height;
-      animations.push(layer.animate([
-        {transform:"translate3d("+dx+"px,"+dy+"px,0) scale("+sx+","+sy+")",opacity:1,borderRadius:origin.radius},
-        {offset:.55,opacity:1},
-        {offset:.76,transform:"none",borderRadius:endRadius},
-        {transform:"none",opacity:0,borderRadius:endRadius}
-      ],Object.assign({},settle,{fill:"both"})));
-      // The destination is already rendered and tappable. Crossfade into it before the
-      // flyover ends instead of leaving the hero invisible until arrival.
-      animations.push(hero.animate([{opacity:.3},{offset:.62,opacity:.96},{opacity:1}],settle));
-    }else{
-      animations.push(hero.animate([
-        {opacity:.76,transform:"translate3d(0,8px,0) scale(.986)"},
-        {opacity:1,transform:"none"}
-      ],settle));
-    }
-    view.querySelectorAll(".article-card > :is(h1,.price,.carousel-controls)").forEach(function(el){
-      animations.push(el.animate([{opacity:.72,transform:"translate3d(0,5px,0)"},{opacity:1,transform:"none"}],settle));
-    });
+    // Lift the real artwork instead of flying a second copy over it. This keeps a loaded
+    // 3D model or its poster sharp and leaves the title, carousel controls and checkout still.
+    var watch, animated=hero.animate([
+      {opacity:.75,transform:"translate3d(0,11px,0) scale(.988)"},
+      {opacity:1,transform:"none"}
+    ],{duration:170,easing:"cubic-bezier(.18,.76,.28,1)"});
     function cleanup(){
       if(openingCleanup!==cleanup)return;
       openingCleanup=null;
       if(watch)watch.disconnect();
       window.removeEventListener("resize",cleanup);
       window.removeEventListener("pagehide",cleanup);
-      animations.forEach(function(animation){animation.cancel();});
-      if(layer)layer.remove();
+      animated.cancel();
     }
     openingCleanup=cleanup;
-    animations[0].onfinish=cleanup;
+    animated.onfinish=cleanup;
     window.addEventListener("resize",cleanup,{once:true});
     window.addEventListener("pagehide",cleanup,{once:true});
     watch=new MutationObserver(function(){if(!panel.classList.contains("on"))cleanup();});

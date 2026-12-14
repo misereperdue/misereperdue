@@ -1,5 +1,5 @@
 /* Installed app: interior horizontal gestures move between the app's pages,
-   never through browser history. Every page keeps its own scroll position and chrome. */
+   with a rightward swipe leaving a subpage before it changes tabs. Fixed chrome stays put. */
 (function () {
   "use strict";
   var standalone = navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
@@ -21,6 +21,34 @@
   }, {capture:true, passive:false});
   function panel() { return page.querySelector(":scope > .panel.on"); }
   function route(p) { return p.id === "product" ? "shop" : p.id; }
+  function subpage(p) {
+    if (p.id === "product") return "product";
+    if (p.id === "journal") {
+      var c = p.querySelector("#chat:is(.dmx-room,.dmx-thread)");
+      if (c) return c.classList.contains("dmx-room") ? "room" : "dm";
+    }
+    if (p.id === "forum" && /^#(?:globe|thread)\/.+/.test(location.hash)) return "feed";
+    return "";
+  }
+  function key(p) {
+    var detail = subpage(p);
+    return location.hash + "|" + detail + (detail === "dm" ? "|" + (window.MPDM?.target?.() || "") : "");
+  }
+  function backOne(p, detail) {
+    var selector = {product:"#shop-back",room:".dmx-room-nav button",dm:".dmx-head [data-act=back]",feed:"button.fd-thback,button.forum-back"}[detail];
+    var button = selector && Array.from(p.querySelectorAll(selector)).find(function (b) {
+      return !b.disabled && !b.closest('[hidden],[aria-hidden="true"]') && b.getClientRects().length;
+    });
+    // Reuse the visible Back action so scroll restoration, nested feeds and
+    // chat history use exactly the same route as a tap.
+    if (button) { button.click(); return false; }
+    // A deep link can still be rendering, and Saved/Following use a tab rail
+    // instead of a Back control. Don't let these fall through to a different tab.
+    if (detail === "product" && window.MPNav) MPNav.show("shop");
+    else if ((detail === "dm" || detail === "room") && window.MPDM) MPDM.open("dms");
+    else if (detail === "feed" && window.MPFeed) MPFeed.goHome();
+    return true;
+  }
   function tabs(current) {
     return Array.from(nav.querySelectorAll("button[data-view]:not(#post-btn)")).filter(function (b) {
       return b.dataset.view !== "cart" || current === "cart" || !!(window.MP && MP.cartCount && MP.cartCount());
@@ -55,7 +83,7 @@
     if (feed) return [feed];
     var inner = p.querySelector("#feed-root > .fd") || p.querySelector("#feed-root");
     return inner ? Array.from(inner.children).filter(function (el) {
-      return !el.matches(".gl-nav,.fd-thread-head,.fd-rbar") && !/^(fixed|sticky)$/.test(getComputedStyle(el).position);
+      return !el.matches(".gl-nav,.fd-thread-head,.fd-thbar,.fd-rbar") && !/^(fixed|sticky)$/.test(getComputedStyle(el).position);
     }) : [];
   }
   function animate(el, from, to, opacity, ms, fill) {
@@ -101,17 +129,18 @@
     if (active !== st || !st.movers || RM.matches) return;
     st.movers.forEach(function (m) { m.el.style.translate = st.x + "px 0"; });
   }
-  page.addEventListener("touchstart", function (e) {
+  document.addEventListener("touchstart", function (e) {
     if (active || pending) { abandon(); return; }
     if (e.defaultPrevented || e.touches.length !== 1 || blocked()) return;
     var t = e.touches[0], el = e.target;
+    if (!page.contains(el) && el !== document.body && el !== document.documentElement) return;
     if (edge(t.clientX) || !el.closest || el.closest(SKIP) || hScroll(el)) return;
     var p = panel(); if (!p) return;
     var current = route(p), list = tabs(current), i = list.findIndex(function (b) { return b.dataset.view === current; });
     if (i < 0) return;
     clearEffects();
     var now = performance.now();
-    active = { p:p,list:list,i:i,target:el,id:t.identifier,start:t.clientX,y:t.clientY,last:t.clientX,at:now,velocity:0,dx:0,x:0,locked:false,movers:null };
+    active = { p:p,pageKey:key(p),detail:subpage(p),list:list,i:i,target:el,id:t.identifier,start:t.clientX,y:t.clientY,last:t.clientX,at:now,velocity:0,dx:0,x:0,locked:false,movers:null };
     // The touched node can still receive the end of the gesture if a feed
     // refresh removes it from the page before the finger lifts.
     el.addEventListener("touchmove",move,{passive:false});
@@ -124,7 +153,7 @@
     if (!st || e._mpPageMove) return;
     e._mpPageMove = true;
     var t = e.touches[0];
-    if (e.touches.length !== 1 || t.identifier !== st.id || panel() !== st.p) { cancel(); return; }
+    if (e.touches.length !== 1 || t.identifier !== st.id || panel() !== st.p || key(st.p) !== st.pageKey) { cancel(); return; }
     var dx = t.clientX - st.start, dy = t.clientY - st.y;
     if (!st.locked) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
@@ -139,7 +168,7 @@
       st.at = now; st.last = t.clientX;
     }
     st.dx = dx;
-    var boundary = (dx > 0 && st.i === 0) || (dx < 0 && st.i === st.list.length - 1);
+    var boundary = (dx > 0 && st.i === 0 && !st.detail) || (dx < 0 && st.i === st.list.length - 1);
     st.x = Math.sign(dx) * (boundary ? Math.min(25, Math.abs(dx)*.16) : Math.min(106,Math.abs(dx)*.68));
     if (!frame && !RM.matches) frame = requestAnimationFrame(function () { paint(st); });
     kickWatch();
@@ -148,17 +177,22 @@
     var st = active;
     if (!st || !Array.from(e.changedTouches).some(function (t) { return t.identifier === st.id; })) return;
     detach(st); active = null;
-    var dir = st.dx < 0 ? 1 : -1, target = st.list[st.i + dir];
+    var dir = st.dx < 0 ? 1 : -1, back = dir < 0 && st.detail, target = st.list[st.i + dir];
     var width = document.documentElement.clientWidth;
     var flick = performance.now() - st.at < 95 && Math.abs(st.velocity) > .44 && Math.sign(st.velocity) === Math.sign(st.dx);
-    if (!st.locked || !target || panel() !== st.p || (Math.abs(st.dx) < width*.26 && !(Math.abs(st.dx) >= 32 && flick))) { settle(st); return; }
+    if (!st.locked || (!back && !target) || panel() !== st.p || key(st.p) !== st.pageKey || (Math.abs(st.dx) < width*.26 && !(Math.abs(st.dx) >= 32 && flick))) { settle(st); return; }
     function commit() {
       pending = 0;
       clearDrag(st); clearEffects();
-      if (panel() !== st.p || blocked() || !tabs(route(st.p)).includes(target)) return;
-      target.click();
+      if (panel() !== st.p || key(st.p) !== st.pageKey || blocked()) return;
+      if (back) {
+        if (!backOne(st.p, st.detail)) return; // the destination's Back animation takes over
+      } else {
+        if (!tabs(route(st.p)).includes(target)) return;
+        target.click();
+      }
       var next = panel();
-      if (next && next !== st.p && !RM.matches) movers(next).forEach(function (el) {
+      if (next && (next !== st.p || back) && !RM.matches) movers(next).forEach(function (el) {
         animate(el,dir*Math.min(70,width*.17),0,[.68,1],220);
       });
     }
