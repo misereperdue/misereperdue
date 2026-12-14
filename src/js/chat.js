@@ -2288,9 +2288,6 @@
       } catch (e) {}
     }));
   var le = null,
-    de = null,
-    ue = null,
-    me = null,
     pe = null,
     he = null,
     ve = 0,
@@ -2392,7 +2389,11 @@
           o = ye(e, t);
         if (r && o) {
           if (r.innerHTML === o.innerHTML) return;
-          r.innerHTML = o.innerHTML; r.classList.remove("bump"); void r.offsetWidth; r.classList.add("bump");
+          r.innerHTML = o.innerHTML;
+          if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            r._reactBump?.cancel();
+            r._reactBump = r.animate([{ transform: "scale(1)" }, { transform: "scale(1.18)", offset: .35 }, { transform: "scale(1)" }], {duration:190, easing:"ease-out"});
+          }
         } else if (r) {
           r.classList.add("out"); setTimeout(function () { r.remove(); }, 210);
         } else if (o) a.appendChild(o);
@@ -2403,109 +2404,140 @@
     var e = document.getElementById("react-sheet");
     e && e.remove();
   }
-  /* reaction picker redesign (per dc, Dec 6f): the pressed message stays in focus while the rest fades back */
-  var mpRF = null, mpRSlide = !1, mpRHov = null;
-  function mpReactUnfocus() {
-    mpRF && mpRF.classList.remove("is-react-focus"); mpRF = null; mpRSlide = !1; mpRHov = null;
-    var h = document.documentElement;
-    if (!h.classList.contains("mp-reacting")) return;
-    h.classList.remove("mp-reacting"); h.classList.add("mp-react-out");
-    clearTimeout(mpReactUnfocus.t); mpReactUnfocus.t = setTimeout(function () { h.classList.remove("mp-react-out"); }, 260);
+  /* One portal and one spotlight. Leave every message in its original layer. */
+  var mpReactPortal = null, mpRSlide = false, mpRHov = null, mpRBusy = new Set();
+  function xe(restore) {
+    if (!mpReactPortal) return;
+    var current = mpReactPortal;
+    mpReactPortal = null; le = null; mpRSlide = false; mpRHov = null;
+    var restoreFocus = restore && current.portal.contains(document.activeElement);
+    current.observer?.disconnect();
+    current.portal.remove();
+    if (restoreFocus && current.row.isConnected) current.row.focus({ preventScroll: true });
   }
-  function xe() {
-    mpReactUnfocus();
-    if (
-      (me && (me.classList.remove("chat-react-target"), (me = null)),
-      de && (clearTimeout(de), (de = null)),
-      ue && (ue.remove(), (ue = null)),
-      le)
-    ) {
-      var e = le;
-      ((le = null),
-        (ue = e),
-        e.classList.add("closing"),
-        (de = setTimeout(function () {
-          (e.remove(), ue === e && (ue = null), (de = null));
-        }, 190)));
+  function mpReactViewport(bubble, row, width) {
+    var vv = window.visualViewport;
+    var usable = vv && vv.scale === 1;
+    var left = usable ? Math.max(0, vv.offsetLeft || 0) : 0;
+    var top = usable ? Math.max(0, Math.min(vv.offsetTop || 0, Math.max(0, innerHeight - vv.height))) : 0;
+    var right = left + (usable ? vv.width : innerWidth), bottom = top + (usable ? vv.height : innerHeight);
+    var status = window.MPDock?.topInset?.() || 0;
+    var minY = top + Math.max(12, status + 6), maxY = bottom - 12;
+    var composer = c.querySelector(".chat-inputrow");
+    var composerTop = composer && composer.getBoundingClientRect().top;
+    if (composerTop > minY && composerTop < maxY) maxY = composerTop - 6;
+    var b = bubble.getBoundingClientRect(), h = 48, gap = 7;
+    if (!b.width || !b.height || b.bottom < minY || b.top > maxY || maxY - minY < h) return null;
+    var above = b.top - h - gap, below = b.bottom + gap;
+    var useBelow = above < minY && (below + h <= maxY || maxY - b.bottom > b.top - minY);
+    return {
+      left: Math.round(Math.max(left + 8, Math.min(right - width - 8, row.classList.contains("mine") ? b.right - width : b.left))),
+      top: Math.round(Math.max(minY, Math.min(maxY - h, useBelow ? below : above))),
+      below: useBelow, rect: b
+    };
+  }
+  function mpReactRoundedPath(x, y, w, h) {
+    var rx = x + w, by = y + h, r = Math.min(22, w / 2, h / 2);
+    return ["M",x+r,y,"H",rx-r,"Q",rx,y,rx,y+r,"V",by-r,"Q",rx,by,rx-r,by,"H",x+r,"Q",x,by,x,by-r,"V",y+r,"Q",x,y,x+r,y,"Z"].join(" ");
+  }
+  function mpReactChoose(id, emoji) {
+    var n = De[id], user = pwKey(s?.username);
+    if (!n || !user || mpRBusy.has(id)) return;
+    var old = n.reactions?.[user], value = old === emoji ? undefined : emoji;
+    function put(next) {
+      var reactions = Object.assign({}, n.reactions);
+      if (next) reactions[user] = next; else delete reactions[user];
+      n.reactions = reactions; we(id, reactions);
     }
+    mpRBusy.add(id); xe(true); put(value);
+    E("/api/react", { method: "POST", body: { id: id, emoji: emoji } }).then(function (result) {
+      if (!result?.ok) throw Error(result?.error || "Couldn’t react");
+    }).catch(function (error) {
+      if (De[id] === n && pwKey(s?.username) === user && n.reactions?.[user] === value) put(old);
+      if (pwKey(s?.username) === user) mpToast(error.message);
+    }).finally(function () { mpRBusy.delete(id); });
   }
-  function Ee(e) {
+  function Ee(bubble, keyboard) {
     xe();
-    var t = e.closest(".chat-msg"),
-      n = t && t.getAttribute("data-id");
-    if (n) {
-      var a = De[n],
-        r = a && a.reactions ? a.reactions[((s && s.username) || "").toLowerCase()] : null,
-        o = document.createElement("div");
-      ((o.className = "chat-react-picker"),
-        o.setAttribute("role", "menu"),
-        re.forEach(function (e) {
-          var t = document.createElement("button");
-          ((t.type = "button"),
-            (t.className = "chat-react-opt" + (r === e ? " on" : "")),
-            t.style.setProperty("--i", String(o.children.length)),
-            t.setAttribute("aria-label", "React " + (oe[e] || "")),
-            (t.innerHTML = se(e, 22)),
-            t.addEventListener("click", function (a) {
-              (a.stopPropagation(),
-                t.classList.add("pop"),
-                setTimeout(function () {
-                  !(function (e, t) {
-                    var n = De[e],
-                      a = n && n.reactions ? Object.assign({}, n.reactions) : {},
-                      r = ((s && s.username) || "").toLowerCase(),
-                      o = Object.assign({}, a);
-                    (o[r] === t ? delete o[r] : (o[r] = t),
-                      n && (n.reactions = o),
-                      we(e, o),
-                      xe(),
-                      E("/api/react", { method: "POST", body: { id: e, emoji: t } })
-                        .then(function (t) {
-                          (t && t.ok) || (n && (n.reactions = a), we(e, a));
-                        })
-                        .catch(function () {
-                          (n && (n.reactions = a), we(e, a));
-                        }));
-                  })(n, e);
-                }, 180));
-            }),
-            o.appendChild(t));
-        }),
-        (function () {
-          if (!s || !s.owner) return;
-          var divider=document.createElement("span");divider.className="chat-react-divider";divider.setAttribute("role","separator");o.appendChild(divider);
-          var button=document.createElement("button");button.type="button";button.className="chat-react-delete";button.setAttribute("aria-label","Delete message");
-          button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v1.5M6.5 6.5l.8 12a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12M10 10.5v6M14 10.5v6"/></svg>';button.style.setProperty("--i",String(o.children.length));
-          /* iOS: show the soft glow while the finger is down (no :hover on touch). */
-          var press=function(on){button.classList.toggle("is-press",on);};button.addEventListener("pointerdown",function(){press(true);});["pointerup","pointercancel","pointerleave"].forEach(function(type){button.addEventListener(type,function(){press(false);});});
-          button.addEventListener("click",function(event){event.stopPropagation();if(button.disabled)return;button.disabled=true;E("/api/delete",{method:"POST",body:{id:n}}).then(function(result){if(!result||!result.ok)throw new Error(result&&result.error||"Couldn’t delete message");Ze(n);Ue=Ue.filter(function(message){return message.id!==n;});xe();}).catch(function(error){button.disabled=false;mpToast(error.message);});});o.appendChild(button);
-        })(), document.body.appendChild(o));
-      /* sits right on the bubble's edge (dc, Dec 7), above it, or below when there is no room, and grows out of it */
-      var i = e.getBoundingClientRect(),
-        c = o.offsetWidth || 128,
-        l = o.offsetHeight || 40,
-        d = t.classList.contains("mine"),
-        u = !1,
-        m = i.top - l - 6;
-      m < 70 && ((m = i.bottom + 6), (u = !0));
-      mpRF = t; t.classList.add("is-react-focus"); document.documentElement.classList.add("mp-reacting");
-      var p = d ? i.right - c : i.left;
-      p = Math.max(8, Math.min(window.innerWidth - c - 8, p));
-      var ox = Math.max(14, Math.min(c - 14, (d ? i.right - 18 : i.left + 18) - p));
-      /* reactions pop in starting from the bubble's side */
-      var kids = o.children, nk = 0;
-      for (var ki = 0; ki < kids.length; ki++) kids[ki].style.getPropertyValue("--i") !== "" && nk++;
-      for (var kj = 0, kn = 0; kj < kids.length; kj++) if (kids[kj].style.getPropertyValue("--i") !== "") { kids[kj].style.setProperty("--i", String(d ? nk - 1 - kn : kn)); kn++; }
-      ((o.style.left = p + "px"),
-        (o.style.top = m + "px"),
-        o.style.setProperty("--rp-dy", (u ? -6 : 6) + "px"),
-        (o.style.transformOrigin = ox + "px " + (u ? "0" : "100%")),
-        (le = o),
-        (me = e),
-        e.classList.add("chat-react-target"));
+    var row = bubble.closest(".chat-msg"), id = row?.dataset.id;
+    if (!id || !De[id] || !s || /^opt-/.test(id)) return false;
+    var message = De[id], threadId = message.threadId || row.dataset.dm;
+    function mayDelete() {
+      if (!s) return false;
+      if (pwKey(message.user || row.dataset.user) === pwKey(s.username)) return true;
+      return !!s.owner && !threadId && !message.private && !message.to && !row.classList.contains("chat-private");
     }
+    var canDelete = mayDelete(), width = canDelete ? 176 : 128;
+    var layout = mpReactViewport(bubble, row, width);
+    if (!layout) return false;
+    var old = De[id].reactions?.[pwKey(s.username)];
+    var portal = document.createElement("div");
+    portal.className = "chat-react-layer";
+    portal.innerHTML = '<svg class="chat-react-shade" aria-hidden="true"><path fill-rule="evenodd"/><path class="chat-react-outline"/></svg><div class="chat-react-picker" role="toolbar" aria-label="Message actions"></div>';
+    var picker = portal.lastElementChild, paths = portal.firstElementChild.children;
+    var box = layout.rect, outline = mpReactRoundedPath(box.left - 2, box.top - 2, box.width + 4, box.height + 4);
+    paths[0].setAttribute("d","M0 0H" + Math.max(innerWidth, box.right + width) + "V" + Math.max(innerHeight, box.bottom + 80) + "H0Z " + outline);
+    paths[1].setAttribute("d",outline);
+    picker.style.cssText = "width:" + width + "px;left:" + layout.left + "px;top:" + layout.top + "px";
+    picker.dataset.below = String(layout.below);
+    re.forEach(function (emoji) {
+      var button = document.createElement("button");
+      button.type = "button"; button.className = "chat-react-opt" + (old === emoji ? " on" : "");
+      button.setAttribute("aria-label", "React " + (oe[emoji] || ""));
+      button.setAttribute("aria-pressed", String(old === emoji)); button.innerHTML = se(emoji, 22);
+      button.disabled = mpRBusy.has(id);
+      button.addEventListener("click", function () { mpReactChoose(id, emoji); });
+      picker.appendChild(button);
+    });
+    if (canDelete) {
+      var divider = document.createElement("span");
+      divider.className = "chat-react-divider"; divider.setAttribute("aria-hidden", "true"); picker.appendChild(divider);
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "chat-react-delete"; del.setAttribute("aria-label", "Delete message");
+      del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v1.5M6.5 6.5l.8 12a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12M10 10.5v6M14 10.5v6"/></svg>';
+      del.addEventListener("click",function () {
+        if (del.disabled || !mayDelete()) return;
+        del.disabled = true;
+        E("/api/delete", { method: "POST", body: { id: id, threadId: threadId } }).then(function (result) {
+          if (!result?.ok) throw Error(result?.error || "Couldn’t delete message");
+          if (mpReactPortal?.portal === portal) xe(true);
+          Ze(id); Ue = Ue.filter(function (message) { return message.id !== id; });
+        }).catch(function (error) { del.disabled = false; mpToast(error.message); });
+      });
+      picker.appendChild(del);
+    }
+    portal.addEventListener("click", function (event) {
+      event.stopPropagation();
+      if (!picker.contains(event.target)) xe();
+    });
+    picker.addEventListener("keydown", function (event) {
+      if (!["ArrowRight", "ArrowLeft", "Home", "End", "Tab"].includes(event.key)) return;
+      var controls = Array.from(picker.querySelectorAll("button:not(:disabled)")), n = controls.length;
+      if (!n) return;
+      var at = controls.indexOf(document.activeElement);
+      if (event.key === "Tab") {
+        if ((event.shiftKey && at === 0) || (!event.shiftKey && at === n - 1)) {
+          event.preventDefault(); xe(true);
+        }
+        return;
+      }
+      event.preventDefault(); event.stopPropagation();
+      controls[event.key === "Home" ? 0 : event.key === "End" ? n - 1 : (at + (event.key === "ArrowRight" ? 1 : n - 1)) % n].focus({preventScroll:true});
+    });
+    var observer = new MutationObserver(function (records) {
+      if (!row.isConnected || (records.some(function (rec) { return rec.type === "attributes"; }) && !row.getClientRects().length)) xe();
+    });
+    if (row.parentNode) observer.observe(row.parentNode, {childList:true});
+    var panel = row.closest("#journal");
+    if (panel) observer.observe(panel, {attributes:true, attributeFilter:["class"]});
+    observer.observe(c, {attributes:true, attributeFilter:["class"], childList:true});
+    mpReactPortal = { portal: portal, row: row, observer: observer }; le = picker;
+    document.body.appendChild(portal);
+    if (keyboard) picker.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
+    return true;
   }
   if (!document._chatReactDelegated) {
+    var lastReactTouch = -Infinity;
     function Tt(e, t) {
       if (!e.target.closest("a, button, .chat-embed, .chat-react-badge")) {
         (Ce(), (he = t), (ge = !1));
@@ -2514,7 +2546,7 @@
           (fe = n.clientY),
           pe && clearTimeout(pe),
           (pe = setTimeout(function () {
-            ((pe = null), !ge && he && (Ee(he), (mpRSlide = !!e.touches), window.haptic && window.haptic(12)));
+            ((pe = null), !ge && he && Ee(he) && ((mpRSlide = !!e.touches), window.haptic && window.haptic(12)));
           }, 450)));
       }
     }
@@ -2539,15 +2571,16 @@
       document.addEventListener(
         "touchstart",
         function (e) {
+          lastReactTouch = performance.now();
           var t = Pt(e);
-          t && Tt(e, t);
+          if (t && e.touches.length === 1) Tt(e, t); else Nt();
         },
         { passive: !0 },
       ),
       document.addEventListener("touchmove", At, { passive: !0 }),
       /* hold and slide (per dc, Dec 6f): after the long press, slide onto a reaction and let go to pick it */
       document.addEventListener("touchmove", function (e) {
-        if (!mpRSlide || !le) return;
+        if (!mpRSlide || !le || e.touches.length !== 1) return;
         e.cancelable && e.preventDefault();
         var tt = e.touches[0], hit = document.elementFromPoint(tt.clientX, tt.clientY);
         hit = hit && hit.closest && hit.closest(".chat-react-opt,.chat-react-delete");
@@ -2561,15 +2594,15 @@
         if (!mpRSlide) return;
         mpRSlide = !1;
         var h = mpRHov; mpRHov = null;
+        e.cancelable && e.preventDefault();
         if (!h) return; // let go on nothing: the picker stays open for a tap
         h.classList.remove("is-hover");
-        e.cancelable && e.preventDefault();
         h.classList.contains("chat-react-delete") ? h.focus() : h.click(); // delete still wants its own tap
       }, { passive: !1 }),
       document.addEventListener("touchend", Nt, { passive: !0 }),
-      document.addEventListener("touchcancel", Nt, { passive: !0 }),
+      document.addEventListener("touchcancel", function () { Nt(); mpRSlide = false; mpRHov?.classList.remove("is-hover"); mpRHov = null; }, { passive: true }),
       document.addEventListener("mousedown", function (e) {
-        if (0 === e.button) {
+        if (0 === e.button && performance.now() - lastReactTouch > 800) {
           var t = Pt(e);
           t && Tt(e, t);
         }
@@ -2577,26 +2610,26 @@
       document.addEventListener("mousemove", At),
       document.addEventListener("mouseup", Nt),
       document.addEventListener("contextmenu", function (e) {
-        (e.target &&
-          e.target.closest &&
-          e.target.closest("#chat .chat-bubble") &&
-          !e.target.closest("a") &&
-          e.preventDefault(),
-          e.target && "IMG" === e.target.tagName && e.preventDefault());
+        var bubble = Pt(e);
+        if (!bubble || e.target.closest("a, button, .chat-embed, .chat-react-badge")) return;
+        e.preventDefault();
+        if (matchMedia("(pointer:fine)").matches) { Nt(); Ee(bubble, true); }
       }),
-      document.addEventListener("pointerdown", function (e) {
-        le && !e.target.closest(".chat-react-picker") && xe();
-      }),
-      window.addEventListener(
-        "scroll",
-        function () {
-          le && xe();
-        },
-        { passive: !0 },
-      ),
+      window.addEventListener("scroll", function () { if (le) xe(); }, { passive: true, capture: true }),
+      window.addEventListener("resize", function () { if (le) xe(); }),
+      window.visualViewport?.addEventListener("resize", function () { if (le) xe(); }),
+      document.addEventListener("mp-auth", function () { xe(); }),
+      document.addEventListener("mp-chat-close-room", function () { xe(); }),
       document.addEventListener("keydown", function (e) {
-        "Escape" === e.key && (xe(), Ce());
-      }));
+        if (e.key === "Escape") {
+          if (le) { e.preventDefault(); e.stopPropagation(); xe(true); }
+          Ce(); return;
+        }
+        if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
+        var row = e.target.closest?.("#chat .chat-msg[data-id]");
+        var bubble = row?.querySelector(".chat-bubble");
+        if (bubble && Ee(bubble, true)) e.preventDefault();
+      }, true));
   }
   function ke() {
     mpInitialHistoryReady = false;
@@ -3662,8 +3695,7 @@
       else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
     }, true);
   }
-  /* Photo cards (per dc): the image floats on its own with rounded corners and a
-     soft shadow, no bubble. Back-to-back photo-only messages from one person
+  /* Back-to-back photo-only messages from one person
      (within 2 min) fan into an iMessage-style stack you can flick through in
      place; tap opens the viewer, long-press reacts like any bubble. */
   function mpPhotoCard(e) {
@@ -3721,7 +3753,16 @@
     var t = e[0] && e[0].getAttribute("data-id"),
       n = e.length,
       a = ((mpStackCur[t] || 0) % n + n) % n;
+    var heights = e.map(function (row) {
+      var image = row.querySelector(".chat-layout-image.has-known-size"), style = image?.style;
+      var ratio = Number(style?.getPropertyValue("--chat-photo-ratio-number"));
+      if (!ratio) return "";
+      return "min(180px,50vw," + Math.min(180 / ratio, Number(style.getPropertyValue("--chat-photo-native-height"))) + "px," + 50 / ratio + "vw)";
+    });
+    var deckHeight = heights.every(Boolean) ? "max(" + heights.join(",") + ")" : "";
     e.forEach(function (e, t) {
+      if (deckHeight) e.style.setProperty("--chat-deck-height", deckHeight);
+      else e.style.removeProperty("--chat-deck-height");
       var r = (t - a + n) % n;
       (e.setAttribute("data-pos", String(Math.min(r, 3))), (e.style.zIndex = String(10 + n - r)));
       var o = e.querySelector(".chat-photo-card");
@@ -3757,6 +3798,7 @@
         l = i.getAttribute("data-user") || "",
         d = parseInt(i.getAttribute("data-ts") || "0", 10) || 0;
       (i.classList.remove("chat-photo-stacked", "chat-photo-follow", "chat-photo-tail"), i.removeAttribute("data-pos"), (i.style.zIndex = ""));
+      if (i.style.getPropertyValue("--chat-deck-height")) i.style.removeProperty("--chat-deck-height");
       var s = i.querySelector(".chat-stack-dots");
       s && s.remove();
       var card = i.querySelector(".chat-photo-only > .chat-photo-card");
@@ -6239,6 +6281,8 @@
     node.classList.add("has-known-size");
     node.style.setProperty("--chat-photo-width", "min(" + width + "px, 56vw)");
     node.style.setProperty("--chat-photo-ratio", size[0] + " / " + size[1]);
+    node.style.setProperty("--chat-photo-ratio-number", size[0] / size[1]);
+    node.style.setProperty("--chat-photo-native-height", size[1]);
   }
   function mpValidPhotoSize(size) {
     return !!size && size.every(function (n) { return Number.isInteger(n) && n > 0 && n <= 32768; });
@@ -6392,6 +6436,7 @@
             (V(e.user) ? " kitty-msg" : "")),
           e.private && o.classList.add("chat-private"),
           o.setAttribute("data-id", e.id),
+          o.tabIndex = 0,
           o.setAttribute("data-user", e.user || ""),
           e.threadId && o.setAttribute("data-dm", e.threadId),
           mpPwTake(e),

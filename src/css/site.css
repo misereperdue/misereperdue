@@ -2151,10 +2151,6 @@ svg.mp-star path{fill:currentColor!important;stroke:currentColor!important;strok
   user-select: none;
   transition: transform 420ms var(--spring);
 }
-.chat-bubble.chat-react-target {
-  transform: scale(1.05);
-  will-change: transform;
-}
 .chat-react-badge {
   position: absolute;
   top: -11px;
@@ -2211,38 +2207,38 @@ svg.mp-star path{fill:currentColor!important;stroke:currentColor!important;strok
   font-weight: 700;
   opacity: 0.75;
 }
-/* Chat reaction picker (dc, Dec 7): a small glass pill that grows out of the pressed bubble's edge, reactions popping in
-   one by one from that side; the pressed message stays in focus while the rest fades back */
-.chat-react-picker{position:fixed;z-index:3000;display:flex;align-items:center;padding:4px;max-width:calc(100vw - 16px);box-sizing:border-box;border-radius:999px;background:rgba(20,24,46,.78);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.1),0 10px 28px rgba(0,0,0,.4);animation:reactPickerIn 460ms cubic-bezier(.3,1.25,.4,1) both;will-change:transform,opacity}
-[data-theme="light"] .chat-react-picker{background:rgba(255,255,255,.86);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08),0 10px 28px rgba(20,30,60,.16)}
-.chat-react-picker.closing{animation:reactPickerOut 180ms ease-in forwards;pointer-events:none}
-@keyframes reactPickerIn{from{opacity:0;transform:translateY(var(--rp-dy,6px)) scale(.3)}40%{opacity:1}to{opacity:1;transform:none}}
-@keyframes reactPickerOut{to{opacity:0;transform:translateY(var(--rp-dy,6px)) scale(.45)}}
-.chat-react-opt{width:32px;height:32px;border:0;border-radius:999px;background:none;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent;animation:reactOptIn 440ms cubic-bezier(.3,1.25,.4,1) backwards;animation-delay:calc(50ms + var(--i,0) * 30ms);transition:transform 250ms cubic-bezier(.3,1.25,.4,1),background-color 150ms ease}
+/* One composited shade with a cutout (no live blur, cloned bubble, or row fading). */
+.chat-react-layer{position:fixed;inset:0;z-index:3000;isolation:isolate;animation:mpReactShadeIn 120ms ease-out both}
+.chat-react-shade{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:rgba(6,9,24,.61)}
+.chat-react-outline{fill:none;stroke:rgba(210,230,255,.26);stroke-width:1}
+.chat-react-picker{position:absolute;z-index:1;box-sizing:border-box;height:48px;display:flex;align-items:center;justify-content:center;padding:4px;border-radius:999px;background:linear-gradient(158deg,#343e5a,#1c253b 62%);box-shadow:inset 0 1px rgba(255,255,255,.18),inset 0 0 0 1px rgba(225,236,255,.12),0 6px 20px rgba(0,0,0,.36);transform-origin:center bottom;animation:mpReactPickerIn 128ms cubic-bezier(.22,.8,.3,1) both}
+.chat-react-picker[data-below="true"]{transform-origin:center top}
+[data-theme="light"] .chat-react-shade{fill:rgba(24,35,66,.37)}
+[data-theme="light"] .chat-react-outline{fill:none;stroke:rgba(255,255,255,.8)}
+[data-theme="light"] .chat-react-picker{background:linear-gradient(158deg,#fff,#e7ecf6 74%);box-shadow:inset 0 1px #fff,inset 0 0 0 1px rgba(31,48,78,.12),0 6px 20px rgba(20,35,70,.18)}
+@keyframes mpReactShadeIn{from{opacity:0}to{opacity:1}}
+@keyframes mpReactPickerIn{from{transform:scale(.95)}to{transform:none}}
+.chat-react-opt,.chat-react-delete{width:40px;height:40px;flex:none;border:0;border-radius:50%;background:transparent;color:inherit;padding:0;cursor:pointer;display:grid;place-items:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color 100ms ease,transform 100ms ease}
 .chat-react-ico{display:block;object-fit:contain}
 .chat-react-opt .chat-react-ico{width:22px;height:22px}
-@keyframes reactOptIn{from{opacity:0;transform:translateY(5px) scale(.25) rotate(-12deg)}to{opacity:1;transform:none}}
-.chat-react-opt:active{transform:scale(.86)}
-.chat-react-opt.on{background:rgba(255,255,255,.16)}
-[data-theme="light"] .chat-react-opt.on{background:rgba(0,0,0,.08)}
-.chat-react-opt.is-hover{transform:translateY(-7px) scale(1.38)}
-@media (hover:hover){.chat-react-opt:hover{transform:translateY(-3px) scale(1.2)}}
-.chat-react-opt.pop{animation:reactPressPop 380ms cubic-bezier(.3,1.25,.4,1)}
-@keyframes reactPressPop{35%{transform:translateY(-6px) scale(1.5)}70%{transform:scale(.92)}to{transform:none}}
-.chat-react-picker.closing .chat-react-opt{transition:none}
-.chat-react-divider{align-self:stretch;margin:7px 3px;flex:none}
-.chat-react-delete{width:28px;height:28px;margin:0 2px;flex:none;border:0;border-radius:50%;background:rgba(240,68,92,.14);color:#f0445c;display:grid;place-items:center;cursor:pointer;animation:reactOptIn 440ms cubic-bezier(.3,1.25,.4,1) backwards;animation-delay:calc(50ms + var(--i,0) * 30ms)}
-.chat-react-delete:disabled{opacity:.4}
-.chat-react-delete.is-hover{background:rgba(240,68,92,.28);transform:scale(1.14)}
-html.mp-reacting #chat .chat-msg,html.mp-react-out #chat .chat-msg{transition:opacity 250ms ease}
-html.mp-reacting #chat .chat-msg:not(.is-react-focus){opacity:.32!important}
-#chat .chat-msg-head{transition:opacity 250ms ease}
-html.mp-reacting #chat .chat-msg.is-react-focus .chat-msg-head{opacity:0}
+.chat-react-opt:active,.chat-react-delete:active{transform:scale(.92)}
+.chat-react-opt.on,.chat-react-opt.is-hover{background:rgba(255,255,255,.15)}
+[data-theme="light"] .chat-react-opt.on,[data-theme="light"] .chat-react-opt.is-hover{background:rgba(27,45,85,.1)}
+.chat-react-opt:focus-visible,.chat-react-delete:focus-visible{outline:2px solid #9dbdf4;outline-offset:-3px}
+@media (hover:hover){.chat-react-opt:hover{background:rgba(150,170,212,.2)}}
+.chat-react-divider{align-self:stretch;margin:8px 3.5px;flex:none}
+.chat-react-delete{color:#ff788c}
+[data-theme="light"] .chat-react-delete{color:#c32d50}
+.chat-react-delete svg{width:18px;height:18px}
+.chat-react-delete:active,.chat-react-delete.is-hover{background:rgba(240,68,92,.18)}
+@media (hover:hover){.chat-react-delete:hover{background:rgba(240,68,92,.14)}}
+.chat-react-opt:disabled,.chat-react-delete:disabled{opacity:.4;cursor:default}
+#chat .chat-msg:focus-visible{outline:2px solid #9dbdf4;outline-offset:2px}
 .chat-react-badge.bump{animation:reactBadgeBump 420ms cubic-bezier(.3,1.25,.4,1)}
 .chat-react-badge.out{animation:reactBadgeOut 200ms ease-in forwards;pointer-events:none}
 @keyframes reactBadgeBump{40%{transform:scale(1.22)}to{transform:none}}
 @keyframes reactBadgeOut{to{opacity:0;transform:scale(.4)}}
-@media (prefers-reduced-motion:reduce){.chat-react-picker,.chat-react-picker.closing,.chat-react-opt,.chat-react-delete,.chat-react-badge,.chat-react-badge.bump{animation:none}.chat-react-opt.is-hover{transform:none;background:rgba(255,255,255,.16)}html.mp-reacting #chat .chat-msg,html.mp-react-out #chat .chat-msg{transition:none}}
+@media (prefers-reduced-motion:reduce){.chat-react-layer,.chat-react-picker,.chat-react-badge,.chat-react-badge.bump{animation:none}.chat-react-opt,.chat-react-delete{transition:none}.chat-react-opt:active,.chat-react-delete:active{transform:none}}
 .chat-avatar-img.lg {
   width: 64px;
   height: 64px;
@@ -6595,7 +6591,7 @@ html.rc-lock body {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-.chat-msg:not(.mine) .chat-bubble {
+.chat-msg:not(.mine) :is(.chat-bubble,.chat-photo-card) {
   background-color: rgba(70, 78, 108, 0.46);
   background-image: linear-gradient(
     160deg,
@@ -6612,7 +6608,7 @@ html.rc-lock body {
     inset 0 0 12px rgba(255, 255, 255, 0.05),
     0 4px 14px rgba(0, 0, 0, 0.22);
 }
-.chat-msg.mine .chat-bubble {
+.chat-msg.mine :is(.chat-bubble,.chat-photo-card) {
   background-color: rgba(169, 215, 245, 0.74);
   background-image: linear-gradient(
     160deg,
@@ -6629,7 +6625,7 @@ html.rc-lock body {
     inset 0 0 12px rgba(255, 255, 255, 0.18),
     0 4px 14px rgba(0, 0, 0, 0.24);
 }
-[data-theme="light"] .chat-msg:not(.mine) .chat-bubble {
+[data-theme="light"] .chat-msg:not(.mine) :is(.chat-bubble,.chat-photo-card) {
   background-color: rgba(226, 229, 238, 0.62);
   background-image: linear-gradient(
     160deg,
@@ -6646,7 +6642,7 @@ html.rc-lock body {
     0 0 0 0.5px rgba(13, 25, 70, 0.1),
     0 4px 14px rgba(13, 25, 70, 0.1);
 }
-[data-theme="light"] .chat-msg.mine .chat-bubble {
+[data-theme="light"] .chat-msg.mine :is(.chat-bubble,.chat-photo-card) {
   background-color: rgba(150, 202, 238, 0.5);
   background-image: linear-gradient(
     160deg,
@@ -7039,8 +7035,8 @@ svg[data-hi].hi-play {
   white-space: nowrap;
 }
 
-/* Chat photo cards (per dc): iMessage-style floating photos, no bubble frame.
-   Entrance uses the same .chat-msg-in animation as the sender's bubbles. */
+/* Globe-style rounded media cards, framed in the sender’s chat glass.
+   Keep the outer wrapper neutral so the glass fits the actual media, even in a stack. */
 .chat-bubble.chat-photo-only {
   background: none !important;
   border: 0 !important;
@@ -7056,12 +7052,12 @@ svg[data-hi].hi-play {
 }
 .chat-photo-card {
   display: block;
+  width: fit-content;
+  max-width: 100%;
   cursor: zoom-in;
   border-radius: var(--r-3);
+  padding: 4px;
   overflow: hidden;
-  box-shadow:
-    0 8px 22px rgba(0, 0, 0, 0.2),
-    0 2px 6px rgba(0, 0, 0, 0.12);
   transition: transform 250ms var(--ease);
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
@@ -7075,17 +7071,17 @@ svg[data-hi].hi-play {
   user-select: none;
   pointer-events: none;
 }
-.chat-react-target .chat-photo-card,
 .chat-photo-card:active {
   transform: scale(0.96);
 }
 .chat-photo-card .chat-media {
+  display: block;
   width: auto;
   max-width: min(200px, 56vw);
   max-height: 260px;
   aspect-ratio: auto;
-  object-fit: cover;
-  border-radius: var(--r-3);
+  object-fit: contain;
+  border-radius: calc(var(--r-3) - 4px);
   background: rgba(128, 128, 128, 0.12);
 }
 #chat .chat-photo-card img.chat-media { object-fit: contain; background: transparent; }
@@ -7115,17 +7111,22 @@ svg[data-hi].hi-play {
 .chat-photo-stacked {
   position: relative;
 }
-#chat .chat-photo-stacked .chat-photo-card .chat-media,
-#chat .chat-photo-stacked .chat-photo-card .chat-layout-image.has-known-size {
-  width: min(180px, 50vw);
-  height: min(180px, 50vw);
-  aspect-ratio: 1;
-  max-height: none;
-  display: block;
+#chat .chat-photo-stacked .chat-photo-only {
+  --chat-deck-size: min(180px, 50vw);
+  display: flex;
+  align-items: flex-start;
+  min-height: calc(var(--chat-deck-height, var(--chat-deck-size)) + 8px);
 }
-#chat .chat-photo-stacked .chat-photo-card:not(.is-video) { box-shadow: none; }
+#chat .chat-photo-stacked .chat-photo-card .chat-media {
+  max-width: var(--chat-deck-size);
+  max-height: var(--chat-deck-size);
+  object-fit: contain;
+}
+#chat .chat-photo-stacked .chat-photo-card .chat-layout-image.has-known-size {
+  width: min(var(--chat-photo-width), var(--chat-deck-size), calc(var(--chat-deck-size) * var(--chat-photo-ratio-number)));
+}
 .chat-msg.chat-photo-follow {
-  margin-top: calc(-1 * min(180px, 50vw) - 8px);
+  margin-top: calc(-1 * var(--chat-deck-height, min(180px, 50vw)) - 16px);
 }
 .chat-msg.chat-photo-follow .chat-msg-head {
   height: 0;
@@ -7133,26 +7134,29 @@ svg[data-hi].hi-play {
   overflow: hidden;
   visibility: hidden;
 }
-.chat-msg.chat-photo-follow > :not(.chat-msg-main):not(.chat-bubble):not(.chat-photo-col) {
+.chat-msg.chat-photo-follow:not(.chat-photo-tail) > :not(.chat-msg-main):not(.chat-bubble):not(.chat-photo-col) {
   visibility: hidden;
 }
-.chat-photo-stacked[data-pos] .chat-photo-only {
+.chat-photo-stacked[data-pos] .chat-photo-card {
   transition: transform 420ms var(--ease), opacity 250ms;
 }
-.chat-photo-stacked[data-pos="1"] .chat-photo-only {
+.chat-photo-stacked[data-pos="1"] .chat-photo-card {
   transform: translate(9px, 5px) rotate(4deg);
+  filter: brightness(.88);
 }
-.chat-photo-stacked[data-pos="2"] .chat-photo-only {
+.chat-photo-stacked[data-pos="2"] .chat-photo-card {
   transform: translate(-8px, 8px) rotate(-4deg);
+  filter: brightness(.78);
 }
-.chat-photo-stacked[data-pos="3"] .chat-photo-only {
+.chat-photo-stacked[data-pos="3"] .chat-photo-card {
   transform: translate(0, 10px) rotate(1deg);
   opacity: 0;
+  pointer-events: none;
 }
-.chat-msg.mine.chat-photo-stacked[data-pos="1"] .chat-photo-only {
+.chat-msg.mine.chat-photo-stacked[data-pos="1"] .chat-photo-card {
   transform: translate(-9px, 5px) rotate(-4deg);
 }
-.chat-msg.mine.chat-photo-stacked[data-pos="2"] .chat-photo-only {
+.chat-msg.mine.chat-photo-stacked[data-pos="2"] .chat-photo-card {
   transform: translate(8px, 8px) rotate(4deg);
 }
 .chat-stack-dots {
@@ -7381,7 +7385,7 @@ svg[data-hi].hi-play {
 .chat-np-line{font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chat-np-line.s{font-weight:500;color:var(--muted)}
 .chat-np.is-loading .chat-np-art{min-height:14px}
-.chat-react-target .chat-np{transform:scale(.97)}
+
 /* Now listening: compact text groups left-aligned beside the cover. */
 .chat-np{width:auto;max-width:min(260px,78vw);gap:12px;padding:8px 12px 8px 8px;border-radius:var(--r-3);align-items:center}
 .chat-np-art,.chat-np.is-loading .chat-np-art{width:48px;height:48px;border-radius:var(--r-2);box-shadow:0 3px 10px rgba(0,0,0,.25)}
@@ -9708,13 +9712,6 @@ html[data-gcards="g3"] .forum-thread-more {
 /* Product Back scrolls with the page (not sticky, per dc); it rests 17px under the
    nav like thread pages and the nav always paints above it. */
 
-/* Owner delete: thin rounded X with a soft red glow on hover, focus and touch press. */
-.chat-react-delete { transition:background-color 150ms ease,box-shadow 250ms ease,color 150ms ease; }
-.chat-react-delete svg { width:16px;height:16px;transition:filter 250ms ease; }
-.chat-react-delete:hover:not(:disabled),.chat-react-delete:focus-visible,.chat-react-delete.is-press:not(:disabled) { background:rgba(240,68,92,.12);box-shadow:0 0 0 1px rgba(240,68,92,.22),0 0 16px rgba(240,68,92,.38);outline:none; }
-.chat-react-delete:hover:not(:disabled) svg,.chat-react-delete:focus-visible svg,.chat-react-delete.is-press:not(:disabled) svg { filter:drop-shadow(0 0 4px rgba(240,68,92,.6)); }
-@media (hover:none){ .chat-react-delete:hover:not(.is-press):not(:focus-visible) { background:none;box-shadow:none; } .chat-react-delete:hover:not(.is-press):not(:focus-visible) svg { filter:none; } }
-
 /* Globe pull: category pills stretch like rubber from the top with the finger (--cat-pull 0..1,
    --k per-pill weight, centre strongest), label counter-scaled, overshoot spring on release. */
 .forum-pull-body .forum-cat { transform-origin:50% 0;transform:scale(calc(1 - .05 * var(--cat-pull,0) * var(--k,1)),calc(1 + .2 * var(--cat-pull,0) * var(--k,1)));transition:all 250ms ease,transform 420ms var(--spring) var(--kd,0ms); }
@@ -11753,9 +11750,7 @@ html.mp-bnav main.page .forum-head:has(>.forum-title-end)>.forum-back{display:in
 
 /* per dc (t646u): chat videos sit like photos (muted first frame, play badge, tap opens the viewer) */
 .chat-photo-card{position:relative}
-.chat-photo-card video.chat-media:not(.chat-gif){width:min(200px,56vw);height:auto}
 .chat-photo-card.is-video::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(0,0,0,.36) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M8 5.6v12.8c0 .8.9 1.3 1.6.9l10.2-6.4c.6-.4.6-1.4 0-1.8L9.6 4.7C8.9 4.3 8 4.8 8 5.6z'/%3E%3C/svg%3E") 55% 50%/17px no-repeat;-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.3);pointer-events:none}
-.chat-photo-card .chat-media.chat-gif{width:min(200px,56vw);height:auto;max-height:260px;object-fit:cover}
 .chat-photo-viewer .chat-pv-slide video{width:100%;height:auto;max-height:100%;object-fit:contain;display:block;transition:transform 420ms var(--ease)}
 /* per dc (t646u): music art placeholder is the Apple Music-style note */
 .chat-np-art>.chat-music-note{width:20px;height:20px}
