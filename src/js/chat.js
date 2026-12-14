@@ -1882,7 +1882,14 @@
       document.dispatchEvent(new CustomEvent("mp-auth", { detail: { user: s || null } }));
     } catch (e) {}
   }
+  var mpInitialHistoryReady = false;
+  function mpInitialHistoryDone(token) {
+    if (token !== d || !s || mpInitialHistoryReady) return;
+    mpInitialHistoryReady = true;
+    document.dispatchEvent(new Event("mp-chat-history-ready"));
+  }
   function ae() {
+    mpInitialHistoryReady = false;
     (mt(),
       (s = null),
       window.mpHide && mpHide.setViewer(null),
@@ -2566,6 +2573,8 @@
       }));
   }
   function ke() {
+    mpInitialHistoryReady = false;
+    var historyToken = d;
     mpAuthEmit();
     if (
       (mt(),
@@ -3095,6 +3104,7 @@
       })(),
       (bootTake("msgs") || E("/api/messages?limit=200&_=" + Date.now()))
         .then(function (e) {
+          if (historyToken !== d || !s) return;
           e && e.caps && e.caps.private && mpPMEnable();
           e && e.caps && e.caps.poll && (window.mpPollOn = !0);
           e && e.badges && (T = Object.assign(Object.create(null), e.badges));
@@ -3104,17 +3114,18 @@
           mpChatCacheSave(e.messages,e.pw);
         })
         .catch(function () {
+          if (historyToken !== d || !s) return;
           mpChatSkeletonOff();
-          if (window.__chatMsgsLoaded) return;
           var e = Le();
-          if (e && !e.querySelector(".chat-load-err")) {
+          if (e && !e.querySelector(".chat-msg,.chat-load-err")) {
             var t = document.createElement("div");
             ((t.className = "chat-load-err"),
               (t.style.cssText = "text-align:center;padding:20px;color:#888;font-size:14px;"),
               (t.textContent = "Couldn't load messages. Pull to refresh or try again."),
               e.appendChild(t));
           }
-        }),
+        })
+        .finally(function () { mpInitialHistoryDone(historyToken); }),
       ot(),
       window.__chatFadeHook ||
         ((window.__chatFadeHook = !0),
@@ -3126,7 +3137,8 @@
             var t = e.target;
             if (Date.now() <= Me && t && ("IMG" === t.tagName || "VIDEO" === t.tagName) && !(t.closest && t.closest("#mp-dock, .mp-profile-bar, .chat-head"))) {
               if (!Te()) return;
-              window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+              if (document.documentElement.classList.contains("mp-chat-loading")) Ae(!0);
+              else window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
             }
           },
           !0,
@@ -3295,7 +3307,7 @@
   }
   function Ae(e) {
     if (Te()) {
-      var t = document.documentElement.classList.contains("mp-loading");
+      var t = document.documentElement.matches(".mp-loading,.mp-chat-loading");
       (e || t
         ? window.scrollTo(0, document.documentElement.scrollHeight)
         : window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }),
@@ -3306,7 +3318,8 @@
   function Ne(e) {
     Te() &&
       (e || Se()) &&
-      (window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }), qe());
+      (document.documentElement.classList.contains("mp-chat-loading") ? Ae(!0) :
+        (window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }), qe()));
   }
   var Pe = 0;
   function Ie() {
@@ -10202,9 +10215,10 @@
     (window.MPChat.isPaused = function () {
       return l;
     }),
-    (window.MPChat.scrollToLatest = function () {
+    (window.MPChat.initialHistoryReady = function () { return mpInitialHistoryReady; }),
+    (window.MPChat.scrollToLatest = function (instant) {
       var e = document.getElementById("journal");
-      (e && !e.classList.contains("on")) || Ae();
+      (e && !e.classList.contains("on")) || Ae(instant);
     }),
     (window.MPChat.setGpRows = function (v) {
       v = String(v || "s1").toLowerCase();

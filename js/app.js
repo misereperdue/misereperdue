@@ -205,12 +205,86 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
     function isAuthView() {
       return !!document.querySelector(".chat-auth");
     }
+    var chatCover = null;
+    function closeChatCover() {
+      if (!chatCover) return;
+      clearTimeout(chatCover.timer);
+      clearTimeout(chatCover.finishTimer);
+      chatCover.node.remove();
+      chatCover = null;
+      document.documentElement.classList.remove("mp-chat-loading");
+      document.getElementById("journal").removeAttribute("aria-busy");
+    }
+    function positionChat() {
+      if (document.querySelector("#chat.dmx-on")) return;
+      if (window.MPChat && MPChat.scrollToLatest) MPChat.scrollToLatest(true);
+      else window.scrollTo(0, document.documentElement.scrollHeight);
+    }
+    function finishChatCover(state, timedOut) {
+      if (chatCover !== state || state.finishing) return;
+      state.finishing = true;
+      clearTimeout(state.timer);
+      var reveal = function () {
+        if (chatCover !== state || state.revealing) return;
+        state.revealing = true;
+        clearTimeout(state.finishTimer);
+        positionChat();
+        // Keep Safari’s last layout pass behind the logo as well.
+        requestAnimationFrame(function () {
+          if (chatCover !== state) return;
+          positionChat();
+          requestAnimationFrame(function () {
+            if (chatCover !== state) return;
+            positionChat();
+            if (timedOut && state.initial && !MPChat.initialHistoryReady() && !document.querySelector(".chat-msg,.chat-load-err")) {
+              var list = document.querySelector("#chat .chat-msgs");
+              if (list) {
+                var notice = document.createElement("p");
+                notice.className = "chat-load-err mp-chat-load-note";
+                notice.textContent = "Chat is taking longer than usual to load.";
+                list.appendChild(notice);
+                document.addEventListener("mp-chat-history-ready", function () { notice.remove(); }, { once: true });
+              }
+            }
+            closeChatCover();
+          });
+        });
+      };
+      positionChat();
+      state.finishTimer = setTimeout(reveal, 1000);
+      if (window.MPEyes && !timedOut) MPEyes.finish(state.node).then(reveal, reveal);
+      else reveal();
+    }
+    function openChatCover(initial) {
+      if (!window.MPEyes || !window.MPChat || !MPChat.initialHistoryReady) return null;
+      if (chatCover) return chatCover;
+      var node = document.createElement("div");
+      node.className = "mp-chat-load-logo";
+      node.setAttribute("role", "status");
+      node.setAttribute("aria-label", "Loading chat");
+      MPEyes.mount(node);
+      node.firstElementChild.setAttribute("aria-hidden", "true");
+      var state = chatCover = { node: node, initial: initial };
+      document.documentElement.classList.add("mp-chat-loading");
+      document.getElementById("journal").setAttribute("aria-busy", "true");
+      document.body.appendChild(node);
+      state.timer = setTimeout(function () { finishChatCover(state, true); }, initial ? 8000 : 2200);
+      return state;
+    }
+    document.addEventListener("mp-auth", function (e) {
+      if (current.type !== "journal") return;
+      if (e.detail && e.detail.user) openChatCover(true);
+      else closeChatCover();
+    });
+    document.addEventListener("mp-chat-history-ready", function () {
+      if (chatCover && chatCover.initial) finishChatCover(chatCover);
+    });
     function assertScroll() {
       // Single-shot scroll positioning. No polling intervals — those caused
       // the jitter by fighting image/font loads. Set once per lifecycle event.
       // Auth view is inside the journal panel but should be at TOP, not bottom.
       if (current.type === "journal" && !isAuthView()) {
-        if (window.MPChat && MPChat.scrollToLatest) MPChat.scrollToLatest();
+        positionChat();
       } else {
         window.scrollTo(0, 0);
         document.documentElement.scrollTop = 0;
@@ -269,7 +343,9 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
           document.documentElement.classList.remove("mp-loading");
         }, 100);
       } else {
-        if (window.MPChat && MPChat.scrollToLatest) MPChat.scrollToLatest();
+        var cover = openChatCover(false);
+        if (cover) finishChatCover(cover);
+        else positionChat();
       }
     });
     // Reveal on DOMContentLoaded (HTML parsed), NOT window load — load
@@ -332,6 +408,13 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       if (current.type && current.type !== "product") viewScroll[current.type] = window.scrollY;
       var prevType = current.type;
       current = { type: view, id: id || "" };
+      if (view !== "journal") closeChatCover();
+      var signedIn = window.MPAuthUser;
+      if (!signedIn && !isAuthView()) {
+        try { signedIn = localStorage.getItem("chat_token"); } catch (_) {}
+      }
+      var waitingHistory = !!(window.MPChat && MPChat.initialHistoryReady && !MPChat.initialHistoryReady());
+      var cover = view === "journal" && signedIn && prevType !== "journal" ? openChatCover(waitingHistory) : chatCover;
       try { localStorage.setItem("mp-last-view", view === "product" ? "shop" : view); } catch (e) {}
       var reading = view === "product";
       refreshTitle();
@@ -363,11 +446,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
         // Chat always lands on the latest message when switching back —
         // restoring the saved scroll put it up at old messages.
         // Auth view stays at top even though it's in the journal panel.
-        if (window.MPChat && MPChat.scrollToLatest) {
-          MPChat.scrollToLatest();
-        } else {
-          window.scrollTo(0, document.documentElement.scrollHeight);
-        }
+        positionChat();
       } else {
         // Shop opens at the top (per dc); Back from a product returns to where you were in the grid.
         var y = view === "shop" && prevType !== "product" ? 0 : viewScroll[view] || 0;
@@ -375,7 +454,13 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       }
       // Switching back to chat: catch up any messages missed while on
       // another view (WS gaps don't self-heal until a fetch runs).
-      if (view === "journal" && window.MPChat && MPChat.catchUp) { var _cu = MPChat.catchUp(); if (_cu && _cu.then) _cu.then(function () { if (window.MPChat && MPChat.scrollToLatest) MPChat.scrollToLatest(); }); }
+      if (view === "journal" && prevType !== "journal" && !waitingHistory && window.MPChat && MPChat.catchUp) {
+        MPChat.catchUp().then(function () {
+          if (current.type !== "journal") return;
+          if (cover) finishChatCover(cover);
+          else positionChat();
+        });
+      }
       if (view === "shop" && window.MPShop) MPShop.renderShop();
       if (view === "cart" && window.MPShop) MPShop.renderCartPanel();
       /* Globe is the social feed (per dc, #456) */
