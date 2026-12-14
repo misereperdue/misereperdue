@@ -177,7 +177,7 @@ PAGE = """<!DOCTYPE html>
 <meta name="twitter:image" content="{og_image}">
 <script type="application/ld+json">{jsonld}</script>
 <style>
-body{{font-family:-apple-system,system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px 18px;line-height:1.65;color:#1a1a2e;background:#fff}}
+body{{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px 18px;line-height:1.65;color:#1a1a2e;background:#fff}}
 a{{color:#2b4eff}}
 header{{margin-bottom:28px;font-weight:800;letter-spacing:.14em;font-size:13px}}
 header a{{text-decoration:none;color:#1a1a2e}}
@@ -262,7 +262,7 @@ STATIC_HEAD = """<!DOCTYPE html>
 <meta name="twitter:image" content="https://misereperdue.com/img/og/default.jpg?v=1">
 <script type="application/ld+json">{jsonld}</script>
 <style>
-body{{font-family:-apple-system,system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px 18px;line-height:1.65;color:#1a1a2e;background:#fff}}
+body{{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px 18px;line-height:1.65;color:#1a1a2e;background:#fff}}
 a{{color:#2b4eff}}
 header{{margin-bottom:28px;font-weight:800;letter-spacing:.14em;font-size:13px}}
 header a{{text-decoration:none;color:#1a1a2e}}
@@ -339,7 +339,7 @@ def chat_page():
             + "</main>\n</body>\n</html>\n")
 
 HOME_STYLE = """<style>
-body{font-family:-apple-system,system-ui,sans-serif;max-width:760px;margin:0 auto;padding:28px 18px 40px;line-height:1.65;color:#0a1230;background:#fff}
+body{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;max-width:760px;margin:0 auto;padding:28px 18px 40px;line-height:1.65;color:#0a1230;background:#fff}
 a{color:#2b4eff}
 header{margin-bottom:26px;font-weight:800;letter-spacing:.14em;font-size:13px}
 header a{text-decoration:none;color:#0a1230}

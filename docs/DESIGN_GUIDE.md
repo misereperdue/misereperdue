@@ -69,7 +69,7 @@ Dock glass uses a tighter recipe: `blur(4px) saturate(190%) brightness(1.03)` on
 
 ### Type
 
-Family: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif`. `body` line-height `1.4`. There is no `--type-*` scale; these are the sizes in use:
+Family: the browser’s native rounded system face (`ui-rounded`, SF Pro Rounded on supported Apple browsers), with system UI fallbacks. Do not serve Apple font binaries. The existing Space Age wordmark text is the type exception. `body` line-height `1.4`. There is no `--type-*` scale; these are the sizes in use:
 
 - 9–10px · tags, compact counts
 - 11.5px · nav subtitle (`--nv-sub`)

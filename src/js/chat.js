@@ -495,8 +495,7 @@
           i = document.createElement("canvas");
         ((i.width = r), (i.height = o));
         var c = i.getContext("2d"),
-          s =
-            '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif',
+          s = getComputedStyle(document.body).fontFamily,
           l = U(n),
           d = function (e) {
             return "rgb(" + e.r + "," + e.g + "," + e.b + ")";
@@ -8241,7 +8240,7 @@
         cv.width = W;
         cv.height = H;
         var x = cv.getContext("2d"),
-          mono = 'ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace';
+          family = getComputedStyle(document.body).fontFamily;
         x.fillStyle = "#0a1230";
         x.fillRect(0, 0, W, H);
         x.strokeStyle = "rgba(169,215,245,0.22)";
@@ -8255,7 +8254,7 @@
           x.textBaseline = "alphabetic";
           x.textAlign = "left";
           x.fillStyle = "#e6f3fd";
-          x.font = "600 84px " + mono;
+          x.font = "600 84px " + family;
           var parts = String(code).split("-"),
             gap = 26;
           // draw each character with extra space so the code is easy to read

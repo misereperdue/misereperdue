@@ -123,7 +123,7 @@ ${(p.tags || []).map((t) => '<meta property="article:tag" content="' + esc(t) + 
 <meta name="twitter:data2" content="${day(p.createdAt)}">
 <script type="application/ld+json">${json}</script>
 <style>
-body{font-family:-apple-system,system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px 18px;line-height:1.65;color:#1a1a2e;background:#fff}
+body{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px 18px;line-height:1.65;color:#1a1a2e;background:#fff}
 a{color:#2b4eff}header{margin-bottom:28px;font-weight:800;letter-spacing:.14em;font-size:13px}
 .meta{color:#555;font-size:14px}ol{padding-left:18px}li{margin-bottom:14px}
 @media (prefers-color-scheme:dark){body{color:#e8ecf6;background:#0b1020}a{color:#8fa6ff}.meta{color:#a3abc2}}
