@@ -21,6 +21,7 @@ const BASE=process.env.MP_BASE||'http://localhost:8811';
    if(path==='/api/dms'&&req.method()==='POST'){creates++;assert.equal(req.postDataJSON().title,'New friends');if(holdCreate)await new Promise(resolve=>holdCreate=resolve);return reply({ok:true,thread:threads[1]});}
    if(path==='/api/dms'){inboxes++;if(holdInbox)await new Promise(resolve=>holdInbox=resolve);return reply({ok:true,threads});}
    if(path==='/api/dms/thread-a/messages'){if(holdA)await new Promise(resolve=>holdA=resolve);return reply({ok:false,error:'stale'});}
+   if(path==='/api/ws-ticket')return reply({ok:true,ticket:'mock'});
    if(path==='/api/dms/thread-b/messages')return reply({ok:true,thread:threads[1],messages:[]});
    if(path==='/api/feed/people')return reply({ok:true,users:[{username:'b',numId:2},{username:'bob',numId:3}]});
    if(path==='/api/media/demo')return r.fulfill({headers:H,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')});
