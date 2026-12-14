@@ -286,7 +286,7 @@
     return !!chat?.closest("#journal.on") && !document.hidden &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
-  function enterChrome(node, x, y, duration, opacity, id) {
+  function enterChrome(node, x, y, duration, opacity, id, easing) {
     if (!node?.animate || !canMoveChat()) return;
     var motion;
     try {
@@ -295,7 +295,7 @@
         [{opacity:opacity},{opacity:1}];
       motion = node.animate(
         frames,
-        {duration:duration,easing:"cubic-bezier(.2,.74,.26,1)",fill:"backwards"});
+        {duration:duration,easing:easing || "cubic-bezier(.2,.74,.26,1)",fill:"backwards"});
     } catch (_) { return; }
     motion.id = id || "dm-chat-enter";
     function stop() {
@@ -384,7 +384,9 @@
     }
     window.scrollTo({top:inboxScroll,left:0,behavior:"instant"});
     if (returning) {
-      enterChrome(pane.querySelector(".dmx-inbox"),-16,0,154,.76,"dm-chat-return");
+      // The route changes on release; let the real inbox glide to rest
+      // without extending the tap response or animating the fixed dock.
+      enterChrome(pane.querySelector(".dmx-inbox"),-24,0,236,.56,"dm-chat-return","cubic-bezier(.22,.58,.3,1)");
       var from = returnFocus;
       if (from && (from.matches("[data-open]") || from.matches(".dmx-globe-row")) &&
           from.isConnected && from.dataset.keyboardOpen === "1") from.focus({preventScroll:true});
