@@ -1131,7 +1131,7 @@ var MPShop = (function () {
     if (!tile || !tile.isConnected || !tile.getClientRects().length) return null;
     var picture=tile.querySelector("img"), box=tile.getBoundingClientRect();
     if(box.width<1||box.height<1||box.bottom<0||box.top>innerHeight)return null;
-    return {tile:tile,rect:box,url:picture&&picture.complete&&picture.naturalWidth?picture.currentSrc||picture.src:""};
+    return {rect:box,url:picture&&picture.complete&&picture.naturalWidth?picture.currentSrc||picture.src:""};
   }
   function stagePoster(hero, url) {
     if (!hero || !url) return;
@@ -1148,32 +1148,55 @@ var MPShop = (function () {
     observer.observe(stage,{childList:true});
     setTimeout(function(){observer.disconnect();},12000);
   }
-  var returnProductObserver, returnProductMotion;
+  var returnProductCleanup;
   function shopCanAnimate() {
     return !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
-  function watchProductReturn(panel, tile) {
-    if (returnProductObserver) returnProductObserver.disconnect();
-    if (returnProductMotion) returnProductMotion.cancel();
-    if (!tile) return;
-    var shop = document.getElementById("shop");
-    var watcher = returnProductObserver = new MutationObserver(function () {
-      if (panel.classList.contains("on")) return;
-      watcher.disconnect();
-      if (!shop.classList.contains("on") || !tile.isConnected || !shopCanAnimate()) return;
-      var box = tile.getBoundingClientRect();
-      if (!box.width || box.bottom < 0 || box.top > innerHeight) return;
-      returnProductMotion = tile.animate([
-        { transform:"translateY(-12px) scale(1.055)", opacity:.58 },
-        { transform:"none", opacity:1 }
-      ], {duration:290,easing:"cubic-bezier(.2,.74,.23,1)"});
-      returnProductMotion.id = "shop-product-return";
+  function watchProductReturn(panel, productId) {
+    if (returnProductCleanup) returnProductCleanup();
+    if (!shopCanAnimate()) return;
+    var shop = document.getElementById("shop"), motions = [], entering = false;
+    function cleanup() {
+      if (returnProductCleanup !== cleanup) return;
+      returnProductCleanup = null;
+      observer.disconnect();
+      window.removeEventListener("pagehide", cleanup);
+      window.removeEventListener("resize", cleanup);
+      motions.forEach(function (motion) { motion.cancel(); });
+    }
+    var observer = new MutationObserver(function () {
+      if (!entering && panel.classList.contains("on")) return;
+      if (!shop.classList.contains("on") || !shopCanAnimate()) { cleanup(); return; }
+      if (entering) return;
+      entering = true;
+      // Route restoration may rebuild the grid or restore its scroll position
+      // before we arrive. Use the live visible tiles, never the detached source.
+      var visible = Array.from(shop.querySelectorAll("#shop-grid > .product-card")).filter(function (card) {
+        var r = card.getBoundingClientRect();
+        return r.width && r.height && r.bottom > 0 && r.top < innerHeight;
+      }).slice(0, 8);
+      if (!visible.length) { cleanup(); return; }
+      visible.forEach(function (card, index) {
+        var anchor = card.dataset.product === productId;
+        var motion = card.animate([
+          {transform:anchor ? "translate3d(0,-18px,0) scale(1.045)" : "translate3d(0,16px,0)", opacity:anchor ? .75 : .48},
+          {transform:"none",opacity:1}
+        ], {duration:anchor ? 340 : 290, delay:anchor ? 0 : Math.min(index * 12, 36), easing:"cubic-bezier(.22,.76,.22,1)",fill:"backwards"});
+        motion.id = anchor ? "shop-product-return" : "shop-product-return-context";
+        motions.push(motion);
+      });
+      Promise.allSettled(motions.map(function (motion) { return motion.finished; })).then(cleanup);
     });
-    watcher.observe(panel,{attributes:true,attributeFilter:["class"]});
+    returnProductCleanup = cleanup;
+    observer.observe(panel,{attributes:true,attributeFilter:["class"]});
+    observer.observe(shop,{attributes:true,attributeFilter:["class"]});
+    window.addEventListener("pagehide",cleanup,{once:true});
+    window.addEventListener("resize",cleanup,{once:true});
   }
-  function revealProduct(view, origin) {
+  function revealProduct(view, origin, productId) {
     var panel=view.closest("#product"),hero=view.querySelector(".article-card > :is(.carousel,.vip-3d)");
     if(!panel||!hero||!panel.classList.contains("on"))return;
+    watchProductReturn(panel, productId);
     stagePoster(hero,origin&&origin.url);
     if(!origin||!hero.animate||!shopCanAnimate())return;
     var target=hero.getBoundingClientRect(), source=origin.rect;
@@ -1209,12 +1232,10 @@ var MPShop = (function () {
     window.addEventListener("pagehide",cleanup,{once:true});
     watch=new MutationObserver(function(){if(!panel.classList.contains("on"))cleanup();});
     watch.observe(panel,{attributes:true,attributeFilter:["class"]});
-    watchProductReturn(panel,origin.tile);
   }
   function w(o, tile, keyboard) {
     if(openingCleanup)openingCleanup();
-    if(returnProductObserver)returnProductObserver.disconnect();
-    if(returnProductMotion)returnProductMotion.cancel();
+    if(returnProductCleanup)returnProductCleanup();
     var origin=productOrigin(tile);
     (t && (t(), (t = null)), e && (e(), (e = null)));
     var i = MP.PRODUCTS[o];
@@ -1231,7 +1252,7 @@ var MPShop = (function () {
           return parseFloat(t) - parseFloat(e);
         })),
         (r = n(i)
-          ? vipTerms(i)
+          ? vipTerms()
           : sk
           ? '<div class="stars-packs" role="group" aria-label="Star packs">' +
             sk.map(function (t, e) {
@@ -1530,7 +1551,7 @@ var MPShop = (function () {
         });
       }
       window.MPNav && MPNav.showProduct(o);
-      revealProduct(p,origin);
+      revealProduct(p,origin,o);
       if(keyboard){var title=p.querySelector("h1");if(title){title.tabIndex=-1;title.focus({preventScroll:true});}}
     } else
       m().then(function () {
@@ -1555,11 +1576,7 @@ var MPShop = (function () {
   function applyVipCopy() {
     if (!checkoutOn) return;
     document.querySelectorAll(".product-card.is-vip .meta").forEach(function (el) { el.textContent = cad(4.99) + " every 30 days"; });
-    var terms = document.querySelector(".vip-terms"), vip = null;
-    if (window.MP && MP.PRODUCTS) {
-      Object.keys(MP.PRODUCTS).some(function (id) { var p = MP.PRODUCTS[id]; if (n(p)) { vip = p; return true; } });
-    }
-    if (terms && vip) terms.outerHTML = vipTerms(vip);
+
   }
   /* Back from a payment that needed a redirect (bank page): ?paid=stars|vip|order&redirect_status=... */
   function paidReturn() {
@@ -1659,20 +1676,9 @@ var MPShop = (function () {
     });
   }
   /* VIP terms: a flat CA$4.99 every 30 days (Stripe). */
-  function vipTerms(i) {
-    function ico(d) {
-      return '<span class="vt-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg></span>";
-    }
-    function row(d, h, t) {
-      return '<li>' + ico(d) + '<span><b>' + h + "</b><small>" + t + "</small></span></li>";
-    }
-    return '<div class="vip-terms">' +
-      '<div class="vt-price"><div class="vt-step"><span class="vt-amt">' + cad(4.99) + '</span><span class="vt-when">every 30 days</span></div></div>' +
-      "<ul>" +
-      row('<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/>', "Renews every 30 days", "CA$4.99, charged automatically until you cancel.") +
-      row('<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6"/><path d="M9 9l6 6"/>', "Cancel anytime", "From your profile settings. VIP stays on until the end of the period you paid for.") +
-      (mpTok() ? "" : row('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>', "Linked to your account", "Sign in first so VIP lands on your Mis\u00e8re profile.")) +
-      "</ul></div>";
+  function vipTerms() {
+    return '<p class="vip-terms vt-step"><span class="vt-amt">' + cad(4.99) +
+      '</span><span class="vt-when">Every 30 days · Renews automatically · Cancel anytime</span></p>';
   }
   function vipAction(p, i) {
     var box = p.querySelector("#bag-action");

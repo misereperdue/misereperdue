@@ -222,6 +222,30 @@
       if (after && after !== before && route(after) === button.dataset.view) enter(after,direction*34,0);
     });
   },true);
+  // A browser Back fires popstate before the route changes which panel is on.
+  // Wait for that synchronous route render, not for a network request. The
+  // product and Chats Back buttons own their more specific transitions.
+  var historyFrame = 0;
+  function reverseFrom(before, onlyIfChanged) {
+    if (!before || RM.matches || before.id === "product" || historyFrame) return;
+    if (active) abandon();
+    var oldFeed = before.id === "forum" && before.querySelector("#feed-root > .fd");
+    historyFrame = requestAnimationFrame(function () {
+      historyFrame = 0;
+      var after = panel();
+      if (!after || after.id === "product") return;
+      if (onlyIfChanged && after === before && oldFeed && oldFeed === after.querySelector("#feed-root > .fd")) return;
+      clearEffects();
+      enter(after,-Math.min(78,document.documentElement.clientWidth*.18),0);
+    });
+  }
+  window.addEventListener("popstate",function () { reverseFrom(panel(),false); },true);
+  // A deep-linked Globe post may have no earlier in-app entry: its Back
+  // replaces the hash and paints synchronously, so it has no popstate.
+  page.addEventListener("click",function (e) {
+    var back = e.target.closest("#forum.on .fd-thback,#forum.on .forum-back");
+    if (back) reverseFrom(panel(),true);
+  },true);
   document.addEventListener("visibilitychange",function () { if (document.hidden) abandon(); });
   window.addEventListener("hashchange",function () { if (active) abandon(); });
   window.addEventListener("resize",abandon);

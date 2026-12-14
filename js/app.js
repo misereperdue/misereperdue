@@ -212,7 +212,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
     function closeChatCover() {
       if (!chatCover) return;
       clearTimeout(chatCover.timer);
-      chatCover.wink.cancel();
+      clearTimeout(chatCover.showTimer);
       chatCover.node.remove();
       chatCover = null;
       document.documentElement.classList.remove("mp-chat-loading");
@@ -227,11 +227,9 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       if (chatCover !== state || state.finishing) return;
       state.finishing = true;
       clearTimeout(state.timer);
-      state.wink.done.then(function () {
-        if (chatCover !== state) return;
-        positionChat(true);
-        // Settle the last Safari layout pass with the conversation still hidden.
-        requestAnimationFrame(function () {
+      clearTimeout(state.showTimer);
+      // Keep Safari's final positioning out of sight without adding an animation wait.
+      requestAnimationFrame(function () {
           if (chatCover !== state) return;
           positionChat(true);
           if (timedOut && !state.thread && !MPChat.initialHistoryReady() &&
@@ -247,22 +245,21 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
           }
           closeChatCover();
           document.dispatchEvent(new Event("mp-chat-cover-revealed"));
-        });
       });
     }
     function openChatCover(thread) {
-      if (!window.MPEyes || !window.MPChat || (!thread && window.MPDM && MPDM.state.mode !== "room")) return null;
+      if (!window.MPChat || (!thread && window.MPDM && MPDM.state.mode !== "room")) return null;
       if (chatCover) return chatCover;
       var node = document.createElement("div");
-      node.className = "mp-chat-load-logo";
+      node.className = "mp-chat-load-status";
       node.setAttribute("role", "status");
-      node.setAttribute("aria-label", "Loading chat");
-      MPEyes.mount(node);
-      node.firstElementChild.setAttribute("aria-hidden", "true");
+      node.hidden = true;
+      node.textContent = "Loading messages…";
       document.documentElement.classList.add("mp-chat-loading");
       document.getElementById("journal").setAttribute("aria-busy", "true");
       document.body.appendChild(node);
-      var state = chatCover = { node: node, thread: thread, wink: MPEyes.play(node) };
+      var state = chatCover = { node: node, thread: thread };
+      state.showTimer = setTimeout(function () { if (chatCover === state && !state.finishing) node.hidden = false; }, 180);
       state.timer = setTimeout(function () { finishChatCover(state, true); }, 8000);
       return state;
     }
@@ -274,7 +271,6 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       if (current.type !== "journal" || !window.MPChat) return;
       var cached = document.querySelector("#chat .chat-msg:not([data-dm])");
       if (!MPChat.initialHistoryReady() && !cached) openChatCover();
-      positionChat();
       if (MPChat.initialHistoryReady()) MPChat.catchUp();
     });
     document.addEventListener("mp-chat-open-thread", function (e) {

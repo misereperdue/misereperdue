@@ -27,7 +27,7 @@
   if (pref !== "fm" && pref !== "me") pref = "tabs";
   function hasToken() { try { return !!localStorage.getItem("chat_token"); } catch (e) { return false; } }
   var state = pref === "me" && !hasToken() ? "tabs" : pref, view = "", signedIn = false, onlineN = 0, unreadN = 0, kbLift = 0, away = false, lastBox = "";
-  var H = 48, S = 44, G = 6, P = 4, C = 40, MOVE_MS = 128;
+  var H = 48, S = 44, G = 6, P = 4, C = 40;
 
   // Keep the profile slot's geometry while a saved session is being restored.
   function profileSlot() { return signedIn || hasToken(); }
@@ -727,28 +727,8 @@
     topInset: function () { var p = document.getElementById("mpd-probe"); return p ? p.getBoundingClientRect().height : 0; }
   };
   avatar();
-  /* Back, anywhere (dc, Dec 3): the page you return to slides in from the left and fades up, like iOS. In-app Back
-     buttons only; the browser's own swipe-back already animates. A Back that goes through history waits for the
-     popstate so the slide plays on the page that comes back, not the one leaving. */
-  (function () {
-    var BACK = ".nv-back,.forum-back,.fd-thback,#shop-back,[data-mp-back]", at = 0, t = 0;
-    function slide() {
-      var p = document.querySelector("main.page > .panel.on");
-      if (!p || !p.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-      var mover=(p.id==="forum"&&p.querySelector(".fd-pull-body"))||p;
-      mover.animate([{ opacity: 0, transform: "translate3d(-28px,0,0)" }, { opacity: 1, transform: "none" }], { duration: MOVE_MS, easing: "cubic-bezier(.2,.72,.28,1)" });
-    }
-    /* plays once per Back: on the history change it causes, or after a moment for a Back that changes the page itself */
-    function go() { if (!at) return; at = 0; clearTimeout(t); requestAnimationFrame(slide); }
-    document.addEventListener("click", function (e) {
-      if (!e.target.closest || !e.target.closest(BACK)) return;
-      at = performance.now();
-      clearTimeout(t);
-      t = setTimeout(go, MOVE_MS);
-    }, true);
-    window.addEventListener("popstate", go);
-    window.addEventListener("hashchange", go);
-  })();
+  // Page-specific Back transitions own their motion. Moving the entire panel
+  // here as well made fixed chat chrome and Shop layouts jump a second time.
   sync();
   fmPaint();
   seat();

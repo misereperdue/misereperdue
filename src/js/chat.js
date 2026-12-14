@@ -1532,10 +1532,10 @@
       var lane=row.getAttribute("data-dm") || (row.classList.contains("chat-private") ? "whisper" : "public");
       var prev=lanes.get(lane), grouped=same(prev,row);
       row.classList.toggle("is-cont",grouped);
-      row.classList.remove("has-next");
-      if(grouped)prev.classList.add("has-next");
+      if(prev)prev.classList.toggle("has-next",grouped);
       lanes.set(lane,row);
     });
+    lanes.forEach(function(last){last.classList.remove("has-next");});
   }
   let seenRow=null, seenSocket=null, seenId=null, seenViewer="";
   function latestPublicRow(){
@@ -1554,13 +1554,12 @@
     }
     // Re-query after closing/reopening Globe or switching tabs; don't erase a valid badge on exit.
     if(!row || document.hidden || !viewer){seenId=null;return;}
-    if(p?.readyState!==1)return;
+    if(p?.readyState!==1 || (seenSocket===p && seenId===row.dataset.id))return;
     const box=(row.querySelector(".chat-bubble")||row).getBoundingClientRect(), vv=window.visualViewport;
     const viewportTop=vv?.offsetTop||0, viewportBottom=viewportTop+(vv?.height||innerHeight);
     const header=c.querySelector(".dmx-room-nav"), composer=c.querySelector(".chat-inputrow");
     const top=Math.max(viewportTop,header?.getBoundingClientRect().bottom||0), bottom=Math.min(viewportBottom,composer?.getBoundingClientRect().top||viewportBottom);
     if(!box.width||!box.height||Math.min(box.bottom,bottom)-Math.max(box.top,top)<Math.min(12,box.height))return;
-    if(seenSocket===p && seenId===row.dataset.id)return;
     try{p.send(JSON.stringify({t:"public_seen",id:row.dataset.id}));}
     catch(_){return;}
     seenSocket=p;seenId=row.dataset.id;
@@ -3307,12 +3306,14 @@
         document.addEventListener(
           "load",
           function (e) {
-            var t = e.target;
-            if (Date.now() <= Me && t && ("IMG" === t.tagName || "VIDEO" === t.tagName) && !(t.closest && t.closest("#mp-dock, .mp-profile-bar, .chat-head"))) {
-              if (!Te()) return;
-              if (document.documentElement.classList.contains("mp-chat-loading")) Ae(!0);
-              else window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
-            }
+            var media = e.target, row = media?.closest?.(".chat-msg");
+            if (!row || !c.contains(row) || Date.now() > Me || (media.tagName !== "IMG" && media.tagName !== "VIDEO") ||
+                !media.closest(".chat-bubble-media,.chat-photo-card") || !Te() ||
+                (row.dataset.dm || null) !== (window.MPDM?.target() || null) || mediaPinFrame) return;
+            mediaPinFrame = requestAnimationFrame(function () {
+              mediaPinFrame = 0;
+              if (Date.now() <= Me && row.isConnected && (row.dataset.dm || null) === (window.MPDM?.target() || null)) Ae(true);
+            });
           },
           !0,
         ),
@@ -3462,7 +3463,7 @@
   function Se() {
     return document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 200;
   }
-  var Me = 0;
+  var Me = 0, mediaPinFrame = 0;
   function Te() {
     var e = window.location.hash || "";
     if (
@@ -3494,6 +3495,43 @@
       (document.documentElement.classList.contains("mp-chat-loading") ? Ae(!0) :
         (window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }), qe()));
   }
+  var fadeList, fadeWatch, fadeObserve, fadeNearby = new Set();
+  function writeChatFade(row, opacity) {
+    var value = opacity.toFixed(2);
+    if (row.dataset.fade !== value) {
+      row.dataset.fade = value;
+      row.style.opacity = value;
+      row.style.pointerEvents = opacity < .2 ? "none" : "";
+    }
+  }
+  function fadeCandidates(list) {
+    if (!window.IntersectionObserver || !window.MutationObserver) return list.querySelectorAll(".chat-msg");
+    if (list === fadeList) return fadeNearby;
+    fadeWatch?.disconnect();
+    fadeObserve?.disconnect();
+    fadeList = list;
+    fadeNearby.clear();
+    fadeObserve = new IntersectionObserver(function(entries) {
+      if (fadeList !== list) return;
+      entries.forEach(function(entry) {
+        if (entry.target.parentNode !== list) return;
+        if (entry.isIntersecting && entry.boundingClientRect.height) fadeNearby.add(entry.target);
+        else { fadeNearby.delete(entry.target); writeChatFade(entry.target,0); }
+      });
+      qe();
+    }, {rootMargin:"130px 0px"});
+    function observe(row) { if(row.matches?.(".chat-msg"))fadeObserve.observe(row); }
+    list.querySelectorAll(".chat-msg").forEach(observe);
+    fadeWatch = new MutationObserver(function(records) {
+      records.forEach(function(record) {
+        record.removedNodes.forEach(function(row) { if(row.parentNode !== list) { fadeNearby.delete(row); if(row.nodeType===1)fadeObserve.unobserve(row); } });
+        record.addedNodes.forEach(observe);
+      });
+      qe();
+    });
+    fadeWatch.observe(list,{childList:true});
+    return fadeNearby;
+  }
   var Pe = 0;
   function Ie() {
     if (((Pe = 0), !c) || !c.closest("#journal.on") || c.matches(".dmx-on:not(.dmx-thread)")) return;
@@ -3515,14 +3553,13 @@
       // per dc: bubbles start fading once they are halfway past the nav pill (its measured middle), gone 48px later
       if (dr.height && !dk.classList.contains("mpd-away") && !dk.classList.contains("is-profile-bar") && dr.top < a) a = dr.top + dr.height / 2 + 48;
     }
-    var
-      r = c.querySelectorAll(".chat-msg"),
-      d = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 200,
-      boxes = new Array(r.length),
-      o;
-    for (o = 0; o < r.length; o++) boxes[o] = r[o].getBoundingClientRect();
-    for (o = 0; o < r.length; o++) {
-      var i = boxes[o],
+    var list = Le();
+    if (!list) return;
+    var d = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 200;
+    var boxes = Array.from(fadeCandidates(list), function(row) { return [row,row.getBoundingClientRect()]; });
+    for (var o = 0; o < boxes.length; o++) {
+      var row = boxes[o][0], i = boxes[o][1],
+
         s = (i.top + i.bottom) / 2,
         l = 1;
       i.bottom < n ? (l = 0) : s < n + 44 && (l = Math.max(0, (s - n) / 44));
@@ -3531,12 +3568,7 @@
       else if (!d) {
         s > a - 48 && (u = Math.max(0, (a - s) / 48));
       }
-      var m = (l = Math.min(l, u)).toFixed(2);
-      (r[o].getAttribute("data-fade") !== m &&
-        (r[o].setAttribute("data-fade", m),
-        (r[o].style.opacity = m),
-        (r[o].style.pointerEvents = l < 0.2 ? "none" : "")),
-        r[o].style.filter && (r[o].style.filter = ""));
+      writeChatFade(row, i.height ? Math.min(l,u) : 0);
     }
   }
   function qe() {
@@ -6468,10 +6500,6 @@
                 } else t.classList.remove("clamped");
             });
           })(o),
-          r &&
-            !window.__chatBatchLoading &&
-            Te() &&
-            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }),
           !t && !window.__chatBatchLoading && r)
         ) {
           var lane = e.threadId ? '.chat-msg[data-dm="' + CSS.escape(e.threadId) + '"]' : ".chat-msg:not(.chat-typing-msg):not([data-dm])";
@@ -6483,8 +6511,9 @@
               I.remove(),
               (P = a.querySelectorAll(lane)));
           }
-          P.length <= 100 && Te() && window.scrollTo(0, document.documentElement.scrollHeight);
         }
+        // Never issue smooth and instant scrolls in the same message update.
+        if (r && Te()) Ae(true);
         !window.__chatBatchLoading && qe();
       }
     }
@@ -10494,6 +10523,7 @@
     (window.MPChat.isPaused = function () {
       return l;
     }),
+    (window.MPChat.refreshMessageFades = qe),
     (window.MPChat.initialHistoryReady = function () { return mpInitialHistoryReady; }),
     (window.MPChat.scrollToLatest = function (instant) {
       var e = document.getElementById("journal");

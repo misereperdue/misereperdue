@@ -57,7 +57,11 @@
   function upsert(t) { if(staleMembership(t))return false;revoked.delete(t.id);versions[t.id]=++revision; var i = S.threads.findIndex(function (x) { return x.id === t.id; }); i >= 0 ? (S.threads[i] = t) : S.threads.unshift(t); S.threads.sort(function (a, b) { return (b.lastTs || 0) - (a.lastTs || 0); }); return true; }
 
   /* ---------- shell ---------- */
-  var filt = null, inboxFilter = "all", inboxScroll = 0, inboxReady = false;
+  var filt = null, inboxFilter = "all", inboxScroll = 0, inboxReady = false, savedInbox = null;
+  function saveInbox() {
+    var el = pane && pane.firstElementChild;
+    if (el?.classList.contains("dmx-inbox")) savedInbox = el;
+  }
   function mount() {
     chat = document.getElementById("chat");
     if (!chat) return !!pill;
@@ -121,7 +125,7 @@
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
       clearCallProblem();
-      inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;loading=null;loadError=false;
+      inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;loading=null;loadError=false;
       S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
@@ -158,10 +162,11 @@
   function enterChatHead(head, origin) {
     if (!head || !canMoveChat()) return;
     var rise = origin ? Math.max(0, Math.min(24, (origin.top - head.getBoundingClientRect().top) * .16)) : 8;
-    moveChatContent(head, 17, 268, rise);
+    moveChatContent(head, 13, 205, rise);
   }
   function revealChatMessages() {
-    moveChatContent(chat.querySelector(".chat-msgs"), 16, 298, 5, 18);
+    // Don't transform or fade the entire scrolling message history. The header carries the transition.
+    C().refreshMessageFades?.();
   }
   function showRoomMotion(origin) {
     if (!canMoveChat()) return;
@@ -177,7 +182,7 @@
     S.mode = m === "dms" ? "dms" : "room";
     chat.classList.toggle("dmx-on", S.mode === "dms");
     if (S.mode === "room") {
-      S.cur = null; pane.innerHTML = ""; paintFilter(); paintPill();
+      S.cur = null; saveInbox(); pane.replaceChildren(); paintFilter(); paintPill();
       document.dispatchEvent(new Event("mp-chat-open-room"));
       C().scrollToLatest?.(true);
       showRoomMotion(origin);
@@ -188,9 +193,13 @@
     if (id) return openThread(id);
     S.cur = null;
     paintFilter();
+    if (savedInbox) { if (savedInbox.parentNode !== pane) { pane.replaceChildren(savedInbox); mountInboxGlobe(); } savedInbox = null; }
     renderInbox();
     window.scrollTo(0, inboxScroll);
-    if (returning) moveChatContent(pane.querySelector(".dmx-inbox"), -18, 258, -4);
+    if (returning) {
+      moveChatContent(pane.querySelector(".dmx-inbox-h"), -13, 205, -3);
+      moveChatContent(pane.querySelector(".dmx-inbox-rows"), -13, 226, 3, 12);
+    }
     // The socket keeps a recently fetched inbox current; don't refetch on each Back.
     if (!inboxReady || loadError || Date.now() - inboxSyncedAt > 10000) load();
   }
@@ -392,6 +401,7 @@
     ++threadEpoch;
     S.cur = id;
     document.dispatchEvent(new Event("mp-chat-close-room"));
+    saveInbox();
     pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Opening chat…</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
     paintFilter();
     renderHead();
@@ -437,7 +447,7 @@
       if(C().dmIngest)C().dmIngest(id,j.messages||[]);
       mergeReceipts(id,j.seen);paintReceipts(id);
       if(initial || (prev?.membersV||0)!==(j.thread.membersV||0)){renderHead();paintFilter();paintCall();}
-      if(initial && (!hadRows || document.documentElement.classList.contains("mp-chat-loading"))) C().scrollToLatest?.(true);
+      if(initial && !hadRows && !document.documentElement.classList.contains("mp-chat-loading")) C().scrollToLatest?.(true);
       paintPill();
       markRead(id);
     }).catch(function(){if(initial&&current())toast("Couldn’t load messages yet. Retrying…");}).finally(function(){if(historyRequest===req)historyRequest=null;});
@@ -459,7 +469,10 @@
       sub='<small class="dmx-head-presence" aria-hidden="true" style="--dmx-presence-delay:-'+Math.round(phase)+'ms"><span>'+esc(members)+'</span><span>'+esc(online)+'</span></small><span class="gl-sr" id="dmx-head-counts">'+esc(members+", "+online)+'</span>';
       describe=' aria-describedby="dmx-head-counts"';
     }
-    h.innerHTML = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + "</button>" + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group"' + describe + ' aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + stack(t, 26) + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b>" + sub + "</span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options">' + '<svg viewBox="0 0 24 24" class="dmx-fill" aria-hidden="true"><circle cx="5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="19" cy="12" r="1.65"/></svg>' + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phoneF + "</button>";
+    var headMarkup = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + "</button>" + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group"' + describe + ' aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + stack(t, 26) + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b>" + sub + "</span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options">' + '<svg viewBox="0 0 24 24" class="dmx-fill" aria-hidden="true"><circle cx="5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="19" cy="12" r="1.65"/></svg>' + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phoneF + "</button>";
+    // An unchanged snapshot should not rebuild the moving header or reset the presence text.
+    var headKey = headMarkup.replace(/--dmx-presence-delay:-\d+ms/, "--dmx-presence-delay");
+    if (h._dmxHeadKey !== headKey) { h._dmxHeadKey = headKey; h.innerHTML = headMarkup; }
     var hd = pane.querySelector(".dmx-head.open");
     hd && renderDrop(t);
     paintFilter();
