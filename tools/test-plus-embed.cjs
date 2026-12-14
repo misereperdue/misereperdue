@@ -22,8 +22,10 @@ const track={trackId:100,trackName:'Nights',artistName:'Frank Ocean',collectionN
   else if(u.pathname==='/api/profile/music')d={ok:true,listening:{title:'Nights',artist:'Frank Ocean',url:URL1,provider:'apple'}};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*'}});});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
- await p.goto(ORIGIN+'/#journal');await p.locator('.chat-plus').waitFor({timeout:15000});await p.waitForTimeout(800);
- const inp=p.locator('#chat .chat-inputbar input').first();
+ await p.goto(ORIGIN+'/#journal');
+ await p.locator('.dmx-globe-row').click();
+ await p.locator('.chat-plus').waitFor({timeout:15000});await p.waitForTimeout(800);
+ const inp=p.locator('#chat .chat-inputbar textarea').first();
  async function send(text,typed){await p.evaluate(()=>localStorage.clear()||localStorage.setItem('chat_token','test-only'));
   if(typed){await inp.click();await inp.pressSequentially(text,{delay:5});}else await inp.fill(text);
   await p.locator('#chat .chat-inputbar .chat-send').click();await p.waitForTimeout(900);

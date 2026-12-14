@@ -20,7 +20,9 @@ const track={trackId:100,trackName:'Nights',artistName:'Frank Ocean',collectionN
   else if(u.pathname==='/api/profile/music'){const url=u.searchParams.get('url');d={ok:true,listening:{title:url===URL2?'Pink + White':'Nights',artist:'Frank Ocean',url,art:null,provider:url===URL2?'spotify':'apple'}};}
   else if(u.pathname==='/api/profile'){saved.push(body);me.listening=body.listening;d={ok:true,user:{...me}};}
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*'}});});
- const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(ORIGIN+'/#journal');await p.locator('.chat-plus').waitFor({timeout:15000});await p.waitForTimeout(600);
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(ORIGIN+'/#journal');
+ await p.locator('.dmx-globe-row').click();
+ await p.locator('.chat-plus').waitFor({timeout:15000});await p.waitForTimeout(600);
 
  // 1. + Music picker: pick and send -> Listening saved.
  await p.locator('.chat-plus').click();await p.waitForTimeout(350);await p.locator('[data-act="music"]').click();await p.locator('.chat-music-q').fill('nights');
@@ -29,7 +31,7 @@ for(let i=0;i<40&&!saved.length;i++)await p.waitForTimeout(100);
  assert.equal(sends.at(-1).text,URL1);assert.equal(saved.length,1,'profile saved once');assert.equal(saved[0].listening.title,'Nights');assert.equal(saved[0].listening.url,URL1);
 
  // 2. Pasted song link sent as a message -> Listening updated.
- const inp=p.locator('#chat .chat-inputbar input');await inp.fill(URL2);await p.locator('#chat .chat-inputbar .chat-send').click();
+ const inp=p.locator('#chat .chat-inputbar textarea');await inp.fill(URL2);await p.locator('#chat .chat-inputbar .chat-send').click();
  for(let i=0;i<40&&saved.length<2;i++)await p.waitForTimeout(100);assert.equal(saved.length,2);assert.equal(saved[1].listening.title,'Pink + White');
 
  // 3. Same song again: no redundant save. Plain text: none.
