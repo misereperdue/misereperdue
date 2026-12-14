@@ -2702,7 +2702,10 @@
       list.style.transition = "none";
       list.style.transform = "";
       list.style.setProperty("--kb-shift", shift + "px");
-      pinned && window.scrollTo(0, document.documentElement.scrollHeight);
+      // During iOS dismissal, scrolling the root while WebKit is still panning
+      // can pin the app at the keyboard's old position. Settle the scroll first.
+      if (pinned && !shift && iosAccessory && dockHold) dockPin = true;
+      else if (pinned) window.scrollTo(0, document.documentElement.scrollHeight);
       window.MPDock && MPDock.kb && MPDock.kb();
     }
     /* wait until the keyboard edge reads the same twice in a row (about 120 ms) before moving anything */
@@ -2794,28 +2797,47 @@
        phase on viewport events (not after a debounce that can miss a quick open/close).
        Release stale focus only after the viewport is full again, never while typing. */
     var keyboardCloseTimer=0, keepKeyboardUntil=0, lastSendPointer=-Infinity;
-    var vv = window.visualViewport, dockSettleTimer = 0, dockClosingAt = 0, chatPanel = a.closest("#journal");
+    var vv = window.visualViewport, dockSettleTimer = 0, dockHold = false, dockPin = false, dockClosingAt = 0, dockRestSamples = 0, chatPanel = a.closest("#journal");
     var iosAccessory = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     var html = document.documentElement;
     function composerVisible() {
       return a.isConnected && (!chatPanel || chatPanel.classList.contains("on")) &&
         !(c.classList.contains("dmx-on") && !c.classList.contains("dmx-thread"));
     }
+    function holdChatDock() {
+      if (dockHold) return;
+      dockHold = true;
+      html.classList.add("mp-chat-keyboard-transit");
+    }
     function settleChatDock() {
-      clearTimeout(dockSettleTimer);
-      if (!html.classList.contains("mp-chat-keyboard-transit")) return;
-      // Wait for the viewport's last resize/pan after blur; don't flash a
-      // lifted dock between keyboard dismissal and the new page's first frame.
+      if (!dockHold || dockSettleTimer) return;
       if (!dockClosingAt) dockClosingAt = performance.now();
       dockSettleTimer = setTimeout(function () {
-        if (mpComposerViewport.signal.aborted || document.activeElement !== a || !composerVisible()) {
-          if (vv && vv.scale !== undefined && vv.scale === 1 && KB.max - vv.height > 80 &&
-              performance.now() - dockClosingAt < 850) { settleChatDock(); return; }
-          dockClosingAt = 0;
-          html.classList.remove("mp-chat-keyboard-transit");
-          window.MPDock?.kb?.();
+        dockSettleTimer = 0;
+        if (document.activeElement === a && composerVisible()) return;
+        // height can recover before offsetTop (or with only the accessory
+        // strip left). Both the document and the visual viewport must settle
+        // before the dock reappears. Don't block navigation on a stale offset
+        // forever if both height readings already show the restored window.
+        var age = performance.now() - dockClosingAt;
+        var offset = vv && vv.scale === 1 ? Math.abs(vv.offsetTop || 0) : 0;
+        var gap = vv ? (KB.max || vv.height) - Math.min(vv.height, window.innerHeight) : 0;
+        if (gap > 16 || offset > 2) {
+          dockRestSamples = 0;
+          if (age < 1350 || (gap > 95 && age < 2100)) { settleChatDock(); return; }
+        } else if (++dockRestSamples < 2) {
+          settleChatDock();
+          return;
         }
-      }, 220);
+        if (dockPin && composerVisible()) {
+          var root = document.scrollingElement || html;
+          window.scrollTo({top:Math.max(0, root.scrollHeight - root.clientHeight),behavior:"instant"});
+        }
+        dockPin = dockHold = false;
+        dockClosingAt = dockRestSamples = 0;
+        window.MPDock?.kb?.();
+        html.classList.remove("mp-chat-keyboard-transit");
+      }, dockClosingAt && performance.now() - dockClosingAt > 100 ? 90 : 180);
     }
     function releaseHiddenComposer() {
       if (!composerVisible() && document.activeElement === a) {
@@ -2839,10 +2861,13 @@
     function settleKeyboardClose() {
       keyboardCloseTimer = 0;
       if (!a.isConnected || document.activeElement !== a || !KB.seen || !vv) return;
-      if (rememberKeyboardFrame() || !KB.seen || KB.max - vv.height > 65) return;
+      if (rememberKeyboardFrame() || !KB.seen || KB.max - vv.height > 95) return;
       var grace = keepKeyboardUntil - performance.now();
       if (grace > 0) { keyboardCloseTimer = setTimeout(settleKeyboardClose, grace + 30); return; }
       KB.seen = 0;
+      // Only change focus after a real close. WebKit can keep the field and
+      // the accessory controls active for the last 40–90px of retraction.
+      if (iosAccessory) holdChatDock();
       a.blur();
     }
     function keyboardFrame() {
@@ -2850,13 +2875,14 @@
       releaseHiddenComposer();
       if (!a.isConnected || document.activeElement !== a) { cancelKeyboardClose(); settleChatDock(); return; }
       clearTimeout(dockSettleTimer);
-      dockClosingAt = 0;
-      if (iosAccessory && composerVisible()) html.classList.add("mp-chat-keyboard-transit");
+      dockSettleTimer = 0;
+      dockClosingAt = dockRestSamples = 0;
       if (iosAccessory && open) {
+        if (composerVisible()) holdChatDock();
         KB.seen = 1;
         cancelKeyboardClose();
-      } else if (KB.seen && KB.max - vv.height <= 65 && !keyboardCloseTimer) {
-        keyboardCloseTimer = setTimeout(settleKeyboardClose, 100);
+      } else if (KB.seen && KB.max - vv.height <= 95 && !keyboardCloseTimer) {
+        keyboardCloseTimer = setTimeout(settleKeyboardClose, 135);
       }
       i();
     }
