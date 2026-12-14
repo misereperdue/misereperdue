@@ -7,7 +7,7 @@
   var API = "https://api.misereperdue.com";
   var ICE = [{ urls: "stun:stun.cloudflare.com:3478" }, { urls: "stun:stun.l.google.com:19302" }];
   var S = { mode: "dms", threads: [], cur: null, reads: Object.create(null), readSent: Object.create(null), call: null, ring: null, calls: {}, speaking: Object.create(null), muted: Object.create(null) };
-  var historyRequest = null, lastHistorySync = 0;
+  var historyRequest = null, lastHistorySync = 0, inboxSyncedAt = 0;
   var delivered = new Set(), revoked = new Map(), unreadSnapshot = new Map();
   var chat, pill, pane, ringBar, loading=null, loadedUser="", loadError=false, threadEpoch=0, revision=0, readTimers=new Map(), versions=Object.create(null), account=null,pageObserver=null,observedPage=null;
   function C() { return window.MPChat || {}; }
@@ -121,7 +121,7 @@
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
       clearCallProblem();
-      threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;loading=null;loadError=false;
+      inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;loading=null;loadError=false;
       S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
@@ -135,9 +135,8 @@
   }
   // Animate only the incoming content. The chat itself, fixed composer and
   // scroll position stay put; old messages are filtered before the first frame.
-  var chatMotions = new Set(), roomRevealWatch = null;
+  var chatMotions = new Set();
   function cancelChatMotion() {
-    if (roomRevealWatch) { roomRevealWatch.disconnect(); roomRevealWatch = null; }
     chatMotions.forEach(function (a) { a.cancel(); });
     chatMotions.clear();
   }
@@ -145,35 +144,31 @@
     return !!chat?.closest("#journal.on") && !document.hidden &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
-  function moveChatContent(el, fromX, duration) {
+  function moveChatContent(el, x, duration, y, delay) {
     if (!el?.animate || !canMoveChat()) return;
-    // Anchored glide: the message stream stays pixel-aligned with the composer.
-    // Only the header and inbox hint at the direction of navigation.
-    var settleX = fromX < 0 ? -2 : 1;
     var a = el.animate([
-      {opacity:fromX ? .83 : .78,transform:fromX ? "translateX(" + fromX + "px)" : "none"},
-      {opacity:.96,transform:fromX ? "translateX(" + settleX + "px)" : "none",offset:.66},
-      {opacity:1,transform:"none"}
-    ],{duration:duration,easing:"cubic-bezier(.22,.68,.30,1)"});
+      {opacity:.52,transform:"translate3d(" + x + "px," + (y || 0) + "px,0)"},
+      {opacity:1,transform:"translate3d(0,0,0)"}
+    ],{duration:duration,delay:delay||0,fill:"backwards",easing:"cubic-bezier(.20,.76,.23,1)"});
     a.id = "dm-chat-enter";
     chatMotions.add(a);
     a.onfinish = a.oncancel = function () { chatMotions.delete(a); };
   }
-  function showRoomMotion() {
-    if (!canMoveChat()) return;
-    moveChatContent(chat.querySelector(".dmx-room-nav"), 7, 148);
-    var root = document.documentElement;
-    function reveal() {
-      if (root.classList.contains("mp-chat-loading")) return;
-      if (roomRevealWatch) { roomRevealWatch.disconnect(); roomRevealWatch = null; }
-      if (S.mode === "room") moveChatContent(chat.querySelector(".chat-msgs"), 0, 125);
-    }
-    if (root.classList.contains("mp-chat-loading") && window.MutationObserver) {
-      roomRevealWatch = new MutationObserver(reveal);
-      roomRevealWatch.observe(root,{attributes:true,attributeFilter:["class"]});
-    } else if (!root.classList.contains("mp-chat-loading")) reveal();
+  // Carry the row's upward motion into the title without moving the fixed composer.
+  function enterChatHead(head, origin) {
+    if (!head || !canMoveChat()) return;
+    var rise = origin ? Math.max(0, Math.min(24, (origin.top - head.getBoundingClientRect().top) * .16)) : 8;
+    moveChatContent(head, 17, 268, rise);
   }
-  function setMode(m, id) {
+  function revealChatMessages() {
+    moveChatContent(chat.querySelector(".chat-msgs"), 16, 298, 5, 18);
+  }
+  function showRoomMotion(origin) {
+    if (!canMoveChat()) return;
+    enterChatHead(chat.querySelector(".dmx-room-nav"),origin);
+    if (!document.documentElement.classList.contains("mp-chat-loading")) revealChatMessages();
+  }
+  function setMode(m, id, origin) {
     if (!mount()) return;
     paintPill();
     var returning = S.mode === "room" || !!S.cur;
@@ -185,7 +180,7 @@
       S.cur = null; pane.innerHTML = ""; paintFilter(); paintPill();
       document.dispatchEvent(new Event("mp-chat-open-room"));
       C().scrollToLatest?.(true);
-      showRoomMotion();
+      showRoomMotion(origin);
       return;
     }
     document.dispatchEvent(new Event("mp-chat-close-room"));
@@ -195,8 +190,9 @@
     paintFilter();
     renderInbox();
     window.scrollTo(0, inboxScroll);
-    if (returning) moveChatContent(pane.querySelector(".dmx-inbox"), -8, 168);
-    load();
+    if (returning) moveChatContent(pane.querySelector(".dmx-inbox"), -18, 258, -4);
+    // The socket keeps a recently fetched inbox current; don't refetch on each Back.
+    if (!inboxReady || loadError || Date.now() - inboxSyncedAt > 10000) load();
   }
   function load() {
     var user=low((me()||{}).username);
@@ -208,7 +204,7 @@
     var request=api("/api/dms").then(function(j){
       if(low((me()||{}).username)!==user)return;
       if(!j||!j.ok||!Array.isArray(j.threads))throw Error("unavailable");
-      loadError=false;inboxReady=true;
+      loadError=false;inboxReady=true;inboxSyncedAt=Date.now();
       // Merge around newer live events/read receipts rather than issuing another inbox fetch.
       var old=S.threads,seen=new Set();
       S.threads=j.threads.filter(function(t){return !(revoked.has(t.id)&&Number.isSafeInteger(t.membersV)&&t.membersV<=revoked.get(t.id))&&!((versions[t.id]||0)>rev&&!old.some(function(x){return x.id===t.id;}));}).map(function(t){seen.add(t.id);var newer=old.find(function(x){return x.id===t.id;});if(newer&&((versions[t.id]||0)>rev||(newer.membersV||0)>(t.membersV||0)))return newer;revoked.delete(t.id);noteUnreadSnapshot(t);S.calls[t.id]=t.call||[];return keepNewerPreview(t,newer);});
@@ -390,7 +386,7 @@
   }
 
   /* ---------- thread ---------- */
-  function openThread(id, animate) {
+  function openThread(id, animate, origin) {
     cancelChatMotion();
     closeDrop();
     ++threadEpoch;
@@ -402,22 +398,26 @@
     paintCall();
     var list = chat.querySelector(".chat-msgs"), cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
     if (animate !== false) {
-      moveChatContent(pane.querySelector(".dmx-head-row"), 7, 148);
+      enterChatHead(pane.querySelector(".dmx-head-row"),origin);
       if (cached) {
         C().scrollToLatest?.(true);
-        moveChatContent(list, 0, 125);
+        revealChatMessages();
+      } else {
+        document.dispatchEvent(new CustomEvent("mp-chat-open-thread",{detail:id}));
       }
     }
-    syncThread(id,true,animate !== false && !cached ? function () {
-      moveChatContent(chat.querySelector(".chat-msgs"), 0, 125);
-    } : null);
+    var epoch = threadEpoch;
+    Promise.resolve(syncThread(id,true)).then(function () {
+      if (epoch === threadEpoch && S.cur === id) document.dispatchEvent(new CustomEvent("mp-chat-thread-ready",{detail:id}));
+    });
     thread(id) || load();
   }
-  function syncThread(id, initial, positioned) {
+  function syncThread(id, initial) {
     if(!id || S.mode!=="dms" || S.cur!==id || (!initial&&!threadVisible(id))) return;
     var epoch=threadEpoch, owner=low((me()||{}).username);
     if(!owner)return;
     if(historyRequest&&historyRequest.epoch===epoch&&historyRequest.owner===owner)return historyRequest.promise;
+    var hadRows = !!chat.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
     var req={epoch:epoch,owner:owner}, requestedMembersV=thread(id)?.membersV||0;
     function current(){return epoch===threadEpoch&&S.cur===id&&S.mode==="dms"&&low((me()||{}).username)===owner;}
     lastHistorySync=Date.now();
@@ -437,7 +437,7 @@
       if(C().dmIngest)C().dmIngest(id,j.messages||[]);
       mergeReceipts(id,j.seen);paintReceipts(id);
       if(initial || (prev?.membersV||0)!==(j.thread.membersV||0)){renderHead();paintFilter();paintCall();}
-      if(initial){C().scrollToLatest?.(true);positioned?.();}
+      if(initial && (!hadRows || document.documentElement.classList.contains("mp-chat-loading"))) C().scrollToLatest?.(true);
       paintPill();
       markRead(id);
     }).catch(function(){if(initial&&current())toast("Couldn’t load messages yet. Retrying…");}).finally(function(){if(historyRequest===req)historyRequest=null;});
@@ -519,12 +519,12 @@
   }
   function threadVisible(id){var page=document.getElementById("journal");return !document.hidden&&S.mode==="dms"&&S.cur===id&&page&&page.classList.contains("on");}
   function markRead(id) {
-    if(!threadVisible(id))return;
+    if(!threadVisible(id)||document.documentElement.classList.contains("mp-chat-loading"))return;
     if (readTimers.has(id)) return;
     var owner = low((me() || {}).username);
     readTimers.set(id, setTimeout(function() {
       readTimers.delete(id);
-      if (!owner || low((me() || {}).username) !== owner || !threadVisible(id)) return;
+      if (!owner || low((me() || {}).username) !== owner || !threadVisible(id) || document.documentElement.classList.contains("mp-chat-loading")) return;
       var composer=chat&&chat.querySelector(".chat-inputrow"), floor=Math.min(window.innerHeight,composer ? composer.getBoundingClientRect().top : window.innerHeight);
       var rows=dmRows(id).filter(function(row){var r=row.getBoundingClientRect();return r.bottom>0&&r.top<floor&&r.height>0;});
       var row=rows[rows.length-1], sent=S.readSent[id];
@@ -559,7 +559,7 @@
   }
   function onPaneClick(e) {
     var o = e.target.closest("[data-open]");
-    if (o) { inboxScroll = window.scrollY; return openThread(o.getAttribute("data-open")); }
+    if (o) { inboxScroll = window.scrollY; return openThread(o.getAttribute("data-open"), true, canMoveChat() ? o.getBoundingClientRect() : null); }
     var filter = e.target.closest("[data-filter]");
     if (filter) { inboxFilter = filter.dataset.filter; renderInbox(); return; }
     var b = e.target.closest("[data-act]");
@@ -567,7 +567,7 @@
     var a = b.getAttribute("data-act"), t = thread(S.cur);
     if (a === "retry") return load();
     if (a === "new") return newSheet("", false);
-    if (a === "room") { inboxScroll = window.scrollY; return setMode("room"); }
+    if (a === "room") { inboxScroll = window.scrollY; return setMode("room", null, canMoveChat() ? b.getBoundingClientRect() : null); }
     if (a === "back") return setMode("dms");
     if (a === "edit" && t) return toggleDrop(t);
     if (a === "remove-open" && t && t.canRemoveMembers) {
@@ -1194,6 +1194,10 @@
     } else if (tries > 60) clearInterval(boot);
   }, 500);
   document.addEventListener("visibilitychange",function(){if(!document.hidden)catchUpDM();});
+  document.addEventListener("mp-chat-cover-revealed",function(){
+    if (S.cur || S.mode === "room") revealChatMessages();
+    if (S.cur) markRead(S.cur);
+  });
   window.addEventListener("scroll",function(){if(S.cur)markRead(S.cur);},{passive:true});
   document.addEventListener("mp-dismiss-menu",closeDrop);
   window.MPDM = { dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, call: joinCall, leave: leaveCall, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };

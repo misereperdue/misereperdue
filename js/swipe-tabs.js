@@ -3,21 +3,21 @@
 (function () {
   "use strict";
   var standalone = navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
-  if (!standalone && !new URLSearchParams(location.search).has("swipetest")) return;
+  var gestures = standalone || new URLSearchParams(location.search).has("swipetest");
   var page = document.querySelector("main.page"), nav = document.getElementById("nav");
   if (!page || !nav) return;
   var RM = matchMedia("(prefers-reduced-motion: reduce)");
   var SKIP = "input,textarea,select,[contenteditable]:not([contenteditable=false]),canvas,video,iframe,[role=slider],.chat-bubble,.chat-photo-card,.chat-photo-stacked,.no-swipe,[data-noswipe],[data-social-stack],.mp-notice-picker,.gl-nav,[role=tablist],.dash-tabs,.chat-tabs,.dmx-inbox-filters,.dmx-head,.dmx-room-nav,.carousel,.fd-car-deck,.fd-v-strip,.vip-3d,.vipc,.fd-rbar,.chat-inputrow,.chat-plus-menu";
   var MODAL = "dialog[open],[aria-modal=true]:not([hidden]),.sheet.open,.sheet.on,.modal.open,.modal.on,#mp-dock.is-profile-bar,.fm-scrim,.chat-zoom";
   var EASE = "cubic-bezier(.22,.72,.24,1)";
-  var active = null, pending = 0, frame = 0, watchdog = 0, effects = [];
-  document.documentElement.classList.add("mp-page-swipe");
+  var active = null, swiping = false, frame = 0, watchdog = 0, effects = [];
+  if (gestures) document.documentElement.classList.add("mp-page-swipe");
 
   function edge(x) { return x <= 18 || x >= document.documentElement.clientWidth - 18; }
   // Safari can claim edge input before touchmove. Consume only the outer gutter
   // and don't remap these gestures to Back. Keep browser Back and in-app buttons intact.
   document.addEventListener("touchstart", function (e) {
-    if (e.touches.length === 1 && edge(e.touches[0].clientX) && e.cancelable) e.preventDefault();
+    if (gestures && e.touches.length === 1 && edge(e.touches[0].clientX) && e.cancelable) e.preventDefault();
   }, {capture:true, passive:false});
   function panel() { return page.querySelector(":scope > .panel.on"); }
   function route(p) { return p.id === "product" ? "shop" : p.id; }
@@ -86,16 +86,21 @@
       return !el.matches(".gl-nav,.fd-thread-head,.fd-thbar,.fd-rbar") && !/^(fixed|sticky)$/.test(getComputedStyle(el).position);
     }) : [];
   }
-  function animate(el, from, to, opacity, ms, fill) {
+  function animate(el, from, opacity, ms, ease) {
     if (!el.animate) return;
-    var frames = [{translate:from+"px 0"},{translate:to+"px 0"}];
-    if (opacity) { frames[0].opacity = opacity[0]; frames[1].opacity = opacity[1]; }
-    var anim = el.animate(frames,{duration:ms,easing:EASE,fill:fill || "none"});
+    var frames = [{translate:from+"px 0",opacity:opacity},{translate:"0px 0",opacity:1}];
+    var anim = el.animate(frames,{duration:ms,easing:ease || EASE});
     effects.push(anim);
-    anim.onfinish = function () {
-      if (fill) return;
+    anim.onfinish = anim.oncancel = function () {
       var i = effects.indexOf(anim); if (i >= 0) effects.splice(i,1);
     };
+  }
+  function enter(p, from, velocity) {
+    if (RM.matches || document.hidden) return;
+    // Carry the flick into the destination, then let it settle without an
+    // intermediate, almost-blank page. Only the content pieces move.
+    var duration = velocity > .7 ? 255 : 300;
+    movers(p).forEach(function (el) { animate(el,from,.82,duration,"cubic-bezier(.16,.70,.24,1)"); });
   }
   function clearEffects() { effects.splice(0).forEach(function (a) { a.cancel(); }); }
   function detach(st) {
@@ -110,13 +115,12 @@
     if (st && st.movers) st.movers.forEach(function (m) { m.el.style.translate = m.original; });
   }
   function abandon() {
-    clearTimeout(pending); pending = 0;
     detach(active); clearDrag(active); active = null; clearEffects();
   }
   function settle(st) {
     clearDrag(st);
     if (!st || RM.matches || !st.movers) return;
-    st.movers.forEach(function (m) { animate(m.el, st.x, 0, null, 180); });
+    st.movers.forEach(function (m) { animate(m.el, st.x, 1, 220); });
   }
   function kickWatch() {
     clearTimeout(watchdog);
@@ -130,7 +134,8 @@
     st.movers.forEach(function (m) { m.el.style.translate = st.x + "px 0"; });
   }
   document.addEventListener("touchstart", function (e) {
-    if (active || pending) { abandon(); return; }
+    if (!gestures) return;
+    if (active) { abandon(); return; }
     if (e.defaultPrevented || e.touches.length !== 1 || blocked()) return;
     var t = e.touches[0], el = e.target;
     if (!page.contains(el) && el !== document.body && el !== document.documentElement) return;
@@ -181,29 +186,23 @@
     var width = document.documentElement.clientWidth;
     var flick = performance.now() - st.at < 95 && Math.abs(st.velocity) > .44 && Math.sign(st.velocity) === Math.sign(st.dx);
     if (!st.locked || (!back && !target) || panel() !== st.p || key(st.p) !== st.pageKey || (Math.abs(st.dx) < width*.26 && !(Math.abs(st.dx) >= 32 && flick))) { settle(st); return; }
-    function commit() {
-      pending = 0;
-      clearDrag(st); clearEffects();
-      if (panel() !== st.p || key(st.p) !== st.pageKey || blocked()) return;
+    if (blocked()) { settle(st); return; }
+    clearDrag(st); clearEffects();
+    swiping = true;
+    try {
       if (back) {
-        if (!backOne(st.p, st.detail)) return; // the destination's Back animation takes over
+        if (!backOne(st.p, st.detail)) return; // use the matching nested Back animation
       } else {
         if (!tabs(route(st.p)).includes(target)) return;
         target.click();
       }
-      var next = panel();
-      if (next && (next !== st.p || back) && !RM.matches) movers(next).forEach(function (el) {
-        animate(el,dir*Math.min(70,width*.17),0,[.68,1],220);
-      });
-    }
-    if (RM.matches || !st.movers || !st.movers.length) { commit(); return; }
-    var endX = -dir*Math.max(Math.abs(st.x)+14,Math.min(126,width*.30));
-    st.movers.forEach(function (m) {
-      m.el.style.translate = m.original;
-      animate(m.el,st.x,endX,[1,.63],85,"both");
-    });
-    pending = setTimeout(commit,85);
+      var next = panel(), velocity = flick ? Math.abs(st.velocity) : 0;
+      if (next && (next !== st.p || back)) {
+        enter(next,dir*Math.min(132,width*.34,56+Math.abs(st.x)*.52+velocity*18),velocity);
+      }
+    } finally { swiping = false; }
   }
+
   function cancel() {
     var st = active;
     detach(st); active = null; settle(st);
@@ -211,8 +210,19 @@
   page.addEventListener("touchmove",move,{passive:false});
   page.addEventListener("touchend",end,{passive:true});
   page.addEventListener("touchcancel",cancel,{passive:true});
-  nav.addEventListener("click",function () { if (active || pending) abandon(); },true);
+  nav.addEventListener("click",function (e) {
+    if (swiping) return;
+    var before = panel(), button = e.target.closest("button[data-view]:not(#post-btn)");
+    if (!before || !button || route(before) === button.dataset.view || before.id === "product") return;
+    abandon();
+    var ordered = tabs(route(before));
+    var direction = Math.sign(ordered.indexOf(button) - ordered.findIndex(function (tab) { return tab.dataset.view === route(before); })) || 1;
+    requestAnimationFrame(function () {
+      var after = panel();
+      if (after && after !== before && route(after) === button.dataset.view) enter(after,direction*34,0);
+    });
+  },true);
   document.addEventListener("visibilitychange",function () { if (document.hidden) abandon(); });
-  window.addEventListener("hashchange",abandon);
+  window.addEventListener("hashchange",function () { if (active) abandon(); });
   window.addEventListener("resize",abandon);
 })();

@@ -317,14 +317,47 @@
     var ids = (o && o.media || []).slice();
     var v = el("div", "fd-viewer"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Photo");
     var strip = el("div", "fd-v-strip");
-    ids.forEach(function (id) {
-      var f = el("div", "fd-v-frame");
-      var src = o.srcs && o.srcs[id] || media(id), kd = o.mk && o.mk[id];
-      if (kd === "gif") { var gv = el("video"); gv.muted = true; gv.loop = true; gv.autoplay = true; gv.playsInline = true; gv.setAttribute("playsinline", ""); gv.setAttribute("muted", ""); gv.src = src; f.appendChild(gv); }
-      else if (isVid(o, id)) { var vd = el("video"); vd.controls = true; vd.playsInline = true; vd.setAttribute("playsinline", ""); vd.preload = "metadata"; vd.src = src; o.at && o.at[id] && (vd.currentTime = o.at[id]); f.appendChild(vd); }
-      else { var img = el("img"); img.alt = ""; img.decoding = "async"; img.src = src; f.appendChild(img); }
-      strip.appendChild(f);
-    });
+    var frames = ids.map(function () { var frame = el("div", "fd-v-frame"); strip.appendChild(frame); return frame; });
+    var cur = -1, closed = false;
+    function loadFrame(i, foreground) {
+      var frame = frames[i], id = ids[i];
+      if (!frame || closed) return null;
+      if (frame.firstElementChild) {
+        var existing = frame.firstElementChild;
+        if (foreground && existing.tagName === "IMG") existing.fetchPriority = "high";
+        return existing;
+      }
+      var src = o.srcs && o.srcs[id] || media(id), kd = o.mk && o.mk[id], node;
+      if (kd === "gif" || isVid(o, id)) {
+        node = el("video");
+        node.playsInline = true; node.setAttribute("playsinline", ""); node.preload = "metadata";
+        if (kd === "gif") { node.muted = true; node.loop = true; node.setAttribute("muted", ""); }
+        else node.controls = true;
+        node.src = src;
+        if (o.at && o.at[id]) node.currentTime = o.at[id];
+      } else {
+        node = el("img"); node.alt = ""; node.decoding = "async";
+        node.fetchPriority = foreground ? "high" : "low";
+        node.src = src;
+      }
+      frame.appendChild(node);
+      return node;
+    }
+    function warmNeighbors(i, node) {
+      function warm() {
+        if (closed || cur !== i) return;
+        [i + 1, i - 1].forEach(function (j) {
+          var id = ids[j];
+          if (id != null && o.mk?.[id] !== "gif" && !isVid(o, id)) loadFrame(j, false);
+        });
+      }
+      if (node && node.tagName === "IMG" && !node.complete) {
+        node.addEventListener("load", warm, {once:true});
+        node.addEventListener("error", warm, {once:true});
+      } else warm();
+    }
+    // Start the tapped item immediately. Distant slides cost nothing until approached.
+    loadFrame(start, true);
     var x = btn("fd-v-x", I.close, "Close");
     var count = el("span", "fd-v-n");
     var dots = el("div", "fd-v-dots");
@@ -343,7 +376,6 @@
       }catch(err){toast("Couldn’t download this file.");}finally{download.disabled=false;}
     };
     v.append(strip, x, download,count, dots, info); document.body.appendChild(v);
-    var cur = -1;
     function paintInfo(i) {
       var id = ids[i], cr = o.credit && o.credit[id];
       info.replaceChildren();
@@ -385,7 +417,8 @@
     }
     function mark() {
       var i = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth));
-      if (i === cur) return; cur = i;
+      if (!frames[i] || closed || i === cur) return; cur = i;
+      warmNeighbors(i, loadFrame(i, true));
       [].forEach.call(dots.children, function (d, j) { d.classList.toggle("on", j === i); });
       count.textContent = ids.length > 1 ? i + 1 + " of " + ids.length : "";
       [].forEach.call(strip.querySelectorAll("video"), function (vd) { var mine = vd.parentNode === strip.children[i]; if (!mine) vd.pause(); else if (!RM.matches) { var p = vd.play(); p && p.catch && p.catch(function () {}); } });
@@ -394,7 +427,7 @@
     strip.addEventListener("scroll", mark, { passive: true });
     requestAnimationFrame(function () { strip.scrollLeft = start * strip.clientWidth; mark(); v.classList.add("is-in"); });
     v._close = function () { close(); };
-    function close() { v._ibRO?.disconnect();v.classList.remove("is-in"); document.removeEventListener("keydown", key); [].forEach.call(strip.querySelectorAll("video"), function (vd) { vd.pause(); }); setTimeout(function () { v.remove(); }, RM.matches ? 0 : 220); }
+    function close() { if (closed) return; closed = true; v._ibRO?.disconnect();v.classList.remove("is-in"); document.removeEventListener("keydown", key); [].forEach.call(strip.querySelectorAll("video"), function (vd) { vd.pause(); }); setTimeout(function () { v.remove(); }, RM.matches ? 0 : 220); }
     function key(e) { if (e.key === "Escape") close(); }
     document.addEventListener("keydown", key);
     x.addEventListener("click", close);

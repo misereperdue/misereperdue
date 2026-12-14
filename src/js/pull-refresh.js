@@ -54,14 +54,19 @@
     var k = [{ opacity: 0, transform: "scale(0) rotate(-40deg)", offset: 0 }, { opacity: 0, transform: "scale(0) rotate(-40deg)", offset: o(W_SNAP + 40) }, { opacity: .9, transform: "scale(1) rotate(20deg)", offset: o(W_SNAP + 170), easing: "cubic-bezier(.2,.8,.2,1)" }, { opacity: 0, transform: "scale(.3) rotate(70deg)", offset: o(W_SNAP + 560) }, { opacity: 0, transform: "scale(0)", offset: 1 }];
     return WF[from] = { g: g, r: r, f: f, k: k };
   }
+  function playWink(mark, from, duration) {
+    if (!mark || !mark.animate) return [];
+    var targetLid = mark.querySelector(".mp-pr-r");
+    var o = { duration: duration, easing: "linear" };
+    var F = winkFrames(from);
+    return [mark.animate(F.g, o), targetLid.animate(F.r, o),
+      mark.querySelector(".mp-pr-face").animate(F.f, o),
+      mark.querySelector(".mp-pr-spark").animate(F.k, o)];
+  }
   function wink(from) {
     if (!eyes || !eyes.animate) return;
-    var o = { duration: W_DUR, easing: "linear" };
     if (RM.matches) { eyes.animate([{ opacity: 1 }, { opacity: .45 }, { opacity: 1 }], { duration: 900, easing: "ease-in-out" }); return; }
-    var F = winkFrames(from);
-    eyes.animate(F.g, o); lid.animate(F.r, o);
-    eyes.querySelector(".mp-pr-face").animate(F.f, o);
-    eyes.querySelector(".mp-pr-spark").animate(F.k, o);
+    playWink(eyes, from, W_DUR);
   }
   function startWinks() {
     clearInterval(winkT); busyAt = Date.now(); wink(PEEK);
@@ -342,19 +347,15 @@
   }
 
   window.MPPullRefresh = { attach: attach, isStandalone: isStandalone };
-  // Chat uses one short eyelid motion. The more elaborate refresh wink stays with the pull gesture.
+  // Use the exact refresh choreography, in a shorter single pass for navigation.
   window.MPEyes = {
     mount: function (host) { host.innerHTML = EYES; },
-    finish: function (host) {
-      var eye = host.querySelector(".mp-pr-r");
-      if (RM.matches || !eye || !eye.animate) return Promise.resolve();
-      host.classList.add("is-winking");
-      return eye.animate([
-        {transform:"scaleY(1)",offset:0},
-        {transform:"scaleY(-.62)",offset:.41},
-        {transform:"scaleY(1)",offset:.86},
-        {transform:"scaleY(1)",offset:1}
-      ], {duration:240,easing:"cubic-bezier(.32,.72,0,1)"}).finished;
+    play: function (host) {
+      var motions = RM.matches ? [] : playWink(host.querySelector(".mp-pr-eyes"), PEEK, 650);
+      return {
+        done: Promise.all(motions.map(function (motion) { return motion.finished.catch(function () {}); })),
+        cancel: function () { motions.forEach(function (motion) { motion.cancel(); }); }
+      };
     }
   };
 })();
