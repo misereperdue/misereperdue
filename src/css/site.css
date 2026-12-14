@@ -13737,6 +13737,6 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .dmx-inbox,.dmx-head-row,.mp-avatar-crop,.fm-reaction-editor{animation:mp-content-in 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1)) both}
 @keyframes mp-content-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.mp-avatar-crop,.fm-reaction-editor,.dmx-inbox,.dmx-head-row{animation:none}.mp-profile-bar,.chat-sheet-backdrop,.dmx-head,.mp-menu-tab-ind,.dmx-pill button,.dmx-row,:where(.mp-profile-bar,.fm-c,.dmx-pane,.dmx-sheet) button{transition:none!important}}
-.dmx-scrim.dmx-inline-sheet{position:static;inset:auto;padding:0;background:none;backdrop-filter:none;display:block}.dmx-inline-sheet .dmx-sheet{width:100%;max-width:none;box-sizing:border-box;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0}.dmx-inline-sheet .dmx-sheet-h{display:none}
+.dmx-scrim.dmx-inline-sheet{position:static;inset:auto;padding:0;background:none;backdrop-filter:none;display:block}.dmx-inline-sheet .dmx-sheet{width:100%;max-width:none;box-sizing:border-box;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:12px 0 0}.dmx-inline-sheet .dmx-sheet-h{display:none}
 
 html body .mp-sliding-tabs>button:is(.is-on,.on,[aria-selected="true"]){background:transparent!important;box-shadow:none!important}
