@@ -3268,7 +3268,7 @@
       (function () {
         if (window.__chatMsgsLoaded) return;
         var c = mpChatCacheLoad();
-        if (!c) return mpChatSkeleton();
+        if (!c) return;
         c.pw && mpPwMerge(c.pw, !0);
         mpIngestHistory(c.messages);
         window.__chatFromCache = !0;
@@ -3288,9 +3288,8 @@
         })
         .catch(function () {
           if (historyToken !== d || !s) return;
-          mpChatSkeletonOff();
           var e = Le();
-          if (e && !e.querySelector(".chat-msg,.chat-load-err")) {
+          if (e && !e.querySelector(".chat-msg:not([data-dm],.chat-typing-msg),.chat-load-err")) {
             var t = document.createElement("div");
             ((t.className = "chat-load-err"),
               (t.style.cssText = "text-align:center;padding:20px;color:#888;font-size:14px;"),
@@ -3337,7 +3336,7 @@
 
   /* Instant chat (per dc, 2026-11-18): the last 40 messages are kept on this device, keyed to the signed-in session,
      and shown the moment chat opens. The server's list then adds anything new and removes anything deleted since.
-     With nothing cached yet, shimmering placeholder bubbles show instead of a blank screen. */
+     With nothing cached yet, the conversation route shows placeholder bubbles. */
   function mpChatCacheKey() {
     var t = ""; try { t = localStorage.getItem("chat_token") || ""; } catch (_) {}
     if (!t) return null;
@@ -3359,15 +3358,6 @@
     try { var c = JSON.parse(localStorage.getItem(k) || "null"); if (c && Array.isArray(c.messages) && c.messages.length && Date.now() - (c.at || 0) < 14 * 864e5) return c; } catch (_) {}
     return null;
   }
-  function mpChatSkeleton() {
-    var b = Le();
-    if (!b || b.querySelector(".chat-msg,.chat-skel")) return;
-    var d = document.createElement("div");
-    d.className = "chat-skel"; d.setAttribute("aria-hidden", "true");
-    d.innerHTML = [["l", 62], ["l", 40], ["r", 48], ["l", 70], ["r", 34], ["r", 56], ["l", 44]].map(function (x) { return '<div class="chat-skel-row is-' + x[0] + '"><i class="chat-skel-av"></i><i class="chat-skel-b" style="width:' + x[1] + '%"></i></div>'; }).join("");
-    b.appendChild(d);
-  }
-  function mpChatSkeletonOff() { var b = Le(), k = b && b.querySelector(".chat-skel"); k && k.remove(); }
   /* A full history list (the socket's hello or the history request): when the screen was filled from the device
      cache, drop cached messages the server no longer has (deleted meanwhile). */
   function mpIngestFull(list) {
@@ -3379,7 +3369,6 @@
       bx && bx.querySelectorAll('.chat-msg[data-cached="1"]').forEach(function (n) { var id = n.getAttribute("data-id"); if (!ids[id]) { n.remove(); delete u[id]; delete De[id]; } n.removeAttribute("data-cached"); });
     }
     mpIngestHistory(list);
-    mpChatSkeletonOff();
   }
   function mpIngestHistory(list) {
     list = (list || []).filter(function (message) { return !mpAcceptChatSend(message); });
@@ -3399,7 +3388,6 @@
     }
     window.__chatMsgsLoaded = !0;
     window.__chatBatchLoading = !0;
-    mpChatSkeletonOff();
     var box = Le(),
       vis = list.slice(-20),
       frag = box && !box.querySelector(".chat-msg") ? document.createDocumentFragment() : null;
@@ -3480,7 +3468,7 @@
   }
   function Ae(e) {
     if (Te() && !c.matches(".dmx-on:not(.dmx-thread)")) {
-      var t = document.documentElement.matches(".mp-loading,.mp-chat-loading,.mp-dm-loading");
+      var t = document.documentElement.classList.contains("mp-loading");
       (e || t
         ? window.scrollTo(0, document.documentElement.scrollHeight)
         : window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }),
@@ -3491,8 +3479,7 @@
   function Ne(e) {
     Te() && !c.matches(".dmx-on:not(.dmx-thread)") &&
       (e || Se()) &&
-      (document.documentElement.matches(".mp-chat-loading,.mp-dm-loading") ? Ae(!0) :
-        (window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }), qe()));
+      (window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }), qe());
   }
   var fadeList, fadeWatch, fadeObserve, fadeNearby = new Set();
   function writeChatFade(row, opacity) {
@@ -6875,7 +6862,7 @@
                 t.pw && mpPwMerge(t.pw, !0),
                 t.you && te((s = rcKeep(t.you)).points || 0),
                 t.caps && t.caps.private && mpPMEnable(), t.caps && t.caps.poll && (window.mpPollOn = !0),
-                Array.isArray(t.messages) && mpIngestHistory(t.messages),
+                Array.isArray(t.messages) && (mpIngestHistory(t.messages), mpInitialHistoryDone(d)),
                 followHello && Ne(!0),
                 window.MPFM && MPFM.setMe(s), mpStatusEmit());
             } else if ("status" === t.t && t.user) {

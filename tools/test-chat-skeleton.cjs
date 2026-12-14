@@ -1,0 +1,115 @@
+// Cold and warm opens in the real site shell. The API gates use only synthetic accounts and data.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const {chromium,webkit,devices}=require('playwright');
+const engine=process.env.MP_ENGINE || 'webkit';
+const screenshots=process.env.MP_SHOTS;
+const dir=path.join(__dirname,'..');
+let base;
+const now=Date.now();
+const user={username:'skeleton_test',numId:28,powers:[],badges:[]};
+const make=(id, kind, ofs)=>({id,kind,title:kind==='group'?'Friends':'',members:[user,{username:'mika',numId:29}],lastTs:now+ofs});
+const solo=make('solo-msgs','dm',3), group=make('group-msgs','group',2), empty=make('empty-msgs','dm',1), bad=make('error-msgs','group',0);
+const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'};
+const later=()=>{let release;const pending=new Promise(r=>release=r);return {pending,release};};
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2'};
+async function run(browser, theme, reduce){
+  const context=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme:theme,reducedMotion:reduce?'reduce':'no-preference',serviceWorkers:'block'});
+  const gates=new Map([['globe',later()],... [solo,group,empty,bad].map(t=>[t.id,later()])]);
+  try{
+    const p=await context.newPage();
+    p.setDefaultTimeout(12000);
+    await context.route(/^https:/,async r=>{
+      const location=new URL(r.request().url());
+      if(location.hostname!=='api.misereperdue.com')return r.abort();
+      if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
+      const ans=o=>r.fulfill({status:200,headers,json:o});
+      const url=location.pathname;
+      if(url==='/api/me')return ans({ok:true,user});
+      if(url==='/api/dms')return ans({ok:true,threads:[solo,group,empty,bad]});
+      const t=[solo,group,empty,bad].find(x=>url==='/api/dms/'+x.id || url==='/api/dms/'+x.id+'/messages');
+      if(t){await gates.get(t.id).pending;return ans(t===bad?{ok:false,error:'not found'}:{ok:true,thread:t,messages:t===empty?[]:[{id:t.id+'-real',user:'mika',text:t.id+' real message',ts:now}]});}
+      if(url==='/api/messages'){await gates.get('globe').pending;return ans({ok:true,messages:[{id:'globe-real',user:'mika',text:'Globe real message',ts:now}]});}
+      return ans({ok:true,user,ticket:'fake',threads:[],users:[],posts:[],messages:[]});
+    });
+    await p.addInitScript(theme=>{
+      localStorage.setItem('chat_token','skeleton-test-token');
+      localStorage.setItem('mp_theme',theme);sessionStorage.setItem('mp-splash-shown','1');
+      class Socket{constructor(){this.readyState=1;}send(){}close(){}addEventListener(){}}
+      Socket.OPEN=1;window.WebSocket=Socket;
+    },theme);
+    await p.goto(base+'/#journal',{waitUntil:'domcontentloaded'});
+    await p.locator('[data-open="solo-msgs"]').waitFor({timeout:20000});
+    console.log(engine,theme,'inbox ready');
+    const skeleton=p.locator('.dmx-history-skeleton');
+    const busy=()=>p.locator('.chat-msgs').getAttribute('aria-busy');
+    const inboxBack=()=>p.locator('.dmx-head [data-act="back"]').evaluate(el=>el.click());
+    await p.locator('[data-open="group-msgs"]').evaluate(el=>el.click());
+    await skeleton.waitFor({state:'visible'});
+    assert.equal(await busy(),'true');
+    assert.equal(await skeleton.getAttribute('aria-hidden'),'true');
+    assert.equal(await p.locator('.chat-inputrow').isVisible(),true);
+    assert.equal(await p.locator('.chat-inputrow textarea').isEnabled(),true);
+    assert.equal(await p.locator('.chat-msgs').innerText(),'');
+    if(reduce)assert.equal(await skeleton.evaluate(e=>getComputedStyle(e).animationName),'none');
+    if(screenshots){await p.waitForTimeout(250);await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-skeleton.png')});}
+    await inboxBack();
+    assert.equal(await skeleton.count(),0);
+    assert.equal(await busy(),null);
+    await p.locator('[data-open="solo-msgs"]').evaluate(el=>el.click());
+    await skeleton.waitFor({state:'visible'});
+    gates.get(group.id).release();
+    await p.waitForTimeout(130);
+    assert.equal(await busy(),'true','late previous chat must not clear this one');
+    gates.get(solo.id).release();
+    await p.getByText('solo-msgs real message',{exact:true}).waitFor({state:'visible'});
+    assert.equal(await skeleton.count(),0);
+    assert.equal(await busy(),null);
+    const distance=await p.evaluate(()=>document.documentElement.scrollHeight-innerHeight-scrollY);
+    assert.ok(distance<4,'newest message anchored to the bottom: '+distance);
+    if(screenshots){await p.waitForTimeout(250);await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-loaded.png')});}
+    await inboxBack();
+    await p.locator('[data-open="solo-msgs"]').evaluate(el=>el.click());
+    assert.equal(await skeleton.count(),0,'warm chat should never show placeholders');
+    await inboxBack();
+    await p.locator('[data-open="empty-msgs"]').evaluate(el=>el.click());
+    await skeleton.waitFor();
+    gates.get(empty.id).release();
+    await skeleton.waitFor({state:'detached'});
+    await inboxBack();
+    await p.locator('[data-open="empty-msgs"]').evaluate(el=>el.click());
+    assert.equal(await skeleton.count(),0,'known empty chat should not flash a skeleton');
+    await inboxBack();
+    await p.locator('[data-open="error-msgs"]').evaluate(el=>el.click());
+    await skeleton.waitFor();
+    gates.get(bad.id).release();
+    await p.locator('.dmx-inbox').waitFor();
+    assert.equal(await skeleton.count(),0,'failed open clears skeleton');
+    await p.locator('.dmx-globe-row').evaluate(el=>el.click());
+    await skeleton.waitFor({state:'visible'});
+    assert.equal(await busy(),'true');
+    gates.get('globe').release();
+    await p.getByText('Globe real message',{exact:true}).waitFor({state:'visible'});
+    assert.equal(await skeleton.count(),0);
+    assert.equal(await busy(),null);
+    console.log(engine,theme,'cold / stale / warm / empty / failure / Globe passed');
+  } finally {gates.forEach(g=>g.release());await context.close();}
+}
+(async()=>{
+  const server=http.createServer((request,response)=>{
+    const pathname=new URL(request.url,'http://localhost').pathname;
+    const file=path.join(dir,pathname==='/'?'index.html':pathname);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404).end(); return; }
+    response.setHeader('content-type',mime[path.extname(file)]||'application/octet-stream');
+    fs.createReadStream(file).pipe(response);
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  base='http://127.0.0.1:'+server.address().port;
+  let browser;
+  try {
+  browser=await (engine==='chromium'?chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}):webkit.launch());
+  await run(browser,'light',false);await run(browser,'dark',true);
+  } finally{await browser?.close();server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

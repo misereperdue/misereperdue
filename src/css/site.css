@@ -5270,12 +5270,6 @@ html.mp-ptr-hold body {
 .mp-pr-r{transform-box:view-box;transform-origin:750px 492px}
 .mp-pr-spark{opacity:0}
 
-/* Chat must keep the message geometry (and document scroll) while the start position settles. */
-html.mp-dm-loading #journal #chat.dmx-thread .chat-msgs,
-html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-msgs,
-html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-inputrow,
-html.mp-chat-loading #journal #chat:not(.dmx-on) .chat-typing{visibility:hidden;opacity:0;pointer-events:none}
-.mp-chat-load-note{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 html.mp-pr-hold,html.mp-pr-hold body{overscroll-behavior-y:none}
 html.mp-pr-hold #shop.on,html.mp-pr-hold #product.on,html.mp-pr-hold #cart.on{will-change:transform}
 html.mp-pr-hold #shop-grid .tile-wrap{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -11391,11 +11385,18 @@ html.mp-bnav .chat-inputrow .chat-plus{width:44px;height:44px;background-color:v
 .chat-inputrow .chat-send:active,.chat-inputrow .chat-plus:active{transform:scale(.9)}
 @media (prefers-reduced-motion:reduce){.chat-msg-in{animation:none!important}.chat-msgs .chat-bubble:active{transform:none}}
 /* Instant chat placeholders (per dc): shimmering bubbles while the first messages load */
-.chat-skel{display:grid;gap:16px;padding:16px 4px}
-.chat-skel-row{display:flex;align-items:flex-end;gap:8px}
-.chat-skel-row.is-r{flex-direction:row-reverse}
-.chat-skel-av{width:34px;height:34px;border-radius:50%;flex:none}
-.chat-skel-b{display:block;height:36px;border-radius:var(--r-3)}
+/* Match the direction and radius of real chat bubbles. One short opacity entry,
+   no continuously repainting shimmer or blur while the chat is starting. */
+.dmx-history-skeleton{display:grid;gap:10px;padding:0 3px;pointer-events:none;animation:dmx-skeleton-in .12s var(--ease) both}
+@keyframes dmx-skeleton-in{from{opacity:.62}to{opacity:1}}
+.dmx-history-skeleton>span{display:block;width:min(54%,224px);height:clamp(25px,4.5vh,34px);border-radius:var(--r-3);background:var(--sk-hi)}
+.dmx-history-skeleton>span:nth-child(2){width:min(36%,156px)}
+.dmx-history-skeleton>span:nth-child(3),.dmx-history-skeleton>span:nth-child(5){justify-self:end;background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.dmx-history-skeleton>span:nth-child(3){width:min(47%,195px)}
+.dmx-history-skeleton>span:nth-child(4){width:min(62%,250px);height:clamp(32px,6vh,48px)}
+.dmx-history-skeleton>span:nth-child(5){width:min(34%,146px)}
+@media(max-height:440px){.dmx-history-skeleton>span:nth-child(-n+2){display:none}}
+@media(prefers-reduced-motion:reduce){.dmx-history-skeleton{animation:none}}
 /* Unconfirmed sends (per dc): the message stays, dimmed, with a retry */
 .chat-msg.is-failed .chat-bubble{opacity:.55}
 .chat-failed{display:block;margin:4px 2px 0 auto;padding:0;border:0;background:none;color:#e5484d;font:600 12px/1.3 var(--font);cursor:pointer;text-align:right}
@@ -12552,12 +12553,12 @@ html.mp-bnav main.page .forum-head.shop-product-head{display:flex!important}
 /* Loading skeletons (Globe, Chat, Dashboard; dc, Dec 6k): rows rise in one after another and a soft light
    sweeps over them, each row a beat after the one above, so the shimmer rolls down the list */
 :root{--sk:color-mix(in srgb,var(--ink) 7%,transparent);--sk-hi:color-mix(in srgb,var(--ink) 15%,transparent)}
-:is(.fd-skel-row,.chat-skel-row,.dz-skel-row):nth-child(2){--skd:.08s}:is(.fd-skel-row,.chat-skel-row,.dz-skel-row):nth-child(3){--skd:.16s}:is(.fd-skel-row,.chat-skel-row,.dz-skel-row):nth-child(4){--skd:.24s}:is(.fd-skel-row,.chat-skel-row,.dz-skel-row):nth-child(5){--skd:.32s}:is(.fd-skel-row,.chat-skel-row,.dz-skel-row):nth-child(6){--skd:.4s}:is(.fd-skel-row,.chat-skel-row,.dz-skel-row):nth-child(n+7){--skd:.48s}
-.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.chat-skel-av,.chat-skel-b,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart{background:linear-gradient(100deg,transparent 30%,var(--sk-hi) 50%,transparent 70%) -320px 0/320px 100% no-repeat,var(--sk);animation:mp-skel 1.8s cubic-bezier(.45,0,.25,1) var(--skd,0s) infinite}
-:is(.fd-skel-row,.chat-skel-row,.dz-skel-row),.fd-compose.is-pending .fd-c-main{animation:mp-skel-in .5s var(--ease) var(--skd,0s) both}
+:is(.fd-skel-row,.dz-skel-row):nth-child(2){--skd:.08s}:is(.fd-skel-row,.dz-skel-row):nth-child(3){--skd:.16s}:is(.fd-skel-row,.dz-skel-row):nth-child(4){--skd:.24s}:is(.fd-skel-row,.dz-skel-row):nth-child(5){--skd:.32s}:is(.fd-skel-row,.dz-skel-row):nth-child(6){--skd:.4s}:is(.fd-skel-row,.dz-skel-row):nth-child(n+7){--skd:.48s}
+.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart{background:linear-gradient(100deg,transparent 30%,var(--sk-hi) 50%,transparent 70%) -320px 0/320px 100% no-repeat,var(--sk);animation:mp-skel 1.8s cubic-bezier(.45,0,.25,1) var(--skd,0s) infinite}
+:is(.fd-skel-row,.dz-skel-row),.fd-compose.is-pending .fd-c-main{animation:mp-skel-in .5s var(--ease) var(--skd,0s) both}
 @keyframes mp-skel{0%{background-position:-320px 0}75%,100%{background-position:420px 0}}
 @keyframes mp-skel-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.chat-skel-av,.chat-skel-b,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart{animation:none}:is(.fd-skel-row,.chat-skel-row,.dz-skel-row),.fd-compose.is-pending .fd-c-main{animation:none}}
+@media (prefers-reduced-motion:reduce){.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart{animation:none}:is(.fd-skel-row,.dz-skel-row),.fd-compose.is-pending .fd-c-main{animation:none}}
 /* Notifications: no type chip; the time sits on its own */
 /* ===== Search bar (dc, Dec 3): one design everywhere. A soft tinted pill, magnifier on the left, 16px text,
    a quiet ring when focused. GIFs, Apple Music (chat, Globe, misery fm), Globe post search, members, forum. ===== */
@@ -13691,12 +13692,12 @@ button.fd-brand:active{transform:scale(.96)}
 html body .mp-profile-bar .mp-settings-group,html body .mp-profile-bar .mp-settings-content :is(.chat-xbox,.mp-settings-photo,.sig-bubble,.mp-bo-prev,.mp-bo-t:not(.is-on),textarea,input:not([type=file]):not([type=checkbox]):not([type=radio])){box-shadow:inset 0 0 0 1px var(--set-rim)!important}
 /* Cascade loading skeletons (dc picked style C, Dec 9): each placeholder lights up in turn, top to bottom, so the page
    looks like it is filling in. js/skeleton-cascade.js numbers the shapes within each skeleton (--skn). Replaces the shimmer. */
-html body :is(.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.chat-skel-av,.chat-skel-b,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart,.mp-skel,.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-media,.forum-skel-chip){background-image:none!important;background-color:var(--sk);animation:mp-sk-cascade 2s ease-in-out calc(var(--skn,0) * .15s) infinite both}
+html body :is(.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart,.mp-skel,.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-media,.forum-skel-chip){background-image:none!important;background-color:var(--sk);animation:mp-sk-cascade 2s ease-in-out calc(var(--skn,0) * .15s) infinite both}
 html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-media,.forum-skel-chip)::after{content:none}
 /* leftovers from the Sketch style (a page still running the old script until it reloads) stay hidden */
 .mp-sk-out,.mp-sk-pen{display:none!important}
 @keyframes mp-sk-cascade{0%,60%,100%{background-color:var(--sk)}25%{background-color:var(--sk-hi)}}
-@media (prefers-reduced-motion:reduce){html body :is(.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.chat-skel-av,.chat-skel-b,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart,.mp-skel,.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-media,.forum-skel-chip){animation:none}}
+@media (prefers-reduced-motion:reduce){html body :is(.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart,.mp-skel,.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-media,.forum-skel-chip){animation:none}}
 
 /* ---------- DMs + group DMs + voice calls (dc t779u, Option 1; polish t781u) ---------- */
 .dmx-pill,.dmx-inbox-filters,.dmx-head,.dmx-callbar,.dmx-sheet,.dmx-ring{--dg-a:rgba(255,255,255,.82);--dg-b:rgba(246,248,252,.62);--dg-line:rgba(255,255,255,.8);--dg-edge:rgba(10,18,48,.08);--dg-spec:rgba(255,255,255,.95);--dg-sh:0 14px 44px rgba(10,18,48,.14),0 2px 6px rgba(10,18,48,.06);--dg-fill:rgba(10,18,48,.05);--dg-sep:rgba(10,18,48,.08);background:linear-gradient(180deg,var(--dg-a),var(--dg-b));-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:.5px solid var(--dg-line);box-shadow:inset 0 1px 0 var(--dg-spec),0 0 0 .5px var(--dg-edge),var(--dg-sh);color:var(--ink)}
