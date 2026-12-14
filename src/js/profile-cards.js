@@ -465,5 +465,36 @@
     var save=button('Save profile details',async function(){if(saving||loading)return;saving=true;save.disabled=true;status.textContent='Saving…';try{var r=await options.api('/api/profile',{method:'POST',body:{listening:draft.listening}});if(!r||!r.ok||!r.user)throw Error(r&&r.error||'Could not save profile.');options.saved(r.user);status.textContent='Profile details saved.';}catch(e){status.textContent=e.message||'Could not save profile.';}finally{saving=false;if(root.isConnected)save.disabled=loading;}});root.appendChild(save);root.appendChild(status);paint();container.appendChild(root);
     var observer=new MutationObserver(function(){if(!root.isConnected){epoch++;clearTimeout(timer);if(controller)controller.abort();observer.disconnect();}});observer.observe(document.body,{childList:true,subtree:true});return root;
   }
-  window.MPProfiles={songUrl:songUrl,topBar:topBar,chatHead:chatHead,openBar:openBar,openSheet:openSheet,morphFrom:morphFrom,closeBar:closeBar,editor:editor,badgePicker:badgePicker,management:management,settings:settings};
+  /* Edit inside the current settings morph, retaining its draft and scroll position. */
+  function cropAvatar(container, file, save, fail) {
+    var url=URL.createObjectURL(file), image=new Image(), disposed=false;
+    image.onerror=function(){URL.revokeObjectURL(url);fail("Couldn't read that image.");};
+    image.onload=function(){
+      if(!container.isConnected){URL.revokeObjectURL(url);return;}
+      var children=Array.from(container.children).map(function(n){var display=n.style.display;n.style.display='none';return [n,display];});
+      var oldBack=container._back, root=el('section','mp-avatar-crop'), heading=el('strong','','Frame your photo'), hint=el('p','','Drag to move · pinch or slide to zoom');
+      root.dataset.noswipe='';
+      var frame=el('div','mp-avatar-frame'), preview=image, zoom=el('input'), actions=el('div','mp-avatar-actions'), status=el('p','mp-profile-edit-status');
+      preview.alt='Avatar crop preview';preview.draggable=false;frame.appendChild(preview);frame.tabIndex=0;frame.setAttribute('aria-label','Drag or use arrow keys to position your avatar');
+      zoom.type='range';zoom.min='1';zoom.max='4';zoom.step='.01';zoom.value='1';zoom.setAttribute('aria-label','Avatar zoom');
+      var scale=1,x=0,y=0,points=new Map(),base=Math.min(image.naturalWidth,image.naturalHeight),gesture=null;
+      function paint(){var side=frame.clientWidth||240,w=image.naturalWidth/base*side*scale,h=image.naturalHeight/base*side*scale;x=Math.max(-(w-side)/2,Math.min((w-side)/2,x));y=Math.max(-(h-side)/2,Math.min((h-side)/2,y));preview.style.width=w+'px';preview.style.height=h+'px';preview.style.transform='translate('+x+'px,'+y+'px)';zoom.value=scale;}
+      function snapshot(){var a=Array.from(points.values());gesture={x:x,y:y,scale:scale,cx:a.reduce(function(n,p){return n+p.x;},0)/a.length,cy:a.reduce(function(n,p){return n+p.y;},0)/a.length,d:a.length===2?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0};}
+      frame.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();try{frame.setPointerCapture(e.pointerId);}catch(err){}points.set(e.pointerId,{x:e.clientX,y:e.clientY});snapshot();});
+      frame.addEventListener('pointermove',function(e){if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});var a=Array.from(points.values());if(a.length===2&&gesture.d){scale=Math.max(1,Math.min(4,gesture.scale*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/gesture.d));}x=gesture.x+a.reduce(function(n,p){return n+p.x;},0)/a.length-gesture.cx;y=gesture.y+a.reduce(function(n,p){return n+p.y;},0)/a.length-gesture.cy;paint();});
+      function end(e){points.delete(e.pointerId);if(points.size)snapshot();else gesture=null;}
+      frame.addEventListener('pointerup',end);frame.addEventListener('pointercancel',end);
+      frame.addEventListener('keydown',function(e){var step=e.shiftKey?24:8;if(e.key==='ArrowLeft')x-=step;else if(e.key==='ArrowRight')x+=step;else if(e.key==='ArrowUp')y-=step;else if(e.key==='ArrowDown')y+=step;else return;e.preventDefault();paint();});
+      zoom.addEventListener('input',function(){var next=Number(zoom.value);x*=next/scale;y*=next/scale;scale=next;paint();});
+      function restore(){if(disposed)return;disposed=true;observer.disconnect();resize.disconnect();URL.revokeObjectURL(url);container._back=oldBack;root.remove();children.forEach(function(n){n[0].style.display=n[1];});}
+      container._back=function(){restore();return true;};
+      actions.appendChild(button('Cancel',restore));actions.appendChild(button('Reset',function(){scale=1;x=y=0;paint();}));
+      actions.appendChild(button('Use photo',function(){try{var side=frame.clientWidth||240,source=base/scale,canvas=document.createElement('canvas');canvas.width=canvas.height=256;canvas.getContext('2d').drawImage(image,(image.naturalWidth-source)/2-x/side*source,(image.naturalHeight-source)/2-y/side*source,source,source,0,0,256,256);var data=canvas.toDataURL('image/jpeg',.85);restore();save(data);}catch(e){status.textContent="Couldn't crop that photo. Try another image.";}}));
+      root.append(heading,hint,frame,zoom,actions,status);container.appendChild(root);
+      var resize=new ResizeObserver(function(){paint();});resize.observe(frame);
+      var observer=new MutationObserver(function(){if(!root.isConnected)restore();});observer.observe(document.body,{childList:true,subtree:true});paint();
+    };
+    image.src=url;
+  }
+  window.MPProfiles={cropAvatar:cropAvatar,songUrl:songUrl,topBar:topBar,chatHead:chatHead,openBar:openBar,openSheet:openSheet,morphFrom:morphFrom,closeBar:closeBar,editor:editor,badgePicker:badgePicker,management:management,settings:settings};
 })();
