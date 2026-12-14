@@ -11448,10 +11448,10 @@ html.mp-kbd #mp-dock :focus-visible{outline:2px solid var(--nv-blue);outline-off
 .nv-tab .nv-ic{width:22px;height:22px;transition:transform .45s var(--nv-spring)}
 /* selected: a soft ice-to-sky gradient (dark) / ink-to-indigo gradient (light) instead of system blue */
 .nv-tab.on{color:#bfe0f8!important}
-.nv-tab.on .nv-ic,.nv-tab.on .nv-ic *{stroke:url(#nv-sel-d)}
+.nv-tab.on .nv-ic:not([data-glass]),.nv-tab.on .nv-ic:not([data-glass]) *{stroke:url(#nv-sel-d)}
 .nv-tab.on .nv-ic{filter:drop-shadow(0 0 6px rgba(169,215,245,.35))}
 html[data-theme="light"] .nv-tab.on,[data-theme="light"] .nv-tab.on{color:#1a2558!important}
-html[data-theme="light"] .nv-tab.on .nv-ic,html[data-theme="light"] .nv-tab.on .nv-ic *,[data-theme="light"] .nv-tab.on .nv-ic,[data-theme="light"] .nv-tab.on .nv-ic *{stroke:url(#nv-sel-l)}
+html[data-theme="light"] .nv-tab.on .nv-ic:not([data-glass]),html[data-theme="light"] .nv-tab.on .nv-ic:not([data-glass]) *,[data-theme="light"] .nv-tab.on .nv-ic:not([data-glass]),[data-theme="light"] .nv-tab.on .nv-ic:not([data-glass]) *{stroke:url(#nv-sel-l)}
 html[data-theme="light"] .nv-tab.on .nv-ic,[data-theme="light"] .nv-tab.on .nv-ic{filter:none}
 .nv-home-ic svg,.nv-home-ic svg *{stroke:url(#nv-sel-d)}
 html[data-theme="light"] .nv-home-ic,[data-theme="light"] .nv-home-ic{color:#1a2558}
@@ -12242,7 +12242,7 @@ html[data-theme="light"] #mp-dock.nv-skin-old .nv-glass{background-color:rgba(25
 #mp-dock.nv-skin-old .nv-lens::before{background:var(--nv-ink);box-shadow:0 4px 12px rgba(0,0,0,.22)}
 html[data-theme="light"] #mp-dock.nv-skin-old .nv-lens::before{background:var(--nv-ink);box-shadow:0 4px 12px rgba(10,18,48,.18)}
 #mp-dock .nv-tab.on{color:var(--bg)!important}
-#mp-dock .nv-tab.on .nv-ic,#mp-dock .nv-tab.on .nv-ic *{stroke:currentColor!important}
+#mp-dock .nv-tab.on .nv-ic:not([data-glass]),#mp-dock .nv-tab.on .nv-ic:not([data-glass]) *{stroke:currentColor!important}
 #mp-dock .nv-tab.on .nv-ic{filter:none}
 #mp-dock .nv-tab.nv-tab-bag.on .nv-count{box-shadow:0 0 0 2px var(--nv-ink)}
 #mp-dock .nv-tab{transition:color var(--mpd-quick) ease}
