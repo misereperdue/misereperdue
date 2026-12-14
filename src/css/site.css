@@ -14120,7 +14120,7 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
   display:inline-flex;align-items:center;justify-content:center;gap:4px;
 }
 :is(.fd-tabs,.chat-tabs,.mp-activity-tabs,.fm-tabs,.dz-segc) .mp-pill-ico{
-  width:13px!important;height:13px!important;flex:none;vertical-align:middle;
+  width:15px!important;height:15px!important;flex:none;vertical-align:middle;
 }
 .dz-segc .dz-tab-ico.mp-pill-ico{width:16px!important;height:16px!important}
 :root:not([data-theme="dark"]) :is(#mp-dock.nv-skin-old .nv-tab.on [data-glass],
@@ -14128,7 +14128,7 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
 >button:is(.on,.is-on,.is-sel,[aria-selected="true"]) [data-glass]){
   --mp-jigg-metal:#9aadc6;--mp-jigg-deep:#435570;--mp-jigg-face:#7086a6;--mp-jigg-face-low:#3d506e;
   --mp-jigg-highlight:#b8cce7;
-  filter:drop-shadow(0 .5px .45px var(--mp-jigg-selected-edge));
+  filter:brightness(1.65) drop-shadow(0 .5px .45px var(--mp-jigg-selected-edge));
 }
 /* The active pill has a pale surface even in dark mode. Keep the face
    light, but deepen the bevel rather than outlining it with a gray haze. */
@@ -14137,12 +14137,12 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
 >button:is(.on,.is-on,.is-sel,[aria-selected="true"]) [data-glass]){
   --mp-jigg-metal:#dce9fa;--mp-jigg-deep:#536f9b;--mp-jigg-face:#d8e8fc;--mp-jigg-face-low:#7692bc;
   --mp-jigg-highlight:#f6fbff;
-  filter:drop-shadow(0 .5px .45px var(--mp-jigg-selected-edge));
+  filter:brightness(.70) contrast(1.12) drop-shadow(0 .5px .45px var(--mp-jigg-selected-edge));
 }
 @media (max-width:360px) {
   .gl-nav .fd-tab-c{gap:3px}
   html body .gl-nav .fd-tab{font-size:13px}
-  .gl-nav .fd-tabs .mp-pill-ico{width:11px!important;height:11px!important}
+  .gl-nav .fd-tabs .mp-pill-ico{width:14px!important;height:14px!important}
   .dz-range>button.mp-pill-has-ico{gap:2px;padding-inline:2px}
   .dz-range .mp-pill-ico{width:11px!important;height:11px!important}
 }
