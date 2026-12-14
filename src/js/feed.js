@@ -179,7 +179,10 @@
       /* videos play right in the feed (per dc, Dec 6): a tap turns the sound on (or plays), the next tap pauses;
          the corner button opens it full screen */
       b.insertAdjacentHTML("beforeend", '<span class="fd-ph-snd" aria-hidden="true"></span><span class="fd-ph-exp" role="button" tabindex="0" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg></span>');
-      var paint = function () { b.classList.toggle("is-paused", v.paused); b.classList.toggle("is-sound", !v.muted && !v.paused); };
+      var sound=b.querySelector(".fd-ph-snd");
+      sound.removeAttribute("aria-hidden");sound.tabIndex=0;sound.setAttribute("role","button");
+      sound.onkeydown=e=>{if(["Enter"," "].includes(e.key)){e.preventDefault();e.stopPropagation();sound.click();}};
+      var paint = function () { sound.setAttribute("aria-label",v.muted?"Unmute":"Mute");b.classList.toggle("is-paused", v.paused); b.classList.toggle("is-sound", !v.muted); };
       ["play", "pause", "volumechange"].forEach(function (ev) { v.addEventListener(ev, paint); });
       b.setAttribute("aria-label", "Play video " + (i + 1) + " of " + n);
       b.querySelector(".fd-ph-exp").addEventListener("click", function (e) { e.stopPropagation(); if (b.closest(".fd-car") && b.closest(".fd-car")._dragged) return; v.pause(); onOpen(i); });
@@ -187,9 +190,11 @@
         e.stopPropagation();
         if (b.closest(".fd-car") && b.closest(".fd-car")._dragged) return;
         [].forEach.call(document.querySelectorAll(".fd-ph video"), function (o2) { o2 !== v && (o2.muted = true); });
-        if (v.paused) { v.muted = false; var pp = v.play(); pp && pp.catch && pp.catch(function () { v.muted = true; v.play().catch(function () {}); }); }
-        else if (v.muted) v.muted = false;
+        if(e.target.closest(".fd-ph-snd"))v.muted=!v.muted;
+        else if(v.paused)v.play().catch(()=>{});
         else v.pause();
+        paint();
+        b.setAttribute("aria-label",v.paused?"Play video":"Pause video");
         haptic(6);
       });
       paint();
@@ -310,7 +315,19 @@
     var dots = el("div", "fd-v-dots");
     if (ids.length > 1) ids.forEach(function () { dots.appendChild(el("i")); });
     var info = el("div", "fd-v-info");
-    v.append(strip, x, count, dots, info); document.body.appendChild(v);
+    var download=btn("fd-v-x fd-download",'<svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></svg>',"Download media");
+    download.onclick=async function(e){
+      e.stopPropagation();var node=strip.children[cur]?.firstElementChild;if(!node)return;
+      download.disabled=true;
+      try{
+        var filename=ids[cur];var response=await fetch(node.currentSrc||node.src);
+        if(!response.ok)throw Error();
+        var blob=await response.blob(),a=el("a");
+        a.href=URL.createObjectURL(blob);a.download="misere-"+filename+"."+(blob.type.split("/")[1]||"jpg").split(";")[0];
+        document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+      }catch(err){toast("Couldn’t download this file.");}finally{download.disabled=false;}
+    };
+    v.append(strip, x, download,count, dots, info); document.body.appendChild(v);
     var cur = -1;
     function paintInfo(i) {
       var id = ids[i], cr = o.credit && o.credit[id];
@@ -362,7 +379,7 @@
     strip.addEventListener("scroll", mark, { passive: true });
     requestAnimationFrame(function () { strip.scrollLeft = start * strip.clientWidth; mark(); v.classList.add("is-in"); });
     v._close = function () { close(); };
-    function close() { v.classList.remove("is-in"); document.removeEventListener("keydown", key); [].forEach.call(strip.querySelectorAll("video"), function (vd) { vd.pause(); }); setTimeout(function () { v.remove(); }, RM.matches ? 0 : 220); }
+    function close() { v._ibRO?.disconnect();v.classList.remove("is-in"); document.removeEventListener("keydown", key); [].forEach.call(strip.querySelectorAll("video"), function (vd) { vd.pause(); }); setTimeout(function () { v.remove(); }, RM.matches ? 0 : 220); }
     function key(e) { if (e.key === "Escape") close(); }
     document.addEventListener("keydown", key);
     x.addEventListener("click", close);
@@ -516,7 +533,7 @@
       { label: "Share", icon: I.share, run: function () { share(p); } }
     ];
     /* owner only (per dc, Dec 9): run the brand check again (a missed or wrong tag, or after the detector improves) */
-    if (canRemove(p.author)) items.push({ label: "Delete", icon: I.trash, danger: true, armed: "Tap again to delete", run: function () { removePost(p); } });
+    editAction(items,p);if (canRemove(p.author)) items.push({ label: "Delete", icon: I.trash, danger: true, armed: "Tap again to delete", run: function () { removePost(p); } });
     openMenu(anchor, items);
   }
 
@@ -1463,7 +1480,7 @@
     var st = feedState(curKey()), e = list.querySelector(".fd-empty");
     if (!st.posts.length && st.done && !st.error) {
       if (e) return;
-      var msg = S.feed === "saved" ? "<p>Nothing saved yet</p><small>Tap the bookmark on any post to keep it here.</small>"
+      var msg = S.feed==="following"?"<p>No posts from people you follow yet</p><small>Follow people from their profiles to see their posts here.</small>": S.feed === "saved" ? "<p>Nothing saved yet</p><small>Tap the bookmark on any post to keep it here.</small>"
         : S.feed === "tag" ? "<p>No posts in #" + esc(S.tag) + " yet</p><small>Start it off.</small>"
         : S.feed === "place" ? "<p>No posts from here yet</p><small>New posts from this place show up here.</small>"
         : S.feed === "brand" ? "<p>No " + esc(BR && BR[S.brand] ? BR[S.brand].n : "brand") + " posts yet</p><small>Photos with the logo show up here.</small>"
@@ -1472,18 +1489,71 @@
     } else if (e) e.remove();
   }
   /* Latest / Saved (per dc, #460): left-aligned pills with icons; the raised pill slides to the one you pick */
+  function directory(t){
+    var nav=el("div","gl-nav"),search=el("div","gl-search"),field=el("input"),out=el("div","gl-results");
+    var toggle=btn("gl-toggle",'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>',"Search directory");
+    field.placeholder="People, posts, brands";field.setAttribute("aria-label","Search people, posts and brands");field.type="search";field.hidden=out.hidden=true;
+    search.append(toggle,field);nav.append(t,search,out);
+    var epoch=0,timer;
+    function close(){epoch++;nav.classList.remove("searching");field.hidden=out.hidden=true;t.inert=false;toggle.setAttribute("aria-expanded","false");}
+    toggle.onclick=()=>{if(!field.hidden)return close();nav.classList.add("searching");t.inert=true;field.hidden=false;field.focus();toggle.setAttribute("aria-expanded","true");field.oninput();};
+    field.onkeydown=e=>{if(e.key==="Escape")close();};
+    nav.onfocusout=e=>{if(!nav.contains(e.relatedTarget)&&!e.relatedTarget)setTimeout(()=>{if(!nav.contains(document.activeElement))close();},180);};
+    field.oninput=()=>{
+      var token=++epoch,q=field.value.trim();clearTimeout(timer);out.hidden=!q;out.textContent="Searching…";if(!q)return;
+      timer=setTimeout(async()=>{
+        try{
+          var query=encodeURIComponent(q),[users,data]=await Promise.all([lookupPeople(q),api("/api/directory?q="+query)]);
+          if(token!==epoch||!nav.isConnected)return;
+          out.replaceChildren();
+          function row(title,sub,action,face){
+            var b=btn("gl-result","");if(face)b.append(face);
+            b.insertAdjacentHTML("beforeend","<span><strong>"+esc(title)+"</strong><small>"+esc(sub)+"</small></span>");
+            b.onclick=()=>{close();action(b);};out.append(b);
+          }
+          users.forEach(u=>row("@"+u.username,"Profile · #"+u.numId,b=>openProfile(u.username,b),avButton(u.username,u).firstElementChild));
+          data.brands.forEach(b=>row(b.name,"Brand · Globe",()=>openBrand(b.id)));
+          async function posts(d){
+            if(token!==epoch||!nav.isConnected)return;
+            d.posts.forEach(p=>row("@"+p.author+" · "+p.stars+" ★",p.text||"Media post",()=>openPost(p.id)));
+            if(d.next){
+              var more=btn("gl-result","Search older posts");out.append(more);
+              more.onclick=async()=>{more.disabled=true;try{var page=await api("/api/directory?q="+query+"&offset="+d.next);more.remove();await posts(page);}catch(e){more.disabled=false;}};
+              if(out.childElementCount===1&&d.next<=120)more.click();
+            }else if(!out.children.length)out.textContent="No matches";
+          }
+          await posts(data);
+        }catch(e){if(token===epoch)out.textContent="Search unavailable. Try again.";}
+      },240);
+    };
+    return nav;
+  }
+  function editAction(items,p,r){
+    var item=r||p;
+    if(meKey()!==lc(item.author)||(!me()?.member&&Date.now()-item.createdAt>=1800000))return;
+    items.push({label:"Edit",icon:I.clock,run:function(){
+      var sheet=MPProfiles.openSheet({title:r?"Edit reply":"Edit post"}),field=el("textarea","gl-edit"),save=btn("fd-btn","Save changes");
+      field.maxLength=r?500:1000;field.value=item.text||"";sheet.body.append(field,save);sheet.resize();field.focus();
+      save.onclick=async()=>{save.disabled=true;try{
+        var res=await api("/api/feed/post/"+p.id+"/edit"+(r?"/"+r.id:""),{method:"POST",body:{text:field.value}});
+        if(!res.ok)throw Error(res.error);
+        eachCopy(p.id,x=>{var y=r?[x.topReply].concat(x.replies||[]).find(z=>z&&z.id===r.id):x;if(y){y.text=res.text;y.embed=null;}});
+        sheet.close();if(S.view==="post")renderPost(p.id);else renderList();
+      }catch(e){toast(e.message);save.disabled=false;}};
+    }});
+  }
   function tabs(prev) {
     var t = el("div", "fd-tabs"); t.setAttribute("role", "tablist");
     var ink = el("i", "fd-tab-ink"); t.appendChild(ink);
     var items = {};
-    [["all", "Latest", I.clock], ["saved", "Saved", I.save]].forEach(function (d) {
+    [["all","For You",""],["following","Following",""],["saved","Saved",""]].forEach(function (d) {
       var b = btn("fd-tab" + (S.feed === d[0] ? " on" : ""), '<span class="fd-tab-c">' + d[2] + "<span>" + d[1] + "</span></span>"); /* icon and word move as one, centred (dc, Dec 3) */ b.setAttribute("role", "tab"); b.setAttribute("aria-selected", S.feed === d[0] ? "true" : "false");
       b.addEventListener("click", function () {
         if (S.feed === d[0]) { window.scrollTo({ top: 0, behavior: RM.matches ? "auto" : "smooth" }); return; }
         feedState(curKey()).y = window.scrollY;
         var from = S.feed;
         S.feed = d[0]; S.tag = ""; S.brand = "";
-        try { history.replaceState(null, "", d[0] === "saved" ? "#globe/saved" : "#globe"); } catch (e) {}
+        try { history.replaceState(null, "", d[0]==="all"?"#globe":"#globe/"+d[0]); } catch (e) {}
         haptic(6);
         renderList(true, from);
       });
@@ -1548,7 +1618,7 @@
       wrap.appendChild(th);
     } else {
       /* no page title (per dc, #460): the tabs lead the page */
-      wrap.appendChild(tabs(prevFeed));
+      wrap.appendChild(directory(tabs(prevFeed)));
     }
     if (S.feed === "all") { var tr = el("div", "fd-trend"); tr.hidden = true; wrap.appendChild(tr); }
     if (S.feed !== "saved" && S.feed !== "brand" && S.feed !== "place") wrap.appendChild(composer({ send: sendPost, prefill: S.feed === "tag" ? "#" + S.tag + " " : "", placeholder: S.feed === "tag" ? "Post in #" + S.tag : "" }));
@@ -1559,7 +1629,9 @@
     sentinel = el("div", "fd-sentinel"); wrap.appendChild(sentinel);
     root.appendChild(wrap);
     if (S.feed === "all") { paintTrend(); loadTrend(); }
+    if(S.feed==="following"&&fromTab)delete F.following;
     var st = feedState(curKey());
+    if(S.feed==="following"&&!meKey()){list.textContent="Sign in to see people you follow.";return;}
     if (S.feed === "saved" && !meKey()) {
       st.posts = []; st.done = true;
       var so = el("div", "fd-empty", "<p>Your saved posts</p><small>Sign in to save posts and find them here.</small>"), b = btn("fd-btn", "Sign in");
@@ -1601,13 +1673,27 @@
     st.loading = true; st.error = false;
     return api(feedQuery(st)).then(function (r) {
       if (!(r && r.ok)) throw new Error();
-      var live = S.view === "list" && curKey() === key && list;
+      if(F[key]!==st)return;var live = S.view === "list" && curKey() === key && list;
       var sk = live && list.querySelector(".fd-skel"); sk && sk.remove();
-      (r.posts || []).forEach(function (p) {
+      var batch=r.posts||[];
+      if(key==="following")batch=batch.filter(p=>p.authorInfo?.following);
+      if(key==="all"){
+        const score=p=>(1+Math.log1p(p.stars+2*p.replyCount)+(p.authorInfo?.following?3:0)+(p.saved?1:0))/(1+Math.max(0,Date.now()-p.createdAt)/43200000)**.8;
+        batch.sort((a,b)=>score(b)-score(a));
+      }
+      batch.forEach(function (p) {
         if (st.posts.some(function (x) { return x.id === p.id; })) return;
         st.posts.push(p); if (live) list.appendChild(card(p));
       });
       st.next = r.next; st.done = !r.next; st.loaded = true;
+      if(live&&key==="following"&&r.next&&(st.posts.length<8||!batch.length)){
+        st.scans=(st.scans||0)+1;
+        if(st.scans<4)setTimeout(()=>{if(curKey()===key&&F[key]===st)loadMore();},30);
+        else {
+          const more=btn("fd-btn","Load older posts");
+          more.onclick=()=>{more.remove();st.scans=0;loadMore();};list.append(more);
+        }
+      }
     }).catch(function () {
       st.error = true;
       if (list && S.view === "list" && curKey() === key) {
@@ -1646,7 +1732,7 @@
     var body = el("div", "fd-body");
     body.appendChild(head(r.author, r.authorInfo, r.createdAt, function (b) {
       var items = [{ label: "Reply", icon: I.reply, run: function () { mentionReply(r.author, r); } }];
-      if (canRemove(r.author, p.author)) items.push({ label: "Delete reply", icon: I.trash, danger: true, armed: "Tap again to delete", run: function () { removeReply(p, r, row); } });
+      editAction(items,p,r);if (canRemove(r.author, p.author)) items.push({ label: "Delete reply", icon: I.trash, danger: true, armed: "Tap again to delete", run: function () { removeReply(p, r, row); } });
       openMenu(b, items);
     }));
     if (r.text) body.appendChild(textBox(r.text, r.author, r.authorInfo));
@@ -1835,6 +1921,7 @@
   function parse(h) {
     var m;
     if ((m = /^#globe\/(p\d+)$/.exec(h))) return { view: "post", id: m[1] };
+    if(h==="#globe/following")return {view:"list",feed:"following"};
     if (h === "#globe/saved") return { view: "list", feed: "saved" };
     if ((m = /^#globe\/tag\/([A-Za-z0-9_]{1,30})$/.exec(h))) return { view: "list", feed: "tag", tag: m[1].toLowerCase() };
     if ((m = /^#globe\/brand\/([a-z0-9]{1,30})$/.exec(h))) return { view: "list", feed: "brand", brand: m[1] };
@@ -1889,7 +1976,7 @@
      If Globe isn't on screen it re-renders the next time it shows (bug #460: signed in, still saw "Sign in"). */
   document.addEventListener("mp-auth", function () {
     if (S.authKey === meKey() && !S.pendingShown) return;
-    people = {}; delete F.saved;
+    people = {}; delete F.following;delete F.saved;
     Object.keys(F).forEach(function (k) { F[k].posts = []; F[k].next = null; F[k].done = false; F[k].loaded = false; F[k].queued = []; });
     if (root && document.getElementById("forum").classList.contains("on")) showFromHash();
     else S.stale = true;
