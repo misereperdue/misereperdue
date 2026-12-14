@@ -87,11 +87,12 @@
   function others(t) { var u = low((me() || {}).username); return (t.members || []).filter(function (m) { return low(m.username) !== u; }); }
   function title(t) { if (t.title) return t.title; var o = others(t).map(function (m) { return m.username; }); if (!o.length) return "just you"; if (o.length === 1) return o[0]; return o.slice(0, -1).join(", ") + " & " + o[o.length - 1]; }
   function headAvatars(t) {
+    var group = t.kind === "group";
     var buttons = others(t).slice(0, 3).map(function (m) {
       var user = low(m.username);
-      return '<button type="button" class="dmx-head-avatar" data-act="profile" data-user="' + esc(user) + '" aria-label="View @' + esc(user) + ' profile">' + av(m, 26) + '</button>';
+      return '<button type="button" class="dmx-head-avatar" data-act="profile" data-user="' + esc(user) + '" aria-label="View @' + esc(user) + ' profile">' + av(m, group ? 24 : 26) + '</button>';
     });
-    return buttons.length ? '<span class="dmx-head-avatars">' + buttons.join("") + '</span>' : "";
+    return buttons.length ? '<span class="dmx-head-avatars' + (group ? ' dmx-head-avatars-stack' : '') + '">' + buttons.join("") + '</span>' : "";
   }
   function unread() { return S.threads.reduce(function (a, t) { return a + (t.unread || 0); }, 0); }
   function thread(id) { return S.threads.filter(function (t) { return t.id === id; })[0] || null; }
@@ -899,22 +900,12 @@
     if (a === "profile" && t && b.dataset.user) return C().openUserSheet?.(b.dataset.user, b);
     if (a === "edit" && t) return toggleDrop(t);
     if (a === "group-notifications" && t?.kind === "group" && !b.disabled) return toggleGroupNotifications(t,b);
-    if (a === "remove-open" && t && t.canRemoveMembers) {
+    if (a === "remove-open" && t?.canRemoveMembers) {
       var roster=b.closest(".dmx-mems");
-      roster.dataset.remove=b.dataset.user;
-      renderDrop(t);
-      var cancel=roster.querySelector("[data-act=remove-cancel]");
-      cancel?.scrollIntoView({block:"nearest"});cancel?.focus({preventScroll:true});
+      if(!roster.dataset.removing)setRemoveTarget(roster,b.dataset.user);
       return;
     }
-    if (a === "remove-cancel" && t) {
-      var roster=b.closest(".dmx-mems"), user=b.dataset.user;
-      delete roster.dataset.remove;
-      renderDrop(t);
-      roster.querySelector('[data-act=remove-open][data-user="'+CSS.escape(user)+'"]')?.focus({preventScroll:true});
-      return;
-    }
-    if (a === "remove-confirm" && t && t.canRemoveMembers && !b.disabled) return removeGroupMember(t,b);
+    if (a === "remove-now" && t?.canRemoveMembers && !b.disabled) return removeGroupMember(t,b);
     if (a === "leave" && t && !b.disabled) {b.disabled=true;return leaveGroup(t,b);}
     if (a === "call" && t) return S.call && S.call.id === t.id ? null : joinCall(t.id);
     if (a === "mute") return setMute(!S.call.muted);
@@ -1003,7 +994,15 @@
           e.preventDefault();take(lookup.options[lookup.index],true);
         }else if(e.key==="Tab"&&!e.shiftKey&&lookup.options.length===1){take(lookup.options[0],false);}
       };
-      box.onkeydown=function(e){if(e.key==="Escape"){e.stopPropagation();closeDrop();pane.querySelector(".dmx-head-id[data-act=edit]")?.focus({preventScroll:true});}};
+      box.onkeydown=function(e){
+        if(e.key!=="Escape")return;
+        e.stopPropagation();
+        var roster=box.querySelector(".dmx-mems"), active=roster.querySelector('[data-act="remove-now"]');
+        if(active&&!roster.dataset.removing){
+          e.preventDefault();setRemoveTarget(roster,"");active.focus({preventScroll:true});return;
+        }
+        closeDrop();pane.querySelector('.dmx-head [data-act="edit"]')?.focus({preventScroll:true});
+      };
     }
     var nameField=box.querySelector("#dmx-gname"), roster=box.querySelector(".dmx-mems");
     var saved=String(t.title||"").trim(), old=nameField.dataset.original;
@@ -1015,20 +1014,38 @@
     var live=members.filter(function(m){return low(m.username)!==mine&&m.online;}).length;
     box.querySelector(".dmx-set-count").textContent=members.length+(members.length===1?" member":" members");
     box.querySelector(".dmx-set-online").textContent=live+" online";
-    var pending=roster.dataset.remove||"", mayRemove=t.canRemoveMembers===true;
-    var key=JSON.stringify([mayRemove,pending,members.map(function(m){return [m.username,m.avatarV,Boolean(m.hasAvatarImg),Boolean(m.online)];})]);
+    var mayRemove=t.canRemoveMembers===true;
+    var key=JSON.stringify([mayRemove,members.map(function(m){return [m.username,m.avatarV,Boolean(m.hasAvatarImg),Boolean(m.online)];})]);
     if(roster.dataset.members!==key){
       roster.dataset.members=key;
       roster.innerHTML=members.map(function(m){
         var user=low(m.username), own=user===mine, removable=mayRemove&&!own;
         var attrs=' data-user="'+esc(user)+'"';
-        var opt=removable&&pending!==user?'<button type="button" class="dmx-mem-remove" data-act="remove-open"'+attrs+' aria-label="Remove @'+esc(user)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg></button>':"";
-        var confirm=removable&&pending===user?'<div class="dmx-mem-confirm"><span>Remove @'+esc(user)+'?</span><button type="button" data-act="remove-cancel"'+attrs+'>Cancel</button><button type="button" data-act="remove-confirm"'+attrs+'>Remove</button></div>':"";
-        return '<div class="dmx-mem-wrap"><div class="dmx-mem">'+av(m,28)+'<b>@'+esc(user)+'</b>'+(own?'<small class="dmx-set-you">You</small>':'<small class="dmx-set-status'+(m.online?' online':'')+'"><i aria-hidden="true"></i>'+(m.online?'Online':'Offline')+'</small>')+opt+'</div>'+confirm+'</div>';
+        var opt=removable?'<button type="button" class="dmx-mem-remove" data-act="remove-open"'+attrs+' aria-label="Remove @'+esc(user)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg><span aria-hidden="true">Remove</span></button>':"";
+        return '<div class="dmx-mem-wrap"><div class="dmx-mem">'+av(m,28)+'<b>@'+esc(user)+'</b>'+(own?'<small class="dmx-set-you">You</small>':'<small class="dmx-set-status'+(m.online?' online':'')+'"><i aria-hidden="true"></i>'+(m.online?'Online':'Offline')+'</small>')+opt+'</div></div>';
       }).join("");
+      setRemoveTarget(roster,roster.dataset.remove||"");
     }
   }
-  function outside(e) { var h = pane && pane.querySelector(".dmx-head"); h && !h.contains(e.target) && closeDrop(); }
+  function setRemoveTarget(roster,user) {
+    var found=false;
+    roster.querySelectorAll(".dmx-mem-remove").forEach(function(b){
+      var expanded=b.dataset.user===user;
+      if(expanded)found=true;
+      b.dataset.act=expanded?"remove-now":"remove-open";
+      b.setAttribute("aria-label",(expanded?"Remove @":"Show remove action for @")+b.dataset.user);
+      b.disabled=!!roster.dataset.removing;
+    });
+    if(found)roster.dataset.remove=user;
+    else delete roster.dataset.remove;
+  }
+  function outside(e) {
+    var h=pane&&pane.querySelector(".dmx-head.open");
+    if(!h)return;
+    if(!h.contains(e.target))return closeDrop();
+    var roster=h.querySelector(".dmx-mems");
+    if(roster?.dataset.remove&&!roster.dataset.removing&&!e.target.closest(".dmx-mem-remove"))setRemoveTarget(roster,"");
+  }
   function closeDrop() {
     var h = pane && pane.querySelector(".dmx-head.open");
     document.removeEventListener("pointerdown", outside, true);
@@ -1095,18 +1112,19 @@
   function removeGroupMember(t,b) {
     var user=b.dataset.user, roster=b.closest(".dmx-mems"), owner=low((me()||{}).username);
     if(!user||user===owner||!others(t).some(function(m){return low(m.username)===user;}))return;
-    b.disabled=true;
+    if(roster.dataset.removing||roster.dataset.remove!==user)return;
+    roster.dataset.removing=user;setRemoveTarget(roster,user);
     api("/api/dms/"+encodeURIComponent(t.id)+"/remove-member",{username:user}).then(function(j){
       if(low((me()||{}).username)!==owner)return;
       if(!j||!j.ok||!j.thread)return toast((j&&j.error)||"Couldn’t remove that member");
-      delete roster.dataset.remove;
+      setRemoveTarget(roster,"");
       upsert(j.thread);
       if(S.cur===t.id){
         renderHead();paintReceipts(t.id);
-        pane.querySelector("[data-act=remove-open],#dmx-gadd")?.focus({preventScroll:true});
+        pane.querySelector(".dmx-head.open [data-act=remove-open],.dmx-head.open #dmx-gadd")?.focus({preventScroll:true});
       }else if(!S.cur&&S.mode==="dms")renderInbox();
       paintPill();toast("@"+user+" removed");
-    }).catch(function(){if(low((me()||{}).username)===owner)toast("Couldn’t remove that member");}).finally(function(){b.disabled=false;});
+    }).catch(function(){if(low((me()||{}).username)===owner)toast("Couldn’t remove that member");}).finally(function(){delete roster.dataset.removing;setRemoveTarget(roster,roster.dataset.remove||"");});
   }
   function forgetGroup(id, at, notice) {
     if(!id || !/^[a-z0-9-]{6,40}$/.test(id) || (thread(id)?.membersV||0)>at)return;

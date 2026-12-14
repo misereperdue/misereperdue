@@ -1,0 +1,76 @@
+// Full-site fixture: ordinary member, local mocked endpoints, no production writes.
+const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
+const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com',OUT=process.env.MP_TEST_ARTIFACTS||'/tmp/mp-page-swipe';fs.mkdirSync(OUT,{recursive:true});
+const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.mp4':'video/mp4','.avif':'image/avif'};
+const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true};
+(async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch() : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+ const c=await browser.newContext({viewport:{width:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true,serviceWorkers:'block'});const errors=[],reacts=[];
+ await c.addInitScript(()=>{localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};});
+ await c.routeWebSocket(/api\.misereperdue\.com/,s=>{setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there',ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{}})),40);});
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
+  if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
+  if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
+  else if(u.pathname==='/api/dms')d={ok:true,threads:[]};else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
+  return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
+
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));const cdp=webkit?null:await c.newCDPSession(p);
+ let touchX=0,touchY=0;
+ const touch=(type,x,y)=>cdp?cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]}):p.evaluate(([type,x,y])=>{
+  const event=new Event(type.toLowerCase(),{bubbles:true,cancelable:true});
+  const changed=[{clientX:x,clientY:y,identifier:0}];
+  Object.defineProperties(event,{touches:{value:type==='touchEnd'?[]:changed},changedTouches:{value:changed}});
+  if(type==='touchStart')window.__mpTestTouchTarget=document.elementFromPoint(x,y);
+  window.__mpTestTouchTarget.dispatchEvent(event);
+ },[type,touchX=x??touchX,touchY=y??touchY]);
+
+ const active=()=>p.locator('main.page > .panel.on').getAttribute('id');
+ async function swipe(x,y,dx,dy){
+  await touch('touchStart',x,y);
+  for(let i=1;i<=7;i++)await touch('touchMove',x+dx*i/7,y+dy*i/7);
+  await touch('touchEnd');
+  const motion = await p.evaluate(()=>{
+   const animates=e=>e.getAnimations().some(a=>a.effect.getKeyframes().some(f=>f.translate));
+   return {content:[...document.querySelectorAll('main.page > .panel.on :is(.fd-pull-body,.dmx-inbox-rows)')].some(animates),tabs:[...document.querySelectorAll('.dmx-inbox-filters,.fd-tabs')].some(animates)};
+  });
+  await p.waitForTimeout(400);
+  return motion;
+ }
+ async function chats(expected) {
+  assert.equal(await active(),'journal');
+  assert.equal(await p.locator('.dmx-inbox-filters [aria-pressed=true]').getAttribute('data-filter'),expected);
+ }
+ async function globe(expected) {
+  assert.equal(await active(),'forum');
+  assert.equal(await p.locator('.fd-tabs').getAttribute('data-active'),expected);
+ }
+ await p.goto(ORIGIN+'/#journal');await p.locator('.dmx-inbox-filters').waitFor();
+ await p.locator('html.mp-show-splash,html.mp-loading').waitFor({state:'detached'});
+ await p.waitForFunction(()=>!document.elementFromPoint(200,435)?.closest('#mp-splash'));
+ assert.equal(await p.evaluate(()=>!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches&&!location.search),true);
+ await chats('all');
+ const motion=await swipe(300,435,-155,0);await chats('dms');assert.deepEqual(motion,{content:!process.env.MP_REDUCE,tabs:false});
+ await swipe(300,435,-155,0);await chats('groups');
+ await swipe(100,435,155,0);await chats('dms');
+ await swipe(100,435,10,145);await chats('dms');
+ await swipe(8,435,155,0);await chats('dms');
+ await swipe(100,435,155,0);await chats('all');
+ await swipe(100,435,155,0);await globe('all');
+ await swipe(300,430,-155,0);await globe('following');
+ await swipe(300,430,-155,0);await globe('saved');
+ await swipe(300,430,-155,0);await chats('all');
+ await p.locator('.dmx-globe-row').tap();
+ await p.locator('#chat.dmx-room').waitFor();
+ await swipe(100,450,155,0);await chats('all');
+ await p.goto(ORIGIN+'/#globe/tag/test');
+ await p.locator('html.mp-show-splash,html.mp-loading').waitFor({state:'detached'});
+ await p.waitForFunction(()=>!document.elementFromPoint(200,435)?.closest('#mp-splash'));
+ await p.locator('.fd-taghead .fd-tagback').waitFor();
+ await swipe(100,450,155,0);await globe('all');
+ // A horizontally scrollable deck should own horizontal gestures.
+ await p.evaluate(()=>{const e=document.createElement('div');e.className='fd-car-deck';e.style.cssText='position:fixed;top:390px;left:22px;width:340px;height:100px;z-index:800';document.querySelector('#forum').append(e);});
+ const deck=p.locator('#forum > .fd-car-deck'),b=await deck.boundingBox();
+ const x=b.x+b.width*.8,y=b.y+b.height/2;
+ assert.equal(await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y).closest('.fd-car-deck'),[x,y]),true,'swipe starts on the carousel');
+ await swipe(x,y,-155,0);await globe('all');
+ assert.deepEqual(errors,[]);console.log('page swipe: normal browser, Chats and Globe tabs, nested Back, edge/vertical/carousel exclusions');await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});
