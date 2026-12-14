@@ -3172,6 +3172,17 @@ html {
 .article-card .share-btn {
   margin-bottom: 10px;
 }
+/* Product description sewn in running stitch (per dc): the letters
+   themselves are the stitching. "Misery Stitch" (img/misery-stitch.woff2,
+   built by tools/build-stitch-font.py from the single-line Relief SingleLine,
+   SIL OFL) draws every stroke as short round-capped dashes with small gaps,
+   so it stays real, selectable text that wraps natively. Flat thread colour:
+   navy on light, silver on dark. 24px under the Share pill. */
+@font-face {
+  font-family: "Misery Stitch";
+  src: url(/img/misery-stitch.woff2?v=3) format("woff2");
+  font-display: swap;
+}
 .article-card .share-btn + .pdesc {
   margin-top: 14px;
 }
@@ -3180,8 +3191,8 @@ html {
 }
 .pdesc {
   margin: 0 0 12px;
-  font-family: var(--font);
-  font-size: var(--t-body);
+  font-family: "Misery Stitch", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
   line-height: 22px;
   font-weight: 400;
   letter-spacing: 0.01em;
@@ -5263,16 +5274,9 @@ html.mp-ptr-hold body {
 html.mp-chat-loading #journal #chat:is(.dmx-thread,:not(.dmx-on)) .chat-msgs,
 html.mp-chat-loading #journal #chat:is(.dmx-thread,:not(.dmx-on)) .chat-inputrow,
 html.mp-chat-loading #journal #chat:is(.dmx-thread,:not(.dmx-on)) .chat-typing{visibility:hidden;opacity:0;pointer-events:none}
-html:not(.mp-chat-loading) #journal .chat-msgs{transition:opacity .15s ease-out}
-.mp-chat-load-logo{position:fixed;z-index:24;inset:0;display:grid;place-items:center;color:var(--ink);pointer-events:none}
-.mp-chat-load-logo .mp-pr-eyes{width:clamp(88px,24vw,108px);animation:mp-chat-eyes-in .12s ease-out both}
-.mp-chat-load-logo[hidden]{display:none}
+.mp-chat-load-status{position:fixed;z-index:24;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;pointer-events:none}
+.mp-chat-load-status[hidden]{display:none}
 .mp-chat-load-note{text-align:center;color:var(--muted);padding:24px;font-size:13px}
-@keyframes mp-chat-eyes-in{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){
-  html:not(.mp-chat-loading) #journal .chat-msgs{transition:none}
-  .mp-chat-load-logo .mp-pr-eyes{animation:none}
-}
 html.mp-pr-hold,html.mp-pr-hold body{overscroll-behavior-y:none}
 html.mp-pr-hold #shop.on,html.mp-pr-hold #product.on,html.mp-pr-hold #cart.on{will-change:transform}
 html.mp-pr-hold #shop-grid .tile-wrap{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -10905,19 +10909,11 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .stars-packs button.on .mp-star{color:#fff}
 .stars-note,.vip-err{margin:0 0 12px;font-size:13px;opacity:.75}
 .vip-err:empty{display:none}
-.vip-terms{margin:18px 0;padding:16px;border-radius:var(--r-4);border:var(--glass-hairline);background:var(--glass-clear-tint);box-shadow:0 10px 30px rgba(10,18,48,.08)}
-[data-theme="light"] .vip-terms{background:rgba(255,255,255,.72)}
-.vt-price{display:flex;align-items:center;gap:12px;padding-bottom:16px;margin-bottom:14px;border-bottom:var(--glass-hairline)}
-.vt-step{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+/* VIP price and renewal stay in the page flow, without a details card. */
+.vip-terms{margin:14px 0 18px;text-align:center}
+.vt-step{display:flex;flex-direction:column;align-items:center;gap:2px}
 .vt-amt{font-size:var(--t-display);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.vt-when{font-size:var(--t-small);opacity:.6}
-.vt-ico svg{width:100%;height:100%}
-.vip-terms ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
-.vip-terms li{display:flex;align-items:flex-start;gap:12px}
-.vt-ico{width:32px;height:32px;flex:none;display:grid;place-items:center;padding:8px;border-radius:var(--r-2);background:var(--glass-clear-tint);border:var(--glass-hairline);box-sizing:border-box}
-.vip-terms li>span:last-child{display:flex;flex-direction:column;gap:2px;padding-top:2px}
-.vip-terms li b{font-size:var(--t-body);font-weight:600}
-.vip-terms li small{font-size:var(--t-small);line-height:1.4;opacity:.65}
+.vt-when{font-size:var(--t-small);color:var(--muted)}
 .vip-buy{width:100%}
 .vip-status{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;border-radius:var(--r-3);border:var(--glass-hairline);background:var(--glass-clear-tint);text-align:center}
 .vip-status p{margin:0}
@@ -12036,7 +12032,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .chat-plus-menu .chat-pmenu-sep,.mp-divider,.chat-poll-q4 .chat-poll-opt::before,.fm-c .fm-li + .fm-li::before,.fm-c .fm-sr+.fm-sr::before,.mp-profile-section::before,.pw-row+.pw-row::before,.mp-ntf-row:not(.is-unread)+.mp-ntf-row:not(.is-unread)::before,html:not([data-gprows]) .chat-gp-row + .chat-gp-row .chat-gp-body::before,html[data-gprows="s1"] .chat-gp-row + .chat-gp-row .chat-gp-body::before,html:not([data-gprows])[data-theme="light"] .chat-gp-row + .chat-gp-row .chat-gp-body::before,html[data-gprows="s1"][data-theme="light"] .chat-gp-row + .chat-gp-row .chat-gp-body::before{height:2px;background:var(--mp-dots);opacity:1;-webkit-mask:var(--mp-dot-fade);mask:var(--mp-dot-fade)}
 .rc-or::before{height:2px;background:var(--mp-dots);-webkit-mask:linear-gradient(90deg,transparent,#000 30%);mask:linear-gradient(90deg,transparent,#000 30%)}
 .rc-or::after{height:2px;background:var(--mp-dots);-webkit-mask:linear-gradient(270deg,transparent,#000 30%);mask:linear-gradient(270deg,transparent,#000 30%)}
-.actions,#cart-total .trow.grand,.forum-sig,.chat-gp-pin,.forum-toolbar:not(.mp-tbar),.sig-bubble .forum-toolbar:not(.mp-tbar),.forum-embedbar,html[data-gprows="s3"] .chat-gp-row,.forum-thread-row:not(:has(.forum-admin)) .forum-thread,.vt-price,.pow-set,.mp-own-row,.dz-list>.dz-row+.dz-row,.dz-danger,.dz-order+.dz-order,.dz-log-row+.dz-log-row,.dz-cat+.dz-cat{border-image:var(--mp-dot-img) 2 0 / 2 / 0 round}
+.actions,#cart-total .trow.grand,.forum-sig,.chat-gp-pin,.forum-toolbar:not(.mp-tbar),.sig-bubble .forum-toolbar:not(.mp-tbar),.forum-embedbar,html[data-gprows="s3"] .chat-gp-row,.forum-thread-row:not(:has(.forum-admin)) .forum-thread,.pow-set,.mp-own-row,.dz-list>.dz-row+.dz-row,.dz-danger,.dz-order+.dz-order,.dz-log-row+.dz-log-row,.dz-cat+.dz-cat{border-image:var(--mp-dot-img) 2 0 / 2 / 0 round}
 .chat-poll-q3 .chat-poll-opt,.chat-poll-q3s .chat-poll-opt,.chat-poll-q3d .chat-poll-opt{border-image:var(--mp-dot-img) 2 0 / 2 / 0 round!important}
 /* ===== dc #460: nav tab pills (from dc's reference): the selected tab is a soft raised pill with a hairline rim
    and a gentle drop shadow, the other tabs sit in faint outlined pills. No Liquid Glass lens; the pill springs

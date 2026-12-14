@@ -347,17 +347,7 @@
   }
 
   window.MPPullRefresh = { attach: attach, isStandalone: isStandalone };
-  // Use the exact refresh choreography, in a shorter single pass for navigation.
-  window.MPEyes = {
-    mount: function (host) { host.innerHTML = EYES; },
-    play: function (host) {
-      var motions = RM.matches ? [] : playWink(host.querySelector(".mp-pr-eyes"), PEEK, 650);
-      return {
-        done: Promise.all(motions.map(function (motion) { return motion.finished.catch(function () {}); })),
-        cancel: function () { motions.forEach(function (motion) { motion.cancel(); }); }
-      };
-    }
-  };
+
 })();
 
 /* Default hook: shop, product and Bag pages, home-screen app only. */
