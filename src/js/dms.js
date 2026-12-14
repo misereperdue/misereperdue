@@ -103,6 +103,7 @@
   /* ---------- shell ---------- */
   var inboxTouchUntil = 0, inboxTouchRefresh = 0;
   var filt = null, inboxFilter = "all", inboxScroll = 0, inboxReady = false, savedInbox = null;
+  var inboxTop = null, inboxTopFrame = 0;
   function saveInbox() {
     var el = pane && pane.firstElementChild;
     if (el?.classList.contains("dmx-inbox")) savedInbox = el;
@@ -199,7 +200,7 @@
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
       clearCallProblem();
-      clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;loading=null;loadError=false;
+      clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;inboxTop=null;cancelChatMotion();loading=null;loadError=false;
       S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
@@ -213,7 +214,7 @@
   }
   // Animate the real visible controls, not a detached empty tile. Keep the
   // document, composer layout, and message anchors fixed for iOS Safari.
-  var chatMotions = new Set(), routeArrival = false, backTimer = 0, returnFocus = null;
+  var chatMotions = new Set(), routeArrival = false, backTimer = 0, returnFocus = null, returnLayer = null;
   var loadingList = null, chatSkeleton = null, historySeen = new Set(), anchorFrame = 0, anchorDeadline = 0, skeletonExit = 0;
   function clearChatSkeleton() {
     cancelAnimationFrame(anchorFrame);
@@ -238,7 +239,7 @@
     list.setAttribute("aria-busy", "true");
     list.append(chatSkeleton);
   }
-  function finishChatSkeleton() {
+  function finishChatSkeleton(warmRows) {
     var shell = chatSkeleton, epoch = threadEpoch, steady = 0, attempts = 0;
     if (!shell || anchorFrame || skeletonExit) return;
     C().scrollToLatest?.(true);
@@ -254,7 +255,7 @@
       }
       // Wait for two layout frames at the bottom. If WebKit has an
       // unscrollable root during a viewport change, don't trap the user.
-      if (steady < 2 && ++attempts < 8) {
+      if (steady < (warmRows ? 1 : 2) && ++attempts < 8) {
         anchorFrame = requestAnimationFrame(verifyAnchor);
         return;
       }
@@ -282,6 +283,7 @@
   function cancelChatMotion() {
     clearTimeout(backTimer); backTimer = 0;
     chat?.classList.remove("dmx-exiting");
+    returnLayer?.remove(); returnLayer=null;
     chatMotions.forEach(function (stop) { stop(); });
     chatMotions.clear();
   }
@@ -296,6 +298,9 @@
       var frames = x || y ?
         [{opacity:opacity,translate:x+"px "+y+"px"},{opacity:1,translate:"0px 0px"}] :
         [{opacity:opacity},{opacity:1}];
+      if (id === "dm-chat-enter") {
+        frames[0].scale = ".86"; frames[1].scale = "1";
+      }
       motion = node.animate(
         frames,
         {duration:duration,easing:"cubic-bezier(.2,.74,.26,1)",fill:"backwards"});
@@ -314,7 +319,7 @@
     // The fixed pill and composer own glass effects and menus. A transform
     // changes their containing block; fade just the chrome, in its final seat.
     var node = head.matches(".dmx-head") ? head.firstElementChild : head;
-    enterChrome(node, 0, 0, 160, .72, "dm-chat-enter");
+    enterChrome(node, 0, 0, 176, .59, "dm-chat-enter");
     enterChrome(chat.querySelector(".chat-inputrow"), 0, 0, 160, .78, "dm-chat-composer");
   }
   function nextChatPaint() {
@@ -339,12 +344,12 @@
     routeArrival = false;
     if (!canMoveChat()) return;
     var list = chat.querySelector(".chat-msgs"), count = 0;
-    for (var row = list?.lastElementChild; row && count < 10; row = row.previousElementSibling) {
+    for (var row = list?.lastElementChild; row && count < 5; row = row.previousElementSibling) {
       if (!row.classList.contains("chat-msg") || row.classList.contains("chat-photo-follow") ||
           (row.dataset.dm || null) !== (S.cur || null)) continue;
       var body = row.querySelector(".chat-msg-main,.chat-photo-col,.chat-bubble");
       if (!body) continue;
-      enterChrome(body, 10, 0, 184, .42, "dm-chat-messages");
+      enterChrome(body, 22, 0, 154, .54, "dm-chat-messages");
       count++;
     }
   }
@@ -364,13 +369,24 @@
     var epoch = threadEpoch, outgoing = S.cur, mode = S.mode;
     cancelChatMotion();
     routeArrival = false;
+    // Bring back the existing inbox in the very same frame the chat starts
+    // sliding away. Transfer it back into normal layout at the end, without
+    // adding a second entrance animation or moving the document meanwhile.
+    if (savedInbox && Number.isFinite(inboxTop)) {
+      returnLayer=document.createElement("div");
+      returnLayer.className="dmx-return-preview";
+      returnLayer.setAttribute("aria-hidden","true");
+      returnLayer.inert=true;
+      returnLayer.style.setProperty("--dmx-return-top",(inboxTop-inboxScroll)+"px");
+      returnLayer.append(savedInbox); chat.append(returnLayer);
+    }
     chat.classList.add("dmx-exiting");
     backTimer = setTimeout(function() {
-      if (epoch === threadEpoch && outgoing === S.cur && mode === S.mode) setMode("dms");
+      if (epoch === threadEpoch && outgoing === S.cur && mode === S.mode) setMode("dms",null,null,!!returnLayer);
       else cancelChatMotion();
-    }, 132);
+    }, 96);
   }
-  function setMode(m, id, origin) {
+  function setMode(m, id, origin, inboxAlreadyMoving) {
     if (!mount()) return;
     paintPill();
     var wasRoom = S.mode === "room", previous = S.cur;
@@ -413,7 +429,7 @@
     }
     window.scrollTo(0, inboxScroll);
     if (returning) {
-      enterChrome(pane.querySelector(".dmx-inbox"),-22,0,210,.57,"dm-chat-return");
+      if (!inboxAlreadyMoving) enterChrome(pane.querySelector(".dmx-inbox"),-28,0,156,.52,"dm-chat-return");
       var from = returnFocus;
       if (from && (from.matches("[data-open]") || from.matches(".dmx-globe-row")) &&
           from.isConnected && from.dataset.keyboardOpen === "1") from.focus({preventScroll:true});
@@ -520,6 +536,15 @@
     if (list._lastMarkup !== content) { list.innerHTML = content; list._lastMarkup = content; }
     paintGlobePresence();
     queueWarmThread();
+    // Snapshot only the inbox's top edge, after its normal layout, never in
+    // the tap handler. Preserve its saved scroll position on the way back.
+    cancelAnimationFrame(inboxTopFrame);
+    inboxTopFrame=requestAnimationFrame(function(){
+      if (S.mode==="dms"&&!S.cur) {
+        var inbox=pane.querySelector(".dmx-inbox");
+        if (inbox) inboxTop=inbox.getBoundingClientRect().top+window.scrollY;
+      }
+    });
     if (key) Array.from(pane.querySelectorAll('button')).find(function (b) { return b.dataset.open === key || b.dataset.filter === key || b.dataset.act === key; })?.focus({preventScroll:true});
   }
 
@@ -638,10 +663,12 @@
     renderHead(true);
     paintFilter();
     if (animate !== false) enterChatHead(pane.querySelector(".dmx-head"));
+    // The warm timeline is already in memory; seat it now and reveal it on
+    // the next layout frame, rather than waiting through the cold paint gate.
+    if (cached) finishChatSkeleton(true);
     arrival.then(function() {
       if (threadEpoch !== epoch || S.cur !== id || backTimer) return;
       if (S.call || callProblem) paintCall();
-      if (cached) finishChatSkeleton();
     });
     syncThread(id,true,arrival);
     thread(id) || load();

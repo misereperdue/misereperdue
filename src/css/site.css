@@ -11391,7 +11391,7 @@ html.mp-bnav .chat-inputrow .chat-plus{width:44px;height:44px;background-color:v
 /* The placeholder group expands into the same gutter as the live conversation.
    Stagger the rows once; avoid a continuous shimmer competing with the rain. */
 .dmx-skeleton-bubbles{display:grid;gap:8px;padding:0 12px;transform-origin:66% var(--dmx-grow-y,68%)}
-.dmx-history-skeleton:not(.is-anchor-only) .dmx-skeleton-bubbles{animation:dmx-shell-expand 214ms var(--ease) both}
+.dmx-history-skeleton:not(.is-anchor-only) .dmx-skeleton-bubbles{animation:dmx-shell-expand 176ms var(--ease) both}
 .dmx-skeleton-bubbles>span{display:block;width:min(46%,190px);height:31px;border-radius:19px 19px 19px 8px;--placeholder-tint:color-mix(in srgb,var(--chat-frost-hi,var(--sk-hi)) 80%,transparent);background:linear-gradient(155deg,var(--placeholder-tint),color-mix(in srgb,var(--placeholder-tint) 48%,transparent));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 8%,transparent);animation:dmx-bubble-in 185ms var(--ease) var(--enter-delay,0ms) both}
 .dmx-skeleton-bubbles>span:nth-child(1){--enter-delay:47ms;margin-top:5px}
 .dmx-skeleton-bubbles>span:nth-child(2){--enter-delay:35ms;width:min(30%,128px);height:28px}
@@ -11402,13 +11402,17 @@ html.mp-bnav .chat-inputrow .chat-plus{width:44px;height:44px;background-color:v
 [data-theme="light"] .dmx-skeleton-bubbles>span:is(:nth-child(3),:nth-child(5)){--placeholder-tint:rgba(126,185,229,.42)}
 .dmx-history-skeleton.is-anchor-only{opacity:0}
 .dmx-history-skeleton.is-leaving{animation:dmx-skeleton-out 136ms ease-out both}
-@keyframes dmx-shell-expand{from{transform:translate3d(16px,4px,0) scale(.94,.83)}to{transform:none}}
+@keyframes dmx-shell-expand{from{transform:translate3d(26px,8px,0) scale(.89,.70)}to{transform:none}}
 @keyframes dmx-bubble-in{from{opacity:.54}to{opacity:1}}
 @keyframes dmx-skeleton-out{to{opacity:0}}
-/* Move the outgoing conversation as one layer, not each message. The dock,
-   page background, and restored inbox keep their own positions. */
-#chat.dmx-exiting>.chat-msgs,#chat.dmx-exiting>.chat-inputrow,#chat.dmx-exiting .dmx-head-row,#chat.dmx-exiting .dmx-room-nav{animation:dmx-chat-slide-away 132ms ease-in both;pointer-events:none}
-@keyframes dmx-chat-slide-away{to{opacity:.1;translate:38px 0}}
+/* Exit in one overlapping motion. The parked inbox is its real DOM, clipped
+   to the viewport for the handoff, at exactly the scroll position it will keep. */
+#chat.dmx-exiting>.chat-msgs,#chat.dmx-exiting>.chat-inputrow,#chat.dmx-exiting .dmx-head-row,#chat.dmx-exiting .dmx-room-nav{animation:dmx-chat-slide-away 96ms ease-out both;pointer-events:none}
+@keyframes dmx-chat-slide-away{to{opacity:0;translate:68px 0}}
+.dmx-return-preview{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:3;color:var(--ink);animation:dmx-inbox-approach 96ms ease-out both}
+.dmx-return-preview>.dmx-inbox{position:relative;top:var(--dmx-return-top,0px)}
+.dmx-return-preview svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@keyframes dmx-inbox-approach{from{opacity:.28;translate:-34px 0}to{opacity:1;translate:0 0}}
 @media(max-height:440px){.dmx-skeleton-bubbles>span:nth-child(-n+2){display:none}}
 @media(prefers-reduced-motion:reduce){.dmx-history-skeleton,.dmx-skeleton-bubbles,.dmx-skeleton-bubbles>span,#chat.dmx-exiting>*{animation:none}}
 /* Unconfirmed sends (per dc): the message stays, dimmed, with a retry */

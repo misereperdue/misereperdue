@@ -47,14 +47,20 @@ async function run(browser, theme, reduce){
     const skeleton=p.locator('.dmx-history-skeleton');
     const busy=()=>p.locator('.chat-msgs').getAttribute('aria-busy');
     const open=(id)=>p.evaluate(id=>{const el=document.querySelector('[data-open="'+id+'"]'); if(!el?.isConnected)throw Error("Missing current inbox row: "+id); el.click();},id);
+    const home=p.locator('#chat>.dmx-pane>.dmx-inbox');
     const inboxBack=async()=> {
       const exit=await p.locator('.dmx-head [data-act="back"]').evaluate(el=>{
         el.click();
         const chat=document.querySelector('#chat');
-        return {exiting:chat.classList.contains('dmx-exiting'), motion:getComputedStyle(chat.querySelector('.chat-msgs')).animationName};
+        const preview=chat.querySelector(".dmx-return-preview");
+        return {exiting:chat.classList.contains('dmx-exiting'), motion:getComputedStyle(chat.querySelector('.chat-msgs')).animationName, preview:!!preview?.inert, top:preview?.firstElementChild.getBoundingClientRect().top ?? null};
       });
-      assert.deepEqual(exit,{exiting:!reduce,motion:reduce?'none':'dmx-chat-slide-away'});
-      await p.locator('.dmx-inbox').waitFor();
+      assert.equal(exit.exiting,!reduce);
+      assert.equal(exit.motion,reduce?'none':'dmx-chat-slide-away');
+      assert.equal(exit.preview,!reduce,'the real inbox is already visible during the Back handler');
+      await home.waitFor();
+      if(!reduce)assert.ok(Math.abs(exit.top-(await home.boundingBox()).y)<1.5,'preview and live inbox share the same Y');
+      assert.equal(await p.locator('.dmx-return-preview').count(),0);
     };
     // The shell can begin Globe history before the inbox opens. Let that
     // request complete rather than relying on the network abort clock here.
@@ -65,6 +71,7 @@ async function run(browser, theme, reduce){
     assert.equal(await busy(),null);
     await p.locator('.dmx-room-back').evaluate(el=>el.click());
     await p.locator('[data-open="solo-msgs"]').waitFor();
+    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const input=p.locator('[data-open="group-msgs"]');
     const hit=await input.boundingBox();
     await p.touchscreen.tap(hit.x+hit.width/2,hit.y+hit.height/2);
@@ -100,9 +107,13 @@ async function run(browser, theme, reduce){
     assert.ok(distance<4,'newest message anchored to the bottom: '+distance);
     if(screenshots){await p.waitForTimeout(250);await p.screenshot({path:path.join(screenshots,engine+'-'+theme+'-loaded.png')});}
     await inboxBack();
+    const revalidate=later();
+    gates.set(solo.id,revalidate);
     await open('solo-msgs');
+    assert.equal(await skeleton.locator('.dmx-skeleton-bubbles').count(),0,'cached reopen has no visible loading bubbles');
     await p.getByText('solo-msgs real message',{exact:true}).waitFor({state:'visible',timeout:35000}).catch(async e=>{console.error(await p.evaluate(()=>({route:location.href, journal:document.querySelector('#journal')?.className,head:document.querySelector('.dmx-head-row')?.innerText, list:document.querySelector('.chat-msgs')?.className,busy:document.querySelector('.chat-msgs')?.getAttribute('aria-busy'),skeleton:document.querySelector('.dmx-history-skeleton')?.outerHTML,rows:[...document.querySelectorAll('.chat-msg')].map(el=>({dm:el.dataset.dm,visibility:getComputedStyle(el).visibility,display:getComputedStyle(el).display})),cur:window.MPDM?.state?.cur})));throw e;});
     await skeleton.waitFor({state:"detached"});
+    revalidate.release();
     await inboxBack();
     await open('empty-msgs');
     await skeleton.waitFor();
