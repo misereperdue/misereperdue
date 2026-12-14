@@ -1704,7 +1704,7 @@
       var m = document.querySelector("#chat .chat-msgs"),
         b = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 200;
       (m && m.style.setProperty("--pm-h", "46px"), b && setTimeout(function () { window.scrollTo(0, document.documentElement.scrollHeight); }, 30));
-      var a = t.querySelector(".chat-inputbar input");
+      var a = t.querySelector(".chat-inputbar textarea");
       a && (a.setAttribute("placeholder", "Whisper to " + mpAt(e)), a.focus());
     }
   }
@@ -1716,7 +1716,7 @@
       (t && t.remove(), e.classList.remove("chat-pm-mode"));
       var m = document.querySelector("#chat .chat-msgs");
       m && m.style.setProperty("--pm-h", "0px");
-      var n = e.querySelector(".chat-inputbar input");
+      var n = e.querySelector(".chat-inputbar textarea");
       n && n.setAttribute("placeholder", "Message");
     }
   }  /* Whisper alerts (push, tray, live pop) open Chat with a whisper back to the sender armed. */
@@ -2523,7 +2523,7 @@
       (Ue = []),
       (m = 0),
       (c.innerHTML =
-        '<div class="chat-head glassbar"><div class="chat-title" style="display:flex;align-items:center;gap:6px;">Chat <span class="online-pill-wrap" style="position:relative;display:inline-flex;align-items:center;"><button type="button" class="easyui-live-badge chat-online" hidden style="cursor:pointer;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:4px;animation:onlinePulse 2s ease-in-out infinite;box-shadow:0 0 4px 1px rgba(74,222,128,0.5);"><span class="live-dot"></span><span class="live-num chat-online-num"></span></button></span></div><div class="chat-head-right"><span class="chat-points" title="Your points"><span class="chat-star" aria-hidden="true">' + mpStar() + '</span> <span class="chat-points-num">0</span></span><button type="button" class="forum-bell" id="chat-bell" aria-label="Notifications" data-ph-bell="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" data-hi="wiggle"><path d="M15.5 18C15.5 19.933 13.933 21.5 12 21.5C10.067 21.5 8.5 19.933 8.5 18"/><path d="M19.2311 18H4.76887C3.79195 18 3 17.208 3 16.2311C3 15.762 3.18636 15.3121 3.51809 14.9803L4.12132 14.3771C4.68393 13.8145 5 13.0514 5 12.2558V9.5C5 5.63401 8.13401 2.5 12 2.5C15.866 2.5 19 5.634 19 9.5V12.2558C19 13.0514 19.3161 13.8145 19.8787 14.3771L20.4819 14.9803C20.8136 15.3121 21 15.762 21 16.2311C21 17.208 20.208 18 19.2311 18Z"/></svg><span id="chat-bell-badge" class="forum-bell-badge hidden"></span></button><button type="button" class="chat-me" aria-label="Profile"></button></div></div><div class="chat-msgs" aria-live="polite"></div><div class="chat-attach" hidden></div><div class="chat-typing" hidden></div><div class="chat-inputrow"><button type="button" class="chat-plus" aria-label="Add to chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="rotate"><path d="M12.001 4.00101V20.001"/><path d="M20.001 12.001L4.00098 12.001"/></svg></button><form class="chat-inputbar"><input type="text" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"><button type="submit" class="chat-send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="float"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></form></div><input type="file" class="chat-file" accept="image/*,video/*" hidden>'),
+        '<div class="chat-head glassbar"><div class="chat-title" style="display:flex;align-items:center;gap:6px;">Chat <span class="online-pill-wrap" style="position:relative;display:inline-flex;align-items:center;"><button type="button" class="easyui-live-badge chat-online" hidden style="cursor:pointer;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:4px;animation:onlinePulse 2s ease-in-out infinite;box-shadow:0 0 4px 1px rgba(74,222,128,0.5);"><span class="live-dot"></span><span class="live-num chat-online-num"></span></button></span></div><div class="chat-head-right"><span class="chat-points" title="Your points"><span class="chat-star" aria-hidden="true">' + mpStar() + '</span> <span class="chat-points-num">0</span></span><button type="button" class="forum-bell" id="chat-bell" aria-label="Notifications" data-ph-bell="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" data-hi="wiggle"><path d="M15.5 18C15.5 19.933 13.933 21.5 12 21.5C10.067 21.5 8.5 19.933 8.5 18"/><path d="M19.2311 18H4.76887C3.79195 18 3 17.208 3 16.2311C3 15.762 3.18636 15.3121 3.51809 14.9803L4.12132 14.3771C4.68393 13.8145 5 13.0514 5 12.2558V9.5C5 5.63401 8.13401 2.5 12 2.5C15.866 2.5 19 5.634 19 9.5V12.2558C19 13.0514 19.3161 13.8145 19.8787 14.3771L20.4819 14.9803C20.8136 15.3121 21 15.762 21 16.2311C21 17.208 20.208 18 19.2311 18Z"/></svg><span id="chat-bell-badge" class="forum-bell-badge hidden"></span></button><button type="button" class="chat-me" aria-label="Profile"></button></div></div><div class="chat-msgs" aria-live="polite"></div><div class="chat-attach" hidden></div><div class="chat-typing" hidden></div><div class="chat-inputrow"><button type="button" class="chat-plus" aria-label="Add to chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="rotate"><path d="M12.001 4.00101V20.001"/><path d="M20.001 12.001L4.00098 12.001"/></svg></button><form class="chat-inputbar"><textarea rows="1" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"></textarea><button type="submit" class="chat-send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="float"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></form></div><input type="file" class="chat-file" accept="image/*,video/*" hidden>'),
       window.MPForum && MPForum.updateBellBadge)
     )
       try {
@@ -2543,7 +2543,22 @@
       (e.stopPropagation(), vt());
     });
     var n = c.querySelector(".chat-inputbar"),
-      a = n.querySelector("input");
+      a = n.querySelector("textarea");
+    function grow(){
+      const before=a.getBoundingClientRect().height;
+      a.getAnimations().forEach(x=>x.cancel());
+      a.style.height="36px";
+      const target=a.value?Math.max(36,Math.min(136,a.scrollHeight)):36;
+      c.style.setProperty("--draft-extra",(target-36)+"px");
+      a.style.height=target+"px";
+      if(before!==target)window.MPDock?.kb?.();
+      if(before!==target&&a.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+        a.getAnimations().forEach(x=>x.cancel());
+        a.animate([{height:before+"px"},{height:target+"px"}],{duration:220,easing:"cubic-bezier(.32,.72,0,1)"});
+      }
+    }
+    a.addEventListener("input",grow);
+    a.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.isComposing&&!ev.shiftKey&&!ev.defaultPrevented&&!matchMedia("(pointer:coarse)").matches){ev.preventDefault();n.requestSubmit();}});
     a.addEventListener("input", rt);
     mpMention(a);
     /* Keyboard in chat (per dc, Dec 6d, from the screen recording). On the iPhone the page slides up by itself when
@@ -2614,7 +2629,7 @@
       var e = a.value.trim();
       if (H.some(function (e) { return e.uploading; })) return;
       if (e || h) {
-        a.value = "";
+        a.value = "";grow();
         var tL = h ? h.map(function (e) { return { id: e.id, kind: e.kind }; }) : [null];
         ((H = []), b());
         var r = n.querySelector(".chat-send");
@@ -2716,7 +2731,7 @@
           e = sessionStorage.getItem("mp-share-draft");
         } catch (e) {}
         if (!e) return;
-        var t = c.querySelector(".chat-inputbar input");
+        var t = c.querySelector(".chat-inputbar textarea");
         if (!t) return;
         try {
           sessionStorage.removeItem("mp-share-draft");
@@ -4263,7 +4278,7 @@
         }).catch(function(error){if(mpGpDraft!==songDraft)return;mpGpBusy=false;snd.disabled=false;row.classList.remove("is-gp-sending");mpToast(error.message);});
         return;
       }
-      var inp = document.querySelector("#chat .chat-inputbar input");
+      var inp = document.querySelector("#chat .chat-inputbar textarea");
       var realSend = document.querySelector("#chat .chat-inputbar .chat-send");
       if (!inp || !realSend) return;
       var url = "https://misereperdue.com/t/" + mpGpDraft.id;
@@ -6142,44 +6157,7 @@
                   t.offsetHeight,
                   t.scrollHeight > t.clientHeight + 4)
                 ) {
-                  var n = t.textContent,
-                    a = e.getAttribute("data-user") || "",
-                    r = e.querySelector(".chat-time"),
-                    o = r ? r.textContent : "",
-                    i = document.createElement("span");
-                  ((i.className = "chat-more"), (i.textContent = "··· more"));
-                  var c = function (e) {
-                    (e.stopPropagation(),
-                      (function (e, t, n) {
-                        Ve();
-                        var a = document.createElement("div");
-                        ((a.className = "msg-popup"), (a.id = "msg-popup"));
-                        var r = document.createElement("div");
-                        r.className = "msg-popup-inner";
-                        var o = document.createElement("div");
-                        ((o.innerHTML = _e(e)), r.appendChild(o));
-                        var i = document.createElement("div");
-                        ((i.className = "msg-popup-meta"),
-                          (i.textContent = t + (n ? " · " + n : "")),
-                          r.appendChild(i));
-                        var c = document.createElement("button");
-                        ((c.className = "msg-popup-close"),
-                          (c.textContent = "Close"),
-                          (c.onclick = function (e) {
-                            (e.stopPropagation(), Ve());
-                          }),
-                          r.appendChild(c),
-                          a.appendChild(r),
-                          (a.onclick = function (e) {
-                            e.target === a && Ve();
-                          }),
-                          document.body.appendChild(a));
-                      })(n, a, o));
-                  };
-                  (i.addEventListener("click", c),
-                    (t.style.cursor = "pointer"),
-                    t.addEventListener("click", c),
-                    t.parentNode.insertBefore(i, t.nextSibling));
+                  inlineExpand(t);
                 } else t.classList.remove("clamped");
             });
           })(o),
@@ -6213,46 +6191,36 @@
             t.offsetHeight,
             t.scrollHeight > t.clientHeight + 4)
           ) {
-            var n = t.textContent,
-              a = e.getAttribute("data-user") || "",
-              r = e.querySelector(".chat-time"),
-              o = r ? r.textContent : "",
-              i = document.createElement("span");
-            ((i.className = "chat-more"), (i.textContent = "··· more"));
-            var c = function (ev) {
-              (ev.stopPropagation(),
-                (function (e, t, n) {
-                  Ve();
-                  var a = document.createElement("div");
-                  ((a.className = "msg-popup"), (a.id = "msg-popup"));
-                  var r = document.createElement("div");
-                  r.className = "msg-popup-inner";
-                  var o = document.createElement("div");
-                  ((o.innerHTML = _e(e)), r.appendChild(o));
-                  var i = document.createElement("div");
-                  ((i.className = "msg-popup-meta"),
-                    (i.textContent = t + (n ? " · " + n : "")),
-                    r.appendChild(i));
-                  var c = document.createElement("button");
-                  ((c.className = "msg-popup-close"),
-                    (c.textContent = "Close"),
-                    (c.onclick = function (e) {
-                      (e.stopPropagation(), Ve());
-                    }),
-                    r.appendChild(c),
-                    a.appendChild(r),
-                    (a.onclick = function (e) {
-                      e.target === a && Ve();
-                    }),
-                    document.body.appendChild(a));
-                })(n, a, o));
-            };
-            (i.addEventListener("click", c),
-              (t.style.cursor = "pointer"),
-              t.addEventListener("click", c),
-              t.parentNode.insertBefore(i, t.nextSibling));
+            inlineExpand(t);
           } else t.classList.remove("clamped");
       });
+  }
+  function inlineExpand(text){
+    const more=document.createElement("button");
+    more.type="button";more.className="chat-more";more.textContent="Show more ⌄";more.setAttribute("aria-expanded","false");
+    text.after(more);
+    function toggle(e){
+      if(e.target.closest("a")||window.getSelection()?.toString())return;
+      e.stopPropagation();
+      const from=text.getBoundingClientRect().height;
+      const bottom=more.getBoundingClientRect().bottom;
+      function reveal(){
+        const dock=document.querySelector("#mp-dock");
+        const limit=Math.min(innerHeight,dock?.getBoundingClientRect().top||innerHeight)-12;
+        const delta=more.getBoundingClientRect().bottom-limit;
+        if(bottom<=innerHeight&&delta>0)window.scrollBy({top:delta,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+      }
+      text.getAnimations().forEach(a=>a.cancel());
+      const folded=more.getAttribute("aria-expanded")==="true";text.classList.toggle("clamped",folded);
+      more.textContent=folded?"Show more ⌄":"Show less ⌃";more.setAttribute("aria-expanded",String(!folded));
+      const to=text.offsetHeight;
+      if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+        text.classList.remove("clamped");
+        const anim=text.animate([{height:from+"px"},{height:to+"px"}],{duration:300,easing:"cubic-bezier(.32,.72,0,1)"});
+        anim.onfinish=()=>{text.classList.toggle("clamped",folded);reveal();};
+      }else reveal();
+    }
+    more.onclick=toggle;text.addEventListener("click",toggle);
   }
   function Ve() {
     var e = document.getElementById("msg-popup");
@@ -6763,7 +6731,7 @@
   }
   function st(e) {
     l = !!e;
-    var t = c.querySelector(".chat-inputbar input"),
+    var t = c.querySelector(".chat-inputbar textarea"),
       n = c.querySelector(".chat-send"),
       a = c.querySelector(".chat-plus"),
       r = s && s.owner;

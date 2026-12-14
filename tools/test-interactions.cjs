@@ -22,6 +22,10 @@ const BASE=process.env.MP_BASE||'http://localhost:8811';
    if(path==='/api/dms'){inboxes++;if(holdInbox)await new Promise(resolve=>holdInbox=resolve);return reply({ok:true,threads});}
    if(path==='/api/dms/thread-a/messages'){if(holdA)await new Promise(resolve=>holdA=resolve);return reply({ok:false,error:'stale'});}
    if(path==='/api/dms/thread-b/messages')return reply({ok:true,thread:threads[1],messages:[]});
+   if(path==='/api/feed/people')return reply({ok:true,users:[{username:'b',numId:2},{username:'bob',numId:3}]});
+   if(path==='/api/media/demo')return r.fulfill({headers:H,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')});
+   if(path==='/api/feed')return reply({ok:true,posts:[{id:'p3',author:'b',authorInfo:{username:'b',following:true},text:'Followed',media:[],createdAt:Date.now(),replyCount:0,stars:1},{id:'p4',author:'bob',authorInfo:{username:'bob'},text:'Other',media:['video'],mk:{video:'video'},createdAt:Date.now(),replyCount:0,stars:0}]});
+   if(path==='/api/directory')return reply({ok:true,brands:[{id:'nike',name:'Nike'}],posts:[{id:'p3',author:'b',text:'Nice',stars:2}]});
    if(path==='/api/me'||path.startsWith('/api/user/'))return reply({ok:true,user});
    if(path==='/api/fm')return reply({ok:true,fm});
    return reply({ok:true,messages:[],users:[],threads:[],fm});
@@ -30,6 +34,28 @@ const BASE=process.env.MP_BASE||'http://localhost:8811';
   await p.goto(BASE+'/#journal',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>window.MPChat&&window.MPProfiles&&window.MPDM&&MPChat.getMe());
   await p.waitForTimeout(600);
+  p.setDefaultTimeout(5000);
+  const inputBar=p.locator('.chat-inputbar textarea');
+  await inputBar.fill('a long message '.repeat(20));await p.waitForTimeout(350);
+  await p.waitForFunction(()=>document.querySelector(".chat-inputbar textarea").offsetHeight>60);
+  await p.waitForTimeout(300);assert(await p.evaluate(()=>document.querySelector("#mp-dock").getBoundingClientRect().bottom<=document.querySelector(".chat-inputbar").getBoundingClientRect().top));
+  await p.screenshot({path:OUT+'/typing-'+theme+'.png'});
+  await inputBar.fill('');await inputBar.blur();await p.waitForTimeout(300);assert(await inputBar.evaluate(n=>n.offsetHeight===36));
+  await p.evaluate(()=>location.hash='#globe');await p.locator('.gl-toggle').waitFor();
+  await p.waitForTimeout(500);await p.screenshot({path:OUT+'/feed-'+theme+'.png'});
+  const sound=p.locator('.fd-ph-snd').first();
+  await sound.evaluate(n=>{const video=n.parentElement.querySelector('video');const paused=video.paused,muted=video.muted;n.click();if(video.paused!==paused||video.muted===muted)throw Error('mute changed playback');});
+  await p.evaluate(()=>MPMediaViewer({author:'b',media:['demo'],createdAt:Date.now()}));
+  await p.waitForTimeout(300);
+  assert(await p.locator('.fd-v-frame img').evaluate(n=>n.getBoundingClientRect().bottom<=document.querySelector('.fd-v-info').getBoundingClientRect().top));
+  const file=p.waitForEvent('download');await p.locator('.fd-download').click();assert.match((await file).suggestedFilename(),/demo.png/);
+  await p.locator('.fd-viewer').evaluate(n=>n._close());await p.waitForTimeout(280);
+  await p.getByRole('tab',{name:'Following',exact:true}).click();
+  await p.locator('.fd-post[data-id="p3"]').first().waitFor();assert.equal(await p.locator('.fd-post[data-id="p4"]').count(),0);
+  await p.locator('.gl-toggle').click();await p.locator('.gl-search input').fill('b');
+  await p.locator('.gl-result').first().waitFor();await p.waitForTimeout(300);
+  await p.screenshot({path:OUT+'/directory-'+theme+'.png'});
+  await p.evaluate(()=>location.hash='#journal');await inputBar.waitFor();
   // Exercise the real settings file input, preview, pinch/pan clamp and upload callback.
   await p.evaluate(()=>MPChat.openUserSheet('tester'));
   await p.locator('.mp-profile-summary-open').waitFor();
@@ -57,8 +83,12 @@ const BASE=process.env.MP_BASE||'http://localhost:8811';
   holdA=true;await p.evaluate(()=>MPDM.open('dms','thread-a'));await p.waitForTimeout(60);
   await p.evaluate(()=>MPDM.open('dms','thread-b'));await p.waitForTimeout(120);if(typeof holdA==='function')holdA();holdA=null;await p.waitForTimeout(150);
   assert.equal(await p.evaluate(()=>MPDM.target()),'thread-b');
+  await p.evaluate(()=>MPChat.dmIngest('thread-b',[{id:'long-text',text:'Long message '.repeat(30),user:'b',ts:Date.now()}]));
+  const more=p.locator('.chat-more').first();await p.waitForTimeout(550);await p.screenshot({path:OUT+'/long.png'});await more.click();await p.waitForTimeout(350);
+  assert.equal(await more.getAttribute('aria-expanded'),'true');assert.equal(await p.locator('.msg-popup').count(),0);
+  await more.click();
   // A burst of incoming messages coalesces receipts.
-  reads=0;for(let i=0;i<8;i++)await p.evaluate(i=>document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_msg',threadId:'thread-b',m:{id:'m'+i,user:'b',text:'hi',ts:Date.now()}}})),i);
+  reads=0;await p.evaluate(()=>{for(let i=0;i<8;i++)document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_msg',threadId:'thread-b',m:{id:'m'+i,user:'b',text:'hi',ts:Date.now()}}}));});
   await p.waitForTimeout(300);assert(reads>=1&&reads<=2,'read receipts coalesced');
   reads=0;await p.evaluate(()=>{document.getElementById('journal').classList.remove('on');document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_msg',threadId:'thread-b',m:{id:'hidden',user:'b',text:'unseen',ts:Date.now()}}}));});
   await p.waitForTimeout(250);assert.equal(reads,0,'hidden chat is not marked read');assert((await p.evaluate(()=>MPDM.state.threads.find(t=>t.id==='thread-b').unread))>0);
@@ -69,7 +99,11 @@ const BASE=process.env.MP_BASE||'http://localhost:8811';
   // The new message composer uses the same morph and closes through its shared controls.
   await p.locator('[data-act=new]').click();await p.locator('.dmx-inline-sheet').waitFor();await p.waitForTimeout(500);assert(await p.locator('.mp-profile-bar').evaluate(n=>n.getBoundingClientRect().height>200),'new DM morph fits the form');
   await p.screenshot({path:`${OUT}/new-dm-${theme}-${motion}.png`});
-  await p.locator('.dmx-inline-sheet input[name=to]').fill('b');await p.locator('.dmx-inline-sheet input[name=title]').fill('New friends');holdCreate=true;
+  for(const name of ['b','bob']){
+    await p.locator('.dmx-inline-sheet input[name=to]').fill(name);
+    await p.locator('.dm-matches button').first().click();
+  }
+  await p.locator('.dmx-inline-sheet input[name=title]').fill('New friends');holdCreate=true;
   await p.locator('.dmx-inline-sheet form').evaluate(f=>{f.requestSubmit();f.requestSubmit();});await p.waitForTimeout(100);assert.equal(creates,1,'start submitted only once');
   await p.evaluate(()=>MPProfiles.closeBar(true));if(typeof holdCreate==='function')holdCreate();holdCreate=null;await p.waitForTimeout(100);assert.equal(await p.evaluate(()=>MPDM.target()),null,'cancelled create does not reopen thread');
   // Call resources are released even when a peer disconnects or a call ends.
