@@ -191,7 +191,8 @@
     if (canvas && window.MPChatGlobeWire) MPChatGlobeWire(canvas);
   }
   document.addEventListener("mp-chat-globe-wire",mountInboxGlobe);
-  var LIVE_WAVE = '<span class="dmx-signal-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+  var SIGNAL_PATH = "M1 12h12c4 0 5-6 9-6s5 6 9 6h5c4 0 5 4 9 4s5-4 9-4h9";
+  var LIVE_WAVE = '<span class="dmx-signal-wave" aria-hidden="true"><svg viewBox="0 0 64 22" focusable="false"><path d="' + SIGNAL_PATH + '"/><path class="dmx-signal-tracer" pathLength="100" d="' + SIGNAL_PATH + '"/></svg></span>';
   function renderInbox() {
     if (!pane || !me()) return;
     var active = document.activeElement;
