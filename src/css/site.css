@@ -13924,37 +13924,17 @@ html.mp-bnav #mp-dock .mp-avatar-crop{padding-block-end:max(12px,calc(env(safe-a
 .dmx-callbar-t b{font-size:13px}.dmx-callbar-t small{font-size:11px}.dmx-callbar[data-call-view="problem"] .dmx-callbar-t small{white-space:normal;line-height:1.15}
 @media (max-width:374px){.dmx-callface .dmx-av+.dmx-av{display:none}.dmx-callbar{gap:2px}}
 
-/* Group DM settings: the header still morphs, but the contents scroll independently. */
-.dmx-head.open .dmx-drop-in.dmx-group-edit{display:flex;gap:var(--s-2);max-height:min(64dvh,calc(100dvh - 124px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;box-sizing:border-box;padding:var(--s-3);border-top:1px dotted var(--line,var(--dg-sep))}
-.dmx-head.open .dmx-drop-in.dmx-group-edit>:first-child{margin-top:0}
-.dmx-group-intro{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:var(--s-2);padding:0 var(--s-1) var(--s-1);flex:none}
-.dmx-group-intro>div{display:grid;gap:2px;min-width:0}.dmx-group-intro strong{font:650 16px/1.2 var(--font)}.dmx-group-intro small{font:500 11px/1.2 var(--font);color:var(--muted)}
-.dmx-setting-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:var(--r-2);background:var(--dg-fill,var(--fill));color:var(--accent);box-shadow:inset 0 0 0 1px var(--dg-sep,var(--stroke))}
-.dmx-group-done{background:var(--dg-fill,var(--fill));border:0;border-radius:var(--r-pill);padding:0 var(--s-3);min-height:36px;color:var(--ink);font:600 13px/1 var(--font)}
-.dmx-group-edit .dmx-set-card{flex:none;min-width:0;margin:0;background:var(--dg-fill,var(--fill));border:1px solid var(--dg-sep,var(--stroke));border-radius:var(--r-3);padding:var(--s-2);gap:var(--s-1)}
-.dmx-group-edit .dmx-field>label,.dmx-set-section strong{font:650 13px/1.25 var(--font);color:var(--ink)}
-.dmx-group-edit .dmx-field>label{padding:0 0 0 var(--s-1)}
-.dmx-group-edit .dmx-inline{gap:var(--s-1)}
-.dmx-group-edit .dmx-inline input{height:42px;border-radius:var(--r-2);padding-inline:var(--s-2);background:color-mix(in srgb,var(--bg) 52%,transparent)}
-.dmx-group-edit .dmx-inline button{height:42px;gap:var(--s-1);padding-inline:var(--s-3);font-size:13px;box-shadow:none}
+/* Original group edit layout, with metadata and inline actions only where needed. */
+.dmx-head.open .dmx-drop-in.dmx-group-edit{max-height:min(64dvh,calc(100dvh - 124px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.dmx-set-section{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px;color:var(--muted);font:600 13px/1.2 var(--font)}
+.dmx-set-footer{display:grid;flex:none}.dmx-set-match svg{width:15px;height:15px}
 .dmx-group-edit .dmx-inline button:disabled{opacity:.45;cursor:default}
-.dmx-group-edit .dmx-inline button svg,.dmx-set-match svg{width:15px;height:15px}
-.dmx-set-section{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2);padding:var(--s-1)}
-.dmx-set-section strong span{color:var(--muted);margin-inline-start:var(--s-1);font-weight:500}
 .dmx-set-online,.dmx-set-help,.dmx-set-hint{font:500 11px/1.3 var(--font);color:var(--muted)}
-.dmx-group-edit .dmx-mems{padding:0 var(--s-1);border-radius:0;background:none}
-.dmx-group-edit .dmx-mem{min-height:44px;gap:var(--s-2)}
-.dmx-group-edit .dmx-mem+.dmx-mem{border-top:1px dotted var(--line,var(--dg-sep))}
-.dmx-group-edit .dmx-mem b{font:600 13px/1.25 var(--font);min-width:0}
-.dmx-group-edit .dmx-mem small{font:500 11px/1.25 var(--font);flex:none}
-.dmx-group-edit .dmx-set-you{padding:3px var(--s-2);border-radius:var(--r-pill);background:var(--dg-fill,var(--fill))}
 .dmx-set-status{display:flex;align-items:center;gap:var(--s-1)}.dmx-set-status i{width:6px;height:6px;border-radius:50%;background:var(--muted);opacity:.65}.dmx-set-status.online i{background:#30b65a;opacity:1}
 .dmx-set-help{margin:0 var(--s-1)}.dmx-set-hint:not(:empty){padding:var(--s-1)}
 .dmx-set-match{display:grid;grid-template-columns:28px minmax(0,1fr) 16px;align-items:center;gap:var(--s-2);width:100%;min-height:40px;text-align:left;border:0;border-radius:var(--r-2);padding:var(--s-1);background:none;color:var(--ink);font:600 13px/1.25 var(--font)}
 .dmx-set-match span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmx-set-match:active,.dmx-set-match:hover{background:var(--dg-fill,var(--fill))}
-.dmx-set-footer{display:grid;justify-items:start;padding:var(--s-1);flex:none}
-.dmx-group-edit .dmx-leave{height:auto;min-height:40px;padding:0 var(--s-2);background:none;box-shadow:none;color:var(--danger,#e05255);font:600 13px/1 var(--font)}
 .dmx-group-edit .dmx-leave[hidden],.dmx-group-edit .dmx-leave-check[hidden]{display:none!important}
 .dmx-leave-check{width:100%;display:grid;gap:var(--s-2);border:1px solid var(--dg-sep,var(--stroke));border-radius:var(--r-3);padding:var(--s-2);color:var(--muted);font:500 12px/1.3 var(--font);box-sizing:border-box}
 .dmx-leave-check>span:last-child{display:flex;justify-content:flex-end;gap:var(--s-1)}

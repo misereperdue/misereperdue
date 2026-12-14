@@ -382,7 +382,6 @@
     if (a === "new") return newSheet("", false);
     if (a === "back") return setMode("dms");
     if (a === "edit" && t) return toggleDrop(t);
-    if (a === "edit-done") {closeDrop();pane.querySelector(".dmx-head-id[data-act=edit]")?.focus({preventScroll:true});return;}
     if (a === "leave" && t) return groupConfirm(b,true);
     if (a === "leave-cancel") return groupConfirm(b,false);
     if (a === "leave-confirm" && t) {b.disabled=true;return leaveGroup(t,b);}
@@ -401,10 +400,10 @@
     var mine=low((me()||{}).username), members=t.members||[];
     if(box.dataset.group!==t.id){
       box.dataset.group=t.id;box.classList.add("dmx-group-edit");
-      box.innerHTML='<div class="dmx-group-intro"><span class="dmx-setting-icon" aria-hidden="true">'+I.group+'</span><div><strong>Group settings</strong><small>Manage this conversation</small></div><button type="button" class="dmx-group-done" data-act="edit-done">Done</button></div>'+
-        '<form class="dmx-field dmx-set-card" data-f="name"><label for="dmx-gname">Group name</label><div class="dmx-inline"><input id="dmx-gname" name="title" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="submit" class="on" disabled>Save</button></div></form>'+
-        '<section class="dmx-set-card dmx-set-members" aria-label="Group members"><div class="dmx-set-section"><strong>Members <span></span></strong><small class="dmx-set-online"></small></div><div class="dmx-mems"></div></section>'+
-        '<form class="dmx-field dmx-set-card" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="Search usernames" aria-controls="dmx-gmatches"><button type="submit" disabled>'+I.addp+'Add</button></div><p class="dmx-set-help">Separate usernames with commas to add several.</p><div id="dmx-gmatches" class="dmx-set-matches"></div><small class="dmx-set-hint" role="status"></small></form>'+
+      box.setAttribute("role","region");box.setAttribute("aria-label","Group settings");
+      box.innerHTML=        '<form class="dmx-field" data-f="name"><label for="dmx-gname">Group name</label><div class="dmx-inline"><input id="dmx-gname" name="title" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="submit" class="on" disabled>Save</button></div></form>'+
+        '<section class="dmx-field dmx-set-members" aria-label="Group members"><div class="dmx-set-section"><span class="dmx-set-count"></span><small class="dmx-set-online"></small></div><div class="dmx-mems"></div></section>'+
+        '<form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="usernames" aria-controls="dmx-gmatches"><button type="submit" disabled>'+I.addp+'Add</button></div><p class="dmx-set-help">Separate usernames with commas to add several.</p><div id="dmx-gmatches" class="dmx-set-matches"></div><small class="dmx-set-hint" role="status"></small></form>'+
         '<footer class="dmx-set-footer"><button type="button" class="dmx-leave" data-act="leave">Leave group</button><div class="dmx-leave-check" hidden><span>You’ll lose access to this group’s messages.</span><span><button type="button" data-act="leave-cancel">Stay</button><button type="button" data-act="leave-confirm">Leave</button></span></div></footer>';
       var rename=box.querySelector("[data-f=name]"), add=box.querySelector("[data-f=add]");
       var name=rename.elements.namedItem("title"), input=add.elements.namedItem("who");
@@ -440,7 +439,7 @@
     if(old!==undefined&&old!==saved&&nameField.value.trim()===old)nameField.value=saved;
     nameField.dataset.original=saved;nameField.placeholder=title(t);nameField.oninput();
     var live=members.filter(function(m){return low(m.username)!==mine&&m.online;}).length;
-    box.querySelector(".dmx-set-section strong span").textContent=members.length;
+    box.querySelector(".dmx-set-count").textContent=members.length+(members.length===1?" member":" members");
     box.querySelector(".dmx-set-online").textContent=live+" online";
     var key=JSON.stringify(members.map(function(m){return [m.username,m.avatarV,Boolean(m.hasAvatarImg),Boolean(m.online)];}));
     if(roster.dataset.members!==key){
