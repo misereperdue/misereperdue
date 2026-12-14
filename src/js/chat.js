@@ -1883,6 +1883,7 @@
     } catch (e) {}
   }
   var mpInitialHistoryReady = false;
+  var mpComposerViewport = null;
   function mpInitialHistoryDone(token) {
     if (token !== d || !s || mpInitialHistoryReady) return;
     mpInitialHistoryReady = true;
@@ -1890,6 +1891,7 @@
   }
   function ae() {
     mpInitialHistoryReady = false;
+    if (mpComposerViewport) { mpComposerViewport.abort(); mpComposerViewport = null; }
     (mt(),
       (s = null),
       window.mpHide && mpHide.setViewer(null),
@@ -2759,33 +2761,63 @@
         }
       }
     }
-    /* The keyboard can go away while the field keeps focus (swiping it down, or iOS hiding it on its own). iOS 26
-       then leaves its ⌃ ⌄ ✓ bar floating over the box (per dc, Dec 6). Once the keyboard has been seen and the
-       visible area is back to full height with the field still focused, let go of the focus so the bar goes too. */
+    /* iOS owns the form-assistant toolbar. If the keyboard retracts but the field keeps
+       focus, iOS can leave that toolbar floating over the Send button. Detect the open
+       phase on viewport events (not after a debounce that can miss a quick open/close).
+       Release stale focus only after the viewport is full again, never while typing. */
     var keyboardCloseTimer=0, keepKeyboardUntil=0, lastSendPointer=-Infinity;
-    function kbGoneCheck() {
-      var v = window.visualViewport;
-      if (!v || document.activeElement !== a) { KB.seen = 0; return; }
-      /* full height = the tallest visible area seen at this width (Safari's own toolbars make the window shorter
-         than the screen, so the screen size can't be used) */
-      if (v.width !== KB.w) { KB.w = v.width; KB.max = 0; }
-      KB.max = Math.max(KB.max || 0, v.height, window.innerHeight);
-      if (v.height < KB.max - 110) { KB.seen = 1; return; }
-      if (!KB.seen) return;
-      var wait=keepKeyboardUntil-performance.now();
-      if(wait>0){keyboardCloseTimer=setTimeout(kbGoneCheck,wait+70);return;}
-      KB.seen=0;a.blur();
+    var vv = window.visualViewport;
+    var iosAccessory = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    function rememberKeyboardFrame() {
+      if (!vv) return false;
+      if (!KB.w || Math.abs(vv.width - KB.w) > 4) {
+        KB.w = vv.width; KB.max = 0; KB.seen = 0;
+      }
+      KB.max = Math.max(KB.max || 0, vv.height, window.innerHeight);
+      return KB.max - vv.height > 110;
     }
-    if(window.visualViewport)visualViewport.addEventListener("resize",function(){
-      clearTimeout(keyboardCloseTimer);keyboardCloseTimer=setTimeout(kbGoneCheck,240);
+    function cancelKeyboardClose() {
+      clearTimeout(keyboardCloseTimer);
+      keyboardCloseTimer = 0;
+    }
+    function settleKeyboardClose() {
+      keyboardCloseTimer = 0;
+      if (!a.isConnected || document.activeElement !== a || !KB.seen || !vv) return;
+      if (rememberKeyboardFrame() || !KB.seen || KB.max - vv.height > 65) return;
+      var grace = keepKeyboardUntil - performance.now();
+      if (grace > 0) { keyboardCloseTimer = setTimeout(settleKeyboardClose, grace + 30); return; }
+      KB.seen = 0;
+      a.blur();
+    }
+    function keyboardFrame() {
+      var open = rememberKeyboardFrame();
+      if (!a.isConnected || document.activeElement !== a) { cancelKeyboardClose(); return; }
+      if (iosAccessory && open) {
+        KB.seen = 1;
+        cancelKeyboardClose();
+      } else if (KB.seen && KB.max - vv.height <= 65 && !keyboardCloseTimer) {
+        keyboardCloseTimer = setTimeout(settleKeyboardClose, 100);
+      }
+      i();
+    }
+    rememberKeyboardFrame();
+    a.addEventListener("focus", keyboardFrame);
+    a.addEventListener("blur", function () {
+      KB.seen = 0; clearTimeout(KB.t); cancelKeyboardClose(); kbApply(0, !0);
     });
-    (a.addEventListener("focus", i),
-      a.addEventListener("blur", function () { KB.seen = 0; clearTimeout(KB.t); clearTimeout(keyboardCloseTimer); kbApply(0, !0); }),
-      window.visualViewport && window.visualViewport.addEventListener("resize", i),
-      window.visualViewport && window.visualViewport.addEventListener("scroll", function () { (document.activeElement === a || KB.shift) && i(); }),
-      i(),
-      window.addEventListener("pageshow", i),
-      n.addEventListener("submit", function (e) {
+    if (mpComposerViewport) mpComposerViewport.abort();
+    mpComposerViewport = new AbortController();
+    var kbWatch = {passive:true,signal:mpComposerViewport.signal};
+    window.addEventListener("resize", keyboardFrame, kbWatch);
+    if (vv) {
+      vv.addEventListener("resize", keyboardFrame, kbWatch);
+      vv.addEventListener("scroll", function () {
+        if (document.activeElement === a || KB.shift) keyboardFrame();
+      }, kbWatch);
+    }
+    i();
+    window.addEventListener("pageshow", keyboardFrame, kbWatch);
+    n.addEventListener("submit", function (e) {
         e.preventDefault();
         var focused=document.activeElement;
         var preserve=focused===a||(performance.now()-lastSendPointer<700&&(focused===sendBtn||focused===document.body));
@@ -2795,7 +2827,7 @@
           if(focused!==a&&!a.disabled)a.focus({preventScroll:true});
         }
         l();
-      }));
+      });
     var sendBtn=n.querySelector(".chat-send");
     if(sendBtn){
       // Cancel the press's focus transfer, not the click. Only the form submits,
