@@ -14049,7 +14049,7 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox button.dmx-globe-row{--card:#192932;--fade:#14343a;--signal:#60d0af;--signal-text:#9ee4cc;min-height:73px;margin:8px 0 16px;border-radius:var(--r-5);padding:8px 16px;position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(95deg,var(--card) 45%,var(--fade));box-shadow:inset 0 0 0 1px #56b9a132,0 4px 17px #091a2630}
 [data-theme="light"] .dmx-inbox button.dmx-globe-row{--card:#f1faf7;--fade:#d7efe8;--signal:#237e67;--signal-text:#1c6857}
 .dmx-inbox .dmx-globe-row .dmx-row-m b{font-size:17px;letter-spacing:-.02em}
-.dmx-globe-row .dmx-world{position:relative;width:43px;height:43px;color:#a9d7f5;background:#49bda21d;box-shadow:none;border-radius:14px}
+.dmx-globe-row .dmx-world{--r-signal:calc((var(--r-2) + var(--r-3))/2);position:relative;width:43px;height:43px;color:#a9d7f5;background:#49bda21d;box-shadow:none;border-radius:var(--r-signal)}
 [data-theme="light"] .dmx-globe-row .dmx-world{color:#0a1230}
 .dmx-globe-row .dmx-world canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .dmx-globe-row .dmx-world svg{width:26px;height:26px;transform:none;filter:none}
