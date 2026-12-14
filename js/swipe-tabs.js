@@ -7,7 +7,7 @@
   var page = document.querySelector("main.page"), nav = document.getElementById("nav");
   if (!page || !nav) return;
   var RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
-  var SKIP = "input,textarea,select,[contenteditable]:not([contenteditable=false]),canvas,video,iframe,[role=slider],.chat-bubble,.chat-photo-card,.chat-photo-stacked,.no-swipe,[data-noswipe],[data-social-stack],.mp-notice-picker,[role=tablist],.dash-tabs,.chat-tabs";
+  var SKIP = "input,textarea,select,[contenteditable]:not([contenteditable=false]),canvas,video,iframe,[role=slider],.chat-bubble,.chat-photo-card,.chat-photo-stacked,.no-swipe,[data-noswipe],[data-social-stack],.mp-notice-picker,.gl-nav,[role=tablist],.dash-tabs,.chat-tabs";
   function tabs() {
     return [].filter.call(nav.querySelectorAll("button[data-view]"), function (b) {
       // Bag joins the swipe order only when it holds something (per dc)
@@ -38,6 +38,9 @@
      Slide only the panel's content and leave fixed/sticky parts where they are. */
   function pinned(el) { var q = getComputedStyle(el).position; return q === "fixed" || q === "sticky"; }
   function movers(p) {
+    // The Globe rail is a sibling of this surface; keep the entire rail out of every swipe animation.
+    var feed=p.id==="forum"&&p.querySelector(".fd-pull-body");
+    if(feed)return [feed];
     var out = [];
     (function walk(el, d) {
       [].forEach.call(el.children, function (c) {
@@ -58,7 +61,10 @@
   function reset(p, anim) {
     var m = p && p._mv; if (!m) return;
     setX(m, 0, anim ? "transform .28s cubic-bezier(.2,.8,.2,1)" : "");
-    setTimeout(function () { setX(m, 0); m.forEach(function (el) { el.style.willChange = ""; }); }, anim ? 300 : 0);
+    setTimeout(function () {
+      if(p._mv!==m)return;
+      setX(m,0);m.forEach(function(el){el.style.willChange="";});p._mv=null;
+    },anim?300:0);
   }
   /* a slide left behind (the finger lifted on a post the feed had just re-drawn, so the page never heard it) is put
      straight back: the Globe stayed half off screen when changing pages (dc, Dec 9) */
@@ -76,6 +82,7 @@
   }
   page.addEventListener("touchstart", function (e) {
     if (s) { drop(); return; }
+    if (document.documentElement.classList.contains("mp-pr-hold")) return;
     clearAll();
     if (e.touches.length !== 1) return;
     var t = e.touches[0], el = e.target;
@@ -127,10 +134,11 @@
     var go = j >= 0 && j < st.list.length && (Math.abs(st.dx) > w * 0.3 || (Math.abs(st.v) > 0.45 && Math.abs(st.dx) > 30 && (st.v < 0) === (dir > 0)));
     if (!go) return reset(st.p, !RM.matches);
     if (RM.matches) { reset(st.p); st.list[j].click(); return; }
-    setX(st.p._mv, -dir * w * 0.6, "transform .18s ease-out, opacity .18s ease-out", "0");
+    var outgoing=st.p._mv||[];
+    setX(outgoing, -dir * w * 0.6, "transform .18s ease-out, opacity .18s ease-out", "0");
     setTimeout(function () {
       st.list[j].click();               // same path as a tap: orb slide, bounce, header classes
-      setX(st.p._mv, 0); st.p._mv.forEach(function (el) { el.style.willChange = ""; });
+      if(st.p._mv===outgoing){setX(outgoing,0);outgoing.forEach(function(el){el.style.willChange="";});st.p._mv=null;}
       var np = panel();
       if (np && np !== st.p) movers(np).forEach(function (el) {
         el.animate && el.animate([{ transform: "translate3d(" + (dir * 40) + "px,0,0)", opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" });
