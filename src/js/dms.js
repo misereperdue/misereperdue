@@ -138,8 +138,12 @@
   }
   function moveChatContent(el, fromX, duration) {
     if (!el?.animate || !canMoveChat()) return;
+    // Anchored glide: the message stream stays pixel-aligned with the composer.
+    // Only the header and inbox hint at the direction of navigation.
+    var settleX = fromX < 0 ? -2 : 1;
     var a = el.animate([
-      {opacity:.52,transform:fromX ? "translateX(" + fromX + "px)" : "none"},
+      {opacity:fromX ? .83 : .78,transform:fromX ? "translateX(" + fromX + "px)" : "none"},
+      {opacity:.96,transform:fromX ? "translateX(" + settleX + "px)" : "none",offset:.66},
       {opacity:1,transform:"none"}
     ],{duration:duration,easing:"cubic-bezier(.22,.68,.30,1)"});
     a.id = "dm-chat-enter";
@@ -148,12 +152,12 @@
   }
   function showRoomMotion() {
     if (!canMoveChat()) return;
-    moveChatContent(chat.querySelector(".dmx-room-nav"), 6, 155);
+    moveChatContent(chat.querySelector(".dmx-room-nav"), 7, 148);
     var root = document.documentElement;
     function reveal() {
       if (root.classList.contains("mp-chat-loading")) return;
       if (roomRevealWatch) { roomRevealWatch.disconnect(); roomRevealWatch = null; }
-      if (S.mode === "room") moveChatContent(chat.querySelector(".chat-msgs"), 0, 160);
+      if (S.mode === "room") moveChatContent(chat.querySelector(".chat-msgs"), 0, 125);
     }
     if (root.classList.contains("mp-chat-loading") && window.MutationObserver) {
       roomRevealWatch = new MutationObserver(reveal);
@@ -182,7 +186,7 @@
     paintFilter();
     renderInbox();
     window.scrollTo(0, inboxScroll);
-    if (returning) moveChatContent(pane.querySelector(".dmx-inbox"), -8, 185);
+    if (returning) moveChatContent(pane.querySelector(".dmx-inbox"), -8, 168);
     load();
   }
   function load() {
@@ -361,14 +365,14 @@
     paintCall();
     var list = chat.querySelector(".chat-msgs"), cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
     if (animate !== false) {
-      moveChatContent(pane.querySelector(".dmx-head-row"), 6, 155);
+      moveChatContent(pane.querySelector(".dmx-head-row"), 7, 148);
       if (cached) {
         C().scrollToLatest?.(true);
-        moveChatContent(list, 0, 160);
+        moveChatContent(list, 0, 125);
       }
     }
     syncThread(id,true,animate !== false && !cached ? function () {
-      moveChatContent(chat.querySelector(".chat-msgs"), 0, 160);
+      moveChatContent(chat.querySelector(".chat-msgs"), 0, 125);
     } : null);
     thread(id) || load();
   }
