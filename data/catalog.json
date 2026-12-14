@@ -256,66 +256,6 @@
      }
     ]
    }
-  },
-  {
-   "id": "gid://shopify/Product/15520235487334",
-   "handle": "enraged-beanie",
-   "title": "Enraged Beanie",
-   "description": "+Quality fleece beanie +Enraged eyes embroidery and spray design SS27 MISERY | Misère PerdueNON REFUNDABLE",
-   "descriptionHtml": "<p>+Quality fleece beanie<br><br></p>\n<p>+Enraged eyes embroidery and spray design</p>\n<p> </p>\n<p>SS27 MISERY | Misère Perdue<br>NON REFUNDABLE</p>",
-   "availableForSale": false,
-   "requiresSellingPlan": false,
-   "featuredImage": {
-    "url": "https://misereperdue.com/img/products/enraged-beanie.jpg",
-    "width": 1125,
-    "height": 1125
-   },
-   "images": {
-    "nodes": [
-     {
-      "url": "https://misereperdue.com/img/products/enraged-beanie.jpg",
-      "width": 1125,
-      "height": 1125
-     }
-    ]
-   },
-   "priceRange": {
-    "minVariantPrice": {
-     "amount": "180.0",
-     "currencyCode": "CAD"
-    },
-    "maxVariantPrice": {
-     "amount": "180.0",
-     "currencyCode": "CAD"
-    }
-   },
-   "variants": {
-    "nodes": [
-     {
-      "id": "gid://shopify/ProductVariant/68097874329702",
-      "title": "Default Title",
-      "sku": null,
-      "availableForSale": false,
-      "price": {
-       "amount": "180.0",
-       "currencyCode": "CAD"
-      },
-      "image": {
-       "url": "https://misereperdue.com/img/products/enraged-beanie.jpg"
-      },
-      "selectedOptions": [
-       {
-        "name": "Title",
-        "value": "Default Title"
-       }
-      ]
-     }
-    ]
-   },
-   "comingSoon": true,
-   "launchAt": "2027-09-11T00:00:00-04:00",
-   "preorder": true,
-   "shipsAt": "2027-09-11"
   }
  ]
 }

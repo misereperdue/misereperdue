@@ -814,5 +814,12 @@
   sync();
   fmPaint();
   seat(true);
-  requestAnimationFrame(function () { dock.classList.add("is-ready"); });
+  // Seat the dock above the composer before revealing it on a cold chat launch.
+  const started = performance.now();
+  requestAnimationFrame(function reveal(now) {
+    if (panelView() === "journal" && !document.querySelector("#journal .chat-inputrow") && now-started < 1200)
+      return requestAnimationFrame(reveal);
+    place();
+    requestAnimationFrame(() => dock.classList.add("is-ready"));
+  });
 })();

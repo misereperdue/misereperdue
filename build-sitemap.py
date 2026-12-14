@@ -370,7 +370,7 @@ def home_page(threads_out):
     e = html.escape
     prods = []
     pdir = os.path.join(OUT, "p")
-    order = ["enraged-beanie", "misery-v_v-sleeping-mask", "membership", "stars"]
+    order = ["misery-v_v-sleeping-mask", "membership", "stars"]
     for fn in sorted(os.listdir(pdir), key=lambda f: order.index(f[:-5]) if f[:-5] in order else 99):
         if not fn.endswith(".html"):
             continue

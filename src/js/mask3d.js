@@ -48,13 +48,15 @@ var MPMask3D = (function () {
                   var p = new i.Scene(),
                     l = new i.PMREMGenerator(n);
                   p.environment = l.fromScene(new s(), 0.04).texture;
-                  var d = new i.PerspectiveCamera(38, 1, 0.1, 100);
+                  var radius = 0, d = new i.PerspectiveCamera(38, 1, 0.1, 100);
                   function h() {
                     var t = e.clientWidth || 300,
                       a = e.clientHeight || 375;
                     (n.setSize(t, a, !1), (d.aspect = t / a));
                     var r = Math.tan(i.MathUtils.degToRad(19)),
                       o = 1.3 * Math.max(1.35 / r, 2.28 / (r * d.aspect));
+                    // Fit the full rotation sphere plus the vertical idle motion.
+                    if (radius) o = (radius + .035) * 1.035 / Math.sin(Math.atan(r * Math.min(1, d.aspect)));
                     (d.position.set(0, 0, o), d.updateProjectionMatrix());
                   }
                   (h(), window.ResizeObserver && (r = new ResizeObserver(h)).observe(e));
@@ -608,6 +610,16 @@ var MPMask3D = (function () {
                         noteReady());
                     }
                   }
+                  R.updateMatrixWorld(true);
+                  const inverse = R.matrixWorld.clone().invert(), point = new i.Vector3();
+                  R.traverse(mesh => {
+                    const vertices = mesh.geometry?.attributes.position;
+                    if (!vertices || !mesh.visible) return;
+                    const local = inverse.clone().multiply(mesh.matrixWorld);
+                    for (let j = 0; j < vertices.count; j++)
+                      radius = Math.max(radius, point.fromBufferAttribute(vertices, j).applyMatrix4(local).length());
+                  });
+                  h();
                   ot();
                 })(i[0], i[1].RoomEnvironment, i[2].mergeVertices);
               } catch (e) {

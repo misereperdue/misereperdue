@@ -6,8 +6,8 @@ const ROOT = path.resolve(__dirname, '..'), ORIGIN = 'https://misereperdue.com',
 fs.mkdirSync(OUT, { recursive: true });
 const T = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.json': 'application/json' };
 const me = { username: 'tester', numId: 7, points: 80, hasRecovery: true, hasPassword: true };
-const STARS = 'gid://shopify/Product/15505333813350', VIP = 'gid://shopify/Product/15416182014054', MASK = 'gid://shopify/Product/8161016414310', BEANIE = 'gid://shopify/Product/15520235487334';
-const TITLES = { [MASK]: ['V_V Mask', 16000], [BEANIE]: ['Enraged Beanie', 4000] };
+const STARS = 'gid://shopify/Product/15505333813350', VIP = 'gid://shopify/Product/15416182014054', MASK = 'gid://shopify/Product/8161016414310', SAMPLE = 'gid://shopify/Product/99999999999999';
+const TITLES = { [MASK]: ['V_V Mask', 16000], [SAMPLE]: ['Sample Shirt', 4000] };
 // A stand-in for Stripe.js: the Payment Element is a grey box, the Express Checkout Element a white "Apple Pay" pill
 // (window.__wallets=false hides it, as on a browser with no wallet). Tapping the pill runs click -> confirm with the
 // wallet's email (window.__walletEmail). Records what the page asks for.
@@ -23,6 +23,12 @@ async function context(browser, extraInit, arg) {
     const u = new URL(r.request().url()), H = { 'access-control-allow-origin': '*' };
     if (u.origin === ORIGIN) {
       const f = path.join(ROOT, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname));
+      if (u.pathname === '/data/catalog.json' && arg?.cart?.some(line=>line.id===SAMPLE)) {
+        const data = JSON.parse(fs.readFileSync(f,'utf8'));
+        const mask = data.products.find(item=>item.id===MASK);
+        data.products.push({...mask,id:SAMPLE,title:'Sample Shirt',handle:'sample-shirt'});
+        return r.fulfill({json:data});
+      }
       if (fs.existsSync(f) && fs.statSync(f).isFile()) return r.fulfill({ path: f, contentType: T[path.extname(f)] || 'application/octet-stream' });
       return r.fulfill({ status: 404, body: '' });
     }
@@ -203,7 +209,7 @@ const sheet = (p) => p.locator('.mp-ntf-morph .pay');
 
   // ---- several items: Big number, saved address, paid with the wallet (email from the wallet) ----
   c = await context(browser, afterDrop, {
-    cart: [{ key: MASK + ':one', id: MASK, name: 'V_V Mask', price: 160, size: 'one', qty: 1 }, { key: BEANIE + ':one', id: BEANIE, name: 'Enraged Beanie', price: 40, size: 'one', qty: 2 }],
+    cart: [{ key: MASK + ':one', id: MASK, name: 'V_V Mask', price: 160, size: 'one', qty: 1 }, { key: SAMPLE + ':one', id: SAMPLE, name: 'Sample Shirt', price: 40, size: 'one', qty: 2 }],
     ship: { name: 'Ana B', line1: '1 King St W', city: 'Toronto', state: 'ON', postal_code: 'M5H 1A1', country: 'CA' }
   });
   p = await c.newPage(); p.on('pageerror', (e) => errors.push(String(e)));
@@ -214,7 +220,7 @@ const sheet = (p) => p.locator('.mp-ntf-morph .pay');
   assert.equal(await sheet(p).locator('.pay-th img').count(), 2);
   assert.match(await sheet(p).locator('.pay-kick').innerText(), /3 ITEMS/i);
   assert.equal(await big(sheet(p).locator('.pay-big')), 'CA$271.20');
-  assert.match(await sheet(p).locator('.pay-hero .pay-sub').innerText(), /V_V Mask 160 · 2 × Enraged Beanie 80 · Free Standard free · tax 31\.20/);
+  assert.match(await sheet(p).locator('.pay-hero .pay-sub').innerText(), /V_V Mask 160 · 2 × Sample Shirt 80 · Free Standard free · tax 31\.20/);
   assert.equal(await sheet(p).locator('[name="line1"]').isVisible(), false, 'saved address: no editor');
   await shot(p, 'multi');
   await p.evaluate(() => { window.__walletEmail = 'ana@example.com'; });

@@ -66,11 +66,7 @@ var MPShop = (function () {
       ("misery-v_v-sleeping-mask" === t.handle || "gid://shopify/Product/8161016414310" === t.id)
     );
   }
-  /* Enraged Beanie light-mode photo (per dc) */
-  function beanie(t) { return !!t && ("enraged-beanie" === t.handle || "gid://shopify/Product/15520235487334" === t.id); }
-  var BEANIE_LIGHT = "img/enraged-beanie-light.jpg?v=1";
-  /* shop order (per dc): Enraged Beanie, V_V Mask, VIP, Stars, then anything else */
-  function shopRank(t) { return beanie(t) ? 0 : a(t) ? 1 : n(t) ? 2 : starsPack(t) ? 3 : 4; }
+  function shopRank(t) { return a(t) ? 1 : n(t) ? 2 : starsPack(t) ? 3 : 4; }
   var o = ["img/mask-front-light.jpg?v=8", "img/mask-back-light.jpg?v=4"],
     i = "img/vip-card-light.jpg?v=8",
     STARS_PACK_IMGS = [100, 500, 1000, 1100, 2400, 2500, 6500],
@@ -90,10 +86,10 @@ var MPShop = (function () {
       : !(!window.matchMedia || !matchMedia("(prefers-color-scheme: light)").matches);
   }
   function c(t) {
-    return a(t) && r() ? o : n(t) && r() ? [i] : beanie(t) && r() ? [BEANIE_LIGHT] : starsPack(t) ? [starsImg()] : (t.images || []).filter(Boolean);
+    return a(t) && r() ? o : n(t) && r() ? [i] : starsPack(t) ? [starsImg()] : (t.images || []).filter(Boolean);
   }
   function s(t) {
-    return a(t) && r() ? o[0] : n(t) && r() ? i : beanie(t) && r() ? BEANIE_LIGHT : starsPack(t) ? starsImg() : t.image;
+    return a(t) && r() ? o[0] : n(t) && r() ? i : starsPack(t) ? starsImg() : t.image;
   }
   function l(t) {
     return String(null == t ? "" : t).replace(/[&<>"']/g, function (t) {
@@ -996,10 +992,10 @@ var MPShop = (function () {
           t.querySelectorAll("[data-product]").forEach(function (t) {
             ((t.onclick = function () {
               __mpShopFromList = !0;
-              w(t.dataset.product);
+              w(t.dataset.product, t.querySelector(".tile-wrap img"));
             }),
               (t.onkeydown = function (e) {
-                ("Enter" !== e.key && " " !== e.key) || (e.preventDefault(), (__mpShopFromList = !0), w(t.dataset.product));
+                ("Enter" !== e.key && " " !== e.key) || (e.preventDefault(), (__mpShopFromList = !0), w(t.dataset.product, t.querySelector(".tile-wrap img")));
               }));
           }),
           (function (t) {
@@ -1129,7 +1125,8 @@ var MPShop = (function () {
     }
     n && a();
   }
-  function w(o) {
+  function w(o, photo) {
+    const origin = photo?.getBoundingClientRect();
     (t && (t(), (t = null)), e && (e(), (e = null)));
     var i = MP.PRODUCTS[o];
     if (i) {
@@ -1197,8 +1194,6 @@ var MPShop = (function () {
           ? '<div class="vip-3d"><div class="vip-3d-stage"></div>' + h
           : a(i)
             ? '<div class="vip-3d mask-3d"><div class="vip-3d-stage"></div>' + h
-            : beanie(i)
-              ? '<div class="vip-3d beanie-3d"><div class="vip-3d-stage"></div>' + h
             : sk
               ? '<div class="vip-3d stars-3d"><div class="vip-3d-stage" data-pack="' + l(sk[0]) + '"></div>' + h
             : (function (t, e) {
@@ -1394,7 +1389,7 @@ var MPShop = (function () {
       if (a(i)) {
         var x = p.querySelector(".vip-3d-stage"),
           L = p.querySelector(".vip-3d-hint");
-        if (x && ((e = lazy3d("MPMask3D", "js/mask3d.js?v=7", x)), L)) {
+        if (x && ((e = lazy3d("MPMask3D", "js/mask3d.js?v=8", x)), L)) {
           var T = 0,
             z = function () {
               (T && clearTimeout(T),
@@ -1407,18 +1402,6 @@ var MPShop = (function () {
           }),
             window.addEventListener("pointerup", z),
             window.addEventListener("pointercancel", z));
-        }
-      }
-      if (beanie(i)) {
-        /* Enraged Beanie 3D (per dc) */
-        var bx = p.querySelector(".beanie-3d .vip-3d-stage"),
-          bh = p.querySelector(".beanie-3d .vip-3d-hint");
-        if (bx && ((e = lazy3d("MPBeanie3D", "js/beanie3d.js?v=6", bx)), bh)) {
-          var bT = 0,
-            bz = function () { bT && clearTimeout(bT); bT = setTimeout(function () { bh.classList.remove("gone"); }, 800); };
-          bx.addEventListener("pointerdown", function () { bT && (clearTimeout(bT), (bT = 0)); bh.classList.add("gone"); });
-          window.addEventListener("pointerup", bz);
-          window.addEventListener("pointercancel", bz);
         }
       }
       if (sk) {
@@ -1458,6 +1441,26 @@ var MPShop = (function () {
         });
       }
       window.MPNav && MPNav.showProduct(o);
+      const hero = p.querySelector(".vip-3d, .carousel");
+      if (origin?.width && hero?.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const copy = photo.cloneNode();
+        copy.loading = "eager";
+        copy.alt = "";
+        copy.style.cssText = "position:fixed;pointer-events:none;object-fit:contain;transform-origin:0 0;z-index:42;border-radius:20px";
+        requestAnimationFrame(() => {
+          const end = hero.getBoundingClientRect();
+          if (!end.width || !end.height || !hero.isConnected) return;
+          Object.assign(copy.style,{left:end.left+"px",top:end.top+"px",width:end.width+"px",height:end.height+"px"});
+          document.body.append(copy);
+          const timing = {duration:480,easing:"cubic-bezier(.22,.8,.28,1)"};
+          hero.animate([{opacity:0},{opacity:0,offset:.65},{opacity:1}],timing);
+          const flight = copy.animate([
+            {transform:"translate("+(origin.left-end.left)+"px,"+(origin.top-end.top)+"px) scale("+origin.width/end.width+","+origin.height/end.height+")"},
+            {transform:"none",opacity:1,offset:.85},{transform:"none",opacity:0}
+          ],timing);
+          flight.onfinish = flight.oncancel = () => copy.remove();
+        });
+      }
     } else
       m().then(function () {
         MP.PRODUCTS[o] ? w(o) : window.MPNav && MPNav.show("shop");

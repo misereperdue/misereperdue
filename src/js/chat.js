@@ -2549,6 +2549,7 @@
       a.getAnimations().forEach(x=>x.cancel());
       a.style.height="36px";
       const target=a.value?Math.max(36,Math.min(136,a.scrollHeight)):36;
+      a.classList.toggle("is-multiline",target>36);
       c.style.setProperty("--draft-extra",(target-36)+"px");
       a.style.height=target+"px";
       if(before!==target)window.MPDock?.kb?.();

@@ -11,12 +11,11 @@ BRAND = "Misère Perdue (Misery)"  # per dc: every title ends "| Misère Perdue 
 # so the copy stays right when prices change. New products fall back to "<title> | BRAND" and a sentence
 # built from the "+" bullets.
 SEO = {
-    "enraged-beanie": ("Enraged Beanie", "Enraged Beanie", "Fleece beanie with enraged-eyes embroidery and a spray design. SS27 from Misère Perdue. All sales are final."),
     "misery-v_v-sleeping-mask": ("V_V Mask", "V_V Mask", "Plush silk sleeping mask with MISERY eyes embroidery and elastic straps, in a gift box. SS27 from Misère Perdue."),
     "membership": ("VIP Membership", "VIP membership", "Join VIP for early access to Misère Perdue drops, a VIP badge in Misery Globe and Chat, and VIP-only boards. From {price}."),
     "stars": ("Stars", "Stars", "Star packs for Misère Perdue: buy powers and send gifts in Misery Globe and Chat. From {price}."),
 }
-SHOP_ORDER = ["enraged-beanie", "misery-v_v-sleeping-mask", "membership", "stars"]  # same as the site's shop (shopRank)
+SHOP_ORDER = ["misery-v_v-sleeping-mask", "membership", "stars"]  # same as the site's shop (shopRank)
 RETURN_POLICY = {"@type": "MerchantReturnPolicy", "applicableCountry": "CA",
                  "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted", "url": SITE + "/info"}  # all sales final
 

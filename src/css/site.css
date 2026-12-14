@@ -13761,10 +13761,8 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .dmx-audio{display:none}
 /* Shared interaction rhythm: compositor-only entrances, measured pill travel. */
 .mp-avatar-crop{display:flex;flex-direction:column;gap:16px;padding:8px 4px 12px;text-align:center;animation:mp-content-in 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1)) both}
-.mp-avatar-crop>strong{font-size:22px}.mp-avatar-crop>p{margin:0;color:var(--muted);font-size:13px}
-.mp-avatar-frame{position:relative;width:min(240px,100%);aspect-ratio:1;margin:0 auto;overflow:hidden;border-radius:50%;background:var(--fill);outline:1px solid var(--stroke);touch-action:none;cursor:grab;isolation:isolate}
+.mp-avatar-frame{position:relative;width:min(188px,45dvh,100%);aspect-ratio:1;margin:0 auto;overflow:hidden;border-radius:50%;background:var(--fill);outline:1px solid var(--stroke);touch-action:none;cursor:grab;isolation:isolate}
 .mp-avatar-frame:active{cursor:grabbing}.mp-avatar-frame img{position:absolute;left:50%;top:50%;translate:-50% -50%;max-width:none!important;object-fit:fill;pointer-events:none;user-select:none}
-.mp-avatar-crop input[type=range]{width:min(280px,100%);margin:4px auto;accent-color:var(--ink);touch-action:pan-x}
 .mp-avatar-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.mp-avatar-actions button,.fm-reaction-edit{border:0;box-shadow:inset 0 0 0 1px var(--stroke);border-radius:999px;padding:8px 16px;background:var(--fill);color:var(--ink);font:600 14px var(--font);cursor:pointer}
 .mp-avatar-actions button:last-child{background:var(--ink);color:var(--bg)}
 .fm-reaction-edit{display:block;margin:8px auto 0;padding:8px 12px;font-size:13px;color:var(--muted)}
@@ -13814,3 +13812,9 @@ html.mp-bnav .chat-inputrow:has(textarea),html.mp-bnav .chat-inputrow .chat-inpu
 .gl-nav .fd-tab:not(.on){background:none}.gl-result>span:last-of-type{flex:1}.gl-result>.chat-avatar-wrap{flex:none}.gl-search input:focus{outline:none}.gl-search:focus-within{box-shadow:inset 0 0 0 1px var(--muted)}
 .fd-ph.is-vid .fd-ph-snd{pointer-events:auto}.fd-ph.is-vid.is-paused .fd-ph-snd{opacity:1}
 .dm-matches{color:var(--muted);font-size:13px}.dm-matches .gl-result{padding:8px}.dm-matches .gl-result svg{margin-left:auto}
+
+.mp-profile-bar:has(.mp-avatar-crop) .mp-profile-bar-head,.mp-avatar-crop>p:empty{display:none!important}
+.mp-avatar-crop .mp-avatar-actions button{display:grid;place-items:center;padding:0;width:44px;height:44px;min-width:0;flex:none}
+.mp-avatar-actions svg{width:21px;height:21px}
+html.mp-bnav #mp-dock:not(.is-ready),html.mp-bnav:not(.mpd-is-menu):has(#journal.on .chat-inputbar textarea.is-multiline:focus) #mp-dock{opacity:0;pointer-events:none}
+html.mp-bnav #mp-dock:not(.is-ready){transition:none}
