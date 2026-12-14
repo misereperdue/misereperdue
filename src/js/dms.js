@@ -238,11 +238,6 @@
     if (canvas && window.MPChatGlobeWire) MPChatGlobeWire(canvas);
   }
   document.addEventListener("mp-chat-globe-wire",mountInboxGlobe);
-  // Two soft ribbons meet at the edges so the signal fits any tile width.
-  var LIVE_WAVE = '<span class="dmx-signal-wave" aria-hidden="true"><svg viewBox="0 0 180 32" preserveAspectRatio="none" focusable="false">' +
-    '<path d="M1 16 C24 16 32 12 44 16 S66 27 81 16 S102 5 118 16 S146 16 179 16"/>' +
-    '<path d="M1 16 C28 16 31 21 48 16 S68 0 85 16 S105 31 123 16 S148 16 179 16"/>' +
-    '<path class="dmx-signal-tracer" d="M1 16 C27 16 33 24 50 16 S69 -3 88 16 S108 31 127 16 S152 16 179 16"/></svg></span>';
   function renderInbox() {
     if (!pane || !me()) return;
     var active = document.activeElement;
@@ -269,7 +264,7 @@
       }).join("");
       pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><h2>Chats</h2><div class="dmx-inbox-actions">'
         + '<button type="button" class="dmx-new" data-act="new" aria-label="New message">' + I.plus + 'New</button>'
-        + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world"><canvas aria-hidden="true"></canvas>' + WORLD + '</span><span class="dmx-row-m"><b>Globe</b><small hidden><i aria-hidden="true"></i><span class="dmx-online-count"></span></small></span>' + LIVE_WAVE + '<span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
+        + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world"><canvas aria-hidden="true"></canvas>' + WORLD + '</span><span class="dmx-row-m"><b>Globe</b><small hidden><i aria-hidden="true"></i><span class="dmx-online-count"></span></small></span><span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
         + '<div class="dmx-inbox-filters" role="group" aria-label="Filter conversations">' + filters + '</div><div class="dmx-inbox-rows"></div></div>';
       list = pane.querySelector(".dmx-inbox-rows");
       mountInboxGlobe();
