@@ -1494,7 +1494,7 @@
     var toggle=btn("gl-toggle",'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>',"Search directory");
     field.placeholder="People, posts, brands";field.setAttribute("aria-label","Search people, posts and brands");field.type="search";field.hidden=out.hidden=true;
     search.append(toggle,field);nav.append(t,search,out);
-    var epoch=0,timer;
+    var epoch=0,timer;const recentQueries=new Map();
     function close(){epoch++;nav.classList.remove("searching");field.hidden=out.hidden=true;t.inert=false;toggle.setAttribute("aria-expanded","false");}
     toggle.onclick=()=>{if(!field.hidden)return close();nav.classList.add("searching");t.inert=true;field.hidden=false;field.focus();toggle.setAttribute("aria-expanded","true");field.oninput();};
     field.onkeydown=e=>{if(e.key==="Escape")close();};
@@ -1503,19 +1503,20 @@
       var token=++epoch,q=field.value.trim();clearTimeout(timer);out.hidden=!q;out.textContent="Searching…";if(!q)return;
       timer=setTimeout(async()=>{
         try{
-          var query=encodeURIComponent(q),[users,data]=await Promise.all([lookupPeople(q),api("/api/directory?q="+query)]);
+          var query=encodeURIComponent(q),cached=recentQueries.get(q),[users,data]=cached && Date.now()-cached.time<15000 ? cached.results : await Promise.all([lookupPeople(q),api("/api/directory?q="+query)]);
+          recentQueries.set(q,{time:Date.now(),results:[users,data]});if(recentQueries.size>24)recentQueries.delete(recentQueries.keys().next().value);
           if(token!==epoch||!nav.isConnected)return;
           out.replaceChildren();
           function row(title,sub,action,face){
-            var b=btn("gl-result","");if(face)b.append(face);
+            var b=btn("gl-result","");if(face)b.append(face);else b.append(el("b","gl-monogram",esc(title.replace(/^@/,"").slice(0,2).toUpperCase())));
             b.insertAdjacentHTML("beforeend","<span><strong>"+esc(title)+"</strong><small>"+esc(sub)+"</small></span>");
             b.onclick=()=>{close();action(b);};out.append(b);
           }
-          users.forEach(u=>row("@"+u.username,"Profile · #"+u.numId,b=>openProfile(u.username,b),avButton(u.username,u).firstElementChild));
-          data.brands.forEach(b=>row(b.name,"Brand · Globe",()=>openBrand(b.id)));
+          if(users.length)out.append(el("small","gl-heading","People"));users.forEach(u=>row("@"+u.username,"Profile · #"+u.numId,b=>openProfile(u.username,b),avButton(u.username,u).firstElementChild));
+          if(data.brands.length)out.append(el("small","gl-heading","Brands"));data.brands.forEach(b=>row(b.name,"Brand · Globe",()=>openBrand(b.id)));
           async function posts(d){
             if(token!==epoch||!nav.isConnected)return;
-            d.posts.forEach(p=>row("@"+p.author+" · "+p.stars+" ★",p.text||"Media post",()=>openPost(p.id)));
+            if(d.posts.length)out.append(el("small","gl-heading","Posts"));d.posts.forEach(p=>row("@"+p.author+" · "+p.stars+" ★",p.text||"Media post",()=>openPost(p.id)));
             if(d.next){
               var more=btn("gl-result","Search older posts");out.append(more);
               more.onclick=async()=>{more.disabled=true;try{var page=await api("/api/directory?q="+query+"&offset="+d.next);more.remove();await posts(page);}catch(e){more.disabled=false;}};

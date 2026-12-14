@@ -15,7 +15,7 @@
   function validReaction(e) { return typeof e==='string' && e.length<=64 && /^(?:\u{1F3F4}[\u{E0020}-\u{E007E}]+\u{E007F}|[\u{1F1E6}-\u{1F1FF}]{2}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*)$/u.test(e); }
   function reactionKey(){return 'mp-fm-reactions:'+(me&&me.username||'guest').toLowerCase();}
   function loadReactions(){try{var a=JSON.parse(localStorage.getItem(reactionKey()));EMO=Array.isArray(a)&&a.length===6&&a.every(validReaction)?a:DEFAULT_EMO.slice();}catch(e){EMO=DEFAULT_EMO.slice();}}
-  function reactionEditor(){return '<section class="fm-reaction-editor" data-noswipe><strong>Your reactions</strong><p>Tap a slot and type or paste any emoji.</p><div class="fm-reaction-slots">'+(reactionDraft||EMO).map(function(e,i){return '<label><span>Slot '+(i+1)+'</span><input aria-label="Reaction '+(i+1)+'" data-reaction-slot="'+i+'" value="'+e+'" maxlength="64" autocomplete="off" spellcheck="false"></label>';}).join('')+'</div><p class="fm-reaction-status" role="status"></p><div class="mp-avatar-actions"><button type="button" data-a="reactions-cancel">Cancel</button><button type="button" data-a="reactions-reset">Reset</button><button type="button" data-a="reactions-save">Save reactions</button></div><p>Saved for this account on this device.</p></section>';}
+  function reactionEditor(){return '<section class="fm-reaction-editor" data-noswipe><div class="fm-reaction-slots">'+(reactionDraft||EMO).map(function(e,i){return '<label><span>Slot '+(i+1)+'</span><input aria-label="Reaction '+(i+1)+'" data-reaction-slot="'+i+'" value="'+e+'" maxlength="64" autocomplete="off" spellcheck="false"></label>';}).join('')+'</div><p class="fm-reaction-status" role="status"></p><div class="mp-avatar-actions"><button type="button" data-a="reactions-cancel">Cancel</button><button type="button" data-a="reactions-reset">Reset</button><button type="button" data-a="reactions-save">Save reactions</button></div><p>Saved for this account on this device.</p></section>';}
 
   var S = null, off = 0, me = null, meP = null, ws = null, wsT = 0, wsN = 0, hideT = 0, pollT = 0;
   var on = !1, vol = 1, A = [], act = 0, hbT = 0, tickT = 0, tickN = 0, fadeT = 0, actx = null, waves = {}, lastReact = 0, sentE = {};
@@ -663,6 +663,7 @@
       h += '<div class="fm-reacts" role="group" aria-label="Send a reaction">' + EMO.map(function (e) { return '<button type="button" data-a="react" data-e="' + e + '" aria-label="React ' + e + '">' + e + "</button>"; }).join("") + "</div>";
       /* no Up next list on Now (per dc, Dec 4); the Queue tab has it */
     }
+    if(editingReactions){return h.replace(/<div class="fm-reacts"[\s\S]*?<\/div>/,"")+reactionEditor();}
     if(S.customReactions)h+='<button type="button" class="fm-reaction-edit" data-a="reactions-edit">Customize reactions</button>';
     return h;
   }
@@ -742,6 +743,7 @@
     if (!sheet) return;
     if (!S) { S = BLANK; try { renderSheet(); } finally { S = null; } return; }
     var ae = document.activeElement, body = q(".fm-sh-body", sheet);
+    if (editingReactions && body.querySelector(".fm-reaction-editor")) return;
     if (drag || rxG || (ae && sheet.contains(ae) && /^(TEXTAREA|SELECT)$|^INPUT$/.test(ae.tagName) && ae.type !== "range" && ae.type !== "file" && !edit)) { dirty = !0; return; }
     dirty = !1;
     if (!owner() && tab !== "now") tab = "now";
@@ -749,7 +751,7 @@
     var swap = sheet.getAttribute("data-tab") && sheet.getAttribute("data-tab") !== tab, h0 = swap ? sheet.offsetHeight : 0;
     sheet.querySelectorAll(".fm-tab").forEach(function (b) { var s = b.getAttribute("data-tab") === tab; b.classList.toggle("is-on", s); b.setAttribute("aria-selected", s); });
     var st = body.scrollTop;
-    body.innerHTML = editingReactions ? reactionEditor() : tab === "queue" ? queueHTML() : tab === "station" ? stationHTML() : nowHTML();
+    body.innerHTML = tab === "queue" ? queueHTML() : tab === "station" ? stationHTML() : nowHTML();
     body.scrollTop = st;
     if(swap&&!RM.matches&&body.animate){body.getAnimations().forEach(function(a){a.cancel();});body.animate([{opacity:0,transform:"translateY(4px)"},{opacity:1,transform:"translateY(0)"}],{duration:250,easing:"cubic-bezier(.32,.72,0,1)"});}
     sheet.setAttribute("data-tab", tab);
@@ -1011,9 +1013,9 @@
     else if (a === "close") closeSheet();
     else if (a === "back") { if (sheet && sheet._mnt && sheet._mnt.back) { var bo = sheet._mnt; unmount(sheet); bo.back(); } else closeSheet(); }
     else if (a === "tab") { editingReactions=false; tab = b.getAttribute("data-tab"); renderSheet(); }
-    else if (a === "reactions-edit") { reactionDraft=EMO.slice();editingReactions=true; renderSheet(); }
+    else if (a === "reactions-edit") { reactionDraft=EMO.slice();editingReactions=true; renderSheet();sheet.querySelectorAll("[data-reaction-slot]").forEach(input=>input.onfocus=()=>input.select()); }
     else if (a === "reactions-cancel") { editingReactions=false;reactionDraft=null;renderSheet(); }
-    else if (a === "reactions-reset") { reactionDraft=DEFAULT_EMO.slice(); renderSheet(); }
+    else if (a === "reactions-reset") { reactionDraft=DEFAULT_EMO.slice();sheet.querySelectorAll("[data-reaction-slot]").forEach((input,index)=>input.value=reactionDraft[index]); }
     else if (a === "reactions-save") {
       var choices=Array.from(sheet.querySelectorAll('[data-reaction-slot]')).map(function(i){return i.value.trim();});
       if(choices.length!==6||!choices.every(validReaction)){q('.fm-reaction-status',sheet).textContent='Use one emoji in each slot.';return;}
