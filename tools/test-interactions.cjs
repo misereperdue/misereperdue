@@ -21,6 +21,7 @@ const BASE=process.env.MP_BASE||'http://localhost:8811';
    if(path==='/api/dms'&&req.method()==='POST'){creates++;assert.equal(req.postDataJSON().title,'New friends');if(holdCreate)await new Promise(resolve=>holdCreate=resolve);return reply({ok:true,thread:threads[1]});}
    if(path==='/api/dms'){inboxes++;if(holdInbox)await new Promise(resolve=>holdInbox=resolve);return reply({ok:true,threads});}
    if(path==='/api/dms/thread-a/messages'){if(holdA)await new Promise(resolve=>holdA=resolve);return reply({ok:false,error:'stale'});}
+   if(path==='/api/ws-ticket')return reply({ok:true,ticket:'mock'});
    if(path==='/api/dms/thread-b/messages')return reply({ok:true,thread:threads[1],messages:[]});
    if(path==='/api/feed/people')return reply({ok:true,users:[{username:'b',numId:2},{username:'bob',numId:3}]});
    if(path==='/api/media/demo')return r.fulfill({headers:H,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')});
@@ -30,11 +31,12 @@ const BASE=process.env.MP_BASE||'http://localhost:8811';
    if(path==='/api/fm')return reply({ok:true,fm});
    return reply({ok:true,messages:[],users:[],threads:[],fm});
   });
-  await p.addInitScript(user=>{localStorage.setItem('chat_token','test');sessionStorage.setItem('mp-splash-shown','1');class WS{constructor(url){this.readyState=0;setTimeout(()=>{this.readyState=1;this.onopen&&this.onopen({});if(!String(url).includes('/fm/'))setTimeout(()=>this.onmessage&&this.onmessage({data:JSON.stringify({t:'hello',you:user,messages:[],badges:{},pw:{},online:1,caps:{}})}),20);},20);}send(){}close(){}addEventListener(t,f){this['on'+t]=f;}}WS.OPEN=1;window.WebSocket=WS;},user);
+  await p.addInitScript(user=>{localStorage.setItem('chat_token','test');sessionStorage.setItem('mp-splash-shown','1');class WS{constructor(url){this.readyState=0;setTimeout(()=>{this.readyState=1;this.onopen&&this.onopen({});if(!String(url).includes('/fm/'))setTimeout(()=>this.onmessage&&this.onmessage({data:JSON.stringify({t:'hello',you:user,messages:[{id:'seen-test',user:'a',text:'Hello',ts:Date.now()}],badges:{},pw:{},online:1,caps:{}})}),20);},20);}send(raw){const v=JSON.parse(raw);if(v.t==="public_seen")this.onmessage({data:JSON.stringify({t:v.t,id:v.id,readers:[{name:"tester",av:0}],total:1})});}close(){}addEventListener(t,f){this['on'+t]=f;}}WS.OPEN=1;window.WebSocket=WS;},user);
   await p.goto(BASE+'/#journal',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>window.MPChat&&window.MPProfiles&&window.MPDM&&MPChat.getMe());
   await p.waitForTimeout(600);
   p.setDefaultTimeout(5000);
+  await p.locator('.chat-msg[data-id="seen-test"] .chat-seen img[alt="tester"]').waitFor();
   const inputBar=p.locator('.chat-inputbar textarea');
   await inputBar.fill('a long message '.repeat(20));await p.waitForTimeout(350);
   await p.waitForFunction(()=>document.querySelector(".chat-inputbar textarea").offsetHeight>60);

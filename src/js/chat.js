@@ -1518,10 +1518,37 @@
       ms[i].classList.toggle("has-next", same(ms[i], ms[i + 1]));
     }
   }
+  let seenRow=null, seenSocket=null, seenId=null;
+  function latestPublicRow(){
+    return document.querySelector("#journal.on #chat:not(.dmx-on) .chat-msg[data-id]:not(.chat-private):not([data-dm]):not(:has(~ .chat-msg[data-id]:not(.chat-private):not([data-dm])))");
+  }
+  function trackSeen(){
+    const row=latestPublicRow();
+    if(row!==seenRow){seenRow?.querySelector(".chat-seen")?.remove();seenRow=row;}
+    if(!row || document.hidden || !s || p?.readyState!==1)return;
+    const box=row.getBoundingClientRect();
+    if(box.bottom<=0 || box.top>= (window.visualViewport?.height||innerHeight)-78)return;
+    if(seenSocket===p && seenId===row.dataset.id)return;
+    p.send(JSON.stringify({t:"public_seen",id:row.dataset.id}));
+    seenSocket=p;seenId=row.dataset.id;
+  }
+  function paintSeen(packet){
+    const row=latestPublicRow();if(!row||row.dataset.id!==packet.id||!packet.total)return;
+    let line=row.querySelector(".chat-seen");
+    if(!line){line=document.createElement("small");line.className="chat-seen";(row.querySelector(".chat-msg-main")||row).append(line);}
+    line.replaceChildren("Seen ");
+    packet.readers.slice(-4).forEach(reader=>{
+      const face=document.createElement("img");face.alt=reader.name;face.title=reader.name;
+      face.src=reader.av?e+"/api/avatarimg/"+encodeURIComponent(reader.name)+"?v="+reader.av:"img/default-avatar.jpg";
+      line.append(face);
+    });
+    if(packet.total>4)line.append(" +"+(packet.total-4));
+  }
   function mpGroupNow(el) { var l = el && el.parentNode; l && l.classList && l.classList.contains("chat-msgs") && mpGroupMsgs(l); }
   (function () {
     var watched = null, obs = null;
     setInterval(function hook() {
+      trackSeen();
       var l = document.querySelector(".chat-msgs");
       if (!l || l === watched) return;
       obs && obs.disconnect();
@@ -6621,6 +6648,7 @@
                 }
               }
             } else if ("online" === t.t && "number" == typeof t.count) Xe(t.count);
+            else if ("public_seen" === t.t) paintSeen(t);
             else if ("typing" === t.t && t.user)
               ((n = t.user),
                 (a = t.avatar),
