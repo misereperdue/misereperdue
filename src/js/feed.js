@@ -1513,7 +1513,7 @@
             b.onclick=()=>{close();action(b);};out.append(b);
           }
           if(users.length)out.append(el("small","gl-heading","People"));users.forEach(u=>row("@"+u.username,"Profile · #"+u.numId,b=>openProfile(u.username,b),avButton(u.username,u).firstElementChild));
-          if(data.brands.length)out.append(el("small","gl-heading","Brands"));data.brands.forEach(b=>row(b.name,"Brand · Globe",()=>openBrand(b.id)));
+          if(data.brands.length)out.append(el("small","gl-heading","Brands"));await brandList();if(token!==epoch)return;data.brands.forEach(b=>row(b.name,"Tagged posts",()=>openBrand(b.id),el("span","gl-brand-face",brandFace(b.id).mark)));
           async function posts(d){
             if(token!==epoch||!nav.isConnected)return;
             if(d.posts.length)out.append(el("small","gl-heading","Posts"));d.posts.forEach(p=>row("@"+p.author+" · "+p.stars+" ★",p.text||"Media post",()=>openPost(p.id)));

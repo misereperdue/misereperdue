@@ -1126,7 +1126,6 @@ var MPShop = (function () {
     n && a();
   }
   function w(o, photo) {
-    const origin = photo?.getBoundingClientRect();
     (t && (t(), (t = null)), e && (e(), (e = null)));
     var i = MP.PRODUCTS[o];
     if (i) {
@@ -1441,27 +1440,8 @@ var MPShop = (function () {
         });
       }
       window.MPNav && MPNav.showProduct(o);
-      const hero = p.querySelector(".vip-3d, .carousel");
-      if (origin?.width && hero?.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const copy = photo.cloneNode();
-        copy.loading = "eager";
-        copy.alt = "";
-        copy.style.cssText = "position:fixed;pointer-events:none;object-fit:contain;transform-origin:0 0;z-index:42;border-radius:20px";
-        requestAnimationFrame(() => {
-          const end = hero.getBoundingClientRect();
-          if (!end.width || !end.height || !hero.isConnected) return;
-          Object.assign(copy.style,{left:end.left+"px",top:end.top+"px",width:end.width+"px",height:end.height+"px"});
-          document.body.append(copy);
-          const timing = {duration:480,easing:"cubic-bezier(.22,.8,.28,1)"};
-          hero.animate([{opacity:0},{opacity:.8,offset:.48},{opacity:1}],timing);
-          if(n(i)||starsPack(i)){copy.remove();hero.getAnimations().forEach(animation=>animation.cancel());hero.animate([{opacity:0,transform:"scale(.88) translateY(12px)"},{opacity:1,transform:"none"}],timing);return;}
-          const flight = copy.animate([
-            {transform:"translate("+(origin.left-end.left)+"px,"+(origin.top-end.top)+"px) scale("+origin.width/end.width+","+origin.height/end.height+")"},
-            {opacity:.18,offset:.48},{transform:"none",opacity:0}
-          ],timing);
-          flight.onfinish = flight.oncancel = () => copy.remove();
-        });
-      }
+      if(photo && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+        p.animate?.([{opacity:.6},{opacity:1}],{duration:180,easing:"ease-out"});
     } else
       m().then(function () {
         MP.PRODUCTS[o] ? w(o) : window.MPNav && MPNav.show("shop");
