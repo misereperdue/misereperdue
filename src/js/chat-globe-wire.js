@@ -40,10 +40,8 @@
       // Compensate for a small canvas without asking the phone to repaint at 60/120Hz.
       if (!reduced.matches && last && now - last < 40) return schedule();
       last = now;
-      var R = Math.min(W,H)*.423, cx = W/2, cy = H/2, rot = reduced.matches ? .6 : now % 24000 / 24000 * Math.PI * 2;
+      var R = Math.min(W,H)*.59, cx = W*.55, cy = H*.56, rot = reduced.matches ? .6 : now % 24000 / 24000 * Math.PI * 2;
       ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-      var halo=ctx.createRadialGradient(cx,cy,R*.6,cx,cy,R*1.9);
-      halo.addColorStop(0,rgba(.16));halo.addColorStop(1,rgba(0));ctx.fillStyle=halo;ctx.fillRect(0,0,W,H);
       var body=ctx.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R);
       body.addColorStop(0,rgba(.1));body.addColorStop(1,rgba(.02));ctx.fillStyle=body;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fill();
       var cosRot=Math.cos(rot),sinRot=Math.sin(rot);
