@@ -37,6 +37,7 @@
     place(true);
   }
   function scan(root) {
+    if (window.MPGlassSliders) window.MPGlassSliders(root);
     if (root.matches && root.matches(selector)) mount(root);
     if (root.querySelectorAll) root.querySelectorAll(selector).forEach(mount);
   }
