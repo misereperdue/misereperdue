@@ -1,19 +1,7 @@
 // Effects only on the glass controls the app already renders. Never play on
 // mount, swipe, hover, or programmatic selection.
-import { play, stop, playSound, stopSound } from 'jiggicons';
+import { play, stop } from 'jiggicons';
 import cues from 'misere-free-jiggicons-cues';
-
-const soundKey = 'mp-icon-sounds';
-let soundOn = true;
-try { soundOn = localStorage.getItem(soundKey) !== 'off'; } catch {}
-window.MPIconFX = {
-  soundsEnabled: () => soundOn,
-  setSoundsEnabled(on) {
-    soundOn = Boolean(on);
-    if (!soundOn) stopSound();
-    try { localStorage.setItem(soundKey, soundOn ? 'on' : 'off'); } catch {}
-  },
-};
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const active = new WeakMap();
@@ -32,14 +20,10 @@ document.addEventListener('click', event => {
   const use = svg.querySelector(':scope > use');
   if (!use) return;
   const cue = Object.hasOwn(cues, name) && cues[name];
-  if (reduced.matches || !use.animate) {
-    if (cue && soundOn) playSound(cue, {variant:'glass', volume:.4});
-    return;
-  }
+  if (reduced.matches || !use.animate) return;
 
   const art = cue && document.getElementById('mp-ui-' + name);
   if (name === 'globe' || !art) {
-    if (cue && soundOn) playSound(cue, {variant:'glass', volume:.4});
     if (svg.hasAttribute('data-hi')) return;
     // Keep the artwork centered inside the moving selection.
     const tilt = name === 'settings' ? 22 : name === 'dashboard' ? -5 : 0;
@@ -77,5 +61,5 @@ document.addEventListener('click', event => {
   };
   const timer = setTimeout(clear, cue.motion.ms + 35);
   active.set(svg, clear);
-  play(svg, cue, {variant:'glass', sound:soundOn, volume:.4});
+  play(svg, cue, {variant:'glass'});
 }, true);

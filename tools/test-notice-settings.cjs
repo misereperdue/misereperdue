@@ -2,6 +2,8 @@
 const {chromium,devices}=require('playwright'), assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const root=path.join(__dirname,'..'),origin='https://misereperdue.com';
 const contentTypes={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.webp':'image/webp','.json':'application/json'};
+const iconBundle=fs.readFileSync(path.join(root,'js/ui-icon-fx.js'),'utf8');
+assert.doesNotMatch(iconBundle,/AudioContext|createOscillator|\.wav|\.mp3|mp-icon-sounds/,'no icon audio engine or toggle ships');
 const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:true,signature:'<p>Existing signature</p>'};
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox']});
@@ -49,10 +51,7 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
   await profile.locator('summary').click();
   const notices=sheet.locator('[data-settings=Notifications]');
   await notices.locator('summary').click();
-  const sounds=notices.getByRole('switch',{name:'Icon sounds'});
-  assert.equal(await sounds.getAttribute('aria-checked'),'true');
-  await sounds.click();assert.equal(await sounds.getAttribute('aria-checked'),'false');
-  assert.equal(await p.evaluate(()=>localStorage.getItem('mp-icon-sounds')),'off');
+  assert.equal(await notices.getByText('Icon sounds',{exact:true}).count(),0);
   const push=notices.getByRole('switch',{name:'Push notifications'});
   if(installed){
    await push.click();await p.waitForFunction(()=>document.querySelector('[aria-label="Push notifications"][role="switch"]')?.getAttribute('aria-checked')==='true');
@@ -72,10 +71,26 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    assert(!requests.some(x=>x.startsWith('/api/push/')));
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-browser.png')});
   }
-  assert.equal(await notices.locator('.mp-notice-row').count(),2);
+  assert.equal(await notices.locator('.mp-notice-row').count(),1);
+  if(installed&&theme==='light'){
+   await p.emulateMedia({reducedMotion:'no-preference'});
+   await p.evaluate(()=>{
+    const b=document.createElement('button');
+    b.id='fixture-glass-motion'; b.type='button';
+    b.style.cssText='position:fixed;top:4px;left:4px;width:44px;height:44px;z-index:2147483647';
+    b.innerHTML=MPGlassIcon('bell');document.body.appendChild(b);
+   });
+   const tap=p.locator('#fixture-glass-motion');
+   await tap.click();
+   await tap.locator('svg [data-rig-layer]').first().waitFor({state:'attached'});
+   await tap.locator('svg > use').waitFor({state:'attached'});
+   await p.emulateMedia({reducedMotion:'reduce'});
+   await tap.click();
+   assert.equal(await tap.locator('svg [data-rig-layer]').count(),0);
+  }
   assert.deepEqual(errors,[]);
   await c.close();
  }
- console.log('Notification settings: both themes, Home Screen guidance, push toggling and errors, icon sounds; no Signature editor');
+ console.log('Notification settings: both themes, Home Screen guidance, push toggling and errors; no Signature editor or icon-sounds toggle');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
