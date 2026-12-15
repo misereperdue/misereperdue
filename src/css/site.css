@@ -13136,10 +13136,9 @@ html body .dz .dz-chart{background:var(--dz-box)}
 /* post menu (dc, Dec 6): no divider above Delete, icon bubbles without any ring */
 html body .fd-mi .fd-mi-ic,html body .fd-mi .fd-mi-ic svg{border:0;outline:0;box-shadow:none}
 /* Settings (dc, Dec 6): an icon beside each section title */
-.mp-settings-group>summary>.mp-set-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
-.mp-settings-group>summary>.mp-set-ic svg{width:18px;height:18px}
+.mp-settings-group>summary>.mp-set-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;color:var(--ink)}
+.mp-settings-group>summary>.mp-set-ic svg{width:25px;height:25px}
 .mp-settings-group>summary>span{flex:1}
-.mp-settings-group[data-settings="VIP"]>summary>.mp-set-ic{color:#ffc542}
 /* signature: "Show signatures" sits in the box as a tidy row, no stray gaps */
 .mp-settings-content .sig-show-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:0 4px;font-size:15px}
 .mp-settings-content .sig-show-row>span{color:var(--ink)}
@@ -13230,20 +13229,17 @@ html body .mp-profile-bar .mp-settings-group>summary{gap:12px;padding:12px 16px;
 html body .mp-profile-bar .mp-settings-group>summary strong{font-size:15px;font-weight:700;letter-spacing:-.01em;font-family:var(--font)}
 html body .mp-profile-bar .mp-settings-group>summary small{font-size:13px}
 html body .mp-profile-bar .mp-settings-group>summary>span{gap:2px}
-html body .mp-profile-bar .mp-settings-group>summary>svg{width:16px;height:16px;padding:8px;border-radius:50%;background:var(--set-solid);color:var(--muted);box-sizing:content-box}
+html body .mp-profile-bar .mp-settings-group>summary>svg{width:16px;height:16px;padding:8px;color:var(--muted);box-sizing:content-box}
 /* darker misery colours, Notifications burgundy, no borders (per dc, Dec 8); --set-hi is the readable tone: as-is in light, lifted in dark */
 .mp-profile-bar .mp-settings-group{--set-ac:#1f4e7a;--set-hi:var(--set-ac)}
-.mp-profile-bar .mp-settings-group[data-settings="Signature"]{--set-ac:#6b3a5e}
 .mp-profile-bar .mp-settings-group[data-settings="Notifications"]{--set-ac:#7a1f3d}
 .mp-profile-bar .mp-settings-group[data-settings="Account"]{--set-ac:#2d5e48}
 .mp-profile-bar .mp-settings-group[data-settings="VIP"]{--set-ac:#9a7420}
-html body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{width:36px;height:36px;background:color-mix(in srgb,var(--set-ac) 16%,transparent);color:var(--set-hi);transition:background-color var(--d-fast),color var(--d-fast)}
 html[data-theme="dark"] body .mp-profile-bar .mp-settings-group{--set-hi:color-mix(in srgb,var(--set-ac) 45%,#fff)}
-html[data-theme="dark"] body .mp-profile-bar .mp-settings-group>summary>.mp-set-ic{background:color-mix(in srgb,var(--set-ac) 45%,transparent)}
 /* the open section washes in its colour (dc picked style 4, Dec 8) */
 html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut){background:linear-gradient(180deg,color-mix(in srgb,var(--set-ac) 20%,var(--set-box)),var(--set-box) 140px)}
 html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary strong{color:var(--set-hi)}
-html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary>:is(.mp-set-ic,svg){background:var(--set-ac);color:#fff}
+html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary>svg{color:var(--set-hi)}
 html body .mp-profile-bar .mp-settings-content{gap:12px;padding:4px 16px 16px}
 html body .mp-profile-bar .mp-settings-content .chat-field>span,html body .mp-profile-bar .mp-settings-content .chat-pw-title{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 html body .mp-profile-bar .mp-settings-content input:not([type=file]):not([type=checkbox]):not([type=radio]),html body .mp-profile-bar .mp-settings-content textarea{padding:12px 16px;border:0;border-radius:var(--r-2);background:var(--set-solid);box-shadow:none;color:var(--ink)}
@@ -14095,11 +14091,11 @@ html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--s
   .dz-range .mp-pill-ico{width:11px!important;height:11px!important}
 }
 
-/* Notifications: two tidy rows, with help shown only when it is needed. */
+/* Push settings: show Home Screen guidance only when needed. */
 .mp-notice-row{display:flex;align-items:center;gap:var(--s-2);
   min-height:46px;padding:var(--s-1) var(--s-3);border-radius:var(--r-3);background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
-.mp-notice-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--fill)}
-.mp-notice-icon svg{width:18px;height:18px}
+.mp-notice-icon{display:grid;place-items:center;flex:none;width:26px;height:26px}
+.mp-notice-icon svg{width:21px;height:21px}
 .mp-notice-row>span{min-width:0;flex:1;display:grid;gap:2px}
 .mp-notice-row strong{font-size:var(--t-body);line-height:1.2}
 .mp-notice-row small,.mp-notice-error{font-size:var(--t-caption);line-height:1.35;color:var(--muted)}
