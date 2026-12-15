@@ -128,7 +128,7 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
     const boxes=all.map(b=>({x:b.offsetLeft,y:b.offsetTop,w:b.clientWidth,h:b.clientHeight}));
     const fits=all.every(b=>{
      const row=b.getBoundingClientRect(),check=b.querySelector('.mp-push-category-check').getBoundingClientRect(),label=b.querySelector('span').getBoundingClientRect();
-     return (check.bottom<=label.top+1||label.right<=check.left-1) && check.right<row.right-7 && b.querySelector('span').scrollWidth<=b.querySelector('span').clientWidth+1;
+     return Math.abs((check.top+check.height/2)-(row.top+row.height/2))<1 && label.right<=check.left-2 && check.right<=row.right-5 && b.querySelector('span').scrollWidth<=b.querySelector('span').clientWidth+1;
     });
     return {ds,boxes,fits,columns:getComputedStyle(e).gridTemplateColumns.split(' ').length,borders:all.map(b=>getComputedStyle(b).borderTopWidth)};
    });
@@ -143,7 +143,7 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    });
    assert.ok(details.gap>=4&&details.gap<=10,JSON.stringify(details));
    assert.equal(details.round,'round');
-   assert.equal(details.tileRadius,'999px');
+   assert.equal(details.tileRadius,'16px');
    assert.equal(details.badgeRadius,'50%');
    assert.notEqual(details.badgeBackground,'rgba(0, 0, 0, 0)');
    assert.deepEqual([details.land,details.sea],theme==='light'?['#243e60','#b3cbe2']:['#ebf6ff','#6b99c4']);
