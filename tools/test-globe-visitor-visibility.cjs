@@ -26,7 +26,12 @@ const engine=process.env.MP_ENGINE||'chromium';
     if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
     const d={ok:true,user,ticket:'fixture',messages:[],threads:[],users:[],posts:[]};
     if(u.origin!==api)return route.abort();
-    if(u.pathname==='/api/feed')d.posts=hidden&&!user?[]:[pData()];
+    if(u.pathname==='/api/feed'){
+      const cached=pData();
+      // An owner may have loaded the feed before the Worker gained visibility.
+      if(role==='owner'){delete cached.canSetVisitorVisibility;delete cached.visitorHidden;}
+      d.posts=hidden&&!user?[]:[cached];
+    }
     if(u.pathname==='/api/feed/post/p1')return hidden&&!user?route.fulfill({status:404,json:{ok:false},headers}):route.fulfill({json:{ok:true,post:pData()},headers});
     if(u.pathname==='/api/feed/post/p1/visitor-visibility'){
      const body=route.request().postDataJSON();changes.push(body);
