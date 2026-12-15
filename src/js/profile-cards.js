@@ -151,13 +151,6 @@
       if(node.matches('.chat-pw-title')){var title=node.textContent.trim();if(['Notifications','Change password','VIP'].indexOf(title)>=0){current=title==='Change password'?'Account':title;node.remove();return;}}
       group(current).appendChild(node);
     });
-    if(window.MPIconFX){
-      var tone=el('div','mp-notice-row'),toggle=el('button','mp-notice-switch'),copy=el('span');
-      toggle.type='button';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label','Icon sounds');toggle.setAttribute('aria-checked',String(window.MPIconFX.soundsEnabled()));
-      toggle.addEventListener('click',function(){var on=toggle.getAttribute('aria-checked')!=='true';window.MPIconFX.setSoundsEnabled(on);toggle.setAttribute('aria-checked',String(on));});
-      var icon=el('i','mp-notice-icon');icon.setAttribute('aria-hidden','true');icon.innerHTML=window.MPGlassIcon?.('music-note-2')||icons.Listening;
-      copy.append(el('strong','','Icon sounds'));tone.append(icon,copy,toggle);group('Notifications').appendChild(tone);
-    }
     /* the photo row is just the avatar and its Change / remove chips (per dc, Dec 8) */
     var photo=sheet.querySelector('.chat-sheet-big');if(photo)photo.classList.add('mp-settings-photo');
   }
