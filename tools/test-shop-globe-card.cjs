@@ -21,6 +21,7 @@ try{for(const theme of ['light','dark']){
  assert.ok(await grid.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
  if(process.env.MP_SHOTS){await p.waitForTimeout(1100);await p.screenshot({path:path.join(process.env.MP_SHOTS,mode+'-'+theme+'.png')});}
  await p.evaluate(()=>window.MPNav.show('forum'));await p.locator('#forum.on').waitFor();
+ const signIn=p.locator('#forum.on .fd-signup p');await signIn.waitFor();assert.equal(await signIn.innerText(),'Sign in to post, reply and save posts');
  await p.evaluate(()=>window.MPNav.show('journal'));await p.locator('#journal.on').waitFor();
  await p.evaluate(()=>window.MPNav.show('shop'));await p.locator('#shop.on').waitFor();
  assert.equal(await card.count(),0);
