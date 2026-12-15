@@ -16,7 +16,8 @@ const messages=[
  make('m2','friend',instagram),
  make('m3','tester','Worth a look '+example+' https://example.net/more'),
  make('m4','friend','https://example.org/guide',{embed:{url:'https://example.org/guide',title:'A compact guide',thumb:'https://tracking.invalid/image.png'}}),
- make('m5','tester','https://example.edu/notes',{embed:{url:'https://not-the-link.invalid',title:'Unrelated title'}})
+ make('m5','tester','https://example.edu/notes',{embed:{url:'https://not-the-link.invalid',title:'Unrelated title'}}),
+ make('m6','friend','Note https://misereperdue.com/t/t42 and www.example.net/path')
 ];
 const engine=process.env.MP_BROWSER||'chromium';
 fs.mkdirSync(out,{recursive:true});
@@ -45,6 +46,7 @@ fs.mkdirSync(out,{recursive:true});
     if(u.origin===api){
      if(u.pathname==='/api/dms')d={ok:true,threads:[thread]};
      else if(u.pathname==='/api/dms/preview-dm/messages')d={ok:true,thread,messages};
+     else if(u.pathname==='/api/forum/thread/t42')d={ok:true,thread:{id:'t42',title:'Fixture Globe post',author:'friend',content:'Test post'}};
      else if(u.pathname==='/api/user/friend')d={ok:true,user:peer};
      else if(u.pathname==='/api/powers')d={ok:true,catalog:catalog.map(([id,name,color])=>({id,name,settings:color?[{type:'color',def:'#a9d7f5'}]:[]}))};
     }
@@ -54,23 +56,31 @@ fs.mkdirSync(out,{recursive:true});
    await p.goto(origin+'/#journal');
    await p.locator('[data-open="preview-dm"]').click();
    const row=id=>p.locator('[data-id="'+id+'"]');
-   const card=id=>row(id).locator('a.chat-embed');
+   const cards=id=>row(id).locator('a.chat-embed');
+   const card=id=>cards(id).first();
    await card('m2').waitFor();
    assert.equal(await card('m2').getAttribute('href'),instagram);
    assert.equal(await card('m2').locator('strong').textContent(),'Instagram Reel');
    assert.match(await card('m2').getAttribute('rel'),/noreferrer/);
    assert.equal(await row('m2').locator('.chat-text').count(),0);
-   assert.equal(await row('m3').locator('.chat-text').textContent(),'Worth a look  https://example.net/more');
+   assert.equal(await row('m3').locator('.chat-text').textContent(),'Worth a look');
+   assert.equal(await cards('m3').count(),2);
+   assert.equal(await cards('m3').nth(1).getAttribute('href'),'https://example.net/more');
    assert.equal(await card('m3').getAttribute('href'),example);
    assert.equal(await card('m4').locator('strong').textContent(),'A compact guide');
    assert.equal(await card('m4').locator('img').count(),0);
    assert.equal(await card('m5').locator('strong').textContent(),'example.edu');
    assert.equal(await card('m5').getAttribute('href'),'https://example.edu/notes');
+   assert.equal(await card('m6').getAttribute('href'),'https://www.example.net/path');
+   assert.equal(await row('m6').locator('.chat-ge').getAttribute('href'),'/#globe/t42');
+   assert.match(await row('m6').locator('.chat-text').textContent(),/^Note\s+and$/);
    assert.ok(!requests.some(x=>x.hostname==='tracking.invalid'||x.hostname==='www.google.com'&&x.pathname==='/s2/favicons'));
    await p.screenshot({path:path.join(out,engine+'-chat-'+theme+'.png')});
    socket.send(JSON.stringify({t:'embed',id:'m3',embed:{url:example,title:'Late article title'}}));
    await card('m3').getByText('Late article title').waitFor();
-   assert.equal(await card('m3').count(),1);
+   socket.send(JSON.stringify({t:'embed',id:'m3',embed:{url:'https://example.net/more',title:'Second article title'}}));
+   await cards('m3').nth(1).getByText('Second article title').waitFor();
+   assert.equal(await cards('m3').count(),2);
    assert.match(await row('m3').locator('.chat-text').textContent(),/Worth a look/);
    await p.locator('.dmx-head-avatar[data-user=friend]').click();
    await p.locator('#mp-profile-bar').getByRole('button',{name:'Manage',exact:true}).click();
