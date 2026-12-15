@@ -10,13 +10,15 @@ const message=(id,delta,extra)=>({id,user:'other',text:'test only',ts:t+delta,..
  const b=await (engine==='webkit'?pw.webkit.launch():pw.chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}));
  try {for(const theme of ['light','dark']){
    const c=await b.newContext({...pw.devices['iPhone 13'],viewport:{width:theme==='light'?360:390,height:844},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
-   let ws, backlog=[message('g-old',-1000)];
+   let ws, muted=false, backlog=[message('g-old',-1000)];
+   const online=[me,...['alexa','riley','mika','jules'].map(username=>({username,status:'online'})),{username:'hiddenfixture',status:'invisible'}];
    await c.addInitScript(()=>{localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');});
    await c.routeWebSocket(/api\.misereperdue\.com/,s=>{ws=s; s.send(JSON.stringify({t:'hello',you:me,messages:backlog,online:8,caps:{private:true}}));});
    await c.route('**/*',r=>{
      const u=new URL(r.request().url());
      if(u.origin===origin){const f=path.join(root,u.pathname==='/'?'index.html':u.pathname);return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f,contentType:type[path.extname(f)]}):r.fulfill({status:404,body:''});}
-     const data=u.pathname==='/api/me'?{ok:true,user:me}:u.pathname==='/api/dms'?{ok:true,threads:[]}:u.pathname==='/api/ws-ticket'?{ticket:'fixture'}:{ok:true,messages:backlog};
+     if(u.pathname==='/api/chat/notifications' && r.request().method()==='POST') muted=!!r.request().postDataJSON().muted;
+     const data=u.pathname==='/api/online'?{ok:true,users:online}:u.pathname==='/api/chat/notifications'?{ok:true,notificationsMuted:muted}:u.pathname==='/api/me'?{ok:true,user:me}:u.pathname==='/api/dms'?{ok:true,threads:[]}:u.pathname==='/api/ws-ticket'?{ticket:'fixture'}:{ok:true,messages:backlog};
      return r.fulfill({json:data,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});
    });
    const p=await c.newPage();
@@ -48,6 +50,20 @@ const message=(id,delta,extra)=>({id,user:'other',text:'test only',ts:t+delta,..
    await head.waitFor();
    assert.equal(await head.locator('b').innerText(),'Globe');
    assert.equal(await head.getByText('Live chat',{exact:true}).count(),0);
+   const presence=head.locator('.dmx-room-online');
+   await presence.waitFor();
+   assert.equal(await presence.locator('img').count(),3);
+   assert.equal(await presence.innerText(),'+2','only the extra visible online users count');
+   assert.ok(!(await presence.getAttribute('aria-label')).includes('hiddenfixture'));
+   assert.equal(await head.locator('[data-glass=globe]').count(),1);
+   const bell=head.locator('.dmx-notify');
+   await p.waitForFunction(()=>!document.querySelector('.dmx-room-nav .dmx-notify').disabled);
+   await bell.tap();
+   await p.waitForFunction(()=>document.querySelector('.dmx-room-nav .dmx-notify').getAttribute('aria-pressed')==='true');
+   assert.equal(muted,true);
+   const row=await head.evaluate(e=>({right:e.querySelector('.dmx-room-online').getBoundingClientRect().right,edge:e.getBoundingClientRect().right}));
+   assert.ok(row.right<=row.edge);
+   if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,engine+'-'+theme+'-globe-info.png')});
    await head.getByRole('button',{name:'Back to Chats'}).tap();
    await tile.waitFor();
    await dot.waitFor({state:'hidden'});

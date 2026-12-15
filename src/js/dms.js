@@ -1,12 +1,11 @@
-/* DMs + group DMs + voice calls (dc t779u, Option 1 picked t780u).
+/* DMs and group DMs (dc t779u, Option 1 picked t780u).
    Globe · DMs pill at the top of Chat, DM in the avatar hold menu, a DMs inbox, 1:1 and group
-   threads, and WebRTC voice calls (full mesh) signalled over the chat socket. Talks to /api/dms on the Worker. */
+   threads. Talks to /api/dms on the Worker. */
 (function () {
   "use strict";
   if (window.MPDM) return;
   var API = "https://api.misereperdue.com";
-  var ICE = [{ urls: "stun:stun.cloudflare.com:3478" }, { urls: "stun:stun.l.google.com:19302" }];
-  var S = { mode: "dms", threads: [], cur: null, reads: Object.create(null), readSent: Object.create(null), call: null, ring: null, calls: {}, speaking: Object.create(null), muted: Object.create(null) };
+  var S = { mode: "dms", threads: [], cur: null, reads: Object.create(null), readSent: Object.create(null) };
   var historyRequest = null, lastHistorySync = 0, inboxSyncedAt = 0;
   var warmHistory = null, warmQueued = false, warmIdleKey = "", warmMaxAge = 6000;
   function historyPath(id) { return "/api/dms/" + encodeURIComponent(id) + "/messages"; }
@@ -52,29 +51,23 @@
     else setTimeout(run,80);
   }
   var delivered = new Set(), revoked = new Map(), unreadSnapshot = new Map();
-  var chat, pill, pane, ringBar, loading=null, loadedUser="", loadError=false, threadEpoch=0, revision=0, readTimers=new Map(), versions=Object.create(null), account=null,pageObserver=null,observedPage=null;
+  var chat, pill, pane, loading=null, loadedUser="", loadError=false, threadEpoch=0, revision=0, readTimers=new Map(), versions=Object.create(null), account=null,pageObserver=null,observedPage=null;
   function C() { return window.MPChat || {}; }
   function me() { var m = C().getMe && C().getMe(); return m && m.username ? m : null; }
   function low(u) { return String(u || "").toLowerCase(); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function api(p, body) { return C().api ? C().api(p, body ? { method: "POST", body: body } : {}) : Promise.reject(new Error("offline")); }
   function toast(m) { try { window.mpHide && window.mpHide.toast ? window.mpHide.toast(m) : console.warn(m); } catch (e) {} }
-  function send(o) { return C().wsSend ? C().wsSend(o) : false; }
   function ago(ts) { var s = Math.max(0, (Date.now() - ts) / 1e3); return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m" : s < 86400 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d"; }
   var I = {
     globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5S9.7 5.9 12 3.5z"/></svg>',
     msg: '<svg viewBox="0 0 24 24"><path d="M20.5 11.5a8 8 0 0 1-11.8 7L4 20l1.4-4.3A8 8 0 1 1 20.5 11.5z"/></svg>',
-    phone: '<svg viewBox="0 0 24 24"><path d="M5.5 3.5h3l1.8 4.6-2.3 1.5a11.5 11.5 0 0 0 6.4 6.4l1.5-2.3 4.6 1.8v3a2 2 0 0 1-2.1 2A17 17 0 0 1 3.5 5.6a2 2 0 0 1 2-2.1z"/></svg>',
-    mic: '<svg viewBox="0 0 24 24"><path d="M8.5 6.5a3.5 3.5 0 0 1 7 0v5a3.5 3.5 0 0 1-7 0z"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg>',
-    micoff: '<svg viewBox="0 0 24 24"><path d="M8.5 6.5a3.5 3.5 0 0 1 7 0v5a3.5 3.5 0 0 1-7 0z"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22M4 3l16 18"/></svg>',
-    spk: '<svg viewBox="0 0 24 24"><path d="M11 5 6.5 8.5H3.5v7h3L11 19z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18.3 6.3a8.5 8.5 0 0 1 0 11.4"/></svg>',
     deaf: '<svg viewBox="0 0 24 24"><path d="M11 5 6.5 8.5H3.5v7h3L11 19z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
     back: '<svg viewBox="0 0 24 24"><path d="M15 18.5 8.5 12 15 5.5"/></svg>',
     plus: '<svg viewBox="0 0 24 24"><path d="M12 4.5v15M4.5 12h15"/></svg>',
     addp: '<svg viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg>',
     group: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><path d="M15.5 4.9a3.3 3.3 0 0 1 0 6.3M17.5 13.8a6 6 0 0 1 3.5 5.7"/></svg>',
     user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>',
-    phoneF: '<svg viewBox="0 0 24 24" class="dmx-fill" aria-hidden="true" focusable="false"><path d="M7.08 2.7c.88-.18 1.75.29 2.1 1.11l1.58 3.68c.3.71.15 1.53-.4 2.08l-1.47 1.47a12.9 12.9 0 0 0 4.06 4.06l1.47-1.47c.55-.55 1.37-.7 2.08-.4l3.68 1.58c.82.35 1.29 1.22 1.11 2.1l-.49 2.42a2.4 2.4 0 0 1-2.6 1.91C10.12 20.36 3.64 13.88 2.76 5.8A2.4 2.4 0 0 1 4.67 3.2l2.41-.5Z"/></svg>',
     down: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     pen: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
     recent: '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 4.5v4h4M3.4 8.5A6.7 6.7 0 1 1 4.3 14M10 6.7v3.6l2.2 1.3"/></svg>',
@@ -82,7 +75,6 @@
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'
   };
   function avUrl(m) { return m && m.hasAvatarImg ? API + "/api/avatarimg/" + encodeURIComponent(m.username) + "?v=" + (parseInt(m.avatarV, 10) || 0) : "img/default-avatar.jpg"; }
-  function memberOf(t, u) { u = low(u); return (t && t.members || []).filter(function (m) { return low(m.username) === u; })[0] || { username: u }; }
   function av(m, size, extra) { return '<img class="dmx-av' + (extra ? " " + extra : "") + '" data-u="' + esc(low(m.username)) + '" alt="" src="' + esc(avUrl(m)) + '" style="width:' + size + "px;height:" + size + 'px" decoding="async"' + (extra === "dmx-preview-avatar" ? ' loading="lazy"' : "") + ">"; }
   function others(t) { var u = low((me() || {}).username); return (t.members || []).filter(function (m) { return low(m.username) !== u; }); }
   function title(t) { if (t.title) return t.title; var o = others(t).map(function (m) { return m.username; }); if (!o.length) return "just you"; if (o.length === 1) return o[0]; return o.slice(0, -1).join(", ") + " & " + o[o.length - 1]; }
@@ -93,6 +85,49 @@
       return '<button type="button" class="dmx-head-avatar" data-act="profile" data-user="' + esc(user) + '" aria-label="View @' + esc(user) + ' profile">' + av(m, group ? 24 : 26) + '</button>';
     });
     return buttons.length ? '<span class="dmx-head-avatars' + (group ? ' dmx-head-avatars-stack' : '') + '">' + buttons.join("") + '</span>' : "";
+  }
+  var presence = null, presenceRequest = null, presenceAt = 0, presenceTimer = 0;
+  var globeMute, globeMuteRequest = null, mutePending = new Set();
+  var BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/><path class="dmx-bell-slash" d="m4 4 16 16"/></svg>';
+  function notifyBell(key,state){
+    var label=state===true?"Unmute chat notifications":"Mute chat notifications";
+    return '<button type="button" class="dmx-ib dmx-notify" data-act="notifications" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(state===true)+'"'+(typeof state!=="boolean"||mutePending.has(key)?" disabled":"")+'>'+BELL+'</button>';
+  }
+  function paintGlobeBell(){
+    var old=chat?.querySelector(".dmx-room-nav .dmx-notify"), key=String(globeMute)+":"+mutePending.has("globe");
+    if(old && old._dmxStateKey!==key){
+      // Keep actual button and focus while an in-flight preference resolves.
+      old._dmxStateKey=key;old.disabled=typeof globeMute!=="boolean"||mutePending.has("globe");
+      old.setAttribute("aria-pressed",String(globeMute===true));
+      old.title=globeMute===true?"Unmute chat notifications":"Mute chat notifications";
+      old.setAttribute("aria-label",old.title);
+    }
+  }
+  function updateGlobeMute(){
+    var owner=low(me()?.username);
+    if(!owner||globeMuteRequest||typeof globeMute==="boolean")return;
+    var req=globeMuteRequest={};
+    api("/api/chat/notifications").then(function(j){
+      if(globeMuteRequest===req&&low(me()?.username)===owner&&typeof j?.notificationsMuted==="boolean"){
+        globeMute=j.notificationsMuted;paintGlobeBell();
+      }
+    }).catch(function(){}).finally(function(){if(globeMuteRequest===req)globeMuteRequest=null;});
+  }
+  function refreshPresence(force){
+    var owner=low(me()?.username);
+    if(!owner||presenceRequest||document.hidden||!observedPage?.classList.contains("on")||
+       !(S.mode==="room"||(S.cur&&thread(S.cur)?.kind==="dm")))return;
+    if(Date.now()-presenceAt<5000){
+      if(force&&!presenceTimer)presenceTimer=setTimeout(function(){presenceTimer=0;refreshPresence(true);},5000-(Date.now()-presenceAt));
+      return;
+    }
+    if(!force&&Date.now()-presenceAt<40000)return;
+    presenceAt=Date.now();var req=presenceRequest={};
+    api("/api/online").then(function(j){
+      if(presenceRequest!==req||low(me()?.username)!==owner||!Array.isArray(j?.users))return;
+      presence=new Map(j.users.filter(function(m){return m?.username&&m.status!=="invisible";}).map(function(m){return [low(m.username),m];}));
+      paintGlobePresence();if(S.cur&&thread(S.cur)?.kind==="dm")renderHead();
+    }).catch(function(){}).finally(function(){if(presenceRequest===req)presenceRequest=null;});
   }
   function unread() { return S.threads.reduce(function (a, t) { return a + (t.unread || 0); }, 0); }
   function thread(id) { return S.threads.filter(function (t) { return t.id === id; })[0] || null; }
@@ -176,8 +211,11 @@
     if (!chat.querySelector(".dmx-room-nav")) {
       var nav = document.createElement("div");
       nav.className = "dmx-head dmx-room-nav";
-      nav.innerHTML = '<div class="dmx-head-row dmx-globe-info"><button type="button" class="dmx-room-back dmx-ib dmx-ib-soft" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-id"><span class="dmx-room-icon" aria-hidden="true">' + WORLD + '</span><span class="dmx-head-t"><b>Globe</b></span></span><span class="dmx-room-online" hidden></span></div>';
+      nav.innerHTML = '<div class="dmx-head-row dmx-globe-info"><button type="button" class="dmx-room-back dmx-ib dmx-ib-soft" aria-label="Back to Chats">' + I.back +
+        '</button><span class="dmx-head-id"><span class="dmx-room-icon" aria-hidden="true">'+(window.MPGlassIcon?.("globe","dmx-globe-glass")||I.globe)+'</span><span class="dmx-head-t"><b>Globe</b></span></span>'+
+        notifyBell("globe",globeMute)+'<span class="dmx-room-online" hidden></span></div>';
       nav.querySelector(".dmx-room-back").onclick = backToInbox;
+      nav.querySelector(".dmx-notify").onclick = function(){toggleNotifications(null);};
       chat.appendChild(nav);
       paintGlobePresence();
     }
@@ -206,9 +244,9 @@
     if (!pill) return;
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
-      clearCallProblem();
-      clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.calls={};S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;cancelChatMotion();loading=null;loadError=false;
-      S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();if(S.call)leaveCall();hideRing();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
+      presence=null;presenceRequest=null;presenceAt=0;clearTimeout(presenceTimer);presenceTimer=0;globeMute=undefined;globeMuteRequest=null;mutePending.clear();
+      clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;cancelChatMotion();loading=null;loadError=false;
+      S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
     chat.classList.toggle("dmx-on", on && S.mode === "dms");
@@ -481,7 +519,7 @@
     if(!user){paintPill();return Promise.resolve();}
     if(account!==user)paintPill();
     if(loading&&loadedUser===user)return loading;
-    if(loadedUser&&loadedUser!==user){S.threads=[];S.cur=null;S.calls={};}
+    if(loadedUser&&loadedUser!==user){S.threads=[];S.cur=null;}
     loadedUser=user;var rev=revision;
     var request=api("/api/dms").then(function(j){
       if(low((me()||{}).username)!==user)return;
@@ -489,7 +527,7 @@
       loadError=false;inboxReady=true;inboxSyncedAt=Date.now();
       // Merge around newer live events/read receipts rather than issuing another inbox fetch.
       var old=S.threads,seen=new Set();
-      S.threads=j.threads.filter(function(t){return !(revoked.has(t.id)&&Number.isSafeInteger(t.membersV)&&t.membersV<=revoked.get(t.id))&&!((versions[t.id]||0)>rev&&!old.some(function(x){return x.id===t.id;}));}).map(function(t){seen.add(t.id);var newer=old.find(function(x){return x.id===t.id;});if(newer&&((versions[t.id]||0)>rev||(newer.membersV||0)>(t.membersV||0)))return newer;revoked.delete(t.id);noteUnreadSnapshot(t);S.calls[t.id]=t.call||[];return keepNewerPreview(t,newer);});
+      S.threads=j.threads.filter(function(t){return !(revoked.has(t.id)&&Number.isSafeInteger(t.membersV)&&t.membersV<=revoked.get(t.id))&&!((versions[t.id]||0)>rev&&!old.some(function(x){return x.id===t.id;}));}).map(function(t){seen.add(t.id);var newer=old.find(function(x){return x.id===t.id;});if(newer&&((versions[t.id]||0)>rev||(newer.membersV||0)>(t.membersV||0)))return newer;revoked.delete(t.id);noteUnreadSnapshot(t);return keepNewerPreview(t,newer);});
       old.forEach(function(t){if(!seen.has(t.id)&&(versions[t.id]||0)>rev)S.threads.push(t);});
       S.threads.sort(function(a,b){return(b.lastTs||0)-(a.lastTs||0);});
       paintPill();
@@ -604,12 +642,24 @@
       tag.setAttribute("aria-label", digits + " online");
     }
     if (room) {
-      room.hidden = !known;
-      var label = known ? digits + " online" : "";
-      if (room.textContent !== label) room.textContent = label;
+      var people = presence ? Array.from(presence.values()) : [];
+      var visible = people.filter(function(m){return !window.mpHide?.is?.(m.username);});
+      var shown=visible.slice(0,3), extra=visible.length-shown.length;
+      room.hidden=!presence;
+      var key=JSON.stringify([shown.map(function(m){return [m.username,avUrl(m)];}),extra]);
+      if(room._dmxPresenceKey!==key){
+        room._dmxPresenceKey=key;
+        room.innerHTML='<span class="dmx-room-faces" aria-hidden="true">'+shown.map(function(m){return av(m,22);}).join("")+'</span>'+
+          (extra>0?'<span class="dmx-room-extra" aria-hidden="true">+'+extra+'</span>':"")+
+          '<i class="dmx-presence-dot'+(visible.length?' is-live':'')+'" aria-hidden="true"></i>';
+        room.setAttribute("role","img");
+        room.setAttribute("aria-label",visible.length+" online"+(shown.length?": "+shown.map(function(m){return "@"+m.username;}).join(", "):"")+(extra?" and "+extra+" others":""));
+      }
     }
   }
-  document.addEventListener("mp-chat-online-count", paintGlobePresence);
+  document.addEventListener("mp-chat-online-count",function(){paintGlobePresence();refreshPresence(true);});
+  window.addEventListener("mp-hidden-change",paintGlobePresence);
+  document.addEventListener("mp-chat-view-change",function(){refreshPresence(false);if(S.mode==="room")updateGlobeMute();});
   function inboxGroupFaces(members, size, extra) {
     if (!members.length) return "";
     return '<span class="dmx-group-faces' + (extra ? " is-extra" : "") + '" role="img" aria-label="' + esc(members.map(function (m) { return m.username; }).join(", ")) + '">' +
@@ -636,7 +686,7 @@
     var owner = low(me().username);
     var filtered = S.threads.filter(function (t) { return inboxFilter === "all" || (inboxFilter === "groups" ? t.kind === "group" : t.kind !== "group"); });
     var rows = filtered.map(function (t) {
-      var call = (S.calls[t.id] || []).length, faces = others(t), group = t.kind === "group";
+      var faces = others(t), group = t.kind === "group";
       var last = t.last, sender = last && last.user;
       var prefix = sender && low(sender) === owner ? "You: " : sender && group ? sender + ": " : "";
       var snippet = last ? (last.text || (last.media ? "Attachment" : "New message")) : "Say hi";
@@ -646,7 +696,7 @@
       var otherFaces = inboxGroupFaces(members.slice(3), 17, true);
       return '<button type="button" class="dmx-row' + (n ? ' unread' : '') + '" data-open="' + esc(t.id) + '">' + icon
         + '<span class="dmx-row-m"><b>' + esc(title(t)) + '</b><small>' + esc(prefix) + previewText(snippet) + '</small>' + otherFaces + '</span><span class="dmx-row-r">'
-        + (time ? '<small class="dmx-recent-time">' + I.recent + '<span>' + ago(time) + '</span></small>' : '') + (call ? '<i class="dmx-oncall">' + I.phone + 'on call</i>' : n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span></button>';
+        + (time ? '<small class="dmx-recent-time">' + I.recent + '<span>' + ago(time) + '</span></small>' : '') + (n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span></button>';
     }).join("");
     var list = pane.querySelector(".dmx-inbox-rows");
     if (!list) {
@@ -758,14 +808,13 @@
     };
     search();input.focus();
   }
-  function start(names, ttl, thenCall, current) {
+  function start(names, ttl, _removedCall, current) {
     var owner=low((me()||{}).username);
     return api("/api/dms", { members: names, title: ttl || undefined }).then(function (j) {
       if(low((me()||{}).username)!==owner||(current&&!current()))return false;
       if (!j || !j.ok) { toast((j && j.error) || "Couldn't start that DM"); return false; }
       upsert(j.thread);
       setMode("dms", j.thread.id);
-      if (thenCall) joinCall(j.thread.id);
       return true;
     }).catch(function () { toast("Couldn't start that DM"); return false; });
   }
@@ -779,9 +828,9 @@
     ++threadEpoch;
     S.cur = id;
     saveInbox();
-    pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Chat</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div><div class="dmx-callbar" hidden></div>';
+    pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Chat</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div>';
     var list = chat.querySelector(".chat-msgs"), cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
-    var epoch = threadEpoch, arrival = nextChatPaint();
+    var arrival = nextChatPaint();
     // Build and mask the interactive shell before changing lanes. History starts
     // now, but the tap can paint before cached scrolling or a large batch lays out.
     showChatSkeleton(list, !!cached || historySeen.has(id));
@@ -791,10 +840,6 @@
     // The warm timeline is already in memory; seat it now and reveal it on
     // the next layout frame, rather than waiting through the cold paint gate.
     if (cached) finishChatSkeleton(true);
-    arrival.then(function() {
-      if (threadEpoch !== epoch || S.cur !== id) return;
-      if (S.call || callProblem) paintCall();
-    });
     syncThread(id,true,arrival);
     thread(id) || load();
   }
@@ -827,11 +872,11 @@
       if(!upsert(j.thread)){if(initial)clearChatSkeleton();return;}
       if (!hadRows && !j.messages?.length) historySeen.add(id);
       else historySeen.delete(id);
-      noteUnreadSnapshot({id:id,lastTs:snapshotTs});S.calls[id]=j.thread.call||[];
+      noteUnreadSnapshot({id:id,lastTs:snapshotTs});
       var keepLatest = initial && hadRows && C().isNearLatest?.();
       if(C().dmIngest)C().dmIngest(id,j.messages||[],true);
       mergeReceipts(id,j.seen);paintReceipts(id);
-      if(initial || (prev?.membersV||0)!==(j.thread.membersV||0))paintCall();
+      if(initial || (prev?.membersV||0)!==(j.thread.membersV||0))renderHead();
       if(initial && chatSkeleton) finishChatSkeleton();
       else if(keepLatest) C().scrollToLatest?.(true);
       paintPill();
@@ -842,23 +887,30 @@
   function renderHead(skipFilter) {
     var t = thread(S.cur), h = pane && pane.querySelector(".dmx-head-row");
     if (!t || !h) return;
-    var inCall = S.call && S.call.id === t.id, n = (S.calls[t.id] || []).length;
-    var on = others(t).filter(function (m) { return m.online; }).length;
-    var o1 = others(t)[0], g = t.kind === "group";
-    var status = n ? n + " on call" : on ? "online" : o1 && o1.numId != null ? "#" + o1.numId : "";
-    var sub = '<small>'+esc(status)+'</small>', describe = "";
-    if(g&&!n){
-      var count=t.members.length, members=count+(count===1?" member":" members"), online=on+" online";
-      if(h._dmxPresenceThread!==t.id){h._dmxPresenceThread=t.id;h._dmxPresenceStart=performance.now();}
-      // Keep the phase across header redraws for new presence and messages.
-      var phase=(performance.now()-h._dmxPresenceStart)%8400;
-      sub='<small class="dmx-head-presence" aria-hidden="true" style="--dmx-presence-delay:-'+Math.round(phase)+'ms"><span>'+esc(members)+'</span><span>'+esc(online)+'</span></small><span class="gl-sr" id="dmx-head-counts">'+esc(members+", "+online)+'</span>';
-      describe=' aria-describedby="dmx-head-counts"';
+    var o1=others(t)[0], g=t.kind==="group", open=!!pane.querySelector(".dmx-head.open"),
+      voice=presence&&o1&&presence.get(low(o1.username)), status=voice?(voice.status||"online"):presence?"offline":"";
+    var label={online:"Online",idle:"Away",away:"Away",dnd:"Do not disturb",offline:"Offline"}[status]||(voice?"Online":"");
+    var heading=g?'<span class="dmx-head-t"><b>'+esc(title(t))+'</b><small>'+esc(t.members.length)+(t.members.length===1?" member":" members")+'</small></span>':
+      '<span class="dmx-head-t dmx-solo-meta"><b>'+esc(title(t))+'</b>'+
+        (o1?.numId!=null?'<small class="dmx-solo-id">#'+esc(o1.numId)+'</small>':"")+
+        (label?'<small class="dmx-solo-status" aria-label="'+label+'"><i class="dmx-presence-dot'+(voice?' is-live':'')+'" data-status="'+esc(status)+'" aria-hidden="true"></i><span>'+label+'</span></small>':"")+'</span>';
+    var key=t.id+":"+headAvatars(t)+":"+heading+":"+g+":"+open;
+    var hParent=h.closest(".dmx-head");hParent?.classList.toggle("dmx-solo-head",!g);
+    if(h._dmxHeadKey!==key){
+      var focus=document.activeElement, old=h.querySelector(".dmx-notify");
+      h._dmxHeadKey=key;
+      h.innerHTML='<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">'+I.back+'</button>'+headAvatars(t)+
+        (g?'<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group" aria-expanded="'+open+'">':'<span class="dmx-head-id">')+
+        heading+(g?'</button>':'</span>')+
+        (g?'<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options" aria-expanded="'+open+'">'+I.down+'</button>':"")+
+        notifyBell(t.id,t.notificationsMuted);
+      if(old===focus)h.querySelector(".dmx-notify")?.focus({preventScroll:true});
     }
-    var headMarkup = '<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + "</button>" + headAvatars(t) + (g ? '<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group"' + describe + ' aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' : '<span class="dmx-head-id">') + '<span class="dmx-head-t"><b>' + esc(title(t)) + "</b>" + sub + "</span>" + (g ? "</button>" : "</span>") + (g ? '<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options" aria-expanded="' + (pane.querySelector(".dmx-head.open") ? "true" : "false") + '">' + I.down + "</button>" : "") + '<button type="button" class="dmx-ib dmx-call ' + (inCall || n ? "live" : "") + '" data-act="call" aria-label="' + (inCall ? "On call" : n ? "Join call" : "Start voice call") + '">' + I.phoneF + "</button>";
-    // An unchanged snapshot should not rebuild the moving header or reset the presence text.
-    var headKey = headMarkup.replace(/--dmx-presence-delay:-\d+ms/, "--dmx-presence-delay");
-    if (h._dmxHeadKey !== headKey) { h._dmxHeadKey = headKey; h.innerHTML = headMarkup; }
+    var bell=h.querySelector(".dmx-notify"), muted=t.notificationsMuted===true;
+    bell.disabled=typeof t.notificationsMuted!=="boolean"||mutePending.has(t.id);
+    bell.setAttribute("aria-pressed",String(muted));
+    bell.title=muted?"Unmute chat notifications":"Mute chat notifications";
+    bell.setAttribute("aria-label",bell.title);
     var hd = pane.querySelector(".dmx-head.open");
     hd && renderDrop(t);
     if (!skipFilter) paintFilter();
@@ -987,7 +1039,7 @@
     if (a === "back") return backToInbox();
     if (a === "profile" && t && b.dataset.user) return C().openUserSheet?.(b.dataset.user, b);
     if (a === "edit" && t) return toggleDrop(t);
-    if (a === "group-notifications" && t?.kind === "group" && !b.disabled) return toggleGroupNotifications(t,b);
+    if (a === "notifications" && t && !b.disabled) return toggleNotifications(t);
     if (a === "remove-open" && t?.canRemoveMembers) {
       var roster=b.closest(".dmx-mems");
       if(!roster.dataset.removing)setRemoveTarget(roster,b.dataset.user);
@@ -995,12 +1047,6 @@
     }
     if (a === "remove-now" && t?.canRemoveMembers && !b.disabled) return removeGroupMember(t,b);
     if (a === "leave" && t && !b.disabled) {b.disabled=true;return leaveGroup(t,b);}
-    if (a === "call" && t) return S.call && S.call.id === t.id ? null : joinCall(t.id);
-    if (a === "mute") return setMute(!S.call.muted);
-    if (a === "deaf") return setDeaf(!S.call.deaf);
-    if (a === "end") return leaveCall();
-    if (a === "resume-audio") return resumeCallAudio();
-    if (a === "dismiss-call-error") { clearCallProblem(); return paintCall(); }
   }
   function names(v) { return String(v || "").split(/[\s,]+/).map(function (s) { return s.replace(/^@/, "").toLowerCase(); }).filter(Boolean); }
   /* Edit group (dc t781u/t782u): a morph dropdown that grows out of the group header. */
@@ -1013,7 +1059,6 @@
       box.setAttribute("role","region");box.setAttribute("aria-label","Group settings");
       box.innerHTML=        '<form class="dmx-field" data-f="name"><label for="dmx-gname">Group name</label><div class="dmx-inline"><input id="dmx-gname" name="title" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="submit" class="on" disabled>Save</button></div></form>'+
         '<form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><div class="dmx-user-search"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="@user(s)"><span class="dmx-user-actions"><button type="button" class="dmx-user-next" aria-label="Next username suggestion" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><button type="button" class="dmx-user-accept mp-at-chip" aria-label="Accept username suggestion" hidden></button></span></div><button type="submit" disabled>'+I.addp+'Add</button></div><p class="dmx-set-help">Separate usernames with commas to add several.</p><small class="dmx-username-notice gl-sr" role="status" aria-live="polite"></small></form>'+
-        '<button type="button" class="dmx-set-notifications" data-act="group-notifications" role="switch" aria-checked="false" hidden><span>Mute notifications</span><i aria-hidden="true"></i></button>'+
         '<section class="dmx-field dmx-set-members" aria-label="Group members"><div class="dmx-set-section"><span class="dmx-set-count"></span><small class="dmx-set-online"></small></div><div class="dmx-mems"></div></section>'+
         '<footer class="dmx-set-footer"><button type="button" class="dmx-leave" data-act="leave">Leave group</button></footer>';
       var rename=box.querySelector("[data-f=name]"), add=box.querySelector("[data-f=add]");
@@ -1096,9 +1141,6 @@
     var saved=String(t.title||"").trim(), old=nameField.dataset.original;
     if(old!==undefined&&old!==saved&&nameField.value.trim()===old)nameField.value=saved;
     nameField.dataset.original=saved;nameField.placeholder=title(t);nameField.oninput();
-    var notifications=box.querySelector(".dmx-set-notifications");
-    notifications.hidden=typeof t.notificationsMuted!=="boolean";
-    notifications.setAttribute("aria-checked",String(t.notificationsMuted===true));
     var live=members.filter(function(m){return low(m.username)!==mine&&m.online;}).length;
     box.querySelector(".dmx-set-count").textContent=members.length+(members.length===1?" member":" members");
     box.querySelector(".dmx-set-online").textContent=live+" online";
@@ -1181,21 +1223,21 @@
       delete f.dataset.working;f.removeAttribute("aria-busy");if(input.isConnected)input.oninput();
     });
   }
-  function toggleGroupNotifications(t,b) {
-    if(typeof t.notificationsMuted!=="boolean")return;
-    var owner=low((me()||{}).username), muted=!t.notificationsMuted;
-    b.disabled=true;
-    api("/api/dms/"+encodeURIComponent(t.id)+"/notifications",{muted:muted}).then(function(j){
-      if(low((me()||{}).username)!==owner)return;
+  function toggleNotifications(t) {
+    var owner=low(me()?.username), key=t?t.id:"globe", state=t?t.notificationsMuted:globeMute;
+    if(!owner||typeof state!=="boolean"||mutePending.has(key))return;
+    var route=t?"/api/dms/"+encodeURIComponent(t.id)+"/notifications":"/api/chat/notifications";
+    mutePending.add(key);if(t)renderHead(true);else paintGlobeBell();
+    api(route,{muted:!state}).then(function(j){
+      if(low(me()?.username)!==owner)return;
       if(!j?.ok||typeof j.notificationsMuted!=="boolean")throw Error("notification preference");
-      var current=thread(t.id);
-      if(!current)return;
-      current.notificationsMuted=j.notificationsMuted;
-      versions[t.id]=++revision;
-      if(S.cur===t.id)renderDrop(current);
-    }).catch(function(){
-      if(S.cur===t.id&&low((me()||{}).username)===owner)toast("Couldn’t update notifications");
-    }).finally(function(){b.disabled=false;});
+      if(t){var current=thread(t.id);if(current){current.notificationsMuted=j.notificationsMuted;versions[t.id]=++revision;}}
+      else globeMute=j.notificationsMuted;
+      toast(j.notificationsMuted?"Chat notifications muted":"Chat notifications on");
+    }).catch(function(){if(low(me()?.username)===owner) toast("Couldn’t update chat notifications");}).finally(function(){
+      if(low(me()?.username)!==owner)return;
+      mutePending.delete(key);if(t&&S.cur===t.id)renderHead(true);else if(!t)paintGlobeBell();
+    });
   }
   function removeGroupMember(t,b) {
     var user=b.dataset.user, roster=b.closest(".dmx-mems"), owner=low((me()||{}).username);
@@ -1220,10 +1262,8 @@
     revoked.set(id,Math.max(at,revoked.get(id)??0)); versions[id]=++revision;
     unreadSnapshot.delete(id);
     S.threads=S.threads.filter(function(t){return t.id!==id;});
-    delete S.calls[id];delete S.reads[id];delete S.readSent[id];
+    delete S.reads[id];delete S.readSent[id];
     clearTimeout(readTimers.get(id));readTimers.delete(id);
-    if(S.call&&S.call.id===id)leaveCall(true);
-    if(S.ring===id)hideRing();
     if(S.cur===id){setMode("dms");if(notice)toast(notice);}
     else if(S.mode==="dms"&&!S.cur&&pane)renderInbox();
     if(C().dmForget)C().dmForget(id);
@@ -1238,349 +1278,6 @@
       forgetGroup(t.id,revoked.get(t.id)??((t.membersV||0)+1));
     }).catch(function(){if(low((me()||{}).username)===owner)toast("Couldn’t leave the group");}).finally(function(){if(b.isConnected)b.disabled=false;});
   }
-
-  /* ---------- voice calls (WebRTC mesh) ---------- */
-  var callProblem = null;
-  function clearCallProblem() { callProblem = null; }
-  function reportCallProblem(id, message) {
-    if (S.cur !== id || S.mode !== "dms") return toast(message);
-    callProblem = { id: id, message: message };
-    paintCall();
-  }
-  function callPresentation(c, participants) {
-    if (!c.stream) return { state:"mic", label:"Allow microphone", detail:"Waiting for permission" };
-    var paths=Object.keys(c.pcs || {}).map(function(u) {
-      var pc=c.pcs[u];
-      return pc.connectionState && pc.connectionState!=="new" ? pc.connectionState : pc.iceConnectionState || "new";
-    });
-    var connected=paths.some(function(s) { return s==="connected" || s==="completed"; });
-    if (connected && !c.uiConnectedAt) c.uiConnectedAt=Date.now();
-    if (c.reconnecting || (!connected && (c.connectedAt || c.uiConnectedAt || paths.indexOf("disconnected")>=0))) {
-      if (paths.length && paths.every(function(s) { return s==="failed" || s==="closed"; }) && !c.reconnecting) return { state:"failed", label:"Audio couldn’t connect", detail:c.issue || "End the call and try again" };
-      return { state:"reconnecting", label:"Reconnecting…", detail:"Trying to restore audio" };
-    }
-    if (connected) {
-      if (c.audioBlocked) return { state:"waiting", label:"Audio playback blocked", detail:"Tap the speaker to enable" };
-      var seconds=Math.max(0,Math.floor((Date.now()-(c.connectedAt || c.uiConnectedAt))/1000));
-      var elapsed=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
-      return { state:"live", label:"Voice call", detail:elapsed+(participants>2?" · "+participants+" in call":"") };
-    }
-    if (paths.length && paths.every(function(s) { return s==="failed" || s==="closed"; })) return { state:"failed", label:"Audio couldn’t connect", detail:c.issue || "End the call and try again" };
-    if (c.issue) return { state:"failed", label:"Call connection issue", detail:c.issue };
-    if (participants>1 || paths.length) return { state:"waiting", label:"Connecting audio…", detail:"Getting the call ready" };
-    return { state:"waiting", label:"Calling…", detail:"Waiting for someone to join" };
-  }
-  function paintCall() {
-    var bar = pane && pane.querySelector(".dmx-callbar"), c = S.call;
-    if (!bar) return;
-    if (!c || c.id !== S.cur) {
-      var problem=callProblem && callProblem.id===S.cur ? callProblem.message : "";
-      bar.hidden=!problem;
-      if (bar.dataset.callView!=="problem" && problem) {
-        bar.innerHTML='<span class="dmx-callface dmx-callface-symbol" aria-hidden="true">'+I.phone+'</span><span class="dmx-callbar-t"><b>Call unavailable</b><small role="status"></small></span><button type="button" class="dmx-ib dmx-ib-soft" data-act="dismiss-call-error" aria-label="Dismiss call message">'+I.x+'</button>';
-      } else if (!problem && bar.dataset.callView!=="idle") bar.replaceChildren();
-      bar.dataset.callView=problem?"problem":"idle";
-      bar.dataset.callState=problem?"failed":"idle";
-      if (problem) { var note=bar.querySelector("small"); if (note.textContent!==problem) note.textContent=problem; }
-      renderHead();
-      return;
-    }
-    var t=thread(c.id), roster=S.calls[c.id] || [], mine=low((me() || {}).username);
-    var ppl=roster.filter(function(p) { return low(p.user)!==mine; }).map(function(p) { return memberOf(t,p.user); }).slice(0,2);
-    bar.hidden=false;
-    if (bar.dataset.callView!==c.id) {
-      bar.dataset.callView=c.id;
-      bar.innerHTML='<span class="dmx-callface" aria-hidden="true"></span><span class="dmx-callbar-t"><b role="status"></b><small class="dmx-timer"></small></span><button type="button" class="dmx-ib dmx-ib-soft" data-act="mute"></button><button type="button" class="dmx-ib dmx-ib-soft dmx-call-sound" data-act="deaf"></button><button type="button" class="dmx-ib dmx-end" data-act="end" aria-label="End call">'+I.phone+'</button>';
-    }
-    var face=bar.querySelector(".dmx-callface"), facesKey=ppl.map(avUrl).join("|");
-    if (face.dataset.faces!==facesKey) {
-      face.dataset.faces=facesKey;
-      face.classList.toggle("dmx-callface-symbol",!ppl.length);
-      face.innerHTML=ppl.length?ppl.map(function(m) { return av(m,26); }).join(""):I.phone;
-    }
-    function control(name,active,label,icon) {
-      var button=bar.querySelector('[data-act="'+name+'"]'), pressed=String(!!active);
-      if (button.getAttribute("aria-pressed")!==pressed) {
-        button.setAttribute("aria-pressed",pressed);
-        button.setAttribute("aria-label",label);
-        button.classList.toggle("on",!!active);
-        button.innerHTML=icon;
-      }
-    }
-    control("mute",c.muted,"Mute microphone",c.muted?I.micoff:I.mic);
-    var sound=bar.querySelector(".dmx-call-sound"), waiting=!!c.audioBlocked;
-    if (waiting) {
-      if (sound.dataset.act!=="resume-audio") {
-        sound.dataset.act="resume-audio";
-        sound.removeAttribute("aria-pressed");
-        sound.setAttribute("aria-label","Enable call audio");
-        sound.classList.add("on");
-        sound.innerHTML=I.spk;
-      }
-    } else {
-      sound.dataset.act="deaf";
-      control("deaf",c.deaf,"Turn call sound off",c.deaf?I.deaf:I.spk);
-    }
-    tick(); renderHead(); paintSpeaking();
-  }
-  function tick() {
-    var bar=pane && pane.querySelector(".dmx-callbar"), c=S.call;
-    if (!bar || !c || bar.hidden || bar.dataset.callView!==c.id) return;
-    var status=callPresentation(c,(S.calls[c.id] || []).length), label=bar.querySelector(".dmx-callbar-t b"), detail=bar.querySelector(".dmx-timer");
-    if (bar.dataset.callState!==status.state) bar.dataset.callState=status.state;
-    if (label && label.textContent!==status.label) label.textContent=status.label;
-    if (detail && detail.textContent!==status.detail) detail.textContent=status.detail;
-  }
-  function paintSpeaking() {
-    document.querySelectorAll(".dmx-av[data-u]").forEach(function (i) { i.classList.toggle("dmx-spk", !!S.speaking[i.getAttribute("data-u")]); });
-  }
-  function callIce(id) {
-    if(!C().api)return Promise.resolve(ICE);
-    var ctrl=window.AbortController?new AbortController():null;
-    var timer;
-    return Promise.race([
-      C().api("/api/dms/"+encodeURIComponent(id)+"/ice",ctrl?{signal:ctrl.signal}:{}).then(function(r){
-        var relays=r&&r.ok&&Array.isArray(r.iceServers)?r.iceServers.filter(function(node){
-          return node&&typeof node.username==="string"&&typeof node.credential==="string"&&
-            (Array.isArray(node.urls)?node.urls:[node.urls]).some(function(url){return /^turns?:/.test(url||"");});
-        }).slice(0,4):[];
-        return relays.length?ICE.concat(relays):ICE;
-      }).catch(function(){return ICE;}),
-      new Promise(function(resolve){timer=setTimeout(function(){ctrl&&ctrl.abort();resolve(ICE);},2200);})
-    ]).finally(function(){clearTimeout(timer);});
-  }
-  function navigateCall(id) {
-    if(!/^#(?:chat|journal)(?:$|[/?])/.test(location.hash))location.hash="#journal";
-    if(S.mode!=="dms"||S.cur!==id)setMode("dms",id);
-  }
-  function signalJoin(c) {
-    if(!c||S.call!==c||!c.stream||!c.prepared)return;
-    c.reconnecting=!send({t:"dm_call_join",threadId:c.id});
-    paintCall();
-  }
-  function joinCall(id) {
-    if(S.call){if(S.call.id===id)return;leaveCall();}
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.RTCPeerConnection)return toast("Voice calls aren’t supported in this browser.");
-    var mine=low(me()?.username);if(!mine||!id)return;
-    hideRing();clearCallProblem();
-    var c=S.call={id:id,mine:mine,pcs:Object.create(null),audio:Object.create(null),an:Object.create(null),earlyIce:Object.create(null),
-      blocked:new Set(),muted:false,deaf:false,start:Date.now(),connectedAt:0,stream:null,iceServers:ICE,reconnecting:false,issue:""};
-    navigateCall(id);paintCall();
-    try{primeCallAudio();}catch(_){}
-    // Ask for the microphone directly in the tap gesture, not after a network request.
-    var microphone;
-    try{microphone=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
-    catch(e){microphone=Promise.reject(e);}
-    var acquired=Promise.resolve(microphone).then(function(stream){
-      if(S.call!==c||low(me()?.username)!==mine){stream.getTracks().forEach(function(t){t.stop();});return null;}
-      c.stream=stream;watch(mine,stream);paintCall();return stream;
-    });
-    Promise.all([acquired,callIce(id)]).then(function(result){
-      if(S.call!==c||!result[0])return;
-      c.iceServers=result[1];c.prepared=true;c.timer=setInterval(tick,1000);signalJoin(c);
-      if(c.reconnecting)c.joinTimeout=setTimeout(function(){
-        if(S.call===c&&c.reconnecting&&!c.connectedAt){leaveCall(true);callProblem(id,"Chat couldn’t reconnect. Try calling again.");}
-      },15000);
-    }).catch(function(e){
-      if(S.call!==c)return;
-      leaveCall(true);
-      callProblem(id,e?.name==="NotAllowedError"?"Microphone access is off. Allow it in your browser or iPhone Settings.":"Couldn’t reach your microphone. Try again.");
-    });
-  }
-  function callProblem(id, message) {
-    if(typeof reportCallProblem==="function")reportCallProblem(id,message);else toast(message);
-  }
-  function primeCallAudio() {
-    var A=window.AudioContext||window.webkitAudioContext;
-    if(A&&!actx)actx=new A();
-    if(actx&&actx.state==="suspended")actx.resume().catch(function(){});
-  }
-  function playPeer(c,u) {
-    var a=c.audio[u];if(!a||c.deaf)return Promise.resolve();
-    return a.play().then(function(){c.blocked.delete(u);},function(e){
-      if(S.call===c&&c.audio[u]===a&&e?.name==="NotAllowedError")c.blocked.add(u);
-    }).finally(function(){if(S.call===c){c.audioBlocked=c.blocked.size>0;paintCall();}});
-  }
-  function resumeCallAudio() {
-    var c=S.call;if(!c)return;
-    try{primeCallAudio();}catch(_){}
-    Object.keys(c.audio).forEach(function(u){playPeer(c,u);});
-  }
-  function leaveCall(silent) {
-    var c = S.call;
-    if (!c) return;
-    S.call = null;
-    silent || send({ t: "dm_call_leave", threadId: c.id });
-    Object.keys(c.pcs).forEach(function (u) { dropPeer(c, u); });
-    c.stream && c.stream.getTracks().forEach(function (t) { t.stop(); });
-    clearInterval(c.timer);clearTimeout(c.joinTimeout);
-    Object.keys(c.an).forEach(function(u){unwatch(c,u);});
-    clearInterval(loopId);loopId=0;
-    if(actx){actx.close().catch(function(){});actx=null;}
-    S.speaking = Object.create(null);
-    paintCall();
-  }
-  function unwatch(c,u){var a=c.an[u];if(!a)return;try{a.src.disconnect();a.an.disconnect();}catch(e){}delete c.an[u];}
-  function dropPeer(c, u) {
-    unwatch(c,u);
-    try { c.pcs[u] && c.pcs[u].close(); } catch (e) {}
-    var peerState=c.pcs[u];if(peerState){clearTimeout(peerState._retry);clearTimeout(peerState._deadline);}
-    delete c.pcs[u];delete c.earlyIce[u];c.blocked.delete(u);c.audioBlocked=c.blocked.size>0;
-    c.audio[u] && c.audio[u].remove();
-    delete c.audio[u];
-    delete S.speaking[u];
-  }
-  function peerWork(c,u,pc,fn) {
-    pc._tail=(pc._tail||Promise.resolve()).then(function(){
-      if(S.call===c&&c.pcs[u]===pc&&pc.signalingState!=="closed")return fn();
-    }).catch(function(){
-      if(S.call===c&&c.pcs[u]===pc){c.issue="Connection interrupted";paintCall();}
-    });
-    return pc._tail;
-  }
-  function sendSDP(c,u,pc) {
-    return pc.localDescription&&send({t:"dm_call_signal",threadId:c.id,to:u,signal:{
-      type:pc.localDescription.type,sdp:pc.localDescription.sdp
-    }});
-  }
-  function offerPeer(c,u,pc,restart) {
-    return peerWork(c,u,pc,async function(){
-      if(pc.signalingState!=="stable")return;
-      var offer=await pc.createOffer(restart?{iceRestart:true}:undefined);
-      await pc.setLocalDescription(offer);
-      if(!sendSDP(c,u,pc)&&S.call===c){c.reconnecting=true;paintCall();}
-    });
-  }
-  function drainIce(c,u,pc) {
-    var list=c.earlyIce[u]||[];
-    delete c.earlyIce[u];
-    return list.reduce(function(p,candidate){return p.then(function(){return pc.addIceCandidate(candidate).catch(function(){});});},Promise.resolve());
-  }
-  function peer(c, u, initiator) {
-    if(!u||u===c.mine||!c.stream)return null;
-    if (c.pcs[u]) return c.pcs[u];
-    var pc = new RTCPeerConnection({ iceServers: c.iceServers || ICE });
-    c.pcs[u] = pc;
-    c.hadPeer=true;
-    c.stream.getAudioTracks().forEach(function (t) { pc.addTrack(t, c.stream); });
-    pc.onicecandidate = function (e) {
-      if(S.call!==c||c.pcs[u]!==pc||!e.candidate)return;
-      send({t:"dm_call_signal",threadId:c.id,to:u,signal:{type:"ice",candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate}});
-    };
-    pc.ontrack = function (e) {
-      if(S.call!==c||c.pcs[u]!==pc||e.track.kind!=="audio")return;
-      var a = c.audio[u];
-      if (!a) { a=c.audio[u]=document.createElement("audio");a.autoplay=true;a.playsInline=true;a.setAttribute("playsinline","");a.className="dmx-audio";document.body.appendChild(a); }
-      var stream=(e.streams&&e.streams[0])||new MediaStream([e.track]);
-      a.srcObject=stream;a.muted=c.deaf;
-      playPeer(c,u);watch(u,stream);paintCall();
-    };
-    function connectionState() {
-      if(S.call!==c||c.pcs[u]!==pc)return;
-      var state=pc.connectionState;
-      if(!state||state==="new"||state==="connecting")state=pc.iceConnectionState||state;
-      if(state==="connected"||state==="completed"){
-        clearTimeout(pc._retry);clearTimeout(pc._deadline);pc._retry=pc._deadline=0;c.issue="";c.reconnecting=false;
-        if(!c.connectedAt)c.connectedAt=Date.now();
-      }else if(state==="disconnected"||state==="failed"){
-        c.reconnecting=true;
-        if(!pc._retried&&!pc._retry&&c.mine<u){
-          pc._retry=setTimeout(function(){
-            pc._retry=0;
-            if(S.call!==c||c.pcs[u]!==pc||pc.connectionState==="connected")return;
-            pc._retried=true;offerPeer(c,u,pc,true);
-          },state==="failed"?200:2400);
-        }
-        if(state==="failed")c.issue="Couldn’t connect to "+u;
-      }
-      paintCall();
-    }
-    pc.onconnectionstatechange=pc.oniceconnectionstatechange=connectionState;
-    pc._deadline=setTimeout(function(){
-      if(S.call!==c||c.pcs[u]!==pc||pc.connectionState==="connected"||pc.iceConnectionState==="connected"||pc.iceConnectionState==="completed")return;
-      if(Object.values(c.pcs).some(function(p){return p.connectionState==="connected";}))return;
-      dropPeer(c,u);c.reconnecting=false;c.connectedAt=0;c.uiConnectedAt=0;
-      c.issue=c.iceServers.length===ICE.length?"No audio connection. Try another network.":"Couldn’t connect audio. Try calling again.";
-      paintCall();
-    },18000);
-    if(initiator)offerPeer(c,u,pc,false);
-    return pc;
-  }
-  function onSignal(d) {
-    var c=S.call;
-    if(!c||c.id!==d.threadId||!d.signal)return;
-    var u=low(d.from),sig=d.signal,pc=c.pcs[u];
-    if(!u||u===c.mine)return;
-    if(sig.type==="ice"&&sig.candidate){
-      if(!pc||!pc.remoteDescription){
-        var list=c.earlyIce[u]||(c.earlyIce[u]=[]);
-        if(list.length<64)list.push(sig.candidate);
-        return;
-      }
-      return peerWork(c,u,pc,function(){return pc.addIceCandidate(sig.candidate);});
-    }
-    if(sig.type==="offer"){
-      pc=peer(c,u,false);if(!pc)return;
-      return peerWork(c,u,pc,async function(){
-        if(pc.signalingState==="have-local-offer"){
-          if(c.mine<u)return; // stable tie-break if both peers made a simultaneous offer
-          await pc.setLocalDescription({type:"rollback"});
-        }
-        await pc.setRemoteDescription({type:"offer",sdp:sig.sdp});
-        await drainIce(c,u,pc);
-        await pc.setLocalDescription(await pc.createAnswer());
-        sendSDP(c,u,pc);
-      });
-    }
-    if(sig.type==="answer"&&pc)return peerWork(c,u,pc,async function(){
-      if(pc.signalingState!=="have-local-offer")return;
-      await pc.setRemoteDescription({type:"answer",sdp:sig.sdp});
-      await drainIce(c,u,pc);
-    });
-  }
-  var actx = null, loopId = 0;
-  function watch(u, stream) {
-    var c = S.call;
-    if (!c) return;
-    try {
-      unwatch(c,u);
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      actx.state === "suspended" && actx.resume().catch(function(){});
-      var src = actx.createMediaStreamSource(stream), an = actx.createAnalyser();
-      an.fftSize = 512; src.connect(an);
-      c.an[u] = { src: src, an: an, buf: new Uint8Array(an.fftSize) };
-      loopId || (loopId = setInterval(speakLoop, 160));
-    } catch (e) {}
-  }
-  function speakLoop() {
-    var c = S.call;
-    if (!c) { clearInterval(loopId); loopId = 0; return; }
-    var ch = false, mine = low((me() || {}).username);
-    Object.keys(c.an).forEach(function (u) {
-      var x = c.an[u]; x.an.getByteTimeDomainData(x.buf);
-      var sum = 0; for (var i = 0; i < x.buf.length; i++) { var v = (x.buf[i] - 128) / 128; sum += v * v; }
-      var on = Math.sqrt(sum / x.buf.length) > 0.04 && !(u === mine && c.muted);
-      if (!!S.speaking[u] !== on) { S.speaking[u] = on; ch = true; u === mine && send({ t: "dm_call_speaking", threadId: c.id, speaking: on }); }
-    });
-    if (ch) paintSpeaking();
-  }
-  function setMute(v) { var c = S.call; if (!c) return; c.muted = v; c.stream && c.stream.getAudioTracks().forEach(function (t) { t.enabled = !v; }); send({ t: "dm_call_mute", threadId: c.id, muted: v }); paintCall(); }
-  function setDeaf(v) { var c = S.call; if (!c) return; c.deaf = v; Object.keys(c.audio).forEach(function (u) { c.audio[u].muted = v; }); paintCall(); }
-  function showRing(d) {
-    if (S.call) return;
-    var t = thread(d.threadId);
-    S.ring = d.threadId;
-    hideRing(true);
-    ringBar = document.createElement("div");
-    ringBar.className = "dmx-ring";
-    ringBar.setAttribute("role","group");
-    ringBar.setAttribute("aria-label","Incoming voice call");
-    ringBar.innerHTML = av(t ? memberOf(t, d.from) : { username: d.from }, 33) + '<span role="alert"><b>' + esc(d.from) + '</b><small>' + esc(t && t.kind === "group" ? "Incoming call · " + title(t) : "Incoming voice call") + '</small></span><button type="button" class="dmx-ib dmx-end" data-r="no" aria-label="Decline call">' + I.phone + '</button><button type="button" class="dmx-ib dmx-go" data-r="yes" aria-label="Answer call">' + I.phone + "</button>";
-    document.body.appendChild(ringBar);
-    ringBar.addEventListener("click", function (e) { var b = e.target.closest("[data-r]"); if (!b) return; var id = S.ring; hideRing(); if (b.getAttribute("data-r") === "yes" && id) joinCall(id); });
-    setTimeout(function () { S.ring === d.threadId && hideRing(); }, 45e3);
-  }
-  function hideRing(keep) { ringBar && ringBar.remove(); ringBar = null; keep || (S.ring = null); }
 
   /* ---------- live events from the chat socket ---------- */
   document.addEventListener("mp-dm", function (ev) {
@@ -1599,38 +1296,19 @@
       }
     }
     else if (d.t === "dm_removed" && Number.isSafeInteger(d.membersV)) { forgetGroup(d.threadId,d.membersV,d.left?"":"You were removed from this group"); }
-    else if (d.t === "dm_thread" && d.thread && !staleMembership(d.thread)) { noteUnreadSnapshot(d.thread); upsert(keepNewerPreview(d.thread,thread(d.thread.id))); S.calls[d.thread.id] = d.thread.call || []; paintPill(); S.mode === "dms" && !S.cur && renderInbox(); if (S.cur === d.thread.id) { renderHead(); paintReceipts(d.thread.id); } }
-    else if (d.t === "dm_call_ring") showRing(d);
-    else if (d.t === "dm_call_state") {
-      S.calls[d.threadId] = d.participants || [];
-      var c = S.call, here = (d.participants || []).map(function (p) { return low(p.user); });
-      if(c&&c.id===d.threadId){
-        var reconnect=low(d.reconnected);
-        Object.keys(c.pcs).forEach(function(u){if(here.indexOf(u)<0||(reconnect===u&&u!==c.mine))dropPeer(c,u);});
-        if(here.includes(c.mine)){clearTimeout(c.joinTimeout);c.reconnecting=false;}
-      }
-      if (!here.length && S.ring === d.threadId) hideRing();
-      S.cur === d.threadId && paintCall();
-      S.mode === "dms" && !S.cur && renderInbox();
-    }
-    else if (d.t === "dm_call_peers" && S.call && S.call.id === d.threadId) {
-      var active=S.call;
-      if(d.resetPeers){Object.keys(active.pcs).forEach(function(u){dropPeer(active,u);});active.earlyIce=Object.create(null);}
-      (d.peers||[]).forEach(function(u){peer(active,low(u),true);});
-    }
-    else if (d.t === "dm_call_signal") onSignal(d);
-    else if (d.t === "dm_call_speaking" && S.call && S.call.id === d.threadId) { S.speaking[low(d.user)] = !!d.speaking; paintSpeaking(); }
+    else if (d.t === "dm_thread" && d.thread && !staleMembership(d.thread)) { noteUnreadSnapshot(d.thread); upsert(keepNewerPreview(d.thread,thread(d.thread.id))); paintPill(); S.mode === "dms" && !S.cur && renderInbox(); if (S.cur === d.thread.id) { renderHead(); paintReceipts(d.thread.id); } }
   });
   function catchUpDM(){if(S.cur)syncThread(S.cur,false);}
   document.addEventListener("mp-live-connected", function () {
     mount();load();catchUpDM();
-    var c=S.call;if(c&&c.prepared){Object.keys(c.pcs).forEach(function(u){dropPeer(c,u);});c.earlyIce=Object.create(null);signalJoin(c);}
+    refreshPresence(true);if(S.mode==="room")updateGlobeMute();
   });
   window.addEventListener("online", catchUpDM);
   // iOS can leave the socket open on paper after suspending the Home Screen app.
   // Catch up while this conversation is actually on screen, without reopening it.
   setInterval(function(){if(Date.now()-lastHistorySync>=14e3)catchUpDM();},15e3);
-  window.addEventListener("pagehide", function () { dropWarmThread(); S.call && leaveCall(); });
+  window.addEventListener("pagehide",dropWarmThread);
+  setInterval(function(){refreshPresence(false);if(S.mode==="room"&&!document.hidden)updateGlobeMute();},15000);
 
   /* ---------- boot + /?dm=<id> deep link (push notifications open here) ---------- */
   var want = null;
@@ -1655,7 +1333,7 @@
   });
   window.addEventListener("scroll",function(){if(S.cur)markRead(S.cur);},{passive:true});
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, call: joinCall, leave: leaveCall, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
     if (!mount()) return;
