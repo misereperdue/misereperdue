@@ -418,7 +418,10 @@
         var scroll=el('div','mp-profile-bar-scroll');root.appendChild(scroll);
         if(sub(next)){scroll.appendChild(editor);}
         else {
-          if(options.sync)options.sync(u);
+          // For the first own-profile paint, chat.js already built this body
+          // from the current session. Keep its avatar/Powers nodes in place.
+          var initialOwn=entering&&options.me;
+          if(options.sync&&!initialOwn)options.sync(u);
           var nm=body.querySelector('.mp-pb-name-t'),bio=body.querySelector('.mp-pb-bio'),pts=body.querySelector('.mp-pb-pts b'),av=body.querySelector('.mp-pb-av');
           if(nm)nm.textContent=u.username.toLowerCase();if(bio){bio.textContent=u.bio||'';bio.hidden=!u.bio;}if(pts)pts.textContent=u.points||0;
           var joined=profileJoinDate(u,true),joinLine=body.querySelector('.mp-profile-joined'),nameRow=body.querySelector('.mp-pb-name');
@@ -426,7 +429,7 @@
             if(!joinLine){joinLine=el('time','mp-pb-sub mp-pb-meta mp-profile-joined');nameRow.after(joinLine);}
             joinLine.dateTime=joined.day;joinLine.textContent=joined.label;
           }else if(joinLine)joinLine.remove();
-          if(av){var old=av.querySelector('.chat-avatar-wrap');if(old)old.replaceWith(options.avatar(u,"lg"));}
+          if(av&&!initialOwn){var old=av.querySelector('.chat-avatar-wrap');if(old)old.replaceWith(options.avatar(u,"lg"));}
           if(detail)detail.remove();var onp=body.querySelector(':scope>.mp-profile-np-wrap');onp&&onp.remove();detail=details(u,Object.assign({},options,{manage:options.manage?root._manage:null,enriched:function(){root._refresh();}}));if(detail.childElementCount)body.appendChild(detail);var np=detail.querySelector('.mp-profile-np'),hdx=body.querySelector(':scope>.mp-pb-hd');if(np&&hdx){var npw=el('div','mp-profile-details mp-profile-np-wrap');npw.appendChild(np);body.insertBefore(npw,body.querySelector(':scope>.mp-pb-pow')||hdx.nextSibling);}if(!detail.childElementCount)detail.remove();scroll.appendChild(body);
         }
       }
