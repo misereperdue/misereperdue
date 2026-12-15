@@ -638,37 +638,6 @@
     edgeProbe.style.cssText = "position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none";
     dock.after(edgeProbe);
   }
-  // Temporary, local-only viewport readout for the owner. The colored rule
-  // shows where a fixed element actually paints, alongside WebKit's numbers.
-  // No samples, network requests, storage or markup until explicitly opened.
-  if (edgeProbe) {
-    let debugAt = 0, debugTaps = 0, debugPanel;
-    document.addEventListener("click", function (e) {
-      if (!e.target.closest?.("#journal.on .dmx-inbox-h h2") || !window.MPChat?.getMe?.()?.owner) return;
-      const now = performance.now();
-      debugTaps = now - debugAt < 520 ? debugTaps + 1 : 1;
-      debugAt = now;
-      if (debugTaps < 3) return;
-      debugTaps = 0;
-      if (debugPanel?.isConnected) { debugPanel.remove(); return; }
-      const v = window.visualViewport;
-      if (!v) return;
-      const root = html.getBoundingClientRect(), fixed = edgeProbe.getBoundingClientRect(), bar = dock.getBoundingClientRect();
-      const round = Math.round, css = getComputedStyle(dock);
-      const panel = document.createElement("aside");
-      debugPanel = panel;
-      panel.className = "mp-dock-readout";
-      panel.setAttribute("aria-label", "Viewport check");
-      const details = document.createElement("output");
-      details.textContent = "Dock check · " + screen.width + "×" + screen.height + "\n" +
-        "Layout " + innerHeight + " / " + html.clientHeight + " · visual " + round(v.height) + " + " + round(v.offsetTop) + "\n" +
-        "Fixed " + round(fixed.bottom) + " · dock " + round(bar.bottom) + " · inset " + css.bottom + "\n" +
-        "Root " + round(root.top) + " · scroll " + round(scrollY) + " · adjust " + edgeCorrection + " · " + state;
-      panel.appendChild(details);
-      document.body.appendChild(panel);
-      setTimeout(function () { panel.remove(); }, 45000);
-    }, {passive:true,capture:true});
-  }
   function syncRestingEdge() {
     if (!edgeProbe || edgeFrame || document.hidden) return;
     edgeFrame = requestAnimationFrame(function () {
