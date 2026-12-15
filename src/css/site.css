@@ -14127,3 +14127,6 @@ html[data-theme] .chat-plus-menu .chat-pmenu-row>svg.chat-plus-jig{box-sizing:bo
 .fd-visitor-hidden svg{width:14px;height:14px;flex:none}
 .fd-post.is-detail>.fd-dhead:has(+.fd-visitor-hidden){margin-block-end:0}
 .fd-post>.fd-body>.fd-visitor-hidden+*,.fd-post.is-detail>.fd-visitor-hidden+*{margin-block-start:var(--s-1)}
+/* Media starts at a hard edge, unlike text inside its line box. Match the
+   visible username-to-pill gap by giving a media-first post optical clearance. */
+:is(.fd-post>.fd-body,.fd-post.is-detail)>.fd-visitor-hidden+:is(.fd-media,.fd-gif,.fd-embed,.fd-poll,.fd-music){margin-block-start:calc(var(--s-2) + 2px)}
