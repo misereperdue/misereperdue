@@ -12,6 +12,7 @@
       scroller: opts.scroller || function () { return window; },
       content: opts.content,
       chrome: opts.chrome,
+      singleWink: opts.singleWink === true,
       refresh: opts.refresh
     };
     hosts.push(host);
@@ -69,9 +70,9 @@
     if (RM.matches) { eyes.animate([{ opacity: 1 }, { opacity: .45 }, { opacity: 1 }], { duration: 900, easing: "ease-in-out" }); return; }
     playWink(eyes, from, W_DUR);
   }
-  function startWinks() {
+  function startWinks(repeat) {
     clearInterval(winkT); busyAt = Date.now(); wink(PEEK);
-    winkT = setInterval(function () { if (busy) wink(1); }, W_DUR + 250);
+    if (repeat) winkT = setInterval(function () { if (busy) wink(1); }, W_DUR + 250);
   }
   var pendingY = 0, pendingP = 0;
 
@@ -329,7 +330,7 @@
     mountTip();
     setY(el, restFor(), false);
     paintTip(1, REST, false);
-    startWinks();
+    startWinks(!host.singleWink);
     /* Settle first, then refetch, so the spring is never blocked by a shop re-render. */
     setTimeout(function () {
       var done = false;

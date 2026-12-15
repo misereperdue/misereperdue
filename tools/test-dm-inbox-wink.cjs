@@ -17,6 +17,7 @@ fs.mkdirSync(out,{recursive:true});
    let release,requests=0;
    const gate=new Promise(r=>{release=r;});
    await c.addInitScript(theme=>{
+     Object.defineProperty(navigator,'standalone',{get:()=>true});
      localStorage.setItem('chat_token','fixture-only');localStorage.setItem('mp_theme',theme);localStorage.setItem('mp-dock-state','me');
      sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');
      const get=HTMLCanvasElement.prototype.getContext;
@@ -37,6 +38,7 @@ fs.mkdirSync(out,{recursive:true});
        }
        return r.fulfill({json:{ok:true,threads:reduce?[]:[dm]},headers});
      }
+     if(u.pathname==='/api/dms/inbox-fixture/messages')return r.fulfill({json:{ok:true,thread:dm,messages:[]},headers});
      return r.fulfill({json:{ok:true,user:me,ticket:'fixture',users:[],messages:[],posts:[],status:'online'},headers});
    });
    const page=await c.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -80,6 +82,30 @@ fs.mkdirSync(out,{recursive:true});
      await page.locator('[data-open="inbox-fixture"]').waitFor();
    }
    assert.equal(await loading.count(),0);
+   const pull=async (surface,dx,dy)=>surface.evaluate((el,{dx,dy})=>{
+     const box=el.getBoundingClientRect(),x=box.left+40,y=box.top+30;
+     for(const [type,t] of [['touchstart',0],['touchmove',.5],['touchmove',1],['touchend',1]]){
+       const touch={target:el,identifier:4,clientX:x+dx*t,clientY:y+dy*t};
+       const event=new Event(type,{bubbles:true,cancelable:true});
+       Object.defineProperties(event,{touches:{value:type==='touchend'?[]:[touch]},changedTouches:{value:[touch]}});
+       el.dispatchEvent(event);
+     }
+   },{dx,dy});
+   const count=requests;
+   await pull(page.locator('.dmx-inbox'),42,8);
+   await page.locator('#journal.on').waitFor();
+   assert.equal(requests,count,'horizontal swipe is not a refresh');
+   await pull(page.locator('.dmx-inbox'),2,125);
+   await page.locator('.mp-pr.is-busy').waitFor();
+   await page.locator('.mp-pr.is-busy').waitFor({state:'detached'});
+   assert.equal(requests,count+1,'vertical pull refreshes the inbox once');
+   if(!reduce){
+     await page.locator('[data-open="inbox-fixture"]').click();
+     await page.locator('.dmx-head-avatar').waitFor();
+     await pull(page.locator('#chat .chat-msgs'),0,130);
+     assert.equal(await page.locator('.mp-pr.is-busy').count(),0,'open conversations do not attach inbox refresh');
+     assert.equal(requests,count+1);
+   }
    assert.deepEqual(errors,[]);
    console.log(engine,theme,'centered one-shot wink, status typography, clean loader lifecycle');
    await c.close();

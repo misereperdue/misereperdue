@@ -11082,6 +11082,11 @@ html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-sc
 .mp-profile-management .mp-own-pw-list>.pow-note{margin:0;padding:0}
 .mp-profile-management .mp-own-row{gap:var(--s-1);padding-inline:var(--s-2)}
 .mp-profile-management .mp-own-row :is(.pow-ch,.mp-own-col){flex:none}
+@media(max-width:360px){
+  .mp-profile-management .mp-own-row{padding-inline:var(--s-1)}
+  .mp-profile-management .mp-own-row .pow-ch{padding-inline:var(--s-2);font-size:var(--t-caption)}
+  .mp-profile-management .mp-own-row .pow-ico{width:24px;height:24px}
+}
 .mp-profile-management .mp-profile-edit-status,.mp-profile-management .pow-status{margin:0}
 .mp-profile-management .pow-status:empty{display:none}
 .mp-profile-management>.mp-manage-identity{padding:4px 0 0}

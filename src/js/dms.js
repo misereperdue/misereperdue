@@ -696,7 +696,25 @@
     var holder = pane.querySelector(".dmx-inbox-loading");
     if (holder && window.MPPullRefresh?.mountWink) inboxWinkStop = MPPullRefresh.mountWink(holder);
   }
-  document.addEventListener("mp-pull-refresh-ready", mountInboxWink);
+  function canPullInbox() {
+    return !!(chat?.closest("#journal.on") && me() && S.mode === "dms" && !S.cur &&
+      (inboxReady || loadError) && pane?.querySelector(".dmx-inbox") &&
+      !document.querySelector(".mp-profile-bar,.chat-sheet-backdrop,.dmx-scrim"));
+  }
+  var inboxPullHooked = false;
+  function registerInboxPull() {
+    mountInboxWink();
+    if (inboxPullHooked || !window.MPPullRefresh?.attach) return;
+    inboxPullHooked = true;
+    MPPullRefresh.attach({
+      isActive: canPullInbox,
+      content: function () { return pane?.querySelector(".dmx-inbox"); },
+      singleWink: true,
+      refresh: function () { if (canPullInbox()) return load(); }
+    });
+  }
+  document.addEventListener("mp-pull-refresh-ready", registerInboxPull);
+  registerInboxPull();
   function renderInbox() {
     if (!pane || !me()) return;
     // A live preview update must not remove Safari's touch target mid-tap.

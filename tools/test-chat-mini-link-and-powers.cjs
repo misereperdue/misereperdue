@@ -84,6 +84,8 @@ fs.mkdirSync(out,{recursive:true});
      const s=getComputedStyle(e),box=e.getBoundingClientRect(),right=e.lastElementChild.getBoundingClientRect().right;
      return parseFloat(s.borderTopWidth)===0 && s.borderImageSource==='none' && parseFloat(s.borderTopLeftRadius)>20 && right<=box.right+1 && e.offsetHeight>=44;
    })));
+   const bubbleName=powers.filter({has:p.getByText('Bubble',{exact:true})}).locator('b');
+   assert.ok(await bubbleName.evaluate(e=>e.offsetHeight<parseFloat(getComputedStyle(e).fontSize)*1.65),'short power names stay on one line');
    await powers.first().evaluate(e=>e.scrollIntoView({block:'start'}));
    await p.locator('#mp-profile-bar').screenshot({path:path.join(out,engine+'-powers-'+theme+'.png')});
    assert.deepEqual(errors,[]);
