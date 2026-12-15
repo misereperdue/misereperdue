@@ -8904,25 +8904,35 @@
       var v = cur[f.key] != null ? cur[f.key] : f.def, o = (f.options || []).find(function (q) { return q.v === v; });
       if (f.type === "color") {
         var col = o ? o.color : /^#[0-9a-f]{6}$/i.test(v || "") ? v : "";
-        return '<span class="pw-sub"><i class="pw-dot" style="--sw:' + x(col) + '"></i>' + x(o ? o.label : "Custom") + "</span>";
+        if (!col) return "";
+        return '<span class="pw-sub"><i class="pw-dot" aria-hidden="true" style="--sw:' + x(col) + '"></i>' +
+          (o ? x(o.label) : '<code class="pw-hex">' + x(col.toUpperCase()) + '</code>') + "</span>";
       }
       return '<span class="pw-sub">' + x(f.label) + ": " + x(o ? o.label : v) + "</span>";
     }
     function sw(p, on) {
       return '<button type="button" class="pw-switch" role="switch" aria-checked="' + on + '" aria-label="' + x(p.name) + '" data-id="' + x(p.id) + '"><i></i></button>';
     }
+    function powerPageIcon(p, large) {
+      var art = window.MPPowerIcon, main = art?.(p.id) || x(p.icon || "\u2726");
+      var style = p.id === "hat" && (st.settings?.hat?.style ?? powSets(p).find(f => f.key === "style")?.def);
+      var brand = style === "chanel" ? "couture" : style === "louis" ? "louis" : "";
+      var overlay = brand && st.owned.includes(brand) && art?.(brand, "pw-ico-brand");
+      return '<span class="pw-ico' + (large ? " pw-ico-lg" : "") + (overlay ? " is-hat-stack" : "") +
+        '" data-pw="' + x(p.id) + '" aria-hidden="true">' + main + (overlay || "") + '</span>';
+    }
     function row(p) {
       var on = st.on.indexOf(p.id) >= 0, sets = powSets(p);
       return '<div class="pw-row has-set' + (on ? " is-on" : "") + '" data-id="' + x(p.id) + '">' +
         '<button type="button" class="pw-open" data-id="' + x(p.id) + '" aria-label="' + x(p.name) + ' details">' +
-        '<span class="pw-ico" data-pw="' + x(p.id) + '">' + ((window.MPPowerIcon && MPPowerIcon(p.id)) || x(p.icon || "\u2726")) + '</span><span class="pw-copy"><b>' + x(p.name) + "</b>" + summary(p, sets) + "</span>" +
+        powerPageIcon(p, false) + '<span class="pw-copy"><b>' + x(p.name) + "</b>" + summary(p, sets) + "</span>" +
         '<span class="pw-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6c0 0 6 4.4 6 6s-6 6-6 6"/></svg></span>' +
         "</button>" + sw(p, on) + "</div>";
     }
     function page(p) {
       var on = st.on.indexOf(p.id) >= 0;
       return '<div class="pw-page" data-id="' + x(p.id) + '">' +
-'<div class="pw-hero"><span class="pw-ico pw-ico-lg" data-pw="' + x(p.id) + '">' + ((window.MPPowerIcon && MPPowerIcon(p.id)) || x(p.icon || "\u2726")) + '</span><div class="pw-hero-copy"><b>' + x(p.name) + '</b><span>' + x(p.desc || "") + "</span></div>" + sw(p, on) + "</div>" +
+'<div class="pw-hero">' + powerPageIcon(p, true) + '<div class="pw-hero-copy"><b>' + x(p.name) + '</b><span>' + x(p.desc || "") + "</span></div>" + sw(p, on) + "</div>" +
         (powSets(p).length ? '<div class="pow-tile pw-set-card" data-id="' + x(p.id) + '">' + setPanel({ id: p.id, name: p.name, settings: powSets(p) }) + "</div>" : "") +
         combos(p) +
         '<p class="pow-status" role="status" aria-live="polite"></p></div>';

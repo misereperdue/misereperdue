@@ -5,8 +5,10 @@ const out=process.env.MP_TEST_ARTIFACTS||'/tmp/mp-link-and-powers';
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.json':'application/json'};
 const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
 const owner={username:'tester',numId:42,owner:true,hasRecovery:true,hasPassword:true};
-const peer={username:'friend',numId:43,member:true,badges:['every'],activeBadge:'every',shownBadges:['every'],powers:['glow','ink','bubble','echo','glitch','melt','aura','halo','rgb','sphere','heart'],powersOn:['glow','glitch']};
+const peer={username:'friend',numId:43,member:true,hasAvatarImg:true,avatarV:1,badges:['every'],activeBadge:'every',shownBadges:['every'],powers:['glow','ink','bubble','echo','glitch','melt','aura','halo','rgb','sphere','heart'],powersOn:['glow','glitch']};
 const catalog=[['glow','Glow',1],['ink','Ink',1],['bubble','Bubble',1],['echo','Echo'],['glitch','Glitch'],['melt','Melt'],['aura','Aura',1],['halo','Halo',1],['rgb','RGB'],['sphere','Sphere'],['heart','Dark Ruby']];
+const hatSettings={type:'choice',key:'style',label:'Hat',def:'beanie',options:[
+ {v:'beanie',label:'Beanie'},{v:'chanel',label:'Chanel',requires:'couture'},{v:'louis',label:'Louis',requires:'louis'}]};
 const thread={id:'preview-dm',kind:'dm',members:[owner,peer],lastTs:0};
 const instagram='https://www.instagram.com/reel/fixture/?tracking=abc';
 const example='https://example.com/story?test=1';
@@ -30,6 +32,8 @@ fs.mkdirSync(out,{recursive:true});
    const c=await b.newContext({...pw.devices['iPhone 13'],viewport:{width,height:width===375?812:667},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
    let socket;
    const requests=[], uploads=[];
+   let ownPowers=false;
+   const powerSettings={ink:{color:'#993322'},bubble:{color:'ice'},hat:{style:'chanel'}};
    await c.addInitScript(theme=>{
     localStorage.setItem('chat_token','fixture-only');localStorage.setItem('mp_theme',theme);
     sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');
@@ -53,7 +57,16 @@ fs.mkdirSync(out,{recursive:true});
      else if(u.pathname==='/api/dms/preview-dm/messages')d={ok:true,thread,messages};
      else if(u.pathname==='/api/forum/thread/t42')d={ok:true,thread:{id:'t42',title:'Fixture Globe post',author:'friend',content:'Test post'}};
      else if(u.pathname==='/api/user/friend')d={ok:true,user:peer};
-     else if(u.pathname==='/api/powers')d={ok:true,catalog:catalog.map(([id,name,color])=>({id,name,settings:color?[{type:'color',def:'#a9d7f5'}]:[]}))};
+     else if(u.pathname.startsWith('/api/avatarimg/'))return r.fulfill({path:path.join(root,'img/icon-192.png'),contentType:'image/png',headers});
+     else if(u.pathname==='/api/powers'){
+      const colors=[{type:'color',key:'color',label:'Color',def:'ice',options:[{v:'ice',label:'Ice',color:'#a9d7f5'}],custom:true}];
+      const entries=catalog.map(([id,name,color])=>({id,name,settings:color?colors:[]}));
+      if(ownPowers)entries.push({id:'hat',name:'Hat',settings:[hatSettings]},{id:'couture',name:'Chanel',kind:'hatstyle'},{id:'louis',name:'Louis',kind:'hatstyle'});
+      d={ok:true,catalog:entries,owned:['ink','bubble','hat','couture','louis'],on:['ink','hat'],settings:powerSettings,stars:25};
+     }else if(u.pathname==='/api/powers/settings'&&r.request().method()==='POST'){
+      const {id,settings}=r.request().postDataJSON();
+      powerSettings[id]={...powerSettings[id],...settings};d={ok:true,settings:powerSettings[id]};
+     }
     }
     return r.fulfill({json:d,headers});
    });
@@ -165,6 +178,14 @@ fs.mkdirSync(out,{recursive:true});
    const profile=p.locator('#mp-profile-bar');
    const badge=profile.locator('.chat-badge-pill-every').first();
    await badge.waitFor();
+   const avatar=profile.locator('.mp-pb-av');
+   const ringGap=await avatar.evaluate(el=>{
+     const ring=el.querySelector('.mp-pb-ring'),photo=el.querySelector('.chat-avatar-wrap img,.chat-avatar-wrap .chat-avatar');
+     const a=photo.getBoundingClientRect(),r=ring.getBoundingClientRect(),c=getComputedStyle(ring);
+     return [a.left-r.left-parseFloat(c.paddingLeft),r.right-a.right-parseFloat(c.paddingRight)];
+   });
+   assert.ok(ringGap.every(n=>Math.abs(n)<.55),JSON.stringify(ringGap));
+   await avatar.screenshot({path:path.join(out,engine+'-avatar-ring-'+theme+'.png')});
    const field=badge.locator('.pill-ring');
    assert.equal(await field.evaluate(e=>getComputedStyle(e).animationName),'none');
    assert.match(await field.evaluate(e=>getComputedStyle(e).backgroundImage),/%3Cpath/);
@@ -194,6 +215,30 @@ fs.mkdirSync(out,{recursive:true});
    assert.ok(await bubbleName.evaluate(e=>e.offsetHeight<parseFloat(getComputedStyle(e).fontSize)*1.65),'short power names stay on one line');
    await powers.first().evaluate(e=>e.scrollIntoView({block:'start'}));
    await p.locator('#mp-profile-bar').screenshot({path:path.join(out,engine+'-powers-'+theme+'.png')});
+   ownPowers=true;
+   await p.evaluate(()=>window.MPOpenPowers());
+   const list=p.locator('.pow-page .pow-body').last();
+   const hex=list.locator('.pw-row[data-id="ink"] .pw-sub');
+   await hex.waitFor();
+   assert.equal(await hex.locator('code').textContent(),'#993322');
+   assert.equal(await list.locator('.pw-row[data-id="bubble"] .pw-sub').innerText(),'Ice');
+   assert.ok(await hex.evaluate(e=>{
+     const d=e.querySelector('.pw-dot').getBoundingClientRect(),v=e.querySelector('code').getBoundingClientRect();
+     return v.left>d.right&&Math.abs(v.top+v.height/2-d.top-d.height/2)<.55&&/SF Mono/.test(getComputedStyle(e.querySelector('code')).fontFamily);
+   }));
+   const hatRow=list.locator('.pw-row[data-id="hat"]');
+   assert.equal(await hatRow.locator('.pw-ico img').count(),2);
+   assert.match(await hatRow.locator('.pw-ico img').nth(1).getAttribute('src'),/couture\.svg/);
+   await list.screenshot({path:path.join(out,engine+'-power-details-'+theme+'.png')});
+   await hatRow.getByRole('button',{name:'Hat details'}).tap();
+   const detail=list.locator('.pw-page[data-id="hat"]');
+   await detail.waitFor();
+   assert.match(await detail.locator('.pw-hero .pw-ico img').nth(1).getAttribute('src'),/couture\.svg/);
+   await detail.getByRole('button',{name:'Louis',exact:true}).tap();
+   await detail.locator('.pw-hero .pw-ico img[src*="louis.svg"]').waitFor();
+   assert.equal(await detail.locator('.pw-hero .pw-ico img').count(),2);
+   await detail.getByRole('button',{name:'Beanie',exact:true}).tap();
+   await p.waitForFunction(()=>document.querySelectorAll('.pw-page[data-id="hat"] .pw-hero .pw-ico img').length===1);
    assert.deepEqual(errors,[]);
    console.log(engine,theme,width,'photo picker, clipboard, glass menu, star motion, mini previews and Powers pills pass');
    await c.close();
