@@ -41,21 +41,6 @@
   --glass-hairline: 0.5px solid rgba(255, 255, 255, 0.22);
   --glass-spec: inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-/* Surface families: one quiet frost for floating menus, an inset for grouped controls.
-   Motion reference: SmoothUI Morph Surface. Retain the actual trigger and the existing dock morph. */
-:root,[data-theme="light"]{
-  --menu-frost:color-mix(in srgb,var(--bg) 89%,var(--accent) 3%);
-  --menu-tile:color-mix(in srgb,var(--accent) 7%,transparent);
-  --menu-hover:color-mix(in srgb,var(--accent) 11%,transparent);
-  --menu-press:color-mix(in srgb,var(--accent) 16%,transparent);
-}
-[data-theme="dark"]{
-  --menu-frost:color-mix(in srgb,var(--bg) 79%,var(--accent) 9%);
-  --menu-tile:color-mix(in srgb,var(--accent) 9%,transparent);
-  --menu-hover:color-mix(in srgb,var(--accent) 14%,transparent);
-  --menu-press:color-mix(in srgb,var(--accent) 19%,transparent);
-}
-:root{--menu-shadow:var(--glass-spec),var(--e-2);--menu-blur:var(--glass-clear)}
 /* ===== Design rules v2 tokens (docs/DESIGN_RULES.md). Every value on the site comes from these. ===== */
 :root{
   --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--s-6:32px;
@@ -2061,16 +2046,18 @@ svg.mp-star path{fill:currentColor!important;stroke:currentColor!important;strok
 /* One composited shade with a cutout (no live blur, cloned bubble, or row fading). */
 .chat-react-layer{position:fixed;inset:0;z-index:3000;isolation:isolate;animation:mpReactShadeIn 120ms ease-out both}
 .chat-react-shade{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:rgba(6,9,24,.61)}
-.chat-react-picker{position:absolute;z-index:1;box-sizing:border-box;height:42px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:999px;background:var(--menu-frost);box-shadow:var(--menu-shadow);transform-origin:center bottom;animation:mpReactPickerIn 128ms cubic-bezier(.22,.8,.3,1) both}
+.chat-react-picker{position:absolute;z-index:1;box-sizing:border-box;height:42px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:999px;background:linear-gradient(158deg,#343e5a,#1c253b 62%);box-shadow:inset 0 1px rgba(255,255,255,.18),inset 0 0 0 1px rgba(225,236,255,.12),0 6px 20px rgba(0,0,0,.36);transform-origin:center bottom;animation:mpReactPickerIn 128ms cubic-bezier(.22,.8,.3,1) both}
 .chat-react-picker[data-below="true"]{transform-origin:center top}
 [data-theme="light"] .chat-react-shade{fill:rgba(24,35,66,.37)}
+[data-theme="light"] .chat-react-picker{background:linear-gradient(158deg,#fff,#e7ecf6 74%);box-shadow:inset 0 1px #fff,inset 0 0 0 1px rgba(31,48,78,.12),0 6px 20px rgba(20,35,70,.18)}
 @keyframes mpReactShadeIn{from{opacity:0}to{opacity:1}}
 @keyframes mpReactPickerIn{from{transform:scale(.95)}to{transform:none}}
 .chat-react-opt,.chat-react-delete{width:40px;height:40px;flex:none;border:0;border-radius:50%;background:transparent;color:inherit;padding:0;cursor:pointer;display:grid;place-items:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color 100ms ease,transform 100ms ease}
 .chat-react-ico{display:block;object-fit:contain}
 .chat-react-opt .chat-react-ico{width:19px;height:19px}
 .chat-react-opt:active,.chat-react-delete:active{transform:scale(.92)}
-.chat-react-opt.on,.chat-react-opt.is-hover{background:var(--menu-press)}
+.chat-react-opt.on,.chat-react-opt.is-hover{background:rgba(255,255,255,.15)}
+[data-theme="light"] .chat-react-opt.on,[data-theme="light"] .chat-react-opt.is-hover{background:rgba(27,45,85,.1)}
 .chat-react-opt:focus-visible,.chat-react-delete:focus-visible{outline:2px solid #9dbdf4;outline-offset:-3px}
 @media (hover:hover){.chat-react-opt:hover{background:rgba(150,170,212,.2)}}
 .chat-react-divider{align-self:stretch;margin:8px 2px;flex:none}
@@ -7301,14 +7288,18 @@ svg[data-hi].hi-play {
 .chat-plus svg{transition:transform 250ms var(--spring)}
 .chat-plus.is-open svg{transform:rotate(45deg)}
 /* + menu (per dc, Dec 7): the same glass, shadow, rim and corners as the dock's menus; big panels span the input row exactly */
-.chat-plus-menu{position:absolute;left:0;bottom:calc(100% + var(--cr-up,8px));z-index:30;min-width:214px;padding:var(--s-1);border-radius:var(--r-4);border:0!important;box-shadow:var(--menu-shadow);color:var(--sheet-text,inherit);transform-origin:18px calc(100% + 22px);transform:scale(.88);opacity:0;translate:0 var(--dismiss-offset,0px);transition:transform var(--d-base) var(--ease),opacity var(--d-fast) var(--ease),translate var(--d-base) var(--ease)}
+.chat-plus-menu{position:absolute;left:0;bottom:calc(100% + var(--cr-up,8px));z-index:30;min-width:214px;padding:6px;border-radius:var(--r-4);border:0!important;box-shadow:var(--nv-shadow),inset 0 1px 0 var(--nv-rim),inset 0 0 0 .5px var(--nv-rim2);color:var(--sheet-text,inherit);transform-origin:18px calc(100% + 22px);transform:scale(.6);opacity:0;transition:transform 420ms cubic-bezier(.32,.72,0,1),opacity 250ms cubic-bezier(.32,.72,0,1)}
 .chat-plus-menu.is-in{transform:none;opacity:1}
-.chat-plus-menu.is-out{transform:scale(.94);opacity:0;transition-duration:var(--d-fast)}
-.chat-plus-menu .chat-pmenu-row,.chat-pbig .chat-pmenu-row{display:flex;align-items:center;gap:var(--s-2);width:100%;min-height:48px;padding:0 var(--s-2);border:0;border-radius:var(--r-3);background:none;color:var(--nv-ink,inherit);font:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color var(--d-fast),transform var(--d-fast) var(--ease)}
+.chat-plus-menu.is-out{transform:scale(.7);opacity:0;transition-duration:150ms}
+.chat-plus-menu .chat-pmenu-row,.chat-pbig .chat-pmenu-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 10px;border:0;border-radius:var(--r-3);background:none;color:var(--nv-ink,inherit);font:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 150ms,transform 150ms}
 .chat-plus-menu .chat-pmenu-row svg{width:20px;height:20px;flex:none}
-/* Tinted medallions keep action labels in one column while leaving brand marks intact. */
-.chat-plus-menu .chat-pmenu-row[data-act] > svg{box-sizing:border-box;width:32px;height:32px;padding:var(--s-2);border-radius:var(--r-2);background:var(--menu-tile);color:var(--ink)}
-.chat-plus-menu .chat-pmenu-row:not(:disabled):active,.chat-pbig .chat-pmenu-row:not(:disabled):active{background:var(--menu-press);transform:scale(.985)}
+/* Circular action badges follow the site's light/dark accent palette. */
+.chat-plus-menu .chat-pmenu-row[data-act] > svg{box-sizing:border-box;width:30px;height:30px;padding:6px;border-radius:50%;background:#1c1c1e;color:#fff}
+[data-theme="dark"] .chat-plus-menu .chat-pmenu-row[data-act="media"] > svg{background:#f5f5f7;color:#1c1c1e}
+.chat-plus-menu .chat-pmenu-row[data-act="globe"] > svg{background:#0a1230;color:#fff}
+[data-theme="dark"] .chat-plus-menu .chat-pmenu-row[data-act="globe"] > svg{background:#a9d7f5;color:#0a1230}
+.chat-plus-menu .chat-pmenu-row[data-act^="poll"] > svg{background:#8055c9;color:#fff}
+.chat-plus-menu .chat-pmenu-row:not(:disabled):active,.chat-pbig .chat-pmenu-row:not(:disabled):active{background:rgba(127,127,127,.18);transform:scale(.97)}
 .chat-plus-menu .chat-pmenu-row:disabled{opacity:.4;cursor:default;pointer-events:none}
 .chat-plus-menu .chat-pmenu-row em{margin-left:auto;font-style:normal;font-size:11px;opacity:.8}
 .chat-plus-menu .chat-pmenu-sep,.mp-divider{margin:6px 12px;border-radius:var(--r-1);flex:none}
@@ -7328,19 +7319,24 @@ svg[data-hi].hi-play {
 .chat-plus-menu .chat-pmenu-row.is-danger{color:#ff3b30}
 [data-theme="dark"] .chat-plus-menu .chat-pmenu-row.is-danger{color:#ff6961}
 .mp-ctx-menu{min-width:170px}
-/* Compact avatar actions use the same frost but keep a distinct small silhouette. */
-.chat-plus-menu.mp-avatar-menu{width:144px;min-width:0;padding:var(--s-1);box-sizing:border-box;border-radius:var(--r-4);display:grid;gap:0;transition:none;
-  --avatar-menu-travel:4px;--avatar-menu-state:var(--menu-hover);--avatar-menu-pressed:var(--menu-press);
-  background:var(--menu-frost)!important;
-  -webkit-backdrop-filter:var(--menu-blur)!important;backdrop-filter:var(--menu-blur)!important;
-  box-shadow:var(--menu-shadow)}
-.chat-plus-menu.mp-avatar-menu[data-avatar-placement="below"]{--avatar-menu-travel:-4px}
+/* One quiet glass surface for chat avatar actions; other menus keep their layout. */
+/* Avatar actions sit close to their source; only real mouse hover gets a persistent tint. */
+.chat-plus-menu.mp-avatar-menu{width:128px;min-width:0;padding:4px;box-sizing:border-box;border-radius:var(--r-4);display:grid;gap:0;transition:none;
+  --avatar-menu-travel:5px;--avatar-menu-state:rgba(33,60,103,.075);--avatar-menu-pressed:rgba(33,60,103,.12);
+  background:linear-gradient(155deg,rgba(255,255,255,.80),rgba(235,241,252,.63))!important;
+  -webkit-backdrop-filter:blur(22px) saturate(145%)!important;backdrop-filter:blur(22px) saturate(145%)!important;
+  box-shadow:0 9px 27px rgba(17,35,63,.14),inset 0 1px 0 rgba(255,255,255,.60),inset 0 0 0 .5px rgba(53,70,100,.12)}
+[data-theme="dark"] .chat-plus-menu.mp-avatar-menu{
+  --avatar-menu-state:rgba(227,238,255,.075);--avatar-menu-pressed:rgba(227,238,255,.13);
+  background:linear-gradient(155deg,rgba(55,67,97,.75),rgba(28,38,63,.69))!important;
+  box-shadow:0 9px 27px rgba(0,0,0,.28),inset 0 1px 0 rgba(226,237,255,.23),inset 0 0 0 .5px rgba(226,237,255,.13)}
+.chat-plus-menu.mp-avatar-menu[data-avatar-placement="below"]{--avatar-menu-travel:-5px}
 .chat-plus-menu.mp-avatar-menu.is-in{animation:mp-avatar-menu-in 215ms var(--ease) both}
 .chat-plus-menu.mp-avatar-menu.is-out{animation:mp-avatar-menu-out 135ms ease-in both;pointer-events:none}
-@keyframes mp-avatar-menu-in{from{opacity:0;transform:translateY(var(--avatar-menu-travel)) scale(.89)}to{opacity:1;transform:none}}
+@keyframes mp-avatar-menu-in{from{opacity:0;transform:translateY(var(--avatar-menu-travel)) scale(.86)}to{opacity:1;transform:none}}
 @keyframes mp-avatar-menu-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(var(--avatar-menu-travel)) scale(.93)}}
-.chat-plus-menu.mp-avatar-menu>.chat-pmenu-row{min-height:44px;display:grid;grid-template-columns:32px minmax(0,1fr);gap:var(--s-2);padding-inline:var(--s-2);border-radius:var(--r-3);font-size:var(--t-small);font-weight:600;color:var(--ink);background:none;transition:background-color var(--d-fast) ease,transform var(--d-fast) ease}
-.chat-plus-menu.mp-avatar-menu>.chat-pmenu-row>svg{box-sizing:border-box;width:32px;height:32px;padding:var(--s-2);background:var(--menu-tile);border-radius:var(--r-2);justify-self:center;color:inherit}
+.chat-plus-menu.mp-avatar-menu>.chat-pmenu-row{min-height:44px;display:grid;grid-template-columns:22px minmax(0,1fr);gap:var(--s-2);padding-inline:var(--s-3);border-radius:var(--r-3);font-size:var(--t-small);font-weight:600;color:var(--ink);background:none;transition:background-color var(--d-fast) ease,transform var(--d-fast) ease}
+.chat-plus-menu.mp-avatar-menu>.chat-pmenu-row>svg{width:17px;height:17px;justify-self:center;color:inherit}
 @media(hover:hover) and (pointer:fine){.chat-plus-menu.mp-avatar-menu>.chat-pmenu-row:hover{background:var(--avatar-menu-state)}}
 .chat-plus-menu.mp-avatar-menu>.chat-pmenu-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .chat-plus-menu.mp-avatar-menu>.chat-pmenu-row:not(:disabled):active{background:var(--avatar-menu-pressed);transform:scale(.98)}
@@ -8078,15 +8074,16 @@ html[data-gprows="r3"] .chat-gp-row.is-pinned .chat-gp-pin{display:flex}
 .chat-ge-pic>img,.chat-ge-pic>.chat-avatar-wrap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;display:block!important}
 .chat-ge-pic img,.chat-ge-pic .chat-avatar-img,.chat-ge-pic .chat-avatar{width:100%!important;height:100%!important;object-fit:cover!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;position:static!important}
 [data-theme="light"] .chat-ge{background:rgba(255,255,255,.72);border-color:rgba(0,0,0,.08);box-shadow:0 1px 2px rgba(0,0,0,.06),0 6px 18px rgba(20,30,60,.10)}
-/* Shared material for floating menus, including legacy Globe and Chat. */
-[data-theme]{--menu-glass-bg:var(--menu-frost);--menu-glass-filter:var(--menu-blur);--menu-glass-border:transparent}
+/* One menu glass for every menu/popover: the profile card's look (its glass over the .45 scrim) without needing a scrim (per dc) */
+[data-theme] { --menu-glass-bg: rgba(250, 250, 252, 0.78); --menu-glass-filter: blur(24px) saturate(160%); --menu-glass-border: rgba(0, 0, 0, 0.08); }
+[data-theme="dark"] { --menu-glass-bg: rgba(13, 13, 17, 0.72); --menu-glass-border: rgba(255, 255, 255, 0.1); }
 .mp-ctx-menu,.chat-mention-menu,.chat-me-menu,.online-dropdown,.avatar-options-menu,.forum-mention-dropdown{
   background: var(--menu-glass-bg) !important;
   -webkit-backdrop-filter: var(--menu-glass-filter) !important;
   backdrop-filter: var(--menu-glass-filter) !important;
   border-color: var(--menu-glass-border) !important;
 }
-.chat-plus-menu{background:var(--menu-frost)!important;-webkit-backdrop-filter:var(--menu-blur)!important;backdrop-filter:var(--menu-blur)!important}
+.chat-plus-menu{background:color-mix(in srgb,var(--bg) 82%,transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(185%)!important;backdrop-filter:blur(26px) saturate(185%)!important}
 
 /* poll composer checkbox (per dc) */
 .chat-poll-f .chat-poll-multi{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start!important;gap:12px;min-height:44px;width:100%;margin:0;padding:0 2px;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:1}
@@ -9774,7 +9771,7 @@ html.fm-lock #chat .fm-bar,html.fm-morphing #chat .fm-bar{visibility:hidden}
    Same panel, header row, section labels, rows and dividers as the + menu's Music picker. ===== */
 .fm-c{--fm-div:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ink) 16%,transparent) 15%,color-mix(in srgb,var(--ink) 16%,transparent) 85%,transparent)}
 .fm-scrim{background:transparent}
-.fm-sheet.fm-c{left:var(--fm-l,12px);right:auto;bottom:var(--fm-b,12px);margin:0;width:var(--fm-w,min(360px,calc(100vw - 24px)));max-height:var(--fm-mh,min(560px,calc(100dvh - 120px)));box-sizing:border-box;display:flex;flex-direction:column;border:0;background-color:var(--menu-frost);box-shadow:var(--menu-shadow);-webkit-backdrop-filter:var(--menu-blur);backdrop-filter:var(--menu-blur);transform-origin:0 100%;color:var(--ink)}
+.fm-sheet.fm-c{left:var(--fm-l,12px);right:auto;bottom:var(--fm-b,12px);margin:0;width:var(--fm-w,min(360px,calc(100vw - 24px)));max-height:var(--fm-mh,min(560px,calc(100dvh - 120px)));box-sizing:border-box;display:flex;flex-direction:column;border:1px solid var(--sheet-border);background-color:var(--sheet-bg);box-shadow:var(--sheet-shadow,0 12px 40px rgba(0,0,0,.35));-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);transform-origin:0 100%;color:var(--ink)}
 .fm-sheet.fm-c:not(.is-anch){bottom:calc(env(safe-area-inset-bottom,0px) + 12px);transform-origin:50% 100%}
 .fm-c .fm-grab{display:none}
 .fm-c .fm-sh-hd{display:flex;align-items:center;margin:0;flex:none;border:0}
@@ -9954,7 +9951,7 @@ html[data-gprows="s3"] .chat-gp-row,.forum-toolbar:not(.mp-tbar),.sig-bubble .fo
 .fm-hd-logo{width:86px;height:19px;margin-left:-4px;color:var(--ink)}
 .fm-c .fm-sh-hd .fm-lc{font-size:var(--t-caption);line-height:1.2}
 .chat-plus-menu.fm-mnt{max-height:var(--fm-mh,520px);gap:12px}
-.fm-sheet.fm-c{padding:var(--s-3);gap:var(--s-3);border-radius:var(--r-4)}
+.fm-sheet.fm-c{padding:12px 12px 12px;gap:12px;border-radius:var(--r-3)}
 /* even insets: every row, label and control lines up 4px in from the panel content edge */
 .fm-c .fm-sh-body{gap:8px;margin:0 -3px;padding:0 4px 2px}
 .fm-c .fm-h{margin:6px 4px -2px}
@@ -11412,20 +11409,19 @@ html[data-theme="light"] .nv-home-ic svg,html[data-theme="light"] .nv-home-ic sv
 .nv-sbtn.nv-sb-invisible{background:rgba(142,142,147,.16)!important}
 .nv-sbtn .nv-sico{width:20px;height:20px}
 /* status menu: grows out of the status button */
-.nv-smenu{position:absolute;z-index:8;box-sizing:border-box;overflow:hidden;background:var(--menu-frost);-webkit-backdrop-filter:var(--menu-blur);backdrop-filter:var(--menu-blur);box-shadow:var(--menu-shadow)}
+.nv-smenu{position:absolute;z-index:8;box-sizing:border-box;overflow:hidden;background:var(--nv-glass);-webkit-backdrop-filter:blur(26px) saturate(185%);backdrop-filter:blur(26px) saturate(185%);box-shadow:var(--nv-shadow),inset 0 1px 0 var(--nv-rim),inset 0 0 0 .5px var(--nv-rim2)}
 .nv-smenu[hidden]{display:none}
-.nv-smenu-in{display:flex;flex-direction:column;padding:var(--s-1);gap:0}
+.nv-smenu-in{display:flex;flex-direction:column;padding:6px;gap:0}
 .nv-srow{position:relative;display:flex!important;align-items:center;gap:8px;height:44px;padding:0 12px 0 30px!important;border-radius:var(--r-3);font-size:15px!important;font-weight:500;text-align:left;color:var(--nv-ink)!important;transition:background-color .18s ease}
 .nv-srow span{flex:1}
-.nv-srow:focus-visible,.nv-srow:active{background:var(--menu-press)!important}
-.nv-srow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.nv-srow:hover,.nv-srow:focus-visible,.nv-srow:active{background:var(--nv-in)!important;outline:0}
 .nv-chk{position:absolute;left:9px;top:50%;width:15px;height:15px;margin-top:-7.5px;opacity:0;transform:scale(.5);transition:opacity .2s ease,transform .3s var(--nv-spring)}
 .nv-srow.is-on .nv-chk{opacity:1;transform:none}
 .nv-srow .nv-sico{width:16px;height:16px}
 html.mp-bnav.nv-menu-open #mpd-scrim{opacity:.35}
 /* morphing: a quick blur on the whole bar while shapes swap (reference) */
 /* menus that grow out of the bar (profile, notifications, online): the bar becomes one glass card */
-html.mp-bnav #mp-dock.is-profile-bar{box-sizing:border-box;display:block!important;padding:0!important;overflow:hidden!important;isolation:isolate;z-index:60;border-radius:var(--r-5);background:var(--menu-frost);-webkit-backdrop-filter:var(--menu-blur);backdrop-filter:var(--menu-blur);box-shadow:var(--menu-shadow)}
+html.mp-bnav #mp-dock.is-profile-bar{box-sizing:border-box;display:block!important;padding:0!important;overflow:hidden!important;isolation:isolate;z-index:60;border-radius:var(--r-5);background:var(--nv-glass);-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);box-shadow:var(--nv-shadow),inset 0 1px 0 var(--nv-rim)}
 html.mp-bnav #mp-dock.is-profile-expanded{border-radius:var(--r-5)}
 html.mp-bnav #mp-dock.is-profile-bar>.nv-el,html.mp-bnav #mp-dock.is-profile-bar>.nv-smenu{opacity:0!important}
 html.mp-bnav #mp-dock.is-profile-bar>.nv-el.nv-glass{filter:none!important}
@@ -12328,7 +12324,7 @@ html[data-theme="dark"] .pay-stage{box-shadow:0 0 0 1px rgba(169,215,245,.14),0 
 .pay-th.is-n{width:auto;min-width:40px;height:28px;align-self:flex-end;margin-left:-12px;padding:0 var(--s-2);border-radius:var(--r-pill);background:var(--ink);color:var(--bg);font:600 var(--t-small)/1 var(--font);font-variant-numeric:tabular-nums}
 .pay-hero.is-big .pay-big{--t-hero:64px}
 /* details card: deliver to / shipping / email; tap a row to edit it in place */
-.pay-details{display:flex;flex-direction:column;border-radius:var(--r-4);background:var(--menu-tile);padding:var(--s-1) 0}
+.pay-details{display:flex;flex-direction:column;border-radius:var(--r-4);background:var(--fill);padding:var(--s-1) 0}
 .pay-dots{height:2px;margin:0 var(--s-4);border-bottom:2px solid transparent;border-image:var(--mp-dot-img) 2 0 / 2 / 0 round}
 .pay-drow{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:var(--s-3);width:100%;min-height:56px;padding:var(--s-2) var(--s-4);border:0;background:transparent;color:var(--ink);font:400 var(--t-body)/1.3 var(--font);text-align:left}
 .pay-drow>svg{width:20px;height:20px;color:var(--muted)}
@@ -12397,7 +12393,7 @@ html body .pay .pay-close{width:100%}
 @keyframes pay-pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 /* no nav on the page: a plain centred sheet */
 .pay-fb{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;padding:var(--s-4)}
-.pay-fb-card{width:100%;max-width:440px;max-height:calc(100dvh - 32px);overflow:auto;padding:var(--s-4);box-sizing:border-box;border-radius:var(--r-5);background:var(--menu-frost);box-shadow:var(--menu-shadow)}
+.pay-fb-card{width:100%;max-width:440px;max-height:calc(100dvh - 32px);overflow:auto;padding:var(--s-4);box-sizing:border-box;border-radius:var(--r-5);background:var(--bg);box-shadow:var(--e-3)}
 .pay-fb-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s-3);font:600 var(--t-headline)/1.3 var(--font)}
 /* ===== dc batch Dec 3 ===== */
 /* Globe: posts are told apart by a faint hairline under the text column (iOS list style), not the dotted line */
@@ -13137,11 +13133,12 @@ html body .mp-profile-bar .mp-profile-signout.is-confirm svg{color:#fff}
 .fd-star.is-pop .fd-star-ic{animation:fd-pop2 .65s cubic-bezier(.3,1.25,.4,1)}
 @keyframes fd-pop2{0%{transform:scale(.4) rotate(-30deg)}50%{transform:scale(1.35) rotate(10deg)}75%{transform:scale(.92) rotate(-3deg)}100%{transform:none}}
 /* Globe post menu (per dc, Dec 6): rounder, frosted, icons in soft round chips, Delete set apart */
-html body .fd-menu{min-width:220px;padding:var(--s-1);border-radius:var(--r-4);background:var(--menu-frost);-webkit-backdrop-filter:var(--menu-blur);backdrop-filter:var(--menu-blur);box-shadow:var(--menu-shadow);transform:scale(.89);transition:opacity var(--d-fast) var(--ease),transform var(--d-base) var(--ease)}
+html body .fd-menu{min-width:220px;padding:8px;border-radius:22px;background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:0 18px 50px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12);transform:scale(.86);transition:opacity 150ms ease,transform 420ms cubic-bezier(.3,1.25,.4,1)}
 html body .fd-menu.is-in{transform:none}
-html body .fd-mi{gap:var(--s-2);height:48px;padding:0 var(--s-2);border-radius:var(--r-3);font-size:var(--t-body);font-weight:600;transition:background 150ms ease}
-html body .fd-mi:active{background:var(--menu-press)}
-.fd-mi-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:var(--r-2);background:var(--menu-tile)}
+html[data-theme="dark"] body .fd-menu{background:rgba(28,34,62,.72);box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.08)}
+html body .fd-mi{gap:12px;height:48px;padding:0 12px 0 8px;border-radius:22px;font-size:16px;font-weight:600;transition:background 150ms ease}
+html body .fd-mi:active{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.fd-mi-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 html body .fd-mi .fd-mi-ic svg{width:18px;height:18px;color:var(--ink)}
 html body .fd-mi.is-danger .fd-mi-ic{background:color-mix(in srgb,#ff453a 16%,transparent)}
 html body .fd-mi.is-danger .fd-mi-ic svg{color:#ff453a}
@@ -13172,7 +13169,7 @@ html body .dz .dz-chart{background:var(--dz-box)}
 /* post menu (dc, Dec 6): no divider above Delete, icon bubbles without any ring */
 html body .fd-mi .fd-mi-ic,html body .fd-mi .fd-mi-ic svg{border:0;outline:0;box-shadow:none}
 /* Settings (dc, Dec 6): an icon beside each section title */
-.mp-settings-group>summary>.mp-set-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:var(--r-2);background:var(--menu-tile);color:var(--ink)}
+.mp-settings-group>summary>.mp-set-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 .mp-settings-group>summary>.mp-set-ic svg{width:18px;height:18px}
 .mp-settings-group>summary>span{flex:1}
 .mp-settings-group[data-settings="VIP"]>summary>.mp-set-ic{color:#ffc542}
@@ -13617,7 +13614,7 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .dmx-oncall{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:11px;background:linear-gradient(180deg,#4cd775,#22a84a);color:#fff;font:700 11px/1 var(--font);font-style:normal}.dmx-pane .dmx-oncall svg{width:11px;height:11px}
 .dmx-scrim{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 60px) 12px 16px;background:rgba(10,14,30,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 [data-theme="dark"] .dmx-scrim{background:rgba(0,0,0,.45)}
-.dmx-sheet{width:min(520px,100%);border-radius:var(--r-5);padding:16px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 140px);overflow:auto}
+.dmx-sheet{width:min(520px,100%);border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 140px);overflow:auto}
 .dmx-sheet-h{display:flex;align-items:center;justify-content:space-between;margin:-4px -6px -2px 4px}
 .dmx-sheet-h b{font-size:20px;font-weight:800;letter-spacing:-.02em}
 .dmx-sheet label,.dmx-field>label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);font-weight:600;padding-left:4px}
@@ -13671,7 +13668,7 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 :is(.dmx-pill,.dmx-inbox-filters).mp-sliding-tabs>button.on{background:transparent;box-shadow:none}
 :is(.dmx-pill,.dmx-inbox-filters)>.mp-menu-tab-ind{background:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .mp-menu-tab-ind{transition:transform 420ms var(--nv-spring,cubic-bezier(.32,.72,0,1)),width 420ms var(--nv-spring,cubic-bezier(.32,.72,0,1)),height 250ms ease!important}
-.mp-profile-bar,.chat-sheet-backdrop>.chat-sheet,.dmx-head,.nv-smenu{translate:0 var(--dismiss-offset,0px);transition:translate 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1))}
+.mp-profile-bar,.chat-sheet-backdrop>.chat-sheet,.dmx-head,.chat-plus-menu,.nv-smenu{translate:0 var(--dismiss-offset,0px);transition:translate 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1))}
 :where(.mp-profile-bar,.fm-c,.dmx-pane,.dmx-sheet) button{transition:background-color 150ms ease,color 150ms ease,border-color 150ms ease,box-shadow 150ms ease}
 .dmx-row{transition:background-color 150ms ease,transform 150ms var(--nv-spring,cubic-bezier(.32,.72,0,1))}.dmx-row:active{transform:scale(.985)}
 .mp-avatar-crop,.fm-reaction-editor{animation:mp-content-in 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1)) both}
@@ -13735,7 +13732,7 @@ html.mp-bnav #mp-dock:not(.is-ready){transition:none}
 .gl-nav{width:min(350px,94vw);height:43px}.gl-nav .fd-tabs{width:calc(100% - 49px);height:43px;padding:3px;border-radius:22px}.gl-nav .gl-search,.gl-toggle{width:43px;height:43px;border-radius:22px}.gl-nav.searching .gl-search{width:100%}html body .gl-nav .fd-tab{font:600 15px/1 var(--font);height:36px;border-radius:19px}.gl-nav .gl-result>.gl-brand-face{flex:0 0 36px}.gl-brand-face .fd-br-logo{width:34px;height:34px}
 html.mp-standalone{background-color:var(--bg)!important}
 /* The Chat page already includes the top safe area. */
-.dmx-inline-sheet .dmx-sheet{gap:var(--s-3);padding:var(--s-3);background:var(--menu-frost);border-color:transparent;box-shadow:var(--menu-shadow)}.dmx-sheet .dm-chosen:empty,.dm-matches:empty{display:none}.dmx-sheet-b button.on{justify-content:center;width:100%;min-height:44px}
+.dmx-inline-sheet .dmx-sheet{gap:10px;padding:8px}.dmx-sheet .dm-chosen:empty,.dm-matches:empty{display:none}.dmx-sheet-b button.on{justify-content:center;width:100%;min-height:44px}
 /* Compact avatar crop: a shared rail inside the profile bar. */
 .mp-avatar-crop{width:min(192px,55vw,100%);width:min(192px,55vw,max(132px,33dvh),100%);box-sizing:border-box;margin:0 auto;padding:7px 0 9px;gap:4px}
 .mp-avatar-crop>.mp-avatar-frame{width:100%;aspect-ratio:1;flex:none}
@@ -13753,7 +13750,7 @@ html.mp-bnav #mp-dock .mp-avatar-crop{padding-block-end:max(8px,calc(env(safe-ar
 .fm-edit-actions{padding-bottom:8px}.fm-reaction-status:empty{display:none}
 
 /* Globe directory: compact section rhythm and rounded result bubbles. */
-.gl-nav .gl-results{padding:0;top:calc(100% + var(--s-2));overflow:hidden;box-sizing:border-box;border-radius:var(--r-4);background:color-mix(in srgb,var(--menu-frost) 46%,var(--bg));border:0;box-shadow:var(--menu-shadow);-webkit-backdrop-filter:var(--menu-blur);backdrop-filter:var(--menu-blur);color:var(--ink)}
+.gl-nav .gl-results{padding:0;top:calc(100% + var(--s-2));overflow:hidden;box-sizing:border-box;border-radius:var(--r-4);background:linear-gradient(180deg,var(--dg-a),var(--dg-b));border:0;box-shadow:var(--dg-sh);color:var(--ink)}
 .gl-nav .gl-results:not([hidden]){display:flex;flex-direction:column;max-height:min(52dvh,440px,var(--gl-room,440px))}
 .gl-search input::-webkit-search-cancel-button{display:none}.gl-search input{padding-inline:0 var(--s-1)}
 .gl-nav.searching .gl-toggle{font:400 26px/1 var(--font)}.gl-toggle>svg{width:20px;height:20px}
@@ -13763,7 +13760,7 @@ html.mp-bnav #mp-dock .mp-avatar-crop{padding-block-end:max(8px,calc(env(safe-ar
 .gl-result-list{overflow-y:auto;overscroll-behavior:contain;flex:1 1 auto;min-height:0;padding:5px 10px 10px;scrollbar-width:thin}
 .gl-result-group{min-width:0;display:grid;gap:4px}.gl-result-group+.gl-result-group{margin-top:9px}
 .gl-results .gl-heading{padding:3px 4px 1px;margin:0;text-transform:none;letter-spacing:-.01em;font:650 13px/1.3 var(--font);color:var(--ink)}
-.gl-results .gl-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:var(--s-2);width:100%;margin:0;padding:var(--s-2) var(--s-3);min-height:48px;background:var(--menu-tile);border:0;border-radius:var(--r-3);text-align:left;color:var(--ink)}
+.gl-results .gl-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:var(--s-2);width:100%;margin:0;padding:7px 10px;min-height:48px;background:color-mix(in srgb,var(--ink) 7%,transparent);border:0;border-radius:var(--r-3);text-align:left;color:var(--ink)}
 .gl-results .gl-row-post{align-items:center;min-height:58px}.gl-row>.chat-avatar-wrap{width:36px;height:36px}.gl-row .fd-br-logo{width:36px;height:36px}
 .gl-row-copy{display:grid;gap:2px;min-width:0}.gl-row-copy strong{font:650 14px/1.25 var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gl-results .gl-row-copy small{font:400 13px/1.3 var(--font);color:var(--muted)}
@@ -13829,10 +13826,10 @@ html.mp-bnav #mp-dock .mp-avatar-crop{padding-block-end:max(8px,calc(env(safe-ar
 .dmx-set-section{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px;color:var(--muted);font:600 13px/1.2 var(--font)}
 .dmx-set-footer{display:grid;flex:none}
 .dmx-head.open .dmx-drop-in.dmx-group-edit{gap:10px;box-sizing:border-box}
-.dmx-group-edit .dmx-mems{padding:var(--s-1) var(--s-2);background:var(--menu-tile)}
+.dmx-group-edit .dmx-mems{padding:2px 10px}
 .dmx-group-edit .dmx-mem{min-height:44px}
 .dmx-group-edit .dmx-mem b{min-width:0}
-.dmx-set-notifications:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-3);background:var(--menu-tile);color:var(--ink);font:600 13px var(--font);flex:none;text-align:left;cursor:pointer}
+.dmx-set-notifications:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:16px;background:var(--dg-fill);color:var(--ink);font:600 13px var(--font);flex:none;text-align:left;cursor:pointer}
 .dmx-set-notifications i{display:grid;box-sizing:border-box;width:34px;height:20px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 18%,transparent);flex:none}
 .dmx-set-notifications i::before{content:"";display:block;width:14px;height:14px;margin:3px;border-radius:50%;background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform var(--d-fast)}
 .dmx-set-notifications[aria-checked="true"] i{background:var(--ink)}
@@ -14017,7 +14014,7 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 .dmx-open-proxy .dmx-signal-tracer{animation:none}
 .dmx-open-destination{position:absolute;inset:0 auto auto 0;box-sizing:border-box;transform-origin:0 0;opacity:0}
 .dmx-head{top:calc(env(safe-area-inset-top,0px) + 6px);left:0;right:0;width:min(320px,calc(100% - 48px));max-width:none;border-radius:24px;transition:width 150ms var(--mpd-e),border-radius 150ms var(--mpd-e),translate 250ms var(--mpd-e)}
-.dmx-head.open{width:min(464px,calc(100% - 36px));background:var(--menu-frost);border-color:transparent;box-shadow:var(--menu-shadow)}
+.dmx-head.open{width:min(464px,calc(100% - 36px))}
 .dmx-head-row>.dmx-ib{width:36px;height:44px}
 .dmx-head-avatars{display:flex;flex:none;align-items:center}
 .dmx-head-avatar{display:grid;place-items:center;min-width:28px;height:44px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
@@ -14143,19 +14140,3 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
 .dmx-head.open .dmx-head-row>.dmx-more svg{transform:rotate(180deg)}
 .dmx-head .dmx-head-row>.dmx-call svg{width:18px;height:18px}
 @media(prefers-reduced-motion:reduce){.dmx-head .dmx-head-row>.dmx-more svg{transition:none}}
-
-
-/* Menu interaction states. Only fine pointers get persistent hover; touch gets a brief press. */
-@media(hover:hover) and (pointer:fine){
-  :is(.chat-plus-menu:not(.mp-avatar-menu) .chat-pmenu-row,.nv-srow,html body .fd-mi,.gl-results .gl-row,.dmx-set-notifications,.pay-drow):not(:disabled):hover{background-color:var(--menu-hover)}
-}
-:is(.chat-plus-menu .chat-pmenu-row,.nv-srow,html body .fd-mi,.gl-results .gl-row,.dmx-set-notifications,.pay-drow):focus-visible{
-  outline:2px solid var(--accent);outline-offset:-2px
-}
-:is(.gl-results .gl-row,.dmx-set-notifications,.pay-drow):not(:disabled):active{background-color:var(--menu-press)}
-.gl-nav .gl-results:not([hidden]){transform-origin:top center;animation:mp-menu-unfold var(--d-base) var(--ease) both}
-@keyframes mp-menu-unfold{from{opacity:0;transform:scale(.96,.91)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){
-  .gl-nav .gl-results:not([hidden]){animation:none}
-  html body .fd-menu,.chat-plus-menu:not(.mp-avatar-menu){transition:none}
-}

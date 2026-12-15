@@ -10,8 +10,6 @@ const p=await c.newPage();await p.goto(host+'/#shop');await p.waitForFunction(()
 const result=await p.evaluate(()=>{window.recordFm=true;MPFM.open();window.recordFm=false;return {reads:fmMeasures,insideDock:!!document.querySelector('#mp-dock .fm-dock'),height:document.querySelector('#mp-dock')?.style.height};});
 assert(result.insideDock,JSON.stringify(result));assert.equal(result.reads,1);
 await p.waitForTimeout(550);await p.locator('#mp-dock .fm-dock').waitFor();
-if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,mode+'-'+theme+'-fm.png')});
-
 const art=[['queue','book'],['station','megaphone']];
 for(const [tab,icon] of art){
  const svg=p.locator('#mp-dock .fm-tab[data-tab='+tab+'] svg[data-glass='+icon+']');

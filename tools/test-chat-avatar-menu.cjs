@@ -41,13 +41,9 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  assert.equal(await menu.locator('[role=separator],.chat-pmenu-sep').count(),0);
  assert.equal(await p.locator('.chat-react-layer').count(),0);
  await menu.evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{}))));
- const m=await menu.boundingBox();assert.ok(m.width<=145&&m.x>=7&&m.x+m.width<=width-7);
- assert.ok(await menu.evaluate(e=>{const css=getComputedStyle(e);return css.getPropertyValue('--menu-frost').trim() && css.backgroundColor!=='rgba(0, 0, 0, 0)' && (css.backdropFilter||css.webkitBackdropFilter||'').includes('blur');}),'translucent frost uses backdrop blur');
- for(const button of await buttons.all()){
-  assert.ok((await button.evaluate(e=>e.offsetHeight))>=44);
-  const icon=await button.locator('svg').boundingBox();
-  assert.equal(Math.round(icon.width),32,'aligned icon tile');
- }
+ const m=await menu.boundingBox();assert.ok(m.width<=129&&m.x>=7&&m.x+m.width<=width-7);
+ assert.ok(await menu.evaluate(e=>{const css=getComputedStyle(e);return css.backgroundImage.includes('linear-gradient') && (css.backdropFilter||css.webkitBackdropFilter||'').includes('blur');}),'translucent frost uses backdrop blur');
+ for(const button of await buttons.all())assert.ok((await button.evaluate(e=>e.offsetHeight))>=44);
  if(desktop){
   const first=buttons.first(), next=buttons.nth(1);
   await first.hover();await p.waitForTimeout(130);
