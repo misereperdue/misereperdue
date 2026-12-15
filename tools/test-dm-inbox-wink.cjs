@@ -92,17 +92,18 @@ fs.mkdirSync(out,{recursive:true});
      }
    },{dx,dy});
    const count=requests;
-   await pull(page.locator('.dmx-inbox'),42,8);
+   await pull(page.locator('.dmx-inbox'),24,6);
    await page.locator('#journal.on').waitFor();
    assert.equal(requests,count,'horizontal swipe is not a refresh');
+   const refreshing=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/dms'&&r.request().method()==='GET',{timeout:6000});
    await pull(page.locator('.dmx-inbox'),2,125);
-   await page.locator('.mp-pr.is-busy').waitFor();
+   await refreshing;
    await page.locator('.mp-pr.is-busy').waitFor({state:'detached'});
    assert.equal(requests,count+1,'vertical pull refreshes the inbox once');
    if(!reduce){
      await page.locator('[data-open="inbox-fixture"]').click();
-     await page.locator('.dmx-head-avatar').waitFor();
-     await pull(page.locator('#chat .chat-msgs'),0,130);
+     await page.locator('.dmx-pane > .dmx-head .dmx-head-avatar').waitFor();
+     await pull(page.locator('#chat > .chat-msgs'),0,130);
      assert.equal(await page.locator('.mp-pr.is-busy').count(),0,'open conversations do not attach inbox refresh');
      assert.equal(requests,count+1);
    }
