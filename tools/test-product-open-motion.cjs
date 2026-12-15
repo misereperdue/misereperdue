@@ -10,7 +10,7 @@ const catalog=[
   {id:'p-gallery',handle:'fixture-gallery',name:'Gallery fixture',image:'img/vip-card-front.png',images:['img/vip-card-front.png','img/vip-card-back.png']}
 ].map(p=>({...p,price:10,currency:'CAD',available:true,sizes:['one']}));
 (async()=>{
-  const b=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--use-angle=swiftshader']}: {});
+  const b=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {});
   try {
     for (const [theme,reduce,noGL] of [['dark',false,false],['light',false,true],['dark',true,true]]) {
       const c=await b.newContext({...pw.devices['iPhone 13'],viewport:{width:390,height:844},colorScheme:theme,reducedMotion:reduce?'reduce':'no-preference', serviceWorkers:'block'});
@@ -33,15 +33,16 @@ const catalog=[
       const p=await c.newPage();
       let release;
       const held=new Promise(resolve=>release=resolve);
-      if(!noGL) await c.route('**/img/vip-card-back.png*',async r=>{
+      if(!noGL) await c.route('**/img/vip-member-pass-preview.glb*',async r=>{
         await held;
-        return r.fulfill({path:path.join(ROOT,'img/vip-card-back.png'),contentType:'image/png'});
+        return r.fulfill({path:path.join(ROOT,'img/vip-member-pass-preview.glb'),contentType:'model/gltf-binary'});
       });
       for(const [handle,id] of [['membership','p-vip'],['fixture-gallery','p-gallery']]){
         await p.goto(ORIGIN+'/#shop');
         const tile = p.locator('[data-product="'+handle+'"],[data-product="'+id+'"]').first();
         await tile.waitFor();
         await tile.tap();
+        await p.locator('#product.on #product-view .shop-product-head').waitFor({state:'attached',timeout:8000});
         const result=await p.evaluate(()=>{
             const panel=document.querySelector('#product.on'), view=panel?.querySelector('#product-view');
             const read=id=>{
@@ -56,13 +57,12 @@ const catalog=[
         if(handle==='membership'){
           const still=p.locator('.vip-3d-stage > img'), canvas=p.locator('.vip-3d-stage > canvas');
           await still.waitFor({state:'visible'});
-          assert.equal(await still.getAttribute('src'),'/img/vip-card-front.png');
+          assert.equal(await still.getAttribute('src'),'/img/vip-member-pass-'+(theme==='dark'?'navy':'light')+'.jpg');
           assert.equal(await still.evaluate(e=>getComputedStyle(e).animationDuration),reduce?'0s':'0.28s');
           await p.waitForFunction(()=>document.querySelector('.vip-3d-stage img[data-vip-still]')?.naturalWidth>0);
           if(out)await p.screenshot({path:path.join(out,engine+'-'+theme+'-'+(reduce?'reduce':'normal')+'-vip-still.png')});
           if(!noGL){
-            await canvas.waitFor({state:'attached'});
-            assert.equal(await canvas.isVisible(),false,'no black silhouette while a face is missing');
+            assert.equal(await canvas.isVisible(),false,'no black silhouette while the model is loading');
             release();
             await canvas.waitFor({state:'visible'});
             await still.waitFor({state:'detached'});

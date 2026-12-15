@@ -94,7 +94,7 @@ def price_label(p):
     return f"${money(lo['amount'])}-{money(hi['amount'])} {cur}"   # same format as the shop tiles
 
 def jsonld(p, url):
-    imgs = (p.get("_share") or []) + ([i["url"] for i in p["images"]["nodes"]] or ([p["featuredImage"]["url"]] if p.get("featuredImage") else []))
+    imgs = p.get("_vip_product_themes") or (p.get("_share") or []) + ([i["url"] for i in p["images"]["nodes"]] or ([p["featuredImage"]["url"]] if p.get("featuredImage") else []))
     offers = []
     for v in p["variants"]["nodes"]:
         o = {"@type": "Offer", "url": url, "price": money(v["price"]["amount"]),
@@ -214,6 +214,11 @@ def main():
         sq = os.path.join(ROOT, "img", "og", f"{p['handle']}-sq.jpg")
         share = [(f"{SITE}/img/og/{p['handle']}-p.jpg?v={ver(card)}", 1200, 630)] if os.path.exists(card) else [(img, None, None)]
         if os.path.exists(sq): share.append((f"{SITE}/img/og/{p['handle']}-sq.jpg?v={ver(sq)}", 1200, 1200))
+        vip_paths = ("img/vip-member-pass-navy.jpg", "img/vip-member-pass-light.jpg")
+        vip_themes = p["handle"] == "membership" and all(os.path.isfile(os.path.join(ROOT, f)) for f in vip_paths)
+        if vip_themes:
+            p["_vip_product_themes"] = [f"{SITE}/{f}" for f in vip_paths]
+            share = [(u, 1200, 630) for u in p["_vip_product_themes"]]
         p["_share"] = [u for u, _, _ in share]
         stock = ("Ships " + ships_label(p)) if p.get("preorder") else "In stock" if p["availableForSale"] else (soon(p) if p.get("comingSoon") else "Sold out")
         variants = [v["title"] for v in p["variants"]["nodes"] if v["title"] != "Default Title"]
@@ -221,11 +226,16 @@ def main():
         alt = f"{p['title']} by Misère Perdue"
         fi = p.get("featuredImage") or {}
         hattr = f" height=\"{round(720*fi['height']/fi['width'])}\"" if fi.get("width") and fi.get("height") else ""
+        product_image = f'<p><img src="{e(img)}" alt="{e(alt)}" width="720"{hattr} fetchpriority="high" decoding="async"></p>\n'
+        if vip_themes:
+            navy, light = p["_vip_product_themes"]
+            product_image = (f'<p><picture><source media="(prefers-color-scheme: dark)" srcset="{e(navy)}">'
+                             f'<img src="{e(light)}" alt="{e(alt)}" width="1200" height="630" fetchpriority="high" decoding="async"></picture></p>\n')
         body = (f"<nav class=\"crumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> &rsaquo; <a href=\"/shop\">Shop</a> &rsaquo; {e(p['title'])}</nav>\n"
                 f"<article>\n<h1>{e(p['title'])}</h1>\n"
                 f"<p class=\"price\">{price_label(p)}</p>\n<p><span class=\"tag\">{stock}</span></p>\n"
                 f"<p class=\"meta\">All sales are final: no returns or exchanges. <a href=\"/info\">Terms</a></p>\n"
-                f"<p><img src=\"{e(img)}\" alt=\"{e(alt)}\" width=\"720\"{hattr} fetchpriority=\"high\" decoding=\"async\"></p>\n"
+                + product_image +
                 f"<div class=\"post\"><p>{e(p['description'])}</p></div>\n"
                 + (f"<p class=\"meta\">Options: {e(', '.join(variants))}</p>\n" if variants else "")
                 + cta_html(p, shop_link) + "</article>\n</main>\n</body>\n</html>\n")
