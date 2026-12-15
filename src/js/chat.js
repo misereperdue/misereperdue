@@ -7650,7 +7650,7 @@
     pushRow.className = "mp-notice-row";
     pushRow.innerHTML = '<i class="mp-notice-icon" aria-hidden="true">'+(window.MPGlassIcon?.("bell")||
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 20a3 3 0 0 0 6 0M5 17h14c-2-2-2-3-2-7a5 5 0 0 0-10 0c0 4 0 5-2 7"/></svg>')+
-      '</i><span><strong>Push notifications</strong></span>';
+      '</i><span><strong>Push (iOS)</strong></span>';
     o.appendChild(pushRow);
     if (!standalone) {
       var homeScreenHint = document.createElement("small");
@@ -7661,17 +7661,71 @@
       pushToggle.type = "button";
       pushToggle.className = "pw-switch mp-notice-switch";
       pushToggle.setAttribute("role","switch");
-      pushToggle.setAttribute("aria-label","Push notifications");
+      pushToggle.setAttribute("aria-label","Push (iOS)");
       pushToggle.innerHTML = '<i aria-hidden="true"></i>';
       var pushOn = false, pushBusy = false, pushChanged = false;
+      var pushChoices = document.createElement("div");
+      pushChoices.className = "mp-push-categories";
+      pushChoices.setAttribute("role", "group");
+      pushChoices.setAttribute("aria-label", "Push categories");
+      pushChoices.hidden = true;
+      var pushChoiceBusy = false, pushChoiceEpoch = 0;
+      var pushChoiceList = [
+        ["chat", "Chat", "M4 5h16v11H9l-5 4V5Z"],
+        ["globe", "Globe", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 0c2.5 2 4 5 4 9s-1.5 7-4 9m0-18c-2.5 2-4 5-4 9s1.5 7 4 9M3 12h18"],
+        ["purchases", "Purchases", "M5 8h14l1 13H4L5 8Zm4 0V6a3 3 0 0 1 6 0v2"],
+        ["gifts", "Gifts", "M4 10h16v4H4zm2 4v7h12v-7M12 10v11m0-11c-7 0-7-5-3-5 2 0 3 5 3 5Zm0 0c7 0 7-5 3-5-2 0-3 5-3 5Z"],
+        ["fm", "FM", "M11 5v12m0 0a3 2 0 1 1-6 0 3 2 0 1 1 6 0Zm0-10 8-3v10m0 0a3 2 0 1 1-6 0 3 2 0 1 1 6 0Z"]
+      ];
+      pushChoiceList.forEach(function (entry) {
+        var tile = document.createElement("button");
+        tile.type = "button";
+        tile.dataset.pushCategory = entry[0];
+        tile.setAttribute("aria-pressed", "false");
+        tile.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="' + entry[2] + '"/></svg><span>' + entry[1] + '</span>';
+        pushChoices.appendChild(tile);
+      });
+      function showPushChoices(categories) {
+        if (!categories || !pushOn) return false;
+        [].forEach.call(pushChoices.children, function (tile) {
+          tile.setAttribute("aria-pressed", String(categories[tile.dataset.pushCategory] === true));
+        });
+        pushChoices.hidden = false;
+        return true;
+      }
+      async function loadPushChoices() {
+        var epoch = ++pushChoiceEpoch;
+        var data = await E("/api/push/preferences").catch(function () {});
+        if (epoch !== pushChoiceEpoch || !pushOn) return;
+        if (!data?.ok || !showPushChoices(data.categories)) pushStatus.textContent = "Push categories aren’t available right now.";
+      }
+      pushChoices.addEventListener("click", async function (e) {
+        var tile = e.target.closest("button[data-push-category]");
+        if (!tile || pushChoiceBusy || pushBusy || !pushOn) return;
+        var epoch = pushChoiceEpoch;
+        pushChoiceBusy = true;
+        pushChoices.setAttribute("aria-busy", "true");
+        pushStatus.textContent = "";
+        try {
+          var data = await E("/api/push/preferences", {method:"POST",body:{category:tile.dataset.pushCategory,enabled:tile.getAttribute("aria-pressed") !== "true"}});
+          if (epoch !== pushChoiceEpoch) return;
+          if (!data?.ok || !showPushChoices(data.categories)) throw new Error("Couldn’t save this push category.");
+        } catch (_) {
+          if (epoch === pushChoiceEpoch) pushStatus.textContent = "Couldn’t save this push category.";
+        } finally {
+          pushChoiceBusy = false;
+          pushChoices.removeAttribute("aria-busy");
+        }
+      });
       pushStatus.className = "mp-notice-error"; pushStatus.setAttribute("role","status");
       function setPush(on) {
         pushOn = on;
+        if (!on) { ++pushChoiceEpoch; pushChoices.hidden = true; }
         pushToggle.setAttribute("aria-checked",String(on));
       }
       setPush(false);
-      pushRow.appendChild(pushToggle); o.appendChild(pushStatus);
-      Et().then(function (subscription) { if (!pushChanged) setPush(!!subscription); });
+      pushRow.appendChild(pushToggle); o.appendChild(pushChoices); o.appendChild(pushStatus);
+      Et().then(function (subscription) { if (!pushChanged) { setPush(!!subscription); if (subscription) loadPushChoices(); } });
       pushToggle.addEventListener("click", async function () {
         if (pushBusy) return;
         var on = !pushOn;
@@ -7689,8 +7743,9 @@
           var subscription = await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:xt(Ct)});
           var result = await E("/api/push/subscribe",{method:"POST",body:{subscription:subscription.toJSON()}});
           if (!result?.ok) throw new Error(result?.error || "Couldn’t save push settings.");
+          loadPushChoices();
         } catch (error) {
-          setPush(!on); pushStatus.textContent = error?.message || "Couldn’t update push settings.";
+          setPush(!on); if (pushOn) loadPushChoices(); pushStatus.textContent = error?.message || "Couldn’t update push settings.";
         } finally {
           pushBusy = false; pushToggle.removeAttribute("aria-busy");
           pushToggle.removeAttribute("aria-disabled");
