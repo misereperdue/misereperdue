@@ -6,8 +6,8 @@ var MPMask3D = (function () {
         a = 0,
         r = null,
         n = null,
-        loop = null, envTarget = null;
-      function sheetOpen() { return document.hidden || document.documentElement.classList.contains("mp-pay-open"); }
+        loop = null, envTarget = null, io = null, inView = true;
+      function sheetOpen() { return !inView || document.hidden || document.documentElement.classList.contains("mp-pay-open"); }
       var painted = false, still = e.querySelector("[data-mask-still]");
       function noteReady() {
         if (painted) return;
@@ -18,6 +18,10 @@ var MPMask3D = (function () {
       }
       function kickLoop() {
         if (!t && !a && loop && !sheetOpen()) a = requestAnimationFrame(loop);
+      }
+      if(window.IntersectionObserver){
+        io=new IntersectionObserver(function(entries){inView=entries[0].isIntersecting;if(inView)kickLoop();});
+        io.observe(e);
       }
       window.addEventListener("mp-pay-open", kickLoop);
       document.addEventListener("visibilitychange", kickLoop);
@@ -637,6 +641,7 @@ var MPMask3D = (function () {
           window.removeEventListener("mp-pay-open", kickLoop);
           document.removeEventListener("visibilitychange", kickLoop);
           if (a) cancelAnimationFrame(a);
+          if(io)io.disconnect();
           if(envTarget)envTarget.dispose();
           if (r && r.disconnect(), n)
             try {
