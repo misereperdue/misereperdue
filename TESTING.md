@@ -17,3 +17,6 @@ Run `tools/test-chat-mini-link-and-powers.cjs` in Chromium and WebKit. It uses s
 
 ### Avatar crop editor
 Run `tools/test-avatar-lens-dock.cjs` with Chromium. It opens the actual Settings picker, uses a bundled fixture photo, checks compact light/dark layouts and tap targets, and exercises zoom, simulated pinch, keyboard movement, reset, cancel, and a mocked 256×256 save.
+
+### Shop checkout page
+Run `tools/test-pay-sheet.cjs` with fixture Stripe and Worker responses. Cover entry and Back, wallet and card choices, declines, quote and shipping changes, billing/renewal, and order confirmation. Use Stripe test-mode credentials for physical iPhone wallet, keyboard, redirect and retry checks; never use a live charge for QA.
