@@ -12684,7 +12684,7 @@ html body .mp-profile-bar .mp-tick.has-art .mp-tick-bars i{background:#fff}
 html body .mp-profile-bar .mp-tick.has-art .mp-profile-explicit{background:rgba(255,255,255,.85);color:rgba(0,0,0,.75)}
 html body .mp-tick.has-art .mp-tick-play .mp-pv-disc{background:rgba(255,255,255,.22);color:#fff}
 /* powers +N (per dc): smaller, SF Rounded */
-html body .mp-pb-pow-more{font:700 var(--t-caption)/1 var(--font)!important;letter-spacing:0}
+html body .mp-pb-pow-more{font:700 var(--t-micro)/1 var(--font)!important;letter-spacing:0}
 /* Badge pills, redesigned (per dc): one height, the icon in a small round chip, SF Rounded label, a soft top light
    instead of the orbiting neon ring */
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill{position:relative;overflow:hidden;letter-spacing:.01em!important;text-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:none!important}

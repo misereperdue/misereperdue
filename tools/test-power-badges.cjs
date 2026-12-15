@@ -43,6 +43,7 @@ const ids=['ink','melt','hat'];
 const shownTilts=await pill.locator('img.mp-pow-badge').evaluateAll(images=>images.map(img=>{const s=getComputedStyle(img).transform;if(s==='none')return 0;const m=new DOMMatrixReadOnly(s);return Math.round(Math.atan2(m.b,m.a)*180/Math.PI);}));
 assert.deepEqual(shownTilts.map((n,i)=>n+Number(angles[entries.findIndex(e=>e[0]===ids[i])])),[-14,3,15],'preview slots alternate by clearly different angles');
 assert.deepEqual(await pill.locator('.mp-pb-pow-more').evaluate(outlined),['0px','none']);
+assert.deepEqual(await pill.locator('.mp-pb-pow-more').evaluate(e=>{const s=getComputedStyle(e);return [s.fontSize,s.width,s.height,e.textContent];}),['9px','28px','28px','+13'],'smaller type without shrinking the count bubble');
 await pill.click();
 assert.ok((await p.locator('.mp-pb-pow-list .mp-pb-pow-item').evaluateAll(rows=>rows.every(e=>{const s=getComputedStyle(e);return s.borderTopWidth==='0px'&&s.boxShadow==='none';}))), 'all expanded pills are borderless');
 const rgb=p.locator('.mp-pb-pow-list [data-pw=rgb] img');
