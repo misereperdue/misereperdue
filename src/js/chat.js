@@ -1982,6 +1982,12 @@
     });
     return quote;
   }
+  function mpPlaceReply(row, message) {
+    const quote = mpReplyQuote(message);
+    const main = row.querySelector(".chat-msg-main");
+    const body = main?.querySelector(":scope > :is(.chat-bubble,.chat-photo-card,.chat-photo-col)");
+    if (quote && body) body.before(quote);
+  }
   function mpResyncQuotes(id, all) {
     const selectors = id ? '.chat-reply-quote[data-reply-id="'+CSS.escape(id)+'"]' : all ? ".chat-reply-quote" : '.chat-reply-quote[aria-disabled="true"]';
     c.querySelectorAll(selectors).forEach(quote=>mpReplyPaint(quote,quote.dataset.replyId,quote.closest(".chat-msg")?.dataset.dm));
@@ -3095,7 +3101,7 @@
     var composerDrafts = new Map(), composerLane = getComposerLane(), composerEpoch = 0, pickerEpoch = 0;
     var mpReplyDraft = null, replyTray = document.createElement("div");
     replyTray.className = "chat-reply-tray"; replyTray.hidden = true;
-    replyTray.innerHTML = mpReplyIcon + '<span class="chat-reply-blurb" aria-live="polite"><strong></strong><small></small></span><button type="button" aria-label="Cancel reply">×</button>';
+    replyTray.innerHTML = '<span class="chat-reply-blurb" aria-live="polite"><strong></strong><small></small></span><button type="button" aria-label="Cancel reply"><span aria-hidden="true">×</span></button>';
     a.closest(".chat-inputrow").appendChild(replyTray);
     var replyCancel = replyTray.querySelector("button");
     replyCancel.addEventListener("pointerdown",e=>e.preventDefault());
@@ -3103,9 +3109,8 @@
     function setComposerReply(id) {
       const target = mpChatReplyTarget(id, composerLane.startsWith("dm:") ? composerLane.slice(3) : null);
       const parent = (composerLane==="globe" || composerLane.startsWith("dm:")) ? target : null;
-      const pin = !id && mpReplyDraft && Te() && Se();
+      const pin = !!parent !== !!mpReplyDraft && Te() && Se();
       mpReplyDraft = parent ? id : null; replyTray.hidden = !parent;
-      c.style.setProperty("--reply-h",parent?"50px":"0px");
       if(parent){
         replyTray.querySelector("strong").textContent = "Replying to " + (mpName(parent.user) || "@"+parent.user);
         replyTray.querySelector("small").textContent = mpReplyText(parent);
@@ -6694,8 +6699,7 @@
           }
           (!e.media && mpNowListening(k, mpMusicRef(e.text) ? e.text : S, e.user, o), mpGlobeEmbed(k, e.text), mpPollRender(k, e), w.appendChild(k), o.appendChild(w));
         }
-        const quote = mpReplyQuote(e);
-        if (quote) o.querySelector(".chat-bubble")?.prepend(quote);
+        if(e.replyTo) mpPlaceReply(o, e);
         if (
           (!window.__chatBatchLoading && e.ts && Date.now() - e.ts < 2e3 && o.classList.add("chat-msg-in"),
           (place ? place(o) : (function () {
@@ -6921,7 +6925,7 @@
     mpGroupNow(node);if("pw" in e)mpPwSet(e.user,e.pw);
     if((De[prev]?.replyTo||null)!==(e.replyTo||null)){
       node.querySelector(".chat-reply-quote")?.remove();
-      const quote=mpReplyQuote(e); if(quote)node.querySelector(".chat-bubble")?.prepend(quote);
+      mpPlaceReply(node, e);
     }
     De[e.id]=e;delete De[prev];u[e.id]=true;delete u[prev];if(!e.threadId&&e.ts&&e.ts>m)m=e.ts;
     return true;

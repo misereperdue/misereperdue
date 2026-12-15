@@ -11441,7 +11441,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-rain,[data-theme="light"] html.
 html.mp-bnav main.page .forum-head>.forum-back{display:none!important}
 /* Chat: the shape floats above the message box; the list keeps clear of both */
 html.mp-bnav body.home:has(#journal.on){padding-bottom:0!important}
-html.mp-bnav .chat-msgs{min-height:calc(100vh - 14px - env(safe-area-inset-top,0px) + var(--kb-shift,0px));padding-bottom:calc(var(--chat-base-clear,112px) + var(--draft-extra,0px) + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--vr-h,0px))!important}
+html.mp-bnav .chat-msgs{min-height:calc(100vh - 14px - env(safe-area-inset-top,0px) + var(--kb-shift,0px));padding-bottom:calc(var(--chat-base-clear,112px) + var(--draft-extra,0px) + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--vr-h,0px) + var(--reply-h,0px))!important}
 /* typing: the dock steps aside and its room under the messages eases away with the keyboard (no jump, no gap above the box) */
 /* (the chat keeps its bottom room while typing: dropping it shifted the messages as the keyboard opened) */
 html.mp-bnav .mp-toast{bottom:calc(var(--mpd-clear) + 6px)}
@@ -14162,23 +14162,32 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
 @media(prefers-reduced-motion:reduce){.dmx-head .dmx-head-row>.dmx-more svg{transition:none}}
 
 
-/* Quoted replies use a compact inset rather than restyling existing bubbles. */
+/* Thread Tag keeps the reply separate from the original bubble and media. */
 .chat-react-reply{width:40px;height:40px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:none;color:var(--ink);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .chat-react-reply svg{width:20px;height:20px}
 @media(hover:hover) and (pointer:fine){.chat-react-reply:hover{background:var(--wash)}}
 .chat-react-reply:focus-visible,.chat-reply-quote:focus-visible,.chat-reply-tray button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .chat-react-reply:is(:active,.is-hover){background:var(--wash)}
-.chat-reply-quote{display:grid;gap:2px;text-align:start;max-width:100%;min-width:0;overflow:hidden;margin-block-end:var(--s-1);padding:var(--s-1) var(--s-2);border:0;border-inline-start:2px solid currentColor;border-radius:var(--r-1);background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;font:inherit;line-height:1.25}
-.chat-reply-quote strong,.chat-reply-quote span,.chat-reply-blurb>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chat-reply-quote strong{font-size:var(--t-small);font-weight:600}.chat-reply-quote span{font-size:var(--t-small);opacity:.82}
+#chat{--reply-tag-height:36px}
+#chat:has(.chat-reply-tray:not([hidden])){--reply-h:calc(var(--reply-tag-height) + var(--cr-up,8px))}
+.chat-reply-quote{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);align-items:center;gap:var(--s-2);width:fit-content;max-width:min(265px,100%);min-height:23px;min-width:0;margin:0 0 var(--s-1);padding:3px var(--s-2) 3px var(--s-1);border:0;border-radius:var(--r-pill);background:var(--chat-frost,var(--fill));color:var(--ink);text-align:start;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.chat-msg-main.is-mine>.chat-reply-quote{align-self:flex-end}
+.chat-reply-quote strong,.chat-reply-quote span,.chat-reply-blurb>*{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-reply-quote strong,.chat-reply-blurb strong{border-radius:var(--r-pill);font:650 10px/1.2 var(--font)}
+.chat-reply-quote strong::before,.chat-reply-blurb strong::before{content:"↳ ";opacity:.72}
+.chat-reply-quote strong{max-width:92px;padding:3px 6px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.chat-reply-quote span,.chat-reply-blurb small{font:450 var(--t-caption)/1.2 var(--font);color:var(--muted)}
 .chat-reply-quote[aria-disabled="true"]{cursor:default}
-.chat-photo-only>.chat-reply-quote{margin:var(--s-1)}
 .chat-reply-tray[hidden]{display:none}
-.chat-reply-tray{position:absolute;inset-inline:0;bottom:calc(100% + var(--cr-up,8px));display:flex;align-items:center;gap:var(--s-2);min-height:44px;padding-inline:var(--s-3) var(--s-1);border-radius:var(--r-3);background:var(--chat-frost,var(--bg));color:var(--ink);box-shadow:var(--shadow)}
-.chat-reply-tray>svg{width:18px;height:18px;flex:none}
-.chat-reply-blurb{flex:1;min-width:0;font:600 var(--t-small)/1.2 var(--font)}
-.chat-reply-blurb small{font:400 var(--t-small)/1.2 var(--font);color:var(--muted)}
-.chat-reply-tray>button{width:44px;height:44px;flex:none;border:0;border-radius:var(--r-3);background:none;color:inherit;font:400 var(--t-title)/1 var(--font)}
+.chat-reply-tray{position:absolute;inset-inline:54px 0;bottom:calc(100% + var(--cr-up,8px));display:flex;align-items:center;gap:var(--s-1);height:var(--reply-tag-height);padding-inline-start:var(--s-1);color:var(--ink)}
+.chat-reply-blurb{display:flex;flex:1;align-items:center;gap:var(--s-2);min-width:0}
+.chat-reply-blurb strong{flex:0 1 auto;max-width:55%;padding:5px 7px;background:var(--chat-frost-hi,var(--fill))}
+.chat-reply-blurb small{flex:1}
+.chat-reply-tray>button{position:relative;display:grid;place-items:center;width:44px;height:100%;flex:none;padding:0;border:0;border-radius:var(--r-pill);background:none;color:inherit;font:400 var(--t-title)/1 var(--font);touch-action:manipulation}
+.chat-reply-tray>button::before{content:"";position:absolute;inset-block:-4px;inset-inline:0}
+.chat-reply-tray>button>span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%}
+.chat-reply-quote:not([aria-disabled="true"]):active,.chat-reply-tray>button:active>span{background:var(--wash)}
+@media(hover:hover) and (pointer:fine){.chat-reply-quote:not([aria-disabled="true"]):hover,.chat-reply-tray>button:hover>span{background:var(--wash)}}
 .chat-msg.is-reply-target .chat-bubble{animation:mp-reply-anchor 950ms var(--ease)}
 @keyframes mp-reply-anchor{from{outline:2px solid var(--accent);outline-offset:2px}to{outline:2px solid transparent;outline-offset:2px}}
 @media(prefers-reduced-motion:reduce){.chat-msg.is-reply-target .chat-bubble{animation:none}}
