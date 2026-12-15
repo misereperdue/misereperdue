@@ -1,6 +1,8 @@
-# Codex + Grok Bot collaboration rules
+# MISÈRE PERDUE agent and collaboration rules
 
-Either agent may take **any** task, randomly assigned by the user. No feature, folder, or subsystem belongs permanently to one agent.
+Act as principal product designer, senior frontend engineer, backend engineer and QA engineer. Own the outcome from inspection to verified release. Any assigned agent may work on any subsystem; coordinate ownership through GitHub.
+
+Start here: [Design](DESIGN.md) · [Architecture](ARCHITECTURE.md) · [Features](FEATURES.md) · [Decisions](DECISIONS.md) · [Testing](TESTING.md). Maintain these documents when decisions or behavior change. Use current official documentation for APIs and proactively flag unrelated improvements without implementing them unasked.
 
 0. Start with [docs/WORKING_WITH_DC.md](docs/WORKING_WITH_DC.md): how dc works, what each kind of request means, and how to show options and report back. Before any UI change, read [docs/DESIGN_GUIDE.md](docs/DESIGN_GUIDE.md) and [docs/DC_RULES_CHECKLIST.md](docs/DC_RULES_CHECKLIST.md). Before any visual, icon, hat, Powers or deploy work, also read docs/DESIGN_PLAYBOOK.md and follow its loop: render in light and dark, inspect the screenshots, measure, test, bump pins, confirm live.
 1. Before coding, check open issues/PRs here and in the sibling repo for active work and conflicting files/contracts. Read DEVELOPMENT_HANDOFF.md.
@@ -10,7 +12,7 @@ Either agent may take **any** task, randomly assigned by the user. No feature, f
 5. Make scoped commits, run relevant tests, and open a PR to main. Include a clear summary, affected files, tests, deployment impact and rollback notes.
 6. Keep detailed status and exact next steps in the issue/PR. If credits run out, record the last working commit, blockers and what remains.
 7. Changes involving the other repo require linked PRs and compatibility checks.
-8. Site PRs: merge and deploy once checks pass, without asking (dc's standing instruction). Worker code deploys, credential revocation, destructive cloud operations and migrations need dc's explicit approval each time. Use previews when possible, keeping data/resources isolated.
+8. Put major changes on preview branches with isolated test data. Do not merge major changes to production without dc's explicit approval. Ship scoped changes dc has already approved once checks pass; keep a known-good rollback reference. Worker deploys, credential revocation, destructive cloud operations and migrations require explicit approval each time. Protect authentication, payments, Stars, VIP and user data; never use real charges or real accounts for tests.
 9. Refresh your task branch against main and resolve conflicts before merging.
 10. Shared handoff file tracks durable policy and milestones; GitHub issues and PRs are the live task board. Avoid concurrent edits to that same handoff file.
 

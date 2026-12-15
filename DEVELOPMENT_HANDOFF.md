@@ -21,4 +21,4 @@ Use open GitHub issues and PRs as the source of truth for agent ownership, progr
 - misereperdue/misereperdue — website
 - misereperdue/misery-worker — Cloudflare Worker
 
-Site PRs merge and deploy once checks pass; Worker code deploys need dc's explicit approval (see docs/WORKING_WITH_DC.md). Coordinate API changes across repositories. See AGENTS.md.
+Approved, scoped Site PRs merge after checks. Major changes stay on a preview branch until dc explicitly approves production; Worker code deploys need dc's explicit approval each time (see docs/WORKING_WITH_DC.md). Coordinate API changes across repositories. See AGENTS.md.
