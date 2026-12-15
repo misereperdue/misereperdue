@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Aura">
+ <defs>
+  <linearGradient id="rim" x1=".28" x2=".71" y2="1"><stop stop-color="#debeee"/><stop offset=".42" stop-color="#debeee" stop-opacity=".94"/><stop offset="1" stop-color="#895fa9"/></linearGradient>
+  <linearGradient id="bowl" x1=".16" x2=".44" y2="1"><stop stop-color="#654478"/><stop offset=".28" stop-color="#452958"/><stop offset=".63" stop-color="#9267ac"/><stop offset="1" stop-color="#c39cdb"/></linearGradient>
+  <radialGradient id="light" cx=".48" cy=".90" r=".72"><stop stop-color="#c39cdb" stop-opacity=".82"/><stop offset=".72" stop-color="#9267ac" stop-opacity="0"/></radialGradient>
+  <radialGradient id="soft" cx=".67" cy=".19" r=".61"><stop stop-color="#debeee" stop-opacity=".26"/><stop offset=".78" stop-color="#debeee" stop-opacity="0"/></radialGradient>
+  <linearGradient id="porcelain" x1=".28" x2=".62" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#fff"/><stop offset="1" stop-color="#e4e4e9"/></linearGradient>
+  <radialGradient id="pearl" cx=".28" cy=".22" r=".86"><stop stop-color="#fff"/><stop offset=".47" stop-color="#f5fcff"/><stop offset="1" stop-color="#aad5e8"/></radialGradient>
+  <filter id="raised" x="-50%" y="-50%" width="200%" height="210%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="4" stdDeviation="3.2" flood-color="#2b1738" flood-opacity=".50"/></filter>
+  <path id="shell" d="M64 11C75 1 93 7 99 20Q104 29 103 35C123 37 129 62 115 75Q111 79 106 81C113 98 96 117 79 113Q73 112 70 110C59 128 34 121 29 104Q27 100 28 94C10 94 0 74 10 60Q13 55 18 53C8 36 19 17 38 16Q47 16 52 20Q56 14 64 11Z"/>
+  <g id="glyph" transform="translate(64 64) scale(0.79) translate(-64 -64)"><path d="M47 45h34c6 0 11 5 11 11v16c0 6-5 11-11 11H61L49 93q-4 3-4-2v-8c-5-1-9-5-9-11V56c0-6 5-11 11-11Z M50 31a5 5 0 1 0 10 0 5 5 0 0 0-10 0ZM30 40a4.5 4.5 0 1 0 9 0 4.5 4.5 0 0 0-9 0ZM88 35a4.5 4.5 0 1 0 9 0 4.5 4.5 0 0 0-9 0ZM95 83a4.5 4.5 0 1 0 9 0 4.5 4.5 0 0 0-9 0ZM69 97a4.5 4.5 0 1 0 9 0 4.5 4.5 0 0 0-9 0ZM25 70a3.5 3.5 0 1 0 7 0 3.5 3.5 0 0 0-7 0Z" fill-rule="evenodd"/></g>
+ </defs><g transform="rotate(-4 64 64) translate(64 64) scale(.96) translate(-64 -64)">
+ <use href="#shell" fill="url(#rim)"/>
+ <g transform="translate(64 64) scale(.905) translate(-64 -64)">
+   <use href="#shell" fill="url(#bowl)"/><use href="#shell" fill="url(#light)"/><use href="#shell" fill="url(#soft)"/>
+ </g>
+ <use href="#glyph" fill="#2b1738" opacity=".44" transform="translate(0 2.0)" filter="url(#raised)"/>
+ <use href="#glyph" fill="#debeee" opacity=".9" transform="translate(0 1.6)"/>
+ <use href="#glyph" fill="url(#porcelain)"/>
+ </g></svg>

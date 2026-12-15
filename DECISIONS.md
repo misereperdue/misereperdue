@@ -8,3 +8,4 @@ Update this record when dc makes or reverses a decision. Link the issue or PR wh
 | Settings | Flat cards and Recessed Off/On notification control ([#847](https://github.com/misereperdue/misereperdue/pull/847)) | Smoke and other heavy glass treatments; one-sheet no-card look |
 | Identity | System rounded typography where available; preserve Space Age text and the eyes mark | Changing brand marks, typography exceptions or deployed assets without approval |
 | Shop | No Globe card on the Shop page | Restoring the Globe promo without a new decision |
+| Power catalog icons | Dark molded glass, smaller glyphs, four shape families plus Glitch, and varied small tilts. Keep Aura and Glitch; use Orbit for Sphere, a connected beanie for Hat, saturated RGB glass, black Chanel and patterned Louis. No outline on the profile Powers pill. | No changes to avatar effects, account badges, power IDs, balances, prices or ownership. Display names: Chanel, Louis, Dark Ruby. |

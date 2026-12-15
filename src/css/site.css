@@ -8402,12 +8402,12 @@ input[type=checkbox]:not(.mp-check-cb):not(.chat-poll-cb):focus-visible{outline:
 .mp-pb-act:disabled{opacity:.5}
 /* ===== Powers & Stars (per dc) ===== */
 .mp-pb-pow{margin:8px 0 0}
-.mp-pb-pow-pill{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:42px;padding:4px 8px 4px 16px;border:0;border-radius:999px;background:var(--fill,rgba(128,128,128,.12));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 250ms,transform 250ms cubic-bezier(.32,.72,0,1)}
+.mp-pb-pow-pill{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:42px;padding:4px 8px 4px 16px;border:0;border-radius:999px;background:var(--fill,rgba(128,128,128,.12));color:var(--ink);font:inherit;font-size:13px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 250ms,transform 250ms cubic-bezier(.32,.72,0,1)}
 .mp-pb-pow-pill:active{transform:scale(.98)}
 .mp-pb-pow-k{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
 .mp-pb-pow-k svg{width:16px;height:16px;color:var(--accent)}
-.mp-pb-pow-k svg:not(.mp-pow-svg) path{fill:currentColor}
-.mp-pow-svg{width:62%;height:62%;display:block;color:inherit}
+.mp-pb-pow-k svg path{fill:currentColor}
+.mp-pow-badge{display:block;width:100%;height:100%;object-fit:contain}
 .pw-chip i{display:grid;place-items:center;width:18px;height:18px}
 .mp-pb-pow-icons .pow-ico{width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:15px}
 .mp-pb-pow-chev{width:15px;height:15px;margin-left:2px;color:var(--muted);transition:transform 420ms cubic-bezier(.32,.72,0,1)}
@@ -10883,44 +10883,11 @@ html.mp-morphing :is(.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-g
 .mp-ntf-row{display:flex;align-items:center;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
 .mp-ntf-row.is-link:active{background:color-mix(in srgb,var(--ink) 6%,transparent);transform:scale(.985)}
 .mp-ntf-list .mp-ntf-h{padding-left:12px}
-/* ===== Power bubbles (per dc): every power's round icon bubble has its own look, on profiles
-   (Powers row + list), in the Powers menu (rows, page hero, shop cards) and in the combo chips. ===== */
-.pw-ico,.pw-ico-lg{border-radius:50%!important}
-:is(.pow-ico,.pw-ico,.pw-chip i)[data-pw]{position:relative;display:grid;place-items:center;border-radius:50%;overflow:hidden;color:#fff;background:#3a4258;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -6px 10px -6px rgba(0,0,0,.35)}
+/* Power portraits are self-framed. Keep the older round well only for unknown/emoji icons. */
+.pw-ico,.pw-ico-lg{border-radius:50%}
+:is(.pow-ico,.pw-ico,.pw-chip i)[data-pw]{display:grid;place-items:center;border-radius:50%;color:#fff;background:#3a4258;box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
 .pw-chip i[data-pw]{width:22px;height:22px}
-.pw-chip i[data-pw] .mp-pow-svg{width:66%;height:66%}
-:is(.pow-ico,.pw-ico,.pw-chip i)[data-pw] .mp-pow-svg{position:relative;z-index:1}
-/* Glow: a lit ice orb with a soft halo */
-[data-pw="glow"]:is(.pow-ico,.pw-ico,i){color:#0a1d3a!important;background:radial-gradient(circle at 50% 45%,#f4fbff 0,#c4e6fb 42%,#7fbde9 100%)!important;box-shadow:0 0 10px rgba(169,215,245,.75),inset 0 1px 0 rgba(255,255,255,.7)!important}
-/* Ink: deep pink ink with a wet sheen */
-[data-pw="ink"]:is(.pow-ico,.pw-ico,i){background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),transparent 30%),linear-gradient(150deg,#ff7fb8 0,#d81b6b 55%,#6a0a3d 100%)!important}
-/* Bubble: a glossy soap bubble */
-[data-pw="bubble"]:is(.pow-ico,.pw-ico,i){background:radial-gradient(circle at 30% 26%,#fff 0 7%,rgba(255,255,255,.35) 8% 18%,transparent 19%),radial-gradient(circle at 50% 55%,#c9b2ff 0,#9b74f7 55%,#5b37c7 100%)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35),inset 0 -6px 10px -6px rgba(0,0,0,.3)!important}
-/* Echo: rings spreading out */
-[data-pw="echo"]:is(.pow-ico,.pw-ico,i){background:radial-gradient(circle,#2fc4b8 0 26%,transparent 27%),repeating-radial-gradient(circle,#1a9e94 0 3px,#27b8ad 3px 6px)!important}
-/* Glitch: dark screen with a red/cyan split */
-[data-pw="glitch"]:is(.pow-ico,.pw-ico,i){color:#e9fdff!important;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 4px),#141a2e!important;box-shadow:inset 2px 0 0 rgba(255,42,109,.9),inset -2px 0 0 rgba(5,217,232,.9),inset 0 1px 0 rgba(255,255,255,.15)!important}
-/* Melt: warm molten amber, darker where it pools */
-[data-pw="melt"]:is(.pow-ico,.pw-ico,i){color:#3b1400!important;background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.45),transparent 30%),linear-gradient(180deg,#ffe08a 0,#ffb020 50%,#e8641a 100%)!important}
-/* Aura: soft pastel mist with a glow */
-[data-pw="aura"]:is(.pow-ico,.pw-ico,i){color:#4a2d8f!important;background:radial-gradient(circle at 28% 30%,#ffd9f0,transparent 60%),radial-gradient(circle at 72% 72%,#c4e3ff,transparent 62%),#e6dcff!important;box-shadow:0 0 10px rgba(196,160,255,.55),inset 0 1px 0 rgba(255,255,255,.6)!important}
-/* Halo: a mint ring around a dark centre */
-[data-pw="halo"]:is(.pow-ico,.pw-ico,i){color:#7dffb2!important;background:#10203a!important;box-shadow:inset 0 0 0 2px #7dffb2,0 0 8px rgba(125,255,178,.45)!important}
-/* RGB: a full rainbow wheel */
-[data-pw="rgb"]:is(.pow-ico,.pw-ico,i){background:conic-gradient(from 210deg,#ff3b30,#ff9500,#ffcc00,#34c759,#5ac8fa,#007aff,#af52de,#ff3b30)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)!important}
-[data-pw="rgb"]:is(.pow-ico,.pw-ico,i) .mp-pow-svg{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
-/* Sphere: a glass marble */
-[data-pw="sphere"]:is(.pow-ico,.pw-ico,i){background:radial-gradient(circle at 34% 28%,#fff 0 9%,#d6eeff 20%,#6fb3ea 55%,#1d3d72 100%)!important;box-shadow:inset 0 -4px 8px rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.4)!important}
-/* Gem charms: faceted cuts */
-[data-pw="diamond"]:is(.pow-ico,.pw-ico,i){color:#0a3560!important;background:conic-gradient(from 45deg,#f1f9ff,#a9d8fb,#eef8ff,#7cb9ea,#f1f9ff,#a9d8fb,#eef8ff,#7cb9ea,#f1f9ff)!important}
-[data-pw="emerald"]:is(.pow-ico,.pw-ico,i){background:conic-gradient(from 45deg,#8ff3bd,#1fa463,#79e6ac,#0d6b3e,#8ff3bd,#1fa463,#79e6ac,#0d6b3e,#8ff3bd)!important}
-[data-pw="heart"]:is(.pow-ico,.pw-ico,i){background:radial-gradient(circle at 40% 30%,#fbf6ea,#e7dcc2 60%,#c4b391)!important;color:#7a0d22!important}
-[data-pw="ruby"]:is(.pow-ico,.pw-ico,i){background:conic-gradient(from 45deg,#ff9aae,#d91a44,#ff8098,#8a0b26,#ff9aae,#d91a44,#ff8098,#8a0b26,#ff9aae)!important}
-[data-pw="charm"]:is(.pow-ico,.pw-ico,i){background:radial-gradient(circle at 50% 32%,#f6e3ff 0 8%,#b98cff 34%,#6a3fd1 68%,#2b1a5c 100%)!important}
-[data-pw="hat"]:is(.pow-ico,.pw-ico,i){background:radial-gradient(circle at 40% 30%,#6f86d6,#2c3f86 60%,#18244f)!important}
-[data-pw="couture"]:is(.pow-ico,.pw-ico,i){background:radial-gradient(circle at 38% 30%,#f7efe0,#e3d4ba 60%,#c8b593)!important;color:#141416!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.6)!important}
-/* Louis: checker dome on a black disc (per dc: option B in black) */
-[data-pw="louis"]:is(.pow-ico,.pw-ico,i){background:radial-gradient(circle at 40% 30%,#45454c,#1a1a1e 60%,#060607)!important;color:#f2f2f4!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)!important}
+:is(.pow-ico,.pw-ico,.pw-chip i)[data-pw]:has(>.mp-pow-badge){background:none;box-shadow:none;border-radius:0;overflow:visible}
 
 /* Clothing: add to bag as usual; payment waits on the drop countdown. */
 /* Notification avatars open that person's profile */

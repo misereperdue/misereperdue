@@ -320,7 +320,7 @@
     return '<p class="pay-pow-h">Enough to purchase these powers' + (count ? "<span>" + count + "</span>" : "") + "</p>" +
       '<div class="pay-pow-row">' + can.map(function (x) {
         var ico = (window.MPPowerIcon && MPPowerIcon(x.id)) || esc(x.icon || ""), own = !!owned[x.id];
-        return '<span class="pay-pow-chip' + (own ? " is-own" : "") + '" data-pw="' + esc(x.id) + '"><span class="pay-pow-ico">' + ico + "</span><b>" + esc(x.name) + "</b><small>" +
+        return '<span class="pay-pow-chip' + (own ? " is-own" : "") + '" data-pw="' + esc(x.id) + '"><span class="pay-pow-ico">' + ico + "</span><b>" + esc(window.MPPowerName ? MPPowerName(x.id, x.name) : x.name) + "</b><small>" +
           (own ? tick + "Owned" : star + Number(x.price).toLocaleString("en-US")) + "</small></span>";
       }).join("") + "</div>";
   }

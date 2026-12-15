@@ -8926,7 +8926,17 @@
     powMap = {},
     powCat = null;
   function powKeep(j) {
-    j && (j.catalog || []).forEach(function (p) { powMap[p.id] = p; });
+    j && (j.catalog || []).forEach(function (p) {
+      if (window.MPPowerName) {
+        p.name = MPPowerName(p.id, p.name);
+        if (p.id === "hat") (p.settings || []).forEach(function (setting) {
+          (setting.options || []).forEach(function (option) {
+            if (option.requires) option.label = MPPowerName(option.requires, option.label);
+          });
+        });
+      }
+      powMap[p.id] = p;
+    });
     return j;
   }
   function powCatalog() {
@@ -8943,7 +8953,8 @@
     return '<span class="pow-ico" data-pw="' + x((p && p.id) || "") + '" aria-hidden="true">' + ico + "</span>";
   }
   function powName(id) {
-    return (powMap[id] && powMap[id].name) || id;
+    var fallback = (powMap[id] && powMap[id].name) || id;
+    return window.MPPowerName ? MPPowerName(id, fallback) : fallback;
   }
   /* Pill under the stars/badges row: 3 power bubbles (switched-on first) and a round +N bubble for the
      rest; tap to list them all (per dc). */
@@ -8967,13 +8978,13 @@
     function paint() {
       b.innerHTML =
         '<span class="mp-pb-pow-k"><svg ' + MP_IC + ">" + POW_ICON + '</svg>Powers</span><span class="mp-pb-pow-icons">' +
-        ids.slice().sort(function (a, c) { return (on.indexOf(c) >= 0) - (on.indexOf(a) >= 0); }).slice(0, MAX).map(function (id) { return powIco(powMap[id]); }).join("") +
+        ids.slice().sort(function (a, c) { return (on.indexOf(c) >= 0) - (on.indexOf(a) >= 0); }).slice(0, MAX).map(function (id) { return powIco(powMap[id] || { id: id }); }).join("") +
         (ids.length > MAX ? '<span class="mp-pb-pow-more" aria-label="' + (ids.length - MAX) + ' more">+' + (ids.length - MAX) + "</span>" : "") +
         '<svg class="mp-pb-pow-chev" ' + MP_IC + '><path d="M7 10c2 0 4 4 5 4s3-4 5-4"/></svg></span>';
       b.setAttribute("aria-label", ids.length + (ids.length === 1 ? " power" : " powers") + ", show all");
       list.innerHTML = ids
         .map(function (id) {
-          return '<div class="mp-pb-pow-item' + (on.indexOf(id) >= 0 ? " on" : "") + '">' + powIco(powMap[id]) + "<span>" + x(powName(id)) + "</span></div>";
+          return '<div class="mp-pb-pow-item' + (on.indexOf(id) >= 0 ? " on" : "") + '">' + powIco(powMap[id] || { id: id }) + "<span>" + x(powName(id)) + "</span></div>";
         })
         .join("");
     }
@@ -9100,8 +9111,8 @@
       bubble: { special: { aura: "Aura can match your bubble colour" } },
       aura:   { special: { bubble: "Can match your bubble colour" } },
       hat:    { special: { sphere: "Sits on top of the orb" } },
-      couture:{ clash: { hat: "Worn instead of your Hat", louis: "Worn instead of the Louis Beanie" }, special: { sphere: "Sits on top of the orb" } },
-      louis:  { clash: { hat: "Worn instead of your Hat", couture: "Chanel Beanie is worn instead" }, special: { sphere: "Sits on top of the orb" } }
+      couture:{ clash: { hat: "Worn instead of your Hat", louis: "Worn instead of Louis" }, special: { sphere: "Sits on top of the orb" } },
+      louis:  { clash: { hat: "Worn instead of your Hat", couture: "Chanel is worn instead" }, special: { sphere: "Sits on top of the orb" } }
     };
     function combos(p) {
       var cat = (st.catalog || []).filter(function (q) { return q.id !== p.id; });
