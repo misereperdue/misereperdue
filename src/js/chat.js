@@ -1753,8 +1753,13 @@
     mpPBclose(!0);
     var route = location.hash, rq = ++mpPBreq,
       host = MPProfiles.topBar(), chatHost = host?.classList.contains("dmx-head") ? host : null,
-      cached = mpPBget(u);
+      own = s && pwKey(u) === pwKey(s.username);
     if (chatHost) window.MPDM?.dismiss();
+    // The authenticated snapshot already has the fields this card uses.
+    // Do not gate its first paint on a request for our own public profile,
+    // or restart the morph when that redundant request returns.
+    if (own) return mpPBshow(Object.assign({}, s), anchor, rq, !1, u);
+    var cached = mpPBget(u);
     if (cached) mpPBshow(cached, anchor, rq, !0, u);
     E("/api/user/" + encodeURIComponent(u))
       .then(function (t) {
