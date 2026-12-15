@@ -147,7 +147,7 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    assert.equal(details.badgeRadius,'50%');
    assert.notEqual(details.badgeBackground,'rgba(0, 0, 0, 0)');
    assert.deepEqual([details.land,details.sea],theme==='light'?['#243e60','#b3cbe2']:['#ebf6ff','#6b99c4']);
-   assert.ok(look.fits,'category labels and checks fit inside the tiles');
+   assert.ok(look.fits,'category labels and checks fit inside the tiles: '+JSON.stringify(look.boxes));
    assert.deepEqual(look.borders,['0px','0px','0px','0px','0px']);
    assert.equal(look.boxes[0].y,look.boxes[1].y);
    assert.equal(look.boxes[2].y,look.boxes[3].y);
