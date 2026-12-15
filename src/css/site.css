@@ -1390,62 +1390,7 @@ textarea {
     transform: none;
   }
 }
-/* Shop’s compact community intro. The live globe stays in the header so
-   expanding the feature rows never rescales or restarts the canvas. */
 #shop-grid{isolation:isolate}
-#shop-grid .globe-promo{
-  --gp-bg:#0c1230;--gp-ink:#f5f5f7;--gp-sub:rgba(214,233,248,.78);
-  --gp-accent:#a9d7f5;--gp-cta-ink:#0a1230;
-  grid-column:1/-1;min-width:0;overflow:hidden;border-radius:var(--r-4);
-  background:var(--gp-bg);box-shadow:inset 0 0 0 1px var(--glass-hairline-color,var(--stroke));color:var(--gp-ink)
-}
-[data-theme="light"] #shop-grid .globe-promo{
-  --gp-bg:#e7ebf3;--gp-ink:#0a0f29;--gp-sub:rgba(10,18,48,.72);
-  --gp-accent:#0a1230;--gp-cta-ink:#fff
-}
-#shop-grid .globe-promo[hidden]{display:none}
-.gp-photo{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;
-  gap:var(--s-2);min-height:88px;padding:var(--s-3) var(--s-4);list-style:none;cursor:pointer;
-  background:radial-gradient(ellipse at 85% 50%,color-mix(in srgb,var(--gp-accent) 12%,transparent),transparent 72%);
-  -webkit-tap-highlight-color:transparent}
-.gp-photo::-webkit-details-marker{display:none}
-.gp-photo::marker{content:""}
-.gp-photo:focus-visible,.gp-detail button:focus-visible{outline:2px solid var(--gp-accent);outline-offset:-3px}
-.gp-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;color:var(--gp-accent);pointer-events:none;
-  -webkit-mask-image:linear-gradient(90deg,transparent 35%,#000 78%);mask-image:linear-gradient(90deg,transparent 35%,#000 78%);}
-.gp-text,.gp-chevron{position:relative}
-.gp-text{display:grid;gap:var(--s-1);min-width:0}
-.gp-title{font:650 var(--t-headline)/1.1 var(--font);letter-spacing:-.02em}
-.gp-line{font:400 var(--t-small)/1.2 var(--font);color:var(--gp-sub)}
-.gp-chevron{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:var(--r-pill);
-  background:color-mix(in srgb,var(--gp-bg) 38%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gp-ink) 16%,transparent);
-  -webkit-backdrop-filter:var(--glass-clear);backdrop-filter:var(--glass-clear)}
-.gp-chevron svg{width:14px;height:14px;transition:transform var(--d-fast)}
-.globe-promo[open] .gp-chevron svg{transform:rotate(180deg)}
-.gp-photo:is(:hover,:active) .gp-chevron{background:color-mix(in srgb,var(--gp-bg) 60%,transparent)}
-.gp-detail{display:grid;gap:var(--s-2);padding:0 var(--s-3) var(--s-3)}
-.gp-feature{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--s-2);min-width:0;min-height:52px;
-  padding:var(--s-2);background:color-mix(in srgb,var(--gp-ink) 7%,transparent);color:inherit;border:0;border-radius:var(--r-3);
-  font-family:var(--font);text-align:left;cursor:pointer;touch-action:manipulation}
-.gp-feature>span{grid-column:2}
-.gp-feature b,.gp-feature small{display:block}
-.gp-feature b{font-size:var(--t-small);font-weight:650}
-.gp-feature small{font-size:12px;line-height:1.3;color:var(--gp-sub)}
-.gp-feature>svg{grid-column:3;width:15px;height:15px}
-.gp-feature>.gp-feature-ico{grid-column:1;width:21px;height:21px}
-[data-theme="light"] .gp-feature [data-glass="globe"]{--mp-jigg-metal:var(--gp-ink);--mp-jigg-face:color-mix(in srgb,var(--gp-ink) 35%,white);--mp-jigg-face-low:color-mix(in srgb,var(--gp-ink) 50%,white)}
-.gp-feature:is(:hover,:active){background:color-mix(in srgb,var(--gp-ink) 12%,transparent)}
-.gp-acts{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-2);min-width:0}
-.gp-acts button{border:0;cursor:pointer;touch-action:manipulation}
-.globe-promo .gp-acct{display:inline-flex;align-items:center;gap:var(--s-2);min-height:44px;padding:0 var(--s-3);
-  border-radius:var(--r-pill);background:var(--gp-accent);color:var(--gp-cta-ink);font:600 var(--t-small) var(--font);transition:transform var(--d-fast)}
-.gp-acct svg{width:14px;height:14px}
-.globe-promo .gp-acct:active{transform:scale(.95)}
-@media(prefers-reduced-motion:no-preference){
-  .globe-promo[open] .gp-detail{animation:gp-reveal var(--d-fast) ease-out both}
-  @keyframes gp-reveal{from{opacity:.35;transform:translateY(-4px)}to{opacity:1;transform:none}}
-}
-@media(prefers-reduced-motion:reduce){.gp-chevron svg,.globe-promo .gp-acct{transition:none}}
 .lg-spin {
   width: 46px;
   height: 46px;
@@ -13446,18 +13391,6 @@ html body .mp-profile-bar .mp-settings-content .mp-settings-photo{margin:0}
 .mp-bo-t.is-main .mp-bo-num{background:var(--bo-main)}
 .mp-bo-num svg{width:11px;height:11px}
 .mp-bo-t .mp-badge-burst{background:radial-gradient(circle,color-mix(in srgb,var(--bo-main) 50%,transparent),transparent 70%)}
-/* Globe presence and recent community avatars. */
-.gp-live{display:inline-flex;align-items:center;gap:var(--s-2);font-family:var(--font);font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--gp-sub)}
-.gp-live>i[hidden],.globe-promo .gp-faces[hidden]{display:none}
-.gp-live>i{width:7px;height:7px;border-radius:50%;background:#30d158;box-shadow:0 0 0 3px rgba(48,209,88,.25);animation:gp-live 2.4s ease-in-out infinite}
-@keyframes gp-live{50%{box-shadow:0 0 0 5px rgba(48,209,88,0)}}
-@media(prefers-reduced-motion:reduce){.gp-live>i{animation:none}}
-.globe-promo .gp-faces{display:inline-flex;align-items:center}
-.globe-promo .gp-faces>.chat-avatar-wrap{width:22px!important;height:22px!important;flex:none;border-radius:50%;box-shadow:0 0 0 2px var(--gp-bg)}
-.globe-promo .gp-faces>.chat-avatar-wrap+.chat-avatar-wrap{margin-left:-7px}
-.globe-promo .gp-faces>.chat-avatar-wrap>:is(img,.chat-avatar,.chat-avatar-img){width:22px!important;height:22px!important;border-radius:50%!important;aspect-ratio:auto;border:0;font-size:11px}
-.globe-promo .gp-faces>.chat-avatar-wrap>:not(img):not(.chat-avatar):not(.chat-avatar-img){display:none!important}
-.globe-promo .gp-faces>small{margin-left:var(--s-2);font-family:var(--font);font-size:13px;font-weight:600;color:var(--gp-sub)}
 /* 500 Stars pill: the star took the accent colour, the same as the pill (per dc, Dec 8) */
 .mp-un-go .mp-star{color:currentColor}
 /* settings: sections inside Profile, Signature and Account sit closer (per dc, Dec 8) */
