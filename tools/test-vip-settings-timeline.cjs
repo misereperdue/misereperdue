@@ -1,5 +1,5 @@
 // App Settings integration with mocked VIP state and cancellation; never calls live billing.
-const pw=require('playwright'), assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
+const pw=require(process.env.MP_PLAYWRIGHT||'playwright'), assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const root=path.join(__dirname,'..'),origin='https://misereperdue.com';
 const contentTypes={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.webp':'image/webp','.json':'application/json'};
 const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'};
@@ -43,12 +43,19 @@ const engine=process.env.MP_BROWSER||'chromium';
    await p.evaluate(()=>MPChat.openUserSheet('fixture'));
    await p.locator('.mp-profile-summary-open').waitFor();
    await p.evaluate(()=>document.querySelector('.mp-profile-bar')._edit());
+   const notice=p.locator('.mp-settings-group[data-settings="Notifications"]');
+   await notice.locator('summary').click();
+   await notice.locator('.mp-notice-row').waitFor({state:'visible'});
+   const pushGap=await notice.evaluate(n=>n.querySelector('.mp-notice-row').getBoundingClientRect().top-n.querySelector('summary').getBoundingClientRect().bottom);
+   assert.ok(Math.abs(pushGap)<=1,'push box sits directly below header');
+   await notice.locator('summary').click();
    const vip=p.locator('.mp-settings-group[data-settings=VIP]');
    await vip.locator('summary').click();
-   await vip.locator('.vipc').evaluate(e=>e.setAttribute('data-test-stable','1'));
+   await vip.locator('.vipr-timeline-head').evaluate(e=>e.setAttribute('data-test-stable','1'));
    const response=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/vip'&&r.status()===200);
    letLoad();await response;
-   await vip.locator('.vipc[data-test-stable]').waitFor();
+   await vip.locator('.vipr-timeline-head[data-test-stable]').waitFor();
+   assert.equal(await vip.locator('.vipc').count(),0,'no artwork in Settings');
    const action=vip.getByRole('button',{name:'Cancel',exact:true});
    if(mode==='active'){
     await vip.getByText('VIP Monthly',{exact:true}).waitFor();
@@ -91,7 +98,7 @@ const engine=process.env.MP_BROWSER||'chromium';
     await confirm.click();
     await vip.getByText('Access ends',{exact:true}).waitFor();
     assert.equal(cancels,2); assert.equal(await action.count(),0);
-    assert.equal(await vip.locator('.vipc[data-test-stable]').count(),1,'same pass survives server repaint');
+    assert.equal(await vip.locator('.vipr-timeline-head[data-test-stable]').count(),1,'same header survives server repaint');
    }else if(mode==='granted'){
     await vip.getByText('No billing',{exact:true}).waitFor();
     assert.equal(await action.count(),0);assert.equal(await vip.locator('.vipr-price').count(),0);

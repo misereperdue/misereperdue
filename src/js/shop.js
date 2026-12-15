@@ -1010,7 +1010,7 @@ var MPShop = (function () {
         h =
           '<div class="vip-3d-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-hi="rotate"><circle cx="12" cy="12" r="10"/><path d="M2 12C7.18491 16.8269 16.4642 16.3877 22 12.3556"/><path d="M11.5368 2C6.98945 6.5 6.48414 17 11.9941 22"/></svg><span>Drag to spin</span></div></div>',
         g = n(i)
-          ? '<div class="vip-3d"><div class="vip-3d-stage"><img data-vip-still src="/' + vipProductPhoto() + '" alt="VIP card" draggable="false"></div>' + h
+          ? '<div class="vip-3d vip-pass-stage"><div class="vip-3d-stage"><img data-vip-still src="/img/vip-pass-stage.webp" alt="VIP card" fetchpriority="high" draggable="false"></div>' + h.replace('class="vip-3d-hint"', 'class="vip-3d-hint" hidden')
           : a(i)
             ? '<div class="vip-3d mask-3d"><div class="vip-3d-stage"></div>' + h
             : sk
@@ -1190,28 +1190,26 @@ var MPShop = (function () {
       ) {
         var M = p.querySelector(".vip-3d-stage"),
           S = p.querySelector(".vip-3d-hint");
-        if (M && ((t = lazy3d("MPVip3D", "js/vip3d.js?v=16", M, {
-          readExpiry: function () {
+        if (M) {
+          var touched = false;
+          function refreshVipHint() {
             var state = vipCardState.get(M);
-            return state && state.token === mpTok() ? state.until : null;
-          },
-          watchExpiry: function (notify) {
-            M.addEventListener("mp-vip-card-state", notify);
-            return function () { M.removeEventListener("mp-vip-card-state", notify); };
+            if (S) S.hidden = touched || !M.hasAttribute("data-vip-ready") || !state || state.token !== mpTok() || state.showHint !== true;
           }
-        })), S)) {
-          var C = 0,
-            E = function () {
-              (C && clearTimeout(C),
-                (C = setTimeout(function () {
-                  S.classList.remove("gone");
-                }, 800)));
-            };
-          (M.addEventListener("pointerdown", function () {
-            (C && (clearTimeout(C), (C = 0)), S.classList.add("gone"));
-          }),
-            window.addEventListener("pointerup", E),
-            window.addEventListener("pointercancel", E));
+          M.addEventListener("mp-vip-card-state", refreshVipHint);
+          M.addEventListener("mp-vip-ready", refreshVipHint);
+          M.addEventListener("pointerdown", function () { if (M.hasAttribute("data-vip-ready")) { touched = true; refreshVipHint(); } });
+          t = lazy3d("MPVip3D", "js/vip3d.js?v=17", M, {
+            readExpiry: function () {
+              var state = vipCardState.get(M);
+              return state && state.token === mpTok() ? state.until : null;
+            },
+            watchExpiry: function (notify) {
+              M.addEventListener("mp-vip-card-state", notify);
+              return function () { M.removeEventListener("mp-vip-card-state", notify); };
+            }
+          });
+          refreshVipHint();
         }
       }
       if (a(i)) {
@@ -1406,7 +1404,7 @@ var MPShop = (function () {
     var cardKey = stage || box;
     var renewal = p.querySelector(".vt-when");
     var tok = mpTok();
-    var request = { token: tok, until: null };
+    var request = { token: tok, until: null, showHint: !tok };
     vipCardState.set(cardKey, request);
     if(stage)stage.dispatchEvent(new Event("mp-vip-card-state"));
     function btn(label) {
@@ -1414,11 +1412,14 @@ var MPShop = (function () {
       return box.querySelector("#vip-buy");
     }
     if (!tok) {
+      box.removeAttribute("aria-busy");
       if (renewal) renewal.hidden = false;
       btn("Sign in to upgrade").onclick = function () { y("journal"); };
       return;
     }
-    box.innerHTML = '<button class="btn accent vip-buy" type="button" disabled><span class="btn-spin"></span></button>';
+    // No purchase control until the server confirms this account can buy VIP.
+    box.replaceChildren();
+    box.setAttribute("aria-busy", "true");
     var H = { Authorization: "Bearer " + tok };
     fetch("https://api.misereperdue.com/api/vip", { headers: H })
       .then(function (r) {
@@ -1431,6 +1432,8 @@ var MPShop = (function () {
         if (!box.isConnected || vipCardState.get(cardKey) !== request || mpTok() !== tok) return;
         if (!v || typeof v !== "object" || Array.isArray(v)) v = { unavailable: true };
         var paid = typeof v.paidThrough === "string" || typeof v.paidThrough === "number" ? new Date(v.paidThrough).getTime() : NaN;
+        box.removeAttribute("aria-busy");
+        request.showHint = (!v.unavailable && (v.vip === false || v.signedOut === true));
         request.until = v.vip === true && v.source === "subscription" && Number.isFinite(paid) && paid > Date.now() ? paid : null;
         if(stage)stage.dispatchEvent(new Event("mp-vip-card-state"));
         if (!v.vip && renewal) renewal.hidden = false;

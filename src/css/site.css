@@ -1155,7 +1155,7 @@ textarea {
   object-fit: contain;
 }
 .vip-3d-stage>img[data-vip-still]{
-  position:absolute;left:50%;top:61%;width:22.5%;height:auto;transform:translate(-50%,-50%);border-radius:var(--r-1);
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;
 }
 /* One shared placement for every 3D product viewer (VIP card, mask, any new one). */
 .vip-3d-hint {
@@ -1179,6 +1179,8 @@ textarea {
   pointer-events: none;
   transition: opacity 420ms ease;
 }
+.vip-pass-stage .vip-3d-hint[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.vip-pass-stage .vip-3d-hint svg{animation:none}}
 .vip-3d-hint svg {
   width: 15px;
   height: 15px;
@@ -14055,7 +14057,13 @@ html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--s
   .dz-range .mp-pill-ico{width:11px!important;height:11px!important}
 }
 
+/* Only the dock's inactive Globe: separate the catalogue land and sea hues. */
+#mp-dock.nv-skin-old .nv-tab[data-view="forum"]:not(:is(.on,[aria-selected="true"])) [data-glass="globe"]{--mp-jigg-metal:#34445a}
+:root[data-theme="dark"] #mp-dock.nv-skin-old .nv-tab[data-view="forum"]:not(:is(.on,[aria-selected="true"])) [data-glass="globe"]{--mp-jigg-metal:#879cbd}
+
 /* Push settings: show Home Screen guidance only when needed. */
+html body .mp-profile-bar .mp-settings-group[data-settings="Notifications"]>summary{min-height:56px;padding-block-end:var(--s-1)}
+html body .mp-profile-bar .mp-settings-group[data-settings="Notifications"]>.mp-settings-content{padding-block-start:0}
 .mp-notice-row{display:flex;align-items:center;gap:var(--s-2);
   min-height:44px;padding:var(--s-1) var(--s-3);border:0;border-radius:var(--r-3);background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink)}
 .mp-notice-icon{display:grid;place-items:center;flex:none;width:26px;height:26px}
@@ -14187,10 +14195,6 @@ html[data-theme] .chat-plus-menu .chat-pmenu-row>svg.chat-plus-jig{box-sizing:bo
 /* Settings VIP: Member Timeline, retaining the real silver pass and cut-out. */
 .vip-row-timeline .vipr{min-height:0;padding-block-start:0}
 .vipr-timeline-head{display:flex;align-items:center;gap:var(--s-2)}
-.vipr-timeline-head .vipc{position:relative;right:auto;bottom:auto;width:38px;height:53px;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
-.vipr-timeline-head .vipc-name{font-size:5px}
-.vipr-timeline-head .vipc-in{animation:none;transform:rotate(-4deg) rotateX(var(--rx)) rotateY(var(--ry))}
-.vipr-timeline-head .vipc.is-flip .vipc-in{transform:rotate(-4deg) rotateY(180deg)}
 .vipr-timeline-head .vipr-txt{min-width:0;max-width:none;flex:1;gap:2px}
 .vipr-timeline-head .vipr-id{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;margin:0}
 .vipr-timeline-head .vipr-pill{margin:0;flex:none;white-space:nowrap}

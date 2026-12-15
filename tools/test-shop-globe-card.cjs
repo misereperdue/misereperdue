@@ -31,7 +31,12 @@ try{for(const theme of ['light','dark']){
  assert.equal(await grid.getByText('A global community').count(),0);
  assert.ok(await grid.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
  if(process.env.MP_SHOTS){await p.waitForTimeout(1100);await p.screenshot({path:path.join(process.env.MP_SHOTS,mode+'-'+theme+'.png')});}
+ const globe=p.locator('#mp-dock .nv-tab[data-view="forum"]');
+ const land=()=>globe.locator('[data-glass="globe"]').evaluate(e=>getComputedStyle(e).getPropertyValue('--mp-jigg-metal').trim());
+ const resting=await land();assert.equal(resting,theme==='light'?'#34445a':'#879cbd');
  await p.evaluate(()=>window.MPNav.show('forum'));await p.locator('#forum.on').waitFor();
+ await p.waitForFunction(()=>document.querySelector('#mp-dock .nv-tab[data-view=forum]').getAttribute('aria-selected')==='true');
+ assert.notEqual(await land(),resting,'selected icon still uses its own tone');
  const signIn=p.locator('#forum.on .fd-signup p');await signIn.waitFor();assert.equal(await signIn.innerText(),'Sign in to post, reply and save posts');
  await p.evaluate(()=>window.MPNav.show('journal'));await p.locator('#journal.on').waitFor();
  await p.evaluate(()=>window.MPNav.show('shop'));await p.locator('#shop.on').waitFor();

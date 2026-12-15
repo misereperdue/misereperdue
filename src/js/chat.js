@@ -8589,7 +8589,7 @@
     var y = Math.floor(m / 12), r = m % 12;
     return "VIP for " + y + (1 === y ? " year" : " years") + (r ? " " + r + (1 === r ? " month" : " months") : "");
   }
-  /* VIP settings: use the existing pass and reflect the account’s real billing timeline. */
+  /* VIP settings: reflect the account’s real billing timeline. */
   function vipSettingsRow() {
     var row = document.createElement("div");
     row.className = "chat-xbox vip-row vip-row-timeline";
@@ -8597,39 +8597,14 @@
     var fmtShort = function (t) { return new Date(t).toLocaleDateString(void 0, { month: "short", day: "numeric" }); };
     var me = s || window.MPAuthUser || {}, numId = me.numId != null ? me.numId : null;
     var el = function (tag, cls, text) { var e = document.createElement(tag); cls && (e.className = cls); null != text && (e.textContent = text); return e; };
-    /* one card per section: paint() runs up to three times on open (cached status, live status, member number), and rebuilding it each time restarted the slide-in mid-flight */
-    var cardEl = null, boxEl = null, headEl = null;
-    function card(v) {
-      if (cardEl) { cardEl.classList.toggle("is-off", !v.vip); return cardEl; }
-      var c = cardEl = el("div", "vipc" + (v.vip ? "" : " is-off"));
-      c.setAttribute("role", "img");
-      c.innerHTML = '<div class="vipc-in"><div class="vipc-face"><span class="vipc-name"></span><span class="vipc-shine"></span></div><div class="vipc-back"><b>VIP</b><span class="vipc-back-t">misère perdue</span></div></div>';
-      var nm = String(me.username || "").toLowerCase();
-      c.querySelector(".vipc-name").textContent = nm;
-      c.setAttribute("aria-label", "VIP card" + (nm ? " for " + nm : ""));
-      var raf = 0;
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        /* tilt toward the finger or pointer; let go and it settles back into its float */
-        c.addEventListener("pointermove", function (e) {
-          var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-          cancelAnimationFrame(raf);
-          raf = requestAnimationFrame(function () { c.style.setProperty("--rx", (-y * 22).toFixed(1) + "deg"); c.style.setProperty("--ry", (x * 26).toFixed(1) + "deg"); c.style.setProperty("--gx", (50 + x * 90).toFixed(0) + "%"); c.classList.add("is-tilt"); });
-        });
-        var settle = function () { cancelAnimationFrame(raf); c.classList.remove("is-tilt"); c.style.removeProperty("--rx"); c.style.removeProperty("--ry"); };
-        c.addEventListener("pointerleave", settle);
-        c.addEventListener("pointercancel", settle);
-        c.addEventListener("click", function () { c.classList.toggle("is-flip"); });
-      }
-      return c;
-    }
+    var boxEl = null, headEl = null;
     function paint(v) {
       var sub = "subscription" === v.source, since = v.since || v.memberSince;
-      /* keep the box and its card attached across repaints so their animations never restart; clear everything else */
+      /* Keep the status header anchored across cached and live repaints. */
       var box = boxEl || (boxEl = el("div", "vipr")), txt = el("div", "vipr-txt");
-      var head = headEl || (headEl = el("div", "vipr-timeline-head")), pass = card(v);
+      var head = headEl || (headEl = el("div", "vipr-timeline-head"));
       if (head.parentNode !== box) box.prepend(head);
-      if (pass.parentNode !== head) head.prepend(pass);
-      Array.prototype.slice.call(head.childNodes).forEach(function (n) { if (n !== pass) head.removeChild(n); });
+      head.replaceChildren();
       Array.prototype.slice.call(row.childNodes).forEach(function (n) { if (n !== box) row.removeChild(n); });
       Array.prototype.slice.call(box.childNodes).forEach(function (n) { if (n !== head) box.removeChild(n); });
       txt.appendChild(el("b", "vipr-h", v.vip && sub ? "VIP Monthly" : "VIP"));
