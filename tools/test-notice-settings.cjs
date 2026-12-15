@@ -139,10 +139,13 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
     const tile=e.querySelector('button').getBoundingClientRect();
     const globe=e.querySelector('[data-glass="globe"]'), c=getComputedStyle(globe);
     const tick=e.querySelector('.mp-push-category-check');
-    return {gap:tile.top-toggle.bottom,land:c.getPropertyValue('--mp-jigg-metal').trim(),sea:c.getPropertyValue('--mp-jigg-face').trim(),round:tick.querySelector('path').getAttribute('stroke-linecap')};
+    return {gap:tile.top-toggle.bottom,land:c.getPropertyValue('--mp-jigg-metal').trim(),sea:c.getPropertyValue('--mp-jigg-face').trim(),round:tick.querySelector('path').getAttribute('stroke-linecap'),tileRadius:getComputedStyle(e.querySelector('button')).borderRadius,badgeRadius:getComputedStyle(tick).borderRadius,badgeBackground:getComputedStyle(tick).backgroundColor};
    });
    assert.ok(details.gap>=4&&details.gap<=10,JSON.stringify(details));
    assert.equal(details.round,'round');
+   assert.equal(details.tileRadius,'999px');
+   assert.equal(details.badgeRadius,'50%');
+   assert.notEqual(details.badgeBackground,'rgba(0, 0, 0, 0)');
    assert.deepEqual([details.land,details.sea],theme==='light'?['#243e60','#b3cbe2']:['#ebf6ff','#6b99c4']);
    assert.ok(look.fits,'category labels and checks fit inside the tiles');
    assert.deepEqual(look.borders,['0px','0px','0px','0px','0px']);

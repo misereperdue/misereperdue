@@ -53,6 +53,8 @@ const engine=process.env.MP_BROWSER||'chromium';
    if(mode==='active'){
     await vip.getByText('VIP Monthly',{exact:true}).waitFor();
     assert.equal(await vip.locator('.vipr-timeline li').count(),3);
+    const progress=await vip.locator('.vipr-bar i').evaluate(fill=>[getComputedStyle(fill).backgroundColor,getComputedStyle(fill).backgroundImage]);
+    assert.deepEqual(progress,['rgb(47, 184, 106)','none']);
     for(const s of ['Member since','Current period','5 days left','Upcoming renewal','CA$4.99 / 30 days'])assert.equal(await vip.getByText(s,{exact:true}).count(),1);
     assert.equal(await vip.locator('.vipr-price').evaluate(e=>getComputedStyle(e).borderRadius),'999px');
     assert.ok(await action.evaluate(e=>e.offsetHeight>=44),JSON.stringify(await action.evaluate(e=>[e.offsetHeight,e.getBoundingClientRect().height,getComputedStyle(e).minHeight])));
