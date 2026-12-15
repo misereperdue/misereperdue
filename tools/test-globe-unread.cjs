@@ -53,7 +53,7 @@ const message=(id,delta,extra)=>({id,user:'other',text:'test only',ts:t+delta,..
    const presence=head.locator('.dmx-room-online');
    await presence.waitFor();
    assert.equal(await presence.locator('img').count(),3);
-   assert.equal(await presence.innerText(),'+2','only the extra visible online users count');
+   assert.equal((await presence.innerText()).trim(),'+2','only the extra visible online users count');
    assert.ok(!(await presence.getAttribute('aria-label')).includes('hiddenfixture'));
    assert.equal(await head.locator('[data-glass=globe]').count(),1);
    const bell=head.locator('.dmx-notify');

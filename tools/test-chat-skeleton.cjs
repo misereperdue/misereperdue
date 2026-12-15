@@ -112,7 +112,7 @@ async function run(browser, theme, reduce){
     const presence=globePill.locator('.dmx-room-online');
     await presence.waitFor();
     assert.equal(await presence.locator('img').count(),3);
-    assert.equal(await presence.innerText(),'+4');
+    assert.equal((await presence.innerText()).trim(),'+4');
     assert.equal(await globePill.locator('.dmx-room-icon [data-glass="globe"]').count(),1);
     const arrangement=await globePill.evaluate(pill=>{
       const box=sel=>pill.querySelector(sel).getBoundingClientRect();
