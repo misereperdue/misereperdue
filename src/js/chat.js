@@ -3416,11 +3416,6 @@
           m.innerHTML = '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="media"><svg ' + ico + '><path d="M3 16L7.46967 11.5303C7.80923 11.1908 8.26978 11 8.75 11C9.23022 11 9.69077 11.1908 10.0303 11.5303L14 15.5M15.5 17L14 15.5M21 16L18.5303 13.5303C18.1908 13.1908 17.7302 13 17.25 13C16.7698 13 16.3092 13.1908 15.9697 13.5303L14 15.5"/><path d="M12 2.5C7.77027 2.5 5.6554 2.5 4.25276 3.69797C4.05358 3.86808 3.86808 4.05358 3.69797 4.25276C2.5 5.6554 2.5 7.77027 2.5 12C2.5 16.2297 2.5 18.3446 3.69797 19.7472C3.86808 19.9464 4.05358 20.1319 4.25276 20.302C5.6554 21.5 7.77027 21.5 12 21.5C16.2297 21.5 18.3446 21.5 19.7472 20.302C19.9464 20.1319 20.1319 19.9464 20.302 19.7472C21.5 18.3446 21.5 16.2297 21.5 12"/><path d="M21.5 6H18M18 6H14.5M18 6V2.5M18 6V9.5"/></svg><span>Add media</span></button>' +
             '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="music">' + mpMusicMenuIcon() + '<span>Music</span></button>' +
             '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="gif"><svg ' + ico.replace('0 0 24 24', '-9.6 -9.6 43.2 43.2') + '><path d="M6.66667 19.5H8V21C8 21.5523 7.55228 22 7 22H5C4.44772 22 4 21.5523 4 21V17C4 16.4477 4.44772 16 5 16H7C7.55228 16 8 16.4477 8 17M11 16H12.5M12.5 16H14M12.5 16V22M11 22H12.5M12.5 22H14M20 16H18C17.4477 16 17 16.4477 17 17V19M17 19V22M17 19H19.5"/><path d="M20 13V10.6569C20 9.83935 20 9.4306 19.8478 9.06306C19.6955 8.69552 19.4065 8.40649 18.8284 7.82843L14.0919 3.09188C13.593 2.593 13.3436 2.34355 13.0345 2.19575C12.9702 2.165 12.9044 2.13772 12.8372 2.11401C12.5141 2 12.1614 2 11.4558 2C8.21082 2 6.58831 2 5.48933 2.88607C5.26731 3.06508 5.06508 3.26731 4.88607 3.48933C4 4.58831 4 6.21082 4 9.45584V13M13 2.5V3C13 5.82843 13 7.24264 13.8787 8.12132C14.7574 9 16.1716 9 19 9H19.5"/></svg><span>GIFs</span></button>' +
-            (window.mpPollOn
-              ? mpIsVip()
-                ? '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="poll"><svg ' + ico + '><path d="M21 21H10C6.70017 21 5.05025 21 4.02513 19.9749C3 18.9497 3 17.2998 3 14V3"/><path d="M13 10L13 21"/><path d="M18 13L18 21"/><path d="M8 13L8 20"/><path d="M21 7.98693C19.16 7.98693 17.1922 8.24252 15.8771 6.49346C14.3798 4.50218 11.6202 4.50218 10.1229 6.49346C8.80782 8.24252 6.84003 7.98693 5 7.98693H3"/></svg><span>Poll</span></button>'
-                : '<button type="button" role="menuitem" class="chat-pmenu-row is-locked" data-act="poll-locked" aria-disabled="true"><svg ' + ico + '><path d="M21 21H10C6.70017 21 5.05025 21 4.02513 19.9749C3 18.9497 3 17.2998 3 14V3"/><path d="M13 10L13 21"/><path d="M18 13L18 21"/><path d="M8 13L8 20"/><path d="M21 7.98693C19.16 7.98693 17.1922 8.24252 15.8771 6.49346C14.3798 4.50218 11.6202 4.50218 10.1229 6.49346C8.80782 8.24252 6.84003 7.98693 5 7.98693H3"/></svg><span>Poll</span><em>VIP</em></button>'
-              : '') +
             '<div class="chat-pmenu-sep" role="separator"></div><button type="button" role="menuitem" class="chat-pmenu-row chat-misery-fm" aria-label="misery fm"><span class="chat-misery-fm-logo" role="img" aria-label="misery fm"></span><em' + (window.MPFM && MPFM.isLive() ? ' class="chat-fm-pill">LIVE' : ">") + "</em></button>";
           m.querySelector('[data-act="media"]').addEventListener("click", function () { close(); f.setAttribute("accept", "image/*,video/*"); pickerEpoch = composerEpoch; f.click(); });
           /* no Globe row in the + menu any more (per dc, Dec 3); Discuss on a Globe post still attaches it */
@@ -3428,11 +3423,7 @@
           m.querySelector('[data-act="gif"]').addEventListener("click", function (e) { e.stopPropagation(); mpMorph(m, "gif", close); });
           m.querySelector('[data-act="gif"]').addEventListener("pointerdown", function () { mpGifKey(); }, { passive: !0 });
           m.querySelector('.chat-misery-fm').addEventListener('click', function (event) { event.stopPropagation(); if (window.MPFM && MPFM.mount) mpMorph(m, "fm", close); else { close(); window.MPFM && MPFM.open(); } });
-          var pq = m.querySelector('[data-act="poll"]');
-          pq && pq.addEventListener("click", function (e) { e.stopPropagation(); if (!mpIsVip()) return mpToast("Polls are a VIP perk"); mpMorph(m, "poll", close); });
-          var plk = m.querySelector('[data-act="poll-locked"]');
-          plk && plk.addEventListener("click", function (e) { e.stopPropagation(); mpToast("Polls are a VIP perk"); });
-            ["music","globe","poll"].forEach(function (k) {
+            ["music","globe"].forEach(function (k) {
               var b = m.querySelector('[data-act="' + k + '"]');
               if (b) b.addEventListener("pointerdown", function () { prefetchKind(k); }, { passive: !0 });
             });
@@ -3478,7 +3469,6 @@
           if (historyToken !== d || !s) return;
           e && e.caps && e.caps.private && mpPMEnable();
           if (e?.caps?.chatReply) mpChatReplyEnabled = true;
-          e && e.caps && e.caps.poll && (window.mpPollOn = !0);
           e && e.badges && (T = Object.assign(Object.create(null), e.badges));
           e && e.pw && mpPwMerge(e.pw, !0);
           if(!e||!Array.isArray(e.messages))throw Error("History unavailable");
@@ -4645,7 +4635,6 @@
     window.mpAt = mpAt;
   } catch (_) {}
 
-  function mpIsVip() { return !!(s && (s.member || s.owner)); }
 
   /* Globe embed composer preview (per dc): FLIP from tapped row into the
      message-bar slot (same radius/height/width as .chat-inputbar). X occupies
@@ -5073,7 +5062,7 @@
       if (typeof m._rebuildPlus === "function") {
         if (m._dispose) { try { m._dispose(); } catch (e) {} m._dispose = null; }
         var rBig = m.getBoundingClientRect();
-        m.classList.remove("chat-pbig", "chat-pbig-poll", "chat-pbig-music", "chat-pbig-fm", "chat-pbig-globe", "chat-pbig-gif");
+        m.classList.remove("chat-pbig", "chat-pbig-music", "chat-pbig-fm", "chat-pbig-globe", "chat-pbig-gif");
         m.style.height = ""; m.style.width = ""; m.style.maxHeight = ""; m.style.bottom = ""; m.style.transformOrigin = "";
         m.setAttribute("role", "menu"); m.removeAttribute("aria-label");
         m._rebuildPlus();
@@ -5087,11 +5076,11 @@
       }
       close(); setTimeout(function () { var g = row.querySelector(".chat-plus"); g && g.click(); }, 200);
     };
-    m.classList.add("chat-pbig", kind === "poll" ? "chat-pbig-poll" : kind === "music" ? "chat-pbig-music" : kind === "fm" ? "chat-pbig-fm" : kind === "gif" ? "chat-pbig-gif" : "chat-pbig-globe");
+    m.classList.add("chat-pbig", kind === "music" ? "chat-pbig-music" : kind === "fm" ? "chat-pbig-fm" : kind === "gif" ? "chat-pbig-gif" : "chat-pbig-globe");
     var hd = '<div class="chat-pbig-hd"><button type="button" class="chat-pbig-btn" data-x="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6C15 6 9.00001 10.4189 9 12C8.99999 13.5812 15 18 15 18"/></svg></button><b>' + (kind === "poll" ? "New poll" : kind === "gif" ? "GIFs" : kind === "fm" ? "misery fm" : kind === "music" ? '<span class="chat-music-heading">Music</span>' : "Globe") + '</b><button type="button" class="chat-pbig-btn" data-x="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18.9991 19L5 5.00098"/><path d="M19 5L5.00092 18.999"/></svg></button></div>';
     // misery fm renders its own body and the same header (Back, logo, Close) into the morphed menu
     if (kind === "fm") { m.innerHTML = ""; MPFM.mount(m, { back: back, close: close }); }
-    else m.innerHTML = hd + (kind === "poll" ? mpPollForm() : kind === "gif" ? mpGifForm() : kind === "music" ? mpMusicForm() : '<input class="chat-gp-q" type="search" placeholder="Search Globe posts" enterkeyhint="search" autocomplete="off"><div class="chat-gp-tabs glassbar" role="tablist" aria-label="Sort Globe posts"><span class="seg" aria-hidden="true"></span><button type="button" role="tab" data-s="active" class="is-on" aria-label="Active" title="Active" aria-selected="true"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="scale"><path d="M18.9658 10.8353C18.7328 14.4081 15.9006 17.2541 12.345 17.4883C11.7388 17.5282 11.1193 17.5805 10.5 17.5805C9.14461 17.5805 7.90858 17.4648 6.62862 16.9818C6.62862 16.9818 5.02692 18.2187 3.44468 17.9659C3.11357 17.913 2.94802 17.8866 2.85077 17.6928C2.75353 17.499 2.8567 17.3065 3.06304 16.9215C3.41069 16.2728 3.63411 15.6204 3.53064 14.9104C3.47647 14.5386 3.27868 14.2087 3.08497 13.8855L3.07549 13.8697C2.53241 12.9634 2.10593 11.9349 2.0342 10.8353C1.9886 10.1361 1.9886 9.41202 2.0342 8.71284C2.26725 5.13999 5.09943 2.29404 8.65499 2.05986C9.86553 1.98013 11.132 1.97997 12.345 2.05986C15.9006 2.29404 18.7328 5.13999 18.9658 8.71284C19.0114 9.41202 19.0114 10.1361 18.9658 10.8353Z"/><path d="M10.5306 20.5635C11.3773 21.1464 12.3875 21.5132 13.4806 21.5842C13.9798 21.6166 14.49 21.6591 15 21.6591C16.1162 21.6591 17.1341 21.5652 18.1882 21.1727C18.1882 21.1727 19.5072 22.1777 20.8103 21.9723C21.0829 21.9293 21.2193 21.9078 21.2994 21.7503C21.3794 21.5929 21.2945 21.4365 21.1246 21.1237C20.8383 20.5966 20.6543 20.0666 20.7395 19.4897C20.7841 19.1876 20.947 18.9195 21.1065 18.6569L21.1143 18.6441C21.5615 17.9077 21.9128 17.0721 21.9718 16.1786C22.0094 15.6105 22.0094 15.0222 21.9718 14.4542C21.9365 13.9192 21.8284 13.4042 21.6573 12.9189"/><path d="M7.7373 12.1062H13.2623M7.7373 7.89527H10.7123"/></svg></button><button type="button" role="tab" data-s="new" aria-label="Recent" title="Recent" aria-selected="false"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="rotate"><circle cx="12" cy="12" r="10"/><path d="M12 8V12L14 14"/></svg></button><button type="button" role="tab" data-s="pop" aria-label="Popular" title="Popular" aria-selected="false"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="float"><path d="M20 13V8H15"/><path d="M20 8L15 13C14.1174 13.8826 13.6762 14.3238 13.1346 14.3726C13.045 14.3807 12.955 14.3807 12.8654 14.3726C12.3238 14.3238 11.8826 13.8826 11 13C10.1174 12.1174 9.67615 11.6762 9.13457 11.6274C9.04504 11.6193 8.95496 11.6193 8.86543 11.6274C8.32385 11.6762 7.88256 12.1174 7 13L4 16"/></svg></button></div><div class="chat-gp-list" role="listbox"><div class="chat-gp-empty">Loading…</div></div>');
+    else m.innerHTML = hd + (kind === "gif" ? mpGifForm() : kind === "music" ? mpMusicForm() : '<input class="chat-gp-q" type="search" placeholder="Search Globe posts" enterkeyhint="search" autocomplete="off"><div class="chat-gp-tabs glassbar" role="tablist" aria-label="Sort Globe posts"><span class="seg" aria-hidden="true"></span><button type="button" role="tab" data-s="active" class="is-on" aria-label="Active" title="Active" aria-selected="true"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="scale"><path d="M18.9658 10.8353C18.7328 14.4081 15.9006 17.2541 12.345 17.4883C11.7388 17.5282 11.1193 17.5805 10.5 17.5805C9.14461 17.5805 7.90858 17.4648 6.62862 16.9818C6.62862 16.9818 5.02692 18.2187 3.44468 17.9659C3.11357 17.913 2.94802 17.8866 2.85077 17.6928C2.75353 17.499 2.8567 17.3065 3.06304 16.9215C3.41069 16.2728 3.63411 15.6204 3.53064 14.9104C3.47647 14.5386 3.27868 14.2087 3.08497 13.8855L3.07549 13.8697C2.53241 12.9634 2.10593 11.9349 2.0342 10.8353C1.9886 10.1361 1.9886 9.41202 2.0342 8.71284C2.26725 5.13999 5.09943 2.29404 8.65499 2.05986C9.86553 1.98013 11.132 1.97997 12.345 2.05986C15.9006 2.29404 18.7328 5.13999 18.9658 8.71284C19.0114 9.41202 19.0114 10.1361 18.9658 10.8353Z"/><path d="M10.5306 20.5635C11.3773 21.1464 12.3875 21.5132 13.4806 21.5842C13.9798 21.6166 14.49 21.6591 15 21.6591C16.1162 21.6591 17.1341 21.5652 18.1882 21.1727C18.1882 21.1727 19.5072 22.1777 20.8103 21.9723C21.0829 21.9293 21.2193 21.9078 21.2994 21.7503C21.3794 21.5929 21.2945 21.4365 21.1246 21.1237C20.8383 20.5966 20.6543 20.0666 20.7395 19.4897C20.7841 19.1876 20.947 18.9195 21.1065 18.6569L21.1143 18.6441C21.5615 17.9077 21.9128 17.0721 21.9718 16.1786C22.0094 15.6105 22.0094 15.0222 21.9718 14.4542C21.9365 13.9192 21.8284 13.4042 21.6573 12.9189"/><path d="M7.7373 12.1062H13.2623M7.7373 7.89527H10.7123"/></svg></button><button type="button" role="tab" data-s="new" aria-label="Recent" title="Recent" aria-selected="false"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="rotate"><circle cx="12" cy="12" r="10"/><path d="M12 8V12L14 14"/></svg></button><button type="button" role="tab" data-s="pop" aria-label="Popular" title="Popular" aria-selected="false"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="float"><path d="M20 13V8H15"/><path d="M20 8L15 13C14.1174 13.8826 13.6762 14.3238 13.1346 14.3726C13.045 14.3807 12.955 14.3807 12.8654 14.3726C12.3238 14.3238 11.8826 13.8826 11 13C10.1174 12.1174 9.67615 11.6762 9.13457 11.6274C9.04504 11.6193 8.95496 11.6193 8.86543 11.6274C8.32385 11.6762 7.88256 12.1174 7 13L4 16"/></svg></button></div><div class="chat-gp-list" role="listbox"><div class="chat-gp-empty">Loading…</div></div>');
     if (kind !== "fm") {
       m.querySelector('[data-x="back"]').addEventListener("click", function (e) { e.stopPropagation(); back(); });
       m.querySelector('[data-x="close"]').addEventListener("click", function (e) { e.stopPropagation(); close(); });
@@ -5105,7 +5094,7 @@
     }
     function afterOpen(fn) { red ? fn() : setTimeout(fn, 40); }
     if (kind === "music") { m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Share music"); afterOpen(function () { if (m.isConnected && m.classList.contains("chat-pbig-music")) mpMusicWire(m, close); }); }
-    else if (kind !== "fm") afterOpen(function () { if (!m.isConnected || !m.classList.contains("chat-pbig")) return; kind === "poll" ? mpPollWire(m, close) : kind === "gif" ? mpGifWire(m, close) : mpGpWire(m, close); });
+    else if (kind !== "fm") afterOpen(function () { if (!m.isConnected || !m.classList.contains("chat-pbig")) return; kind === "gif" ? mpGifWire(m, close) : mpGpWire(m, close); });
   }
   /* per dc (t646u): GIFs from KLIPY (Tenor's API shut down Jun 30 2026; GIPHY production keys cost money).
      KLIPY's app key is a client key by design and its terms want searches and media to go browser -> KLIPY, so the
@@ -5568,284 +5557,6 @@
     q.addEventListener("keydown", function (e) { e.key === "Enter" && (e.preventDefault(), q.blur()); });
     paint();
     if (!mpGpCache || Date.now() - mpGpAt > 60000) E("/api/forum/threads").then(function (r) { r && r.ok && Array.isArray(r.threads) && ((mpGpCache = r.threads), (mpGpAt = Date.now())); paint(); }).catch(function () { list.innerHTML = '<div class="chat-gp-empty">Couldn\u2019t load Globe posts</div>'; });
-  }
-  /* Polls (per dc): the Poll row only appears once the Worker advertises caps.poll. */
-  function mpPollForm() {
-    return '<div class="chat-poll-f">' +
-      '<label class="chat-poll-qi-wrap"><span class="chat-poll-lbl">Question</span><input class="chat-poll-qi" maxlength="140" placeholder="Ask something\u2026" autocomplete="off" enterkeyhint="next"></label>' +
-      '<div class="chat-poll-os" role="group" aria-label="Poll options"></div>' +
-      '<button type="button" class="chat-poll-add"><span aria-hidden="true">+</span> Add option</button>' +
-      '<label class="chat-poll-multi mp-check" for="chat-poll-multi"><input type="checkbox" id="chat-poll-multi" class="chat-poll-cb mp-check-cb"><span class="chat-poll-box mp-check-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 14L8.5 17.5L19 6.5"/></svg></span><span class="chat-poll-mt">Allow multiple answers</span></label>' +
-      '<button type="button" class="chat-poll-go" disabled>Create poll</button>' +
-      '</div>';
-  }
-  function mpPollWire(m, close) {
-    if (!mpIsVip()) { mpToast("Polls are a VIP perk"); close(); return; }
-    var os = m.querySelector(".chat-poll-os"), add = m.querySelector(".chat-poll-add"), go = m.querySelector(".chat-poll-go"), qi = m.querySelector(".chat-poll-qi");
-    var red = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    function vals() { return [].map.call(os.querySelectorAll("input"), function (i) { return i.value.trim(); }); }
-    function chk() {
-      var v = vals().filter(Boolean);
-      go.disabled = !qi.value.trim() || v.length < 2;
-      add.hidden = os.children.length >= 4;
-      [].forEach.call(os.querySelectorAll(".chat-poll-rm"), function (b) { b.hidden = os.children.length <= 2; });
-    }
-    function renum() {
-      [].forEach.call(os.querySelectorAll(".chat-poll-o input"), function (inp, i) {
-        inp.placeholder = "Option " + (i + 1);
-      });
-    }
-    function opt(focus) {
-      var d = document.createElement("div");
-      d.className = "chat-poll-o" + (red ? "" : " is-in");
-      d.innerHTML = '<span class="chat-poll-o-dot" aria-hidden="true"></span><input maxlength="60" placeholder="Option" autocomplete="off" enterkeyhint="next"><button type="button" class="chat-poll-rm" aria-label="Remove option">\u00d7</button>';
-      d.querySelector("input").addEventListener("input", chk);
-      d.querySelector(".chat-poll-rm").addEventListener("click", function (e) {
-        e.stopPropagation();
-        if (os.children.length <= 2) return;
-        function done() { d.remove(); renum(); chk(); }
-        if (red) return done();
-        d.classList.remove("is-in");
-        d.classList.add("is-out");
-        setTimeout(done, 180);
-      });
-      os.appendChild(d);
-      renum();
-      chk();
-      if (focus) setTimeout(function () { d.querySelector("input").focus(); }, 30);
-      return d;
-    }
-    opt(); opt();
-    qi.addEventListener("input", chk);
-    qi.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") { e.preventDefault(); var first = os.querySelector("input"); first && first.focus(); }
-    });
-    add.addEventListener("click", function (e) { e.stopPropagation(); if (os.children.length >= 4) return; opt(!0); });
-    go.addEventListener("click", function (e) {
-      e.stopPropagation();
-      if (!mpIsVip()) return mpToast("Polls are a VIP perk");
-      go.disabled = !0;
-      var body = { poll: { q: qi.value.trim(), o: vals().filter(Boolean), multi: !!m.querySelector(".chat-poll-multi input").checked }, cid: "p" + Date.now().toString(36) };
-      E("/api/send", { method: "POST", body: body }).then(function (r) {
-        if (r && r.ok) close();
-        else { go.disabled = !1; mpToast((r && r.error) || "Couldn\u2019t send poll"); }
-      }).catch(function () { go.disabled = !1; mpToast("Couldn\u2019t send poll"); });
-    });
-    setTimeout(function () { qi.focus(); }, 60);
-  }
-  /* poll card style (per dc): "p1" frosted + animated border, "p2" indigo glass, "p3" ticket */
-  var MP_POLL_STYLE = "q3d";
-  var mpPolls = Object.create(null);
-  function mpPollRender(b, e) {
-    if (!b || !e || !e.poll || !Array.isArray(e.poll.o)) return;
-    var tx = b.querySelector(".chat-text"); tx && (tx.hidden = !0);
-    var ex = b.querySelector(".chat-embed"); ex && ex.remove();
-    b.classList.add("chat-poll-bubble", "chat-poll-" + MP_POLL_STYLE);
-    var c = document.createElement("div"); c.className = "chat-poll"; c.setAttribute("data-poll", e.id);
-    b.insertBefore(c, b.firstChild);
-    mpPolls[e.id] = { q: e.text, poll: e.poll };
-    mpPollPaint(c, e.id);
-  }
-  function mpPollUpdate(id, poll) {
-    var p = mpPolls[id]; if (!p) return; p.poll = poll;
-    document.querySelectorAll('.chat-poll[data-poll="' + CSS.escape(id) + '"]').forEach(function (c) { mpPollPaint(c, id); });
-  }
-  function mpPollPaint(c, id) {
-    var p = mpPolls[id], pl = p.poll, v = pl.v || {}, me = s && s.username ? s.username.toLowerCase() : "";
-    var red = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var counts = pl.o.map(function () { return 0; }), voters = 0;
-    Object.keys(v).forEach(function (k) { if (window.mpHide && mpHide.is(k)) return; var a = Array.isArray(v[k]) ? v[k] : []; a.length && voters++; a.forEach(function (i) { counts[i] != null && counts[i]++; }); });
-    var mine = (me && v[me]) || [], tot = counts.reduce(function (a, b) { return a + b; }, 0), show = !!(mine.length || tot);
-    /* build once, then update in place so votes animate (per dc) */
-    if (c.getAttribute("data-n") !== String(pl.o.length)) {
-      c.setAttribute("data-n", pl.o.length);
-      c.innerHTML = '<div class="chat-poll-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21H10C6.70017 21 5.05025 21 4.02513 19.9749C3 18.9497 3 17.2998 3 14V3"/><path d="M13 10L13 21"/><path d="M18 13L18 21"/><path d="M8 13L8 20"/><path d="M21 7.98693C19.16 7.98693 17.1922 8.24252 15.8771 6.49346C14.3798 4.50218 11.6202 4.50218 10.1229 6.49346C8.80782 8.24252 6.84003 7.98693 5 7.98693H3"/></svg>Poll</div><div class="chat-poll-q"></div><div class="chat-poll-list"></div><div class="chat-poll-ft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21H10C6.70017 21 5.05025 21 4.02513 19.9749C3 18.9497 3 17.2998 3 14V3"/><path d="M13 10L13 21"/><path d="M18 13L18 21"/><path d="M8 13L8 20"/><path d="M21 7.98693C19.16 7.98693 17.1922 8.24252 15.8771 6.49346C14.3798 4.50218 11.6202 4.50218 10.1229 6.49346C8.80782 8.24252 6.84003 7.98693 5 7.98693H3"/></svg><span></span></div>';
-      c.querySelector(".chat-poll-q").textContent = p.q || "Poll";
-      var L = c.querySelector(".chat-poll-list");
-      pl.o.forEach(function (o, i) {
-        var b = document.createElement("button"); b.type = "button"; b.className = "chat-poll-opt";
-        b.innerHTML = '<svg class="chat-poll-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><svg class="chat-poll-ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" class="bg"/><circle cx="12" cy="12" r="9.5" class="fg" style="stroke-dasharray:0 59.7"/><circle cx="12" cy="12" r="3.2" class="dot"/></svg><span class="chat-poll-bar"></span><span class="chat-poll-lbl"></span><span class="chat-poll-voters"></span><span class="chat-poll-pct"></span>';
-        b.querySelector(".chat-poll-lbl").textContent = o;
-        b.addEventListener("click", function (e) {
-          e.stopPropagation();
-          if (!s) return mpToast("Log in to vote");
-          var P = mpPolls[id], cur = P.poll, cv = cur.v || {}, cm = (me && cv[me]) || [], on = cm.indexOf(i) !== -1;
-          var nx = cur.multi ? (on ? cm.filter(function (x) { return x !== i; }) : cm.concat([i])) : (on ? [] : [i]);
-          var nv = Object.assign({}, cv); nx.length ? (nv[me] = nx) : delete nv[me];
-          window.haptic && window.haptic(10);
-          if (!red) { var bub = c.closest(".chat-bubble") || c, br = bub.getBoundingClientRect(); bub._dots && bub._dots.drop((e.clientX || br.left + br.width / 2) - br.left, (e.clientY || br.top + br.height / 2) - br.top); }
-          if (!red) {
-          }
-          var prev = cur;
-          mpPollUpdate(id, Object.assign({}, cur, { v: nv }));
-          E("/api/poll/vote", { method: "POST", body: { id: id, choices: nx } }).then(function (r) { r && r.ok && r.poll ? mpPollUpdate(id, r.poll) : (mpPollUpdate(id, prev), mpToast((r && r.error) || "Vote failed")); }).catch(function () { mpPollUpdate(id, prev); });
-        });
-        L.appendChild(b);
-      });
-      mpPollWatch(c);
-    }
-    var rows = c.querySelectorAll(".chat-poll-opt");
-    pl.o.forEach(function (o, i) {
-      var b = rows[i]; if (!b) return;
-      var pct = tot ? Math.round((counts[i] / tot) * 100) : 0, on = mine.indexOf(i) !== -1, w1 = show ? pct : 0;
-      b.classList.toggle("is-mine", on);
-      b.querySelector(".chat-poll-bar").style.width = w1 + "%";
-      b.querySelector(".fg").style.strokeDasharray = (w1 * 0.597).toFixed(1) + " 59.7";
-      var pe = b.querySelector(".chat-poll-pct"), from = parseInt(pe.getAttribute("data-v") || "0", 10) || 0;
-      pe.setAttribute("data-v", w1);
-      if (!show) pe.textContent = "";
-      else if (red || from === w1 || !pe.textContent) pe.textContent = w1 + "%";
-      else { var t0 = performance.now(); (function tick(t) { var k = Math.min(1, (t - t0) / 600), e2 = 1 - Math.pow(1 - k, 3); pe.textContent = Math.round(from + (w1 - from) * e2) + "%"; k < 1 && requestAnimationFrame(tick); })(t0); }
-      b.setAttribute("data-pct", show ? w1 + "%" : "");
-      /* voter avatars (Globe-style), after you've voted: 3 + "+N"; new faces slide in */
-      var vw = b.querySelector(".chat-poll-voters"), keep = {}, shown = 0;
-      [].forEach.call(vw.querySelectorAll("[data-u]"), function (x) { keep[x.getAttribute("data-u")] = x; });
-      var nxt = [];
-      if (mine.length) Object.keys(v).forEach(function (k) { if (shown < 3 && !(window.mpHide && mpHide.is(k)) && Array.isArray(v[k]) && v[k].indexOf(i) !== -1) { nxt.push(k); shown++; } });
-      /* Reorder in place — never vw.innerHTML="" (that flashed avatars / more-badge). */
-      var frag = document.createDocumentFragment(), seen = Object.create(null);
-      nxt.forEach(function (k) {
-        var sp = keep[k];
-        if (!sp) {
-          var info = (Je && Je[k]) || null; sp = document.createElement("span");
-          sp.className = "poll-voter-avatar" + (red ? "" : " is-new"); sp.setAttribute("data-u", k); sp.title = mpName(info && info.username ? info.username : k);
-          try { var av = J(info && info.username ? info.username : k, info && info.avatar, "xs", info && info.hasImg ? info.imgV : void 0); av && sp.appendChild(av); } catch (_) {}
-        } else {
-          sp.classList.remove("is-new");
-        }
-        seen[k] = 1;
-        frag.appendChild(sp);
-      });
-      Object.keys(keep).forEach(function (k) { if (!seen[k] && keep[k].parentNode === vw) keep[k].remove(); });
-      [].forEach.call(vw.querySelectorAll(".poll-voter-more"), function (x) { x.remove(); });
-      vw.appendChild(frag);
-      counts[i] > shown && shown && vw.insertAdjacentHTML("beforeend", '<span class="poll-voter-avatar poll-voter-more">+' + (counts[i] - shown) + "</span>");
-    });
-    var ft = c.querySelector(".chat-poll-ft span"), txt = voters + (voters === 1 ? " vote" : " votes") + (pl.multi ? " \u00b7 Multiple answers" : "");
-    if (ft.textContent && ft.textContent !== txt && !red) { ft.classList.remove("is-tick"); void ft.offsetWidth; ft.classList.add("is-tick"); }
-    ft.textContent = txt;
-  }
-  /* pause the ambient dot ripple when the card is off screen */
-  var mpPollIO = window.IntersectionObserver ? new IntersectionObserver(function (es) { es.forEach(function (e) { var b = e.target.closest(".chat-bubble"); if (!b) return; b.classList.toggle("is-off", !e.isIntersecting); b._dots && b._dots.vis(e.isIntersecting); }); }) : null;
-  function mpPollWatch(c) {
-    var b = c.closest(".chat-bubble");
-    if (b && !b._dots && b.classList.contains("chat-poll-q3d")) try { b._dots = mpDots(b); } catch (_) {}
-    try { mpPollIO && mpPollIO.observe(c); } catch (_) {}
-  }
-  /* Dot matrix with a water-drop ripple (per dc). Static grid at rest; a tap sends a crisp Gaussian
-     wavefront (ease-out expo, ~0.7s to cover the card, gone by ~1.1s) plus a faint echo 120ms behind.
-     Crest dots lift (up to ~2.2x, ~80% white, faint blue), nudge outward ~3px, soft trough behind.
-     rAF runs only during a ripple and only while on screen. */
-  function mpDots(host) {
-    var red = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var cv = document.createElement("canvas"); cv.className = "chat-poll-cv"; cv.setAttribute("aria-hidden", "true");
-    host.insertBefore(cv, host.firstChild);
-    var x = cv.getContext("2d"), W = 0, H = 0, dpr = 1, drops = [], seen = !0, raf = 0, last = 0, G = 8, DUR = 2500, light = !1;
-    function theme() { light = document.documentElement.getAttribute("data-theme") === "light"; }
-    theme();
-    function size() {
-      var r = host.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
-      cv.width = W * dpr; cv.height = H * dpr; cam(); draw(performance.now());
-    }
-    /* genuine 3D water surface (per dc): dots on a plane, tilted perspective camera, height-field + normal shading */
-    var PH = 0.61, CF = Math.cos(PH), SF = Math.sin(PH), F = 1, CAMY = 0, CAMZ = 0, Y0 = 0, Y1 = 1, GW = 9;
-    function cam() {
-      F = Math.max(W, 240) * 1.05; CAMZ = 150; CAMY = -CAMZ / Math.tan(PH) + 10; /* centre ray hits plane near the bottom edge */
-      var lo = 1e9, hi = -1e9;
-      for (var Y = -400; Y < 3000; Y += 4) { var sy = proj(W / 2, Y, 0); if (!sy) continue; sy = sy[1]; sy < H + 16 && sy > -16 && ((lo = Math.min(lo, Y)), (hi = Math.max(hi, Y))); }
-      Y0 = lo - GW * 2; Y1 = hi + GW * 3;
-    }
-    function proj(X, Y, Z) {
-      var vx = X - W / 2, vy = Y - CAMY, vz = Z - CAMZ, zc = vy * CF - vz * SF;
-      if (zc < 20) return null;
-      var yc = vy * SF + vz * CF;
-      return [W / 2 + F * vx / zc, H * 0.72 - F * yc / zc + 0, F / zc];
-    }
-    function unproj(sx, sy) { /* screen -> plane point (z=0) by bisection along depth */
-      var a = Y0, b = Y1;
-      for (var i = 0; i < 30; i++) { var m = (a + b) / 2, p = proj(W / 2, m, 0); p && p[1] > sy ? (a = m) : (b = m); }
-      var Y = (a + b) / 2, p2 = proj(W / 2, Y, 0); return [W / 2 + (sx - W / 2) / (p2 ? p2[2] : 1), Y];
-    }
-    var rings = [], cents = [], T = 0;
-    function hgt(X, Y) {
-      var h = 3.4 * Math.sin(X * 0.034 + Y * 0.022 - T * 1.46) + 2.4 * Math.sin(-X * 0.021 + Y * 0.038 - T * 1.06 + 1.7) + 1.6 * Math.sin(X * 0.028 - Y * 0.015 - T * 0.88 + 4.1);
-      for (var i = 0; i < rings.length; i++) {
-        var R = rings[i], dist = Math.hypot(X - R.x, Y - R.y), u = dist - R.r;
-        h += (Math.exp(-(u * u) / 90) - (u < 0 ? 0.35 * Math.exp(-((u + 15) * (u + 15)) / 140) : 0)) * R.s * 9 / Math.sqrt(1 + dist / 30);
-      }
-      for (var j = 0; j < cents.length; j++) { var C = cents[j], cd = Math.hypot(X - C.x, Y - C.y); h += C.s * 6 * Math.exp(-(cd * cd) / 160); }
-      return h;
-    }
-    function flat() {
-      x.fillStyle = light ? "#0a1230" : "#a9d7f5";
-      for (var gy = 4; gy < H; gy += G) for (var gx = 4; gx < W; gx += G) { x.globalAlpha = (light ? 0.12 : 0.16) * Math.max(0.18, 1 - ((gx / W) + (gy / H)) * 0.45); x.beginPath(); x.arc(gx, gy, 0.95, 0, 6.2832); x.fill(); }
-    }
-    function draw(now) {
-      x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H); x.fillStyle = light ? "#0a1230" : "#fff";
-      if (red) { flat(); x.globalAlpha = 1; return; }
-      /* calm water drop: ~80px/s rings, 3 rings 160ms apart, small centre dip, ~2.5s life */
-      drops = drops.filter(function (d) { return now - d.t < DUR; });
-      rings = []; cents = []; T = now / 1000;
-      drops.forEach(function (d) {
-        var age = (now - d.t) / 1000;
-        age < 0.45 && cents.push({ x: d.x, y: d.y, s: Math.sin(Math.min(1, age / 0.45) * Math.PI) * (age < 0.15 ? -0.5 : 0.6) });
-        [[0, 1], [0.16, 0.62], [0.32, 0.36]].forEach(function (e) {
-          var a = age - e[0]; if (a <= 0) return;
-          var fade = Math.max(0, 1 - a / (DUR / 1000 - e[0])), s0 = e[1] * Math.pow(fade, 1.4) * Math.min(1, a / 0.12);
-          s0 > 0.01 && rings.push({ x: d.x, y: d.y, r: 80 * a * (1 - 0.12 * Math.min(1, a / 2.4)) + 2, s: s0 });
-        });
-      });
-      var LX = -0.45, LY = 0.55, LZ = 0.7, Ln = Math.hypot(LX, LY, LZ); LX /= Ln; LY /= Ln; LZ /= Ln;
-      for (var Y = Y1; Y >= Y0; Y -= GW) { /* far to near */
-        var e0 = proj(W / 2, Y, 0); if (!e0) continue;
-        var half = (W / 2 + 24) / e0[2], X0 = W / 2 - Math.ceil(half / GW) * GW;
-        for (var X = X0; X <= W / 2 + half; X += GW) {
-          var h = hgt(X, Y), p = proj(X, Y, h); if (!p || p[1] < -6 || p[1] > H + 6 || p[0] < -6 || p[0] > W + 6) continue;
-          var hx = (hgt(X + 2, Y) - h) / 2, hy = (hgt(X, Y + 2) - h) / 2, nn = Math.hypot(hx, hy, 1);
-          var dif = (-hx * LX - hy * LY + LZ) / nn - LZ; /* >0 facing light, <0 facing away */
-          var glint = Math.max(0, dif) * 2.2, k = p[2], depth = Math.min(1, k * 1.1);
-          var al = Math.max(0.03, Math.min(0.6, (0.13 + glint * 0.55 + Math.min(0, dif) * 0.35 + Math.max(0, h) * 0.006) * (0.45 + 0.55 * depth)));
-          var r = Math.max(0.35, Math.min(2.6, 0.95 * k * (1 + Math.max(0, h) * 0.03)));
-          x.globalAlpha = al;
-          var tint = Math.min(1, glint * 1.4) * (rings.length ? 1 : 0.35); /* toward --accent light blue #a9d7f5 */
-          if (light) {
-            /* ink navy dots that lift toward accent blue */
-            x.fillStyle = tint > 0.05
-              ? "rgb(" + Math.round(10 + (79 - 10) * tint) + "," + Math.round(18 + (140 - 18) * tint) + "," + Math.round(48 + (255 - 48) * tint) + ")"
-              : "rgba(10,18,48," + (0.35 + 0.45 * Math.min(1, al * 2)).toFixed(3) + ")";
-          } else {
-            x.fillStyle = tint > 0.05 ? "rgb(" + Math.round(255 - 86 * tint) + "," + Math.round(255 - 40 * tint) + "," + Math.round(255 - 10 * tint) + ")" : "#fff";
-          }
-          x.beginPath(); x.arc(p[0], p[1], r, 0, 6.2832); x.fill();
-        }
-      }
-      x.globalAlpha = 1;
-    }
-    function loop(now) {
-      raf = 0;
-      if (!seen || document.hidden || !host.isConnected) return;
-      now - last >= 15 && ((last = now), draw(now));
-      drops.length || !red ? (raf = requestAnimationFrame(loop)) : draw(now);
-    }
-    function kick() { !raf && seen && !document.hidden && (drops.length || !red) && (raf = requestAnimationFrame(loop)); }
-    document.addEventListener("visibilitychange", kick);
-    window.ResizeObserver ? new ResizeObserver(size).observe(host) : setTimeout(size, 50);
-    try {
-      new MutationObserver(function () {
-        var was = light; theme();
-        if (was !== light) draw(performance.now());
-      }).observe(document.documentElement, { attributes: !0, attributeFilter: ["data-theme"] });
-    } catch (_) {}
-    size(); kick();
-    return {
-      drop: function (dx, dy) {
-        if (red) return;
-        var R = Math.max(Math.hypot(dx, dy), Math.hypot(W - dx, dy), Math.hypot(dx, H - dy), Math.hypot(W - dx, H - dy)) + 20;
-        var w = unproj(dx, dy); drops.push({ x: w[0], y: w[1], t: performance.now(), R: R }); kick();
-      },
-      vis: function (v) { seen = v; v ? kick() : draw(performance.now()); }
-    };
   }
   var mpGeGlobeQueue=[];
   function mpGeMountGlobe(card){
@@ -6529,7 +6240,25 @@
       return !url.username && !url.password ? url : null;
     } catch (_) { return null; }
   }
-  function mpChatLinks(text, embed, arriving) {
+  var MP_LINK_SOURCES = {
+    "instagram.com": ["instagram","Instagram"], "tiktok.com": ["tiktok","TikTok"],
+    "youtube.com": ["youtube","YouTube"], "m.youtube.com": ["youtube","YouTube"], "youtu.be": ["youtube","YouTube"],
+    "x.com": ["x","X"], "twitter.com": ["x","X"], "open.spotify.com": ["spotify","Spotify"],
+    "soundcloud.com": ["soundcloud","SoundCloud"], "vimeo.com": ["vimeo","Vimeo"]
+  };
+  var MP_LINK_GLOBE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.3 2.5 3.5 5.5 3.5 9s-1.2 6.5-3.5 9c-2.3-2.5-3.5-5.5-3.5-9S9.7 5.5 12 3z"/></svg>';
+  function mpChatLinkIcon(icon, key) {
+    var logos = window.MPSocialLogos;
+    var logo = logos && Object.hasOwn(logos,key) && logos[key];
+    icon.innerHTML = (logo || MP_LINK_GLOBE).replace("<svg ", '<svg data-ph="skip" ');
+  }
+  document.addEventListener("load",function(event){
+    if(event.target.tagName !== "SCRIPT" || !/\/js\/social-logos\.js(?:\?|$)/.test(event.target.src))return;
+    document.querySelectorAll(".chat-embed-icon[data-link-brand]").forEach(function(icon){
+      mpChatLinkIcon(icon,icon.dataset.linkBrand);
+    });
+  },true);
+  function mpChatLinks(text, embed, arriving, privateChat) {
     text = String(text || "");
     if (!/(?:https?:\/\/|www\.)/i.test(text)) return null;
     var pattern = /\b(?:https?:\/\/|www\.)[^\s<>"')]+/gi, match, saved = mpChatWebURL(embed?.url);
@@ -6543,12 +6272,20 @@
       seen.add(url.href);
       var host = url.host.replace(/^www\./i, ""), meta = arriving?.get(url.href) || (saved?.href === url.href ? embed : null);
       var title = typeof meta?.title === "string" ? meta.title.trim().slice(0,160) : "";
-      if (!title && host === "instagram.com") title = /^\/reels?\//i.test(url.pathname) ? "Instagram Reel" : "Instagram";
+      var shortHost = url.hostname.replace(/^www\./i, "");
+      var source = Object.hasOwn(MP_LINK_SOURCES,shortHost) ? MP_LINK_SOURCES[shortHost] : null;
+      if (!title && source) title = source[0] === "instagram" && /^\/reels?\//i.test(url.pathname) ? "Instagram Reel" : source[1];
+      var desc = typeof meta?.desc === "string" ? meta.desc.trim().slice(0,160) : "";
       var thumb = meta && title ? mpChatWebURL(meta.thumb) : null;
-      // Never contact an external origin just to render a chat message.
-      if (thumb && !(thumb.origin === location.origin && /^\/img\//.test(thumb.pathname) ||
-          thumb.origin === "https://api.misereperdue.com" && /^\/api\/media\/[A-Za-z0-9]+$/.test(thumb.pathname))) thumb = null;
-      cards.push({url:url.href, title:title || host, site:title ? host : (url.pathname !== "/" ? url.pathname.slice(0,100) : "Open link"), thumb:thumb?.href});
+      var local = thumb && (thumb.origin === location.origin && /^\/img\//.test(thumb.pathname) ||
+          thumb.origin === "https://api.misereperdue.com" && /^\/api\/media\/[A-Za-z0-9]+$/.test(thumb.pathname));
+      // Public chat can show recognized media-CDN previews. DMs never contact
+      // third parties merely to paint a link card; use metadata and local art.
+      var publicMedia = !privateChat && thumb && !thumb.search && !thumb.hash && (
+        source?.[0] === "youtube" && thumb.origin === "https://i.ytimg.com" && /^\/vi\/[A-Za-z0-9_-]{11}\/(?:mqdefault|hqdefault|sddefault|maxresdefault|default)\.jpg$/.test(thumb.pathname) ||
+        source?.[0] === "spotify" && thumb.origin === "https://i.scdn.co" && /^\/image\/[a-f0-9]{40}$/.test(thumb.pathname));
+      cards.push({url:url.href, title:title || host, site:title ? host : (url.pathname !== "/" ? url.pathname.slice(0,100) : "Open link"), desc:desc,
+        brand:source?.[0], thumb:local || publicMedia ? thumb.href : null});
     }
     if (!cards.length) return null;
     caption = (caption + text.slice(last)).replace(/[ \t]{2,}/g, " ").trim();
@@ -6564,21 +6301,29 @@
     var icon = document.createElement("span");
     icon.className = "chat-embed-icon";
     icon.setAttribute("aria-hidden", "true");
-    icon.innerHTML = '<svg viewBox="0 0 24 24" data-ph="skip" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10 13 4-4m-5 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m3 0 1-1a3.5 3.5 0 0 1 5 5l-4 4a3.5 3.5 0 0 1-5 0"/></svg>';
-    link.appendChild(icon);
+    if (preview.brand) icon.dataset.linkBrand = preview.brand;
+    mpChatLinkIcon(icon,preview.brand);
     if (preview.thumb) {
       var img = document.createElement("img");
+      link.classList.add("has-preview-art");
+      img.className = "chat-embed-thumb";
       img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
-      img.onerror = function () { img.remove(); };
+      img.onerror = function () { img.remove(); link.classList.remove("has-preview-art"); };
       img.src = preview.thumb;
-      icon.appendChild(img);
+      link.appendChild(img);
     }
+    link.appendChild(icon);
     var copy = document.createElement("span");
     copy.className = "chat-embed-tx";
     var title = document.createElement("strong"), site = document.createElement("small");
     title.className = "chat-embed-t"; title.textContent = preview.title;
     site.className = "chat-embed-p"; site.textContent = preview.site;
-    copy.append(title, site); link.appendChild(copy);
+    if (preview.desc) {
+      var desc = document.createElement("span");
+      desc.className = "chat-embed-desc"; desc.textContent = preview.desc;
+      copy.append(title, desc, site);
+    } else copy.append(title, site);
+    link.appendChild(copy);
     return link;
   }
   var mpDMOlderHistory = new Map(), mpDeletedChatIds = new Set(), mpDMOlderFrame = 0, mpDMOlderTimer = 0;
@@ -6627,7 +6372,7 @@
         ) {
           var i = document.createElement("div");
           var gC = !e.media && mpGifEl(e.text);
-          var linkMine = !gC && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews);
+          var linkMine = !gC && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews, !!(e.threadId || e.private || e.to));
           var l = gC ? "" : linkMine ? linkMine.text : e.text;
           i.className = "chat-bubble" + (e.media ? " chat-bubble-media" : "");
           var c = gC || He(e.media),
@@ -6646,7 +6391,7 @@
             ((i.className = "chat-bubble"), o.classList.add("chat-photo-text"));
             var cW = document.createElement("div");
             ((cW.className = "chat-photo-col"), cW.appendChild(cP), cW.appendChild(i), mpMineMain(o, e).appendChild(cW));
-          } else (!e.media && (!linkMine || mpMusicRef(e.text)) && mpNowListening(i, e.text, e.user, o), mpGlobeEmbed(i, e.text), mpPollRender(i, e), mpMineMain(o, e).appendChild(i));
+          } else (!e.media && (!linkMine || mpMusicRef(e.text)) && mpNowListening(i, e.text, e.user, o), mpGlobeEmbed(i, e.text), mpMineMain(o, e).appendChild(i));
           var f = J(e.user, e.avatar, "sm", void 0 !== e.av ? e.av : X()),
             g = _(e);
           (g && f.insertAdjacentHTML("beforeend", g), ee(f, e.user, true), o.appendChild(f));
@@ -6678,7 +6423,7 @@
             w.appendChild(C));
           var k = document.createElement("div");
           var gL = !e.media && mpGifEl(e.text);
-          var linkPeer = !gL && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews);
+          var linkPeer = !gL && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews, !!(e.threadId || e.private || e.to));
           var S = gL ? "" : linkPeer ? linkPeer.text : e.text;
           k.className = "chat-bubble" + (e.media ? " chat-bubble-media" : "");
           var L = gL || He(e.media),
@@ -6694,7 +6439,7 @@
             var N = ye(e.id, e.reactions);
             N && k.appendChild(N);
           }
-          (!e.media && (!linkPeer || mpMusicRef(e.text)) && mpNowListening(k, e.text, e.user, o), mpGlobeEmbed(k, e.text), mpPollRender(k, e), w.appendChild(k), o.appendChild(w));
+          (!e.media && (!linkPeer || mpMusicRef(e.text)) && mpNowListening(k, e.text, e.user, o), mpGlobeEmbed(k, e.text), w.appendChild(k), o.appendChild(w));
         }
         if(e.replyTo) mpPlaceReply(o, e);
         if (
@@ -7203,7 +6948,7 @@
                 t.badges && (T = Object.assign(Object.create(null), t.badges)),
                 t.you && te((s = rcKeep(t.you)).points || 0),
                 t.pw && mpPwMerge(t.pw, !0),
-                t.caps && t.caps.private && mpPMEnable(), t.caps && t.caps.poll && (window.mpPollOn = !0),
+                t.caps && t.caps.private && mpPMEnable(),
                 t.caps?.chatReply && (mpChatReplyEnabled = true),
                 Array.isArray(t.messages) && (mpIngestHistory(t.messages), mpInitialHistoryDone(d)),
                 followHello && Ne(!0),
@@ -7318,7 +7063,7 @@
               if (previousLink && message && !bubble.querySelector(".chat-poll")) {
                 if (!message._linkPreviews) message._linkPreviews = new Map();
                 message._linkPreviews.set(destination.href, t.embed);
-                var data = mpChatLinks(message.text, message.embed, message._linkPreviews)?.cards.find(function (card) { return card.url === destination.href; });
+                var data = mpChatLinks(message.text, message.embed, message._linkPreviews, !!(message.threadId || message.private || message.to))?.cards.find(function (card) { return card.url === destination.href; });
                 var upgraded = mpChatLinkCard(data);
                 if (upgraded) {
                   upgraded.style.display = previousLink.style.display;
@@ -7360,8 +7105,7 @@
                       e && e.user && te((s = rcKeep(e.user)).points || 0);
                     })
                     .catch(function () {}));
-            } else if ("poll" === t.t && t.id && t.poll) mpPollUpdate(t.id, t.poll);
-            else if ("reaction" === t.t && t.id)
+            } else if ("reaction" === t.t && t.id)
               (De[t.id] && (De[t.id].reactions = t.reactions || {}), we(t.id, t.reactions || {}));
             else if ("forum" === t.t)
               document.dispatchEvent(

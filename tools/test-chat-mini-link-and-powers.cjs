@@ -5,7 +5,7 @@ const out=process.env.MP_TEST_ARTIFACTS||'/tmp/mp-link-and-powers';
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.json':'application/json'};
 const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
 const owner={username:'tester',numId:42,owner:true,hasRecovery:true,hasPassword:true};
-const peer={username:'friend',numId:43,member:true,powers:['glow','ink','bubble','echo','glitch','melt','aura','halo','rgb','sphere','heart'],powersOn:['glow','glitch']};
+const peer={username:'friend',numId:43,member:true,badges:['every'],activeBadge:'every',shownBadges:['every'],powers:['glow','ink','bubble','echo','glitch','melt','aura','halo','rgb','sphere','heart'],powersOn:['glow','glitch']};
 const catalog=[['glow','Glow',1],['ink','Ink',1],['bubble','Bubble',1],['echo','Echo'],['glitch','Glitch'],['melt','Melt'],['aura','Aura',1],['halo','Halo',1],['rgb','RGB'],['sphere','Sphere'],['heart','Dark Ruby']];
 const thread={id:'preview-dm',kind:'dm',members:[owner,peer],lastTs:0};
 const instagram='https://www.instagram.com/reel/fixture/?tracking=abc';
@@ -17,7 +17,9 @@ const messages=[
  make('m3','tester','Worth a look '+example+' https://example.net/more'),
  make('m4','friend','https://example.org/guide',{embed:{url:'https://example.org/guide',title:'A compact guide',thumb:'https://tracking.invalid/image.png'}}),
  make('m5','tester','https://example.edu/notes',{embed:{url:'https://not-the-link.invalid',title:'Unrelated title'}}),
- make('m6','friend','Note https://misereperdue.com/t/t42 and www.example.net/path')
+ make('m6','friend','Note https://misereperdue.com/t/t42 and www.example.net/path'),
+ make('m7','tester','https://www.youtube.com/watch?v=ABCDEFGHIJK',{embed:{url:'https://www.youtube.com/watch?v=ABCDEFGHIJK',title:'A rich fixture video',desc:'A short preview description',thumb:origin+'/img/icon-192.png'}}),
+ make('m8','friend','Should polls remain?',{poll:{o:['Yes','No'],v:{}}})
 ];
 const engine=process.env.MP_BROWSER||'chromium';
 fs.mkdirSync(out,{recursive:true});
@@ -34,7 +36,7 @@ fs.mkdirSync(out,{recursive:true});
     const get=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(k,...args){return String(k).startsWith('webgl')?null:get.call(this,k,...args);};
    },theme);
-   await c.routeWebSocket(/api\.misereperdue\.com/,ws=>{socket=ws;setTimeout(()=>ws.send(JSON.stringify({t:'hello',you:owner,messages:[],caps:{}})),50);});
+   await c.routeWebSocket(/api\.misereperdue\.com/,ws=>{socket=ws;setTimeout(()=>ws.send(JSON.stringify({t:'hello',you:owner,messages:[],caps:{poll:true}})),50);});
    await c.route('**/*',async r=>{
     const u=new URL(r.request().url());requests.push(u);
     if(u.origin===origin){
@@ -61,6 +63,9 @@ fs.mkdirSync(out,{recursive:true});
    await card('m2').waitFor();
    assert.equal(await card('m2').getAttribute('href'),instagram);
    assert.equal(await card('m2').locator('strong').textContent(),'Instagram Reel');
+   await p.waitForFunction(()=>window.MPSocialLogos?.instagram);
+   assert.equal(await card('m2').locator('.chat-embed-icon').getAttribute('data-link-brand'),'instagram');
+   assert.equal(await card('m2').locator('.chat-embed-icon svg path').getAttribute('d'),await p.evaluate(()=>{const e=document.createElement('div');e.innerHTML=MPSocialLogos.instagram;return e.querySelector('path').getAttribute('d');}));
    assert.match(await card('m2').getAttribute('rel'),/noreferrer/);
    assert.equal(await row('m2').locator('.chat-text').count(),0);
    assert.equal(await row('m3').locator('.chat-text').textContent(),'Worth a look');
@@ -74,6 +79,14 @@ fs.mkdirSync(out,{recursive:true});
    assert.equal(await card('m6').getAttribute('href'),'https://www.example.net/path');
    assert.equal(await row('m6').locator('.chat-ge').getAttribute('href'),'/#globe/t42');
    assert.match(await row('m6').locator('.chat-text').textContent(),/^Note\s+and$/);
+   assert.equal(await card('m7').locator('.chat-embed-desc').textContent(),'A short preview description');
+   assert.equal(await card('m7').locator('.chat-embed-thumb').getAttribute('src'),origin+'/img/icon-192.png');
+   assert.equal(await row('m8').locator('.chat-text').textContent(),'Should polls remain?');
+   assert.equal(await row('m8').locator('.chat-poll').count(),0);
+   await p.locator('#chat .chat-plus').click();
+   await p.locator('.chat-plus-menu').getByText('Music',{exact:true}).waitFor();
+   assert.equal(await p.locator('.chat-plus-menu [data-act^="poll"]').count(),0);
+   await p.keyboard.press('Escape');
    assert.ok(!requests.some(x=>x.hostname==='tracking.invalid'||x.hostname==='www.google.com'&&x.pathname==='/s2/favicons'));
    await p.screenshot({path:path.join(out,engine+'-chat-'+theme+'.png')});
    socket.send(JSON.stringify({t:'embed',id:'m3',embed:{url:example,title:'Late article title'}}));
@@ -83,7 +96,16 @@ fs.mkdirSync(out,{recursive:true});
    assert.equal(await cards('m3').count(),2);
    assert.match(await row('m3').locator('.chat-text').textContent(),/Worth a look/);
    await p.locator('.dmx-head-avatar[data-user=friend]').click();
-   await p.locator('#mp-profile-bar').getByRole('button',{name:'Manage',exact:true}).click();
+   const profile=p.locator('#mp-profile-bar');
+   const badge=profile.locator('.chat-badge-pill-every').first();
+   await badge.waitFor();
+   const effect=await badge.evaluate(e=>({
+     outer:getComputedStyle(e).boxShadow.split(/, (?![^()]*\))/).every(v=>v.includes('inset')),
+     shooting:getComputedStyle(e.querySelector('.pill-ring'),'::before').content,
+     twinkle:getComputedStyle(e,'::after').content
+   }));
+   assert.equal(effect.outer,true);assert.equal(effect.shooting,'none');assert.equal(effect.twinkle,'none');
+   await profile.getByRole('button',{name:'Manage',exact:true}).click();
    const powers=p.locator('#mp-profile-bar .mp-own-row');
    await powers.first().waitFor();
    assert.equal(await powers.count(),catalog.length);
