@@ -14078,9 +14078,10 @@ html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--s
 [data-theme="light"] .mp-push-categories button[aria-pressed="true"]{background:linear-gradient(150deg,rgba(143,184,223,.31),rgba(143,184,223,.19))}
 [data-theme="light"] .mp-push-categories button[aria-pressed="true"] .mp-push-category-check{color:#31597e;background:rgba(49,89,126,.16)}
 @media(max-width:360px){
-  .mp-push-categories button{gap:3px;padding-inline:6px}
-  .mp-push-category-icon{width:21px;height:21px}
-  .mp-push-category-check{width:14px;height:14px}
+  .mp-push-categories button{gap:3px;padding-inline:5px}
+  .mp-push-categories button>span{font-size:min(var(--t-caption),11px)}
+  .mp-push-category-icon{width:19px;height:19px}
+  .mp-push-category-check{width:13px;height:13px}
 }
 .mp-push-categories button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mp-push-categories button:active{transform:scale(.97)}
