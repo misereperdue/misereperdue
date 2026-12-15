@@ -3379,12 +3379,6 @@
     function plusJig(name, fallback) {
       return window.MPGlassIcon?.(name, "chat-plus-jig") || fallback || "";
     }
-    var photoButton = document.createElement("button");
-    photoButton.type = "button"; photoButton.className = "chat-photo-quick";
-    photoButton.setAttribute("aria-label", "Attach photos"); photoButton.title = "Attach photos";
-    photoButton.innerHTML = plusJig("camera", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="m4 16 5-5 4 4 3-3 4 4"/><circle cx="16.5" cy="9" r="1"/></svg>');
-    n.insertBefore(photoButton, n.querySelector(".chat-send"));
-    photoButton.addEventListener("click", function () { openChatPicker("image/*"); });
     f?.addEventListener("change", function () {
       var files = Array.from(f.files || []);
       f.value = "";
@@ -3414,19 +3408,30 @@
             document.removeEventListener("pointerdown", out, !0); document.removeEventListener("keydown", esc, !0); window.removeEventListener("hashchange", close);
             mpScrollUnlock();
             if (mm && mm._dispose) mm._dispose();
-            if (mm) { mm.classList.remove("is-in"); mm.classList.add("is-out"); setTimeout(function () { mm.remove(); }, 180); }
+            if (!mm || mm.classList.contains("is-out")) return;
+            var moving = mm.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+            var style = moving && getComputedStyle(mm);
+            var start = style && {transform: style.transform, opacity: style.opacity};
+            mm.getAnimations?.().forEach(function (anim) { anim.cancel(); });
+            mm.inert = true;
+            mm.classList.remove("is-in"); mm.classList.add("is-out");
+            if (!moving) return mm.remove();
+            var exit = mm.animate([start, {transform:"scale(.28,.22)",opacity:0}], {
+              duration:170,easing:"cubic-bezier(.4,0,.6,1)",fill:"forwards"
+            });
+            exit.finished.then(function () { mm.remove(); }, function () { mm.remove(); });
           }
           function out(e) { if (!e.target.closest(".chat-plus-menu,.chat-plus,.fm-cf-back,.fm-toast")) close(); }
           function esc(e) { if (e.key === "Escape") { e.preventDefault(); if (m && m._esc && m._esc()) return; close(); g.focus(); } }
           if (m && !m.classList.contains("is-out")) return m._close ? m._close() : close();
           if (m) m.remove();
           var ico = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
-          m = document.createElement("div"); m.className = "chat-plus-menu"; m.setAttribute("role", "menu"); m._close = close;
+          m = document.createElement("div"); m.className = "chat-plus-menu chat-plus-launch is-in"; m.setAttribute("role", "menu"); m._close = close;
           function fillPlus() {
           m.innerHTML = '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="media">' + plusJig("camera", '<svg ' + ico + '><path d="M3 16L7.46967 11.5303C7.80923 11.1908 8.26978 11 8.75 11C9.23022 11 9.69077 11.1908 10.0303 11.5303L14 15.5M15.5 17L14 15.5M21 16L18.5303 13.5303C18.1908 13.1908 17.7302 13 17.25 13C16.7698 13 16.3092 13.1908 15.9697 13.5303L14 15.5"/><path d="M12 2.5C7.77027 2.5 5.6554 2.5 4.25276 3.69797C4.05358 3.86808 3.86808 4.05358 3.69797 4.25276C2.5 5.6554 2.5 7.77027 2.5 12C2.5 16.2297 2.5 18.3446 3.69797 19.7472C3.86808 19.9464 4.05358 20.1319 4.25276 20.302C5.6554 21.5 7.77027 21.5 12 21.5C16.2297 21.5 18.3446 21.5 19.7472 20.302C19.9464 20.1319 20.1319 19.9464 20.302 19.7472C21.5 18.3446 21.5 16.2297 21.5 12"/><path d="M21.5 6H18M18 6H14.5M18 6V2.5M18 6V9.5"/></svg>') + '<span>Add media</span></button>' +
             '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="music">' + plusJig("music-note-2", mpMusicMenuIcon()) + '<span>Music</span></button>' +
             '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="gif">' + plusJig("emoji-laugh", '<svg ' + ico.replace('0 0 24 24', '-9.6 -9.6 43.2 43.2') + '><path d="M6.66667 19.5H8V21C8 21.5523 7.55228 22 7 22H5C4.44772 22 4 21.5523 4 21V17C4 16.4477 4.44772 16 5 16H7C7.55228 16 8 16.4477 8 17M11 16H12.5M12.5 16H14M12.5 16V22M11 22H12.5M12.5 22H14M20 16H18C17.4477 16 17 16.4477 17 17V19M17 19V22M17 19H19.5"/><path d="M20 13V10.6569C20 9.83935 20 9.4306 19.8478 9.06306C19.6955 8.69552 19.4065 8.40649 18.8284 7.82843L14.0919 3.09188C13.593 2.593 13.3436 2.34355 13.0345 2.19575C12.9702 2.165 12.9044 2.13772 12.8372 2.11401C12.5141 2 12.1614 2 11.4558 2C8.21082 2 6.58831 2 5.48933 2.88607C5.26731 3.06508 5.06508 3.26731 4.88607 3.48933C4 4.58831 4 6.21082 4 9.45584V13M13 2.5V3C13 5.82843 13 7.24264 13.8787 8.12132C14.7574 9 16.1716 9 19 9H19.5"/></svg>') + '<span>GIFs</span></button>' +
-            '<div class="chat-pmenu-sep" role="separator"></div><button type="button" role="menuitem" class="chat-pmenu-row chat-misery-fm" aria-label="misery fm">' + plusJig("megaphone") + '<span class="chat-misery-fm-logo" role="img" aria-label="misery fm"></span><em' + (window.MPFM && MPFM.isLive() ? ' class="chat-fm-pill">LIVE' : ">") + "</em></button>";
+            '<div class="chat-pmenu-sep" role="separator"></div><button type="button" role="menuitem" class="chat-pmenu-row chat-misery-fm" aria-label="misery fm"><span class="chat-misery-fm-logo" role="img" aria-label="misery fm"></span><em' + (window.MPFM && MPFM.isLive() ? ' class="chat-fm-pill">LIVE' : ">") + "</em></button>";
           m.querySelector('[data-act="media"]').addEventListener("click", function () { close(); openChatPicker("image/*,video/*"); });
           /* no Globe row in the + menu any more (per dc, Dec 3); Discuss on a Globe post still attaches it */
           m.querySelector('[data-act="music"]').addEventListener("click", function (e) { e.stopPropagation(); mpMorph(m, "music", close); });
@@ -3452,7 +3457,20 @@
           fillPlus(); m._rebuildPlus = fillPlus;
           row.appendChild(m); window.MPFM && MPFM.updateMenuStatus && MPFM.updateMenuStatus(); g.classList.add("is-open"); g.setAttribute("aria-expanded", "true");
           mpScrollLock(m);
-          requestAnimationFrame(function () { m.classList.add("is-in"); });
+          if (m.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            var anchor = g.getBoundingClientRect(), panel = m.getBoundingClientRect();
+            m.style.transformOrigin = (anchor.left + anchor.width / 2 - panel.left) + "px " +
+              (anchor.top + anchor.height / 2 - panel.top) + "px";
+            m._launchMotion = m.animate([
+              {transform:"scale(.28,.22)",opacity:.12},
+              {transform:"scale(1)",opacity:1}
+            ], {duration:255,easing:"cubic-bezier(.2,.75,.22,1)"});
+            [].forEach.call(m.querySelectorAll(":scope > .chat-pmenu-row"), function (item, index) {
+              item.animate([{transform:"translateY(5px)",opacity:0},{transform:"none",opacity:1}], {
+                duration:166,delay:30 + index * 12,easing:"cubic-bezier(.2,.75,.22,1)",fill:"backwards"
+              });
+            });
+          }
           document.addEventListener("pointerdown", out, !0); document.addEventListener("keydown", esc, !0); window.addEventListener("hashchange", close);
         })),
       window.__olderScrollWired ||
@@ -5066,6 +5084,7 @@
   }
   window.mpScrollLockState = function () { return mpLock ? { y: mpLock.y, end: mpLock.end } : null; };
   function mpMorph(m, kind, close) {
+    m._launchMotion?.cancel();
     mpGpClearPreview();
     var r0 = m.getBoundingClientRect(), row = m.parentNode, red = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var back = function () {

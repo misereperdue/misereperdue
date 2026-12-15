@@ -89,21 +89,47 @@ fs.mkdirSync(out,{recursive:true});
    await p.locator('#chat .chat-plus').click();
    await p.locator('.chat-plus-menu').getByText('Music',{exact:true}).waitFor();
    assert.equal(await p.locator('.chat-plus-menu [data-act^="poll"]').count(),0);
-   for(const [row,glyph] of [['[data-act="media"]','camera'],['[data-act="music"]','music-note-2'],['[data-act="gif"]','emoji-laugh'],['.chat-misery-fm','megaphone']]){
+   for(const [row,glyph] of [['[data-act="media"]','camera'],['[data-act="music"]','music-note-2'],['[data-act="gif"]','emoji-laugh']]){
      assert.equal(await p.locator('.chat-plus-menu '+row+' use').first().getAttribute('href'),'#mp-ui-'+glyph);
    }
+   const fm=p.locator('.chat-plus-menu .chat-misery-fm');
+   await fm.locator('.chat-misery-fm-logo').waitFor();
+   assert.equal(await fm.locator('svg').count(),0);
+   assert.equal(await p.locator('#chat .chat-photo-quick').count(),0);
+   const stops=id=>p.locator(id+' stop').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).stopColor));
+   assert.deepEqual(await stops('#jigg-camera-glass-g0'),await stops('#jigg-music-note-2-glass-g0'));
    const plusIcons=await p.locator('.chat-plus-menu .chat-plus-jig').evaluateAll(icons=>icons.map(el=>{
      const css=getComputedStyle(el), inner=el.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
      return {inner,target:el.closest('button').getBoundingClientRect().height};
    }));
-   assert.equal(plusIcons.length,4);
+   assert.equal(plusIcons.length,3);
    assert.ok(plusIcons.every(i=>i.inner===22&&i.target>=44),JSON.stringify(plusIcons));
    await p.locator('.chat-plus-menu').screenshot({path:path.join(out,engine+'-plus-'+theme+'.png')});
-   await p.keyboard.press('Escape');
+   if(theme==='dark'){
+     const plus=p.locator('#chat .chat-plus');
+     const menu=p.locator('.chat-plus-launch');
+     assert.equal(await menu.evaluate(e=>e.getAnimations().length),0);
+     await plus.evaluate(e=>e.click());
+     await menu.waitFor({state:'detached'});
+     await p.emulateMedia({reducedMotion:'no-preference'});
+     const entry=await plus.evaluate(e=>{
+       e.click();
+       const menu=e.parentElement.querySelector('.chat-plus-launch');
+       const anim=menu?.getAnimations()[0];
+       const motion=anim?.effect.getKeyframes().map(k=>k.transform);
+       return motion;
+     });
+     assert.match(entry?.[0]||'',/scale\(0\.28/);
+     await plus.evaluate(e=>e.click());
+     assert.equal(await plus.getAttribute('aria-expanded'),'false');
+     await menu.waitFor({state:'detached'});
+     await p.emulateMedia({reducedMotion:'reduce'});
+     await plus.tap();
+   }
    const pick=p.waitForEvent('filechooser',{timeout:6000});
-   await p.getByRole('button',{name:'Attach photos',exact:true}).tap({timeout:2500});
+   await p.getByRole('menuitem',{name:'Add media',exact:true}).tap({timeout:2500});
    const chooser=await pick;
-   assert.equal(await chooser.element().getAttribute('accept'),'image/*');
+   assert.equal(await chooser.element().getAttribute('accept'),'image/*,video/*');
    await chooser.setFiles({name:'fixture.png',mimeType:'image/png',buffer:fs.readFileSync(path.join(root,'img/icon-192.png'))});
    const tray=p.locator('#chat .chat-tray-item');
    await tray.filter({has:p.getByRole('button',{name:'Remove attachment'})}).waitFor();
