@@ -77,6 +77,23 @@ async function run(browser, theme, reduce){
     // The shell can begin Globe history before the inbox opens. Let that
     // request complete rather than relying on the network abort clock here.
     async function profileFrom(trigger, host, back=false, name='mika'){
+      await host.evaluate(bar=>{
+        delete bar._testOpening;
+        const obs=new MutationObserver(()=>{
+          const el=bar.querySelector(':scope > .mp-profile-bar[data-phase="full"]');
+          if(!el)return;
+          obs.disconnect();
+          const animations=bar.getAnimations(), reveal=animations.find(a=>a.effect.getKeyframes().some(k=>k.clipPath));
+          const heightMotion=animations.some(a=>a.effect.getKeyframes().some(k=>k.height));
+          if(!reveal){bar._testOpening={heightMotion,reveal:false,stable:true};return;}
+          const header=el.querySelector('.mp-profile-bar-head');
+          // A paused opening simulates Safari not delivering animation.finish.
+          reveal.pause();
+          el._refresh();
+          bar._testOpening={heightMotion,reveal:true,stable:header===el.querySelector('.mp-profile-bar-head')};
+        });
+        obs.observe(bar,{childList:true,subtree:true});
+      });
       await trigger.tap();
       const profile=host.locator(':scope > .mp-profile-bar');
       await profile.waitFor();
@@ -85,6 +102,10 @@ async function run(browser, theme, reduce){
       assert.equal(await profile.getAttribute('data-phase'),'full','avatar goes straight to the expanded profile');
       assert.equal(await profile.locator('.mp-profile-summary-open').count(),0,'no compact stop');
       await profile.locator('.mp-profile-bar-head').waitFor();
+      const opening=await host.evaluate(bar=>bar._testOpening);
+      assert.deepEqual(opening,{heightMotion:false,reveal:!reduce,stable:true},'opening clips from the pill without relayout or rebuilding the moving card');
+      await p.waitForFunction(el=>!el.parentElement.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.clipPath)),await profile.elementHandle());
+      assert.equal(await profile.getAttribute('data-dismiss-direction'),'up','chat profile still closes upward');
       const hat=await profile.locator('.mp-pb-av > .mp-hat svg').evaluate(node=>{
         const bounds=el=>el.getBoundingClientRect();
         const art=bounds(node), slot=bounds(node.parentElement), av=bounds(node.closest('.mp-pb-av'));

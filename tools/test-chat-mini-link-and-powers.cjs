@@ -192,19 +192,25 @@ fs.mkdirSync(out,{recursive:true});
    assert.ok(ringGap.every(n=>Math.abs(n)<.55),JSON.stringify(ringGap));
    await avatar.screenshot({path:path.join(out,engine+'-avatar-ring-'+theme+'.png')});
    const field=badge.locator('.pill-ring');
-   assert.equal(await field.evaluate(e=>getComputedStyle(e).animationName),'none');
-   assert.match(await field.evaluate(e=>getComputedStyle(e).backgroundImage),/%3Cpath/);
+   const layers=()=>field.evaluate(e=>['::before','::after'].map(p=>{
+     const s=getComputedStyle(e,p);
+     return {name:s.animationName,svg:s.backgroundImage,opacity:Number(s.opacity),duration:s.animationDuration,transform:s.transform};
+   }));
+   const still=await layers();
+   assert.ok(still.every(s=>s.name==='none'&&s.opacity<1&&s.svg.includes('%3Cpath')));
    await p.emulateMedia({reducedMotion:'no-preference'});
-   await p.waitForFunction(()=>getComputedStyle(document.querySelector('#mp-profile-bar .chat-badge-pill-every .pill-ring')).animationName==='mpEveryStars');
-   assert.notEqual(await field.evaluate(e=>getComputedStyle(e).transform),'none');
+   await p.waitForFunction(()=>getComputedStyle(document.querySelector('#mp-profile-bar .chat-badge-pill-every .pill-ring'),'::after').animationName==='mpEveryStarsNear');
+   const drift=await layers();
+   assert.deepEqual(drift.map(s=>s.name),['mpEveryStarsFar','mpEveryStarsNear']);
+   assert.notEqual(drift[0].duration,drift[1].duration);
+   assert.notEqual(drift[0].transform,drift[1].transform);
    await p.emulateMedia({reducedMotion:'reduce'});
    await badge.screenshot({path:path.join(out,engine+'-everypower-'+theme+'.png')});
    const effect=await badge.evaluate(e=>({
      outer:getComputedStyle(e).boxShadow.split(/, (?![^()]*\))/).every(v=>v.includes('inset')),
-     shooting:getComputedStyle(e.querySelector('.pill-ring'),'::before').content,
-     twinkle:getComputedStyle(e,'::after').content
+     streak:getComputedStyle(e,'::after').content
    }));
-   assert.equal(effect.outer,true);assert.equal(effect.shooting,'none');assert.equal(effect.twinkle,'none');
+   assert.equal(effect.outer,true);assert.equal(effect.streak,'none');
    await profile.getByRole('button',{name:'Manage',exact:true}).click();
    const powers=p.locator('#mp-profile-bar .mp-own-row');
    await powers.first().waitFor();
