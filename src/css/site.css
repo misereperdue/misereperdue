@@ -14170,6 +14170,8 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
 .chat-react-reply:is(:active,.is-hover){background:var(--wash)}
 #chat{--reply-tag-height:36px}
 #chat:has(.chat-reply-tray:not([hidden])){--reply-h:calc(var(--reply-tag-height) + var(--cr-up,8px))}
+/* Reserve the reply space on the first paint, not after the list's padding animation. */
+#chat:has(.chat-reply-tray:not([hidden]))>.chat-msgs{transition:none}
 .chat-reply-quote{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);align-items:center;gap:var(--s-2);width:fit-content;max-width:min(265px,100%);min-height:23px;min-width:0;margin:0 0 var(--s-1);padding:3px var(--s-2) 3px var(--s-1);border:0;border-radius:var(--r-pill);background:var(--chat-frost,var(--fill));color:var(--ink);text-align:start;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .chat-msg-main.is-mine>.chat-reply-quote{align-self:flex-end}
 .chat-reply-quote strong,.chat-reply-quote span,.chat-reply-blurb>*{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
