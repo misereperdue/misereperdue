@@ -144,7 +144,7 @@ var MPVip3D=(function(){
      const p=m.pbrMetallicRoughness,c=p.baseColorFactor;
      // The old chrome rim clipped to white as the card caught the key light.
      const rim=m.name==="Polished edge",face=m.name==="Graphite satin";
-     return new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(rim?.56:1),metalness:rim?.66:p.metallicFactor,roughness:rim?.46:face?p.roughnessFactor*255/238:p.roughnessFactor,roughnessMap:face?fingerFinish(T):null,envMapIntensity:rim?.72:1,side:T.FrontSide});
+     return new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(rim?.56:1),metalness:rim?.66:p.metallicFactor,roughness:rim?.46:face?p.roughnessFactor*255/238:p.roughnessFactor,roughnessMap:face?fingerFinish(T):null,envMapIntensity:rim?.82:face?1.42:1.07,side:T.FrontSide});
    });
    function node(i){
      const d=j.nodes[i],o=new T.Group();o.name=d.name||"";
@@ -175,7 +175,7 @@ var MPVip3D=(function(){
  function mount(host,options={}){
    let renderer,scene,card,env,unsubscribe,resize,intersection,frame=0,dead=false,dropHooks=()=>{};
    const placeholder=host.querySelector("img")||host.appendChild(document.createElement("img"));
-   if(!placeholder.getAttribute("src"))placeholder.src="/img/vip-pass-stage.webp"; placeholder.alt="VIP Member Pass";placeholder.draggable=false;placeholder.dataset.vipStill="";
+   if(!placeholder.getAttribute("src"))placeholder.src="/img/vip-pass-stage-studio.webp"; placeholder.alt="VIP Member Pass";placeholder.draggable=false;placeholder.dataset.vipStill="";
    const cancel=new AbortController(),reduce=matchMedia("(prefers-reduced-motion: reduce)");
    let draw=()=>{};
    let onScreen=true,lastFrame=0;
@@ -203,14 +203,16 @@ var MPVip3D=(function(){
       const camera=new T.PerspectiveCamera(38,1,.1,100);scene=new T.Scene();scene.add(card);
       const pm=new T.PMREMGenerator(renderer),room=new R.RoomEnvironment();
       env=pm.fromScene(room,.04);room.dispose?.();pm.dispose();scene.environment=env.texture;
-      const key=new T.DirectionalLight(0xfff3e8,3.05),rim=new T.DirectionalLight(0xc0d9ff,2.05);
-      const fill=new T.DirectionalLight(0xe8efff,.44);fill.position.set(0,1,5);
-      scene.add(key,rim,fill);
+      // Give the pass a broad key plus a steady base on both faces. The
+      // moving side light reveals machining and fingerprints without a black frame.
+      const key=new T.DirectionalLight(0xfff0e4,2.12),side=new T.DirectionalLight(0xe1edff,2.28);
+      const edge=new T.DirectionalLight(0xc8ddff,1.65),returnFill=new T.DirectionalLight(0xebefff,1.25);
+      const sky=new T.HemisphereLight(0xe2edff,0x8490ac,.82);
+      key.position.set(-4.0,5.6,6.3);returnFill.position.set(1.8,2.6,-6.0);
+      scene.add(key,side,edge,returnFill,sky);
       function aimLights(phase){
-        // An independent studio-light orbit makes reflections travel even when
-        // the card is nearly face-on. The fixed soft fill keeps the etching legible.
-        key.position.set(5.4*Math.sin(phase),2.0+2.35*Math.cos(phase+.35),3.7+2.05*Math.cos(phase-.14));
-        rim.position.set(-3.9*Math.cos(phase+.20),1.15*Math.sin(phase+.30),-4.0+1.6*Math.sin(phase-.38));
+        side.position.set(5.5*Math.sin(phase),2.0+1.55*Math.cos(phase+.3),4.35+1.8*Math.cos(phase));
+        edge.position.set(-3.8*Math.cos(phase+.22),1.45+.88*Math.sin(phase),-4.7+1.15*Math.sin(phase-.4));
       }
       host.appendChild(renderer.domElement);
       const sized=()=>{const w=host.clientWidth||300,h=host.clientHeight||375;camera.aspect=w/h;camera.position.z=Math.max(4.72,4.93/camera.aspect)/(2*Math.tan(19*Math.PI/180));camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.domElement.style.width=w+"px";renderer.domElement.style.height=h+"px";kick();};

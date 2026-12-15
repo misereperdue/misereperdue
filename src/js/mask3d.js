@@ -6,12 +6,14 @@ var MPMask3D = (function () {
         a = 0,
         r = null,
         n = null,
-        loop = null;
-      function sheetOpen() { return document.documentElement.classList.contains("mp-pay-open"); }
-      var painted = false;
+        loop = null, envTarget = null;
+      function sheetOpen() { return document.hidden || document.documentElement.classList.contains("mp-pay-open"); }
+      var painted = false, still = e.querySelector("[data-mask-still]");
       function noteReady() {
         if (painted) return;
         painted = true;
+        n.domElement.style.visibility = "";
+        if(still)still.remove();
         try { window.dispatchEvent(new Event("mp-3d-ready")); } catch (_) {}
       }
       function kickLoop() {
@@ -20,7 +22,7 @@ var MPMask3D = (function () {
       window.addEventListener("mp-pay-open", kickLoop);
       document.addEventListener("visibilitychange", kickLoop);
       function o() {
-        t || (e.innerHTML = '<img src="/img/mask-front-light.jpg" alt="V_V Mask">');
+        t || (e.innerHTML = '<img src="/img/mask-stage-studio.webp" alt="V_V Mask">');
       }
       return (
         Promise.all([
@@ -44,10 +46,12 @@ var MPMask3D = (function () {
                     (n.outputColorSpace = i.SRGBColorSpace),
                     (n.shadowMap.enabled = !0),
                     (n.shadowMap.type = i.PCFShadowMap),
+                    (n.domElement.style.visibility = "hidden"),
                     e.appendChild(n.domElement));
                   var p = new i.Scene(),
                     l = new i.PMREMGenerator(n);
-                  p.environment = l.fromScene(new s(), 0.04).texture;
+                  var studio=new s();
+                  envTarget=l.fromScene(studio,.04);p.environment=envTarget.texture;studio.dispose();l.dispose();
                   var radius = 0, d = new i.PerspectiveCamera(38, 1, 0.1, 100);
                   function h() {
                     var t = e.clientWidth || 300,
@@ -60,10 +64,10 @@ var MPMask3D = (function () {
                     (d.position.set(0, 0, o), d.updateProjectionMatrix());
                   }
                   (h(), window.ResizeObserver && (r = new ResizeObserver(h)).observe(e));
-                  var f = new i.DirectionalLight(16773858, u ? 1.1 : 0.9);
-                  (f.position.set(0, 3, 9),
+                  var f = new i.DirectionalLight(0xfff0e4, u ? 2.1 : 1.9);
+                  (f.position.set(-3.8, 4.5, 6.3),
                     (f.castShadow = !0),
-                    f.shadow.mapSize.set(2048, 2048),
+                    f.shadow.mapSize.set(1024, 1024),
                     (f.shadow.radius = 6),
                     (f.shadow.camera.left = -3.4),
                     (f.shadow.camera.right = 3.4),
@@ -73,11 +77,10 @@ var MPMask3D = (function () {
                     (f.shadow.camera.far = 24),
                     (f.shadow.bias = -2e-4),
                     p.add(f));
-                  var m = new i.DirectionalLight(14674175, 0.3);
-                  (m.position.set(0, 2, -6), p.add(m));
-                  var v = new i.ShadowMaterial({ color: 0, opacity: u ? 0.05 : 0.11 }),
-                    w = new i.Mesh(new i.PlaneGeometry(40, 40), v);
-                  ((w.position.z = -2.35), (w.receiveShadow = !0), p.add(w));
+                  var m = new i.DirectionalLight(0xc5dcff,u?.95:1.15),
+                    fill=new i.DirectionalLight(0xdce8ff,u?.58:.68);
+                  m.position.set(3.5,1.1,-4.8);fill.position.set(3.8,-.4,4.8);
+                  p.add(m,fill);
                   var g = [
                       [0, -0.51241],
                       [0.15537, -0.55241],
@@ -277,7 +280,9 @@ var MPMask3D = (function () {
                   var Y = F,
                     I = 3.7,
                     L = 2,
-                    O = new i.TextureLoader();
+                    textures = new i.LoadingManager(), failedTextures = false,
+                    O = new i.TextureLoader(textures);
+                  textures.onError=function(){failedTextures=true;};
                   function Z(e, t) {
                     var a = O.load(e);
                     return (
@@ -297,14 +302,14 @@ var MPMask3D = (function () {
                     (_.colorSpace = i.SRGBColorSpace),
                     (_.anisotropy = 4));
                   var N = {
-                    roughness: 0.62,
+                    roughness: 0.57,
                     metalness: 0,
-                    sheen: 0.75,
+                    sheen: 0.59,
                     sheenRoughness: 0.5,
                     sheenColor: 15134197,
                     clearcoat: 0.05,
                     clearcoatRoughness: 0.6,
-                    envMapIntensity: 0.4,
+                    envMapIntensity: 0.58,
                   };
                   function q(e) {
                     for (var t = (e = c(e, 1e-4)).attributes.position, a = 0; a < t.count; a++) {
@@ -620,7 +625,7 @@ var MPMask3D = (function () {
                       radius = Math.max(radius, point.fromBufferAttribute(vertices, j).applyMatrix4(local).length());
                   });
                   h();
-                  ot();
+                  textures.onLoad=function(){if(t)return;if(failedTextures){o();return;}ot();};
                 })(i[0], i[1].RoomEnvironment, i[2].mergeVertices);
               } catch (e) {
                 o();
@@ -632,6 +637,7 @@ var MPMask3D = (function () {
           window.removeEventListener("mp-pay-open", kickLoop);
           document.removeEventListener("visibilitychange", kickLoop);
           if (a) cancelAnimationFrame(a);
+          if(envTarget)envTarget.dispose();
           if (r && r.disconnect(), n)
             try {
               n.dispose();
