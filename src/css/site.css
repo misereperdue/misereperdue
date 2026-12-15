@@ -13889,7 +13889,7 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 /* Cloud Frost is a matte finish, with no per-row blur. Share it with the traveling DM tile. */
 :is(.dmx-inbox,.dmx-open-proxy) button.dmx-row{box-sizing:border-box;min-width:0;max-width:100%;margin:0;padding:var(--s-2) var(--s-3);min-height:62px;border-radius:var(--r-pill);border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 :is(.dmx-inbox,.dmx-open-proxy) button.dmx-row:not(.dmx-globe-row){
-  --dmx-cloud-fill:#1b2334;--dmx-cloud-top:#252e41;--dmx-cloud-edge:#b2c4e124;--dmx-cloud-count:#344664;--dmx-cloud-text:#e9eff8;--dmx-cloud-muted:#adbacb;
+  --dmx-cloud-fill:#151922;--dmx-cloud-top:#1b202a;--dmx-cloud-edge:#c7cbd317;--dmx-cloud-count:#303744;--dmx-cloud-text:#e9eff8;--dmx-cloud-muted:#adbacb;
   --s-dmx-cloud-inline:calc(var(--s-3) + 1px);--r-dmx-cloud:32px;
   padding-inline:var(--s-dmx-cloud-inline);min-height:63px;border-radius:var(--r-dmx-cloud);
   background:linear-gradient(125deg,var(--dmx-cloud-top),var(--dmx-cloud-fill) 70%);
