@@ -150,14 +150,20 @@ var MPShop = (function () {
           ">"
       : u(t.name);
   }
-  // Cart line art (per dc): the chosen variant's photo (the Stars stack for the pack size, else the
-  // variant image), falling back to the product photo. Mask/VIP keep their themed art.
+  // Use the same theme-matched product photography as Shop, even if the cart
+  // opens before the catalog has loaded. The generic catalog art is the dark pair.
+  function lineArtSrc(prod, line) {
+    var item = prod || line, sz = line.size && "one" !== line.size ? line.size : null;
+    if (a(item)) return r() ? o[0] : "img/products/vv-mask-front.png";
+    if (n(item)) return r() ? i : "img/products/vip.png";
+    if (starsPack(item)) return starsImg(sz, !!sz);
+    return sz && item.imageBySize && item.imageBySize[sz] || item.image;
+  }
   function lineArt(prod, line) {
-    var sz = line.size && "one" !== line.size ? line.size : null,
-      v = prod && sz ? (starsPack(prod) ? starsImg(sz, !0) : !a(prod) && !n(prod) && prod.imageBySize ? prod.imageBySize[sz] : null) : null;
-    return v
-      ? '<img src="' + l(d(v, 800)) + '" alt="' + l(line.name) + '" decoding="async" draggable="false">'
-      : p(prod || line, !0);
+    var photo = lineArtSrc(prod, line);
+    return photo
+      ? '<img src="' + l(d(photo, 800)) + '" alt="' + l(line.name) + '" decoding="async" draggable="false">'
+      : u(line.name);
   }
   var f = "";
   function v() {
@@ -1592,19 +1598,27 @@ var MPShop = (function () {
       /* same items, only a count changed (+/−): update the numbers in place instead of rebuilding the bag, so the
          photos don't blank out and flash back on every tap (per dc, Dec 4) */
       var sig = n.map(function (x) { return x.key + (MP.PRODUCTS[x.id] ? "" : "?"); }).join("\n"), cards = t.querySelectorAll(".cg-card");
+      var cartTheme = r() ? "light" : "dark";
       if (t._sig === sig && cards.length === n.length) {
+        var updateArtwork = t._cartTheme !== cartTheme;
+        t._cartTheme = cartTheme;
         n.forEach(function (x, k) {
           var p = MP.PRODUCTS[x.id], u = p && p.priceBySize && x.size && null != p.priceBySize[x.size] ? p.priceBySize[x.size] : x.price, qn = parseInt(x.qty, 10) || 0;
           a += u * qn;
           var sp = cards[k].querySelector(".qty span"), pr = cards[k].querySelector(".cg-pr");
           if (sp && sp.textContent !== String(qn)) { sp.classList.remove("qfx-roll", "is-up", "is-down"); sp.textContent = qn; }
           if (pr) pr.textContent = MP.money(u * qn);
+          if (updateArtwork) {
+            var photo = lineArtSrc(p, x), art = cards[k].querySelector(".cg-art>img");
+            if (art && photo && art.getAttribute("src") !== photo) art.src = photo;
+          }
         });
         e && z(a);
         checkoutGate();
         return;
       }
       t._sig = sig;
+      t._cartTheme = cartTheme;
       ((t.innerHTML = n
         .map(function (t) {
           var e = MP.PRODUCTS[t.id],
@@ -1656,9 +1670,9 @@ var MPShop = (function () {
       var o = document.getElementById("checkout-btn"),
         i = document.getElementById("checkout-row");
       if (o) {
-        var r = !!n.length;
-        ((o.style.display = r ? "" : "none"),
-          i && (i.style.display = r ? "" : "none"),
+        var hasItems = !!n.length;
+        ((o.style.display = hasItems ? "" : "none"),
+          i && (i.style.display = hasItems ? "" : "none"),
           (o.onclick = S),
           checkoutGate());
       }

@@ -1091,7 +1091,7 @@
       return el("div", "fd-compose is-pending" + (opts.reply ? " is-reply" : ""), '<div class="fd-railcol"><span class="fd-av"><i class="fd-skav"></i></span></div><div class="fd-c-main"><b class="fd-skline"></b><b class="fd-skline is-2"></b></div>');
     }
     if (!u) {
-      var so = el("div", "fd-signup", "<div><b>Join the conversation</b><p>Sign in to post, reply and save posts.</p></div>");
+      var so = el("div", "fd-signup", "<div><b>Join the conversation</b><p>Sign in to post, reply and save posts</p></div>");
       var b = btn("fd-btn", "Sign in"); b.addEventListener("click", signIn); so.appendChild(b);
       return so;
     }
