@@ -14,3 +14,6 @@ The Rain Edge preview was verified on the affected physical iPhone: setting the 
 
 ### Chat photo attachments and Everypower
 Run `tools/test-chat-mini-link-and-powers.cjs` in Chromium and WebKit. It uses synthetic accounts and a mocked upload to check the + → Add media picker, clipboard files and items, draft-only attachment behavior, menu glyphs, and star drift with reduced-motion disabled and enabled. On a physical iPhone, also check Copy Photo → Paste and the native photo-source chooser in Safari and the Home Screen app; an OS picker or paste prompt is outside the page's control.
+
+### Avatar crop editor
+Run `tools/test-avatar-lens-dock.cjs` with Chromium. It opens the actual Settings picker, uses a bundled fixture photo, checks compact light/dark layouts and tap targets, and exercises zoom, simulated pinch, keyboard movement, reset, cancel, and a mocked 256×256 save.
