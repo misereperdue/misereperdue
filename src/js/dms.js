@@ -876,7 +876,7 @@
       var keepLatest = initial && hadRows && C().isNearLatest?.();
       if(C().dmIngest)C().dmIngest(id,j.messages||[],true);
       mergeReceipts(id,j.seen);paintReceipts(id);
-      if(initial || (prev?.membersV||0)!==(j.thread.membersV||0))renderHead();
+      if(initial || (prev?.membersV||0)!==(j.thread.membersV||0) || prev?.notificationsMuted!==j.thread.notificationsMuted)renderHead();
       if(initial && chatSkeleton) finishChatSkeleton();
       else if(keepLatest) C().scrollToLatest?.(true);
       paintPill();
@@ -1327,7 +1327,7 @@
       });
     } else if (tries > 60) clearInterval(boot);
   }, 500);
-  document.addEventListener("visibilitychange",function(){if(!document.hidden){catchUpDM();if(globeVisible())markGlobeRead();}});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden){catchUpDM();refreshPresence(false);if(globeVisible()){markGlobeRead();updateGlobeMute();}}});
   document.addEventListener("mp-chat-history-ready",function(){
     if (S.mode === "room" && chatSkeleton) finishChatSkeleton();
   });
