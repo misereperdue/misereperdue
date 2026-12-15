@@ -148,8 +148,11 @@
     if(window.visualViewport){visualViewport.addEventListener("resize",fitViewport);visualViewport.addEventListener("scroll",fitViewport);}
     fitViewport();heading.focus({preventScroll:true});
     if(!reduced&&page.animate){
-      page.animate([{opacity:0,transform:"translateY(16px)"},{opacity:1,transform:"none"}],
-        {duration:245,easing:"cubic-bezier(.22,.75,.18,1)"});
+      var source=previousFocus?.getBoundingClientRect?.(),lift=source?Math.max(8,Math.min(22,source.top*.065)):14;
+      var easing="cubic-bezier(.22,.75,.18,1)";
+      // The surface is opaque from the first frame; only the contents travel.
+      page.querySelector(".mp-checkout-head").animate([{opacity:.45,transform:"translateY("+Math.round(lift*.55)+"px)"},{opacity:1,transform:"none"}],{duration:220,easing:easing});
+      body.animate([{opacity:.35,transform:"translateY("+Math.round(lift)+"px)"},{opacity:1,transform:"none"}],{duration:270,easing:easing});
     }
     return api;
   }
@@ -368,7 +371,7 @@
     var sh = openCheckoutPage(vip ? "VIP" : "Stars",trigger);
     var b = sh.body;
     /* the product shows straight away; only the price waits on the server */
-    b.innerHTML = '<div class="pay-hero is-glass">' + stage(vip ? cutImg("vip") : starsImg(pack), (vip ? "is-vip" : "is-stars") + " is-cut") +
+    b.innerHTML = '<div class="pay-hero is-glass">' + stage(vip ? "/img/vip-pass-stage.webp" : starsImg(pack), (vip ? "is-vip" : "is-stars") + " is-cut") +
       '<p class="pay-kick">' + esc(vip ? "VIP" : Number(pack).toLocaleString("en-US") + " Stars") + '</p><span class="pay-big is-wait"><span class="btn-spin"></span></span></div>';
     var stripe = null, sp = null, gen = 0, seen = {}, holdT = 0, powJ = null;
     if (!vip) powersCat();
@@ -406,7 +409,7 @@
       /* re-quotes (pack, postal code, code) keep the sheet's height while Stripe's boxes reload: no collapse-and-grow */
       if (b.querySelector(".pay-wallet")) { clearTimeout(holdT); b.style.minHeight = b.offsetHeight + "px"; holdT = setTimeout(function () { b.style.minHeight = ""; }, 1200); }
       b.innerHTML =
-        '<div class="pay-hero is-glass">' + stage(vip ? cutImg("vip") : starsImg(p), (vip ? "is-vip" : "is-stars") + " is-cut") +
+        '<div class="pay-hero is-glass">' + stage(vip ? "/img/vip-pass-stage.webp" : starsImg(p), (vip ? "is-vip" : "is-stars") + " is-cut") +
           '<p class="pay-kick">' + esc(name) + "</p>" + bigNum(d.total) + '<p class="pay-sub">' + esc(sub) + "</p></div>" +
         /* the code box sits right under the price and tax line (dc, Dec 7) */
         codeHtml(d.code || "", codeErr, d.discount, codeBad) +
@@ -461,7 +464,7 @@
             if (out.error) { err.textContent = payError(out.error); block.busy(false); sh.resize(); return false; }
             var st = out.paymentIntent && out.paymentIntent.status;
             if (st === "succeeded" || st === "processing") {
-              doneView(sh, { cut: true, img: vip ? cutImg("vip") : starsImg(p), text: (vip ? "Your VIP badge and perks turn on in a moment." : name + " land on your account in a moment.") + " Your receipt is on its way to " + mail + ".", ref: orderRef(out.paymentIntent), total: d.total });
+              doneView(sh, { cut: true, img: vip ? "/img/vip-pass-stage.webp" : starsImg(p), text: (vip ? "Your VIP badge and perks turn on in a moment." : name + " land on your account in a moment.") + " Your receipt is on its way to " + mail + ".", ref: orderRef(out.paymentIntent), total: d.total });
               onDone && onDone(st);
               return true;
             }
