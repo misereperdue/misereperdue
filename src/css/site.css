@@ -6129,7 +6129,7 @@ html.rc-lock body {
 /* each number in its own debossed box: a touch darker (dark mode) or
    greyer (light mode) than the page, inner shadow at the top, faint light
    edge underneath; overflow hidden so rolling digits stay inside */
-.mp-cd-box {
+:is(.mp-cd-box,.fd-at,.forum-mention) {
   display: inline-flex;
   justify-content: center;
   min-width: 34px;
@@ -6142,7 +6142,7 @@ html.rc-lock body {
     inset 0 -0.5px 0 rgba(255, 255, 255, 0.05),
     0 1px 0 rgba(255, 255, 255, 0.06);
 }
-[data-theme="light"] .mp-cd-box {
+[data-theme="light"] :is(.mp-cd-box,.fd-at,.forum-mention) {
   background: rgba(10, 18, 48, 0.05);
   box-shadow:
     inset 0 1px 2px rgba(10, 18, 48, 0.2),
@@ -11755,9 +11755,16 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .fd-text{margin:2px 0 0;font-size:15px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
 .fd-list .fd-text{display:-webkit-box;-webkit-line-clamp:12;-webkit-box-orient:vertical;overflow:hidden}
 .fd-text a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--fd-line);text-underline-offset:2px}
-.fd-at,.fd-tag{padding:0;border:0;background:none;font:inherit;font-weight:600;cursor:pointer}
-.fd-at,.fd-tag{color:#2f5fa8}
-[data-theme="dark"] .fd-at,[data-theme="dark"] .fd-tag{color:var(--accent)}
+.fd-tag{padding:0;border:0;background:none;font:inherit;font-weight:600;color:#2f5fa8;cursor:pointer}
+[data-theme="dark"] .fd-tag{color:var(--accent)}
+/* Globe mentions reuse the Shop countdown's debossed frame. */
+:is(.fd-at,.forum-mention){min-width:0;box-sizing:border-box;padding:0 var(--s-2);border:0;font:inherit;font-weight:650;line-height:1.35;white-space:nowrap;color:#255c9c;text-decoration:none;vertical-align:baseline;cursor:pointer}
+[data-theme="light"] :is(.fd-at,.forum-mention){background-image:linear-gradient(#73b7ff25,#73b7ff25)}
+[data-theme="dark"] :is(.fd-at,.forum-mention){color:#a9d7ff}
+:is(.fd-at,.forum-mention):focus-visible{outline:2px solid currentColor;outline-offset:1px}
+:is(.fd-at,.forum-mention):active{scale:.96}
+@media(hover:hover) and (pointer:fine){:is(.fd-at,.forum-mention):hover{filter:brightness(1.13)}}
+@media(prefers-reduced-motion:reduce){:is(.fd-at,.forum-mention):active{scale:none}}
 /* photos, in the text column */
 .fd-media{display:grid;gap:4px;margin:10px 0 2px}
 .fd-media.n2,.fd-media.n4{grid-template-columns:1fr 1fr}

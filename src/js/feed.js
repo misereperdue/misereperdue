@@ -41,7 +41,7 @@
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
   /* Text: escaped, with links, @mentions and #tags made tappable and line breaks kept. One pass over the raw
      text, so a # inside a link never becomes a tag. */
-  var TOKEN = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])|@([A-Za-z0-9_]{2,16})(?![A-Za-z0-9_])|#([A-Za-z0-9_]{1,30})(?![A-Za-z0-9_])/g;
+  var TOKEN = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])|@([A-Za-z0-9_]{1,16})(?![A-Za-z0-9_])|#([A-Za-z0-9_]{1,30})(?![A-Za-z0-9_])/g;
   function rich(text) {
     text = String(text || "");
     var out = "", last = 0, m;
