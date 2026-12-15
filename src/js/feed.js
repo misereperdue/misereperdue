@@ -23,7 +23,9 @@
   function meKey() { var u = me(); return u && u.username ? String(u.username).toLowerCase() : ""; }
   function isOwner() { var u = me(); return !!(u && u.owner); }
   var guestRemovals = new Set(), visibilityBusy = new Set(), feedRefreshTimer = 0;
-  function canSetVisibility(p) { return isOwner() && p?.canSetVisitorVisibility === true; }
+  // Old cards may predate the visibility field. The signed-in account controls
+  // whether the menu is shown; the Worker independently authorizes every change.
+  function canSetVisibility(p) { return isOwner() && safeFeedId(p?.id) && p.canSetVisitorVisibility !== false; }
   function safeFeedId(id) { return typeof id === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(id); }
   function blockedForVisitor(id) { return !meKey() && guestRemovals.has(id); }
   function rememberVisitorRemoval(id) {
