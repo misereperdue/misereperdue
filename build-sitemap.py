@@ -10,8 +10,8 @@ URLs are clean (no .html): Cloudflare Pages serves /t/t29 from t/t29.html and
 clean form or Google sees a redirect for every entry.
 
 Also writes globe.html (/globe, crawlable Misery Globe landing) and sitemap.xml
-(/, /shop, /info, /globe, /globe/<post id>, p/*, public t/*; no noindex pages;
-git-based lastmod, or last activity for Globe posts; product images).
+(/, /shop, /info, /globe, p/*, public t/*; no noindex pages). Dynamic Globe
+posts are not copied to static HTML or the sitemap; visibility is checked live.
 tools/build-products.py runs this automatically after regenerating p/*.
 
 Usage:  python3 build-sitemap.py            # regenerate t/*.html + sitemap.xml
@@ -38,49 +38,6 @@ def get(path):
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 
-
-def get_public_posts():
-    """All public (non-deleted) Globe feed posts, paginated. Read-only."""
-    posts, before, seen = [], "", set()
-    for _ in range(200):
-        path = "/api/feed?limit=30" + (("&before=" + urllib.parse.quote(before)) if before else "")
-        data = get(path)
-        batch = [p for p in (data.get("posts") or []) if p and p.get("id") and not p.get("deleted")]
-        fresh = []
-        for p in batch:
-            pid = str(p["id"])
-            if not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", pid) or pid in seen:
-                continue
-            seen.add(pid)
-            fresh.append(p)
-        posts.extend(fresh)
-        nxt = data.get("next")
-        if not nxt or not fresh:
-            break
-        before = str(nxt)
-    return posts
-
-def post_headline(p, n=40):
-    t = re.sub(r"\s+", " ", (p.get("text") or "")).strip()
-    if not t and p.get("poll") and p["poll"].get("options"):
-        t = "Poll: " + " · ".join(p["poll"]["options"])
-    if not t and p.get("music") and p["music"].get("title"):
-        t = p["music"]["title"]
-    if not t:
-        t = "A post by @" + (p.get("author") or "anonymous")
-    if len(t) <= n:
-        return t
-    return t[:n - 1].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
-
-def post_lastmod(p):
-    ts = p.get("createdAt") or 0
-    top = p.get("topReply") or {}
-    if top.get("createdAt"):
-        ts = max(ts, top["createdAt"])
-    for r in p.get("replies") or []:
-        if r.get("createdAt"):
-            ts = max(ts, r["createdAt"])
-    return iso(ts)
 
 def clean_text(h):
     h = re.sub(r'<div class="mp-locked"[^>]*>[\s\S]*?</div>', ' ', h or "")
@@ -416,9 +373,9 @@ def home_page(threads_out):
               '<a href="https://www.instagram.com/misereperdue/" rel="me noopener">Instagram @misereperdue</a>'
               '<a href="/info">Info &amp; Terms</a><span>&copy; 2026</span></footer>\n</body>\n</html>\n')
 
-def write_sitemap(threads, threads_out, posts, thread_images):
+def write_sitemap(threads, threads_out, thread_images):
     """Only canonical, indexable 200 URLs. lastmod = last git commit of a static
-    page, last activity for Globe posts, last forum activity for threads.
+    page or last forum activity for threads.
     Product images from the page's Product JSON-LD."""
     entries = []
     def add(loc, path=None, images=(), lastmod=None):
@@ -446,8 +403,6 @@ def write_sitemap(threads, threads_out, posts, thread_images):
         add(f"{SITE}/p/{fn[:-5]}", path, imgs)
     add(f"{SITE}/globe", os.path.join(OUT, "globe.html"))
     add(f"{SITE}/chat", os.path.join(OUT, "chat.html"))
-    for p in posts:
-        add(f"{SITE}/globe/{p['id']}", lastmod=post_lastmod(p))
     for t in threads_out:
         tid = t[0]
         add(f"{SITE}/t/{tid}", os.path.join(OUT, "t", tid + ".html"),
@@ -472,8 +427,6 @@ def main():
     threads = [t for t in data.get("threads", [])
                if not t.get("membersOnly") and not t.get("ownerOnly") and not t.get("deleted") and not t.get("hidden")]
     print(f"found {len(threads)} public threads", flush=True)
-    posts = get_public_posts()
-    print(f"found {len(posts)} public Globe posts", flush=True)
 
     tdir = os.path.join(OUT, "t")
     os.makedirs(tdir, exist_ok=True)
@@ -594,14 +547,13 @@ def main():
             print(("would remove " if DRY else "removed ") + "img/og/t/" + fn, flush=True)
             if not DRY:
                 os.remove(os.path.join(SQ_DIR, fn))
-    board = [listing(p["id"], post_headline(p), p.get("author") or "anonymous", p.get("createdAt"),
-                     post_headline(p, 155), p.get("replyCount") or 0, f"{SITE}/globe/{p['id']}",
-                     post_lastmod(p)) for p in posts] + threads_out
+    # Do not snapshot mutable Globe posts into pages that outlive a hide action.
+    board = threads_out
     write(os.path.join(OUT, "globe.html"), globe_page(board))
     write(os.path.join(OUT, "chat.html"), chat_page())
     write(os.path.join(OUT, "home.html"), home_page(board))
-    write_sitemap(threads, threads_out, posts, thread_images)
-    print(f"done: {len(posts)} Globe posts, {len(seen)} thread pages", flush=True)
+    write_sitemap(threads, threads_out, thread_images)
+    print(f"done: {len(seen)} thread pages", flush=True)
 
 if __name__ == "__main__":
     main()
