@@ -60,7 +60,7 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    const a=img.getBoundingClientRect(),b=newButton.getBoundingClientRect(),c=row.getBoundingClientRect();
    return {src:img.getAttribute('src'),select:getComputedStyle(h).userSelect,drag:img.draggable,height:a.height,rowHeight:c.height,gap:b.left-a.right};
   });
-  assert.equal(brand.src,theme==='dark'?'/img/chats-cloud-wordmark.svg?v=2':'/img/chats-cloud-wordmark-light.svg?v=1');
+  assert.equal(brand.src,theme==='dark'?'/img/chats-cloud-wordmark-dark.svg?v=1':'/img/chats-cloud-wordmark-light.svg?v=1');
   assert.equal(brand.select,'none');assert.equal(brand.drag,false);
   assert.ok(brand.height>=22&&brand.height<=28&&brand.rowHeight===52&&brand.gap>0,JSON.stringify(brand));
   assert.ok(await p.getByRole('button',{name:'New message',exact:true}).isVisible());
