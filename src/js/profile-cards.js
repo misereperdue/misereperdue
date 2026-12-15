@@ -365,26 +365,47 @@
     if(bar._profileExit){try{bar._profileExit.cancel()}catch(e){}bar._profileExit=null;}
     window.MPFM && MPFM.yieldBar && MPFM.yieldBar();
     var chatBar=bar===chatInfoPill(), style=bar.getAttribute('style'), baseHeight=bar.getBoundingClientRect().height, animation=null, phase='compact', closed=false, detail=null, entering=true, entryTimer, fades=[], contentObserver=null, contentSize={w:0,h:0};
+    var ownDockOpen=options.me&&bar.id==='mp-dock'&&hint?.phase==='full'&&!reduced()&&bar.animate&&window.CSS?.supports('clip-path','inset(0 round 1px)');
+    var reveal=null;
     var directChatProfile=chatBar && !!options.anchor?.closest?.('.dmx-head-avatar,#chat .chat-avatar-click');
     var backdrop=el('div','mp-profile-backdrop');backdrop.setAttribute('aria-hidden','true');
-    var barRect=bar.getBoundingClientRect();
-    var previous=[].map.call(bar.children,function(child){var rect=child.getBoundingClientRect();var state={el:child,inert:child.inert,hidden:child.getAttribute('aria-hidden'),opacity:getComputedStyle(child).opacity,style:child.getAttribute('style'),rect:rect};child.inert=true;child.setAttribute('aria-hidden','true');return state;});
+    var barRect=ownDockOpen?null:bar.getBoundingClientRect();
+    var previous=[].map.call(bar.children,function(child){var state={el:child,inert:child.inert,hidden:child.getAttribute('aria-hidden')};if(!ownDockOpen){state.opacity=getComputedStyle(child).opacity;state.style=child.getAttribute('style');state.rect=child.getBoundingClientRect();}return state;});
+    previous.forEach(function(s){s.el.inert=true;s.el.setAttribute('aria-hidden','true');});
     root.className='mp-profile-bar';root.id='mp-profile-bar';root.dataset.phase=phase;
     if(chatBar)root.dataset.dismissDirection='up';
     root.setAttribute('role','region');root.setAttribute('aria-label',user.username.toLowerCase()+"'s profile");
-    bar.classList.add('is-profile-bar');if(!reduced())bar.classList.add('is-profile-entering');bar.style.height=baseHeight+'px';bar.appendChild(root);
-    if(!reduced())previous.forEach(function(s){if(s.rect.width&&s.rect.height){Object.assign(s.el.style,{position:'absolute',left:(s.rect.left-barRect.left-bar.clientLeft)+'px',top:(s.rect.top-barRect.top-bar.clientTop)+'px',right:'auto',bottom:'auto',width:s.rect.width+'px',height:s.rect.height+'px',margin:'0',transform:'none'});}});
-    function restoreStyles(){previous.forEach(function(s){if(s.style===null)s.el.removeAttribute('style');else s.el.setAttribute('style',s.style);});}
+    bar.classList.add('is-profile-bar');if(!ownDockOpen&&!reduced())bar.classList.add('is-profile-entering');bar.style.height=baseHeight+'px';bar.appendChild(root);
+    if(!ownDockOpen&&!reduced())previous.forEach(function(s){if(s.rect.width&&s.rect.height){Object.assign(s.el.style,{position:'absolute',left:(s.rect.left-barRect.left-bar.clientLeft)+'px',top:(s.rect.top-barRect.top-bar.clientTop)+'px',right:'auto',bottom:'auto',width:s.rect.width+'px',height:s.rect.height+'px',margin:'0',transform:'none'});}});
+    function restoreStyles(){if(ownDockOpen)return;previous.forEach(function(s){if(s.style===null)s.el.removeAttribute('style');else s.el.setAttribute('style',s.style);});}
     function current(){return options.current ? options.current() : user;}
     function icon(label,path,run){var b=button('',function(e){e.stopPropagation();run();},'mp-profile-control');b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';return b;}
+    function visibleHeight(){
+      if(reveal){var progress=animation.effect.getComputedTiming().progress||0;return reveal.from+(reveal.to-reveal.from)*progress;}
+      return bar.getBoundingClientRect().height;
+    }
     function size(animate){
       if(closed)return;
-      var before=pendingFrom||bar.getBoundingClientRect().height;pendingFrom=0;if(animation){animation.cancel();animation=null;}
       var available=room(bar);
       var natural=baseHeight;if(phase!=='compact'){var scroll=root.querySelector('.mp-profile-bar-scroll'),content=scroll.firstElementChild,cs=getComputedStyle(scroll),ms=content?getComputedStyle(content):null;if(content)contentSize={w:content.offsetWidth,h:content.offsetHeight};natural=root.querySelector('.mp-profile-bar-head').offsetHeight+(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0)+(content?content.offsetHeight+(parseFloat(ms.marginTop)||0)+(parseFloat(ms.marginBottom)||0):0);}
       var height=phase==='compact'?baseHeight:Math.min(available,phase==='edit'||phase==='page'?640:560,natural);
+      if(reveal&&phase==='full'&&height===reveal.to)return;
+      var before=pendingFrom||visibleHeight();pendingFrom=0;if(animation){animation.cancel();animation=null;reveal=null;}
       bar.style.height=height+'px';
-      if(animate&&!reduced()&&bar.animate){animation=bar.animate([{height:before+'px',borderRadius:before<=baseHeight+1?pillR(baseHeight):'28px'},{height:height+'px',borderRadius:phase==='compact'?pillR(baseHeight):'28px'}],{duration:360,easing:MP_EASE});animation.onfinish=function(){animation=null;};}
+      if(animate&&!reduced()&&bar.animate){
+        if(ownDockOpen&&entering&&phase==='full'&&height>before){
+          // Lay out the glass panel once, then reveal it from its bottom edge.
+          // Animating the old box height laid out the scroll region every frame.
+          reveal={from:before,to:height};
+          animation=bar.animate([
+            {clipPath:'inset('+(height-before)+'px -16px -16px -16px round '+pillR(before)+')'},
+            {clipPath:'inset(-16px -16px -16px -16px round 28px)'}
+          ],{duration:360,easing:MP_EASE});
+        }else{
+          animation=bar.animate([{height:before+'px',borderRadius:before<=baseHeight+1?pillR(baseHeight):'28px'},{height:height+'px',borderRadius:phase==='compact'?pillR(baseHeight):'28px'}],{duration:360,easing:MP_EASE});
+        }
+        animation.onfinish=function(){animation=null;reveal=null;};
+      }
     }
     var pageTitle='';function sub(p){return p==='edit'||p==='manage'||p==='page';}
     function pageBack(){var page=root.querySelector('.mp-profile-bar-scroll>*');return !!(page&&typeof page._back==='function'&&page._back());}
@@ -436,7 +457,10 @@
       size(true);
       if(contentObserver){contentObserver.disconnect();var content=root.querySelector('.mp-profile-bar-scroll>*');if(content)contentObserver.observe(content);}
       var focus=root.querySelector(next==='compact'?'.mp-profile-summary-open':'.mp-profile-bar-head button');focus&&focus.focus({preventScroll:true});
-      if(!reduced()&&root.animate){root.getAnimations().forEach(function(a){a.cancel();});var frames=[{opacity:0,transform:'translateY(6px) scale(.985)'},{opacity:1,transform:'none'}];if(entering)root.animate(frames,{duration:280,delay:0,fill:'backwards',easing:MP_EASE});else [].forEach.call(root.children,function(child){if(child!==backdrop)child.animate(frames,{duration:260,delay:0,fill:'backwards',easing:MP_EASE});});}
+      if(!reduced()&&root.animate){root.getAnimations().forEach(function(a){a.cancel();});var frames=[{opacity:0,transform:'translateY(6px) scale(.985)'},{opacity:1,transform:'none'}];if(entering&&reveal){
+        // Keep the header at the growing edge instead of revealing the footer first.
+        root.animate([{opacity:0,transform:'translateY('+(reveal.to-reveal.from)+'px)'},{opacity:1,transform:'none'}],{duration:360,fill:'backwards',easing:MP_EASE});
+      }else if(entering)root.animate(frames,{duration:280,delay:0,fill:'backwards',easing:MP_EASE});else [].forEach.call(root.children,function(child){if(child!==backdrop)child.animate(frames,{duration:260,delay:0,fill:'backwards',easing:MP_EASE});});}
     }
     root._edit=function(){options.edit(function(editor){render('edit',editor);},function(){render('full');});};
     root._manage=function(){if(options.manage)render('manage',options.manage());};
@@ -452,7 +476,7 @@
     function resize(){size(false);}
     function onClaim(ev){if(closed)return;if(ev.detail&&ev.detail.owner&&ev.detail.owner!=='profile')root._close(true);}
     root._close=function(fast){
-      if(closed)return;clearTimeout(entryTimer);fades.forEach(function(a){a.cancel();});root.getAnimations().forEach(function(a){a.cancel();});var closingHeight=bar.getBoundingClientRect().height;closed=true;if(animation)animation.cancel();
+      if(closed)return;clearTimeout(entryTimer);fades.forEach(function(a){a.cancel();});root.getAnimations().forEach(function(a){a.cancel();});var closingHeight=visibleHeight();closed=true;if(animation)animation.cancel();
       document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key,true);window.removeEventListener('hashchange',navigate);window.removeEventListener('popstate',navigate);window.removeEventListener('resize',resize);window.visualViewport&&visualViewport.removeEventListener('resize',resize);document.removeEventListener('mp-topbar-claim',onClaim);
       observer.disconnect();if(contentObserver)contentObserver.disconnect();root.remove();restoreStyles();bar.classList.remove('is-profile-bar','is-profile-expanded','is-profile-entering');if(style===null)bar.removeAttribute('style');else bar.setAttribute('style',style);
       previous.forEach(function(s){s.el.inert=s.inert;if(s.hidden===null)s.el.removeAttribute('aria-hidden');else s.el.setAttribute('aria-hidden',s.hidden);});
@@ -468,8 +492,8 @@
     render(directChatProfile||hint&&hint.phase==='full'?'full':'compact');
     // The full Chat profile grows from the info pill. A second avatar flight
     // hides just the photo, separating it from the equipped hat and ring.
-    if(!directChatProfile)flyAvatar(options.anchor,root);
-    if(!reduced()){previous.forEach(function(s){if(s.el.animate)fades.push(s.el.animate([{opacity:hint?0:s.opacity},{opacity:0}],{duration:180,fill:'forwards',easing:'ease-out'}));});entryTimer=setTimeout(function(){bar.classList.remove('is-profile-entering');restoreStyles();fades.forEach(function(a){a.cancel();});fades=[];},400);}
+    if(!ownDockOpen&&!directChatProfile)flyAvatar(options.anchor,root);
+    if(!ownDockOpen&&!reduced()){previous.forEach(function(s){if(s.el.animate)fades.push(s.el.animate([{opacity:hint?0:s.opacity},{opacity:0}],{duration:180,fill:'forwards',easing:'ease-out'}));});entryTimer=setTimeout(function(){bar.classList.remove('is-profile-entering');restoreStyles();fades.forEach(function(a){a.cancel();});fades=[];},400);}
     entering=false;
     (root.querySelector('.mp-profile-summary-open')||root.querySelector('.mp-profile-bar-head button')||root).focus({preventScroll:true});
   }

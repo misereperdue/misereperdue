@@ -12,7 +12,15 @@ for(const theme of ['dark','light']){
  await c.addInitScript(theme=>{
   localStorage.setItem('chat_token','test-only');localStorage.setItem('mp_theme',theme);localStorage.setItem('mp-dock-state','me');
   document.addEventListener('click',e=>{if(e.target.closest('#mp-dock .nv-me')){window.openAt=performance.now();window.fullAt=null;}},true);
-  new MutationObserver(()=>{if(window.openAt!=null&&window.fullAt==null&&document.querySelector('#mp-profile-bar[data-phase=full]'))window.fullAt=performance.now();}).observe(document,{childList:true,subtree:true});
+  new MutationObserver(()=>{
+    const card=document.querySelector('#mp-profile-bar[data-phase=full]');
+    if(window.openAt==null||window.fullAt!=null||!card)return;
+    window.fullAt=performance.now();
+    window.profileMotion={
+      height:card.parentElement.offsetHeight,
+      frames:card.parentElement.getAnimations().flatMap(a=>a.effect.getKeyframes())
+    };
+  }).observe(document,{childList:true,subtree:true});
   sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');
   const get=HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext=function(t,...a){return String(t).startsWith('webgl')?null:get.call(this,t,...a);};
@@ -37,6 +45,11 @@ for(const theme of ['dark','light']){
  if(!process.env.MP_CAPTURE_BASELINE){
    assert.equal(ownRequests,0,'must not wait for or duplicate-render from the public endpoint');
    assert.ok(tapToMount<350,'mount should not be gated on the slow public endpoint');
+   const motion=await p.evaluate(()=>window.profileMotion);
+   if(KIND==='chromium')assert.ok(motion.frames.some(k=>k.clipPath?.startsWith('inset(')),'the sheet reveals from the dock');
+   assert.ok(motion.frames.every(k=>!('height'in k)),'the dock must not animate layout height');
+   await p.waitForTimeout(400);
+   assert.equal(await card.evaluate(e=>e.parentElement.offsetHeight),motion.height,'the sheet has its final layout from its first frame');
  }
  await card.getByText('Signed-in profile bio').waitFor();
  await card.getByRole('button',{name:'Dashboard'}).waitFor();
