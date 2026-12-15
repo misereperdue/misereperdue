@@ -52,10 +52,25 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    const slot=sheet.locator('[data-settings="'+section+'"] > summary > .mp-set-ic');
    assert.equal(await slot.locator('svg[data-glass="'+icon+'"]').count(),1);
    assert.equal(await slot.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+   const skin=await slot.evaluate(el=>{
+    const card=getComputedStyle(el.closest('details')), bubble=getComputedStyle(el.parentElement.querySelector(':scope > svg'));
+    return {border:card.borderTopWidth,shadow:card.boxShadow,blur:card.backdropFilter||card.webkitBackdropFilter,fill:card.backgroundImage,radius:bubble.borderTopLeftRadius,bubble:bubble.backgroundColor};
+   });
+   assert.equal(skin.border,'0px');
+   assert.equal(skin.shadow,'none');
+   assert.match(skin.blur,/blur\(16px\)/);
+   assert.match(skin.fill,/gradient/);
+   assert.equal(skin.radius,'50%');
+   assert.notEqual(skin.bubble,'rgba(0, 0, 0, 0)');
   }
   await profile.locator('summary').click();
   const notices=sheet.locator('[data-settings=Notifications]');
-  await notices.locator('summary').click();
+  const noticeHeading=notices.locator('summary');
+  await noticeHeading.click();
+  assert.equal(await notices.evaluate(el=>el.open),true);
+  await noticeHeading.click();
+  assert.equal(await notices.evaluate(el=>el.open),false);
+  await noticeHeading.click();
   assert.equal(await notices.getByText('Icon sounds',{exact:true}).count(),0);
   const pushIcon=notices.locator('.mp-notice-icon');
   assert.equal(await pushIcon.locator('[data-glass="bell"]').count(),1);

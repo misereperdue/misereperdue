@@ -10349,7 +10349,7 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 .mp-profile-edit-status:empty{display:none}
 .mp-manage-ban{width:100%;min-height:36px;padding:8px 12px;border:0;border-radius:var(--r-2);background:var(--fill);color:var(--ink);font:inherit;font-size:var(--t-small);font-weight:600;cursor:pointer}
 .mp-manage-ban.is-danger{color:#eb5968;background:rgba(225,70,90,.1)}
-.mp-settings-group{border:1px solid color-mix(in srgb,var(--ink) 6%,transparent);border-radius:var(--r-3);background:color-mix(in srgb,var(--fill) 70%,transparent);margin:0 0 8px;overflow:hidden}
+.mp-settings-group{border:0;border-radius:var(--r-3);background:color-mix(in srgb,var(--fill) 70%,transparent);margin:0 0 8px;overflow:hidden}
 .mp-settings-group>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;cursor:pointer;list-style:none}
 .mp-settings-group>summary::-webkit-details-marker{display:none}
 .mp-settings-group>summary>span{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -13219,17 +13219,19 @@ html body .fd-car-cell:not(.is-top) .fd-ph{filter:brightness(var(--fd-dim,.82));
 html.mp-bnav:not(.mpd-typing) #journal .chat-inputrow{--cr-up:66px}
 /* Settings like the dashboard (per dc, Dec 6b): each section is a frosted box (light glass in light mode, dark
    glass in dark mode) with no outline, a tinted icon bubble, small uppercase labels and borderless filled fields */
-.mp-profile-bar{--set-box:rgba(255,255,255,.62);--set-solid:rgba(118,118,128,.12)}
-html[data-theme="dark"] .mp-profile-bar{--set-box:rgba(28,28,32,.55);--set-solid:rgba(255,255,255,.07)}
+.mp-profile-bar{--set-box:rgba(245,248,255,.33);--set-sheen:linear-gradient(147deg,rgba(255,255,255,.53),rgba(255,255,255,.08) 68%);--set-solid:rgba(118,118,128,.12)}
+html[data-theme="dark"] .mp-profile-bar{--set-box:rgba(18,26,49,.48);--set-sheen:linear-gradient(147deg,rgba(207,227,255,.16),rgba(180,206,249,.03) 68%);--set-solid:rgba(255,255,255,.07)}
 /* a very slight edge on every settings box, the same hairline as the post options menu (per dc, Dec 9) */
 .mp-profile-bar{--set-rim:color-mix(in srgb,var(--ink) 7%,transparent)}
 html[data-theme="dark"] .mp-profile-bar{--set-rim:rgba(255,255,255,.08)}
-html body .mp-profile-bar .mp-settings-group{margin:0 0 12px;border:0;border-radius:var(--r-4);background:var(--set-box);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:none}
+html body .mp-profile-bar .mp-settings-group{margin:0 0 12px;border:0;border-radius:var(--r-4);background:var(--set-sheen) var(--set-box);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);box-shadow:none}
 html body .mp-profile-bar .mp-settings-group>summary{gap:12px;padding:12px 16px;min-height:64px;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html body .mp-profile-bar .mp-settings-group>summary strong{font-size:15px;font-weight:700;letter-spacing:-.01em;font-family:var(--font)}
 html body .mp-profile-bar .mp-settings-group>summary small{font-size:13px}
 html body .mp-profile-bar .mp-settings-group>summary>span{gap:2px}
-html body .mp-profile-bar .mp-settings-group>summary>svg{width:16px;height:16px;padding:8px;color:var(--muted);box-sizing:content-box}
+html body .mp-profile-bar .mp-settings-group>summary>svg{width:16px;height:16px;padding:8px;border-radius:50%;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--muted);box-sizing:content-box}
+html body .mp-profile-bar .mp-settings-group>summary:active>svg{background:color-mix(in srgb,var(--ink) 17%,transparent)}
+@media(hover:hover) and (pointer:fine){html body .mp-profile-bar .mp-settings-group>summary:hover>svg{background:color-mix(in srgb,var(--ink) 14%,transparent)}}
 /* darker misery colours, Notifications burgundy, no borders (per dc, Dec 8); --set-hi is the readable tone: as-is in light, lifted in dark */
 .mp-profile-bar .mp-settings-group{--set-ac:#1f4e7a;--set-hi:var(--set-ac)}
 .mp-profile-bar .mp-settings-group[data-settings="Notifications"]{--set-ac:#7a1f3d}
@@ -13237,9 +13239,9 @@ html body .mp-profile-bar .mp-settings-group>summary>svg{width:16px;height:16px;
 .mp-profile-bar .mp-settings-group[data-settings="VIP"]{--set-ac:#9a7420}
 html[data-theme="dark"] body .mp-profile-bar .mp-settings-group{--set-hi:color-mix(in srgb,var(--set-ac) 45%,#fff)}
 /* the open section washes in its colour (dc picked style 4, Dec 8) */
-html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut){background:linear-gradient(180deg,color-mix(in srgb,var(--set-ac) 20%,var(--set-box)),var(--set-box) 140px)}
+html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut){background-image:radial-gradient(ellipse at 15% 0%,color-mix(in srgb,var(--set-ac) 14%,transparent),transparent 76%),var(--set-sheen)}
 html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary strong{color:var(--set-hi)}
-html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary>svg{color:var(--set-hi)}
+html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary>svg{background:color-mix(in srgb,var(--set-ac) 15%,transparent);color:var(--set-hi)}
 html body .mp-profile-bar .mp-settings-content{gap:12px;padding:4px 16px 16px}
 html body .mp-profile-bar .mp-settings-content .chat-field>span,html body .mp-profile-bar .mp-settings-content .chat-pw-title{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 html body .mp-profile-bar .mp-settings-content input:not([type=file]):not([type=checkbox]):not([type=radio]),html body .mp-profile-bar .mp-settings-content textarea{padding:12px 16px;border:0;border-radius:var(--r-2);background:var(--set-solid);box-shadow:none;color:var(--ink)}
@@ -13509,7 +13511,7 @@ button.fd-brand:active{transform:scale(.96)}
 .mp-skel-row:nth-child(2){opacity:.85}.mp-skel-row:nth-child(3){opacity:.7}.mp-skel-row:nth-child(4){opacity:.55}.mp-skel-row:nth-child(5){opacity:.4}.mp-skel-row:nth-child(6){opacity:.28}
 .chat-gif-skel{width:100%;border-radius:12px}
 @media (prefers-reduced-motion:reduce){.mp-skel{animation:none}}
-html body .mp-profile-bar .mp-settings-group,html body .mp-profile-bar .mp-settings-content :is(.chat-xbox,.mp-settings-photo,.sig-bubble,.mp-bo-prev,.mp-bo-t:not(.is-on),textarea,input:not([type=file]):not([type=checkbox]):not([type=radio])){box-shadow:inset 0 0 0 1px var(--set-rim)!important}
+html body .mp-profile-bar .mp-settings-content :is(.chat-xbox,.mp-settings-photo,.sig-bubble,.mp-bo-prev,.mp-bo-t:not(.is-on),textarea,input:not([type=file]):not([type=checkbox]):not([type=radio])){box-shadow:inset 0 0 0 1px var(--set-rim)!important}
 /* Cascade loading skeletons (dc picked style C, Dec 9): each placeholder lights up in turn, top to bottom, so the page
    looks like it is filling in. js/skeleton-cascade.js numbers the shapes within each skeleton (--skn). Replaces the shimmer. */
 html body :is(.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart,.mp-skel,.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-media,.forum-skel-chip){background-image:none!important;background-color:var(--sk);animation:mp-sk-cascade 2s ease-in-out calc(var(--skn,0) * .15s) infinite both}
