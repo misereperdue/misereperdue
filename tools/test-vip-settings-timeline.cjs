@@ -59,6 +59,7 @@ const engine=process.env.MP_BROWSER||'chromium';
    const action=vip.getByRole('button',{name:'Cancel',exact:true});
    if(mode==='active'){
     await vip.getByText('VIP Monthly',{exact:true}).waitFor();
+    assert.deepEqual(await vip.locator('.vip-row-timeline').evaluate(e=>[getComputedStyle(e).rowGap,getComputedStyle(e).paddingBottom,getComputedStyle(e.querySelector('.vipr-timeline-step:last-child')).paddingBottom,e.querySelector('.vip-row-cancel').getBoundingClientRect().height]),['4px','8px','4px',44]);
     assert.equal(await vip.locator('.vipr-timeline li').count(),3);
     const progress=await vip.locator('.vipr-bar i').evaluate(fill=>[getComputedStyle(fill).backgroundColor,getComputedStyle(fill).backgroundImage]);
     assert.deepEqual(progress,['rgb(47, 184, 106)','none']);
