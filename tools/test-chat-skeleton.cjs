@@ -153,11 +153,11 @@ async function run(browser, theme, reduce){
         inert:proxy?.inert??false, delay:anim?.effect.getTiming().delay??0};
     });
     assert.deepEqual([entry.active,entry.fixed,entry.pill,entry.flight,entry.list,entry.delay],
-      reduce?[true,true,0,0,0,0]:[true,true,360,360,256,0],'the real chat opens immediately and the pill gets one morph');
+      reduce?[true,true,0,0,0,0]:[true,true,265,265,256,0],'the real chat opens immediately and the pill gets one morph');
     if(!reduce){
       assert.match(entry.source.name,/Friends/,'the actual tapped preview travels');
       assert.match(entry.face,/Friends/,'the final pill contents travel inside the same shell');
-      assert.equal(entry.faceDuration,360,'content swaps in the shell');
+      assert.equal(entry.faceDuration,265,'content swaps in the shell');
       assert.equal(entry.seatIsHidden,true,'the real pill never doubles up with the traveling bubble');
       assert.ok(Math.abs(entry.source.left-hit.x)<2 && Math.abs(entry.source.top-hit.y)<2,'flies from the tapped geometry');
       assert.ok(entry.endpoint<1,'lands at the live info pill');

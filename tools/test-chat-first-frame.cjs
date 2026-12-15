@@ -41,8 +41,21 @@ window.MPChat={
    if(++scrolls>1)scrollTo({top:document.scrollingElement.scrollHeight,behavior:'instant'});
  },
 };
+// Reproduce an iOS compositor that starts the proxy effect, then stops
+// advancing its clock or emitting its finish event while messages are pending.
+const originalAnimate=Element.prototype.animate;
+Element.prototype.animate=function(frames,options){
+ const flight=originalAnimate.call(this,frames,options);
+ if(this.classList.contains('dmx-open-proxy')){
+  flight.pause();
+  flight.currentTime=0;
+  events.push('proxy frozen');
+ }
+ return flight;
+};
 const nativeRAF=window.requestAnimationFrame;
 window.requestAnimationFrame=function(callback){
+ if(window.suspendChatFrames)return 0;
  return nativeRAF(timestamp=>{
   if(document.querySelector('.dmx-history-skeleton')&&!events.includes('placeholder frame'))events.push('placeholder frame');
   callback(timestamp);
@@ -66,6 +79,10 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-open]'))events.
   const box=await p.locator('[data-open="test-dm"]').boundingBox();
   await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
   await p.waitForFunction(()=>typeof real==='function',{},{timeout:30000});
+  assert.ok(await p.evaluate(()=>events.includes('proxy frozen')),'test must freeze the actual traveling tile');
+  await p.locator('.dmx-open-proxy').waitFor({state:'detached',timeout:850});
+  assert.equal(await p.locator('.dmx-pane > .dmx-head').evaluate(e=>getComputedStyle(e).opacity),'1');
+  assert.ok(await p.locator('.dmx-history-skeleton').count(),'history remains pending while the real header is already visible');
   await p.evaluate(()=>real());
   await p.getByText('hello',{exact:true}).waitFor({timeout:30000});
   const result=await p.evaluate(()=>({requests,events,target:MPDM.target(),distance:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight-scrollY,busy:document.querySelector('.chat-msgs').getAttribute('aria-busy')}));
@@ -81,5 +98,17 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-open]'))events.
   assert.ok(!result.events.includes('visible scroll'),JSON.stringify(result.events));
   assert.ok(result.events.indexOf('masked scroll')>result.events.indexOf('history painted'),JSON.stringify(result.events));
   console.log(engine,'native tap, canceled speculative fetch, placeholder frame, anchored history:',result.events.join(' > '));
+  await p.reload({timeout:50000});
+  await p.waitForFunction(()=>requests.some(r=>r.spec),{},{timeout:50000});
+  const again=await p.locator('[data-open="test-dm"]').boundingBox();
+  await p.evaluate(()=>window.suspendChatFrames=true);
+  await p.touchscreen.tap(again.x+again.width/2,again.y+again.height/2);
+  await p.waitForFunction(()=>typeof real==='function',{},{timeout:3000,polling:30});
+  await p.evaluate(()=>real());
+  await p.getByText('hello',{exact:true}).waitFor({timeout:2000});
+  assert.equal(await p.locator('.dmx-open-proxy').count(),0);
+  await p.locator('.dmx-history-skeleton').waitFor({state:'detached',timeout:2000});
+  console.log(engine,'both a frozen proxy and suspended animation frames recover');
+
  } finally { await browser?.close();server.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
