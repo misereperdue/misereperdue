@@ -14176,7 +14176,6 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
 .chat-msg-main.is-mine>.chat-reply-quote{align-self:flex-end}
 .chat-reply-quote strong,.chat-reply-quote span,.chat-reply-blurb>*{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chat-reply-quote strong,.chat-reply-blurb strong{border-radius:var(--r-pill);font:650 10px/1.2 var(--font)}
-.chat-reply-quote strong::before,.chat-reply-blurb strong::before{content:"↳ ";opacity:.72}
 .chat-reply-quote strong{max-width:92px;padding:3px 6px;background:color-mix(in srgb,currentColor 12%,transparent)}
 .chat-reply-quote span,.chat-reply-blurb small{font:450 var(--t-caption)/1.2 var(--font);color:var(--muted)}
 .chat-reply-quote[aria-disabled="true"]{cursor:default}
