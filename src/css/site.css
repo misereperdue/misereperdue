@@ -13973,14 +13973,18 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 .dmx-head.dmx-solo-head:not(.is-profile-bar){width:min(326px,calc(100% - 32px))}
 .dmx-head-t.dmx-solo-meta{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:var(--s-2);white-space:nowrap}
 .dmx-solo-meta b{flex:0 1 auto;min-width:0}
-.dmx-solo-chip.mp-cd-box{flex:none;align-items:center;gap:var(--s-1);min-width:0;padding:var(--s-1) var(--s-2)}
-.dmx-solo-chip .dmx-solo-id{color:var(--ink);font:650 var(--t-caption)/1 var(--font);font-variant-numeric:tabular-nums}
+.dmx-solo-chips{display:inline-flex;flex:none;align-items:center;gap:var(--s-1)}
+.dmx-solo-chip.mp-cd-box{box-sizing:border-box;flex:none;align-items:center;min-width:0;min-height:19px;padding:var(--s-1) var(--s-2)}
+.dmx-solo-chip.dmx-solo-id{color:var(--ink);font:650 var(--t-caption)/1 var(--font);font-variant-numeric:tabular-nums}
+.dmx-solo-chip.dmx-solo-status{width:21px;padding-inline:0}
 .dmx-group-counts{display:grid;grid-template-areas:"count";justify-items:start}
-.dmx-group-counts>span{grid-area:count}
+.dmx-group-counts>span{grid-area:count;display:inline-flex;align-items:center;gap:var(--s-1);font-variant-numeric:tabular-nums}
+.dmx-group-counts svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dmx-count-online .dmx-presence-dot{margin-inline:3px}
 .dmx-group-counts:has(>span+span)>span{animation:dmx-count-cycle 6s var(--ease) infinite both}
 .dmx-group-counts:has(>span+span)>span+span{animation-delay:-3s}
 @keyframes dmx-count-cycle{0%,45%{opacity:1;translate:0 0}50%,95%{opacity:0;translate:0 -3px}96%{opacity:0;translate:0 3px}100%{opacity:1;translate:0 0}}
-@media(prefers-reduced-motion:reduce){.dmx-group-counts:has(>span+span)>span{animation:none}.dmx-group-counts>span+span{display:none}}
+@media(prefers-reduced-motion:reduce){.dmx-group-counts{display:flex;gap:var(--s-2)}.dmx-group-counts:has(>span+span)>span{animation:none}}
 /* Reuse the Globe post bell styles; shrink only the circle and SVG. */
 .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell{position:relative;width:34px;height:34px;padding:0;align-self:center;border-radius:50%;cursor:pointer}
 .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell svg{width:16px;height:16px;flex:none}
