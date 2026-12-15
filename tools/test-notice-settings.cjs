@@ -47,11 +47,19 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
   const profile=sheet.locator('[data-settings=Profile]');
   await profile.waitFor();
   assert.equal(await sheet.locator('[data-settings="Signature"], .sig-bubble, .sig-show-row').count(),0);
-  assert.equal(await sheet.locator('[data-settings="Account"]').count(),1);
+  const glyphs={Profile:'person',Notifications:'bell',Account:'lock',VIP:'star'};
+  for(const [section,icon] of Object.entries(glyphs)){
+   const slot=sheet.locator('[data-settings="'+section+'"] > summary > .mp-set-ic');
+   assert.equal(await slot.locator('svg[data-glass="'+icon+'"]').count(),1);
+   assert.equal(await slot.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+  }
   await profile.locator('summary').click();
   const notices=sheet.locator('[data-settings=Notifications]');
   await notices.locator('summary').click();
   assert.equal(await notices.getByText('Icon sounds',{exact:true}).count(),0);
+  const pushIcon=notices.locator('.mp-notice-icon');
+  assert.equal(await pushIcon.locator('[data-glass="bell"]').count(),1);
+  assert.equal(await pushIcon.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
   const push=notices.getByRole('switch',{name:'Push notifications'});
   if(installed){
    await push.click();await p.waitForFunction(()=>document.querySelector('[aria-label="Push notifications"][role="switch"]')?.getAttribute('aria-checked')==='true');
