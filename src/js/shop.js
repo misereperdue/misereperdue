@@ -17,10 +17,10 @@ var MPShop = (function () {
     e = null;
   // Lazy 3D: the viewer script (and three.js inside it) loads only when a
   // product with a 3D stage is opened. Returns a cleanup fn like mount().
-  function lazy3d(name, src, el) {
+  function lazy3d(name, src, el, options) {
     var dead = !1, inner = null;
     function go() {
-      if (!dead && window[name]) inner = window[name].mount(el);
+      if (!dead && window[name]) inner = window[name].mount(el, options);
     }
     if (window[name]) go();
     else {
@@ -68,7 +68,6 @@ var MPShop = (function () {
   }
   function shopRank(t) { return a(t) ? 1 : n(t) ? 2 : starsPack(t) ? 3 : 4; }
   var o = ["img/mask-front-light.jpg?v=8", "img/mask-back-light.jpg?v=4"],
-    i = "img/vip-card-light.jpg?v=8",
     STARS_PACK_IMGS = [100, 500, 1000, 1100, 2400, 2500, 6500],
     STARS_VARIANT_IMGS = [500, 1100, 2400, 6500];
   // Stars art: hero coin, or the stack for a pack size, in the current theme (falls back to the hero).
@@ -85,11 +84,12 @@ var MPShop = (function () {
       ? "light" === t
       : !(!window.matchMedia || !matchMedia("(prefers-color-scheme: light)").matches);
   }
+  function vipProductPhoto() { return 'img/vip-member-pass-' + (r() ? 'light' : 'navy') + '.jpg'; }
   function c(t) {
-    return a(t) && r() ? o : n(t) && r() ? [i] : starsPack(t) ? [starsImg()] : (t.images || []).filter(Boolean);
+    return a(t) && r() ? o : n(t) ? [vipProductPhoto()] : starsPack(t) ? [starsImg()] : (t.images || []).filter(Boolean);
   }
   function s(t) {
-    return a(t) && r() ? o[0] : n(t) && r() ? i : starsPack(t) ? starsImg() : t.image;
+    return a(t) && r() ? o[0] : n(t) ? vipProductPhoto() : starsPack(t) ? starsImg() : t.image;
   }
   function l(t) {
     return String(null == t ? "" : t).replace(/[&<>"']/g, function (t) {
@@ -1010,7 +1010,7 @@ var MPShop = (function () {
         h =
           '<div class="vip-3d-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-hi="rotate"><circle cx="12" cy="12" r="10"/><path d="M2 12C7.18491 16.8269 16.4642 16.3877 22 12.3556"/><path d="M11.5368 2C6.98945 6.5 6.48414 17 11.9941 22"/></svg><span>Drag to spin</span></div></div>',
         g = n(i)
-          ? '<div class="vip-3d"><div class="vip-3d-stage"><img data-vip-still src="/img/vip-card-front.png" alt="VIP card" draggable="false"></div>' + h
+          ? '<div class="vip-3d"><div class="vip-3d-stage"><img data-vip-still src="/' + vipProductPhoto() + '" alt="VIP card" draggable="false"></div>' + h
           : a(i)
             ? '<div class="vip-3d mask-3d"><div class="vip-3d-stage"></div>' + h
             : sk
@@ -1190,7 +1190,16 @@ var MPShop = (function () {
       ) {
         var M = p.querySelector(".vip-3d-stage"),
           S = p.querySelector(".vip-3d-hint");
-        if (M && ((t = lazy3d("MPVip3D", "js/vip3d.js?v=13", M)), S)) {
+        if (M && ((t = lazy3d("MPVip3D", "js/vip3d.js?v=14", M, {
+          readExpiry: function () {
+            var state = vipCardState.get(M);
+            return state && state.token === mpTok() ? state.until : null;
+          },
+          watchExpiry: function (notify) {
+            M.addEventListener("mp-vip-card-state", notify);
+            return function () { M.removeEventListener("mp-vip-card-state", notify); };
+          }
+        })), S)) {
           var C = 0,
             E = function () {
               (C && clearTimeout(C),
@@ -1389,11 +1398,17 @@ var MPShop = (function () {
     return '<div class="vip-terms"><div class="price product-service-price">' + cad(4.99) +
       '</div><span class="vt-when" hidden>Every 30 days · Renews automatically · Cancel anytime</span></div>';
   }
+  var vipCardState = new WeakMap();
   function vipAction(p, i) {
     var box = p.querySelector("#bag-action");
     if (!box) return;
+    var stage = box.closest(".article-card")?.querySelector(".vip-3d-stage");
+    var cardKey = stage || box;
     var renewal = p.querySelector(".vt-when");
     var tok = mpTok();
+    var request = { token: tok, until: null };
+    vipCardState.set(cardKey, request);
+    if(stage)stage.dispatchEvent(new Event("mp-vip-card-state"));
     function btn(label) {
       box.innerHTML = '<button class="btn accent vip-buy" id="vip-buy" type="button">' + label + '</button><p class="vip-err" id="vip-err" role="alert"></p>';
       return box.querySelector("#vip-buy");
@@ -1413,7 +1428,11 @@ var MPShop = (function () {
       })
       .catch(function () { return { unavailable: true }; })
       .then(function (v) {
-        if (!box.isConnected) return;
+        if (!box.isConnected || vipCardState.get(cardKey) !== request || mpTok() !== tok) return;
+        if (!v || typeof v !== "object" || Array.isArray(v)) v = { unavailable: true };
+        var paid = typeof v.paidThrough === "string" || typeof v.paidThrough === "number" ? new Date(v.paidThrough).getTime() : NaN;
+        request.until = v.vip === true && v.source === "subscription" && Number.isFinite(paid) && paid > Date.now() ? paid : null;
+        if(stage)stage.dispatchEvent(new Event("mp-vip-card-state"));
         if (!v.vip && renewal) renewal.hidden = false;
         if (v.unavailable) { var retry = btn("Check VIP status again"); retry.onclick = function () { vipAction(p, i); }; return; }
         if (v.signedOut) return void (btn("Sign in to upgrade").onclick = function () { y("journal"); });
