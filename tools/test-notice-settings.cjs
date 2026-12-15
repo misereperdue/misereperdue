@@ -9,7 +9,7 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
  const engine=process.env.MP_BROWSER||'chromium'; const browser=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox']}:{ });
  try{
  for(const theme of ['light','dark'])for(const installed of [false,true]){
-  const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:installed?375:320,height:812},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
+  const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:installed&&theme==='dark'?375:320,height:812},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
   const requests=[],errors=[], categories={chat:true,globe:true,purchases:true,gifts:true,fm:true}; let rejectNext=false;
   await c.addInitScript(({theme,installed})=>{
    localStorage.setItem('mp_theme',theme);localStorage.setItem('chat_token','fixture');localStorage.setItem('mp-icon-sounds','on');
@@ -52,6 +52,19 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
   const p=await c.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(e.message));
   await p.goto(origin+'/#journal');
   await p.waitForFunction(()=>window.MPChat?.getMe()?.username==='fixture');
+  const logo=p.getByRole('heading',{name:'Chats',exact:true}).locator('img');
+  await logo.waitFor();
+  await p.waitForFunction(()=>document.querySelector('.dmx-inbox-brand img')?.naturalWidth>0);
+  const brand=await logo.evaluate(img=>{
+   const h=img.closest('h2'),row=h.closest('.dmx-inbox-h'),newButton=row.querySelector('.dmx-new');
+   const a=img.getBoundingClientRect(),b=newButton.getBoundingClientRect(),c=row.getBoundingClientRect();
+   return {src:img.getAttribute('src'),select:getComputedStyle(h).userSelect,drag:img.draggable,height:a.height,rowHeight:c.height,gap:b.left-a.right};
+  });
+  assert.match(brand.src,/\.svg\?v=1$/);
+  assert.equal(brand.select,'none');assert.equal(brand.drag,false);
+  assert.ok(brand.height>=22&&brand.height<=28&&brand.rowHeight===52&&brand.gap>0,JSON.stringify(brand));
+  assert.ok(await p.getByRole('button',{name:'New message',exact:true}).isVisible());
+  if(process.env.MP_SHOTS&&installed)await p.locator('.dmx-inbox').screenshot({path:path.join(process.env.MP_SHOTS,theme+'-inbox.png')});
   await p.evaluate(()=>MPChat.openUserSheet('fixture'));
   await p.locator('.mp-profile-summary-open').waitFor();
   await p.evaluate(()=>document.querySelector('.mp-profile-bar')._edit());
@@ -109,7 +122,24 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    const chat=tiles.getByRole('button',{name:'Chat',exact:true});
    const onFill=await chat.evaluate(e=>getComputedStyle(e).backgroundColor);
    const a=await chat.boundingBox();
-   assert.ok(a.width>=44&&a.height>=44&&Math.abs(a.width-a.height)<1);
+   assert.ok(a.width>=44&&a.height>=44);
+   const look=await tiles.evaluate(e=>{
+    const all=[...e.children], ds=all.map(b=>b.querySelector('svg[data-glass]')?.dataset.glass);
+    const boxes=all.map(b=>({x:b.offsetLeft,y:b.offsetTop,w:b.clientWidth,h:b.clientHeight}));
+    const fits=all.every(b=>{
+     const row=b.getBoundingClientRect(),check=b.querySelector('.mp-push-category-check').getBoundingClientRect(),label=b.querySelector('span').getBoundingClientRect();
+     return label.right<=check.left+1 && check.right<row.right-2 && b.querySelector('span').scrollWidth<=b.querySelector('span').clientWidth+1;
+    });
+    return {ds,boxes,fits,columns:getComputedStyle(e).gridTemplateColumns.split(' ').length,borders:all.map(b=>getComputedStyle(b).borderTopWidth)};
+   });
+   assert.deepEqual(look.ds,['message','globe','shop-bag','star','music-note-2']);
+   assert.equal(look.columns,2);
+   assert.ok(look.fits,'category labels and checks fit inside the tiles');
+   assert.deepEqual(look.borders,['0px','0px','0px','0px','0px']);
+   assert.equal(look.boxes[0].y,look.boxes[1].y);
+   assert.equal(look.boxes[2].y,look.boxes[3].y);
+   assert.ok(look.boxes[2].y>look.boxes[0].y&&look.boxes[4].y>look.boxes[2].y);
+   if(process.env.MP_SHOTS)await notices.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-push-grid.png')});
    await chat.click();
    await p.locator('[data-push-category="chat"][aria-pressed="false"]').waitFor();
    assert.equal(categories.chat,false);

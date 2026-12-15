@@ -757,7 +757,7 @@
       var filters = [["all","All",I.globe],["dms","DMs",I.msg],["groups","Groups",I.group]].map(function (item) {
         return '<button type="button" data-filter="' + item[0] + '">' + item[2].replace("<svg ",'<svg aria-hidden="true" ') + '<span>' + item[1] + '</span></button>';
       }).join("");
-      pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><h2>Chats</h2><div class="dmx-inbox-actions">'
+      pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><h2 class="dmx-inbox-brand" aria-label="Chats"><img src="/img/chats-cloud-wordmark.svg?v=1" alt="" width="1212" height="367" draggable="false"></h2><div class="dmx-inbox-actions">'
         + '<button type="button" class="dmx-new" data-act="new" aria-label="New message">' + I.plus + 'New</button>'
         + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world"><canvas aria-hidden="true"></canvas>' + WORLD + '</span><span class="dmx-row-m"><b>Globe</b><small class="dmx-globe-status" hidden><span class="dmx-globe-unread" role="img" hidden><i aria-hidden="true"></i><span class="dmx-globe-unread-num"></span></span><span class="dmx-globe-count" hidden><i aria-hidden="true"></i><span class="dmx-online-count" role="img"></span></span></small></span>' + LIVE_WAVE + '<span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
         + '<div class="dmx-inbox-filters" role="group" aria-label="Filter conversations">' + filters + '</div><div class="dmx-inbox-rows"></div></div>';

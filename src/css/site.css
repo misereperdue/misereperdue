@@ -13831,6 +13831,9 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox{max-width:550px;margin-inline:auto;padding:0 12px calc(var(--mpd-clear,80px) + 24px)}
 .dmx-inbox-h{height:52px;justify-content:space-between;padding:0 4px}
 .dmx-inbox-h h2{margin:0;font:700 28px/1.1 var(--font);letter-spacing:-.04em;color:var(--ink)}
+.dmx-inbox-h .dmx-inbox-brand{height:1.1em;display:flex;align-items:center;flex:none;-webkit-user-select:none;user-select:none}
+.dmx-inbox-brand>img{display:block;height:.92em;width:auto;-webkit-user-drag:none;-webkit-touch-callout:none;pointer-events:none}
+[data-theme="light"] .dmx-inbox-brand>img{filter:drop-shadow(0 1px 1.2px rgba(26,49,73,.53))}
 .dmx-inbox-actions{display:flex;gap:8px}
 .dmx-inbox .dmx-new{position:relative;height:32px;min-height:32px;padding:0 12px;border:0;border-radius:var(--r-pill);background:#f8fbff;color:#0a1230;font-size:13px;box-shadow:0 3px 12px rgba(130,175,230,.18)}
 .dmx-inbox .dmx-new::after{content:"";position:absolute;inset:-6px 0}
@@ -14061,14 +14064,25 @@ html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--s
 .mp-notice-row small,.mp-notice-error{font-size:var(--t-caption);line-height:1.35;color:var(--muted)}
 .mp-notice-error{padding-inline:var(--s-2);margin:0}
 .mp-notice-error:empty{display:none}
-.mp-push-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(49px,1fr));gap:var(--s-1);padding-block:var(--s-1);width:100%}
+.mp-push-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-2);padding-block:var(--s-1);width:100%}
 .mp-push-categories[hidden]{display:none}
-.mp-push-categories button{display:grid;place-content:center;justify-items:center;gap:var(--s-1);min-width:0;min-height:44px;aspect-ratio:1;padding:2px;color:var(--muted);background:color-mix(in srgb,var(--ink) 6%,transparent);border:0;border-radius:var(--r-3);font:600 var(--t-caption)/1 var(--font);transition:background 150ms,color 150ms,transform 150ms}
-.mp-push-categories button span{font-size:min(10px,var(--t-caption));letter-spacing:-.02em}
-.mp-push-categories button svg{width:18px;height:18px}
-.mp-push-categories button[aria-pressed="true"]{color:var(--ink);background:color-mix(in srgb,var(--accent) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 65%,transparent)}
+.mp-push-categories button{display:flex;align-items:center;gap:var(--s-2);min-width:0;min-height:54px;padding:var(--s-1) var(--s-2);color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent);border:0;border-radius:var(--r-4);font:600 var(--t-caption)/1.2 var(--font);text-align:start;transition:background var(--d-fast) var(--ease),transform var(--d-fast) var(--ease)}
+.mp-push-categories button>span{min-width:0}
+.mp-push-category-icon{width:27px;height:27px;flex:none;display:grid;place-items:center}
+.mp-push-category-icon svg{width:100%;height:100%;display:block}
+.mp-push-category-check{width:15px;height:15px;margin-inline-start:auto;flex:none;border-radius:50%;background:color-mix(in srgb,var(--ink) 10%,transparent);display:grid;place-items:center}
+.mp-push-categories button[aria-pressed="true"]{background:linear-gradient(150deg,rgba(150,201,244,.27),rgba(150,201,244,.13));box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.mp-push-categories button[aria-pressed="true"] .mp-push-category-check{background:#a9d7f5;color:#102237}
+[data-theme="light"] .mp-push-categories button[aria-pressed="true"]{background:linear-gradient(150deg,rgba(143,184,223,.31),rgba(143,184,223,.19))}
+[data-theme="light"] .mp-push-categories button[aria-pressed="true"] .mp-push-category-check{background:#526e8b;color:#fff}
+@media(max-width:360px){
+  .mp-push-categories button{gap:var(--s-1);padding-inline:var(--s-1)}
+  .mp-push-category-icon{width:23px;height:23px}
+  .mp-push-category-check{width:14px;height:14px}
+}
+.mp-push-categories button[aria-pressed="true"] .mp-push-category-check::before{content:"";width:7px;height:4px;border-left:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-1px) rotate(-45deg)}
 .mp-push-categories button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.mp-push-categories button:active{transform:scale(.96)}
+.mp-push-categories button:active{transform:scale(.97)}
 @media(prefers-reduced-motion:reduce){.mp-push-categories button{transition:none}}
 
 /* Recessed Off/On control. The touch area extends above and below each key. */
