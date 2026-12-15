@@ -80,6 +80,7 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
    await p.getByRole('button',{name:'Send',exact:true}).click();
    const quote=row('sent-1').locator('.chat-reply-quote');
    await quote.getByText('Original globe-origin',{exact:true}).waitFor();
+   assert.equal(await quote.evaluate(el=>el.nextElementSibling?.matches('.chat-bubble')),true,'Thread Tag is above, not nested in, the outgoing bubble');
    assert.equal(sends[0].body.replyTo,globe.id);
    assert.equal(sends[0].path,'/api/send');
    await quote.click();
@@ -103,6 +104,12 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
       if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-solo-dm.png')});
     }
     await open(parent.id);await reply.click();await tray.waitFor();
+    await p.waitForFunction(()=>{
+     const tray=document.querySelector('.chat-reply-tray');
+     const rows=Array.from(document.querySelectorAll('.chat-msg[data-dm] .chat-bubble'));
+     const latest=rows.filter(node=>node.getClientRects().length).at(-1);
+     return latest?.getBoundingClientRect().bottom <= tray.getBoundingClientRect().top;
+    });
     await text.fill(t.kind==='dm'?'Solo quote':'Group quote');
     await p.getByRole('button',{name:'Send',exact:true}).click();
     await row('sent-'+(2+i)).locator('.chat-reply-quote').waitFor();
