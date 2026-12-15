@@ -22,6 +22,7 @@ for(const theme of ['dark','light']){
   if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'}});
   if(u.pathname.startsWith('/api/avatarimg/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};
   if(u.pathname==='/api/dms')d={ok:true,threads:[dm]};
+  else if(u.pathname==='/api/dms/swipe-dm/messages')d={ok:true,thread:dm,messages:[]};
   else if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'hello from the feed',media:[],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:u.pathname.endsWith('/tester')?me:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};else if(u.pathname==='/api/forum/categories')d={ok:true,categories:[{id:'general',name:'General'}]};else if(u.pathname==='/api/forum/threads')d={ok:true,threads:[th,{...th,id:'t2',title:'Two'}]};else if(u.pathname.startsWith('/api/forum/thread/'))d={ok:true,thread:th,replies:[]};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
@@ -34,7 +35,8 @@ for(const theme of ['dark','light']){
   const emit=(type,m)=>{
     const touch={target:el,identifier:2,clientX:x+dx*m,clientY:y+dy*m};
     const event=new Event(type,{bubbles:true,cancelable:true});
-    Object.defineProperty(event,'touches',{value:type==='touchend'?[]:[touch]});
+    const touches=type==='touchend'?[]:[touch];
+    Object.defineProperties(event,{touches:{value:touches},targetTouches:{value:touches},changedTouches:{value:[touch]}});
     el.dispatchEvent(event);
   };
   emit('touchstart',0);emit('touchmove',.5);emit('touchmove',1);emit('touchend',1);
