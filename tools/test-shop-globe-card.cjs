@@ -1,0 +1,46 @@
+// Verify the real Shop template, local assets, and synthetic public API data. No production writes.
+const pw=require(process.env.MP_PLAYWRIGHT||'playwright');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),host='https://misereperdue.com',mode=process.env.MP_ENGINE||'webkit';
+const types={'.html':'text/html','.css':'text/css','.js':'application/javascript','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+(async()=>{const b=await (mode==='webkit'?pw.webkit.launch():pw.chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}));
+try{for(const theme of ['light','dark']){
+ const c=await b.newContext({...pw.devices['iPhone 13'],viewport:{width:theme==='light'?360:390,height:844},colorScheme:theme,reducedMotion:theme==='light'?'reduce':'no-preference',serviceWorkers:'block'});
+ await c.routeWebSocket(/api\.misereperdue\.com/,()=>{});
+ await c.addInitScript(t=>{localStorage.setItem('mp_theme',t);sessionStorage.setItem('mp-splash-shown','1');sessionStorage.setItem('rc_later','1');},theme);
+ await c.route('**/*',r=>{const u=new URL(r.request().url());
+ if(u.origin===host){const f=path.join(root,u.pathname==='/'?'index.html':u.pathname);return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f,contentType:types[path.extname(f)]}):r.fulfill({status:404,body:''});}
+ const data=u.pathname==='/api/globe/pins'?{members:{CA:8},online:{CA:2}}:u.pathname==='/api/feed'?{ok:true,posts:[]}:{ok:true,user:null,messages:[]};return r.fulfill({json:data,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
+ const p=await c.newPage();await p.goto(host+'/#shop');
+ const card=p.locator('#shop-grid details.globe-promo'),head=card.locator('summary');
+ await head.waitFor();
+ await card.getByText('2 online',{exact:true}).waitFor();
+ assert.equal(await card.evaluate(e=>e.open),false);assert.ok((await head.boundingBox()).height<=96);
+ assert.ok(await head.evaluate(e=>getComputedStyle(e).fontFamily.includes('ui-rounded')));
+ assert.ok(await head.locator('canvas').evaluate(e=>e.width>0));
+ const photos=process.env.MP_SHOTS;
+ if(photos)await card.screenshot({path:path.join(photos,mode+'-'+theme+'-closed.png')});
+ const header=await head.boundingBox();
+ const canvas=await head.locator('canvas').boundingBox();
+ await head.tap();
+ assert.equal(await card.evaluate(e=>e.open),true);
+ assert.equal((await head.boundingBox()).height,header.height);
+ assert.deepEqual(await head.locator('canvas').boundingBox(),canvas);
+ assert.equal(await card.getByRole('button',{name:/Explore Globe/}).isVisible(),true);
+ assert.equal(await card.getByRole('button',{name:/Open Chat/}).isVisible(),true);
+ assert.equal(await card.getByRole('button',{name:/Sign up/}).isVisible(),true);
+ assert.ok(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ if(photos)await card.screenshot({path:path.join(photos,mode+'-'+theme+'-expanded.png')});
+ await head.tap();assert.equal(await card.evaluate(e=>e.open),false);
+ await head.focus();await p.keyboard.press('Enter');assert.equal(await card.evaluate(e=>e.open),true);
+ await card.getByRole('button',{name:/Explore Globe/}).tap();await p.locator('#forum.on').waitFor();
+ await p.evaluate(()=>document.querySelector('[data-view=shop]').click());await p.locator('#shop.on').waitFor();
+ if(!(await card.evaluate(e=>e.open)))await head.tap();
+ await card.getByRole('button',{name:/Open Chat/}).tap();await p.locator('#journal.on').waitFor();
+ await p.evaluate(()=>document.querySelector('[data-view=shop]').click());await p.locator('#shop.on').waitFor();
+ if(!(await card.evaluate(e=>e.open)))await head.tap();
+ await p.evaluate(()=>{window.MPAuthUser={username:'sample_member'};document.dispatchEvent(new Event('mp-auth'));});
+ assert.equal(await card.getByRole('button',{name:/^Post$/}).isVisible(),true);
+ await card.getByRole('button',{name:/^Post$/}).tap();await p.locator('#forum.on').waitFor();
+ console.log(mode,theme,'compact, expand, keyboard, theme, Globe/Chat routes and signed-in Post pass');await c.close();
+}}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
