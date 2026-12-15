@@ -1789,7 +1789,7 @@
     items.length && mpHide.menu(el, items, "avatar");
   }
   window.addEventListener("mp-hidden-change", function () {
-    try { Object.keys(De).forEach(function (id) { De[id] && De[id].reactions && we(id, De[id].reactions); }); } catch (e) {}
+    try { Object.keys(De).forEach(function (id) { De[id] && De[id].reactions && we(id, De[id].reactions); }); mpResyncQuotes(null,true); } catch (e) {}
   });
   function mpPMStart(e) {
     if (window.MPDM && !c.classList.contains("dmx-room")) MPDM.open("room");
@@ -1943,7 +1943,49 @@
       document.dispatchEvent(new CustomEvent("mp-auth", { detail: { user: s || null } }));
     } catch (e) {}
   }
-  var mpInitialHistoryReady = false;
+  var mpInitialHistoryReady = false, mpChatReplyEnabled = false;
+  var mpReplyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h9a6 6 0 0 1 6 6"/></svg>';
+  function mpChatReplyTarget(id, threadId) {
+    const m = typeof id === "string" && De[id];
+    return m && !m.deleted && !m.private && !m.to && (m.threadId || null) === (threadId || null) &&
+      !window.mpHide?.is?.(m.user) ? m : null;
+  }
+  function mpReplyText(m) {
+    if (!m) return "Original message unavailable";
+    const text = typeof m.text === "string" ? m.text.trim() : "";
+    if (text && !m.media && /^https:\/\/(?:[^/]*\.)?giphy\.com\//i.test(text)) return "GIF";
+    return text.slice(0,140) || (m.media ? m.media.kind === "video" ? "Video" : "Photo" : "Message");
+  }
+  function mpReplyPaint(node, id, threadId) {
+    const parent = mpChatReplyTarget(id,threadId);
+    node.firstElementChild.textContent = parent ? (mpName(parent.user) || "@"+parent.user) : "Reply";
+    node.lastElementChild.textContent = mpReplyText(parent);
+    node.setAttribute("aria-disabled",String(!parent));
+  }
+  function mpReplyQuote(m) {
+    if (typeof m.replyTo !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(m.replyTo) || m.replyTo === m.id || m.private || m.to) return null;
+    const quote=document.createElement("button");
+    quote.type="button"; quote.className="chat-reply-quote"; quote.dataset.replyId=m.replyTo;
+    quote.append(document.createElement("strong"),document.createElement("span"));
+    mpReplyPaint(quote,m.replyTo,m.threadId);
+    quote.addEventListener("click",function(ev) {
+      ev.stopPropagation();
+      if(!mpChatReplyTarget(m.replyTo,m.threadId))return;
+      const current=window.MPDM?.target() || null;
+      if ((m.threadId||null)!==current || (c.classList.contains("dmx-on") && !current)) return;
+      const row=c.querySelector('.chat-msg[data-id="'+CSS.escape(m.replyTo)+'"]');
+      if(!row?.getClientRects().length){mpToast("Scroll up to load the original message.");return;}
+      row.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+      row.focus({preventScroll:true});
+      row.classList.remove("is-reply-target");
+      requestAnimationFrame(()=>row.classList.add("is-reply-target"));
+    });
+    return quote;
+  }
+  function mpResyncQuotes(id, all) {
+    const selectors = id ? '.chat-reply-quote[data-reply-id="'+CSS.escape(id)+'"]' : all ? ".chat-reply-quote" : '.chat-reply-quote[aria-disabled="true"]';
+    c.querySelectorAll(selectors).forEach(quote=>mpReplyPaint(quote,quote.dataset.replyId,quote.closest(".chat-msg")?.dataset.dm));
+  }
   var mpComposerViewport = null;
   function mpInitialHistoryDone(token) {
     if (token !== d || !s || mpInitialHistoryReady) return;
@@ -1951,7 +1993,7 @@
     document.dispatchEvent(new Event("mp-chat-history-ready"));
   }
   function ae() {
-    mpInitialHistoryReady = false;
+    mpInitialHistoryReady = false; mpChatReplyEnabled = false;
     if (mpComposerViewport) { mpComposerViewport.abort(); mpComposerViewport = null; }
     (mt(),
       (s = null),
@@ -2508,7 +2550,8 @@
       if (pwKey(message.user || row.dataset.user) === pwKey(s.username)) return true;
       return !!s.owner && !threadId && !message.private && !message.to && !row.classList.contains("chat-private");
     }
-    var canDelete = mayDelete(), width = canDelete ? 166 : 122;
+    var canReply = mpChatReplyEnabled && !message.private && !message.to && !row.classList.contains("chat-private"),
+      canDelete = mayDelete(), width = (canDelete ? 166 : 122) + (canReply ? 40 : 0);
     var layout = mpReactViewport(bubble, row, width);
     if (!layout) return false;
     var old = De[id].reactions?.[pwKey(s.username)];
@@ -2530,6 +2573,16 @@
       button.addEventListener("click", function () { mpReactChoose(id, emoji); });
       picker.appendChild(button);
     });
+    if (canReply) {
+      var reply = document.createElement("button");
+      reply.type = "button"; reply.className = "chat-react-reply";
+      reply.setAttribute("aria-label", "Reply"); reply.innerHTML = mpReplyIcon;
+      reply.addEventListener("click",function () {
+        xe();
+        document.dispatchEvent(new CustomEvent("mp-chat-compose-reply",{detail:id}));
+      });
+      picker.appendChild(reply);
+    }
     if (canDelete) {
       var divider = document.createElement("span");
       divider.className = "chat-react-divider"; divider.setAttribute("aria-hidden", "true"); picker.appendChild(divider);
@@ -2616,7 +2669,7 @@
         function (e) {
           lastReactTouch = performance.now();
           var t = Pt(e);
-          if (t && e.touches.length === 1) Tt(e, t); else Nt();
+          if (t && e.touches.length === 1 && !e.target.closest(".chat-reply-quote")) Tt(e, t); else Nt();
         },
         { passive: !0 },
       ),
@@ -2634,7 +2687,7 @@
         if (!mpRSlide || !le || e.touches.length !== 1) return;
         e.cancelable && e.preventDefault();
         var tt = e.touches[0], hit = document.elementFromPoint(tt.clientX, tt.clientY);
-        hit = hit && hit.closest && hit.closest(".chat-react-opt,.chat-react-delete");
+        hit = hit && hit.closest && hit.closest(".chat-react-opt,.chat-react-reply,.chat-react-delete");
         hit = hit && le.contains(hit) ? hit : null;
         if (hit === mpRHov) return;
         mpRHov && mpRHov.classList.remove("is-hover");
@@ -2655,7 +2708,7 @@
       document.addEventListener("mousedown", function (e) {
         if (0 === e.button && performance.now() - lastReactTouch > 800) {
           var t = Pt(e);
-          t && Tt(e, t);
+          t && !e.target.closest(".chat-reply-quote") && Tt(e, t);
         }
       }),
       document.addEventListener("mousemove", At),
@@ -2813,6 +2866,8 @@
       if(!s?.username||!d||composerLane==="inbox"||(dmT&&!/^[a-z0-9-]{6,40}$/.test(dmT)))return;
       if (H.some(function (e) { return e.uploading; })) return;
       if (e || h) {
+        var replyTo = !to && mpChatReplyEnabled && mpReplyDraft;
+        setComposerReply(null);
         a.value = "";grow();
         var tL = h ? h.map(function (e) { return { id: e.id, kind: e.kind }; }) : [null];
         H.forEach(releasePreview);
@@ -2822,7 +2877,7 @@
         for (var tI = 0; tI < tL.length; tI++) {
           var t = tL[tI];
           /* one message per photo (the Worker takes one media each); the text rides on the last */
-          (function (e, t) {
+          (function (e, t, quoted) {
             if (!dmT && !to && !t && mpBangMute(String(e || "").trim())) return;
             window.haptic && window.haptic(15);
             var n = "c-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
@@ -2830,12 +2885,14 @@
               owner = s && s.username, ownerToken=d, attempt=0, busy=false, timeout;
             dmT ? (packet.dm = dmT) : to && (packet.to = to);
             t && (packet.media = t);
+            if (quoted) packet.replyTo = quoted;
             !dmT && !to && !t && mpListenFromText(String(e).trim());
             if(!owner)return;
             var tempId="opt-"+n, pending={id:tempId,user:owner,avatar:s.avatar,text:e,ts:Date.now()+tI};
             if(dmT)pending.threadId=dmT;
             else if(to){pending.to=to;pending.private=true;}
             if(t)pending.media=t;
+            if(quoted)pending.replyTo=quoted;
             We[n]={tempId:tempId,ts:pending.ts,lane:dmT||null,to:to||null,token:ownerToken,fail:failed,settle:function(){clearTimeout(timeout);busy=false;}};
             Fe(pending);Ne(!0);
             function sameAccount(){return s&&s.username===owner&&d===ownerToken;}
@@ -2860,7 +2917,7 @@
               }
               // A DM never falls back to the public send route, including during a socket reconnect.
               var endpoint=dmT?"/api/dms/"+encodeURIComponent(dmT)+"/messages":"/api/send";
-              E(endpoint,{method:"POST",token:ownerToken,body:{text:e,media:t||null,cid:n,to:dmT?void 0:to||void 0}}).then(function(j){
+              E(endpoint,{method:"POST",token:ownerToken,body:{text:e,media:t||null,cid:n,to:dmT?void 0:to||void 0,replyTo:quoted||void 0}}).then(function(j){
                 if(!sameAccount()||attempt!==generation||(dmT&&window.MPDM?.isRevoked?.(dmT)))return;
                 if(!j||!j.ok||!j.message){failed(j?.error ? j.error+" · Tap to retry" : undefined);return;}
                 busy=false;
@@ -2874,7 +2931,7 @@
               }).catch(function(){if(attempt===generation)failed("Delivery unconfirmed · Tap to retry");});
             }
             transmit();
-          })(tI === tL.length - 1 ? e : "", t);
+          })(tI === tL.length - 1 ? e : "", t, tI === tL.length - 1 ? replyTo : null);
         }
       }
     }
@@ -3036,6 +3093,39 @@
       hSeq = 0;
     // Globe, every DM, and whispers share the textarea and tray, not their drafts.
     var composerDrafts = new Map(), composerLane = getComposerLane(), composerEpoch = 0, pickerEpoch = 0;
+    var mpReplyDraft = null, replyTray = document.createElement("div");
+    replyTray.className = "chat-reply-tray"; replyTray.hidden = true;
+    replyTray.innerHTML = mpReplyIcon + '<span class="chat-reply-blurb" aria-live="polite"><strong></strong><small></small></span><button type="button" aria-label="Cancel reply">×</button>';
+    a.closest(".chat-inputrow").appendChild(replyTray);
+    var replyCancel = replyTray.querySelector("button");
+    replyCancel.addEventListener("pointerdown",e=>e.preventDefault());
+    replyCancel.addEventListener("click",()=>setComposerReply(null));
+    function setComposerReply(id) {
+      const target = mpChatReplyTarget(id, composerLane.startsWith("dm:") ? composerLane.slice(3) : null);
+      const parent = (composerLane==="globe" || composerLane.startsWith("dm:")) ? target : null;
+      const pin = !id && mpReplyDraft && Te() && Se();
+      mpReplyDraft = parent ? id : null; replyTray.hidden = !parent;
+      c.style.setProperty("--reply-h",parent?"50px":"0px");
+      if(parent){
+        replyTray.querySelector("strong").textContent = "Replying to " + (mpName(parent.user) || "@"+parent.user);
+        replyTray.querySelector("small").textContent = mpReplyText(parent);
+      } else {
+        replyTray.querySelector("strong").textContent = replyTray.querySelector("small").textContent = "";
+      }
+      if(pin) Ae(true);
+    }
+    document.addEventListener("mp-chat-compose-reply",function(ev) {
+      if(!a.isConnected||!mpChatReplyEnabled)return;
+      switchComposerLane(); setComposerReply(ev.detail);
+      if(mpReplyDraft) a.focus({preventScroll:true});
+    },{signal:mpComposerViewport.signal});
+    window.addEventListener("mp-hidden-change",()=>{if(mpReplyDraft)setComposerReply(mpReplyDraft);},{signal:mpComposerViewport.signal});
+    a.addEventListener("keydown",function(ev){
+      if(ev.key==="Escape"&&mpReplyDraft&&!ev.defaultPrevented){ev.preventDefault();setComposerReply(null);}
+    });
+    document.addEventListener("mp-chat-reply-removed",function(ev){
+      if(mpReplyDraft===ev.detail)setComposerReply(null);
+    },{signal:mpComposerViewport.signal});
     function getComposerLane() {
       var id = window.MPDM?.target();
       return id ? "dm:" + id : c.classList.contains("dmx-on") ? "inbox" :
@@ -3048,6 +3138,7 @@
       if (!a.isConnected) return;
       var to = getComposerLane();
       if (to === composerLane) return;
+      if(mpReplyDraft)setComposerReply(null);
       document.dispatchEvent(new Event("mp-chat-composer-leaving"));
       c.querySelector(".chat-plus-menu.is-in")?._close?.();
       if (mpGpDraft) mpGpClearPreview({instant:true});
@@ -3367,6 +3458,7 @@
         .then(function (e) {
           if (historyToken !== d || !s) return;
           e && e.caps && e.caps.private && mpPMEnable();
+          if (e?.caps?.chatReply) mpChatReplyEnabled = true;
           e && e.caps && e.caps.poll && (window.mpPollOn = !0);
           e && e.badges && (T = Object.assign(Object.create(null), e.badges));
           e && e.pw && mpPwMerge(e.pw, !0);
@@ -3860,7 +3952,7 @@
     var selector = onlyDM ? '.chat-msg[data-dm="' + CSS.escape(onlyDM) + '"]:not(.chat-typing-msg)' : ".chat-msg:not(.chat-typing-msg)";
     for (var t = e.querySelectorAll(selector), n = null, a = [], r = [], o = 0; o < t.length; o++) {
       var i = t[o],
-        c = !i.classList.contains("chat-private") && !!i.querySelector(".chat-photo-only"),
+        c = !i.classList.contains("chat-private") && !i.querySelector(".chat-reply-quote") && !!i.querySelector(".chat-photo-only"),
         lane = i.getAttribute("data-dm") || "",
         l = i.getAttribute("data-user") || "",
         d = parseInt(i.getAttribute("data-ts") || "0", 10) || 0;
@@ -6602,6 +6694,8 @@
           }
           (!e.media && mpNowListening(k, mpMusicRef(e.text) ? e.text : S, e.user, o), mpGlobeEmbed(k, e.text), mpPollRender(k, e), w.appendChild(k), o.appendChild(w));
         }
+        const quote = mpReplyQuote(e);
+        if (quote) o.querySelector(".chat-bubble")?.prepend(quote);
         if (
           (!window.__chatBatchLoading && e.ts && Date.now() - e.ts < 2e3 && o.classList.add("chat-msg-in"),
           (place ? place(o) : (function () {
@@ -6636,7 +6730,10 @@
         }
         // Never issue smooth and instant scrolls in the same message update.
         if (r && Te()) Ae(true);
-        !window.__chatBatchLoading && qe();
+        if (!window.__chatBatchLoading) {
+          if (a.querySelector('.chat-reply-quote[aria-disabled="true"]')) mpResyncQuotes(e.id);
+          qe();
+        }
       }
     }
   }
@@ -6790,6 +6887,7 @@
       mpClampBatch(added);
       mpPhotoStack(bx,id);
       mpGroupMsgs(bx,id);
+      if(bx.querySelector('.chat-reply-quote[aria-disabled="true"]')) mpResyncQuotes();
       qe();
     }
   }
@@ -6821,6 +6919,10 @@
     }
     node.classList.remove("is-failed");node.querySelector(".chat-failed")?.remove();
     mpGroupNow(node);if("pw" in e)mpPwSet(e.user,e.pw);
+    if((De[prev]?.replyTo||null)!==(e.replyTo||null)){
+      node.querySelector(".chat-reply-quote")?.remove();
+      const quote=mpReplyQuote(e); if(quote)node.querySelector(".chat-bubble")?.prepend(quote);
+    }
     De[e.id]=e;delete De[prev];u[e.id]=true;delete u[prev];if(!e.threadId&&e.ts&&e.ts>m)m=e.ts;
     return true;
   }
@@ -6831,6 +6933,8 @@
     mpDMOlderHistory.forEach(function (rows) { rows.delete(key); });
     var t = c.querySelector('.chat-msg[data-id="' + CSS.escape(e) + '"]');
     (t && t.parentNode && t.parentNode.removeChild(t), u[e] && delete u[e], De[e] && delete De[e]);
+    if(c.querySelector(".chat-reply-quote"))mpResyncQuotes(key);
+    document.dispatchEvent(new CustomEvent("mp-chat-reply-removed",{detail:key}));
   }
   var Ge = Object.create(null),
     Ye = null,
@@ -7099,6 +7203,7 @@
                 t.you && te((s = rcKeep(t.you)).points || 0),
                 t.pw && mpPwMerge(t.pw, !0),
                 t.caps && t.caps.private && mpPMEnable(), t.caps && t.caps.poll && (window.mpPollOn = !0),
+                t.caps?.chatReply && (mpChatReplyEnabled = true),
                 Array.isArray(t.messages) && (mpIngestHistory(t.messages), mpInitialHistoryDone(d)),
                 followHello && Ne(!0),
                 window.MPFM && MPFM.setMe(s), mpStatusEmit());

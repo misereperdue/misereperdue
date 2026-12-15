@@ -7197,7 +7197,7 @@ svg[data-hi].hi-play {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(100% + var(--cr-up, 8px));
+  bottom: calc(100% + var(--cr-up, 8px) + var(--reply-h, 0px));
   margin: 0;
   padding: 12px 12px;
   box-shadow: var(--sheet-shadow, var(--shadow));
@@ -8339,7 +8339,7 @@ input[type=checkbox]:not(.mp-check-cb):not(.chat-poll-cb):focus-visible{outline:
 .chat-mic svg { width: 17px; height: 17px; }
 .chat-mic:active { transform: scale(.9); }
 .chat-inputbar.is-rec .chat-mic-g { opacity: .7; transform: scale(.94); }
-.chat-msgs { padding-bottom: calc(100px + var(--kb-shift, 0px) + var(--tray-h, 0px) + var(--pm-h, 0px) + var(--vr-h, 0px)) !important; }
+.chat-msgs { padding-bottom: calc(100px + var(--kb-shift, 0px) + var(--tray-h, 0px) + var(--pm-h, 0px) + var(--vr-h, 0px) + var(--reply-h, 0px)) !important; }
 .chat-vrec { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: var(--s-2); padding: 0 4px; border-radius: 999px; background: var(--menu-glass-bg); -webkit-backdrop-filter: var(--menu-glass-filter); backdrop-filter: var(--menu-glass-filter); border: 0; box-shadow: inset 0 0 0 1px rgba(255,69,58,.3), 0 10px 30px rgba(255,59,48,.14); opacity: 0; transform: translateY(14px) scale(.6); transition: opacity 250ms ease, transform .38s var(--spring); z-index: 3; }
 .chat-vrec.in { opacity: 1; transform: none; }
 .chat-vrec.out { opacity: 0 !important; transform: translateY(10px) scale(.7) !important; transition-duration: 250ms; }
@@ -14140,3 +14140,25 @@ html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:c
 .dmx-head.open .dmx-head-row>.dmx-more svg{transform:rotate(180deg)}
 .dmx-head .dmx-head-row>.dmx-call svg{width:18px;height:18px}
 @media(prefers-reduced-motion:reduce){.dmx-head .dmx-head-row>.dmx-more svg{transition:none}}
+
+
+/* Quoted replies use a compact inset rather than restyling existing bubbles. */
+.chat-react-reply{width:40px;height:40px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:none;color:var(--ink);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.chat-react-reply svg{width:20px;height:20px}
+@media(hover:hover) and (pointer:fine){.chat-react-reply:hover{background:var(--wash)}}
+.chat-react-reply:focus-visible,.chat-reply-quote:focus-visible,.chat-reply-tray button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.chat-react-reply:is(:active,.is-hover){background:var(--wash)}
+.chat-reply-quote{display:grid;gap:2px;text-align:start;max-width:100%;min-width:0;overflow:hidden;margin-block-end:var(--s-1);padding:var(--s-1) var(--s-2);border:0;border-inline-start:2px solid currentColor;border-radius:var(--r-1);background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;font:inherit;line-height:1.25}
+.chat-reply-quote strong,.chat-reply-quote span,.chat-reply-blurb>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-reply-quote strong{font-size:var(--t-small);font-weight:600}.chat-reply-quote span{font-size:var(--t-small);opacity:.82}
+.chat-reply-quote[aria-disabled="true"]{cursor:default}
+.chat-photo-only>.chat-reply-quote{margin:var(--s-1)}
+.chat-reply-tray[hidden]{display:none}
+.chat-reply-tray{position:absolute;inset-inline:0;bottom:calc(100% + var(--cr-up,8px));display:flex;align-items:center;gap:var(--s-2);min-height:44px;padding-inline:var(--s-3) var(--s-1);border-radius:var(--r-3);background:var(--chat-frost,var(--bg));color:var(--ink);box-shadow:var(--shadow)}
+.chat-reply-tray>svg{width:18px;height:18px;flex:none}
+.chat-reply-blurb{flex:1;min-width:0;font:600 var(--t-small)/1.2 var(--font)}
+.chat-reply-blurb small{font:400 var(--t-small)/1.2 var(--font);color:var(--muted)}
+.chat-reply-tray>button{width:44px;height:44px;flex:none;border:0;border-radius:var(--r-3);background:none;color:inherit;font:400 var(--t-title)/1 var(--font)}
+.chat-msg.is-reply-target .chat-bubble{animation:mp-reply-anchor 950ms var(--ease)}
+@keyframes mp-reply-anchor{from{outline:2px solid var(--accent);outline-offset:2px}to{outline:2px solid transparent;outline-offset:2px}}
+@media(prefers-reduced-motion:reduce){.chat-msg.is-reply-target .chat-bubble{animation:none}}
