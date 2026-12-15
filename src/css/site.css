@@ -13885,16 +13885,28 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox .dmx-new{position:relative;height:32px;min-height:32px;padding:0 12px;border:0;border-radius:var(--r-pill);background:#f8fbff;color:#0a1230;font-size:13px;box-shadow:0 3px 12px rgba(130,175,230,.18)}
 .dmx-inbox .dmx-new::after{content:"";position:absolute;inset:-6px 0}
 .dmx-inbox .dmx-new svg{width:15px;height:15px}
-.dmx-inbox-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-:is(.dmx-inbox,.dmx-open-proxy) button.dmx-row{box-sizing:border-box;min-width:0;max-width:100%;margin:0;padding:8px 12px;min-height:62px;border-radius:var(--r-pill);background:linear-gradient(152deg,rgba(183,210,251,.13),transparent 68%),var(--chat-frost);border:0;box-shadow:inset 0 1px 0 rgba(185,213,255,.22),inset 0 0 18px rgba(130,172,235,.07),var(--chat-frost-shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
-:is(.dmx-inbox,.dmx-open-proxy) button.dmx-row.unread{background:linear-gradient(152deg,rgba(183,210,251,.19),transparent 68%),var(--chat-frost-hi)}
-[data-theme="light"] :is(.dmx-inbox,.dmx-open-proxy) button.dmx-row:not(.dmx-globe-row){background:linear-gradient(145deg,rgba(255,255,255,.87),transparent 78%),var(--chat-frost);box-shadow:inset 0 1px 0 rgba(255,255,255,.88),var(--chat-frost-shadow)}
+.dmx-inbox-rows{--s-dmx-cloud-gap:calc(var(--s-2) + 1px);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-dmx-cloud-gap)}
+/* Cloud Frost is a matte finish, with no per-row blur. Share it with the traveling DM tile. */
+:is(.dmx-inbox,.dmx-open-proxy) button.dmx-row{box-sizing:border-box;min-width:0;max-width:100%;margin:0;padding:var(--s-2) var(--s-3);min-height:62px;border-radius:var(--r-pill);border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+:is(.dmx-inbox,.dmx-open-proxy) button.dmx-row:not(.dmx-globe-row){
+  --dmx-cloud-fill:#1b2334;--dmx-cloud-top:#252e41;--dmx-cloud-edge:#b2c4e124;--dmx-cloud-count:#344664;--dmx-cloud-text:#e9eff8;--dmx-cloud-muted:#adbacb;
+  --s-dmx-cloud-inline:calc(var(--s-3) + 1px);--r-dmx-cloud:32px;
+  padding-inline:var(--s-dmx-cloud-inline);min-height:63px;border-radius:var(--r-dmx-cloud);
+  background:linear-gradient(125deg,var(--dmx-cloud-top),var(--dmx-cloud-fill) 70%);
+  box-shadow:inset 0 1px 0 var(--dmx-cloud-edge),0 3px 7px #0618310b;isolation:isolate
+}
+[data-theme="light"] :is(.dmx-inbox,.dmx-open-proxy) button.dmx-row:not(.dmx-globe-row){
+  --dmx-cloud-fill:#eef0f3;--dmx-cloud-top:#f8f9fa;--dmx-cloud-edge:#ffffffd9;--dmx-cloud-count:#d7e2f2;--dmx-cloud-text:#162337;--dmx-cloud-muted:#526477
+}
 :is(.dmx-inbox,.dmx-open-proxy) .dmx-row-m b{font-size:15px}
 :is(.dmx-inbox,.dmx-open-proxy) .dmx-row-m small{display:block;min-width:0;max-width:100%;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:is(.dmx-inbox,.dmx-open-proxy) .dmx-row-r{flex:none}
-.dmx-recent-time{display:flex;align-items:center;gap:var(--s-1);white-space:nowrap;font-variant-numeric:tabular-nums}
+:is(.dmx-inbox,.dmx-open-proxy) .dmx-row:not(.dmx-globe-row) .dmx-row-m b{color:var(--dmx-cloud-text);line-height:1.15}
+:is(.dmx-inbox,.dmx-open-proxy) .dmx-row:not(.dmx-globe-row) .dmx-row-m small{color:var(--dmx-cloud-muted);font-weight:500}
+:is(.dmx-inbox,.dmx-open-proxy) .dmx-row-r{--s-dmx-meta-gap:calc(var(--s-2) - 1px);--s-dmx-meta-block:calc(var(--s-1) - 1px);--s-dmx-meta-inline:calc(var(--s-2) - 2px);flex:none;flex-direction:row;align-items:center;gap:var(--s-dmx-meta-gap);padding:var(--s-dmx-meta-block) var(--s-dmx-meta-inline);border-radius:var(--r-pill);background:var(--dmx-cloud-fill)}
+:is(.dmx-inbox,.dmx-open-proxy) .dmx-row-r:empty{display:none}
+.dmx-recent-time{display:flex;align-items:center;gap:var(--s-1);white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--dmx-cloud-muted,var(--muted))}
 .dmx-recent-time svg{width:12px;height:12px;opacity:.75}
-:is(.dmx-inbox,.dmx-open-proxy) .dmx-row-r .dmx-badge{display:grid;place-items:center;box-sizing:border-box;min-width:21px;height:21px;padding:0 4px;border-radius:var(--r-pill);background:#e6edf8;color:#152342;box-shadow:inset 0 1px 0 #fff;font-size:11px}
+:is(.dmx-inbox,.dmx-open-proxy) .dmx-row-r .dmx-badge{display:grid;place-items:center;box-sizing:border-box;min-width:17px;height:17px;padding:0 var(--s-1);border-radius:var(--r-pill);background:var(--dmx-cloud-count);color:var(--dmx-cloud-text);box-shadow:none;--t-dmx-meta-count:calc(var(--t-caption) - 1px);font-size:var(--t-dmx-meta-count)}
 .dmx-group-orb,.dmx-world{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:var(--chat-frost-hi);box-shadow:none}
 .dmx-group-orb:has(.dmx-group-faces){width:48px;background:none}
 .dmx-group-faces{display:flex;align-items:center;justify-content:center;min-width:0;isolation:isolate}
@@ -13940,7 +13952,6 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox-filters button svg{width:16px;height:16px}
 .dmx-inbox :is(button,.dmx-row):focus-visible,.dmx-room-back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(hover:hover){.dmx-inbox button:hover{filter:brightness(1.12)}}
-[data-theme="light"] .dmx-inbox .dmx-row-r .dmx-badge{background:#d9e5fa;color:#20375a}
 
 /* The rounded @ capsule stays readable on both dark glass and the bright outgoing bubble. */
 .dmx-mention{display:inline-block;padding:0 4px;margin-inline:1px;border-radius:var(--r-pill);background:color-mix(in srgb,#629cff 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#629cff 58%,transparent);color:var(--accent);font-weight:600;line-height:1.4}
@@ -14000,7 +14011,7 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 @media(prefers-reduced-motion:reduce){.dmx-notify:active{transform:none}}
 /* A single traveling shell changes its face before seating the real pill. */
 #chat>.dmx-open-proxy{position:fixed;z-index:46;margin:0;padding:0;transform-origin:0 0;pointer-events:none;contain:layout;overflow:hidden;box-shadow:var(--chat-frost-shadow)}
-.dmx-open-proxy button.dmx-row{height:100%;min-height:0;margin:0}
+.dmx-open-proxy button.dmx-row,.dmx-open-proxy button.dmx-row:not(.dmx-globe-row){height:100%;min-height:0;margin:0}
 .dmx-open-preview-copy{display:flex;align-items:center;flex:1;min-width:0;gap:var(--dmx-preview-gap,12px)}
 @media(max-width:360px){.dmx-open-proxy button.dmx-globe-row{--dmx-preview-gap:4px}}
 .dmx-open-proxy .dmx-signal-tracer{animation:none}
