@@ -13522,8 +13522,9 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 @media (prefers-reduced-motion:reduce){html body :is(.fd-skel-row>i,.fd-skel-row b,.fd-skline,.fd-compose.is-pending .fd-skav,.dz-skel-av,.dz-skel-row>span>i,.dz-skel-chart,.mp-skel,.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-media,.forum-skel-chip){animation:none}}
 
 /* ---------- DMs + group DMs + voice calls (dc t779u, Option 1; polish t781u) ---------- */
-.dmx-pill,.dmx-inbox-filters,.dmx-head,.dmx-callbar,.dmx-sheet,.dmx-ring{--dg-a:rgba(255,255,255,.82);--dg-b:rgba(246,248,252,.62);--dg-line:rgba(255,255,255,.8);--dg-edge:rgba(10,18,48,.08);--dg-spec:rgba(255,255,255,.95);--dg-sh:0 14px 44px rgba(10,18,48,.14),0 2px 6px rgba(10,18,48,.06);--dg-fill:rgba(10,18,48,.05);--dg-sep:rgba(10,18,48,.08);background:linear-gradient(180deg,var(--dg-a),var(--dg-b));-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:.5px solid var(--dg-line);box-shadow:inset 0 1px 0 var(--dg-spec),0 0 0 .5px var(--dg-edge),var(--dg-sh);color:var(--ink)}
-[data-theme="dark"] :is(.dmx-pill,.dmx-inbox-filters,.dmx-head,.dmx-callbar,.dmx-inbox,.dmx-sheet,.dmx-ring){--dg-a:rgba(70,82,128,.5);--dg-b:rgba(26,32,64,.62);--dg-line:rgba(255,255,255,.12);--dg-edge:rgba(0,0,0,.25);--dg-spec:rgba(255,255,255,.18);--dg-sh:0 18px 50px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);--dg-fill:rgba(255,255,255,.08);--dg-sep:rgba(255,255,255,.09)}
+.dmx-pill,.dmx-inbox-filters,.dmx-head,.dmx-callbar,.dmx-sheet,.dmx-ring,.dmx-inbox,.dmx-open-proxy{--dg-a:rgba(255,255,255,.82);--dg-b:rgba(246,248,252,.62);--dg-line:rgba(255,255,255,.8);--dg-edge:rgba(10,18,48,.08);--dg-spec:rgba(255,255,255,.95);--dg-sh:0 14px 44px rgba(10,18,48,.14),0 2px 6px rgba(10,18,48,.06);--dg-fill:rgba(10,18,48,.05);--dg-sep:rgba(10,18,48,.08);--dg-background:linear-gradient(180deg,var(--dg-a),var(--dg-b))}
+.dmx-pill,.dmx-inbox-filters,.dmx-head,.dmx-callbar,.dmx-sheet,.dmx-ring{background:var(--dg-background);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:.5px solid var(--dg-line);box-shadow:inset 0 1px 0 var(--dg-spec),0 0 0 .5px var(--dg-edge),var(--dg-sh);color:var(--ink)}
+[data-theme="dark"] :is(.dmx-pill,.dmx-inbox-filters,.dmx-head,.dmx-callbar,.dmx-inbox,.dmx-sheet,.dmx-ring,.dmx-open-proxy){--dg-a:rgba(70,82,128,.5);--dg-b:rgba(26,32,64,.62);--dg-line:rgba(255,255,255,.12);--dg-edge:rgba(0,0,0,.25);--dg-spec:rgba(255,255,255,.18);--dg-sh:0 18px 50px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);--dg-fill:rgba(255,255,255,.08);--dg-sep:rgba(255,255,255,.09)}
 .dmx-pill svg,.dmx-pane svg:where(:not(.mp-profile-bar *)),.dmx-ring svg,.dmx-sheet svg,.dmx-open-proxy svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .dmx-pane svg.dmx-fill:where(:not(.mp-profile-bar *)),.dmx-ring svg.dmx-fill,.dmx-open-proxy svg.dmx-fill{fill:currentColor;stroke:none}
 .dmx-pill,.dmx-inbox-filters{gap:2px;padding:3px;border-radius:22px}
@@ -13886,17 +13887,17 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox .dmx-new::after{content:"";position:absolute;inset:-6px 0}
 .dmx-inbox .dmx-new svg{width:15px;height:15px}
 .dmx-inbox-rows{--s-dmx-cloud-gap:calc(var(--s-2) + 1px);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-dmx-cloud-gap)}
-/* Cloud Frost is a matte finish, with no per-row blur. Share it with the traveling DM tile. */
+/* Match the filter rail’s gradient on the inbox rows and the traveling DM tile without duplicating its live blur. */
 :is(.dmx-inbox,.dmx-open-proxy) button.dmx-row{box-sizing:border-box;min-width:0;max-width:100%;margin:0;padding:var(--s-2) var(--s-3);min-height:62px;border-radius:var(--r-pill);border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 :is(.dmx-inbox,.dmx-open-proxy) button.dmx-row:not(.dmx-globe-row){
-  --dmx-cloud-fill:#839fea12;--dmx-cloud-top:#b0c8ff13;--dmx-cloud-edge:#c1d3ff26;--dmx-cloud-count:#a6c4ff26;--dmx-cloud-text:#e9eff8;--dmx-cloud-muted:#adbacb;
+  --dmx-cloud-fill:#839fea12;--dmx-cloud-edge:#c1d3ff26;--dmx-cloud-count:#a6c4ff26;--dmx-cloud-text:#e9eff8;--dmx-cloud-muted:#adbacb;
   --s-dmx-cloud-inline:calc(var(--s-3) + 1px);--r-dmx-cloud:32px;
   padding-inline:var(--s-dmx-cloud-inline);min-height:63px;border-radius:var(--r-dmx-cloud);
-  background:linear-gradient(125deg,var(--dmx-cloud-top),var(--dmx-cloud-fill) 70%);
+  background:var(--dg-background);
   box-shadow:inset 0 1px 0 var(--dmx-cloud-edge),0 3px 7px #0618310b;isolation:isolate
 }
 [data-theme="light"] :is(.dmx-inbox,.dmx-open-proxy) button.dmx-row:not(.dmx-globe-row){
-  --dmx-cloud-fill:#eef0f3;--dmx-cloud-top:#f8f9fa;--dmx-cloud-edge:#ffffffd9;--dmx-cloud-count:#d7e2f2;--dmx-cloud-text:#162337;--dmx-cloud-muted:#526477
+  --dmx-cloud-fill:#eef0f3;--dmx-cloud-edge:#ffffffd9;--dmx-cloud-count:#d7e2f2;--dmx-cloud-text:#162337;--dmx-cloud-muted:#526477
 }
 :is(.dmx-inbox,.dmx-open-proxy) .dmx-row-m b{font-size:15px}
 :is(.dmx-inbox,.dmx-open-proxy) .dmx-row-m small{display:block;min-width:0;max-width:100%;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -13987,10 +13988,10 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 @keyframes dmx-online-pulse{from{opacity:.65;transform:scale(1)}to{opacity:0;transform:scale(2.35)}}
 @media(prefers-reduced-motion:reduce){.dmx-room-online .dmx-presence-dot.is-live::after{animation:none;content:none}}
 .dmx-head.dmx-solo-head:not(.is-profile-bar){width:min(326px,calc(100% - 32px))}
-/* Seat the name and both etched boxes on one identical center line, including during the morph. */
-.dmx-head-t.dmx-solo-meta{--dmx-solo-line:20px;display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;gap:var(--s-2);block-size:var(--dmx-solo-line);white-space:nowrap}
-.dmx-solo-meta>b{flex:0 1 auto;min-width:0;block-size:var(--dmx-solo-line);line-height:var(--dmx-solo-line)}
-.dmx-solo-chips{display:inline-flex;flex:none;align-items:center;gap:var(--s-1);block-size:var(--dmx-solo-line)}
+/* Use the same single line in the live header and the morph. Lift the centered chips one pixel to meet the optical center of the name. */
+.dmx-head-t.dmx-solo-meta{--dmx-solo-line:20px;--s-dmx-solo-gap:calc(var(--s-2) - 2px);display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;gap:var(--s-dmx-solo-gap);block-size:var(--dmx-solo-line);white-space:nowrap}
+.dmx-solo-meta>b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;block-size:var(--dmx-solo-line);line-height:var(--dmx-solo-line)}
+.dmx-solo-chips{display:inline-flex;flex:none;align-items:center;gap:var(--s-1);block-size:var(--dmx-solo-line);position:relative;inset-block-start:-1px}
 .dmx-solo-chip.mp-cd-box{box-sizing:border-box;display:inline-flex;flex:none;align-items:center;justify-content:center;min-width:0;block-size:var(--dmx-solo-line);padding:0 var(--s-2)}
 .dmx-solo-chip.dmx-solo-id{color:var(--ink);font:650 var(--t-caption)/1 var(--font);font-variant-numeric:tabular-nums}
 .dmx-solo-chip.dmx-solo-status{width:21px;padding-inline:0}
