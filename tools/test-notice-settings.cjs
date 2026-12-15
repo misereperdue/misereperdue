@@ -52,15 +52,15 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
   const p=await c.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(e.message));
   await p.goto(origin+'/#journal');
   await p.waitForFunction(()=>window.MPChat?.getMe()?.username==='fixture');
-  const logo=p.getByRole('heading',{name:'Chats',exact:true}).locator('img');
+  const logo=p.getByRole('heading',{name:'Chats',exact:true}).locator('img:visible');
   await logo.waitFor();
-  await p.waitForFunction(()=>document.querySelector('.dmx-inbox-brand img')?.naturalWidth>0);
+  await p.waitForFunction(()=>[...document.querySelectorAll('.dmx-inbox-brand img')].some(i=>i.getClientRects().length&&i.naturalWidth>0));
   const brand=await logo.evaluate(img=>{
    const h=img.closest('h2'),row=h.closest('.dmx-inbox-h'),newButton=row.querySelector('.dmx-new');
    const a=img.getBoundingClientRect(),b=newButton.getBoundingClientRect(),c=row.getBoundingClientRect();
    return {src:img.getAttribute('src'),select:getComputedStyle(h).userSelect,drag:img.draggable,height:a.height,rowHeight:c.height,gap:b.left-a.right};
   });
-  assert.match(brand.src,/\.svg\?v=1$/);
+  assert.equal(brand.src,theme==='dark'?'/img/chats-cloud-wordmark.svg?v=2':'/img/chats-cloud-wordmark-light.svg?v=1');
   assert.equal(brand.select,'none');assert.equal(brand.drag,false);
   assert.ok(brand.height>=22&&brand.height<=28&&brand.rowHeight===52&&brand.gap>0,JSON.stringify(brand));
   assert.ok(await p.getByRole('button',{name:'New message',exact:true}).isVisible());
@@ -117,7 +117,7 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    assert.equal(await push.locator('i').evaluate(e=>getComputedStyle(e).transform),'matrix(1, 0, 0, 1, 18, 0)');
    assert((await notices.locator('.mp-notice-row strong').boundingBox()).height<25,'Push label fits on one line at iPhone width');
    await tiles.waitFor();
-   const labels=['Chat','Globe','Purchases','Gifts','FM'];
+   const labels=['Chat','Globe','Purchases','Gifts','fm'];
    assert.deepEqual(await tiles.getByRole('button').allTextContents(),labels);
    const chat=tiles.getByRole('button',{name:'Chat',exact:true});
    const onFill=await chat.evaluate(e=>getComputedStyle(e).backgroundColor);
@@ -128,12 +128,22 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
     const boxes=all.map(b=>({x:b.offsetLeft,y:b.offsetTop,w:b.clientWidth,h:b.clientHeight}));
     const fits=all.every(b=>{
      const row=b.getBoundingClientRect(),check=b.querySelector('.mp-push-category-check').getBoundingClientRect(),label=b.querySelector('span').getBoundingClientRect();
-     return check.bottom<=label.top+1 && check.right<row.right-2 && b.querySelector('span').scrollWidth<=b.querySelector('span').clientWidth+1;
+     return (check.bottom<=label.top+1||label.right<=check.left-1) && check.right<row.right-7 && b.querySelector('span').scrollWidth<=b.querySelector('span').clientWidth+1;
     });
     return {ds,boxes,fits,columns:getComputedStyle(e).gridTemplateColumns.split(' ').length,borders:all.map(b=>getComputedStyle(b).borderTopWidth)};
    });
    assert.deepEqual(look.ds,['message','globe','shop-bag','star','music-note-2']);
    assert.equal(look.columns,2);
+   const details=await tiles.evaluate(e=>{
+    const toggle=e.previousElementSibling.getBoundingClientRect();
+    const tile=e.querySelector('button').getBoundingClientRect();
+    const globe=e.querySelector('[data-glass="globe"]'), c=getComputedStyle(globe);
+    const tick=e.querySelector('.mp-push-category-check');
+    return {gap:tile.top-toggle.bottom,land:c.getPropertyValue('--mp-jigg-metal').trim(),sea:c.getPropertyValue('--mp-jigg-face').trim(),round:tick.querySelector('path').getAttribute('stroke-linecap')};
+   });
+   assert.ok(details.gap>=4&&details.gap<=10,JSON.stringify(details));
+   assert.equal(details.round,'round');
+   assert.deepEqual([details.land,details.sea],theme==='light'?['#243e60','#b3cbe2']:['#ebf6ff','#6b99c4']);
    assert.ok(look.fits,'category labels and checks fit inside the tiles');
    assert.deepEqual(look.borders,['0px','0px','0px','0px','0px']);
    assert.equal(look.boxes[0].y,look.boxes[1].y);
