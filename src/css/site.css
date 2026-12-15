@@ -6405,22 +6405,26 @@ html.rc-lock body {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-.chat-msg:not(.mine) :is(.chat-bubble,.chat-photo-card) {
-  background-color: rgba(70, 78, 108, 0.46);
-  background-image: linear-gradient(
+.chat-msg {
+  --chat-bubble-night-sheen: linear-gradient(
     160deg,
     rgba(255, 255, 255, 0.16) 0%,
     rgba(255, 255, 255, 0.04) 45%,
     rgba(255, 255, 255, 0.02) 100%
   );
+}
+.chat-msg:not(.mine) :is(.chat-bubble,.chat-photo-card) {
+  background-color: rgba(70, 78, 108, 0.46);
+  background-image: var(--chat-bubble-night-sheen);
   color: #fff;
-  box-shadow:
+  --chat-bubble-glass-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.3),
     inset 1px 0 0 rgba(255, 255, 255, 0.12),
     inset 0 -1px 0 rgba(255, 255, 255, 0.05),
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.1),
     inset 0 0 12px rgba(255, 255, 255, 0.05),
     0 4px 14px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--chat-bubble-glass-shadow);
 }
 .chat-msg.mine :is(.chat-bubble,.chat-photo-card) {
   background-color: rgba(169, 215, 245, 0.74);
@@ -6431,13 +6435,14 @@ html.rc-lock body {
     rgba(255, 255, 255, 0.04) 100%
   );
   color: #0a1230;
-  box-shadow:
+  --chat-bubble-glass-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),
     inset 1px 0 0 rgba(255, 255, 255, 0.4),
     inset 0 -1px 0 rgba(255, 255, 255, 0.18),
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.25),
     inset 0 0 12px rgba(255, 255, 255, 0.18),
     0 4px 14px rgba(0, 0, 0, 0.24);
+  box-shadow: var(--chat-bubble-glass-shadow);
 }
 [data-theme="light"] .chat-msg:not(.mine) :is(.chat-bubble,.chat-photo-card) {
   background-color: rgba(226, 229, 238, 0.62);
@@ -6448,13 +6453,14 @@ html.rc-lock body {
     rgba(255, 255, 255, 0.12) 100%
   );
   color: #111;
-  box-shadow:
+  --chat-bubble-glass-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 1),
     inset 1px 0 0 rgba(255, 255, 255, 0.7),
     inset 0 -1px 1px rgba(13, 25, 70, 0.05),
     inset 0 0 12px rgba(255, 255, 255, 0.5),
     0 0 0 0.5px rgba(13, 25, 70, 0.1),
     0 4px 14px rgba(13, 25, 70, 0.1);
+  box-shadow: var(--chat-bubble-glass-shadow);
 }
 [data-theme="light"] .chat-msg.mine :is(.chat-bubble,.chat-photo-card) {
   background-color: rgba(150, 202, 238, 0.5);
@@ -6465,13 +6471,14 @@ html.rc-lock body {
     rgba(255, 255, 255, 0.1) 100%
   );
   color: #0a1230;
-  box-shadow:
+  --chat-bubble-glass-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 1),
     inset 1px 0 0 rgba(255, 255, 255, 0.7),
     inset 0 -1px 1px rgba(13, 25, 70, 0.06),
     inset 0 0 12px rgba(255, 255, 255, 0.45),
     0 0 0 0.5px rgba(13, 25, 70, 0.12),
     0 4px 14px rgba(13, 25, 70, 0.12);
+  box-shadow: var(--chat-bubble-glass-shadow);
 }
 /* Owner sparkles / kitty hearts / reaction badges carry z-index 2-3. Without a stacking
    context on the bubble they escaped above the fixed hero (z-index 1) whenever the row's
@@ -10501,7 +10508,6 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 /* ===== Powers that work (per dc): Glow, Ink, Bubble ===== */
 .chat-msg.pw-ink .chat-msg-head strong,.mp-pb-name.pw-ink .mp-pb-name-t{color:var(--pw-ink)!important}
 .chat-msg.pw-glow .chat-msg-head strong,.mp-pb-name.pw-glow .mp-pb-name-t,.fd-pwname.pw-glow .fd-name{text-shadow:0 0 7px color-mix(in srgb,var(--pw-glow) 90%,transparent),0 0 16px color-mix(in srgb,var(--pw-glow) 55%,transparent)}
-.chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-bubble) 45%,transparent)!important}
 
 /* ===== #129 batch 1 (per dc) ===== */
 /* Bio sits under the user id + join date in the header */
@@ -10544,7 +10550,6 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .chat-msg.pw-echo .chat-bubble .chat-text{text-shadow:2px 2px 0 color-mix(in srgb,var(--pw-echo,currentColor) 34%,transparent),4px 4px 0 color-mix(in srgb,var(--pw-echo,currentColor) 18%,transparent),6px 6px 1px color-mix(in srgb,var(--pw-echo,currentColor) 9%,transparent)}
 /* Aura: faint ambient colour around your messages (matches Bubble when set to) */
 .chat-msg.pw-aura .chat-bubble:not(.chat-photo-only){box-shadow:0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)!important}
-.chat-msg.pw-aura.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-bubble) 45%,transparent),0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)!important}
 /* Name effects (chat + profile) */
 .chat-msg.pw-glitch .chat-msg-head strong,.mp-pb-name.pw-glitch .mp-pb-name-t{display:inline-block}
 .chat-msg.pw-glitch .chat-msg-head strong,.mp-pb-name.pw-glitch .mp-pb-name-t,.fd-pwname.pw-glitch .fd-name{animation:mpGlitch 3.4s steps(1,end) infinite}
@@ -10696,10 +10701,22 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .chat-msg.pw-melt.pw-rgb .chat-msg-head strong::before,.chat-msg.pw-melt.pw-rgb .chat-msg-head strong::after,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::before,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::after,.fd-pwname.pw-melt.pw-rgb .fd-name::after{background:linear-gradient(90deg,#ff004c,#ffb800,#3bff8f,#00c8ff,#b44cff,#ff004c)!important;background-size:600% 100%!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:initial;animation:mpDrip 2.8s var(--ease) infinite,mpRgb 7s linear infinite!important}
 .chat-msg.pw-melt.pw-rgb .chat-msg-head strong::after,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::after,.fd-pwname.pw-melt.pw-rgb .fd-name::after{animation:mpDrip 3.3s var(--ease) 1.3s infinite,mpRgb 7s linear infinite!important}
 .chat-msg.pw-melt.pw-rgb .chat-msg-head strong,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t{animation:mpRgb 7s linear infinite!important}
-/* Bubble: a strong, clear tint */
-.chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){background:color-mix(in srgb,var(--pw-bubble) 72%,#0b1022)!important;background-image:none!important;color:#fff!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-bubble) 80%,#fff 20%),0 2px 10px color-mix(in srgb,var(--pw-bubble) 35%,transparent)!important}
-[data-theme=light] .chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){background:color-mix(in srgb,var(--pw-bubble) 78%,#fff)!important;color:#0b1022!important}
-.chat-msg.pw-aura.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-bubble) 80%,#fff 20%),0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)!important}
+/* Bubble power tints the existing glass instead of painting an opaque fill.
+   Cap the hue mix so white/black custom colors stay legible in both themes. */
+.chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){
+  background-color:color-mix(in srgb,var(--pw-bubble,#a9d7f5) 34%,rgba(25,34,57,.73))!important;
+  color:#fff!important
+}
+[data-theme="dark"] .chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){
+  background-image:var(--chat-bubble-night-sheen)!important
+}
+[data-theme="light"] .chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){
+  background-color:color-mix(in srgb,var(--pw-bubble,#a9d7f5) 38%,rgba(244,247,253,.73))!important;
+  color:#0b1022!important
+}
+.chat-msg.pw-aura.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){
+  box-shadow:var(--chat-bubble-glass-shadow),0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)!important
+}
 /* Now playing: the note pulses, with pulsing rings */
 /* Listening card: album cover fills the left side and fades to the right */
 .mp-profile-details .mp-profile-song{position:relative;overflow:hidden;min-height:68px;padding:12px 12px 12px 0;isolation:isolate}

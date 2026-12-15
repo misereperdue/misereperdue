@@ -19,7 +19,7 @@ const messages=[
  make('m3','tester','Worth a look '+example+' https://example.net/more'),
  make('m4','friend','https://example.org/guide',{embed:{url:'https://example.org/guide',title:'A compact guide',thumb:'https://tracking.invalid/image.png'}}),
  make('m5','tester','https://example.edu/notes',{embed:{url:'https://not-the-link.invalid',title:'Unrelated title'}}),
- make('m6','friend','Note https://misereperdue.com/t/t42 and www.example.net/path'),
+ make('m6','friend','Note https://misereperdue.com/t/t42 and www.example.net/path',{pw:{bubble:'#ed73ae'}}),
  make('m7','tester','https://www.youtube.com/watch?v=ABCDEFGHIJK',{embed:{url:'https://www.youtube.com/watch?v=ABCDEFGHIJK',title:'A rich fixture video',desc:'A short preview description',thumb:origin+'/img/icon-192.png'}}),
  make('m8','friend','Should polls remain?',{poll:{o:['Yes','No'],v:{}}})
 ];
@@ -98,6 +98,21 @@ fs.mkdirSync(out,{recursive:true});
    assert.equal(await card('m5').locator('strong').textContent(),'example.edu');
    assert.equal(await card('m5').getAttribute('href'),'https://example.edu/notes');
    assert.equal(await card('m6').getAttribute('href'),'https://www.example.net/path');
+   const tinted=row('m6').locator('.chat-bubble');
+   const glass=await tinted.evaluate(el=>{
+     const style=getComputedStyle(el),c=document.createElement('canvas').getContext('2d');
+     c.fillStyle=style.backgroundColor;c.fillRect(0,0,1,1);
+     return {tint:el.closest('.chat-msg').style.getPropertyValue('--pw-bubble'),image:style.backgroundImage,color:style.color,rgba:Array.from(c.getImageData(0,0,1,1).data)};
+   });
+   assert.equal(glass.tint,'#ed73ae');
+   assert.match(glass.image,/^linear-gradient/);
+   const [r,g,bl,alpha]=glass.rgba;
+   assert.ok(alpha>130&&alpha<255,JSON.stringify(glass));
+   assert.ok(r>bl&&bl>g,JSON.stringify(glass));
+   assert.ok(theme==='dark'?r<145:r>190,JSON.stringify(glass));
+   assert.equal(glass.color,theme==='dark'?'rgb(255, 255, 255)':'rgb(11, 16, 34)');
+   await tinted.screenshot({path:path.join(out,engine+'-bubble-power-'+theme+'.png')});
+
    assert.equal(await row('m6').locator('.chat-ge').getAttribute('href'),'/#globe/t42');
    assert.match(await row('m6').locator('.chat-text').textContent(),/^Note\s+and$/);
    assert.equal(await card('m7').locator('.chat-embed-desc').textContent(),'A short preview description');
