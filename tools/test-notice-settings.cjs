@@ -1,22 +1,25 @@
 // Verify the actual Settings sheet without registering a real push endpoint.
-const {chromium,devices}=require('playwright'), assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
+const pw=require('playwright'),{devices}=pw, assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const root=path.join(__dirname,'..'),origin='https://misereperdue.com';
 const contentTypes={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.webp':'image/webp','.json':'application/json'};
 const iconBundle=fs.readFileSync(path.join(root,'js/ui-icon-fx.js'),'utf8');
 assert.doesNotMatch(iconBundle,/AudioContext|createOscillator|\.wav|\.mp3|mp-icon-sounds/,'no icon audio engine or toggle ships');
 const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:true,signature:'<p>Existing signature</p>'};
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox']});
+ const engine=process.env.MP_BROWSER||'chromium'; const browser=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox']}:{ });
  try{
  for(const theme of ['light','dark'])for(const installed of [false,true]){
-  const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
-  const requests=[],errors=[];
+  const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:installed?375:320,height:812},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
+  const requests=[],errors=[], categories={chat:true,globe:true,purchases:true,gifts:true,fm:true}; let rejectNext=false;
   await c.addInitScript(({theme,installed})=>{
    localStorage.setItem('mp_theme',theme);localStorage.setItem('chat_token','fixture');localStorage.setItem('mp-icon-sounds','on');
    sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');
    Object.defineProperty(navigator,'standalone',{value:installed});
    if(installed){
     window.fixturePushPermission='granted';let sub=null;
+    if(!('PushManager' in window))Object.defineProperty(window,'PushManager',{value:function FixturePushManager(){}});
+    if(!('Notification' in window))Object.defineProperty(window,'Notification',{value:function FixtureNotification(){}});
+    if(!navigator.serviceWorker)Object.defineProperty(navigator,'serviceWorker',{value:{}});
     Object.defineProperty(Notification,'requestPermission',{value:()=>Promise.resolve(window.fixturePushPermission)});
     Object.defineProperty(navigator.serviceWorker,'ready',{value:Promise.resolve({pushManager:{
      getSubscription:async()=>sub,subscribe:async()=>sub={endpoint:'https://example.invalid/fixture',toJSON(){return {endpoint:this.endpoint,keys:{p256dh:'stub',auth:'stub'}};},unsubscribe:async()=>{sub=null;return true;}}
@@ -35,6 +38,15 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'};
    if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
    if(r.request().method()==='POST')requests.push(u.pathname);
+   if(u.pathname==='/api/push/preferences'){
+    if(r.request().method()==='POST'){
+     if(rejectNext){rejectNext=false;return r.fulfill({status:503,json:{ok:false},headers});}
+     const {category,enabled}=r.request().postDataJSON();
+     assert.ok(Object.hasOwn(categories,category));
+     categories[category]=enabled;
+    }
+    return r.fulfill({json:{ok:true,categories},headers});
+   }
    return r.fulfill({json:{ok:true,user:me,ticket:'fixture',messages:[],threads:[],users:[],posts:[],notifications:[],unread:0},headers});
   });
   const p=await c.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(e.message));
@@ -75,27 +87,55 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
   const pushIcon=notices.locator('.mp-notice-icon');
   assert.equal(await pushIcon.locator('[data-glass="bell"]').count(),1);
   assert.equal(await pushIcon.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
-  const push=notices.getByRole('switch',{name:'Push notifications',exact:true});
+  const push=notices.getByRole('switch',{name:'Push (iOS)',exact:true});
+  const tiles=notices.getByRole('group',{name:'Push categories'});
   if(installed){
    await push.waitFor();
+   assert.equal(await tiles.count(),0,'only revealed after subscription');
    assert.equal(await push.getAttribute('aria-checked'),'false');
    assert.ok(await push.evaluate(e=>e.classList.contains('pw-switch') && e.offsetWidth===46 && e.offsetHeight===28));
    assert.equal(await push.locator('i').count(),1);
    assert(!requests.includes('/api/push/unsubscribe'));
    await push.click();
-   await p.locator('.mp-notice-switch:not([aria-busy])[aria-checked="true"]').waitFor();
+   await p.locator('.mp-notice-switch:not([aria-busy])[aria-checked="true"]').waitFor().catch(async e=>{
+    throw new Error(await notices.locator('.mp-notice-error').textContent()+' '+JSON.stringify(requests)+' '+e.message);
+   });
    assert(requests.includes('/api/push/subscribe'));
    assert.equal(await push.locator('i').evaluate(e=>getComputedStyle(e).transform),'matrix(1, 0, 0, 1, 18, 0)');
    assert((await notices.locator('.mp-notice-row strong').boundingBox()).height<25,'Push label fits on one line at iPhone width');
+   await tiles.waitFor();
+   const labels=['Chat','Globe','Purchases','Gifts','FM'];
+   assert.deepEqual(await tiles.getByRole('button').allTextContents(),labels);
+   const chat=tiles.getByRole('button',{name:'Chat',exact:true});
+   const onFill=await chat.evaluate(e=>getComputedStyle(e).backgroundColor);
+   const a=await chat.boundingBox();
+   assert.ok(a.width>=44&&a.height>=44&&Math.abs(a.width-a.height)<1);
+   await chat.click();
+   await p.locator('[data-push-category="chat"][aria-pressed="false"]').waitFor();
+   assert.equal(categories.chat,false);
+   assert.notEqual(await chat.evaluate(e=>getComputedStyle(e).backgroundColor),onFill);
+   rejectNext=true;
+   await chat.click();
+   await notices.getByText('Couldn’t save this push category.').waitFor();
+   assert.equal(await chat.getAttribute('aria-pressed'),'false');
+   assert.equal(categories.chat,false);
+
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-installed.png')});
    await push.click();
    await p.locator('.mp-notice-switch:not([aria-busy])[aria-checked="false"]').waitFor();
    assert(requests.includes('/api/push/unsubscribe'));
+   await tiles.waitFor({state:'hidden'});
+   await push.click();
+   await tiles.waitFor();
+   assert.equal(await chat.getAttribute('aria-pressed'),'false','preferences survive master disable and resubscribe');
+   await push.click();
+   await p.locator('.mp-notice-switch:not([aria-busy])[aria-checked="false"]').waitFor();
    await p.evaluate(()=>window.fixturePushPermission='denied');await push.click();
    await notices.getByText('Allow notifications in device settings.',{exact:true}).waitFor();
    assert.equal(await push.getAttribute('aria-checked'),'false');
   }else{
    assert.equal(await push.count(),0);
+   assert.equal(await tiles.count(),0);
    await notices.getByText('Add to Home Screen, then open.',{exact:true}).waitFor();
    assert(!requests.some(x=>x.startsWith('/api/push/')));
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-browser.png')});
