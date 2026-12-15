@@ -53,7 +53,17 @@ const notices=[
   assert.equal(await p.locator('.mp-ntf,.mp-toast').count(),0,'DND keeps the notification silent');assert.equal(readCalls,0);
   assert.equal(await p.locator('#mp-dock-bell').getAttribute('data-notice-unread'),'4','dock bell mirrors the unread count');
   if(await p.locator('#mp-dock[data-state=me]').count()===0)await p.locator('#mp-dock .nv-me').click();await p.locator('#mp-dock[data-state=me]').waitFor();await p.waitForTimeout(600);
-  await p.locator('#mp-dock-bell').click();
+  const stack=p.locator('#mp-dock-bell');
+  await stack.locator('.mp-stack-face [data-glass="bell"]').waitFor();
+  assert.equal(await stack.locator('.mp-stack-peek [data-glass="clock"]').count(),1);
+  await stack.press('ArrowDown');
+  const picker=p.getByRole('menu',{name:'Choose notifications or activity'});
+  try {
+    await picker.getByRole('menuitemradio',{name:'Notifications'}).locator('[data-glass="bell"]').waitFor();
+    await picker.getByRole('menuitemradio',{name:'Activity'}).locator('[data-glass="clock"]').waitFor();
+  } finally { await p.keyboard.press('Escape'); }
+  assert.equal(readCalls,0,'opening the switcher does not mark notifications as read');
+  await stack.click();
   const menu=p.locator('#mp-dock.is-ntf-bar .mp-ntf-morph');
   await menu.waitFor({timeout:8000});
   assert.equal((await menu.locator('.mp-profile-bar-head>strong').innerText()).trim(),'Notifications');

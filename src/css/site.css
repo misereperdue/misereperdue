@@ -13979,7 +13979,8 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 .dmx-solo-chip.dmx-solo-status{width:21px;padding-inline:0}
 .dmx-group-counts{display:grid;grid-template-areas:"count";justify-items:start}
 .dmx-group-counts>span{grid-area:count;display:inline-flex;align-items:center;gap:var(--s-1);font-variant-numeric:tabular-nums}
-.dmx-group-counts svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dmx-group-counts svg{width:15px;height:15px;flex:none}
+.dmx-group-counts svg:not([data-glass]){fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dmx-count-online .dmx-presence-dot{margin-inline:3px}
 .dmx-group-counts:has(>span+span)>span{animation:dmx-count-cycle 6s var(--ease) infinite both}
 .dmx-group-counts:has(>span+span)>span+span{animation-delay:-3s}
@@ -14041,7 +14042,7 @@ html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--s
   --mp-jigg-selected-edge:rgba(36,58,90,.34);
 }
 
-/* Icons only in measured pill sliders. Do not style adjacent action buttons. */
+/* Sizing and selection styles for measured pill sliders. */
 :is(.chat-tabs,.mp-activity-tabs,.fm-tabs,.dz-segc)>button.mp-pill-has-ico {
   display:inline-flex;align-items:center;justify-content:center;gap:4px;
 }

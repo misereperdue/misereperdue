@@ -906,7 +906,7 @@
       ? peers.filter(function(m){return presence?presence.has(low(m.username)):m.online===true&&m.status!=="invisible";}).length : null;
     var groupStats=memberText+(online!==null?", "+online+" online":"");
     var heading=g?'<span class="dmx-head-t"><b>'+esc(title(t))+'</b><small class="dmx-group-counts" aria-label="'+groupStats+'">'+
-      '<span class="dmx-count-members" aria-hidden="true">'+I.group+members+'</span>'+
+      '<span class="dmx-count-members" aria-hidden="true">'+(window.MPGlassIcon?.('people')||I.group)+members+'</span>'+
       (online!==null?'<span class="dmx-count-online" aria-hidden="true"><i class="dmx-presence-dot'+(online>0?' is-live':'')+'"></i>'+online+'</span>':"")+'</small></span>':
       '<span class="dmx-head-t dmx-solo-meta"><b>'+esc(title(t))+'</b><span class="dmx-solo-chips">'+
         (o1?.numId!=null?'<small class="mp-cd-box dmx-solo-chip dmx-solo-id" aria-label="User ID '+esc(o1.numId)+'">#'+esc(o1.numId)+'</small>':"")+
