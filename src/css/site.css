@@ -13988,10 +13988,10 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 @keyframes dmx-online-pulse{from{opacity:.65;transform:scale(1)}to{opacity:0;transform:scale(2.35)}}
 @media(prefers-reduced-motion:reduce){.dmx-room-online .dmx-presence-dot.is-live::after{animation:none;content:none}}
 .dmx-head.dmx-solo-head:not(.is-profile-bar){width:min(326px,calc(100% - 32px))}
-/* Use the same single line in the live header and the morph. Lift the centered chips one pixel to meet the optical center of the name. */
+/* Use the same single line in the live header and the morph. Align the etched boxes with the rendered lowercase name, not its taller line box. */
 .dmx-head-t.dmx-solo-meta{--dmx-solo-line:20px;--s-dmx-solo-gap:calc(var(--s-2) - 2px);display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;gap:var(--s-dmx-solo-gap);block-size:var(--dmx-solo-line);white-space:nowrap}
 .dmx-solo-meta>b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;block-size:var(--dmx-solo-line);line-height:var(--dmx-solo-line)}
-.dmx-solo-chips{display:inline-flex;flex:none;align-items:center;gap:var(--s-1);block-size:var(--dmx-solo-line);position:relative;inset-block-start:-1px}
+.dmx-solo-chips{display:inline-flex;flex:none;align-items:center;gap:var(--s-1);block-size:var(--dmx-solo-line);position:relative;inset-block-start:1.5px}
 .dmx-solo-chip.mp-cd-box{box-sizing:border-box;display:inline-flex;flex:none;align-items:center;justify-content:center;min-width:0;block-size:var(--dmx-solo-line);padding:0 var(--s-2)}
 .dmx-solo-chip.dmx-solo-id{color:var(--ink);font:650 var(--t-caption)/1 var(--font);font-variant-numeric:tabular-nums}
 .dmx-solo-chip.dmx-solo-status{width:21px;padding-inline:0}
