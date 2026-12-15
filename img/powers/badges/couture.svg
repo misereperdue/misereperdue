@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Chanel Beanie">
+ <defs>
+  <linearGradient id="rim" x1=".28" x2=".71" y2="1"><stop stop-color="#505158"/><stop offset=".42" stop-color="#505158" stop-opacity=".94"/><stop offset="1" stop-color="#18191d"/></linearGradient>
+  <linearGradient id="bowl" x1=".16" x2=".44" y2="1"><stop stop-color="#202125"/><stop offset=".28" stop-color="#08080a"/><stop offset=".63" stop-color="#111217"/><stop offset="1" stop-color="#2c2d34"/></linearGradient>
+  <radialGradient id="light" cx=".48" cy=".90" r=".72"><stop stop-color="#2c2d34" stop-opacity=".82"/><stop offset=".72" stop-color="#111217" stop-opacity="0"/></radialGradient>
+  <radialGradient id="soft" cx=".67" cy=".19" r=".61"><stop stop-color="#505158" stop-opacity=".26"/><stop offset=".78" stop-color="#505158" stop-opacity="0"/></radialGradient>
+  <linearGradient id="porcelain" x1=".28" x2=".62" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#fff"/><stop offset="1" stop-color="#e4e4e9"/></linearGradient>
+  <radialGradient id="pearl" cx=".28" cy=".22" r=".86"><stop stop-color="#fff"/><stop offset=".47" stop-color="#f5fcff"/><stop offset="1" stop-color="#aad5e8"/></radialGradient>
+  <filter id="raised" x="-50%" y="-50%" width="200%" height="210%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="4" stdDeviation="3.2" flood-color="#020204" flood-opacity=".50"/></filter>
+  <path id="shell" d="M64 14C74 14 78 6 92 8C109 10 121 25 121 43C121 53 115 58 115 64C115 70 121 75 121 85C121 103 109 118 92 120C78 122 74 114 64 114C54 114 50 122 36 120C19 118 7 103 7 85C7 75 13 70 13 64C13 58 7 53 7 43C7 25 19 10 36 8C50 6 54 14 64 14Z"/>
+  <g id="glyph" transform="translate(64 64) scale(0.79) translate(-64 -64)"><path d="M95.178 75.331A22 22 0 1 1 95.178 52.669 M32.822 52.669A22 22 0 1 1 32.822 75.331" fill="none" stroke="url(#porcelain)" stroke-width="9.9" stroke-linecap="butt"/></g>
+ </defs><g transform="rotate(-8 64 64) translate(64 64) scale(.96) translate(-64 -64)">
+ <use href="#shell" fill="url(#rim)"/>
+ <g transform="translate(64 64) scale(.905) translate(-64 -64)">
+   <use href="#shell" fill="url(#bowl)"/><use href="#shell" fill="url(#light)"/><use href="#shell" fill="url(#soft)"/>
+ </g>
+ <use href="#glyph" fill="#020204" opacity=".44" transform="translate(0 2.0)" filter="url(#raised)"/>
+ <use href="#glyph" fill="#505158" opacity=".9" transform="translate(0 1.6)"/>
+ <use href="#glyph" fill="url(#porcelain)"/>
+ </g></svg>

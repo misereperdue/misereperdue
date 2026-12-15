@@ -400,7 +400,8 @@
       p.appendChild(el("div", "dz-mini", tile(short(f.stars), "Stars held") + tile(short(f.spentStars), "Stars spent") + tile(short(f.packs), "Packs bought") + tile(short(f.gifts), "Gifts sent")));
       ok.length && p.appendChild(bars(ok.slice(0, 5).map(function (k) {
         var ico = window.MPPowerIcon ? MPPowerIcon(k) : "";
-        return ['<i class="dz-bar-ico">' + ico + "</i>", k.charAt(0).toUpperCase() + k.slice(1).replace(/[-_]/g, " "), f.owned[k]];
+        var fallback = k.charAt(0).toUpperCase() + k.slice(1).replace(/[-_]/g, " ");
+        return ['<i class="dz-bar-ico">' + ico + "</i>", window.MPPowerName ? MPPowerName(k, fallback) : fallback, f.owned[k]];
       }), f.owned[ok[0]], animate));
       box.appendChild(p);
     }

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Glitch">
+ <defs>
+  <linearGradient id="rim" x1=".28" x2=".71" y2="1"><stop stop-color="#c0cbfa"/><stop offset=".42" stop-color="#c0cbfa" stop-opacity=".94"/><stop offset="1" stop-color="#646fb5"/></linearGradient>
+  <linearGradient id="bowl" x1=".16" x2=".44" y2="1"><stop stop-color="#454d88"/><stop offset=".28" stop-color="#292e5f"/><stop offset=".63" stop-color="#606ec0"/><stop offset="1" stop-color="#98aae6"/></linearGradient>
+  <radialGradient id="light" cx=".48" cy=".90" r=".72"><stop stop-color="#98aae6" stop-opacity=".82"/><stop offset=".72" stop-color="#606ec0" stop-opacity="0"/></radialGradient>
+  <radialGradient id="soft" cx=".67" cy=".19" r=".61"><stop stop-color="#c0cbfa" stop-opacity=".26"/><stop offset=".78" stop-color="#c0cbfa" stop-opacity="0"/></radialGradient>
+  <linearGradient id="porcelain" x1=".28" x2=".62" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#fff"/><stop offset="1" stop-color="#e4e4e9"/></linearGradient>
+  <radialGradient id="pearl" cx=".28" cy=".22" r=".86"><stop stop-color="#fff"/><stop offset=".47" stop-color="#f5fcff"/><stop offset="1" stop-color="#aad5e8"/></radialGradient>
+  <filter id="raised" x="-50%" y="-50%" width="200%" height="210%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="4" stdDeviation="3.2" flood-color="#1b2147" flood-opacity=".50"/></filter>
+  <path id="shell" d="M27 13H99Q114 13 114 28V46Q114 52 107 52H102Q99 52 99 56V63Q99 67 103 67H111Q118 67 118 73V99Q118 114 103 114H29Q14 114 14 99V81Q14 75 21 75H26Q29 75 29 71V64Q29 60 25 60H17Q10 60 10 54V28Q10 13 27 13Z"/>
+  <g id="glyph" transform="translate(64 64) scale(0.73) translate(-64 -64)"><path d="M48 34q5-3 8 2l11 24H55l-4-11-4 11H35l10-24q1-2 3-2ZM32 67h16l-3 8h13l-3-8h15l9 20q2 6-4 7-4 0-6-4l-3-7H43l-3 7q-2 5-7 4-5-1-3-6l6-14h-4q-4 0-4-4t4-3ZM92 58c4 0 7 2 9 5v-1a4 4 0 0 1 8 0v27a4 4 0 0 1-8 0v-1c-2 3-5 5-9 5-9 0-15-8-15-17s6-18 15-18Zm1 9c-4 0-7 4-7 9s3 9 7 9 8-4 8-9-4-9-8-9Z" fill-rule="evenodd"/><path d="M23 57h10q3 0 3 3t-3 3H23q-3 0-3-3t3-3Zm47-11h19q3 0 3 3t-3 3H70q-3 0-3-3t3-3Z" fill-rule="evenodd"/></g>
+ </defs><g transform="rotate(-6 64 64) translate(64 64) scale(.96) translate(-64 -64)">
+ <use href="#shell" fill="url(#rim)"/>
+ <g transform="translate(64 64) scale(.905) translate(-64 -64)">
+   <use href="#shell" fill="url(#bowl)"/><use href="#shell" fill="url(#light)"/><use href="#shell" fill="url(#soft)"/>
+ </g>
+ <use href="#glyph" fill="#1b2147" opacity=".44" transform="translate(0 2.0)" filter="url(#raised)"/>
+ <use href="#glyph" fill="#c0cbfa" opacity=".9" transform="translate(0 1.6)"/>
+ <use href="#glyph" fill="url(#porcelain)"/>
+ </g></svg>
