@@ -3235,7 +3235,7 @@ Array.prototype.slice.call(r.attributes).forEach(function (e) {
     var frames = [{ height: "0px", opacity: 0, transform: "translateY(8px)" },
       { height: height + "px", opacity: 1, transform: "translateY(0)" }];
     if (removing) frames.reverse();
-    var animation = node.animate(frames, { duration: removing ? 180 : 260, easing: "cubic-bezier(.2,.7,.2,1)" });
+    var animation = node.animate(frames, { duration: removing ? 180 : 260, easing: (window.MPMotion?.curve("settle","cubic-bezier(.2,.7,.2,1)")||"cubic-bezier(.2,.7,.2,1)") });
     node._replyAnimation = animation;
     animation.finished.then(function () {
       if (node._replyAnimation !== animation) return;

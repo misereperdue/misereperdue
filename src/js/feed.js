@@ -273,7 +273,7 @@
         setTimeout(function () {
           var top = cards[cur];
           if (!top || drag || !top.animate) return;
-          top.animate([{ transform: "translateX(0) rotate(0)" }, { transform: "translateX(-22px) rotate(-2.5deg)", offset: 0.4 }, { transform: "translateX(0) rotate(0)" }], { duration: 900, easing: "cubic-bezier(.32,.72,0,1)" });
+          top.animate([{ transform: "translateX(0) rotate(0)" }, { transform: "translateX(-22px) rotate(-2.5deg)", offset: 0.4 }, { transform: "translateX(0) rotate(0)" }], { duration: 900, easing: (window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)") });
         }, 450);
       }, { threshold: 0.7 });
       seen.observe(deck);
@@ -590,7 +590,7 @@
     menuEl = m; m._anchor = anchor; anchor.classList.add("is-open"); anchor.setAttribute("aria-expanded", "true");
     requestAnimationFrame(function () { m.classList.add("is-in"); });
     /* rows settle in one after another (per dc, Dec 6: a rounder, nicer menu) */
-    RM.matches || [].forEach.call(m.querySelectorAll(".fd-mi"), function (b, i) { b.animate && b.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 250, delay: 30 + i * 30, easing: "cubic-bezier(.32,.72,0,1)", fill: "backwards" }); });
+    RM.matches || [].forEach.call(m.querySelectorAll(".fd-mi"), function (b, i) { b.animate && b.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 250, delay: 30 + i * 30, easing: (window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)"), fill: "backwards" }); });
     document.addEventListener("pointerdown", outside, true); document.addEventListener("keydown", menuKey); window.addEventListener("scroll", closeMenu, true);
   }
   function postMenu(p, anchor) {
@@ -1000,7 +1000,7 @@
       var a = (i / 8) * Math.PI * 2 + (i % 2 ? 0.2 : 0), d = i % 2 ? 18 : 26, sp = el("i", "fd-burst-p" + (i % 2 ? " is-dot" : ""));
       sp.innerHTML = i % 2 ? "" : star("fd-burst-s");
       fx.appendChild(sp);
-      sp.animate && sp.animate([{ transform: "translate(-50%,-50%) scale(.2)", opacity: 1 }, { transform: "translate(calc(-50% + " + (Math.cos(a) * d).toFixed(1) + "px),calc(-50% + " + (Math.sin(a) * d).toFixed(1) + "px)) scale(1)", opacity: 1, offset: 0.6 }, { transform: "translate(calc(-50% + " + (Math.cos(a) * d * 1.25).toFixed(1) + "px),calc(-50% + " + (Math.sin(a) * d * 1.25).toFixed(1) + "px)) scale(.4)", opacity: 0 }], { duration: 620, easing: "cubic-bezier(.32,.72,0,1)", fill: "forwards" });
+      sp.animate && sp.animate([{ transform: "translate(-50%,-50%) scale(.2)", opacity: 1 }, { transform: "translate(calc(-50% + " + (Math.cos(a) * d).toFixed(1) + "px),calc(-50% + " + (Math.sin(a) * d).toFixed(1) + "px)) scale(1)", opacity: 1, offset: 0.6 }, { transform: "translate(calc(-50% + " + (Math.cos(a) * d * 1.25).toFixed(1) + "px),calc(-50% + " + (Math.sin(a) * d * 1.25).toFixed(1) + "px)) scale(.4)", opacity: 0 }], { duration: 620, easing: (window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)"), fill: "forwards" });
     }
     document.body.appendChild(fx);
     setTimeout(function () { fx.remove(); }, 700);
@@ -1173,7 +1173,7 @@
         grow(); /* dc, Dec 3: the field kept its closed-pill height on opening, cutting off "Reply to …" */
         var to = f.offsetHeight;
         if (Math.abs(to - from) < 2) return;
-        var EZ = "cubic-bezier(.32,.72,0,1)";
+        var EZ = (window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)");
         if (pm) {
           /* the feed composer (dc, Dec 3): the pill springs open into the card, corners easing from round to soft,
              then the name, the field and the tool strip rise in one after another; closing runs it back */
@@ -1199,7 +1199,7 @@
             var nm2 = f.querySelector(".fd-c-name");
             nm2 && nm2.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 60, easing: EZ, fill: "backwards" });
             /* the tools that weren't in the pill pop in one after another; the ones that were just glide down */
-            [].forEach.call(f.querySelectorAll(".fd-c-tray .fd-tool, .fd-c-post"), function (n, i) { if (glided.indexOf(n) < 0) n.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 120 + i * 28, easing: "cubic-bezier(.2,.9,.25,1.2)", fill: "backwards" }); });
+            [].forEach.call(f.querySelectorAll(".fd-c-tray .fd-tool, .fd-c-post"), function (n, i) { if (glided.indexOf(n) < 0) n.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 120 + i * 28, easing: (window.MPMotion?.curve("pop","cubic-bezier(.2,.9,.25,1.2)")||"cubic-bezier(.2,.9,.25,1.2)"), fill: "backwards" }); });
           }
           return;
         }

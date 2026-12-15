@@ -10,7 +10,7 @@
     function swap(txt, html) {
       var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
       html ? (t.innerHTML = txt) : (t.textContent = txt);
-      !rm && t.animate && t.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 250, easing: "cubic-bezier(.32,.72,0,1)" });
+      !rm && t.animate && t.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 250, easing: (window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)") });
     }
     /* per dc, Dec 6c: no countdown; it stays armed until a second tap, or a tap anywhere else puts it back */
     function off() { document.removeEventListener("pointerdown", k._mpOut, true); k._mpOut = null; }
@@ -2800,7 +2800,7 @@
       if(before!==target)window.MPDock?.kb?.();
       if(before!==target&&a.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
         a.getAnimations().forEach(x=>x.cancel());
-        a.animate([{height:before+"px"},{height:target+"px"}],{duration:220,easing:"cubic-bezier(.32,.72,0,1)"});
+        a.animate([{height:before+"px"},{height:target+"px"}],{duration:220,easing:(window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)")});
       }
     }
     a.addEventListener("input",grow);
@@ -4947,7 +4947,7 @@
     ] : [
       {left:x0+'px',top:y0+'px',width:w0+'px',height:h0+'px',borderRadius:'14px',opacity:.9},
       {left:x1+'px',top:y1+'px',width:w1+'px',height:h1+'px',borderRadius:r1+'px',opacity:1}
-    ],{duration:dur,easing:face?'cubic-bezier(.3,.7,.1,1)':'cubic-bezier(.2,.8,.2,1)',fill:'forwards'});
+    ],{duration:dur,easing:face?(window.MPMotion?.curve("glide",'cubic-bezier(.3,.7,.1,1)')||'cubic-bezier(.3,.7,.1,1)'):(window.MPMotion?.curve("settle",'cubic-bezier(.2,.8,.2,1)')||'cubic-bezier(.2,.8,.2,1)'),fill:'forwards'});
     mpGpAnim = anim;
     m.row.classList.add("is-gp-prev-pending");
     function finish(ok) {
@@ -5079,7 +5079,7 @@
         m.setAttribute("role", "menu"); m.removeAttribute("aria-label");
         m._rebuildPlus();
         if (!red) {
-          var rSmall = m.getBoundingClientRect(), easeB = window.MP_EASE || "cubic-bezier(.32,.72,0,1)";
+          var rSmall = m.getBoundingClientRect(), easeB = window.MP_EASE || (window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)");
           m.style.transformOrigin = "0 100%";
           m.animate([{ width: rBig.width + "px", height: rBig.height + "px" }, { width: rSmall.width + "px", height: rSmall.height + "px" }], { duration: 440, easing: easeB });
           [].forEach.call(m.children, function (c) { c.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: 70, fill: "backwards", easing: easeB }); });
@@ -5100,7 +5100,7 @@
     if (!red) {
       var r1 = m.getBoundingClientRect();
       m.style.transformOrigin = "0 100%";
-      var ease = window.MP_EASE || "cubic-bezier(.32,.72,0,1)";
+      var ease = window.MP_EASE || (window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)");
       m.animate([{ width:r0.width + "px", height:r0.height + "px" }, { width:r1.width + "px", height:r1.height + "px" }], { duration:440, easing:ease });
       [].forEach.call(m.children, function (c) { c.animate([{ opacity:0, transform:"translateY(6px)" }, { opacity:1, transform:"none" }], { duration:320, delay:70, fill:"backwards", easing:ease }); });
     }
@@ -5555,7 +5555,7 @@
       place(k, !1);
       window.haptic && window.haptic(8);
       paint(); list.scrollTop = 0;
-      red2 || list.animate([{ transform: "translateX(" + (k > cur ? 28 : -28) + "px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, easing: "cubic-bezier(.3,1.15,.5,1)" });
+      red2 || list.animate([{ transform: "translateX(" + (k > cur ? 28 : -28) + "px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, easing: (window.MPMotion?.curve("pop","cubic-bezier(.3,1.15,.5,1)")||"cubic-bezier(.3,1.15,.5,1)") });
     }
     tbs.forEach(function (b, k) { b.addEventListener("click", function (e) { e.stopPropagation(); go(k); }); });
     window.addEventListener("resize", function () { place(curIdx(), !0); });
@@ -6796,7 +6796,7 @@
       const to=text.offsetHeight;
       if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
         text.classList.remove("clamped");
-        const anim=text.animate([{height:from+"px"},{height:to+"px"}],{duration:300,easing:"cubic-bezier(.32,.72,0,1)"});
+        const anim=text.animate([{height:from+"px"},{height:to+"px"}],{duration:300,easing:(window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)")});
         anim.onfinish=()=>{text.classList.toggle("clamped",folded);reveal();};
       }else reveal();
     }
@@ -7572,7 +7572,7 @@
     var phMorph = function (fn) {
       var w0 = phRm.hidden ? 0 : phRm.offsetWidth; fn(); var w1 = phRm.hidden ? 0 : phRm.offsetWidth;
       if (!phRm.animate || !w1 || Math.abs(w1 - w0) < 2 || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-      phRm.animate(w0 ? [{ width: w0 + "px" }, { width: w1 + "px" }] : [{ width: "0px", opacity: 0 }, { width: w1 + "px", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.3,1.25,.4,1)" });
+      phRm.animate(w0 ? [{ width: w0 + "px" }, { width: w1 + "px" }] : [{ width: "0px", opacity: 0 }, { width: w1 + "px", opacity: 1 }], { duration: 380, easing: (window.MPMotion?.curve("pop","cubic-bezier(.3,1.25,.4,1)")||"cubic-bezier(.3,1.25,.4,1)") });
       var kid = phRm.firstElementChild; kid && kid.animate && kid.animate([{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
     };
     var phT = 0;
@@ -7596,7 +7596,7 @@
       var keep = { hasAvatarImg: s.hasAvatarImg, avatarV: s.avatarV, url: window._myAvatarDataUrl };
       be.textContent = "";
       s.hasAvatarImg = !1; window._myAvatarDataUrl = null; h(); phSync();
-      var a = phAv(); a && a.animate && a.animate([{ transform: "scale(.7)", opacity: 0 }, { transform: "scale(1.06)", opacity: 1, offset: .6 }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.8,.3,1)" });
+      var a = phAv(); a && a.animate && a.animate([{ transform: "scale(.7)", opacity: 0 }, { transform: "scale(1.06)", opacity: 1, offset: .6 }, { transform: "none" }], { duration: 380, easing: (window.MPMotion?.curve("settle","cubic-bezier(.2,.8,.3,1)")||"cubic-bezier(.2,.8,.3,1)") });
       E("/api/profile", { method: "POST", body: { removeAvatar: !0 } })
         .then(function (e) {
           if (e && e.ok && e.user) { window._myAvatarDataUrl = null; s = mpProfileSynced(rcKeep(e.user)); h(); phSync(); }
@@ -9181,7 +9181,7 @@
       var shop = body.querySelector(".pw-shop");
       shop && keepX && (shop.scrollLeft = keepX);
       if (slideDir && body.firstElementChild && body.animate && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
-        body.animate([{ transform: "translateX(" + 28 * slideDir + "px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.32,.72,0,1)" });
+        body.animate([{ transform: "translateX(" + 28 * slideDir + "px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: (window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)") });
       }
       slideDir = 0;
     }

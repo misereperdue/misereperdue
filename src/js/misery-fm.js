@@ -555,8 +555,8 @@
       { transform: T + "translateY(-30px) scale(2.25)", opacity: 1, offset: 0.3 },
       { transform: T + "translateY(-44px) scale(1.9) rotate(-6deg)", opacity: 1, offset: 0.55 },
       { transform: T + "translateY(-96px) scale(1.15) rotate(4deg)", opacity: 0 }
-    ], { duration: 820, easing: "cubic-bezier(.22,.9,.3,1)" }).onfinish = function () { fly.remove(); };
-    ring.animate([{ transform: T + "scale(.35)", opacity: 0.6 }, { transform: T + "scale(1.9)", opacity: 0 }], { duration: 560, easing: "cubic-bezier(.2,.8,.2,1)" }).onfinish = function () { ring.remove(); };
+    ], { duration: 820, easing: (window.MPMotion?.curve("settle","cubic-bezier(.22,.9,.3,1)")||"cubic-bezier(.22,.9,.3,1)") }).onfinish = function () { fly.remove(); };
+    ring.animate([{ transform: T + "scale(.35)", opacity: 0.6 }, { transform: T + "scale(1.9)", opacity: 0 }], { duration: 560, easing: (window.MPMotion?.curve("settle","cubic-bezier(.2,.8,.2,1)")||"cubic-bezier(.2,.8,.2,1)") }).onfinish = function () { ring.remove(); };
   }
 
   /* ---------- visualizer: analyser (non-iOS) > uploaded loudness map > idle ---------- */
@@ -754,9 +754,9 @@
     var st = body.scrollTop;
     body.innerHTML = tab === "queue" ? queueHTML() : tab === "station" ? stationHTML() : nowHTML();
     body.scrollTop = st;
-    if(swap&&!RM.matches&&body.animate){body.getAnimations().forEach(function(a){a.cancel();});body.animate([{opacity:0,transform:"translateY(4px)"},{opacity:1,transform:"translateY(0)"}],{duration:250,easing:"cubic-bezier(.32,.72,0,1)"});}
+    if(swap&&!RM.matches&&body.animate){body.getAnimations().forEach(function(a){a.cancel();});body.animate([{opacity:0,transform:"translateY(4px)"},{opacity:1,transform:"translateY(0)"}],{duration:250,easing:(window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)")});}
     sheet.setAttribute("data-tab", tab);
-    if (swap && !RM.matches && sheet.animate && !sheet.classList.contains("fm-dock")) { var h1 = sheet.offsetHeight; h1 !== h0 && sheet.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 260, easing: "cubic-bezier(.22,.8,.25,1)" }); }
+    if (swap && !RM.matches && sheet.animate && !sheet.classList.contains("fm-dock")) { var h1 = sheet.offsetHeight; h1 !== h0 && sheet.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 260, easing: (window.MPMotion?.curve("settle","cubic-bezier(.22,.8,.25,1)")||"cubic-bezier(.22,.8,.25,1)") }); }
     vizStart();
     if (sheet._mnt && sheet._mnt.fit) sheet._mnt.fit();
   }
@@ -833,7 +833,7 @@
       window.addEventListener("resize", place);
       // grows out of the + button like the other + menu panels
       if (RM.matches) sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
-      else sheet.animate([{ transform: "scale(.7)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.3,1.25,.5,1)" });
+      else sheet.animate([{ transform: "scale(.7)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: (window.MPMotion?.curve("pop","cubic-bezier(.3,1.25,.5,1)")||"cubic-bezier(.3,1.25,.5,1)") });
       var cl = q('[data-a="close"]', sheet);
       cl && cl.focus({ preventScroll: !0 });
     });
@@ -1083,7 +1083,7 @@
     sheet.appendChild(edit);
     fillEdit();
     edGrow(1);
-    RM.matches ? edit.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 }) : edit.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.85,.25,1)" });
+    RM.matches ? edit.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 }) : edit.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: (window.MPMotion?.curve("settle","cubic-bezier(.2,.85,.25,1)")||"cubic-bezier(.2,.85,.25,1)") });
     var f = q('[name="title"]', edit);
     f && f.focus({ preventScroll: !0 });
   }
@@ -1095,7 +1095,7 @@
     sheet.classList.toggle("fm-editing", !!on);
     if (sheet._mnt && sheet._mnt.fit) { sheet._mnt.fit(); return; }
     var h1 = sheet.offsetHeight;
-    if (!instant && !RM.matches && Math.abs(h1 - h0) > 2 && sheet.animate) sheet.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
+    if (!instant && !RM.matches && Math.abs(h1 - h0) > 2 && sheet.animate) sheet.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 260, easing: (window.MPMotion?.curve("settle","cubic-bezier(.2,.8,.2,1)")||"cubic-bezier(.2,.8,.2,1)") });
   }
   function fld(n, label, v, attrs) { return '<label class="fm-f"><span>' + label + '</span><input name="' + n + '" value="' + esc(v || "") + '" ' + (attrs || "") + "></label>"; }
   function fillEdit() {

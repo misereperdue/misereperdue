@@ -49,7 +49,7 @@
   /* Use the operating system’s rounded face where available; no Apple font files are served. */
   --font:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   --t-micro:9px;--t-caption:11px;--t-small:13px;--t-body:15px;--t-input:16px;--t-headline:17px;--t-title:22px;--t-display:28px;
-  --ease:cubic-bezier(.32,.72,0,1);--spring:cubic-bezier(.3,1.25,.4,1);
+  --ease:var(--mp-motion-settle,cubic-bezier(.32,.72,0,1));--spring:var(--mp-motion-pop,cubic-bezier(.3,1.25,.4,1));
   --d-fast:150ms;--d-base:250ms;--d-move:420ms;
   --danger:#e5484d;--gold:#f5bf45;
   --line:color-mix(in srgb,var(--ink) 11%,transparent);--dot:color-mix(in srgb,var(--ink) 34%,transparent);
@@ -11234,7 +11234,7 @@ html.mp-bnav .chat-inputrow .chat-plus{width:44px;height:44px;background-color:v
 #mp-dock,#mpd-scrim,#mpd-probe{display:none}
 /* Safari: close above the URL bar, but 12px up: Safari 26 claims a fixed element sitting within a few px of the
    bottom edge as a toolbar bar and paints a flat band under it (it appeared when the nav went to 6px, then 2px) */
-html.mp-bnav{--mpd-h:48px;--mpd-edge:calc(env(safe-area-inset-bottom,0px) + 12px);--mpd-clear:calc(var(--mpd-edge) + 56px);--mpd-e:cubic-bezier(.32,.72,0,1)}
+html.mp-bnav{--mpd-h:48px;--mpd-edge:calc(env(safe-area-inset-bottom,0px) + 12px);--mpd-clear:calc(var(--mpd-edge) + 56px);--mpd-e:var(--ease)}
 html.mp-bnav #mpd-probe{display:block;position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);pointer-events:none;visibility:hidden}
 html.mp-bnav .nav-wrap{display:none!important}
 html.mp-bnav main.page .chat-head{display:none!important}
