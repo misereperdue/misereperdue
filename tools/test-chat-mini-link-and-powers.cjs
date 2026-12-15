@@ -96,6 +96,8 @@ fs.mkdirSync(out,{recursive:true});
    await fm.locator('.chat-misery-fm-logo').waitFor();
    assert.equal(await fm.locator('svg').count(),0);
    assert.equal(await p.locator('#chat .chat-photo-quick').count(),0);
+   const stops=id=>p.locator(id+' stop').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).stopColor));
+   assert.deepEqual(await stops('#jigg-camera-glass-g0'),await stops('#jigg-music-note-2-glass-g0'));
    const plusIcons=await p.locator('.chat-plus-menu .chat-plus-jig').evaluateAll(icons=>icons.map(el=>{
      const css=getComputedStyle(el), inner=el.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
      return {inner,target:el.closest('button').getBoundingClientRect().height};
@@ -103,6 +105,27 @@ fs.mkdirSync(out,{recursive:true});
    assert.equal(plusIcons.length,3);
    assert.ok(plusIcons.every(i=>i.inner===22&&i.target>=44),JSON.stringify(plusIcons));
    await p.locator('.chat-plus-menu').screenshot({path:path.join(out,engine+'-plus-'+theme+'.png')});
+   if(theme==='dark'){
+     const plus=p.locator('#chat .chat-plus');
+     const menu=p.locator('.chat-plus-launch');
+     assert.equal(await menu.evaluate(e=>e.getAnimations().length),0);
+     await plus.evaluate(e=>e.click());
+     await menu.waitFor({state:'detached'});
+     await p.emulateMedia({reducedMotion:'no-preference'});
+     const entry=await plus.evaluate(e=>{
+       e.click();
+       const menu=e.parentElement.querySelector('.chat-plus-launch');
+       const anim=menu?.getAnimations()[0];
+       const motion=anim?.effect.getKeyframes().map(k=>k.transform);
+       return motion;
+     });
+     assert.match(entry?.[0]||'',/scale\(0\.28/);
+     await plus.evaluate(e=>e.click());
+     assert.equal(await plus.getAttribute('aria-expanded'),'false');
+     await menu.waitFor({state:'detached'});
+     await p.emulateMedia({reducedMotion:'reduce'});
+     await plus.tap();
+   }
    const pick=p.waitForEvent('filechooser',{timeout:6000});
    await p.getByRole('menuitem',{name:'Add media',exact:true}).tap({timeout:2500});
    const chooser=await pick;

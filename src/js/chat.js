@@ -3408,14 +3408,25 @@
             document.removeEventListener("pointerdown", out, !0); document.removeEventListener("keydown", esc, !0); window.removeEventListener("hashchange", close);
             mpScrollUnlock();
             if (mm && mm._dispose) mm._dispose();
-            if (mm) { mm.classList.remove("is-in"); mm.classList.add("is-out"); setTimeout(function () { mm.remove(); }, 180); }
+            if (!mm || mm.classList.contains("is-out")) return;
+            var moving = mm.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+            var style = moving && getComputedStyle(mm);
+            var start = style && {transform: style.transform, opacity: style.opacity};
+            mm.getAnimations?.().forEach(function (anim) { anim.cancel(); });
+            mm.inert = true;
+            mm.classList.remove("is-in"); mm.classList.add("is-out");
+            if (!moving) return mm.remove();
+            var exit = mm.animate([start, {transform:"scale(.28,.22)",opacity:0}], {
+              duration:170,easing:"cubic-bezier(.4,0,.6,1)",fill:"forwards"
+            });
+            exit.finished.then(function () { mm.remove(); }, function () { mm.remove(); });
           }
           function out(e) { if (!e.target.closest(".chat-plus-menu,.chat-plus,.fm-cf-back,.fm-toast")) close(); }
           function esc(e) { if (e.key === "Escape") { e.preventDefault(); if (m && m._esc && m._esc()) return; close(); g.focus(); } }
           if (m && !m.classList.contains("is-out")) return m._close ? m._close() : close();
           if (m) m.remove();
           var ico = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
-          m = document.createElement("div"); m.className = "chat-plus-menu"; m.setAttribute("role", "menu"); m._close = close;
+          m = document.createElement("div"); m.className = "chat-plus-menu chat-plus-launch is-in"; m.setAttribute("role", "menu"); m._close = close;
           function fillPlus() {
           m.innerHTML = '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="media">' + plusJig("camera", '<svg ' + ico + '><path d="M3 16L7.46967 11.5303C7.80923 11.1908 8.26978 11 8.75 11C9.23022 11 9.69077 11.1908 10.0303 11.5303L14 15.5M15.5 17L14 15.5M21 16L18.5303 13.5303C18.1908 13.1908 17.7302 13 17.25 13C16.7698 13 16.3092 13.1908 15.9697 13.5303L14 15.5"/><path d="M12 2.5C7.77027 2.5 5.6554 2.5 4.25276 3.69797C4.05358 3.86808 3.86808 4.05358 3.69797 4.25276C2.5 5.6554 2.5 7.77027 2.5 12C2.5 16.2297 2.5 18.3446 3.69797 19.7472C3.86808 19.9464 4.05358 20.1319 4.25276 20.302C5.6554 21.5 7.77027 21.5 12 21.5C16.2297 21.5 18.3446 21.5 19.7472 20.302C19.9464 20.1319 20.1319 19.9464 20.302 19.7472C21.5 18.3446 21.5 16.2297 21.5 12"/><path d="M21.5 6H18M18 6H14.5M18 6V2.5M18 6V9.5"/></svg>') + '<span>Add media</span></button>' +
             '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="music">' + plusJig("music-note-2", mpMusicMenuIcon()) + '<span>Music</span></button>' +
@@ -3446,7 +3457,20 @@
           fillPlus(); m._rebuildPlus = fillPlus;
           row.appendChild(m); window.MPFM && MPFM.updateMenuStatus && MPFM.updateMenuStatus(); g.classList.add("is-open"); g.setAttribute("aria-expanded", "true");
           mpScrollLock(m);
-          requestAnimationFrame(function () { m.classList.add("is-in"); });
+          if (m.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            var anchor = g.getBoundingClientRect(), panel = m.getBoundingClientRect();
+            m.style.transformOrigin = (anchor.left + anchor.width / 2 - panel.left) + "px " +
+              (anchor.top + anchor.height / 2 - panel.top) + "px";
+            m._launchMotion = m.animate([
+              {transform:"scale(.28,.22)",opacity:.12},
+              {transform:"scale(1)",opacity:1}
+            ], {duration:255,easing:"cubic-bezier(.2,.75,.22,1)"});
+            [].forEach.call(m.querySelectorAll(":scope > .chat-pmenu-row"), function (item, index) {
+              item.animate([{transform:"translateY(5px)",opacity:0},{transform:"none",opacity:1}], {
+                duration:166,delay:30 + index * 12,easing:"cubic-bezier(.2,.75,.22,1)",fill:"backwards"
+              });
+            });
+          }
           document.addEventListener("pointerdown", out, !0); document.addEventListener("keydown", esc, !0); window.addEventListener("hashchange", close);
         })),
       window.__olderScrollWired ||
@@ -5060,6 +5084,7 @@
   }
   window.mpScrollLockState = function () { return mpLock ? { y: mpLock.y, end: mpLock.end } : null; };
   function mpMorph(m, kind, close) {
+    m._launchMotion?.cancel();
     mpGpClearPreview();
     var r0 = m.getBoundingClientRect(), row = m.parentNode, red = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var back = function () {

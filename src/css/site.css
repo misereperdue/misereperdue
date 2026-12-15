@@ -14147,5 +14147,6 @@ html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--s
 
 /* Glass glyphs in the chat + menu. */
 html[data-theme] .chat-plus-menu .chat-pmenu-row>svg.chat-plus-jig{box-sizing:border-box;width:30px;height:30px;padding:var(--s-1);background:none;box-shadow:none;flex:none}
-[data-theme="dark"] .chat-plus-menu [data-glass="camera"]{filter:brightness(1.55)}
 .chat-inputbar textarea:placeholder-shown{white-space:nowrap;text-overflow:ellipsis}
+/* The + launcher owns transform/opacity motion; gesture dismissal still owns translate. */
+.chat-plus-launch.is-out{pointer-events:none}
