@@ -48,8 +48,8 @@
   scan(document);
 })();
 
-/* A downward intent dismisses the active surface only at the top of its scroller.
-   Capture prevents the page's pull-to-post from claiming the same gesture. */
+/* Dismiss toward the originating edge, once the inner scroller cannot consume
+   that direction. Capture keeps native scrolling and page gestures separate. */
 (function(){
   'use strict';
   var drag=null, skip='input,textarea,select,[contenteditable], [data-noswipe],.no-swipe,[role=slider],.fm-reacts,video,canvas';
@@ -60,22 +60,23 @@
     var menu=surface(),keyboard=field();if(!menu&&!keyboard)return;
     // Don't dismiss a surface by scrolling unrelated page content behind it.
     if(menu&&!menu.contains(e.target))return;
-    var n=e.target;while(n&&n!==document.body){var cs=getComputedStyle(n);if(/auto|scroll/.test(cs.overflowY)&&n.scrollHeight>n.clientHeight+2&&n.scrollTop>1)return;if(menu&&n===menu)break;n=n.parentElement;}
-    drag={x:e.touches[0].clientX,y:e.touches[0].clientY,menu:menu,keyboard:keyboard,dy:0,locked:false};
+    var sign=menu?.dataset.dismissDirection==='up'?-1:1;
+    var n=e.target;while(n&&n!==document.body){var cs=getComputedStyle(n),max=n.scrollHeight-n.clientHeight;if(/auto|scroll/.test(cs.overflowY)&&max>2&&(sign<0?max-n.scrollTop>1:n.scrollTop>1))return;if(menu&&n===menu)break;n=n.parentElement;}
+    drag={x:e.touches[0].clientX,y:e.touches[0].clientY,menu:menu,keyboard:keyboard,dy:0,sign:sign,locked:false};
     e.stopPropagation();
   },{capture:true,passive:true});
   document.addEventListener('touchmove',function(e){
     if(!drag)return;if(e.touches.length!==1){drag=null;return;}
-    var dx=e.touches[0].clientX-drag.x,dy=e.touches[0].clientY-drag.y;
+    var dx=e.touches[0].clientX-drag.x,dy=(e.touches[0].clientY-drag.y)*drag.sign;
     if(!drag.locked){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;if(dy<=0||Math.abs(dx)>dy*.7){drag=null;return;}drag.locked=true;}
     drag.dy=dy;if(e.cancelable)e.preventDefault();e.stopPropagation();
-    if(drag.menu&&!matchMedia('(prefers-reduced-motion: reduce)').matches)drag.menu.style.setProperty('--dismiss-offset',Math.min(24,dy*.18)+'px');
+    if(drag.menu&&!matchMedia('(prefers-reduced-motion: reduce)').matches)drag.menu.style.setProperty('--dismiss-offset',drag.sign*Math.max(0,Math.min(24,dy*.18))+'px');
   },{capture:true,passive:false});
   function end(e){
     if(!drag)return;var g=drag;drag=null;if(g.menu)g.menu.style.removeProperty('--dismiss-offset');
     if(e.type==='touchcancel'||!g.locked||g.dy<64)return;
     if(g.keyboard)g.keyboard.blur();
-    if(g.menu){if(typeof g.menu._close==='function')g.menu._close();else if(g.menu.matches('.dmx-head'))document.dispatchEvent(new CustomEvent('mp-dismiss-menu'));else if(g.menu.matches('.nv-smenu')){var status=document.querySelector('.nv-sbtn[aria-expanded="true"]');if(status)status.click();}else {var close=g.menu.querySelector('[aria-label=Close],[data-act=cancel],.chat-sheet-x');if(close)close.click();}}
+    if(g.menu){if(typeof g.menu._dismiss==='function')g.menu._dismiss();else if(typeof g.menu._close==='function')g.menu._close();else if(g.menu.matches('.dmx-head'))document.dispatchEvent(new CustomEvent('mp-dismiss-menu'));else if(g.menu.matches('.nv-smenu')){var status=document.querySelector('.nv-sbtn[aria-expanded="true"]');if(status)status.click();}else {var close=g.menu.querySelector('[aria-label=Close],[data-act=cancel],.chat-sheet-x');if(close)close.click();}}
     e.stopPropagation();
   }
   document.addEventListener('touchend',end,{capture:true,passive:true});
