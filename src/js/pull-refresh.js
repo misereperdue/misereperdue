@@ -37,8 +37,9 @@
   function kick(f, d) { return function (t) { return t <= 0 ? 0 : Math.sin(2 * Math.PI * f * t) * Math.exp(-d * t); }; }
   var W_DUR = 1250, W_SNAP = 430, W_BACK = 640, WF = {};
   /* from: the lid it starts at (the peek after a pull, closed when it repeats) */
-  function winkFrames(from) {
-    if (WF[from]) return WF[from];
+  function winkFrames(from, centered) {
+    var key = from + (centered ? ":center" : "");
+    if (WF[key]) return WF[key];
     var PEEK = from;
     var TIN = spring(.72, 2.3), TOUT = spring(.8, 2.1), OPEN = spring(.82, 3.4), SNAP = spring(.74, 4.4), PUNCH = kick(3.6, 12);
     var top = PEEK + (-0.85 - PEEK) * OPEN(W_SNAP / 1000), g = [], r = [], f = [], n = Math.round(W_DUR / 1000 * 90);
@@ -46,19 +47,19 @@
       var ms = W_DUR * i / n, t = TIN(ms / 1000) - TOUT((ms - W_BACK) / 1000);
       var lv = ms < W_SNAP ? PEEK + (-0.85 - PEEK) * OPEN(ms / 1000) : top + (1 - top) * SNAP((ms - W_SNAP) / 1000);
       var p = PUNCH((ms - W_SNAP) / 1000);
-      g.push({ transform: "perspective(46px) translateX(" + (-8 * t).toFixed(2) + "%) rotateY(" + (-34 * t).toFixed(2) + "deg) rotate(" + (-3 * t).toFixed(2) + "deg)" });
+      g.push({ transform: "perspective(46px) translateX(" + (centered ? 0 : -8 * t).toFixed(2) + "%) rotateY(" + (-34 * t).toFixed(2) + "deg) rotate(" + (-3 * t).toFixed(2) + "deg)" });
       r.push({ transform: "scaleY(" + lv.toFixed(4) + ")" });
       f.push({ transform: "translateY(" + (40 * p).toFixed(2) + "px) scale(" + (1 - .03 * p).toFixed(4) + ")" });
     }
     var o = function (ms) { return Math.min(1, ms / W_DUR); };
     var k = [{ opacity: 0, transform: "scale(0) rotate(-40deg)", offset: 0 }, { opacity: 0, transform: "scale(0) rotate(-40deg)", offset: o(W_SNAP + 40) }, { opacity: .9, transform: "scale(1) rotate(20deg)", offset: o(W_SNAP + 170), easing: "cubic-bezier(.2,.8,.2,1)" }, { opacity: 0, transform: "scale(.3) rotate(70deg)", offset: o(W_SNAP + 560) }, { opacity: 0, transform: "scale(0)", offset: 1 }];
-    return WF[from] = { g: g, r: r, f: f, k: k };
+    return WF[key] = { g: g, r: r, f: f, k: k };
   }
-  function playWink(mark, from, duration, repeat) {
+  function playWink(mark, from, duration, centered) {
     if (!mark || !mark.animate) return [];
     var targetLid = mark.querySelector(".mp-pr-r");
-    var o = { duration: duration, easing: "linear", iterations: repeat ? Infinity : 1 };
-    var F = winkFrames(from);
+    var o = { duration: duration, easing: "linear" };
+    var F = winkFrames(from, centered);
     return [mark.animate(F.g, o), targetLid.animate(F.r, o),
       mark.querySelector(".mp-pr-face").animate(F.f, o),
       mark.querySelector(".mp-pr-spark").animate(F.k, o)];
@@ -366,8 +367,10 @@
     function stop() { motions.forEach(function (a) { a.cancel(); }); motions = []; }
     function setVisible(next) {
       visible = next;
-      if (disposed || !visible || RM.matches) return stop();
-      if (!motions.length) motions = playWink(mark, 1, W_DUR, true);
+      if (disposed || RM.matches) return stop();
+      if (!visible || holder.dataset.winkPlayed) return;
+      holder.dataset.winkPlayed = "true";
+      motions = playWink(mark, 1, W_DUR, true);
     }
     setVisible(holder.isConnected);
     if (typeof IntersectionObserver === "function") {
