@@ -4,7 +4,7 @@
 const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com',OUT=process.env.MP_TEST_ARTIFACTS||'/tmp/mp-profile-tap-touch';fs.mkdirSync(OUT,{recursive:true});
 const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.mp4':'video/mp4'};
-const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true,owner:true,bio:'Signed-in profile bio',hasAvatarImg:true,avatarV:3,createdAt:Date.now()-9e9,powers:['hat','halo','sphere'],powersOn:['hat'],powerSettings:{hat:{style:'beanie'}}},other={username:'other',points:12,member:true,bio:'Hello there',createdAt:Date.now()-9e9};
+const me={username:'tester',numId:42,points:4,hasRecovery:true,hasPassword:true,member:true,owner:true,bio:'Signed-in profile bio',hasAvatarImg:true,avatarV:3,createdAt:Date.now()-9e9,powers:['hat','halo','sphere'],powersOn:['hat'],powerSettings:{hat:{style:'beanie'}}},other={username:'other',points:12,member:true,bio:'Hello there',createdAt:Date.now()-9e9};
 (async()=>{const KIND=process.env.MP_BROWSER||'webkit';const browser=await pw[KIND].launch(KIND==='chromium'?{executablePath:process.env.MP_CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']}:{});
 for(const theme of ['dark','light']){
  const dev=KIND==='webkit'?pw.devices['iPhone 14']:{viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true,isMobile:true};
