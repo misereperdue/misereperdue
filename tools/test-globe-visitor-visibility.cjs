@@ -30,8 +30,10 @@ const engine=process.env.MP_ENGINE||'chromium';
       const cached=pData();
       // An owner may have loaded the feed before the Worker gained visibility.
       if(role==='owner'){delete cached.canSetVisitorVisibility;delete cached.visitorHidden;}
-      d.posts=hidden&&!user?[]:[cached];
+      const photo={...pData(),id:'p2',text:'',media:['fixturephoto'],visitorHidden:true};
+      d.posts=hidden&&!user?[]:[cached].concat(role==='owner'?[photo]:[]);
     }
+    if(u.pathname==='/api/media/fixturephoto')return route.fulfill({path:path.join(root,'img/icon-192.png'),contentType:'image/png',headers});
     if(u.pathname==='/api/feed/post/p1')return hidden&&!user?route.fulfill({status:404,json:{ok:false},headers}):route.fulfill({json:{ok:true,post:pData()},headers});
     if(u.pathname==='/api/feed/post/p1/visitor-visibility'){
      const body=route.request().postDataJSON();changes.push(body);
@@ -50,9 +52,21 @@ const engine=process.env.MP_ENGINE||'chromium';
     await more.tap();
     await p.getByRole('menuitem',{name:'Hide from visitors',exact:true}).tap({timeout:3500});
     await post.getByText('Hidden from visitors',{exact:true}).waitFor();
+    async function checkPillSpacing(pill,label) {
+      await pill.waitFor();
+      const [above, below]=await pill.evaluate(e=>{
+        const r=e.getBoundingClientRect(),h=e.previousElementSibling.getBoundingClientRect(),c=e.nextElementSibling.getBoundingClientRect();
+        return [r.top-h.bottom,c.top-r.bottom];
+      });
+      assert.ok(Math.abs(above-below)<.55&&above>=3.5,label+': '+above+'/'+below);
+    }
+    await checkPillSpacing(post.locator('.fd-visitor-hidden'),'text card');
+    const mediaCard=p.locator('.fd-post[data-id="p2"]');
+    await checkPillSpacing(mediaCard.locator('.fd-visitor-hidden'),'photo card');
     assert.deepEqual(changes,[{hidden:true}]);
     await p.evaluate(()=>location.hash='#globe/p1');
     await p.locator('.fd-post.is-detail').getByText('Hidden from visitors',{exact:true}).waitFor();
+    await checkPillSpacing(p.locator('.fd-post.is-detail .fd-visitor-hidden'),'detail');
     await more.tap();
     await p.getByRole('menuitem',{name:'Show to visitors',exact:true}).tap();
     await post.getByText('Hidden from visitors',{exact:true}).waitFor({state:'detached'});
