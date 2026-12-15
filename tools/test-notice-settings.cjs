@@ -58,8 +58,8 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    });
    assert.equal(skin.border,'0px');
    assert.doesNotMatch(skin.shadow,/inset/,'only an outer shadow, no card rim');
-   assert.match(skin.blur,/blur\(8px\)/);
-   assert.match(skin.fill,/gradient/);
+   assert.equal(skin.blur,'none');
+   assert.equal(skin.fill,'none');
    assert.equal(skin.radius,'50%');
    assert.notEqual(skin.bubble,'rgba(0, 0, 0, 0)');
   }
@@ -75,19 +75,25 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
   const pushIcon=notices.locator('.mp-notice-icon');
   assert.equal(await pushIcon.locator('[data-glass="bell"]').count(),1);
   assert.equal(await pushIcon.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
-  const push=notices.getByRole('switch',{name:'Push notifications'});
+  const push=notices.getByRole('group',{name:'Push notifications',exact:true});
   if(installed){
-   await push.click();await p.waitForFunction(()=>document.querySelector('[aria-label="Push notifications"][role="switch"]')?.getAttribute('aria-checked')==='true');
-   await p.waitForFunction(()=>!document.querySelector('[aria-label="Push notifications"][role="switch"]')?.disabled);
+   const off=push.getByRole('button',{name:'Off',exact:true}),on=push.getByRole('button',{name:'On',exact:true});
+   const selected=p.locator('.mp-notice-segments button[aria-pressed="true"]');
+   await off.click();
+   assert.equal(await selected.textContent(),'Off');
+   assert(!requests.includes('/api/push/unsubscribe'),'selecting the current state does not submit');
+   await on.click();
+   await p.locator('.mp-notice-segments:not([aria-busy]) [data-push-choice="on"][aria-pressed="true"]').waitFor();
    assert(requests.includes('/api/push/subscribe'));
+   assert.equal(await selected.count(),1);
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-installed.png')});
-   await push.click();
-   await p.waitForFunction(()=>!document.querySelector('[aria-label="Push notifications"][role="switch"]')?.disabled);
-   assert.equal(await push.getAttribute('aria-checked'),'false');
+   await off.click();
+   await p.locator('.mp-notice-segments:not([aria-busy]) [data-push-choice="off"][aria-pressed="true"]').waitFor();
    assert(requests.includes('/api/push/unsubscribe'));
-   await p.evaluate(()=>window.fixturePushPermission='denied');await push.click();
+   await p.evaluate(()=>window.fixturePushPermission='denied');await on.click();
    await notices.getByText('Allow notifications in device settings.',{exact:true}).waitFor();
-   assert.equal(await push.getAttribute('aria-checked'),'false');
+   assert.equal(await selected.textContent(),'Off');
+   assert.equal(await selected.count(),1);
   }else{
    assert.equal(await push.count(),0);
    await notices.getByText('Add to Home Screen, then open.',{exact:true}).waitFor();

@@ -13219,17 +13219,17 @@ html body .fd-car-cell:not(.is-top) .fd-ph{filter:brightness(var(--fd-dim,.82));
 html.mp-bnav:not(.mpd-typing) #journal .chat-inputrow{--cr-up:66px}
 /* Settings like the dashboard (per dc, Dec 6b): each section is a frosted box (light glass in light mode, dark
    glass in dark mode) with no outline, a tinted icon bubble, small uppercase labels and borderless filled fields */
-.mp-profile-bar{--set-box:rgba(61,82,110,.13);--set-sheen:linear-gradient(180deg,#ffffff45,#b9d0f00b);--set-shadow:0 5px 13px #2f456612;--set-solid:rgba(118,118,128,.12)}
-html[data-theme="dark"] .mp-profile-bar{--set-box:rgba(15,24,45,.64);--set-sheen:linear-gradient(180deg,#e3eeff24,#a8c0ff04);--set-shadow:0 5px 14px #0005;--set-solid:rgba(255,255,255,.07)}
+.mp-profile-bar{--set-flat:#eff1f5;--set-flat-open:#e7edf5;--set-flat-action:#d4deeb;--set-solid:rgba(118,118,128,.12)}
+html[data-theme="dark"] .mp-profile-bar{--set-flat:#242d40;--set-flat-open:#2d3950;--set-flat-action:#3e4e68;--set-solid:rgba(255,255,255,.07)}
 /* a very slight edge on every settings box, the same hairline as the post options menu (per dc, Dec 9) */
 .mp-profile-bar{--set-rim:color-mix(in srgb,var(--ink) 7%,transparent)}
 html[data-theme="dark"] .mp-profile-bar{--set-rim:rgba(255,255,255,.08)}
-html body .mp-profile-bar .mp-settings-group{margin:0 0 12px;border:0;border-radius:var(--r-4);background:var(--set-sheen) var(--set-box);-webkit-backdrop-filter:blur(8px) saturate(135%);backdrop-filter:blur(8px) saturate(135%);box-shadow:var(--set-shadow)}
-html body .mp-profile-bar .mp-settings-group>summary{gap:12px;padding:12px 16px;min-height:64px;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html body .mp-profile-bar .mp-settings-group{margin:0 0 var(--s-2);border:0;border-radius:var(--r-4);background:var(--set-flat);box-shadow:none}
+html body .mp-profile-bar .mp-settings-group>summary{gap:12px;padding:10px 16px;min-height:60px;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html body .mp-profile-bar .mp-settings-group>summary strong{font-size:15px;font-weight:700;letter-spacing:-.01em;font-family:var(--font)}
 html body .mp-profile-bar .mp-settings-group>summary small{font-size:13px}
 html body .mp-profile-bar .mp-settings-group>summary>span{gap:2px}
-html body .mp-profile-bar .mp-settings-group>summary>svg{width:16px;height:16px;padding:8px;border-radius:50%;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--muted);box-sizing:content-box}
+html body .mp-profile-bar .mp-settings-group>summary>svg{width:16px;height:16px;padding:7px;border-radius:50%;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--muted);box-sizing:content-box}
 html body .mp-profile-bar .mp-settings-group>summary:active>svg{background:color-mix(in srgb,var(--ink) 17%,transparent)}
 @media(hover:hover) and (pointer:fine){html body .mp-profile-bar .mp-settings-group>summary:hover>svg{background:color-mix(in srgb,var(--ink) 14%,transparent)}}
 /* darker misery colours, Notifications burgundy, no borders (per dc, Dec 8); --set-hi is the readable tone: as-is in light, lifted in dark */
@@ -13238,10 +13238,10 @@ html body .mp-profile-bar .mp-settings-group>summary:active>svg{background:color
 .mp-profile-bar .mp-settings-group[data-settings="Account"]{--set-ac:#2d5e48}
 .mp-profile-bar .mp-settings-group[data-settings="VIP"]{--set-ac:#9a7420}
 html[data-theme="dark"] body .mp-profile-bar .mp-settings-group{--set-hi:color-mix(in srgb,var(--set-ac) 45%,#fff)}
-/* the open section washes in its colour (dc picked style 4, Dec 8) */
-html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut){background-image:radial-gradient(ellipse at 15% 0%,color-mix(in srgb,var(--set-ac) 8%,transparent),transparent 72%),var(--set-sheen)}
-html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary strong{color:var(--set-hi)}
-html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary>svg{background:color-mix(in srgb,var(--set-ac) 15%,transparent);color:var(--set-hi)}
+/* One flat tint per card, with a cooler active section. */
+html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut){background:var(--set-flat-open)}
+html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary strong{color:var(--ink)}
+html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary>svg{background:var(--set-flat-action);color:var(--ink)}
 html body .mp-profile-bar .mp-settings-content{gap:12px;padding:4px 16px 16px}
 html body .mp-profile-bar .mp-settings-content .chat-field>span,html body .mp-profile-bar .mp-settings-content .chat-pw-title{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 html body .mp-profile-bar .mp-settings-content input:not([type=file]):not([type=checkbox]):not([type=radio]),html body .mp-profile-bar .mp-settings-content textarea{padding:12px 16px;border:0;border-radius:var(--r-2);background:var(--set-solid);box-shadow:none;color:var(--ink)}
@@ -14095,7 +14095,7 @@ html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--s
 
 /* Push settings: show Home Screen guidance only when needed. */
 .mp-notice-row{display:flex;align-items:center;gap:var(--s-2);
-  min-height:46px;padding:var(--s-1) var(--s-3);border-radius:var(--r-3);background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+  min-height:44px;padding:var(--s-1) var(--s-3);border:0;border-radius:var(--r-3);background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink)}
 .mp-notice-icon{display:grid;place-items:center;flex:none;width:26px;height:26px}
 .mp-notice-icon svg{width:21px;height:21px}
 .mp-notice-row>span{min-width:0;flex:1;display:grid;gap:2px}
@@ -14103,17 +14103,17 @@ html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--s
 .mp-notice-row small,.mp-notice-error{font-size:var(--t-caption);line-height:1.35;color:var(--muted)}
 .mp-notice-error{padding-inline:var(--s-2);margin:0}
 .mp-notice-error:empty{display:none}
-.mp-profile-bar .mp-notice-row>.mp-notice-switch{position:relative;appearance:none;-webkit-appearance:none;
-  flex:0 0 42px;width:42px;height:25px;border:0;margin:0;padding:0;border-radius:999px;
-  background:color-mix(in srgb,var(--ink) 26%,transparent);cursor:pointer;font-size:16px;transition:background .18s ease}
-.mp-profile-bar .mp-notice-switch::before{content:"";position:absolute;inset:2px auto 2px 2px;width:21px;
-  background:#fff;border-radius:50%;box-shadow:0 1px 3px #0003;transition:transform .18s ease}
-.mp-profile-bar .mp-notice-switch::after{content:"";position:absolute;inset:-10px -2px}
-.mp-profile-bar .mp-notice-switch[aria-checked="true"]{background:#2467ac}
-.mp-profile-bar .mp-notice-switch[aria-checked="true"]::before{transform:translateX(17px)}
-.mp-profile-bar .mp-notice-switch:disabled{cursor:wait;opacity:.65}
-.mp-profile-bar .mp-notice-switch:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-@media(prefers-reduced-motion:reduce){.mp-profile-bar .mp-notice-switch,.mp-profile-bar .mp-notice-switch::before{transition:none}}
+/* Recessed Off/On control. The touch area extends above and below each key. */
+.mp-notice-segments{display:inline-flex;align-items:center;flex:none;gap:2px;margin-inline-start:auto;padding:3px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:inset 0 1px 2px #0002}
+.mp-notice-segments>button{position:relative;display:grid;place-items:center;width:34px;height:25px;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:none;color:var(--muted);font:650 var(--t-caption)/1 var(--font);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.mp-notice-segments>button::before{content:"";position:absolute;inset:-9px 0}
+.mp-notice-segments>button[aria-pressed="true"]{color:var(--ink);background:var(--bg);box-shadow:0 1px 2px #0002}
+.mp-notice-segments>button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.mp-notice-segments>button:active:not([aria-disabled="true"]){scale:.94}
+.mp-notice-segments[aria-busy="true"]{opacity:.7}
+.mp-notice-segments>button[aria-disabled="true"]{cursor:wait}
+@media(hover:hover) and (pointer:fine){.mp-notice-segments>button:hover:not([aria-pressed="true"],[aria-disabled="true"]){background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}}
+@media(prefers-reduced-motion:reduce){.mp-notice-segments>button:active:not([aria-disabled="true"]){scale:none}}
 
 /* Select the username in the same field, without shifting the composer. */
 .mp-at-field{position:relative;min-width:0;--mp-at-space:44%}
