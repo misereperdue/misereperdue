@@ -381,7 +381,9 @@
       var before=pendingFrom||bar.getBoundingClientRect().height;pendingFrom=0;if(animation){animation.cancel();animation=null;}
       var available=room(bar);
       var natural=baseHeight;if(phase!=='compact'){var scroll=root.querySelector('.mp-profile-bar-scroll'),content=scroll.firstElementChild,cs=getComputedStyle(scroll),ms=content?getComputedStyle(content):null;if(content)contentSize={w:content.offsetWidth,h:content.offsetHeight};natural=root.querySelector('.mp-profile-bar-head').offsetHeight+(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0)+(content?content.offsetHeight+(parseFloat(ms.marginTop)||0)+(parseFloat(ms.marginBottom)||0):0);}
-      var height=phase==='compact'?baseHeight:Math.min(available,phase==='edit'||phase==='page'?640:560,natural);
+      /* The full profile can use the visible room for its content. Preserve the
+         old caps for nested settings and management screens. */
+      var height=phase==='compact'?baseHeight:Math.min(available,phase==='full'?available:phase==='edit'||phase==='page'?640:560,natural);
       bar.style.height=height+'px';
       if(animate&&!reduced()&&bar.animate){animation=bar.animate([{height:before+'px',borderRadius:before<=baseHeight+1?pillR(baseHeight):'28px'},{height:height+'px',borderRadius:phase==='compact'?pillR(baseHeight):'28px'}],{duration:360,easing:MP_EASE});animation.onfinish=function(){animation=null;};}
     }
