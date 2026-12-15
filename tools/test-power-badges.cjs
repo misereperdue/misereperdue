@@ -46,7 +46,7 @@ assert.deepEqual(await pill.locator('.mp-pb-pow-more').evaluate(outlined),['0px'
 await pill.click();
 assert.ok((await p.locator('.mp-pb-pow-list .mp-pb-pow-item').evaluateAll(rows=>rows.every(e=>{const s=getComputedStyle(e);return s.borderTopWidth==='0px'&&s.boxShadow==='none';}))), 'all expanded pills are borderless');
 const rgb=p.locator('.mp-pb-pow-list [data-pw=rgb] img');
-assert.ok(await rgb.evaluate(async img=>{const s=await (await fetch(img.src)).text();return img.src.endsWith('?v=2')&&!s.includes('feDropShadow')&&getComputedStyle(img).display!=='none';}),'RGB uses the sharp, unfiltered artwork');
+assert.ok(await rgb.evaluate(async img=>{const s=await (await fetch(img.src)).text();return img.src.endsWith('?v=3')&&!s.includes('feDropShadow')&&getComputedStyle(img).display!=='none';}),'RGB uses the sharp, unfiltered artwork');
 await p.locator('.mp-pb-pow').screenshot({path:path.join(DIR,engine+'-'+theme+'-expanded.png')});
 const darkRuby=p.locator('.mp-pb-pow-list .mp-pb-pow-item').filter({hasText:'Dark Ruby'});await darkRuby.waitFor();
 assert.equal(await darkRuby.locator('img').evaluate(e=>e.getBoundingClientRect().width),26);
