@@ -381,9 +381,7 @@
       var before=pendingFrom||bar.getBoundingClientRect().height;pendingFrom=0;if(animation){animation.cancel();animation=null;}
       var available=room(bar);
       var natural=baseHeight;if(phase!=='compact'){var scroll=root.querySelector('.mp-profile-bar-scroll'),content=scroll.firstElementChild,cs=getComputedStyle(scroll),ms=content?getComputedStyle(content):null;if(content)contentSize={w:content.offsetWidth,h:content.offsetHeight};natural=root.querySelector('.mp-profile-bar-head').offsetHeight+(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0)+(content?content.offsetHeight+(parseFloat(ms.marginTop)||0)+(parseFloat(ms.marginBottom)||0):0);}
-      /* The full profile can use the visible room for its content. Preserve the
-         old caps for nested settings and management screens. */
-      var height=phase==='compact'?baseHeight:Math.min(available,phase==='full'?available:phase==='edit'||phase==='page'?640:560,natural);
+      var height=phase==='compact'?baseHeight:Math.min(available,phase==='edit'||phase==='page'?640:560,natural);
       bar.style.height=height+'px';
       if(animate&&!reduced()&&bar.animate){animation=bar.animate([{height:before+'px',borderRadius:before<=baseHeight+1?pillR(baseHeight):'28px'},{height:height+'px',borderRadius:phase==='compact'?pillR(baseHeight):'28px'}],{duration:360,easing:MP_EASE});animation.onfinish=function(){animation=null;};}
     }
@@ -443,13 +441,6 @@
     root._page=function(title,page){pageTitle=title;render('page',page);};
     root._back=goBack;
     root.addEventListener('toggle',function(){size(true);},true);
-    // The Powers grid toggles its hidden attribute, not a native disclosure.
-    // Measure it explicitly so WebKit does not wait for a resize notification.
-    var powersObserver=new MutationObserver(function(records){
-      if(phase==='full'&&records.some(function(r){return r.target.classList.contains('mp-pb-pow-list');}))size(true);
-    });
-    powersObserver.observe(root,{subtree:true,attributes:true,attributeFilter:['hidden']});
-
     function outside(e){if(e.target.closest('.avatar-options-overlay,.rc-back,.chat-alert-backdrop'))return;if(!sub(phase)&&!bar.contains(e.target)&&!options.anchor.contains(e.target))options.close();}
     function key(e){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();goBack();}}
     function navigate(){options.close();}
@@ -458,7 +449,7 @@
     root._close=function(fast){
       if(closed)return;clearTimeout(entryTimer);fades.forEach(function(a){a.cancel();});root.getAnimations().forEach(function(a){a.cancel();});var closingHeight=bar.getBoundingClientRect().height;closed=true;if(animation)animation.cancel();
       document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key,true);window.removeEventListener('hashchange',navigate);window.removeEventListener('popstate',navigate);window.removeEventListener('resize',resize);window.visualViewport&&visualViewport.removeEventListener('resize',resize);document.removeEventListener('mp-topbar-claim',onClaim);
-      observer.disconnect();powersObserver.disconnect();if(contentObserver)contentObserver.disconnect();root.remove();restoreStyles();bar.classList.remove('is-profile-bar','is-profile-expanded','is-profile-entering');if(style===null)bar.removeAttribute('style');else bar.setAttribute('style',style);
+      observer.disconnect();if(contentObserver)contentObserver.disconnect();root.remove();restoreStyles();bar.classList.remove('is-profile-bar','is-profile-expanded','is-profile-entering');if(style===null)bar.removeAttribute('style');else bar.setAttribute('style',style);
       previous.forEach(function(s){s.el.inert=s.inert;if(s.hidden===null)s.el.removeAttribute('aria-hidden');else s.el.setAttribute('aria-hidden',s.hidden);});
       if(!fast&&!reduced()&&bar.animate){var backH=chatBar?baseHeight:pillH();bar._profileExit=bar.animate([{height:closingHeight+'px',borderRadius:closingHeight>backH?'28px':pillR(backH)},{height:backH+'px',borderRadius:pillR(backH)}],{duration:380,easing:MP_EASE});previous.forEach(function(s){s.el.animate&&s.el.animate([{opacity:0},{opacity:1}],{duration:260});});}
       if(!fast&&options.anchor.isConnected)options.anchor.focus&&options.anchor.focus({preventScroll:true});
