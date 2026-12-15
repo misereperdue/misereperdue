@@ -125,7 +125,7 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
       await counts.locator('span').nth(1).waitFor({state:'attached'});
       assert.match(await counts.getAttribute('aria-label'),/^3 members, 1 online$/);
       await p.emulateMedia({reducedMotion:'no-preference'});
-      assert.equal(await counts.locator('.dmx-count-members svg').count(),1);
+      assert.equal(await counts.locator('.dmx-count-members svg[data-glass=people] use[href="#mp-ui-people"]').count(),1);
       assert.equal(await counts.locator('.dmx-count-online .dmx-presence-dot.is-live').count(),1);
       assert.deepEqual(await counts.locator(':scope > span').allTextContents(),['3','1']);
       const phase=ms=>counts.locator(':scope > span').evaluateAll((nodes,time)=>nodes.map(n=>{

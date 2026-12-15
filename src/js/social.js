@@ -26,9 +26,14 @@ window.MPFollowSwap=function(btn,on,instant){
   function button(label,fn,cls){var b=el('button',cls,label);b.type='button';b.addEventListener('click',function(e){e.stopPropagation();fn(b);});return b;}
   function message(root,text,retry){root.replaceChildren(el('p','mp-social-empty',text));if(retry)root.appendChild(button('Try again',retry,'mp-social-retry'));}
   function label(bell,count){var n=count===undefined?Number(bell.getAttribute("data-notice-unread"))||0:count;bell.setAttribute("aria-label",(mode==="activity"?"Activity":"Notifications")+(n>0?", "+n+" unread "+(n===1?"notification":"notifications"):""));}
-  function paint(bell){var face=bell.querySelector('.mp-stack-face'),peek=bell.querySelector('.mp-stack-peek');if(!face)return;var notice=(bell.id==='mp-dock-bell'&&window.MPGlassIcon&&window.MPGlassIcon('bell'))||svg(BELL);face.innerHTML=mode==='activity'?svg(ACT):notice;peek.innerHTML=mode==='activity'?notice:svg(ACT);bell.dataset.noticeMode=mode;bell.title=(mode==='activity'?'Activity':'Notifications')+' · Swipe any way to switch · Hold 2 seconds to mark notifications seen';label(bell);}
+  function noticeArt(kind){return window.MPGlassIcon?.(kind==='activity'?'clock':'bell')||svg(kind==='activity'?ACT:BELL);}
+  function paint(bell){var face=bell.querySelector('.mp-stack-face'),peek=bell.querySelector('.mp-stack-peek');if(!face)return;face.innerHTML=noticeArt(mode);peek.innerHTML=noticeArt(mode==='activity'?'notifications':'activity');bell.dataset.noticeMode=mode;bell.title=(mode==='activity'?'Activity':'Notifications')+' · Swipe any way to switch · Hold 2 seconds to mark notifications seen';label(bell);}
   function wire(){document.querySelectorAll('#chat-bell,#forum-bell,#mp-dock-bell').forEach(function(bell){if(bell.dataset.socialStack)return;bell.dataset.socialStack='1';bell.setAttribute('data-ph-bell','1');bell.classList.add('mp-notice-stack');var old=bell.querySelector('svg');if(old)old.remove();var face=el('span','mp-stack-face'),peek=el('span','mp-stack-peek');peek.setAttribute('aria-hidden','true');bell.prepend(face);bell.appendChild(peek);bell.setAttribute('aria-haspopup','menu');bell.setAttribute('aria-expanded','false');bell.setAttribute('aria-keyshortcuts','ArrowDown');paint(bell);});}
   var wireFrame=0;new MutationObserver(function(records){if(currentProfile&&!currentProfile.root.isConnected){currentProfile.controller.abort();currentProfile=null;}if(records.some(function(r){return [].some.call(r.addedNodes,function(n){return n.nodeType===1&&(n.matches('#chat-bell,#forum-bell,#mp-dock-bell')||n.querySelector('#chat-bell,#forum-bell,#mp-dock-bell'));});})&&!wireFrame)wireFrame=requestAnimationFrame(function(){wireFrame=0;wire();});}).observe(document.body,{childList:true,subtree:true});wire();
+  // The sprite is deferred, while the pre-rendered dock is wired during parsing.
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){
+    document.querySelectorAll('[data-social-stack]').forEach(paint);
+  },{once:true});
   function closePicker(focus){if(!picker)return;var p=picker;picker=null;p.root.remove();p.bell.setAttribute('aria-expanded','false');if(focus&&p.bell.isConnected)p.bell.focus({preventScroll:true});}
   function openSelected(){if(mode==='activity')openActivity();else if(window.MPForum)MPForum.showNotifications();}
   /* Flick (per dc): the front card follows the finger; past the threshold it keeps flying the way it was thrown and
@@ -59,7 +64,7 @@ window.MPFollowSwap=function(btn,on,instant){
     var root=el('div','mp-notice-picker');root.setAttribute('role','menu');root.setAttribute('aria-label','Choose notifications or activity');
     ['notifications','activity'].forEach(function(id){
       var b=button('',function(){choose(id);},'mp-notice-choice');b.dataset.noticeChoice=id;b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(mode===id));
-      b.innerHTML=svg(id==='activity'?ACT:BELL);b.appendChild(el('span','',id==='activity'?'Activity':'Notifications'));root.appendChild(b);
+      b.innerHTML=noticeArt(id);b.appendChild(el('span','',id==='activity'?'Activity':'Notifications'));root.appendChild(b);
     });
     {
       var read=button('',function(){closePicker(true);markAll();},'mp-notice-choice');read.setAttribute('role','menuitem');
