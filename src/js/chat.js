@@ -8904,7 +8904,8 @@
         (o ? x(o.label) : '<code class="pw-hex">' + x(col.toUpperCase()) + '</code>') + "</span>";
     }
     function sw(p, on) {
-      return '<button type="button" class="pw-switch" role="switch" aria-checked="' + on + '" aria-label="' + x(p.name) + '" data-id="' + x(p.id) + '"><i></i></button>';
+      var locked = p.kind === "charm" && !st.on.includes("charm");
+      return '<button type="button" class="pw-switch" role="switch" aria-checked="' + on + '" aria-label="' + x(p.name) + '" data-id="' + x(p.id) + '"' + (locked ? " disabled" : "") + '><i></i></button>';
     }
     function powerPageIcon(p, large) {
       var art = window.MPPowerIcon, main = art?.(p.id) || x(p.icon || "\u2726");
@@ -8942,11 +8943,14 @@
       if (!dp) detail = null;
       /* Chanel / Louis (kind hatstyle) are picked in Hat's settings, so they get no row or switch (per dc) */
       var minePow = mine.filter(function (p) { return p.kind !== "charm" && p.kind !== "hatstyle"; }), mineCh = mine.filter(function (p) { return p.kind === "charm"; });
+      var locked = !st.on.includes("charm");
+      var charmEnable = locked && st.owned.includes("charm") ?
+        '<button type="button" class="pw-charms-enable">' + (window.MPGlassIcon?.("lock-flat") || "") + '<span>Turn on Charms</span></button>' : "";
       var keepX = body.querySelector(".pw-shop") ? body.querySelector(".pw-shop").scrollLeft : 0;
       body.innerHTML = dp ? page(dp) :
         (mine.length ? "" : "<p class='pow-note'>You don't have any powers yet.</p>") +
         (minePow.length ? '<div class="pow-h">Your powers</div><div class="pw-list">' + minePow.map(row).join("") + "</div>" : "") +
-        (mineCh.length ? '<div class="pw-list' + (st.on.indexOf("charm") < 0 ? " is-charm-off" : "") + '">' + mineCh.map(row).join("") + "</div>" : "") +
+        (mineCh.length ? '<div class="pw-list pw-charms-list' + (locked ? " is-charm-off" : "") + '">' + charmEnable + mineCh.map(row).join("") + "</div>" : "") +
         '<p class="pow-status" role="status" aria-live="polite">' + x(msg || "") + "</p>" +
         (rest.length ? '<div class="pow-h">Get more</div><div class="pw-shop">' + rest.map(function (p) { return tile(p, !1); }).join("") + "</div>" : "");
       if (dp && msg) status(msg);
@@ -9043,6 +9047,7 @@
         return;
       }
       var swb = e.target.closest(".pw-switch");
+      if (!swb && e.target.closest(".pw-charms-enable")) swb = body.querySelector('.pw-row[data-id="charm"] > .pw-switch');
       var openb = !swb && e.target.closest(".pw-open");
       if (openb) {
         var rr = openb.closest(".pw-row");
@@ -9050,7 +9055,7 @@
         swb = rr && rr.querySelector(".pw-switch");
       }
       if (swb) {
-        if (busy) return;
+        if (busy || swb.disabled) return;
         var sid = swb.getAttribute("data-id"), nextOn = st.on.indexOf(sid) < 0;
         busy = !0;
         /* Optimistic: flip now, confirm with the server, roll back on failure. */
