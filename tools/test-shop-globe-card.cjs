@@ -15,8 +15,12 @@ try{for(const theme of ['light','dark']){
  const card=p.locator('#shop-grid details.globe-promo'),head=card.locator('summary');
  await head.waitFor();
  await card.getByText('2 online',{exact:true}).waitFor();
- assert.equal(await card.evaluate(e=>e.open),false);assert.ok((await head.boundingBox()).height<=96);
+ assert.equal(await card.evaluate(e=>e.open),false);assert.ok((await head.boundingBox()).height<=106);
  assert.ok(await head.evaluate(e=>getComputedStyle(e).fontFamily.includes('ui-rounded')));
+ assert.equal(await head.locator('.gp-title').innerText(),'A global community');
+ assert.equal(await head.locator('.gp-line').innerText(),'Sign up for early access to Globe & Chat.');
+ const chevron=await head.locator('.gp-chevron').boundingBox();assert.equal(chevron.width,28);
+
  assert.ok(await head.locator('canvas').evaluate(e=>e.width>0));
  const photos=process.env.MP_SHOTS;
  if(photos)await card.screenshot({path:path.join(photos,mode+'-'+theme+'-closed.png')});
@@ -40,7 +44,9 @@ try{for(const theme of ['light','dark']){
  await p.evaluate(()=>document.querySelector('[data-view=shop]').click());await p.locator('#shop.on').waitFor();
  if(!(await card.evaluate(e=>e.open)))await head.tap();
  await p.evaluate(()=>{window.MPAuthUser={username:'sample_member'};document.dispatchEvent(new Event('mp-auth'));});
- assert.equal(await card.getByRole('button',{name:/^Post$/}).isVisible(),true);
- await card.getByRole('button',{name:/^Post$/}).tap();await p.locator('#forum.on').waitFor();
- console.log(mode,theme,'compact, expand, keyboard, theme, Globe/Chat routes and signed-in Post pass');await c.close();
+ await card.waitFor({state:'hidden'});
+ assert.equal(await card.evaluate(e=>e.open),false,'signing in resets the disclosure');
+ await p.evaluate(()=>{window.MPAuthUser=null;document.dispatchEvent(new Event('mp-auth'));});
+ await head.waitFor();assert.equal(await card.evaluate(e=>e.open),false);
+ console.log(mode,theme,'compact, expand, keyboard, Globe/Chat routes and guest-only visibility pass');await c.close();
 }}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -32,13 +32,13 @@
       setTimeout(function () { t.classList.remove("is-in"); setTimeout(function () { t.remove(); }, 260); }, 3200);
     },
     /* small glass action menu anchored to an element */
-    menu: function (anchor, items) {
+    menu: function (anchor, items, variant) {
       var prev = document.querySelector(".mp-ctx-menu");
       var same = prev && prev._ctxAnchor === anchor;
       if (prev) prev._close(true);
       if (same) return;
       var m = document.createElement("div"), closed = false;
-      m.className = "chat-plus-menu mp-ctx-menu"; m.setAttribute("role", "menu"); m._ctxAnchor = anchor;
+      m.className = "chat-plus-menu mp-ctx-menu" + (variant === "avatar" ? " mp-avatar-menu" : ""); m.setAttribute("role", "menu"); m._ctxAnchor = anchor;
       function close(immediate) {
         if (closed) return;
         closed = true;
@@ -55,7 +55,7 @@
       function resize() { close(true); }
       m._close = close;
       items.forEach(function (it, i) {
-        if (i) { var sp = document.createElement("div"); sp.className = "chat-pmenu-sep"; m.appendChild(sp); }
+        if (i && variant !== "avatar") { var sp = document.createElement("div"); sp.className = "chat-pmenu-sep"; m.appendChild(sp); }
         var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem");
         b.className = "chat-pmenu-row" + (it.danger ? " is-danger" : "");
         b.innerHTML = (it.icon || "") + "<span></span>"; b.querySelector("span").textContent = it.label;

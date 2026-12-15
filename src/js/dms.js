@@ -176,7 +176,7 @@
     if (!chat.querySelector(".dmx-room-nav")) {
       var nav = document.createElement("div");
       nav.className = "dmx-head dmx-room-nav";
-      nav.innerHTML = '<div class="dmx-head-row"><button type="button" class="dmx-room-back dmx-ib dmx-ib-soft" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-id"><span class="dmx-room-icon" aria-hidden="true">' + I.globe + '</span><span class="dmx-head-t"><b>Globe</b><small class="dmx-room-online" hidden></small></span></span></div>';
+      nav.innerHTML = '<div class="dmx-head-row dmx-globe-info"><button type="button" class="dmx-room-back dmx-ib dmx-ib-soft" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-id"><span class="dmx-room-icon" aria-hidden="true">' + WORLD + '</span><span class="dmx-head-t"><b>Globe</b><small>Live chat</small></span></span><span class="dmx-room-online" hidden></span></div>';
       nav.querySelector(".dmx-room-back").onclick = backToInbox;
       chat.appendChild(nav);
       paintGlobePresence();
@@ -517,6 +517,7 @@
     }
     if (room) {
       room.hidden = !known;
+      room.classList.toggle("is-empty", known && n === 0);
       var label = known ? digits + " online" : "";
       if (room.textContent !== label) room.textContent = label;
     }
