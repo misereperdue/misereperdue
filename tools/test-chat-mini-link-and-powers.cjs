@@ -33,6 +33,8 @@ fs.mkdirSync(out,{recursive:true});
    let socket;
    const requests=[], uploads=[];
    let ownPowers=false;
+   const powerOwned=['ink','bubble','hat','couture','louis','charm','diamond','emerald','ruby','heart'];
+   let powerOn=['ink','hat'];
    const powerSettings={ink:{color:'#993322'},bubble:{color:'ice'},hat:{style:'chanel'}};
    await c.addInitScript(theme=>{
     localStorage.setItem('chat_token','fixture-only');localStorage.setItem('mp_theme',theme);
@@ -60,9 +62,12 @@ fs.mkdirSync(out,{recursive:true});
      else if(u.pathname.startsWith('/api/avatarimg/'))return r.fulfill({path:path.join(root,'img/icon-192.png'),contentType:'image/png',headers});
      else if(u.pathname==='/api/powers'){
       const colors=[{type:'color',key:'color',label:'Color',def:'ice',options:[{v:'ice',label:'Ice',color:'#a9d7f5'}],custom:true}];
-      const entries=catalog.map(([id,name,color])=>({id,name,settings:color?colors:[]}));
-      if(ownPowers)entries.push({id:'hat',name:'Hat',settings:[hatSettings]},{id:'couture',name:'Chanel',kind:'hatstyle'},{id:'louis',name:'Louis',kind:'hatstyle'});
-      d={ok:true,catalog:entries,owned:['ink','bubble','hat','couture','louis'],on:['ink','hat'],settings:powerSettings,stars:25};
+      const entries=(ownPowers?catalog.filter(([id])=>id!=='heart'):catalog).map(([id,name,color])=>({id,name,settings:color?colors:[]}));
+      if(ownPowers)entries.push({id:'hat',name:'Hat',settings:[hatSettings]},{id:'couture',name:'Chanel',kind:'hatstyle'},{id:'louis',name:'Louis',kind:'hatstyle'},{id:'charm',name:'Charms'},{id:'diamond',name:'Diamond',kind:'charm'},{id:'emerald',name:'Emerald',kind:'charm'},{id:'ruby',name:'Ruby',kind:'charm'},{id:'heart',name:'Dark Ruby',kind:'charm'});
+      d={ok:true,catalog:entries,owned:powerOwned,on:powerOn,settings:powerSettings,stars:25};
+     }else if(u.pathname==='/api/powers/set'&&r.request().method()==='POST'){
+      const {id,on}=r.request().postDataJSON();
+      powerOn=on?[...new Set([...powerOn,id])]:powerOn.filter(x=>x!==id);d={ok:true,owned:powerOwned,on:powerOn};
      }else if(u.pathname==='/api/powers/settings'&&r.request().method()==='POST'){
       const {id,settings}=r.request().postDataJSON();
       powerSettings[id]={...powerSettings[id],...settings};d={ok:true,settings:powerSettings[id]};
@@ -221,6 +226,25 @@ fs.mkdirSync(out,{recursive:true});
    const hex=list.locator('.pw-row[data-id="ink"] .pw-sub');
    await hex.waitFor();
    assert.equal(await hex.locator('code').textContent(),'#993322');
+   assert.equal(await hex.evaluate(e=>getComputedStyle(e).columnGap),'4px');
+   assert.equal(await list.locator('.pw-row[data-id="hat"] .pw-sub').count(),0);
+   assert.equal(await list.getByText(/One charm shows/).count(),0);
+   assert.equal(await list.locator('.pw-list.is-charm-off .pw-row').count(),4);
+   const group=list.locator('.pw-charms-list');
+   const unlock=group.getByRole('button',{name:'Turn on Charms'});
+   assert.equal(await unlock.count(),1);
+   assert.equal(await unlock.locator('use').getAttribute('href'),'#mp-ui-lock-flat');
+   assert.ok(await group.evaluate(e=>e.getBoundingClientRect().top-e.previousElementSibling.getBoundingClientRect().bottom>=15.5));
+   const diamond=group.getByRole('switch',{name:'Diamond',exact:true});
+   assert.equal(await diamond.isDisabled(),true);
+   await group.screenshot({path:path.join(out,engine+'-charms-locked-'+theme+'.png')});
+   await unlock.tap();
+   await unlock.waitFor({state:'detached'});
+   assert.equal(await diamond.isEnabled(),true);
+   await list.getByRole('switch',{name:'Charms',exact:true}).tap();
+   await unlock.waitFor();
+   assert.equal(await diamond.isDisabled(),true);
+
    assert.equal(await list.locator('.pw-row[data-id="bubble"] .pw-sub').innerText(),'Ice');
    assert.ok(await hex.evaluate(e=>{
      const d=e.querySelector('.pw-dot').getBoundingClientRect(),v=e.querySelector('code').getBoundingClientRect();

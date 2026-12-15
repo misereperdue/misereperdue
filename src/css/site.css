@@ -14039,16 +14039,8 @@ html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--s
 .mp-notice-error{padding-inline:var(--s-2);margin:0}
 .mp-notice-error:empty{display:none}
 /* Recessed Off/On control. The touch area extends above and below each key. */
-.mp-notice-segments{display:inline-flex;align-items:center;flex:none;gap:2px;margin-inline-start:auto;padding:var(--s-1);border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:inset 0 1px 2px #0002}
-.mp-notice-segments>button{position:relative;display:grid;place-items:center;width:32px;height:25px;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:none;color:var(--muted);font:650 var(--t-caption)/1 var(--font);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.mp-notice-segments>button::before{content:"";position:absolute;inset:-9px 0}
-.mp-notice-segments>button[aria-pressed="true"]{color:var(--ink);background:var(--bg);box-shadow:0 1px 2px #0002}
-.mp-notice-segments>button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.mp-notice-segments>button:active:not([aria-disabled="true"]){scale:.94}
-.mp-notice-segments[aria-busy="true"]{opacity:.7}
-.mp-notice-segments>button[aria-disabled="true"]{cursor:wait}
-@media(hover:hover) and (pointer:fine){.mp-notice-segments>button:hover:not([aria-pressed="true"],[aria-disabled="true"]){background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}}
-@media(prefers-reduced-motion:reduce){.mp-notice-segments>button:active:not([aria-disabled="true"]){scale:none}}
+.mp-notice-switch::before{content:"";position:absolute;inset:-8px 0}
+.mp-notice-switch[aria-busy="true"]{opacity:.7;cursor:wait}
 
 /* Select the username in the same field, without shifting the composer. */
 .mp-at-field{position:relative;min-width:0;--mp-at-space:44%}
@@ -14119,3 +14111,13 @@ html[data-theme] .chat-plus-menu .chat-pmenu-row>svg.chat-plus-jig{box-sizing:bo
 .pw-ico.is-hat-stack{position:relative}
 .pw-ico.is-hat-stack>.mp-pow-badge{position:absolute;inset:0 auto auto 0;width:83%;height:83%}
 .pw-ico.is-hat-stack>.mp-pow-badge.pw-ico-brand{inset:auto 0 0 auto;width:62%;height:62%;z-index:1}
+
+.pw-sub:has(>.pw-hex){gap:var(--s-1)}
+
+.pw-list.pw-charms-list{margin-top:var(--s-4)}
+.pw-charms-enable{display:flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:44px;margin:var(--s-2) var(--s-2) 0;border:0;border-radius:var(--r-pill);background:var(--ink);color:var(--bg);font:650 var(--t-small)/1.2 var(--font);cursor:pointer;transition:transform var(--d-fast),opacity var(--d-fast)}
+.pw-charms-enable>svg{width:16px;height:16px;flex:none}
+.pw-charms-enable:active{transform:scale(.97);opacity:.84}
+.pw-charms-enable:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pw-charms-list .pw-switch:disabled{cursor:default}
+@media(prefers-reduced-motion:reduce){.pw-charms-enable{transition:none}.pw-charms-enable:active{transform:none}}
