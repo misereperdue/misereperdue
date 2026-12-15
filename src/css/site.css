@@ -14003,6 +14003,13 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 .dmx-head{top:calc(env(safe-area-inset-top,0px) + 6px);left:0;right:0;width:min(320px,calc(100% - 48px));max-width:none;border-radius:24px;transition:width 150ms var(--mpd-e),border-radius 150ms var(--mpd-e),translate 250ms var(--mpd-e)}
 .dmx-head.open{width:min(464px,calc(100% - 36px))}
 .dmx-head-row>.dmx-ib{width:36px;height:44px}
+/* A smaller circle inside the Back hit area keeps the title and avatars in place. */
+.dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back){position:relative;isolation:isolate;border-radius:50%;background:transparent;cursor:pointer}
+.dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back)::before{content:"";position:absolute;top:50%;left:50%;width:30px;height:30px;translate:-50% -50%;z-index:-1;pointer-events:none;border-radius:50%;background:color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 10%,transparent);transition:background-color var(--d-base) var(--ease),scale var(--d-base) var(--spring)}
+.dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back):active::before{scale:.9;background:var(--fill)}
+.dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media(hover:hover) and (pointer:fine){.dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back):hover::before{background:color-mix(in srgb,var(--ink) 15%,transparent)}}
+@media(prefers-reduced-motion:reduce){.dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back)::before{transition:none}.dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back):active::before{scale:none}}
 .dmx-head-avatars{display:flex;flex:none;align-items:center}
 .dmx-head-avatar{display:grid;place-items:center;min-width:28px;height:44px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
 .dmx-head-avatar:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
