@@ -98,7 +98,7 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
       const r=await solo.locator('b,small').evaluateAll(e=>e.map(x=>{const r=x.getBoundingClientRect();return r.top+r.height/2}));
       assert.ok(Math.max(...r)-Math.min(...r)<3,'name, ID and status share one line');
       const bell=header.locator('.dmx-notify');
-      await bell.evaluate(e=>e.click());await p.waitForFunction(()=>document.querySelector('.dmx-pane .dmx-notify')?.getAttribute('aria-pressed')==='true');
+      await bell.evaluate(e=>e.click());await p.waitForFunction(()=>{const b=document.querySelector('.dmx-pane .dmx-notify');return b?.getAttribute('aria-pressed')==='true'&&!b.hasAttribute('aria-busy');});
       assert.equal(mutedThreads[t.id],true);assert.equal(!!mutedThreads['group-room'],false);
       if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-solo-dm.png')});
     }
