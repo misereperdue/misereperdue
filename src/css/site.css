@@ -12062,6 +12062,10 @@ html.mp-bnav.mpd-is-menu:has(#mp-profile-bar[data-phase="compact"]) #mpd-scrim{o
    - One clean glass for every bubble: tint, blur, a hairline rim and a soft shadow (no moulded sheen). */
 html.mp-bnav #mp-dock{bottom:var(--mpd-edge);translate:none;transition:transform var(--mpd-motion) var(--ease),opacity var(--mpd-motion) ease;--mpd-motion:128ms;--mpd-quick:90ms}
 html.mp-bnav #mp-dock:not(.is-profile-bar){bottom:calc(var(--mpd-edge) - var(--mpd-rest-edge-adjust,0px))}
+/* Opt-in owner readout: mark the fixed paint boundary without moving the dock. */
+.mp-dock-readout{position:fixed;inset:auto 0 0;z-index:2140;height:2px;background:#4fffe0;pointer-events:none}
+.mp-dock-readout output{position:fixed;top:calc(env(safe-area-inset-top,0px) + var(--s-5));left:var(--s-2);padding:var(--s-2) var(--s-3);border-radius:var(--r-2);background:#081225;color:#effffb;font:var(--t-caption)/1.5 monospace;white-space:pre}
+
 html.mp-bnav #mp-dock.is-profile-bar{translate:0 calc(var(--mpd-edge) - var(--mpd-b,var(--mpd-edge)));transition-property:translate,transform,opacity}
 html.mp-bnav #mp-dock.mpd-away{transform:translate(-50%,12px) scale(.96)}
 .nv-el{transition:transform var(--mpd-motion) var(--nv-spring),width var(--mpd-motion) var(--nv-spring),height var(--mpd-motion) var(--nv-spring),border-radius var(--mpd-motion) var(--nv-spring),opacity var(--mpd-quick) var(--ease),scale var(--mpd-motion) var(--nv-spring)}
