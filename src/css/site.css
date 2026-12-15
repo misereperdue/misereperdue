@@ -14150,3 +14150,23 @@ html[data-theme] .chat-plus-menu .chat-pmenu-row>svg.chat-plus-jig{box-sizing:bo
 /* Media starts at a hard edge, unlike text inside its line box. Match the
    visible username-to-pill gap by giving a media-first post optical clearance. */
 :is(.fd-post>.fd-body,.fd-post.is-detail)>.fd-visitor-hidden+:is(.fd-media,.fd-gif,.fd-embed,.fd-poll,.fd-music){margin-block-start:calc(var(--s-2) + 2px)}
+
+/* Settings VIP: Member Timeline, retaining the real silver pass and cut-out. */
+.vip-row-timeline .vipr{min-height:0;padding-block-start:0}
+.vipr-timeline-head{display:flex;align-items:center;gap:var(--s-2)}
+.vipr-timeline-head .vipc{position:relative;right:auto;bottom:auto;width:38px;height:53px;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
+.vipr-timeline-head .vipc-name{font-size:5px}
+.vipr-timeline-head .vipc-in{animation:none;transform:rotate(-4deg) rotateX(var(--rx)) rotateY(var(--ry))}
+.vipr-timeline-head .vipc.is-flip .vipc-in{transform:rotate(-4deg) rotateY(180deg)}
+.vipr-timeline-head .vipr-txt{min-width:0;max-width:none;flex:1;gap:2px}
+.vipr-timeline-head .vipr-id{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;margin:0}
+.vipr-timeline-head .vipr-pill{margin:0;flex:none;white-space:nowrap}
+.vipr-timeline{list-style:none;margin:var(--s-3) 0 0 var(--s-1);padding:0;display:grid}
+.vipr-timeline-step{position:relative;display:grid;gap:2px;padding:0 0 var(--s-2) var(--s-4);font-size:var(--t-caption);color:var(--muted);line-height:1.25}
+.vipr-timeline-step:not(:last-child)::after{content:"";position:absolute;left:3px;top:5px;bottom:-5px;width:1px;background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.vipr-timeline-step::before{content:"";position:absolute;z-index:1;top:4px;left:0;width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--ink) 52%,var(--bg))}
+.vipr-timeline-step.is-current::before{background:#43d17f}
+.vipr-timeline-step b{font-size:var(--t-small);font-weight:650;color:var(--ink)}
+.vipr-timeline-step .vipr-bar{max-width:130px;margin-top:2px}
+.vip-row-timeline .vipr-price{flex:none;opacity:1;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);padding:var(--s-1) var(--s-2);color:var(--muted);font-size:var(--t-small);font-variant-numeric:tabular-nums;white-space:nowrap}
+.vip-row-timeline .vipr-bubble{min-height:44px}

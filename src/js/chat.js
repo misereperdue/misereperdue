@@ -8526,13 +8526,13 @@
      The card drops in, floats, catches a sweep of light, tilts under your finger and flips when tapped. */
   function vipSettingsRow() {
     var row = document.createElement("div");
-    row.className = "chat-xbox vip-row";
+    row.className = "chat-xbox vip-row vip-row-timeline";
     var fmt = function (t) { return new Date(t).toLocaleDateString(void 0, { month: "short", day: "numeric", year: "numeric" }); };
     var fmtShort = function (t) { return new Date(t).toLocaleDateString(void 0, { month: "short", day: "numeric" }); };
     var me = s || window.MPAuthUser || {}, numId = me.numId != null ? me.numId : null;
     var el = function (tag, cls, text) { var e = document.createElement(tag); cls && (e.className = cls); null != text && (e.textContent = text); return e; };
     /* one card per section: paint() runs up to three times on open (cached status, live status, member number), and rebuilding it each time restarted the slide-in mid-flight */
-    var cardEl = null, boxEl = null, barPct = null;
+    var cardEl = null, boxEl = null;
     function card(v) {
       if (cardEl) { cardEl.classList.toggle("is-off", !v.vip); return cardEl; }
       var c = cardEl = el("div", "vipc" + (v.vip ? "" : " is-off"));
@@ -8541,15 +8541,6 @@
       var nm = String(me.username || "").toLowerCase();
       c.querySelector(".vipc-name").textContent = nm;
       c.setAttribute("aria-label", "VIP card" + (nm ? " for " + nm : ""));
-      /* the card slides out of its slot each time the VIP section comes into view (it starts closed, so a first-paint animation was never seen) */
-      if ("IntersectionObserver" in window) {
-        var shown = !1;
-        new IntersectionObserver(function (es) {
-          var on = es[0].isIntersecting;
-          if (on && !shown) { c.classList.remove("is-enter"); void c.offsetWidth; c.classList.add("is-enter"); }
-          shown = on;
-        }).observe(c);
-      }
       var raf = 0;
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
         /* tilt toward the finger or pointer; let go and it settles back into its float */
@@ -8568,34 +8559,40 @@
     function paint(v) {
       var sub = "subscription" === v.source, since = v.since || v.memberSince;
       /* keep the box and its card attached across repaints so their animations never restart; clear everything else */
-      var box = boxEl || (boxEl = el("div", "vipr")), txt = el("div", "vipr-txt");
-      Array.prototype.slice.call(row.childNodes).forEach(function (n) { n !== box && row.removeChild(n); });
-      Array.prototype.slice.call(box.childNodes).forEach(function (n) { n !== cardEl && box.removeChild(n); });
-      box.firstChild !== card(v) && box.insertBefore(cardEl, box.firstChild);
-      txt.appendChild(el("b", "vipr-h", v.vip && sub ? "VIP · Monthly" : "VIP"));
+      var box = boxEl || (boxEl = el("div", "vipr")), txt = el("div", "vipr-txt"), head = el("div", "vipr-timeline-head");
+      if (cardEl) box.insertBefore(head, cardEl);
+      else box.prepend(head);
+      head.appendChild(card(v));
+      Array.prototype.slice.call(row.childNodes).forEach(function (n) { if (n !== box) row.removeChild(n); });
+      Array.prototype.slice.call(box.childNodes).forEach(function (n) { if (n !== head) box.removeChild(n); });
+      txt.appendChild(el("b", "vipr-h", v.vip && sub ? "VIP Monthly" : "VIP"));
       var nm = String(me.username || "").toLowerCase();
-      nm && txt.appendChild(el("div", "vipr-id", nm + (numId != null ? " · #" + String(numId).padStart(4, "0") : "")));
+      if (nm) txt.appendChild(el("div", "vipr-id", nm + (numId != null ? " · #" + String(numId).padStart(4, "0") : "")));
+      head.appendChild(txt);
       var pill = el("span", "vipr-pill", v.vip ? (v.cancelled ? "Cancelled" : sub ? "Active" : "Granted") : "Not a member");
       pill.classList.toggle("is-off", !v.vip || !!v.cancelled);
-      txt.appendChild(pill);
-      var line = function (a, b, c) { var d = el("div", "vipr-line", a); b && d.appendChild(el("b", "", b)); c && d.appendChild(document.createTextNode(c)); txt.appendChild(d); };
-      v.vip && since && line("Since ", fmt(since));
-      var left = null;
-      if (v.vip && sub && v.paidThrough) {
-        left = Math.max(0, Math.min(30, Math.ceil((v.paidThrough - Date.now()) / 864e5)));
-        line(v.cancelled ? "Ends " : "Renews ", fmtShort(v.paidThrough));
-      }
-      v.vip && !sub && line("No billing");
-      box.appendChild(txt);
-      if (null != left) {
-        box.appendChild(el("div", "vipr-left", left + (1 === left ? " day" : " days") + " left"));
-        var bar = el("div", "vipr-bar"), fill = el("i");
-        var pct = Math.round((30 - left) / 30 * 100) + "%";
-        bar.appendChild(fill); box.appendChild(bar);
-        /* fill once; a repaint starts at the width it already showed instead of sweeping up from zero again */
-        if (null != barPct) fill.style.width = barPct;
-        barPct = pct;
-        requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.width = pct; }); });
+      head.appendChild(pill);
+      if (v.vip) {
+        var timeline = el("ol", "vipr-timeline");
+        var step = function (label, value) {
+          var item = el("li", "vipr-timeline-step");
+          item.appendChild(el("span", "", label));
+          item.appendChild(el("b", "", value));
+          timeline.appendChild(item);
+          return item;
+        };
+        if (since) step("Member since", fmt(since));
+        if (sub && v.paidThrough) {
+          var left = Math.max(0, Math.ceil((v.paidThrough - Date.now()) / 864e5));
+          var period = step("Current period", left + (left === 1 ? " day left" : " days left"));
+          period.classList.add("is-current");
+          var bar = el("div", "vipr-bar"), fill = el("i");
+          bar.setAttribute("aria-hidden", "true");
+          fill.style.width = Math.round((30 - Math.min(30, left)) / 30 * 100) + "%";
+          bar.appendChild(fill); period.appendChild(bar);
+          step(v.cancelled ? "Access ends" : "Upcoming renewal", fmtShort(v.paidThrough));
+        } else if (!sub) step("Billing", "No billing");
+        if (timeline.childElementCount) box.appendChild(timeline);
       }
       box.parentNode !== row && row.appendChild(box);
       /* the price and the one action, each in its own bubble; every plan cancels in place through /api/vip/cancel */
@@ -8605,7 +8602,7 @@
         foot.appendChild(el("p", "vip-row-note", "Cancelled. You won’t be charged again, and VIP stays on until " + (v.paidThrough ? fmt(v.paidThrough) : "the end of the month you paid for") + "."));
       } else if (v.vip && sub) {
         foot.appendChild(el("span", "vipr-price", "CA$4.99 / 30 days"));
-        var cb = el("button", "vipr-bubble vip-row-cancel", "Cancel VIP"), note = el("p", "vip-row-note", "Cancel your VIP? You won’t be charged again and VIP stays on until " + (v.paidThrough ? fmt(v.paidThrough) : "the end of the month you paid for") + ".");
+        var cb = el("button", "vipr-bubble vip-row-cancel", "Cancel"), note = el("p", "vip-row-note", "Cancel your VIP? You won’t be charged again and VIP stays on until " + (v.paidThrough ? fmt(v.paidThrough) : "the end of the month you paid for") + ".");
         cb.type = "button"; note.hidden = !0;
         foot.appendChild(cb); foot.appendChild(note);
         cb.addEventListener("click", function () {
