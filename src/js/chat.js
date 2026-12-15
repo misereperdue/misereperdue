@@ -3452,7 +3452,20 @@
     }
     mpIngestHistory(list);
   }
+  // The Chats tile needs only a public-message timestamp, not private data or content.
+  function mpGlobeActivity(list, history) {
+    if (!s?.username) return;
+    var newest = 0, own = pwKey(s.username);
+    (list || []).forEach(function (msg) {
+      if (!msg?.id || !msg.user || msg.deleted || msg.private || msg.to || msg.threadId ||
+          pwKey(msg.user) === own || String(msg.id).indexOf("opt-") === 0) return;
+      var ts = Number(msg.ts);
+      if (Number.isSafeInteger(ts) && ts > newest) newest = ts;
+    });
+    if (newest || history) document.dispatchEvent(new CustomEvent("mp-globe-activity", {detail:{ts:newest,history:history}}));
+  }
   function mpIngestHistory(list) {
+    mpGlobeActivity(list, true);
     list = (list || []).filter(function (message) { return !mpAcceptChatSend(message); });
     if (window.__chatMsgsLoaded) {
       var bx0 = Le(), oldest = Infinity;
@@ -7229,6 +7242,7 @@
               if(t.cid&&We[t.cid])We[t.cid].fail(g+" · Tap to retry");
               else if(!t.cid)k(g);
             } else if ("msg" === t.t) {
+              mpGlobeActivity([t.m], false);
               var x = s && t.m && pwKey(t.m.user)===pwKey(s.username);
               (mpAcceptChatSend(t.m) || Fe(t.m),
                 x &&

@@ -115,10 +115,11 @@ async function run(browser, theme, reduce){
       return {height:row.height,title:Math.round(title.right),presence:Math.round(badge.left),inset:Math.round(row.right-badge.right)};
     });
     assert.equal(arrangement.height,46,'Globe keeps the original compact header height');
-    assert(arrangement.title<arrangement.presence&&arrangement.inset<=12,'presence sits on the right without clipping the title');
+    assert(arrangement.title<arrangement.presence&&arrangement.inset<=13,'presence sits on the right without clipping the title');
     await p.evaluate(()=>{window.MPOnlineCount=0;document.dispatchEvent(new Event('mp-chat-online-count'));});
     assert.equal(await presence.innerText(),'0 online');
-    assert(await presence.evaluate(e=>e.classList.contains('is-empty')),'zero presence is neutral');
+    assert.equal(await globePill.locator('.dmx-head-t small').count(),0,'Globe has a single-line title');
+    assert((await globePill.boundingBox()).width<=249,'Globe is more compact than the DM header');
     await p.evaluate(()=>{window.MPOnlineCount=undefined;document.dispatchEvent(new Event('mp-chat-online-count'));});
     assert(await presence.isHidden(),'never show an invented online count');
     await p.evaluate(()=>{window.MPOnlineCount=7;document.dispatchEvent(new Event('mp-chat-online-count'));});

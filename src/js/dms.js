@@ -176,7 +176,7 @@
     if (!chat.querySelector(".dmx-room-nav")) {
       var nav = document.createElement("div");
       nav.className = "dmx-head dmx-room-nav";
-      nav.innerHTML = '<div class="dmx-head-row dmx-globe-info"><button type="button" class="dmx-room-back dmx-ib dmx-ib-soft" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-id"><span class="dmx-room-icon" aria-hidden="true">' + WORLD + '</span><span class="dmx-head-t"><b>Globe</b><small>Live chat</small></span></span><span class="dmx-room-online" hidden></span></div>';
+      nav.innerHTML = '<div class="dmx-head-row dmx-globe-info"><button type="button" class="dmx-room-back dmx-ib dmx-ib-soft" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-id"><span class="dmx-room-icon" aria-hidden="true">' + WORLD + '</span><span class="dmx-head-t"><b>Globe</b></span></span><span class="dmx-room-online" hidden></span></div>';
       nav.querySelector(".dmx-room-back").onclick = backToInbox;
       chat.appendChild(nav);
       paintGlobePresence();
@@ -435,7 +435,7 @@
     S.mode = m === "dms" ? "dms" : "room";
     chat.classList.toggle("dmx-on", S.mode === "dms");
     if (S.mode === "room") {
-      S.cur = null; saveInbox(); pane.replaceChildren(); paintFilter(); paintPill();
+      S.cur = null; markGlobeRead(); saveInbox(); pane.replaceChildren(); paintFilter(); paintPill();
       document.dispatchEvent(new Event("mp-chat-open-room"));
       var list = chat.querySelector(".chat-msgs");
       enterConversation(chat.querySelector(".dmx-room-nav"), list, tile);
@@ -453,7 +453,7 @@
     S.cur = null;
     paintFilter();
     var reused = !!savedInbox;
-    if (reused) { if (savedInbox.parentNode !== pane) pane.replaceChildren(savedInbox); savedInbox = null; }
+    if (reused) { if (savedInbox.parentNode !== pane) pane.replaceChildren(savedInbox); savedInbox = null; paintGlobePresence(); }
     if (returning && reused) {
       // Paint the parked inbox before doing nonessential preview/canvas work.
       var returnEpoch = threadEpoch;
@@ -505,11 +505,62 @@
     var parts = clean.split(/(^|[\s(])(@[A-Za-z0-9_](?:[A-Za-z0-9_.]{0,29}[A-Za-z0-9_])?)(?![A-Za-z0-9_])/);
     return parts.map(function (part, i) { return i % 3 === 2 ? '<span class="dmx-mention">' + esc(part) + '</span>' : esc(part); }).join("");
   }
+  var globeActivity = {key:"",seen:0,latest:0,ready:false};
+  function globeState() {
+    var user = me();
+    var key = user ? "mp-globe-unread-v1:" + (user.numId != null ? "#" + user.numId : low(user.username)) : "";
+    if (key === globeActivity.key) return globeActivity;
+    var cached = null;
+    try { if (key) cached = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+    var seen = Math.max(0, Number(cached?.seen) || 0);
+    globeActivity = {key:key,seen:seen,latest:Math.max(seen, Number(cached?.latest) || 0),ready:!!cached};
+    return globeActivity;
+  }
+  function saveGlobeState(g) {
+    if (!g.key) return;
+    try { localStorage.setItem(g.key, JSON.stringify({seen:g.seen,latest:g.latest})); } catch (e) {}
+  }
+  function markGlobeRead() {
+    var g = globeState();
+    if (g.latest <= g.seen) return;
+    g.seen = g.latest;
+    saveGlobeState(g);
+    paintGlobePresence();
+  }
+  function globeVisible() { return !document.hidden && S.mode === "room" && observedPage?.classList.contains("on"); }
+  document.addEventListener("mp-globe-activity", function(event) {
+    var g = globeState(), ts = event.detail?.ts, history = event.detail?.history;
+    if (!g.key || !Number.isSafeInteger(ts) || ts < 0) return;
+    var baseline = !g.ready && history;
+    if (g.ready && ts <= g.latest) return;
+    g.ready = true;
+    g.latest = Math.max(g.latest,ts);
+    if (baseline || globeVisible()) g.seen = g.latest;
+    saveGlobeState(g);
+    paintGlobePresence();
+  });
+  window.addEventListener("storage", function (event) {
+    var g = globeState();
+    if (!g.key || event.key !== g.key) return;
+    try {
+      var incoming = JSON.parse(event.newValue);
+      if (incoming) {
+        g.seen = Math.max(g.seen,Number(incoming.seen) || 0);
+        g.latest = Math.max(g.latest,g.seen,Number(incoming.latest) || 0);
+      }
+    } catch (e) {}
+    if (globeVisible()) markGlobeRead();
+    paintGlobePresence();
+  });
   function paintGlobePresence() {
     var tag = pane && pane.querySelector(".dmx-online-count"), room = chat?.querySelector(".dmx-room-online");
     var count = window.MPOnlineCount, n = Number(count);
     var known = count != null && Number.isFinite(n) && n >= 0;
     var digits = known ? n.toLocaleString() : "";
+    var unread = globeState().latest > globeActivity.seen;
+    var dot = pane?.querySelector(".dmx-globe-unread"), status = dot?.parentElement;
+    if (dot) dot.hidden = !unread;
+    if (status) status.hidden = !known && !unread;
     if (tag) {
       tag.parentElement.hidden = !known;
       if (tag.textContent !== digits) tag.textContent = digits;
@@ -517,7 +568,6 @@
     }
     if (room) {
       room.hidden = !known;
-      room.classList.toggle("is-empty", known && n === 0);
       var label = known ? digits + " online" : "";
       if (room.textContent !== label) room.textContent = label;
     }
@@ -568,7 +618,7 @@
       }).join("");
       pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><h2>Chats</h2><div class="dmx-inbox-actions">'
         + '<button type="button" class="dmx-new" data-act="new" aria-label="New message">' + I.plus + 'New</button>'
-        + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world"><canvas aria-hidden="true"></canvas>' + WORLD + '</span><span class="dmx-row-m"><b>Globe</b><small hidden><i aria-hidden="true"></i><span class="dmx-online-count"></span></small></span>' + LIVE_WAVE + '<span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
+        + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world"><canvas aria-hidden="true"></canvas>' + WORLD + '</span><span class="dmx-row-m"><b>Globe</b><small class="dmx-globe-status" hidden><span class="dmx-globe-unread" hidden><span class="gl-sr">New messages</span></span><span class="dmx-globe-count" hidden><i aria-hidden="true"></i><span class="dmx-online-count" role="img"></span></span></small></span>' + LIVE_WAVE + '<span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
         + '<div class="dmx-inbox-filters" role="group" aria-label="Filter conversations">' + filters + '</div><div class="dmx-inbox-rows"></div></div>';
       list = pane.querySelector(".dmx-inbox-rows");
       mountInboxGlobe();
@@ -1562,7 +1612,7 @@
       });
     } else if (tries > 60) clearInterval(boot);
   }, 500);
-  document.addEventListener("visibilitychange",function(){if(!document.hidden)catchUpDM();});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden){catchUpDM();if(globeVisible())markGlobeRead();}});
   document.addEventListener("mp-chat-history-ready",function(){
     if (S.mode === "room" && chatSkeleton) finishChatSkeleton();
   });
