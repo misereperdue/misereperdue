@@ -127,7 +127,7 @@
   function refreshPresence(force){
     var owner=low(me()?.username);
     if(!owner||presenceRequest||document.hidden||!observedPage?.classList.contains("on")||
-       !(S.mode==="room"||(S.cur&&thread(S.cur)?.kind==="dm")))return;
+       !(S.mode==="room"||(S.cur&&thread(S.cur))))return;
     if(Date.now()-presenceAt<5000){
       if(force&&!presenceTimer)presenceTimer=setTimeout(function(){presenceTimer=0;refreshPresence(true);},5000-(Date.now()-presenceAt));
       return;
@@ -137,7 +137,7 @@
     api("/api/online").then(function(j){
       if(presenceRequest!==req||low(me()?.username)!==owner||!Array.isArray(j?.users))return;
       presence=new Map(j.users.filter(function(m){return m?.username&&m.status!=="invisible";}).map(function(m){return [low(m.username),m];}));
-      paintGlobePresence();if(S.cur&&thread(S.cur)?.kind==="dm")renderHead();
+      paintGlobePresence();if(S.cur&&thread(S.cur))renderHead(true);
     }).catch(function(){}).finally(function(){if(presenceRequest===req)presenceRequest=null;});
   }
   function unread() { return S.threads.reduce(function (a, t) { return a + (t.unread || 0); }, 0); }
@@ -898,20 +898,24 @@
   function renderHead(skipFilter) {
     var t = thread(S.cur), h = pane && pane.querySelector(".dmx-head-row");
     if (!t || !h) return;
-    var o1=others(t)[0], g=t.kind==="group", open=!!pane.querySelector(".dmx-head.open"),
-      voice=presence&&o1&&presence.get(low(o1.username)), status=voice?(voice.status||"online"):presence?"offline":"";
-    var label={online:"Online",idle:"Away",away:"Away",dnd:"Do not disturb",offline:"Offline"}[status]||(voice?"Online":"");
-    var heading=g?'<span class="dmx-head-t"><b>'+esc(title(t))+'</b><small>'+esc(t.members.length)+(t.members.length===1?" member":" members")+'</small></span>':
-      '<span class="dmx-head-t dmx-solo-meta"><b>'+esc(title(t))+'</b>'+
-        (o1?.numId!=null?'<small class="dmx-solo-id">#'+esc(o1.numId)+'</small>':"")+
-        (label?'<small class="dmx-solo-status" aria-label="'+label+'"><i class="dmx-presence-dot'+(voice?' is-live':'')+'" data-status="'+esc(status)+'" aria-hidden="true"></i><span>'+label+'</span></small>':"")+'</span>';
+    var peers=others(t), o1=peers[0], g=t.kind==="group", open=!!pane.querySelector(".dmx-head.open"),
+      person=presence&&o1&&presence.get(low(o1.username)), status=person?(person.status||"online"):presence?"offline":"unknown";
+    var label={online:"Online",idle:"Away",away:"Away",dnd:"Do not disturb",offline:"Offline"}[status]||(person?"Online":"Status unavailable");
+    var memberText=t.members.length+(t.members.length===1?" member":" members");
+    var onlineText=presence||peers.every(function(m){return typeof m.online==="boolean";})
+      ? peers.filter(function(m){return presence?presence.has(low(m.username)):m.online===true&&m.status!=="invisible";}).length+" online" : "";
+    var groupStats=memberText+(onlineText?", "+onlineText:"");
+    var heading=g?'<span class="dmx-head-t"><b>'+esc(title(t))+'</b><small class="dmx-group-counts" aria-label="'+groupStats+'"><span aria-hidden="true">'+memberText+'</span>'+(onlineText?'<span aria-hidden="true">'+onlineText+'</span>':"")+'</small></span>':
+      '<span class="dmx-head-t dmx-solo-meta"><b>'+esc(title(t))+'</b><span class="mp-cd-box dmx-solo-chip">'+
+        (o1?.numId!=null?'<small class="dmx-solo-id" aria-label="User ID '+esc(o1.numId)+'">#'+esc(o1.numId)+'</small>':"")+
+        '<span class="dmx-presence-dot'+(person?' is-live':'')+'" data-status="'+esc(status)+'" role="img" aria-label="'+label+'" title="'+label+'"></span></span></span>';
     var key=t.id+":"+headAvatars(t)+":"+heading+":"+g+":"+open;
     var hParent=h.closest(".dmx-head");hParent?.classList.toggle("dmx-solo-head",!g);
     if(h._dmxHeadKey!==key){
       var focus=document.activeElement, old=h.querySelector(".dmx-notify");
       h._dmxHeadKey=key;
       h.innerHTML='<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">'+I.back+'</button>'+headAvatars(t)+
-        (g?'<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group" aria-expanded="'+open+'">':'<span class="dmx-head-id">')+
+        (g?'<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group: '+esc(title(t))+', '+groupStats+'" aria-expanded="'+open+'">':'<span class="dmx-head-id">')+
         heading+(g?'</button>':'</span>')+
         (g?'<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options" aria-expanded="'+open+'">'+I.down+'</button>':"")+
         notifyBell(t.id,t.notificationsMuted);

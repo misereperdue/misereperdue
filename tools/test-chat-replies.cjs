@@ -13,7 +13,7 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
  try{
   for (const [theme,enabled,socket] of [['light',true,false],['dark',true,true],['dark',false,false]]){
    const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
-   const sends=[],errors=[],mutedThreads=Object.create(null);
+   const sends=[],errors=[],voiceRequests=[],mutedThreads=Object.create(null);
    await c.addInitScript(({theme,socket})=>{
     localStorage.setItem('chat_token','test');localStorage.setItem('mp_theme',theme);
     sessionStorage.setItem('mp-splash-shown','1');sessionStorage.setItem('rc_later','1');
@@ -33,6 +33,7 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
    });
    await c.route('**/*',async route=>{
     const u=new URL(route.request().url());
+    if(/chat-voice\.js|\/api\/transcribe/.test(u.pathname))voiceRequests.push(u.pathname);
     if(u.origin===host){
      const f=path.join(root,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));
      if(fs.existsSync(f)&&fs.statSync(f).isFile())return route.fulfill({path:f,contentType:mime[path.extname(f)]||'application/octet-stream'});
@@ -95,13 +96,39 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
     assert.equal(await header.getByRole('button',{name:/voice call/i}).count(),0);
     if(t.kind==='dm'){
       await header.getByText('#2',{exact:true}).waitFor();
-      const solo=header.locator('.dmx-solo-meta');await solo.getByText('Online',{exact:true}).waitFor();
-      const r=await solo.locator('b,small').evaluateAll(e=>e.map(x=>{const r=x.getBoundingClientRect();return r.top+r.height/2}));
+      const solo=header.locator('.dmx-solo-meta');
+      const status=solo.getByRole('img',{name:'Online',exact:true});await status.waitFor();
+      assert.equal(await solo.getByText('Online',{exact:true}).count(),0,'status is an icon only');
+      assert.equal(await solo.locator('.mp-cd-box').getByText('#2',{exact:true}).count(),1);
+      const r=await solo.locator('b,.dmx-solo-chip').evaluateAll(e=>e.map(x=>{const r=x.getBoundingClientRect();return r.top+r.height/2}));
       assert.ok(Math.max(...r)-Math.min(...r)<3,'name, ID and status share one line');
       const bell=header.locator('.dmx-notify');
       await bell.evaluate(e=>e.click());await p.waitForFunction(()=>{const b=document.querySelector('.dmx-pane .dmx-notify');return b?.getAttribute('aria-pressed')==='true'&&!b.hasAttribute('aria-busy');});
       assert.equal(mutedThreads[t.id],true);assert.equal(!!mutedThreads['group-room'],false);
+      const toast=p.locator('.mp-toast.is-chat-anchored');
+      await toast.waitFor();
+      const composer=p.locator('#chat > .chat-inputrow');
+      await composer.evaluate(el=>{el.style.bottom='180px';});
+      await p.waitForFunction(()=>{
+        const t=document.querySelector('.mp-toast.is-in');
+        const row=document.querySelector('#chat > .chat-inputrow');
+        return t && row && Math.abs(row.getBoundingClientRect().top-t.getBoundingClientRect().bottom-10)<2;
+      });
+      assert.equal(await p.locator('#mp-dock').isVisible(),false,'regular nav stays hidden');
+      if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-raised-popup.png')});
+      await composer.evaluate(el=>{el.style.bottom='';});
       if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-solo-dm.png')});
+    }else{
+      const counts=header.locator('.dmx-group-counts');
+      await counts.locator('span').nth(1).waitFor({state:'attached'});
+      assert.match(await counts.getAttribute('aria-label'),/^3 members, 1 online$/);
+      await p.emulateMedia({reducedMotion:'no-preference'});
+      const opacity=await counts.locator('span').evaluateAll(nodes=>nodes.map(n=>{
+       const a=n.getAnimations()[0];a.pause();a.currentTime=3100;return getComputedStyle(n).opacity;
+      }));
+      assert.deepEqual(opacity,['0','1'],'member count turns into online count');
+      if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-group-online.png')});
+      await p.emulateMedia({reducedMotion:'reduce'});
     }
     await open(parent.id);await reply.click();await tray.waitFor();
     await p.waitForFunction(()=>{
@@ -123,6 +150,7 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
    assert.equal(sends.length,3);
    assert.equal(sends.every(m=>!!m.socket===socket),true,'tested the requested transport');
    assert.deepEqual(errors,[]);
+   assert.deepEqual(voiceRequests,[],'transcription script and endpoint are never requested');
    await c.close();
   }
   console.log('Quoted replies: Globe, solo DM, group DM, jump, cancel, lane switch, protocol gate');
