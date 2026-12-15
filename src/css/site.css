@@ -14183,6 +14183,14 @@ html[data-theme] .chat-plus-menu .chat-pmenu-row>svg.chat-plus-jig{box-sizing:bo
 .vipr-timeline-step .vipr-bar{max-width:130px;margin-top:2px}
 .vip-row-timeline .vipr-price{flex:none;opacity:1;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);padding:var(--s-1) var(--s-2);color:var(--muted);font-size:var(--t-small);font-variant-numeric:tabular-nums;white-space:nowrap}
 .mp-profile-bar .mp-settings-content .vip-row-timeline button.vipr-bubble{min-height:44px}
+/* Keep both pills on one line, including the armed state on a compact phone. */
+.vip-row-timeline .vip-row-btns:not(:empty){display:grid;grid-template-columns:minmax(0,1fr) auto;justify-items:start}
+.vip-row-timeline .vip-row-btns>.vipr-bubble{justify-self:end}
+.vip-row-timeline .vip-row-btns>.vip-row-note{grid-column:1/-1}
+.vip-row-timeline .vip-row-btns>.vipr-price{min-width:0;max-width:100%}
+@media(max-width:360px){
+  .vip-row-timeline .vip-row-btns>.vipr-price{font-size:var(--t-caption);padding-inline:var(--s-1)}
+}
 /* Keep the cancel control anchored to the right and stage both labels without moving the footer. */
 .mp-profile-bar .mp-settings-content .vip-row-timeline button.vip-row-cancel{
   position:relative;display:grid;place-items:center;overflow:hidden;inline-size:3.5rem;padding:0;

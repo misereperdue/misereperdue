@@ -71,6 +71,13 @@ const engine=process.env.MP_BROWSER||'chromium';
     const confirm=vip.getByRole('button',{name:'Yes, cancel',exact:true});
     assert.match(await confirm.evaluate(e=>getComputedStyle(e).transitionProperty),/inline-size/);
     await p.waitForFunction(()=>document.querySelector('.vip-row-cancel.is-armed')?.offsetWidth>=72);
+    const footing=await vip.locator('.vip-row-btns').evaluate(e=>{
+     const price=e.querySelector('.vipr-price'),button=e.querySelector('.vip-row-cancel');
+     const p=price.getBoundingClientRect(),b=button.getBoundingClientRect();
+     return [Math.abs((p.top+p.height/2)-(b.top+b.height/2)),p.right<=b.left,price.scrollWidth<=price.clientWidth+1];
+    });
+    assert.ok(footing[0]<1&&footing[1]&&footing[2],JSON.stringify(footing));
+    assert.equal(await vip.evaluate(e=>e.offsetHeight),oldHeight,'fully expanded confirmation stays on one row');
     await p.emulateMedia({reducedMotion:'reduce'});
     await confirm.click();
     await vip.getByText(/Fixture retry/).waitFor();
