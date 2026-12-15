@@ -35,10 +35,10 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  assert.deepEqual(await buttons.allTextContents(),['DM','Whisper','Hide']);
  assert.equal(await menu.locator('[role=separator],.chat-pmenu-sep').count(),0);
  assert.equal(await p.locator('.chat-react-layer').count(),0);
- await p.waitForTimeout(200);
+ await menu.evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{}))));
  const m=await menu.boundingBox();assert.ok(m.width<=118&&m.x>=8&&m.x+m.width<=382);
  assert.ok(await menu.evaluate(e=>{const css=getComputedStyle(e);return css.backgroundImage.includes('linear-gradient') && (css.backdropFilter||css.webkitBackdropFilter||'').includes('blur');}),'translucent frost uses backdrop blur');
- for(const button of await buttons.all())assert.ok((await button.boundingBox()).height>=44);
+ for(const button of await buttons.all())assert.ok((await button.evaluate(e=>e.offsetHeight))>=44);
  await p.screenshot({path:OUT+'/'+(process.env.MP_THEME||'dark')+'.png'});
  await p.keyboard.press('Escape');await menu.waitFor({state:'detached'});
  await hold();

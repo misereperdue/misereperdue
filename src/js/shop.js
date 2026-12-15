@@ -1670,9 +1670,9 @@ var MPShop = (function () {
       var o = document.getElementById("checkout-btn"),
         i = document.getElementById("checkout-row");
       if (o) {
-        var r = !!n.length;
-        ((o.style.display = r ? "" : "none"),
-          i && (i.style.display = r ? "" : "none"),
+        var hasItems = !!n.length;
+        ((o.style.display = hasItems ? "" : "none"),
+          i && (i.style.display = hasItems ? "" : "none"),
           (o.onclick = S),
           checkoutGate());
       }
