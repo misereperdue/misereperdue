@@ -128,7 +128,7 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
     const boxes=all.map(b=>({x:b.offsetLeft,y:b.offsetTop,w:b.clientWidth,h:b.clientHeight}));
     const fits=all.every(b=>{
      const row=b.getBoundingClientRect(),check=b.querySelector('.mp-push-category-check').getBoundingClientRect(),label=b.querySelector('span').getBoundingClientRect();
-     return label.right<=check.left+1 && check.right<row.right-2 && b.querySelector('span').scrollWidth<=b.querySelector('span').clientWidth+1;
+     return check.bottom<=label.top+1 && check.right<row.right-2 && b.querySelector('span').scrollWidth<=b.querySelector('span').clientWidth+1;
     });
     return {ds,boxes,fits,columns:getComputedStyle(e).gridTemplateColumns.split(' ').length,borders:all.map(b=>getComputedStyle(b).borderTopWidth)};
    });
