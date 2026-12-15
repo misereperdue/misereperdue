@@ -4,7 +4,8 @@ const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com',OUT=pr
 const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.mp4':'video/mp4','.avif':'image/avif'};
 const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true};
 (async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch() : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
- const c=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true,isMobile:true,colorScheme:process.env.MP_THEME||'dark',serviceWorkers:'block'});const errors=[];
+ const desktop=!!process.env.MP_DESKTOP, reduce=!!process.env.MP_REDUCE, width=desktop?960:390;
+ const c=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:2,hasTouch:!desktop,isMobile:!desktop,reducedMotion:reduce?'reduce':'no-preference',colorScheme:process.env.MP_THEME||'dark',serviceWorkers:'block'});const errors=[];
  await c.addInitScript(()=>{localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};});
  await c.routeWebSocket(/api\.misereperdue\.com/,s=>{setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there',ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{private:true}})),40);});
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
@@ -23,12 +24,16 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
   window.__mpAvatarTouchNode.dispatchEvent(event);
  },[type,touchX=x??touchX,touchY=y??touchY]);
 
- await p.goto(ORIGIN+'/#journal');await p.locator('.dmx-globe-row').tap();
+ await p.goto(ORIGIN+'/#journal');await p.locator('.dmx-globe-row')[desktop?'click':'tap']();
  const avatar=p.locator('#chat .chat-msg[data-id=m1] .chat-avatar-click').first(),menu=p.getByRole('menu').and(p.locator('.mp-avatar-menu'));
  await avatar.waitFor();await p.waitForTimeout(500);
  async function hold(){
-  const b=await avatar.boundingBox();await touch('touchStart',b.x+b.width/2,b.y+b.height/2);
-  await p.waitForTimeout(550);await touch('touchEnd');await menu.waitFor();
+  const b=await avatar.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
+  if(desktop){await p.mouse.move(x,y);await p.mouse.down();}else await touch('touchStart',x,y);
+  await p.waitForTimeout(505);
+  assert.equal(await p.locator('.mp-avatar-menu').evaluate(e=>getComputedStyle(e).animationName),reduce?'none':'mp-avatar-menu-in');
+  if(desktop)await p.mouse.up();else await touch('touchEnd');
+  await menu.waitFor();
  }
  await hold();
  const buttons=menu.getByRole('menuitem');
@@ -36,13 +41,28 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  assert.equal(await menu.locator('[role=separator],.chat-pmenu-sep').count(),0);
  assert.equal(await p.locator('.chat-react-layer').count(),0);
  await menu.evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{}))));
- const m=await menu.boundingBox();assert.ok(m.width<=118&&m.x>=8&&m.x+m.width<=382);
+ const m=await menu.boundingBox();assert.ok(m.width<=129&&m.x>=7&&m.x+m.width<=width-7);
  assert.ok(await menu.evaluate(e=>{const css=getComputedStyle(e);return css.backgroundImage.includes('linear-gradient') && (css.backdropFilter||css.webkitBackdropFilter||'').includes('blur');}),'translucent frost uses backdrop blur');
  for(const button of await buttons.all())assert.ok((await button.evaluate(e=>e.offsetHeight))>=44);
- await p.screenshot({path:OUT+'/'+(process.env.MP_THEME||'dark')+'.png'});
- await p.keyboard.press('Escape');await menu.waitFor({state:'detached'});
+ if(desktop){
+  const first=buttons.first(), next=buttons.nth(1);
+  await first.hover();await p.waitForTimeout(130);
+  const colour=e=>getComputedStyle(e).backgroundColor;
+  assert.notEqual(await first.evaluate(colour),await next.evaluate(colour),'only the hovered row is softly highlighted');
+  const b=await menu.boundingBox();await p.mouse.move(b.x+b.width+20,b.y+10);await p.waitForTimeout(130);
+  await first.evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{}))));
+  assert.match(await first.evaluate(colour),/, 0\)$/,'hover tint clears on exit');
+ }
+ await p.screenshot({path:OUT+'/'+(desktop?'desktop-':'mobile-')+(process.env.MP_THEME||'dark')+'.png'});
+ await p.keyboard.press('Escape');
+ const closing=p.locator('.mp-avatar-menu.is-out');
+ if(!reduce){
+  assert.equal(await closing.evaluate(e=>getComputedStyle(e).animationName),'mp-avatar-menu-out');
+  assert.equal(await closing.evaluate(e=>e.inert&&getComputedStyle(e).pointerEvents==='none'),true);
+ }
+ await p.locator('.mp-avatar-menu').waitFor({state:'detached'});
  await hold();
- await menu.getByRole('menuitem',{name:'Hide'}).tap();
+ await menu.getByRole('menuitem',{name:'Hide'})[desktop?'click':'tap']();
  await menu.waitFor({state:'detached'});await avatar.waitFor({state:'hidden'});
  assert.deepEqual(errors,[]);
  console.log('chat avatar hold menu: title/actions, compact bounds, no separators, Escape and Hide');

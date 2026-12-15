@@ -110,20 +110,25 @@
     /* small glass action menu anchored to an element */
     menu: function (anchor, items, variant) {
       var prev = document.querySelector(".mp-ctx-menu");
-      var same = prev && prev._ctxAnchor === anchor;
+      var same = prev && prev._ctxAnchor === anchor && !prev.classList.contains("is-out");
       if (prev) prev._close(true);
       if (same) return;
+      var avatar = variant === "avatar";
       var m = document.createElement("div"), closed = false;
-      m.className = "chat-plus-menu mp-ctx-menu" + (variant === "avatar" ? " mp-avatar-menu" : ""); m.setAttribute("role", "menu"); m._ctxAnchor = anchor;
+      m.className = "chat-plus-menu mp-ctx-menu" + (avatar ? " mp-avatar-menu" : ""); m.setAttribute("role", "menu"); m._ctxAnchor = anchor;
       function close(immediate) {
-        if (closed) return;
+        if (closed) { if (immediate) m.remove(); return; }
         closed = true;
         document.removeEventListener("pointerdown", out, true); document.removeEventListener("keydown", esc, true);
         window.removeEventListener("scroll", scroll, true); window.removeEventListener("resize", resize);
         window.removeEventListener("hashchange", resize);
         anchor.setAttribute("aria-expanded", "false");
-        if (immediate) m.remove();
-        else { m.classList.remove("is-in"); m.classList.add("is-out"); setTimeout(function () { m.remove(); }, 180); }
+        if (immediate || avatar && matchMedia("(prefers-reduced-motion: reduce)").matches) m.remove();
+        else {
+          if (avatar) { m.inert = true; m.setAttribute("aria-hidden", "true"); }
+          m.classList.remove("is-in"); m.classList.add("is-out");
+          setTimeout(function () { m.remove(); }, 180);
+        }
       }
       function out(e) { if (!m.contains(e.target) && !anchor.contains(e.target)) close(); }
       function esc(e) { if (e.key === "Escape") { e.preventDefault(); close(); if (anchor.isConnected) anchor.focus({preventScroll:true}); } }
@@ -141,11 +146,12 @@
       var r = anchor.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
       m.style.maxWidth = Math.max(0,vw-16) + "px"; m.style.maxHeight = Math.max(80,vh-160) + "px"; m.style.overflowY = "auto";
       var h = m.offsetHeight, w = m.offsetWidth, up = r.top-h-8 >= 80;
-      var left = Math.max(8,Math.min(r.left,vw-w-8)), top = Math.max(80,Math.min(up?r.top-h-8:r.bottom+8,vh-h-8));
+      var left = Math.max(8,Math.min(avatar ? r.left+(r.width-w)/2 : r.left,vw-w-8)), top = Math.max(80,Math.min(up?r.top-h-8:r.bottom+8,vh-h-8));
       m.style.position="fixed"; m.style.left=left+"px"; m.style.top=top+"px"; m.style.bottom="auto"; m.style.zIndex="2147483000";
       m.style.transformOrigin=(r.left+r.width/2-left)+"px "+(up?"100%":"0");
       anchor.setAttribute("aria-expanded","true");
-      requestAnimationFrame(function () { if (!closed) m.classList.add("is-in"); });
+      if (avatar) { m.dataset.avatarPlacement = up ? "above" : "below"; m.classList.add("is-in"); }
+      else requestAnimationFrame(function () { if (!closed) m.classList.add("is-in"); });
       document.addEventListener("pointerdown",out,true); document.addEventListener("keydown",esc,true);
       window.addEventListener("scroll",scroll,true); window.addEventListener("resize",resize); window.addEventListener("hashchange",resize);
       return m;
@@ -3452,17 +3458,17 @@
     }
     mpIngestHistory(list);
   }
-  // The Chats tile needs only a public-message timestamp, not private data or content.
+  // Count Globe activity without sending message content or private metadata to the inbox.
   function mpGlobeActivity(list, history) {
     if (!s?.username) return;
-    var newest = 0, own = pwKey(s.username);
+    var entries = [], own = pwKey(s.username);
     (list || []).forEach(function (msg) {
       if (!msg?.id || !msg.user || msg.deleted || msg.private || msg.to || msg.threadId ||
           pwKey(msg.user) === own || String(msg.id).indexOf("opt-") === 0) return;
       var ts = Number(msg.ts);
-      if (Number.isSafeInteger(ts) && ts > newest) newest = ts;
+      if (Number.isSafeInteger(ts) && ts > 0) entries.push([String(msg.id),ts]);
     });
-    if (newest || history) document.dispatchEvent(new CustomEvent("mp-globe-activity", {detail:{ts:newest,history:history}}));
+    if (entries.length || history) document.dispatchEvent(new CustomEvent("mp-globe-activity", {detail:{entries:entries,history:history}}));
   }
   function mpIngestHistory(list) {
     mpGlobeActivity(list, true);
