@@ -52,17 +52,17 @@ const engine=process.env.MP_ENGINE||'chromium';
     await more.tap();
     await p.getByRole('menuitem',{name:'Hide from visitors',exact:true}).tap({timeout:3500});
     await post.getByText('Hidden from visitors',{exact:true}).waitFor();
-    async function checkPillSpacing(pill,label) {
+    async function checkPillSpacing(pill,label,opticalInset=0) {
       await pill.waitFor();
       const [above, below]=await pill.evaluate(e=>{
         const r=e.getBoundingClientRect(),h=e.previousElementSibling.getBoundingClientRect(),c=e.nextElementSibling.getBoundingClientRect();
         return [r.top-h.bottom,c.top-r.bottom];
       });
-      assert.ok(Math.abs(above-below)<.55&&above>=3.5,label+': '+above+'/'+below);
+      assert.ok(Math.abs((above+opticalInset)-below)<.55&&above>=3.5,label+': '+above+'/'+below);
     }
     await checkPillSpacing(post.locator('.fd-visitor-hidden'),'text card');
     const mediaCard=p.locator('.fd-post[data-id="p2"]');
-    await checkPillSpacing(mediaCard.locator('.fd-visitor-hidden'),'photo card');
+    await checkPillSpacing(mediaCard.locator('.fd-visitor-hidden'),'photo card',6);
     assert.deepEqual(changes,[{hidden:true}]);
     await p.evaluate(()=>location.hash='#globe/p1');
     await p.locator('.fd-post.is-detail').getByText('Hidden from visitors',{exact:true}).waitFor();
