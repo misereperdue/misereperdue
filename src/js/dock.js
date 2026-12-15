@@ -258,6 +258,7 @@
     var st = myStatus();
     [sBadge, sBtn.querySelector(".nv-sico")].forEach(function (i) { i.className = i.className.replace(/nv-s-\w+/g, "").trim() + " nv-s-" + st; });
     meSt.textContent = STATUS[st] || "Online";
+    meSt.dataset.status = STATUS[st] ? st : "online";
     sBtn.setAttribute("aria-label", "Status: " + (STATUS[st] || "Online"));
     sBtn.className = sBtn.className.replace(/nv-sb-\w+/g, "").trim() + " nv-sb-" + st;
     rows.forEach(function (r) { var on = r.getAttribute("data-s") === st; r.classList.toggle("is-on", on); r.setAttribute("aria-checked", on ? "true" : "false"); });

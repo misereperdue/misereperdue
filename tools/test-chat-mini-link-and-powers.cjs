@@ -77,6 +77,16 @@ fs.mkdirSync(out,{recursive:true});
    });
    const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.goto(origin+'/#journal');
+   await p.waitForFunction(()=>MPChat.getMe()?.username==='tester');
+   const dockLabel=p.locator('#mp-dock .nv-st');
+   for(const [st,label] of [['online','Online'],['idle','Idle'],['dnd','Do Not Disturb'],['invisible','Invisible']]){
+     assert.equal(await p.evaluate(st=>MPStatus.set(st),st),true);
+     assert.equal(await dockLabel.getAttribute('data-status'),st);
+     assert.equal(await dockLabel.textContent(),label);
+     const rgb=await dockLabel.evaluate(e=>getComputedStyle(e).color);
+     const palette=theme==='light'?['rgb(23, 107, 55)','rgb(120, 90, 0)','rgb(170, 40, 52)','rgb(85, 88, 101)']:['rgb(101, 233, 140)','rgb(255, 206, 96)','rgb(255, 119, 114)','rgb(184, 187, 198)'];
+     assert.equal(rgb,palette[['online','idle','dnd','invisible'].indexOf(st)]);
+   }
    await p.locator('[data-open="preview-dm"]').click();
    const row=id=>p.locator('[data-id="'+id+'"]');
    const cards=id=>row(id).locator('a.chat-embed');
@@ -168,6 +178,14 @@ fs.mkdirSync(out,{recursive:true});
    assert.equal(await p.locator('#chat .chat-photo-quick').count(),0);
    const stops=id=>p.locator(id+' stop').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).stopColor));
    assert.deepEqual(await stops('#jigg-camera-glass-g0'),await stops('#jigg-music-note-2-glass-g0'));
+   for(const action of ['media','music']){
+     const finish=await p.locator('.chat-plus-menu [data-act="'+action+'"] svg').evaluate(e=>{
+       const s=getComputedStyle(e);return [s.getPropertyValue('--mp-jigg-face').trim(),s.backgroundColor,s.filter];
+     });
+     assert.equal(finish[0],theme==='light'?'#b5c9df':'#ebf5ff');
+     assert.equal(finish[1],'rgba(0, 0, 0, 0)');
+     assert.match(finish[2],/brightness/);
+   }
    const plusIcons=await p.locator('.chat-plus-menu .chat-plus-jig').evaluateAll(icons=>icons.map(el=>{
      const css=getComputedStyle(el), inner=el.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
      return {inner,target:el.closest('button').getBoundingClientRect().height};
@@ -244,18 +262,23 @@ fs.mkdirSync(out,{recursive:true});
    assert.ok(ringGap.every(n=>Math.abs(n)<.55),JSON.stringify(ringGap));
    await avatar.screenshot({path:path.join(out,engine+'-avatar-ring-'+theme+'.png')});
    const field=badge.locator('.pill-ring');
-   const layers=()=>field.evaluate(e=>['::before','::after'].map(p=>{
-     const s=getComputedStyle(e,p);
-     return {name:s.animationName,svg:s.backgroundImage,opacity:Number(s.opacity),duration:s.animationDuration,transform:s.transform};
+   const styles=(selector)=>field.locator(selector).evaluateAll(nodes=>nodes.map(e=>{
+     const s=getComputedStyle(e);return {name:s.animationName,duration:s.animationDuration,delay:s.animationDelay,opacity:Number(s.opacity)};
    }));
-   const still=await layers();
-   assert.ok(still.every(s=>s.name==='none'&&s.opacity<1&&s.svg.includes('%3Cpath')));
+   const stars='.mp-every-star';
+   assert.ok(await field.locator(".mp-every-stars").evaluate(e=>e.getBoundingClientRect().width>100 && e.getBoundingClientRect().height>=26),"the star field fills the pill");
+   const still=await styles(stars);
+   assert.ok(still.length>=12&&still.every(s=>s.name==='none'&&s.opacity<1),JSON.stringify(still));
    await p.emulateMedia({reducedMotion:'no-preference'});
-   await p.waitForFunction(()=>getComputedStyle(document.querySelector('#mp-profile-bar .chat-badge-pill-every .pill-ring'),'::after').animationName==='mpEveryStarsNear');
-   const drift=await layers();
+   const drift=await styles('.mp-every-drift'), flickers=await styles(stars);
    assert.deepEqual(drift.map(s=>s.name),['mpEveryStarsFar','mpEveryStarsNear']);
-   assert.notEqual(drift[0].duration,drift[1].duration);
-   assert.notEqual(drift[0].transform,drift[1].transform);
+   assert.ok(drift.every(s=>parseFloat(s.duration)<8));
+   assert.ok(flickers.every(s=>s.name==='mpEveryTwinkle'));
+   assert.ok(new Set(flickers.map(s=>s.delay)).size>=10,'individual star phases '+JSON.stringify(flickers));
+   assert.ok(new Set(flickers.map(s=>s.opacity)).size>=3,'stars not pulsing in sync');
+   await p.waitForTimeout(250);
+   const next=(await styles(stars)).map(s=>s.opacity);
+   assert.notDeepEqual(next,flickers.map(s=>s.opacity));
    await p.emulateMedia({reducedMotion:'reduce'});
    await badge.screenshot({path:path.join(out,engine+'-everypower-'+theme+'.png')});
    const effect=await badge.evaluate(e=>({

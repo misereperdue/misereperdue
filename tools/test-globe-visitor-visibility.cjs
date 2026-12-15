@@ -50,8 +50,12 @@ const engine=process.env.MP_ENGINE||'chromium';
    const more=p.locator('.fd-post[data-id="p1"] .fd-more').first();
    if(role==='owner'){
     await more.tap();
-    await p.getByRole('menuitem',{name:'Hide from visitors',exact:true}).tap({timeout:3500});
+    const hide=p.getByRole('menuitem',{name:'Hide from visitors',exact:true});
+    assert.equal(await hide.locator('svg circle').count(),1);
+    assert.equal(await hide.locator('svg rect').count(),0);
+    await hide.tap({timeout:3500});
     await post.getByText('Hidden from visitors',{exact:true}).waitFor();
+    assert.equal(await post.locator('.fd-visitor-hidden svg circle').count(),1);
     async function checkPillSpacing(pill,label,opticalInset=0) {
       await pill.waitFor();
       const [above, below]=await pill.evaluate(e=>{
