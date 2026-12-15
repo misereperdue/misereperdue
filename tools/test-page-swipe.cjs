@@ -4,8 +4,9 @@ const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com',OUT=pr
 const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.mp4':'video/mp4','.avif':'image/avif'};
 const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true};
 (async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch() : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
- const c=await browser.newContext({viewport:{width:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true,serviceWorkers:'block'});const errors=[],reacts=[];
- await c.addInitScript(()=>{localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};});
+ const installed=!!process.env.MP_STANDALONE;
+ const c=await browser.newContext({viewport:{width:installed?375:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true,serviceWorkers:'block'});const errors=[],reacts=[];
+ await c.addInitScript(installed=>{if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
  await c.routeWebSocket(/api\.misereperdue\.com/,s=>{setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there',ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{}})),40);});
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
@@ -46,10 +47,13 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  await p.goto(ORIGIN+'/#journal');await p.locator('.dmx-inbox-filters').waitFor();
  await p.locator('html.mp-show-splash,html.mp-loading').waitFor({state:'detached'});
  await p.waitForFunction(()=>!document.elementFromPoint(200,435)?.closest('#mp-splash'));
- assert.equal(await p.evaluate(()=>!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches&&!location.search),true);
+ assert.equal(await p.evaluate(()=>!!navigator.standalone),installed);
  await chats('all');
  const motion=await swipe(300,435,-155,0);await chats('dms');assert.deepEqual(motion,{content:!process.env.MP_REDUCE,tabs:false});
- await swipe(300,435,-155,0);await chats('groups');
+ // Start a normal drag directly on a filter pill. A short horizontal swipe
+ // should advance exactly one tab, not activate the tapped pill.
+ const rail=await p.locator('.dmx-inbox-filters [data-filter=dms]').boundingBox();
+ await swipe(rail.x+rail.width*.8,rail.y+rail.height/2,-78,5);await chats('groups');
  await swipe(100,435,155,0);await chats('dms');
  await swipe(100,435,10,145);await chats('dms');
  await swipe(8,435,155,0);await chats('dms');
@@ -60,7 +64,12 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  await swipe(300,430,-155,0);await chats('all');
  await p.locator('.dmx-globe-row').tap();
  await p.locator('#chat.dmx-room').waitFor();
- await swipe(100,450,155,0);await chats('all');
+ const message=p.locator('#chat.dmx-room .chat-bubble:not(.chat-bubble-media)').first();
+ await message.waitFor();
+ const bubble=await message.boundingBox();
+ const startX=Math.max(24,Math.min(285,bubble.x+bubble.width*.22)),startY=bubble.y+bubble.height*.5;
+ assert.equal(await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y)?.closest('.chat-bubble'),[startX,startY]),true,'swipe starts on real message text');
+ await swipe(startX,startY,83,6);await chats('all');
  await p.goto(ORIGIN+'/#globe/tag/test');
  await p.locator('html.mp-show-splash,html.mp-loading').waitFor({state:'detached'});
  await p.waitForFunction(()=>!document.elementFromPoint(200,435)?.closest('#mp-splash'));
@@ -72,5 +81,5 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  const x=b.x+b.width*.8,y=b.y+b.height/2;
  assert.equal(await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y).closest('.fd-car-deck'),[x,y]),true,'swipe starts on the carousel');
  await swipe(x,y,-155,0);await globe('all');
- assert.deepEqual(errors,[]);console.log('page swipe: normal browser, Chats and Globe tabs, nested Back, edge/vertical/carousel exclusions');await browser.close();
+ assert.deepEqual(errors,[]);console.log('page swipe:',installed?'simulated Home Screen':'browser','Chats/Globe tabs, message Back, edge/vertical/carousel exclusions');await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -6,7 +6,9 @@
   var page = document.querySelector("main.page"), nav = document.getElementById("nav");
   if (!page || !nav) return;
   var RM = matchMedia("(prefers-reduced-motion: reduce)");
-  var SKIP = "input,textarea,select,[contenteditable]:not([contenteditable=false]),canvas,video,iframe,[role=slider],.chat-bubble,.chat-photo-card,.chat-photo-stacked,.no-swipe,[data-noswipe],[data-social-stack],.mp-notice-picker,.gl-nav,[role=tablist],.dash-tabs,.chat-tabs,.dmx-inbox-filters,.dmx-head,.dmx-room-nav,.carousel,.fd-car-deck,.fd-v-strip,.vip-3d,.vipc,.fd-rbar,.chat-inputrow,.chat-plus-menu";
+  // A swipe may start on the inbox filter rail or plain message text.
+  // Links, media and message actions retain their own gesture handling.
+  var SKIP = "input,textarea,select,[contenteditable]:not([contenteditable=false]),canvas,video,audio,iframe,[role=slider],.chat-bubble-media,.chat-photo-card,.chat-photo-stacked,.chat-avatar-click,.chat-reply-quote,.chat-mention,.chat-msg a,.chat-msg button,.no-swipe,[data-noswipe],[data-social-stack],.mp-notice-picker,.gl-nav,[role=tablist],.dash-tabs,.chat-tabs,.dmx-head,.dmx-room-nav,.carousel,.fd-car-deck,.fd-v-strip,.vip-3d,.vipc,.fd-rbar,.chat-inputrow,.chat-plus-menu";
   var MODAL = "dialog[open],[aria-modal=true]:not([hidden]),.sheet.open,.sheet.on,.modal.open,.modal.on,#mp-dock.is-profile-bar,.fm-scrim,.chat-zoom,.chat-react-layer";
   var EASE = "cubic-bezier(.22,.72,.24,1)";
   var active = null, swiping = false, frame = 0, watchdog = 0, effects = [];
@@ -202,8 +204,10 @@
     detach(st); active = null;
     var dir = st.dx < 0 ? 1 : -1, target = destination(st, dir);
     var width = document.documentElement.clientWidth;
+    // Chat commonly leaves less horizontal travel beside bubbles and on the filter rail.
+    var threshold = st.p.id === "journal" ? Math.max(55,Math.min(80,width*.18)) : width*.26;
     var flick = performance.now() - st.at < 95 && Math.abs(st.velocity) > .44 && Math.sign(st.velocity) === Math.sign(st.dx);
-    if (!st.locked || !target || panel() !== st.p || key(st.p) !== st.pageKey || (Math.abs(st.dx) < width*.26 && !(Math.abs(st.dx) >= 32 && flick))) { settle(st); return; }
+    if (!st.locked || !target || panel() !== st.p || key(st.p) !== st.pageKey || (Math.abs(st.dx) < threshold && !(Math.abs(st.dx) >= 32 && flick))) { settle(st); return; }
     if (blocked()) { settle(st); return; }
     clearDrag(st); clearEffects();
     swiping = true;
