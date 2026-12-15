@@ -14258,6 +14258,8 @@ html[data-theme="dark"] .chat-plus-launch>.chat-pmenu-row:is([data-act="media"],
 .vipr-cancel-error[hidden]{display:none}
 /* Equal visible pill heights; Cancel still owns a full 44px hit target. */
 .vip-row-timeline .vip-row-btns{--vipr-pill-h:28px}
+.mp-profile-bar .mp-settings-content .chat-xbox.vip-row-timeline:has(.vip-row-btns>.vipr-price){row-gap:var(--s-1);padding-block-end:var(--s-2)}
+.vip-row-timeline:has(.vip-row-btns>.vipr-price) .vipr-timeline-step:last-child{padding-block-end:var(--s-1)}
 .mp-profile-bar .mp-settings-content .vip-row-timeline button.vip-row-cancel,
 .mp-profile-bar .mp-settings-content .vip-row-timeline button.vip-row-cancel.is-armed{isolation:isolate;background:transparent}
 .vip-row-timeline .vip-row-cancel::before{
