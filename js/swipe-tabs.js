@@ -117,7 +117,7 @@
     // Carry the flick into the destination, then let it settle without an
     // intermediate, almost-blank page. Only the content pieces move.
     var duration = velocity > .7 ? 255 : 300;
-    movers(p).forEach(function (el) { animate(el,from,.82,duration,"cubic-bezier(.16,.70,.24,1)"); });
+    movers(p).forEach(function (el) { animate(el,from,.82,duration,(window.MPMotion?.curve("glide","cubic-bezier(.16,.70,.24,1)")||"cubic-bezier(.16,.70,.24,1)")); });
   }
   function clearEffects() { effects.splice(0).forEach(function (a) { a.cancel(); }); }
   function detach(st) {

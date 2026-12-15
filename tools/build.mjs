@@ -37,7 +37,10 @@ for (const f of fs.readdirSync(path.join(ROOT, 'src/css')).sort())
 
 jobs.push({ kind: "bundle", src: "src/vendor/ui-icon-fx.mjs", out: "js/ui-icon-fx.js" });
 
+jobs.push({ kind: "motion", src: "tools/site-motion-bundle.mjs", out: "js/site-motion.js" });
+
 async function build(job) {
+  if (job.kind === "motion") return (await import("./site-motion-bundle.mjs")).siteMotionBundle();
   if (job.kind === "bundle") return (await import("./icon-motion-bundle.mjs")).iconMotionBundle(ROOT, job.src);
   const code = fs.readFileSync(path.join(ROOT, job.src), 'utf8');
   if (job.kind === 'js') {

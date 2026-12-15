@@ -51,7 +51,7 @@
       f.push({ transform: "translateY(" + (40 * p).toFixed(2) + "px) scale(" + (1 - .03 * p).toFixed(4) + ")" });
     }
     var o = function (ms) { return Math.min(1, ms / W_DUR); };
-    var k = [{ opacity: 0, transform: "scale(0) rotate(-40deg)", offset: 0 }, { opacity: 0, transform: "scale(0) rotate(-40deg)", offset: o(W_SNAP + 40) }, { opacity: .9, transform: "scale(1) rotate(20deg)", offset: o(W_SNAP + 170), easing: "cubic-bezier(.2,.8,.2,1)" }, { opacity: 0, transform: "scale(.3) rotate(70deg)", offset: o(W_SNAP + 560) }, { opacity: 0, transform: "scale(0)", offset: 1 }];
+    var k = [{ opacity: 0, transform: "scale(0) rotate(-40deg)", offset: 0 }, { opacity: 0, transform: "scale(0) rotate(-40deg)", offset: o(W_SNAP + 40) }, { opacity: .9, transform: "scale(1) rotate(20deg)", offset: o(W_SNAP + 170), easing: (window.MPMotion?.curve("settle","cubic-bezier(.2,.8,.2,1)")||"cubic-bezier(.2,.8,.2,1)") }, { opacity: 0, transform: "scale(.3) rotate(70deg)", offset: o(W_SNAP + 560) }, { opacity: 0, transform: "scale(0)", offset: 1 }];
     return WF[from] = { g: g, r: r, f: f, k: k };
   }
   function playWink(mark, from, duration) {

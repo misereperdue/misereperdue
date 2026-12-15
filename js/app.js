@@ -145,7 +145,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       var w1 = nav.getBoundingClientRect().width;
       var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (navSized && !still && nav.animate && Math.abs(w1 - w0) > 1) {
-        var ease = "cubic-bezier(.32,.72,0,1)";
+        var ease = (window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)");
         nav.animate([{ width: w0 + "px" }, { width: w1 + "px" }], { duration: 460, easing: ease });
         if (hasCart && !hadCart) {
           // entrance (per dc): the divider grows from its middle, the cart springs in from the left with a
@@ -159,13 +159,13 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
               { opacity: 1, transform: "translateX(2px) scale(1.12) rotate(5deg)", offset: .55 },
               { transform: "translateX(-1px) scale(.97) rotate(-2deg)", offset: .78 },
               { opacity: 1, transform: "none" }
-            ], { duration: 680, delay: 120, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+            ], { duration: 680, delay: 120, easing: (window.MPMotion?.curve("settle","cubic-bezier(.2,.8,.2,1)")||"cubic-bezier(.2,.8,.2,1)"), fill: "backwards" });
             var count = tab.querySelector(".badge:not(.hidden)");
             if (count) count.animate([
               { opacity: 0, transform: "translate(-50%,-50%) scale(0)" },
               { opacity: 1, transform: "translate(-50%,-50%) scale(1.35)", offset: .6 },
               { opacity: 1, transform: "translate(-50%,-50%) scale(1)" }
-            ], { duration: 380, delay: 520, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+            ], { duration: 380, delay: 520, easing: (window.MPMotion?.curve("settle","cubic-bezier(.2,.8,.2,1)")||"cubic-bezier(.2,.8,.2,1)"), fill: "backwards" });
           }
         }
       }

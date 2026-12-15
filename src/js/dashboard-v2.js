@@ -67,7 +67,7 @@
     return n;
   }
   function still() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
-  var EASE = "cubic-bezier(.32,.72,0,1)";
+  var EASE = (window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)");
   function niceCeil(v) {
     if (!(v > 0)) return 1;
     var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p;
@@ -254,7 +254,7 @@
         [deco, marks, peakG].forEach(function (g, j) { g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 350 + j * 80, easing: "ease-out", fill: "backwards" }); });
         futP && futP.animate([{ opacity: 0 }, { opacity: 0.75 }], { duration: 400, delay: 850, easing: "ease-out", fill: "backwards" });
         nowG.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 800, easing: "ease-out", fill: "backwards" });
-        dot.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 450, delay: 800, easing: "cubic-bezier(.3,1.25,.4,1)", fill: "backwards" });
+        dot.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 450, delay: 800, easing: (window.MPMotion?.curve("pop","cubic-bezier(.3,1.25,.4,1)")||"cubic-bezier(.3,1.25,.4,1)"), fill: "backwards" });
       }
     }
     card._draw = draw;
@@ -733,7 +733,7 @@
       return wrap;
     }
     /* Bubble dropdown morph (per dc): height 0 <-> content with a fade; instant under reduced motion. */
-    var EASE = "cubic-bezier(.32,.72,0,1)";
+    var EASE = (window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)");
     function still() { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; }
     function morph(box, opening, done) {
       if (still() || !box.animate) return void (done && done());

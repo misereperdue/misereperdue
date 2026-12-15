@@ -805,7 +805,7 @@ var MPShop = (function () {
     function a(fadeIn) {
       ((n.innerHTML = M(t, e())),
         fadeIn && !still && n.firstElementChild && n.firstElementChild.animate &&
-          n.firstElementChild.animate([{ opacity: 0, transform: "translateY(6px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.32,.72,0,1)" }),
+          n.firstElementChild.animate([{ opacity: 0, transform: "translateY(6px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: (window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)") }),
         (function () {
           var o = document.getElementById("add-bag");
           o &&
@@ -817,7 +817,7 @@ var MPShop = (function () {
               var r = o.getBoundingClientRect();
               o.classList.add("done");
               if (still || !o.animate) { setTimeout(function () { a(); }, 600); return; }
-              o.animate([{ width: r.width + "px", height: r.height + "px", borderRadius: r.height / 2 + "px" }, { width: "52px", height: "52px", borderRadius: "26px" }], { duration: 420, easing: "cubic-bezier(.32,.72,0,1)" });
+              o.animate([{ width: r.width + "px", height: r.height + "px", borderRadius: r.height / 2 + "px" }, { width: "52px", height: "52px", borderRadius: "26px" }], { duration: 420, easing: (window.MPMotion?.curve("settle","cubic-bezier(.32,.72,0,1)")||"cubic-bezier(.32,.72,0,1)") });
               var lb = o.querySelector(".lbl"); lb && lb.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: "ease-out", fill: "forwards" });
               setTimeout(function () {
                 if (!o.isConnected) return;
@@ -881,7 +881,7 @@ var MPShop = (function () {
         var motion = card.animate([
           {transform:anchor ? "translate3d(0,-18px,0) scale(1.045)" : "translate3d(0,16px,0)", opacity:anchor ? .75 : .48},
           {transform:"none",opacity:1}
-        ], {duration:anchor ? 340 : 290, delay:anchor ? 0 : Math.min(index * 12, 36), easing:"cubic-bezier(.22,.76,.22,1)",fill:"backwards"});
+        ], {duration:anchor ? 340 : 290, delay:anchor ? 0 : Math.min(index * 12, 36), easing:(window.MPMotion?.curve("glide","cubic-bezier(.22,.76,.22,1)")||"cubic-bezier(.22,.76,.22,1)"),fill:"backwards"});
         motion.id = anchor ? "shop-product-return" : "shop-product-return-context";
         motions.push(motion);
       });
@@ -898,7 +898,7 @@ var MPShop = (function () {
     if(!panel||!hero||!panel.classList.contains("on"))return;
     watchProductReturn(panel, productId);
     if(!origin||!hero.animate||!shopCanAnimate())return;
-    var motions=[], watch, stage=hero.querySelector(".vip-3d-stage"), ease="cubic-bezier(.22,.58,.3,1)";
+    var motions=[], watch, stage=hero.querySelector(".vip-3d-stage"), ease=(window.MPMotion?.curve("glide","cubic-bezier(.22,.58,.3,1)")||"cubic-bezier(.22,.58,.3,1)");
     if(stage){
       // The grid JPEG has a baked backdrop. Never carry it into the viewer:
       // only the alpha canvas moves, and a static fallback can only fade in.

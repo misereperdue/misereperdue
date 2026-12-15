@@ -419,7 +419,7 @@
       flight = start(proxy, "dm-chat-tile-morph", [
         {transform:"translate3d(0,0,0)",borderRadius:snapshot.radius+"px"},
         {transform:last,borderRadius:(destRadius/sx)+"px / "+(destRadius/sy)+"px"}
-      ], "cubic-bezier(.32,.12,.22,1)");
+      ], (window.MPMotion?.curve("glide","cubic-bezier(.32,.12,.22,1)")||"cubic-bezier(.32,.12,.22,1)"));
       start(snapshot.copy,"dm-chat-preview-face",[{opacity:1},{opacity:1,offset:.22},{opacity:0,offset:.77},{opacity:0}]);
       start(face,"dm-chat-pill-face",[{opacity:0},{opacity:0,offset:.22},{opacity:1,offset:.77},{opacity:1}]);
       // Trade the text only once: no two copies of the name overlap in flight.
@@ -434,7 +434,7 @@
     return true;
   }
   function enterConversation(head, list, snapshot) {
-    var ease = "cubic-bezier(.22,.58,.3,1)";
+    var ease = (window.MPMotion?.curve("glide","cubic-bezier(.22,.58,.3,1)")||"cubic-bezier(.22,.58,.3,1)");
     if (!morphChatTile(snapshot, head)) {
       enterChrome(head?.firstElementChild, 0, 0, 256, .52, "dm-chat-enter", ease, .95);
     }
@@ -516,7 +516,7 @@
     if (returning) {
       // The route changes on release; let the real inbox glide to rest
       // without extending the tap response or animating the fixed dock.
-      enterChrome(pane.querySelector(".dmx-inbox"),-24,0,236,.56,"dm-chat-return","cubic-bezier(.22,.58,.3,1)");
+      enterChrome(pane.querySelector(".dmx-inbox"),-24,0,236,.56,"dm-chat-return",(window.MPMotion?.curve("glide","cubic-bezier(.22,.58,.3,1)")||"cubic-bezier(.22,.58,.3,1)"));
       var from = returnFocus;
       if (from && (from.matches("[data-open]") || from.matches(".dmx-globe-row")) &&
           from.isConnected && from.dataset.keyboardOpen === "1") from.focus({preventScroll:true});
