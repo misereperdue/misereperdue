@@ -13753,7 +13753,7 @@ html.mp-bnav #mp-dock .mp-avatar-crop{padding-block-end:max(8px,calc(env(safe-ar
 .fm-edit-actions{padding-bottom:8px}.fm-reaction-status:empty{display:none}
 
 /* Globe directory: compact section rhythm and rounded result bubbles. */
-.gl-nav .gl-results{padding:0;top:calc(100% + var(--s-2));overflow:hidden;box-sizing:border-box;border-radius:var(--r-4);background:var(--menu-frost);border:0;box-shadow:var(--menu-shadow);-webkit-backdrop-filter:var(--menu-blur);backdrop-filter:var(--menu-blur);color:var(--ink)}
+.gl-nav .gl-results{padding:0;top:calc(100% + var(--s-2));overflow:hidden;box-sizing:border-box;border-radius:var(--r-4);background:color-mix(in srgb,var(--menu-frost) 46%,var(--bg));border:0;box-shadow:var(--menu-shadow);-webkit-backdrop-filter:var(--menu-blur);backdrop-filter:var(--menu-blur);color:var(--ink)}
 .gl-nav .gl-results:not([hidden]){display:flex;flex-direction:column;max-height:min(52dvh,440px,var(--gl-room,440px))}
 .gl-search input::-webkit-search-cancel-button{display:none}.gl-search input{padding-inline:0 var(--s-1)}
 .gl-nav.searching .gl-toggle{font:400 26px/1 var(--font)}.gl-toggle>svg{width:20px;height:20px}
