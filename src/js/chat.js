@@ -7695,7 +7695,7 @@
         tile.type = "button";
         tile.dataset.pushCategory = entry[0];
         tile.setAttribute("aria-pressed", "false");
-        tile.innerHTML = '<i class="mp-push-category-icon" aria-hidden="true">' + (window.MPGlassIcon?.(entry[2]) || "") + '</i><span>' + entry[1] + '</span><svg class="mp-push-category-check" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="m3.75 8.1 2.8 2.8 5.7-5.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        tile.innerHTML = '<i class="mp-push-category-icon" aria-hidden="true">' + (window.MPGlassIcon?.(entry[2]) || "") + '</i><span>' + entry[1] + '</span><i class="mp-push-category-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" focusable="false"><path d="m3.75 8.1 2.8 2.8 5.7-5.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
         pushChoices.appendChild(tile);
       });
       function showPushChoices(categories) {

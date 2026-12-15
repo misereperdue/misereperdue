@@ -9,3 +9,5 @@ Update this record when dc makes or reverses a decision. Link the issue or PR wh
 | Identity | System rounded typography where available; preserve Space Age text and the eyes mark | Changing brand marks, typography exceptions or deployed assets without approval |
 | Shop | No Globe card on the Shop page | Restoring the Globe promo without a new decision |
 | Power catalog icons | Dark molded glass, smaller glyphs, four shape families plus Glitch, and varied small tilts. Keep Aura and Glitch; use Orbit for Sphere, the H1 connected Watch Cap for Hat, saturated RGB glass with the R6 Channels mark, black Chanel and patterned Louis. No outline on the profile Powers pill. | No changes to avatar effects, account badges, power IDs, balances, prices or ownership. Display names: Chanel, Louis, Dark Ruby. |
+
+- 2026-12-15: Keep the standard text “Chats” heading. The white cloud wordmark was tried and removed at the owner’s request; it is not the inbox title.

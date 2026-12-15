@@ -52,17 +52,17 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
   const p=await c.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(e.message));
   await p.goto(origin+'/#journal');
   await p.waitForFunction(()=>window.MPChat?.getMe()?.username==='fixture');
-  const logo=p.getByRole('heading',{name:'Chats',exact:true}).locator('img:visible');
-  await logo.waitFor();
-  await p.waitForFunction(()=>[...document.querySelectorAll('.dmx-inbox-brand img')].some(i=>i.getClientRects().length&&i.naturalWidth>0));
-  const brand=await logo.evaluate(img=>{
-   const h=img.closest('h2'),row=h.closest('.dmx-inbox-h'),newButton=row.querySelector('.dmx-new');
-   const a=img.getBoundingClientRect(),b=newButton.getBoundingClientRect(),c=row.getBoundingClientRect();
-   return {src:img.getAttribute('src'),select:getComputedStyle(h).userSelect,drag:img.draggable,height:a.height,rowHeight:c.height,gap:b.left-a.right};
+  const title=p.getByRole('heading',{name:'Chats',exact:true});
+  await title.waitFor();
+  assert.equal(await title.textContent(),'Chats');
+  assert.equal(await title.locator('img,svg').count(),0);
+  const brand=await title.evaluate(h=>{
+   const row=h.closest('.dmx-inbox-h'),newButton=row.querySelector('.dmx-new');
+   const a=h.getBoundingClientRect(),b=newButton.getBoundingClientRect(),c=row.getBoundingClientRect();
+   return {font:getComputedStyle(h).fontSize,rowHeight:c.height,gap:b.left-a.right};
   });
-  assert.equal(brand.src,theme==='dark'?'/img/chats-cloud-wordmark-dark.svg?v=1':'/img/chats-cloud-wordmark-light.svg?v=1');
-  assert.equal(brand.select,'none');assert.equal(brand.drag,false);
-  assert.ok(brand.height>=22&&brand.height<=28&&brand.rowHeight===52&&brand.gap>0,JSON.stringify(brand));
+  assert.equal(brand.font,'28px');
+  assert.ok(brand.rowHeight===52&&brand.gap>0,JSON.stringify(brand));
   assert.ok(await p.getByRole('button',{name:'New message',exact:true}).isVisible());
   if(process.env.MP_SHOTS&&installed)await p.locator('.dmx-inbox').screenshot({path:path.join(process.env.MP_SHOTS,theme+'-inbox.png')});
   await p.evaluate(()=>MPChat.openUserSheet('fixture'));
@@ -139,10 +139,13 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
     const tile=e.querySelector('button').getBoundingClientRect();
     const globe=e.querySelector('[data-glass="globe"]'), c=getComputedStyle(globe);
     const tick=e.querySelector('.mp-push-category-check');
-    return {gap:tile.top-toggle.bottom,land:c.getPropertyValue('--mp-jigg-metal').trim(),sea:c.getPropertyValue('--mp-jigg-face').trim(),round:tick.querySelector('path').getAttribute('stroke-linecap')};
+    return {gap:tile.top-toggle.bottom,land:c.getPropertyValue('--mp-jigg-metal').trim(),sea:c.getPropertyValue('--mp-jigg-face').trim(),round:tick.querySelector('path').getAttribute('stroke-linecap'),tileRadius:getComputedStyle(e.querySelector('button')).borderRadius,badgeRadius:getComputedStyle(tick).borderRadius,badgeBackground:getComputedStyle(tick).backgroundColor};
    });
    assert.ok(details.gap>=4&&details.gap<=10,JSON.stringify(details));
    assert.equal(details.round,'round');
+   assert.equal(details.tileRadius,'999px');
+   assert.equal(details.badgeRadius,'50%');
+   assert.notEqual(details.badgeBackground,'rgba(0, 0, 0, 0)');
    assert.deepEqual([details.land,details.sea],theme==='light'?['#243e60','#b3cbe2']:['#ebf6ff','#6b99c4']);
    assert.ok(look.fits,'category labels and checks fit inside the tiles');
    assert.deepEqual(look.borders,['0px','0px','0px','0px','0px']);
