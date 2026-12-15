@@ -13831,10 +13831,6 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox{max-width:550px;margin-inline:auto;padding:0 12px calc(var(--mpd-clear,80px) + 24px)}
 .dmx-inbox-h{height:52px;justify-content:space-between;padding:0 4px}
 .dmx-inbox-h h2{margin:0;font:700 28px/1.1 var(--font);letter-spacing:-.04em;color:var(--ink)}
-.dmx-inbox-h .dmx-inbox-brand{height:1.1em;display:flex;align-items:center;flex:none;-webkit-user-select:none;user-select:none}
-.dmx-inbox-brand>img{display:block;height:.92em;width:auto;-webkit-user-drag:none;-webkit-touch-callout:none;pointer-events:none}
-.dmx-inbox-brand>img.dmx-brand-day,[data-theme="light"] .dmx-inbox-brand>img.dmx-brand-night{display:none}
-[data-theme="light"] .dmx-inbox-brand>img.dmx-brand-day{display:block}
 .dmx-inbox-actions{display:flex;gap:8px}
 .dmx-inbox .dmx-new{position:relative;height:32px;min-height:32px;padding:0 12px;border:0;border-radius:var(--r-pill);background:#f8fbff;color:#0a1230;font-size:13px;box-shadow:0 3px 12px rgba(130,175,230,.18)}
 .dmx-inbox .dmx-new::after{content:"";position:absolute;inset:-6px 0}
