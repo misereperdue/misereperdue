@@ -16,7 +16,7 @@ const calls = [];
 
 async function context(browser, extraInit, arg) {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark', serviceWorkers: 'block' });
-  await c.addInitScript(() => { localStorage.setItem('chat_token', 'test-only'); localStorage.setItem('theme', 'dark'); localStorage.setItem('mp_receipt', 'buyer@example.com'); localStorage.setItem('mp_taxloc', JSON.stringify({ country: 'CA', postal: 'M5H 1A1' })); document.documentElement && document.documentElement.setAttribute('data-theme', 'dark'); });
+  await c.addInitScript(() => { localStorage.setItem('chat_token', 'test-only'); localStorage.setItem('mp_theme', 'dark'); localStorage.setItem('mp_receipt', 'buyer@example.com'); localStorage.setItem('mp_taxloc', JSON.stringify({ country: 'CA', postal: 'M5H 1A1' })); document.documentElement && document.documentElement.setAttribute('data-theme', 'dark'); });
   if (extraInit) await c.addInitScript(extraInit, arg);
   await c.routeWebSocket(/api\.misereperdue\.com/, (s) => { setTimeout(() => s.send(JSON.stringify({ t: 'hello', you: me, messages: [] })), 50); });
   await c.route('**/*', async (r) => {
@@ -60,7 +60,7 @@ async function context(browser, extraInit, arg) {
   });
   return c;
 }
-const sheet = (p) => p.locator('.mp-ntf-morph .pay');
+const sheet = (p) => p.locator('.mp-checkout-page .pay');
 
 (async () => {
   const browser = await pw.chromium.launch({ executablePath: process.env.MP_CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
@@ -81,7 +81,16 @@ const sheet = (p) => p.locator('.mp-ntf-morph .pay');
   await p.locator('#product .size-opt, #product [data-size]').filter({ hasText: '1,100' }).first().click().catch(() => {});
   await p.locator('#stars-buy').click();
   await sheet(p).locator('.fake-ece').waitFor({ timeout: 10000 });
-  assert.equal((await p.locator('.mp-ntf-morph .mp-profile-bar-head>strong').innerText()).trim(), 'Stars');
+  assert.equal((await p.locator('.mp-checkout-head h1' ).innerText()).trim(), 'Checkout');
+  assert.equal(await p.locator('.mp-ntf-morph').count(),0,'checkout must not open the dock morph');
+  const page=p.locator('.mp-checkout-page');
+  const bounds=await page.boundingBox();assert.ok(bounds.width>=389&&bounds.height>=800,'checkout owns the viewport');
+  const entry=await p.evaluate(()=>history.state?.mpCheckoutPage);assert.ok(entry);
+  await page.getByRole('button',{name:'Back',exact:true}).click();await page.waitFor({state:'detached'});
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'stars-buy');
+  await p.locator('#stars-buy').click();await sheet(p).locator('.fake-ece').waitFor();
+  await p.goBack();await page.waitFor({state:'detached'});
+  await p.locator('#stars-buy').click();await sheet(p).locator('.fake-ece').waitFor();
   const starsIntent = calls.find((x) => x.path === '/api/stripe/intent');
   assert.equal(starsIntent.auth, 'Bearer test-only'); assert.equal(starsIntent.body.product, 'stars');
   const pack0 = starsIntent.body.pack;
@@ -159,7 +168,7 @@ const sheet = (p) => p.locator('.mp-ntf-morph .pay');
   p = await c.newPage(); p.on('pageerror', (e) => errors.push(String(e)));
   await openBag(p);
   await sheet(p).locator('[name="line1"]').waitFor({ state: 'visible', timeout: 10000 });
-  assert.equal((await p.locator('.mp-ntf-morph .mp-profile-bar-head>strong').innerText()).trim(), 'Checkout');
+  assert.equal((await p.locator('.mp-checkout-head h1').innerText()).trim(), 'Checkout');
   assert.equal(await sheet(p).locator('.pay-hero.is-show').count(), 1, 'one item gets the Showcase look');
   assert.match(await text(sheet(p).locator('.pay-show-t')), /V_V Mask One size · ships September 2027 CA\$160/);
   assert.match(await text(sheet(p).locator('.pay-totals')), /Shipping After address/);
@@ -202,7 +211,7 @@ const sheet = (p) => p.locator('.mp-ntf-morph .pay');
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('mp_cart')).length), 0, 'bag emptied');
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('mp_ship')).postal_code), 'M5H 1A1', 'address remembered on this device');
   await shot(p, 'clothing-done');
-  await p.locator('.mp-ntf-morph .pay-close').click();
+  await p.locator('.mp-checkout-page .pay-close').click();
   await p.waitForTimeout(700);
   assert.equal(await p.locator('#checkout-btn').isVisible(), false, 'no Purchase button on an empty bag');
   await c.close();
