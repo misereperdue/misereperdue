@@ -15,7 +15,7 @@ var EMOJI_MAX = 800;
 var SHELL = [
   "/",
   "/webapp.json?v=25",
-  "/css/site.css?v=1427",
+  "/css/site.css?v=1428",
   "/js/theme.js?v=14",
   "/js/rain.js?v=28",
   "/js/emoji.js?v=2",

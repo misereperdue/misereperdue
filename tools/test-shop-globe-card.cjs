@@ -16,6 +16,11 @@ try{for(const theme of ['light','dark']){
  const grid=p.locator('#shop-grid'), card=grid.locator('.globe-promo');
  await grid.locator('[data-product]').first().waitFor();
  await p.waitForFunction(()=>!document.elementFromPoint(180,320)?.closest('#mp-splash')&&!document.documentElement.matches('.mp-loading,.mp-show-splash'));
+ const outline=await grid.locator('.product-card.is-mask .tile-wrap').evaluate(el=>{
+   const s=getComputedStyle(el,'::after');return {content:s.content,shadow:s.boxShadow};
+ });
+ if(theme==='light'){assert.notEqual(outline.content,'none');assert.match(outline.shadow,/inset/);}
+ else assert.equal(outline.content,'none');
  const vipTile=grid.locator('.product-card.is-vip img');
  await vipTile.scrollIntoViewIfNeeded();
  await p.waitForFunction(()=>document.querySelector('#shop-grid .product-card.is-vip img')?.naturalWidth===384);

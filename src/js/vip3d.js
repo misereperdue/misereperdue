@@ -196,7 +196,14 @@ var MPVip3D=(function(){
       const camera=new T.PerspectiveCamera(38,1,.1,100);scene=new T.Scene();scene.add(card);
       const pm=new T.PMREMGenerator(renderer),room=new R.RoomEnvironment();
       env=pm.fromScene(room,.04);room.dispose?.();pm.dispose();scene.environment=env.texture;
-      for(const [color,intensity,x,y,z] of [[0xfff3e3,2.0,2.1,3,5],[0xadcaff,1.7,-3,0,-4]]){const light=new T.DirectionalLight(color,intensity);light.position.set(x,y,z);scene.add(light);}
+      const key=new T.DirectionalLight(0xfff3e3,2),rim=new T.DirectionalLight(0xadcaff,1.7);
+      scene.add(key,rim);
+      function aimLights(yaw){
+        // Sweep the reflection across the metal as the pass rotates, without
+        // pulsing its brightness or affecting the camera/material fit.
+        key.position.set(2.1+1.32*Math.sin(yaw+.52),3+.48*Math.sin(yaw-.28),4.8+.48*Math.cos(yaw+.18));
+        rim.position.set(-3-.55*Math.sin(yaw-.40),.35*Math.cos(yaw),-4-.35*Math.cos(yaw+.22));
+      }
       host.appendChild(renderer.domElement);
       const sized=()=>{const w=host.clientWidth||300,h=host.clientHeight||375;camera.aspect=w/h;camera.position.z=Math.max(4.72,4.93/camera.aspect)/(2*Math.tan(19*Math.PI/180));camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.domElement.style.width=w+"px";renderer.domElement.style.height=h+"px";kick();};
       let first=true,rx=reduce.matches?0:.07,ry=reduce.matches?0:-.14,speed=0,drag=null,resumeAt=performance.now();
@@ -208,7 +215,7 @@ var MPVip3D=(function(){
           ry+=(speed+.0035*resume)*dt/16.7;
           speed*=Math.pow(.85,dt/16.7);if(Math.abs(speed)<.0004)speed=0;
         }
-        card.rotation.set(rx,ry,0);renderer.render(scene,camera);
+        card.rotation.set(rx,ry,0);aimLights(ry);renderer.render(scene,camera);
         if(first){first=false;renderer.domElement.style.visibility="";placeholder.remove();window.dispatchEvent(new Event("mp-3d-ready"));}
         if(!drag&&!reduce.matches)kick();
       };
