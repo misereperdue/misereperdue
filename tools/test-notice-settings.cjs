@@ -57,8 +57,8 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
     return {border:card.borderTopWidth,shadow:card.boxShadow,blur:card.backdropFilter||card.webkitBackdropFilter,fill:card.backgroundImage,radius:bubble.borderTopLeftRadius,bubble:bubble.backgroundColor};
    });
    assert.equal(skin.border,'0px');
-   assert.equal(skin.shadow,'none');
-   assert.match(skin.blur,/blur\(16px\)/);
+   assert.doesNotMatch(skin.shadow,/inset/,'only an outer shadow, no card rim');
+   assert.match(skin.blur,/blur\(8px\)/);
    assert.match(skin.fill,/gradient/);
    assert.equal(skin.radius,'50%');
    assert.notEqual(skin.bubble,'rgba(0, 0, 0, 0)');

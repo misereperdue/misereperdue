@@ -13219,12 +13219,12 @@ html body .fd-car-cell:not(.is-top) .fd-ph{filter:brightness(var(--fd-dim,.82));
 html.mp-bnav:not(.mpd-typing) #journal .chat-inputrow{--cr-up:66px}
 /* Settings like the dashboard (per dc, Dec 6b): each section is a frosted box (light glass in light mode, dark
    glass in dark mode) with no outline, a tinted icon bubble, small uppercase labels and borderless filled fields */
-.mp-profile-bar{--set-box:rgba(245,248,255,.33);--set-sheen:linear-gradient(147deg,rgba(255,255,255,.53),rgba(255,255,255,.08) 68%);--set-solid:rgba(118,118,128,.12)}
-html[data-theme="dark"] .mp-profile-bar{--set-box:rgba(18,26,49,.48);--set-sheen:linear-gradient(147deg,rgba(207,227,255,.16),rgba(180,206,249,.03) 68%);--set-solid:rgba(255,255,255,.07)}
+.mp-profile-bar{--set-box:rgba(61,82,110,.13);--set-sheen:linear-gradient(180deg,#ffffff45,#b9d0f00b);--set-shadow:0 5px 13px #2f456612;--set-solid:rgba(118,118,128,.12)}
+html[data-theme="dark"] .mp-profile-bar{--set-box:rgba(15,24,45,.64);--set-sheen:linear-gradient(180deg,#e3eeff24,#a8c0ff04);--set-shadow:0 5px 14px #0005;--set-solid:rgba(255,255,255,.07)}
 /* a very slight edge on every settings box, the same hairline as the post options menu (per dc, Dec 9) */
 .mp-profile-bar{--set-rim:color-mix(in srgb,var(--ink) 7%,transparent)}
 html[data-theme="dark"] .mp-profile-bar{--set-rim:rgba(255,255,255,.08)}
-html body .mp-profile-bar .mp-settings-group{margin:0 0 12px;border:0;border-radius:var(--r-4);background:var(--set-sheen) var(--set-box);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);box-shadow:none}
+html body .mp-profile-bar .mp-settings-group{margin:0 0 12px;border:0;border-radius:var(--r-4);background:var(--set-sheen) var(--set-box);-webkit-backdrop-filter:blur(8px) saturate(135%);backdrop-filter:blur(8px) saturate(135%);box-shadow:var(--set-shadow)}
 html body .mp-profile-bar .mp-settings-group>summary{gap:12px;padding:12px 16px;min-height:64px;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html body .mp-profile-bar .mp-settings-group>summary strong{font-size:15px;font-weight:700;letter-spacing:-.01em;font-family:var(--font)}
 html body .mp-profile-bar .mp-settings-group>summary small{font-size:13px}
@@ -13239,7 +13239,7 @@ html body .mp-profile-bar .mp-settings-group>summary:active>svg{background:color
 .mp-profile-bar .mp-settings-group[data-settings="VIP"]{--set-ac:#9a7420}
 html[data-theme="dark"] body .mp-profile-bar .mp-settings-group{--set-hi:color-mix(in srgb,var(--set-ac) 45%,#fff)}
 /* the open section washes in its colour (dc picked style 4, Dec 8) */
-html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut){background-image:radial-gradient(ellipse at 15% 0%,color-mix(in srgb,var(--set-ac) 14%,transparent),transparent 76%),var(--set-sheen)}
+html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut){background-image:radial-gradient(ellipse at 15% 0%,color-mix(in srgb,var(--set-ac) 8%,transparent),transparent 72%),var(--set-sheen)}
 html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary strong{color:var(--set-hi)}
 html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary>svg{background:color-mix(in srgb,var(--set-ac) 15%,transparent);color:var(--set-hi)}
 html body .mp-profile-bar .mp-settings-content{gap:12px;padding:4px 16px 16px}
