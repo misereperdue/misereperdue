@@ -9,7 +9,7 @@ const message=(id,delta,extra)=>({id,user:'other',text:'test only',ts:t+delta,..
 (async()=>{
  const b=await (engine==='webkit'?pw.webkit.launch():pw.chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}));
  try {for(const theme of ['light','dark']){
-   const c=await b.newContext({...pw.devices['iPhone 13'],viewport:{width:theme==='light'?360:390,height:844},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
+   const c=await b.newContext({...pw.devices['iPhone 13'],viewport:{width:theme==='light'?360:390,height:844},colorScheme:theme,reducedMotion:theme==='dark'?'reduce':'no-preference',serviceWorkers:'block'});
    let ws, muted=false, backlog=[message('g-old',-1000)];
    const online=[me,...['alexa','riley','mika','jules'].map(username=>({username,status:'online'})),{username:'hiddenfixture',status:'invisible'}];
    await c.addInitScript(()=>{localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');});
@@ -58,8 +58,24 @@ const message=(id,delta,extra)=>({id,user:'other',text:'test only',ts:t+delta,..
    assert.equal(await head.locator('[data-glass=globe]').count(),1);
    const bell=head.locator('.dmx-notify');
    await p.waitForFunction(()=>!document.querySelector('.dmx-room-nav .dmx-notify').disabled);
+   await bell.evaluate(b=>Promise.all(b.getAnimations().map(a=>a.finished.catch(()=>{}))));
+   const parity=await bell.evaluate(b=>{
+     const post=document.createElement("button");
+     post.className="fd-thb fd-thbell is-on";
+     post.innerHTML=b.innerHTML;
+     document.body.appendChild(post);
+     const read=x=>{const css=getComputedStyle(x);return [css.backgroundColor,css.color,css.borderRadius,css.width,css.height,getComputedStyle(x.querySelector("svg")).width,x.querySelectorAll("path").length];};
+     const current=read(b), reference=read(post);post.remove();
+     return {current,reference};
+   });
+   assert.deepEqual(parity.current.slice(0,3),parity.reference.slice(0,3),'same Globe post bell colors and shape');
+   assert.ok(parseInt(parity.current[3])<parseInt(parity.reference[3])&&parseInt(parity.current[5])<parseInt(parity.reference[5]),'chat circle and artwork are smaller');
+   assert.equal(parity.current.at(-1),2,'same two moving paths as the post bell');
    await bell.tap();
-   await p.waitForFunction(()=>document.querySelector('.dmx-room-nav .dmx-notify').getAttribute('aria-pressed')==='true');
+   await p.waitForFunction(()=>document.querySelector('.dmx-room-nav .dmx-notify')?.classList.contains('is-jingle'));
+   const play=await bell.evaluate(b=>[b,b.querySelector("svg"),b.querySelector("svg path:last-child")].map(el=>getComputedStyle(el).animationName));
+   assert.deepEqual(play,theme==='dark'?['none','none','none']:['fd-bell-press','fd-bell-swing','fd-bell-clap']);
+   await p.waitForFunction(()=>{const b=document.querySelector('.dmx-room-nav .dmx-notify');return b?.getAttribute('aria-pressed')==='true'&&!b.hasAttribute('aria-busy');});
    assert.equal(muted,true);
    const row=await head.evaluate(e=>({right:e.querySelector('.dmx-room-online').getBoundingClientRect().right,edge:e.getBoundingClientRect().right}));
    assert.ok(row.right<=row.edge);

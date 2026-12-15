@@ -87,21 +87,32 @@
     return buttons.length ? '<span class="dmx-head-avatars' + (group ? ' dmx-head-avatars-stack' : '') + '">' + buttons.join("") + '</span>' : "";
   }
   var presence = null, presenceRequest = null, presenceAt = 0, presenceTimer = 0;
-  var globeMute, globeMuteRequest = null, mutePending = new Set();
-  var BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/><path class="dmx-bell-slash" d="m4 4 16 16"/></svg>';
+  var globeMute, globeMuteRequest = null, mutePending = new Map();
+  var BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip"><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>';
   function notifyBell(key,state){
     var label=state===true?"Unmute chat notifications":"Mute chat notifications";
-    return '<button type="button" class="dmx-ib dmx-notify" data-act="notifications" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(state===true)+'"'+(typeof state!=="boolean"||mutePending.has(key)?" disabled":"")+'>'+BELL+'</button>';
+    return '<button type="button" class="dmx-ib dmx-notify fd-thb fd-thbell'+(state===false?' is-on':'')+'" data-act="notifications" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(state===true)+'"'+(typeof state!=="boolean"?" disabled":"")+'>'+BELL+'</button>';
+  }
+  function paintNotifyBell(bell,key,state){
+    if(!bell)return;
+    var pending=mutePending.has(key), muted=mutePending.get(key)??state;
+    bell.disabled=typeof state!=="boolean";
+    if(pending)bell.setAttribute("aria-busy","true");else bell.removeAttribute("aria-busy");
+    bell.classList.toggle("is-on",muted===false);
+    bell.setAttribute("aria-pressed",String(muted===true));
+    bell.title=muted===true?"Unmute chat notifications":"Mute chat notifications";
+    bell.setAttribute("aria-label",bell.title);
   }
   function paintGlobeBell(){
-    var old=chat?.querySelector(".dmx-room-nav .dmx-notify"), key=String(globeMute)+":"+mutePending.has("globe");
-    if(old && old._dmxStateKey!==key){
-      // Keep actual button and focus while an in-flight preference resolves.
-      old._dmxStateKey=key;old.disabled=typeof globeMute!=="boolean"||mutePending.has("globe");
-      old.setAttribute("aria-pressed",String(globeMute===true));
-      old.title=globeMute===true?"Unmute chat notifications":"Mute chat notifications";
-      old.setAttribute("aria-label",old.title);
-    }
+    paintNotifyBell(chat?.querySelector(".dmx-room-nav .dmx-notify"),"globe",globeMute);
+  }
+  // Same press, swing and clapper keyframes as the bell on a Globe post.
+  function jingleChatBell(bell){
+    if(!bell)return;
+    try{window.haptic?window.haptic(8):navigator.vibrate?.(8);}catch(_){}
+    clearTimeout(bell._dmxJingle);
+    bell.classList.remove("is-jingle");void bell.offsetWidth;bell.classList.add("is-jingle");
+    bell._dmxJingle=setTimeout(function(){bell.classList.remove("is-jingle");},1100);
   }
   function updateGlobeMute(){
     var owner=low(me()?.username);
@@ -906,11 +917,7 @@
         notifyBell(t.id,t.notificationsMuted);
       if(old===focus)h.querySelector(".dmx-notify")?.focus({preventScroll:true});
     }
-    var bell=h.querySelector(".dmx-notify"), muted=t.notificationsMuted===true;
-    bell.disabled=typeof t.notificationsMuted!=="boolean"||mutePending.has(t.id);
-    bell.setAttribute("aria-pressed",String(muted));
-    bell.title=muted?"Unmute chat notifications":"Mute chat notifications";
-    bell.setAttribute("aria-label",bell.title);
+    paintNotifyBell(h.querySelector(".dmx-notify"),t.id,t.notificationsMuted);
     var hd = pane.querySelector(".dmx-head.open");
     hd && renderDrop(t);
     if (!skipFilter) paintFilter();
@@ -1227,7 +1234,9 @@
     var owner=low(me()?.username), key=t?t.id:"globe", state=t?t.notificationsMuted:globeMute;
     if(!owner||typeof state!=="boolean"||mutePending.has(key))return;
     var route=t?"/api/dms/"+encodeURIComponent(t.id)+"/notifications":"/api/chat/notifications";
-    mutePending.add(key);if(t)renderHead(true);else paintGlobeBell();
+    mutePending.set(key,!state);
+    if(t)renderHead(true);else paintGlobeBell();
+    jingleChatBell(t?pane?.querySelector(".dmx-head .dmx-notify"):chat?.querySelector(".dmx-room-nav .dmx-notify"));
     api(route,{muted:!state}).then(function(j){
       if(low(me()?.username)!==owner)return;
       if(!j?.ok||typeof j.notificationsMuted!=="boolean")throw Error("notification preference");
