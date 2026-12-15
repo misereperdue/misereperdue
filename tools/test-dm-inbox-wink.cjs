@@ -52,25 +52,36 @@ fs.mkdirSync(out,{recursive:true});
    const type=await status.evaluate(e=>({caps:getComputedStyle(e).textTransform,font:getComputedStyle(e).fontFamily,size:getComputedStyle(e).fontSize,text:e.textContent}));
    assert.equal(type.caps,'uppercase');assert.match(type.font,/mono/i);assert.equal(type.size,'9px');assert.equal(type.text,'Online');
    await page.screenshot({path:path.join(out,engine+'-'+theme+'.png')});
-   if(!reduce)await page.waitForFunction(()=>document.querySelector('.dmx-inbox-loading .mp-pr-eyes')?.getAnimations().some(a=>a.effect.getTiming().iterations===Infinity),null,{polling:50,timeout:5000});
+   if(!reduce)await page.waitForFunction(()=>document.querySelector('.dmx-inbox-loading .mp-pr-eyes')?.getAnimations().some(a=>a.effect.getTiming().iterations===1),null,{polling:50,timeout:5000});
    else assert.equal(await eyes.evaluate(e=>e.getAnimations({subtree:true}).length),0);
    assert.equal(await page.evaluate(()=>MPStatus.set('dnd')),true);
    assert.equal(await status.textContent(),'Do Not Disturb');
    assert.ok(await status.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'longest status fits the nav pill at 375px');
    const animation=await eyes.evaluate(e=>{window.fixtureWink=e.getAnimations({subtree:true})[0];return !!window.fixtureWink;});
+   if(!reduce){
+     assert.equal(animation,true);
+     await page.evaluate(()=>window.fixtureWink.finished);
+     assert.equal(await eyes.evaluate(e=>e.getAnimations({subtree:true}).length),0,'the wink rests after one cycle');
+   }
+   const position=await eyes.evaluate(e=>{
+     const mark=e.getBoundingClientRect(),pills=document.querySelector('.dmx-inbox-filters').getBoundingClientRect();
+     return {offset:Math.abs(mark.left+mark.width/2-pills.left-pills.width/2),gap:mark.top-pills.bottom};
+   });
+   assert.ok(position.offset<=1,'loader centers beneath the filters');
+   assert.ok(position.gap>=12&&position.gap<=32,'loader sits just below the filters');
    release();
    if(reduce)await page.getByText('No conversations yet.').waitFor();
    else{
      await page.getByRole('button',{name:'Retry'}).waitFor();
      assert.equal(await loading.count(),0);
      assert.equal(animation,true);
-     assert.equal(await page.evaluate(()=>window.fixtureWink.playState),'idle');
+     assert.ok(['idle','finished'].includes(await page.evaluate(()=>window.fixtureWink.playState)));
      await page.getByRole('button',{name:'Retry'}).click();
      await page.locator('[data-open="inbox-fixture"]').waitFor();
    }
    assert.equal(await loading.count(),0);
    assert.deepEqual(errors,[]);
-   console.log(engine,theme,'small shared wink, status typography, clean loader lifecycle');
+   console.log(engine,theme,'centered one-shot wink, status typography, clean loader lifecycle');
    await c.close();
   }
  }finally{await browser.close();}
