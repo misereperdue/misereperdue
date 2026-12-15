@@ -1,0 +1,81 @@
+// Verify the actual Settings sheet without registering a real push endpoint.
+const {chromium,devices}=require('playwright'), assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
+const root=path.join(__dirname,'..'),origin='https://misereperdue.com';
+const contentTypes={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.webp':'image/webp','.json':'application/json'};
+const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:true,signature:'<p>Existing signature</p>'};
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox']});
+ try{
+ for(const theme of ['light','dark'])for(const installed of [false,true]){
+  const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
+  const requests=[],errors=[];
+  await c.addInitScript(({theme,installed})=>{
+   localStorage.setItem('mp_theme',theme);localStorage.setItem('chat_token','fixture');localStorage.setItem('mp-icon-sounds','on');
+   sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');
+   Object.defineProperty(navigator,'standalone',{value:installed});
+   if(installed){
+    window.fixturePushPermission='granted';let sub=null;
+    Object.defineProperty(Notification,'requestPermission',{value:()=>Promise.resolve(window.fixturePushPermission)});
+    Object.defineProperty(navigator.serviceWorker,'ready',{value:Promise.resolve({pushManager:{
+     getSubscription:async()=>sub,subscribe:async()=>sub={endpoint:'https://example.invalid/fixture',toJSON(){return {endpoint:this.endpoint,keys:{p256dh:'stub',auth:'stub'}};},unsubscribe:async()=>{sub=null;return true;}}
+    }})});
+   }
+  },{theme,installed});
+  await c.routeWebSocket(/api\.misereperdue\.com/,ws=>setTimeout(()=>ws.send(JSON.stringify({t:'hello',you:me,messages:[],online:1,caps:{dm:1}})),30));
+  await c.route('**/*',async r=>{
+   const u=new URL(r.request().url());
+   if(u.origin===origin){
+    const f=path.join(root,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));
+    if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:contentTypes[path.extname(f)]||'application/octet-stream'});
+    return r.fulfill({status:404,body:''});
+   }
+   if(u.hostname!=='api.misereperdue.com')return r.abort();
+   const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'};
+   if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
+   if(r.request().method()==='POST')requests.push(u.pathname);
+   return r.fulfill({json:{ok:true,user:me,ticket:'fixture',messages:[],threads:[],users:[],posts:[],notifications:[],unread:0},headers});
+  });
+  const p=await c.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(origin+'/#journal');
+  await p.waitForFunction(()=>window.MPChat?.getMe()?.username==='fixture');
+  await p.evaluate(()=>MPChat.openUserSheet('fixture'));
+  await p.locator('.mp-profile-summary-open').waitFor();
+  await p.evaluate(()=>document.querySelector('.mp-profile-bar')._edit());
+  const sheet=p.locator('.mp-profile-bar .chat-sheet');
+  const profile=sheet.locator('[data-settings=Profile]');
+  await profile.waitFor();
+  assert.equal(await sheet.locator('[data-settings="Signature"], .sig-bubble, .sig-show-row').count(),0);
+  assert.equal(await sheet.locator('[data-settings="Account"]').count(),1);
+  await profile.locator('summary').click();
+  const notices=sheet.locator('[data-settings=Notifications]');
+  await notices.locator('summary').click();
+  const sounds=notices.getByRole('switch',{name:'Icon sounds'});
+  assert.equal(await sounds.getAttribute('aria-checked'),'true');
+  await sounds.click();assert.equal(await sounds.getAttribute('aria-checked'),'false');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('mp-icon-sounds')),'off');
+  const push=notices.getByRole('switch',{name:'Push notifications'});
+  if(installed){
+   await push.click();await p.waitForFunction(()=>document.querySelector('[aria-label="Push notifications"][role="switch"]')?.getAttribute('aria-checked')==='true');
+   await p.waitForFunction(()=>!document.querySelector('[aria-label="Push notifications"][role="switch"]')?.disabled);
+   assert(requests.includes('/api/push/subscribe'));
+   if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-installed.png')});
+   await push.click();
+   await p.waitForFunction(()=>!document.querySelector('[aria-label="Push notifications"][role="switch"]')?.disabled);
+   assert.equal(await push.getAttribute('aria-checked'),'false');
+   assert(requests.includes('/api/push/unsubscribe'));
+   await p.evaluate(()=>window.fixturePushPermission='denied');await push.click();
+   await notices.getByText('Allow notifications in device settings.',{exact:true}).waitFor();
+   assert.equal(await push.getAttribute('aria-checked'),'false');
+  }else{
+   assert.equal(await push.count(),0);
+   await notices.getByText('Add to Home Screen, then open.',{exact:true}).waitFor();
+   assert(!requests.some(x=>x.startsWith('/api/push/')));
+   if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-browser.png')});
+  }
+  assert.equal(await notices.locator('.mp-notice-row').count(),2);
+  assert.deepEqual(errors,[]);
+  await c.close();
+ }
+ console.log('Notification settings: both themes, Home Screen guidance, push toggling and errors, icon sounds; no Signature editor');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
