@@ -1352,9 +1352,9 @@ var MPShop = (function () {
     }
     withPay().then(function (pay) {
       if (btn) btn.removeAttribute("aria-busy");
-      if (product === "vip") pay.vip(after);
-      else if (product === "stars") pay.stars(pack, after);
-      else pay.clothing(after);
+      if (product === "vip") pay.vip(after,btn);
+      else if (product === "stars") pay.stars(pack,after,btn);
+      else pay.clothing(after,btn);
     }, function () {
       if (btn) btn.removeAttribute("aria-busy");
       if (err) err.textContent = "Couldn't open checkout. Check your connection and try again.";
