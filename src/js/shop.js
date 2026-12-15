@@ -735,8 +735,6 @@ var MPShop = (function () {
      window.MPAuthUser) on every sign-in/out; before that we go by the stored token. */
   var GP_ARROW =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="shake"><path d="M18.5 12L4.99997 12"/><path d="M13 18C13 18 19 13.5811 19 12C19 10.4188 13 6 13 6"/></svg>';
-  var GP_CHECK =
-    '<svg class="gp-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg>';
   function gpSignedIn() {
     if (window.MPAuthUser !== undefined) return !!window.MPAuthUser;
     try {
@@ -746,21 +744,20 @@ var MPShop = (function () {
     }
   }
   // The compact Shop intro keeps the original Globe art, live presence, and account shortcuts.
-  var gpOpen = false;
+  var gpOpen = false, gpCanvas = null;
   function gpCard() {
     var globe = window.MPGlassIcon ? MPGlassIcon("globe", "gp-feature-ico") : "",
       chat = window.MPGlassIcon ? MPGlassIcon("message", "gp-feature-ico") : "";
-    return '<details class="globe-promo"' + (gpOpen ? ' open' : '') + '>' +
+    return '<details class="globe-promo"' + (gpSignedIn() ? ' hidden' : gpOpen ? ' open' : '') + '>' +
       '<summary class="gp-photo"><canvas class="gp-canvas" aria-hidden="true"></canvas>' +
       '<span class="gp-text"><span class="gp-live"><i aria-hidden="true" hidden></i><span>Community</span></span>' +
-      '<strong class="gp-title">Globe &amp; Chat</strong><span class="gp-line">Public posts. Private chats.</span></span>' +
+      '<strong class="gp-title">A global community</strong><span class="gp-line">Sign up for early access to Globe &amp; Chat.</span></span>' +
       '<span class="gp-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary>' +
       '<div class="gp-detail">' +
       '<button type="button" class="gp-feature" data-gp-view="forum">' + globe + '<span><b>Explore Globe</b><small>Discover posts, reply and join the live public room.</small></span>' + GP_ARROW + '</button>' +
       '<button type="button" class="gp-feature" data-gp-view="journal">' + chat + '<span><b>Open Chat</b><small>Send DMs, start a group or hop on a voice call.</small></span>' + GP_ARROW + '</button>' +
-      '<p class="gp-update" hidden></p>' +
       '<div class="gp-acts"><button type="button" class="gp-acct">Sign up' + GP_ARROW + '</button>' +
-      '<span class="gp-faces" aria-hidden="true" hidden></span><button type="button" class="gp-me" data-act="profile" aria-label="Your profile" hidden></button></div></div></details>';
+      '<span class="gp-faces" aria-hidden="true" hidden></span></div></div></details>';
   }
   var gpData = { at: 0, posts: null, p: null };
   function gpFeed() {
@@ -772,10 +769,6 @@ var MPShop = (function () {
       .then(function () { gpData.at = Date.now(); gpData.p = null; gpPaint(); });
     loadPins(gpPaint);
   }
-  function gpSeen() { try { return +localStorage.getItem("mp-globe-seen") || 0; } catch (e) { return 0; } }
-  function gpMarkSeen() { if (/^#?forum\b/.test(location.hash.replace(/^#\/?/, ""))) try { localStorage.setItem("mp-globe-seen", String(Date.now())); } catch (e) {} }
-  window.addEventListener("hashchange", gpMarkSeen);
-  gpMarkSeen();
   function gpK(n) { return n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
   /* Waving flag (per dc, Dec 8): the buyer's own country flag ripples like cloth in checkout and in the bag,
      nowhere else. The artwork is the same on every system: self-hosted SVGs (img/flags/, from flag-icons, MIT),
@@ -871,33 +864,16 @@ var MPShop = (function () {
   }
   function gpPaint() {
     var e = document.querySelector("#shop-grid .globe-promo");
-    if (!e) return;
-    var on = gpSignedIn(),
-      u = window.MPAuthUser,
-      st = pins.stats || {},
-      posts = gpData.posts || [],
-      live = e.querySelector(".gp-live"),
-      l = e.querySelector(".gp-update"),
-      a = e.querySelector(".gp-acct"),
-      f = e.querySelector(".gp-faces");
+    if (!e || e.hidden) return;
+    var st = pins.stats || {}, posts = gpData.posts || [], live = e.querySelector(".gp-live"), f = e.querySelector(".gp-faces");
     if (live) {
       live.firstElementChild.hidden = !(st.online > 0);
       live.lastElementChild.textContent = st.online > 0 ? gpK(st.online) + " online" : "Community";
     }
-    var name = on && u && u.username ? String(u.username).toLowerCase() : "";
-    var line;
-    if (on) {
-      var seen = gpSeen(),
-        n = seen ? posts.filter(function (p) { return +p.createdAt > seen && (!name || String(p.author || "").toLowerCase() !== name); }).length : 0;
-      line = !posts.length ? "You\u2019re already signed up" + GP_CHECK : n ? (n >= 15 ? "15+" : n) + " new post" + (n === 1 ? "" : "s") + " since you left" : seen ? "You\u2019re all caught up" + GP_CHECK : "See what\u2019s new on the Globe";
-    }
-    if (l) { l.hidden = !line; if (line && l.innerHTML !== line) l.innerHTML = line; }
-    var cta = (on ? "Post" : "Sign up") + GP_ARROW;
-    if (a && a.innerHTML !== cta) a.innerHTML = cta;
     if (f) {
       var C = window.MPChat, who = [], seenN = {};
-      if (!on && C && C.avatarNode) posts.forEach(function (p) { var k = String(p.author || "").toLowerCase(); if (k && !seenN[k] && who.length < 3) { seenN[k] = 1; who.push(p); } });
-      var key = on ? "" : who.map(function (p) { return p.author; }).join(",") + "|" + (st.members || 0);
+      if (C && C.avatarNode) posts.forEach(function (p) { var k = String(p.author || "").toLowerCase(); if (k && !seenN[k] && who.length < 3) { seenN[k] = 1; who.push(p); } });
+      var key = who.map(function (p) { return p.author; }).join(",") + "|" + (st.members || 0);
       if (f._k !== key) {
         f._k = key;
         f.innerHTML = "";
@@ -905,61 +881,24 @@ var MPShop = (function () {
         var more = (st.members || 0) - who.length;
         who.length && more > 0 && f.insertAdjacentHTML("beforeend", "<small>+" + gpK(more) + "</small>");
       }
-      f.hidden = on || !f.childNodes.length;
+      f.hidden = !f.childNodes.length;
     }
   }
   function gpAuth() {
     var e = document.querySelector("#shop-grid .globe-promo");
     if (!e) return;
-    var on = gpSignedIn();
-    gpMe(e, on);
-    e.setAttribute("data-auth", on ? "in" : "out");
+    e.hidden = gpSignedIn();
+    if (e.hidden) {
+      gpOpen = false;
+      e.open = false;
+      if (globeStop) globeStop();
+      globeStop = gpCanvas = null;
+      return;
+    }
+    var cv = e.querySelector(".gp-canvas");
+    if (cv !== gpCanvas || !globeStop) { gpCanvas = cv; mountGlobe(cv); }
     gpPaint();
     gpFeed();
-  }
-  // Signed in (per dc): the user's avatar + active badge sit bottom-right, level
-  // with the pill row, built with chat.js's own avatar/badge renderers. Rebuilt
-  // only when the user, avatar or badge changes (chat.js re-emits "mp-auth"
-  // whenever it redraws its own profile avatar).
-  function gpMe(e, on) {
-    var m = e.querySelector(".gp-me"),
-      u = on && window.MPAuthUser,
-      C = window.MPChat;
-    if (!m) return;
-    if (!u || !C || !C.avatarNode) return ((m.hidden = !0), (m.innerHTML = ""), void (m._k = ""));
-    var v = u.hasAvatarImg ? u.avatarV : void 0,
-      b = (C.badgeFor && C.badgeFor(u)) || "",
-      k = [u.username, v, window._myAvatarDataUrl ? window._myAvatarDataUrl.length : 0, b].join("|");
-    m.hidden = !1;
-    if (m._k === k) return;
-    m._k = k;
-    var w = C.avatarNode(u.username, u.avatar, null, v);
-    b && w.insertAdjacentHTML("beforeend", b);
-    m.innerHTML = "";
-    m.appendChild(w);
-  }
-  // Signed in: the avatar opens your profile. Post goes to the Globe and presses its "New thread"
-  // button once it has rendered, pressing again if the Globe's own first render
-  // replaced it, until the composer is up (gives up after ~6 s).
-  function gpAct(act) {
-    if (!gpSignedIn()) return y("journal");
-    if ("read" === act) return y("forum");
-    /* Avatar (per dc): go to the Globe, then open your profile view there. */
-    if ("profile" === act) {
-      /* Bottom dock: the profile grows out of the dock right here, no trip to the Globe. */
-      if (document.documentElement.classList.contains("mp-bnav") && window.MPOpenMyProfileView && MPOpenMyProfileView()) return;
-      y("forum");
-      var tries = 0;
-      /* Start after the route's hashchange has fired: profiles close on navigation. */
-      return void setTimeout(function open() {
-        var bar = document.querySelector("#forum.on .chat-head");
-        if (bar && bar.getClientRects().length && window.MPOpenMyProfileView) return void window.MPOpenMyProfileView();
-        ++tries < 40 ? setTimeout(open, 100) : window.MPOpenProfile && window.MPOpenProfile();
-      }, 160);
-    }
-    y("forum");
-    /* Globe is the feed (#456): Post focuses its composer */
-    setTimeout(function () { window.MPFeed && MPFeed.compose && MPFeed.compose(); }, 160);
   }
   document.addEventListener("mp-auth", gpAuth);
   window.addEventListener("storage", function (e) {
@@ -1015,11 +954,13 @@ var MPShop = (function () {
               e.querySelectorAll("[data-gp-view]").forEach(function (n) {
                 n.onclick = function () { y(n.dataset.gpView); };
               });
-              e.querySelectorAll(".gp-acct, .gp-me").forEach(function (n) {
-                n.onclick = function () { gpAct(n.dataset.act); };
-              });
+              e.querySelector(".gp-acct").onclick = function () {
+                y("journal");
+                // Enter the existing register tab if the signed-out chat form is ready.
+                var register = document.querySelector("#journal .chat-tabs button[data-tab=register]");
+                if (register) register.click();
+              };
               gpAuth();
-              mountGlobe(e.querySelector(".gp-canvas"));
             }
             mountA2HS(t.querySelector(".a2hs"));
             mountCountdown(t.querySelector(".mp-cd"));

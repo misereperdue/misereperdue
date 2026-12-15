@@ -107,7 +107,22 @@ async function run(browser, theme, reduce){
     await skeleton.waitFor({state:"detached"});
     assert.equal(await busy(),null);
     await p.evaluate(()=>{window.MPOnlineCount=7;document.dispatchEvent(new Event('mp-chat-online-count'));});
-    assert.equal(await globePill.locator('.dmx-room-online').innerText(),'7 online');
+    const presence=globePill.locator('.dmx-room-online');
+    assert.equal(await presence.innerText(),'7 online');
+    const arrangement=await globePill.evaluate(pill=>{
+      const box=sel=>pill.querySelector(sel).getBoundingClientRect();
+      const row=box('.dmx-globe-info'), title=box('.dmx-head-t b'), badge=box('.dmx-room-online');
+      return {height:row.height,title:Math.round(title.right),presence:Math.round(badge.left),inset:Math.round(row.right-badge.right)};
+    });
+    assert.equal(arrangement.height,46,'Globe keeps the original compact header height');
+    assert(arrangement.title<arrangement.presence&&arrangement.inset<=12,'presence sits on the right without clipping the title');
+    await p.evaluate(()=>{window.MPOnlineCount=0;document.dispatchEvent(new Event('mp-chat-online-count'));});
+    assert.equal(await presence.innerText(),'0 online');
+    assert(await presence.evaluate(e=>e.classList.contains('is-empty')),'zero presence is neutral');
+    await p.evaluate(()=>{window.MPOnlineCount=undefined;document.dispatchEvent(new Event('mp-chat-online-count'));});
+    assert(await presence.isHidden(),'never show an invented online count');
+    await p.evaluate(()=>{window.MPOnlineCount=7;document.dispatchEvent(new Event('mp-chat-online-count'));});
+    if(screenshots)await globePill.screenshot({path:path.join(screenshots,engine+'-'+theme+'-globe-header.png')});
     await profileFrom(p.locator('[data-id="globe-real"] .chat-avatar-click'),globePill);
     await p.locator('.dmx-room-back').evaluate(el=>el.click());
     await p.locator('[data-open="solo-msgs"]').waitFor();

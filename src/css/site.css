@@ -1403,6 +1403,7 @@ textarea {
   --gp-bg:#e7ebf3;--gp-ink:#0a0f29;--gp-sub:rgba(10,18,48,.72);
   --gp-accent:#0a1230;--gp-cta-ink:#fff
 }
+#shop-grid .globe-promo[hidden]{display:none}
 .gp-photo{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;
   gap:var(--s-2);min-height:88px;padding:var(--s-3) var(--s-4);list-style:none;cursor:pointer;
   background:radial-gradient(ellipse at 85% 50%,color-mix(in srgb,var(--gp-accent) 12%,transparent),transparent 72%);
@@ -1416,11 +1417,12 @@ textarea {
 .gp-text{display:grid;gap:var(--s-1);min-width:0}
 .gp-title{font:650 var(--t-headline)/1.1 var(--font);letter-spacing:-.02em}
 .gp-line{font:400 var(--t-small)/1.2 var(--font);color:var(--gp-sub)}
-.gp-chevron{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:var(--r-pill);
-  background:color-mix(in srgb,var(--gp-bg) 86%,transparent)}
-.gp-chevron svg{width:17px;height:17px;transition:transform var(--d-fast)}
+.gp-chevron{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:var(--r-pill);
+  background:color-mix(in srgb,var(--gp-bg) 38%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gp-ink) 16%,transparent);
+  -webkit-backdrop-filter:var(--glass-clear);backdrop-filter:var(--glass-clear)}
+.gp-chevron svg{width:14px;height:14px;transition:transform var(--d-fast)}
 .globe-promo[open] .gp-chevron svg{transform:rotate(180deg)}
-.gp-photo:is(:hover,:active) .gp-chevron{background:var(--gp-bg)}
+.gp-photo:is(:hover,:active) .gp-chevron{background:color-mix(in srgb,var(--gp-bg) 60%,transparent)}
 .gp-detail{display:grid;gap:var(--s-2);padding:0 var(--s-3) var(--s-3)}
 .gp-feature{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--s-2);min-width:0;min-height:52px;
   padding:var(--s-2);background:color-mix(in srgb,var(--gp-ink) 7%,transparent);color:inherit;border:0;border-radius:var(--r-3);
@@ -1428,22 +1430,17 @@ textarea {
 .gp-feature>span{grid-column:2}
 .gp-feature b,.gp-feature small{display:block}
 .gp-feature b{font-size:var(--t-small);font-weight:650}
-.gp-feature small,.gp-update{font-size:12px;line-height:1.3;color:var(--gp-sub)}
+.gp-feature small{font-size:12px;line-height:1.3;color:var(--gp-sub)}
 .gp-feature>svg{grid-column:3;width:15px;height:15px}
 .gp-feature>.gp-feature-ico{grid-column:1;width:21px;height:21px}
 [data-theme="light"] .gp-feature [data-glass="globe"]{--mp-jigg-metal:var(--gp-ink);--mp-jigg-face:color-mix(in srgb,var(--gp-ink) 35%,white);--mp-jigg-face-low:color-mix(in srgb,var(--gp-ink) 50%,white)}
 .gp-feature:is(:hover,:active){background:color-mix(in srgb,var(--gp-ink) 12%,transparent)}
 .gp-acts{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-2);min-width:0}
 .gp-acts button{border:0;cursor:pointer;touch-action:manipulation}
-.gp-acts button[hidden],.gp-update[hidden]{display:none}
-.gp-update{margin:0;padding-inline:var(--s-1)}
-.gp-update .gp-check{width:1.05em;height:1.05em;margin-inline-start:.3em;vertical-align:-.17em}
 .globe-promo .gp-acct{display:inline-flex;align-items:center;gap:var(--s-2);min-height:44px;padding:0 var(--s-3);
   border-radius:var(--r-pill);background:var(--gp-accent);color:var(--gp-cta-ink);font:600 var(--t-small) var(--font);transition:transform var(--d-fast)}
 .gp-acct svg{width:14px;height:14px}
-.gp-me{display:grid;place-items:center;width:44px;height:44px;background:none;color:inherit;border-radius:var(--r-pill);margin-inline-start:auto}
-.gp-me .chat-avatar-img{width:36px;height:36px;aspect-ratio:1;border-radius:50%;border:0}
-.globe-promo .gp-acct:active,.gp-me:active{transform:scale(.95)}
+.globe-promo .gp-acct:active{transform:scale(.95)}
 @media(prefers-reduced-motion:no-preference){
   .globe-promo[open] .gp-detail{animation:gp-reveal var(--d-fast) ease-out both}
   @keyframes gp-reveal{from{opacity:.35;transform:translateY(-4px)}to{opacity:1;transform:none}}
@@ -7377,6 +7374,13 @@ svg[data-hi].hi-play {
 .chat-plus-menu .chat-pmenu-row.is-danger{color:#ff3b30}
 [data-theme="dark"] .chat-plus-menu .chat-pmenu-row.is-danger{color:#ff6961}
 .mp-ctx-menu{min-width:170px}
+/* One quiet glass surface for chat avatar actions; other menus keep their layout. */
+.chat-plus-menu.mp-avatar-menu{width:136px;min-width:0;padding:var(--s-1);border-radius:var(--r-4);display:grid;gap:var(--s-1)}
+.chat-plus-menu.mp-avatar-menu>.chat-pmenu-row{min-height:44px;gap:var(--s-2);padding-inline:var(--s-2);border-radius:var(--r-3);font-size:var(--t-small);font-weight:600;color:var(--ink);background:none}
+.chat-plus-menu.mp-avatar-menu>.chat-pmenu-row>svg{width:18px;height:18px;flex:none;color:inherit}
+.chat-plus-menu.mp-avatar-menu>.chat-pmenu-row:is(:hover,:focus-visible,:active){background:color-mix(in srgb,var(--ink) 11%,transparent)}
+.chat-plus-menu.mp-avatar-menu>.chat-pmenu-row.is-danger{color:#a9201b}
+[data-theme="dark"] .chat-plus-menu.mp-avatar-menu>.chat-pmenu-row.is-danger{color:#ff8c86}
 /* hide user */
 .chat-hide-btn{display:block;margin:14px auto 4px;padding:8px 16px;border-radius:999px;border:1px solid var(--sheet-border,var(--stroke));background:var(--fill);color:#ff3b30;font:inherit;font-size:var(--t-body);font-weight:600;cursor:pointer}
 [data-theme="dark"] .chat-hide-btn{color:#ff6961}
@@ -12662,7 +12666,7 @@ html.mp-bnav #cart-lines,#cart-lines{display:block;margin-top:0!important}
 #cart .cg-rail{display:flex;gap:var(--cg-gap);overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(var(--s-4) * -1);padding:var(--s-1) var(--s-4) var(--s-2);scroll-padding-inline:var(--s-4);scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #cart .cg-rail::-webkit-scrollbar{display:none}
 #cart .cg-card{flex:0 0 var(--cg-w);max-width:240px;scroll-snap-align:start;display:flex;flex-direction:column;border-radius:var(--r-4);background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 .5px var(--hairline,var(--line));overflow:hidden}
-#cart .cg-rail>.cg-card:only-child{flex-basis:72%}
+#cart .cg-rail>.cg-card:only-child{flex-basis:72%;margin-inline:auto;scroll-snap-align:center}
 #cart .cg-art{position:relative;height:var(--cg-img);overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 4%,transparent)}
 #cart .cg-art img,#cart .cg-art .img-ph{width:100%!important;height:100%!important;max-height:100%;object-fit:contain!important;padding:var(--s-3);box-sizing:border-box;border:0;border-radius:0;box-shadow:none;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 #cart .cg-del{position:absolute;top:var(--s-2);right:var(--s-2);width:28px;height:28px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);color:var(--ink);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);cursor:pointer}
@@ -12702,8 +12706,9 @@ html body .nv-fm-e[hidden]{display:none!important}
 /* search bars: no border or ring anywhere; focus only deepens the fill (the 4px focus halo was cut off at the top) */
 html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search),html body :is(.chat-gif-search,.chat-music-search,.fd-msearch,.forum-search,.dz-search):focus-within,html body input.chat-gp-q,html body input.chat-gp-q:focus{box-shadow:none!important;outline:0!important;border:0!important}
 html body input.chat-gp-q:focus{background-color:color-mix(in srgb,var(--ink) 9%,transparent)!important}
-/* Gallery bag: the product photo fills its frame */
-#cart .cg-art img{object-fit:cover!important;padding:0!important}
+/* Anchor the photo to the fixed preview box; an intrinsic square grid row
+   pushed the subject below center and clipped the bottom of the image. */
+#cart .cg-art>img{position:absolute;inset:0;object-fit:cover!important;object-position:center;padding:0!important}
 /* shipping and tax as note cards (mockup 2) */
 #cart #cart-total.cg-notes{display:flex;flex-direction:column;gap:var(--s-2);padding:0;background:none;box-shadow:none}
 #cart #cart-total.cg-notes>.trow,#cart #cart-total.cg-notes>.tnote{display:none}
@@ -14034,7 +14039,16 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 #journal.on #chat.dmx-room .dmx-room-nav{display:flex}
 .dmx-room-nav svg:where(:not(.mp-profile-bar *)){width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dmx-room-nav .dmx-room-back{width:36px;height:44px}
-.dmx-room-icon{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--dg-fill)}
+.dmx-globe-info{--room-signal:#8de5ce;--room-tint:rgba(87,213,175,.14);--room-edge:rgba(141,229,206,.21);gap:var(--s-2);padding-inline-end:var(--s-2);border-radius:inherit;background:linear-gradient(105deg,var(--room-tint),transparent 64%)}
+[data-theme="light"] .dmx-globe-info{--room-signal:#17664f;--room-tint:rgba(37,133,105,.11);--room-edge:rgba(23,102,79,.20)}
+.dmx-globe-info .dmx-head-id{gap:var(--s-2)}
+.dmx-globe-info .dmx-head-t{line-height:1.15}
+.dmx-room-icon{position:relative;display:grid;place-items:center;width:32px;height:32px;flex:none;overflow:hidden;border-radius:50%;color:var(--room-signal);background:radial-gradient(circle at 30% 24%,var(--room-edge),var(--room-tint) 66%,transparent);box-shadow:inset 0 0 0 1px var(--room-edge)}
+.dmx-room-icon svg{position:absolute;width:36px;height:36px;top:-2px;left:-4px;transform:rotate(-18deg);stroke-width:1.2}
+.dmx-room-icon .dmx-world-land{display:none}
+.dmx-room-online{display:inline-flex;align-items:center;gap:var(--s-1);flex:none;padding:4px 8px;border-radius:var(--r-pill);color:var(--room-signal);background:var(--room-tint);box-shadow:inset 0 0 0 1px var(--room-edge);font-size:11px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dmx-room-online::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.dmx-room-online.is-empty{color:var(--muted);background:var(--fill);box-shadow:none}
 .dmx-room-online[hidden]{display:none}
 /* A single traveling shell changes its face before seating the real pill. */
 #chat>.dmx-open-proxy{position:fixed;z-index:46;margin:0;padding:0;transform-origin:0 0;pointer-events:none;contain:layout;overflow:hidden;box-shadow:var(--chat-frost-shadow)}
