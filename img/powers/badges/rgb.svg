@@ -6,9 +6,8 @@
   <radialGradient id="soft" cx=".67" cy=".19" r=".61"><stop stop-color="#cdd4ff" stop-opacity=".26"/><stop offset=".78" stop-color="#cdd4ff" stop-opacity="0"/></radialGradient>
   <linearGradient id="porcelain" x1=".28" x2=".62" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#fff"/><stop offset="1" stop-color="#e4e4e9"/></linearGradient>
   <radialGradient id="pearl" cx=".28" cy=".22" r=".86"><stop stop-color="#fff"/><stop offset=".47" stop-color="#f5fcff"/><stop offset="1" stop-color="#aad5e8"/></radialGradient>
-  <filter id="raised" x="-50%" y="-50%" width="200%" height="210%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="4" stdDeviation="3.2" flood-color="#171927" flood-opacity=".50"/></filter>
   <path id="shell" d="M64 14C74 14 78 6 92 8C109 10 121 25 121 43C121 53 115 58 115 64C115 70 121 75 121 85C121 103 109 118 92 120C78 122 74 114 64 114C54 114 50 122 36 120C19 118 7 103 7 85C7 75 13 70 13 64C13 58 7 53 7 43C7 25 19 10 36 8C50 6 54 14 64 14Z"/>
-  <g id="glyph" transform="translate(64 64) scale(.78) translate(-64 -64)"><g fill="none" stroke="url(#porcelain)" stroke-width="7.4"><circle cx="64" cy="47" r="18"/><circle cx="51" cy="69" r="18"/><circle cx="77" cy="69" r="18"/></g></g>
+  <g id="glyph"><circle cx="64" cy="47" r="11.5"/><circle cx="48.5" cy="74" r="11.5"/><circle cx="79.5" cy="74" r="11.5"/></g>
  <radialGradient id="rface" cx="11%" cy="17%" r="74%"><stop stop-color="#ff7c80"/><stop offset=".34" stop-color="#d83c64"/><stop offset=".92" stop-color="#c22958" stop-opacity="0"/></radialGradient>
 <radialGradient id="bface" cx="89%" cy="19%" r="68%"><stop stop-color="#81baff"/><stop offset=".36" stop-color="#316ced"/><stop offset=".94" stop-color="#2145f9" stop-opacity="0"/></radialGradient>
 <radialGradient id="gface" cx="51%" cy="100%" r="67%"><stop stop-color="#a1ffce"/><stop offset=".35" stop-color="#2bcc8f"/><stop offset=".95" stop-color="#12ac69" stop-opacity="0"/></radialGradient>
@@ -22,5 +21,5 @@
    <use href="#shell" fill="#242043"/>
    <use href="#shell" fill="url(#rface)"/><use href="#shell" fill="url(#bface)"/><use href="#shell" fill="url(#gface)"/>
  </g>
- <use href="#glyph" filter="url(#raised)"/>
+ <use href="#glyph" fill="#ffffff"/>
  </g></svg>

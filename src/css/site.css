@@ -8414,13 +8414,19 @@ input[type=checkbox]:not(.mp-check-cb):not(.chat-poll-cb):focus-visible{outline:
 .mp-pb-pow.is-open .mp-pb-pow-chev{transform:rotate(180deg)}
 .mp-pb-pow-pill:active{background:rgba(128,128,128,.22)}
 .mp-pb-pow-icons{display:flex;align-items:center;gap:4px;min-width:0}
+/* The catalog keeps each asset's tilt; the mini preview staggers by position so
+   three icons with close native tilts cannot all lean together. */
+.mp-pb-pow-icons>.pow-ico:nth-child(1){--power-preview-angle:-14deg}
+.mp-pb-pow-icons>.pow-ico:nth-child(2){--power-preview-angle:3deg}
+.mp-pb-pow-icons>.pow-ico:nth-child(3){--power-preview-angle:15deg}
+.mp-pb-pow-icons>.pow-ico>.mp-pow-badge{transform:rotate(calc(var(--power-preview-angle) - var(--power-art-angle)))}
 .mp-pb-pow-more{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .pow-ico{display:grid;place-items:center;width:22px;height:22px;font-size:16px;line-height:1}
 .mp-pb-pow-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:8px 0 0;transform-origin:50% 0;animation:menuPop .3s cubic-bezier(.32,.72,0,1)}
 .mp-pb-pow-list[hidden]{display:none}
-.mp-pb-pow-item{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 12px 4px 4px;border-radius:999px;background:var(--fill,rgba(128,128,128,.12));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);font-size:var(--t-small);font-weight:600;opacity:.72}
+.mp-pb-pow-item{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 12px 4px 4px;border-radius:999px;background:var(--fill,rgba(128,128,128,.12));color:var(--ink);font-size:var(--t-small);font-weight:600;opacity:.72}
 .mp-pb-pow-item .pow-ico{width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:14px}
-.mp-pb-pow-item.on{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 12%,var(--fill));opacity:1}
+.mp-pb-pow-item.on{background:color-mix(in srgb,var(--accent) 12%,var(--fill));opacity:1}
 .mp-pb-pow-item span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pow-sheet{max-height:min(640px,calc(100dvh - 48px));overflow-y:auto;-webkit-overflow-scrolling:touch}
 .pow-star{color:var(--accent)}
@@ -10902,7 +10908,7 @@ html.mp-morphing :is(.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-g
 .chat-msg .chat-mention[data-u]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
 /* Profile Powers box: the +N is a round bubble the same size as the power bubbles */
-.mp-pb-pow-more{flex:none;width:28px;min-width:28px;height:28px;padding:0;border-radius:50%;display:grid;place-items:center;font-variant-numeric:tabular-nums;color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)}
+.mp-pb-pow-more{flex:none;width:28px;min-width:28px;height:28px;padding:0;border-radius:50%;display:grid;place-items:center;font-variant-numeric:tabular-nums;color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent);}
 /* Notifications use more of the menu's width (per dc): slimmer side padding inside the scroll area and rows. */
 .mp-ntf-morph .mp-profile-bar-scroll{padding:0 8px 8px}
 .mp-ntf-morph .mp-ntf-row{gap:12px}

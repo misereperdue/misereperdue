@@ -2,14 +2,15 @@
 // Unknown IDs keep the caller's original icon fallback (account badges are separate).
 (function () {
   "use strict";
-  var ids = ["glow", "ink", "bubble", "echo", "glitch", "melt", "aura", "halo", "rgb", "sphere", "hat", "couture", "louis", "charm", "diamond", "emerald", "ruby", "heart"];
+  // Intrinsic badge angles; the compact profile positions compensate for these.
+  var artAngles = { aura: -4, bubble: -10, charm: -11, couture: -8, diamond: 6, echo: 5, emerald: -3, glitch: -6, glow: -7, halo: 7, hat: 9, heart: -12, ink: 8, louis: 4, melt: 11, rgb: -9, ruby: 10, sphere: -24 };
   var displayNames = { couture: "Chanel", louis: "Louis", heart: "Dark Ruby" };
   window.MPPowerName = function (id, fallback) {
     return Object.prototype.hasOwnProperty.call(displayNames, id) ? displayNames[id] : fallback;
   };
   window.MPPowerIcon = function (id, cls) {
-    if (ids.indexOf(id) === -1) return "";
+    if (!Object.prototype.hasOwnProperty.call(artAngles, id)) return "";
     var suffix = cls && /^[a-zA-Z0-9 _-]+$/.test(cls) ? " " + cls : "";
-    return '<img class="mp-pow-badge' + suffix + '" src="/img/powers/badges/' + id + '.svg?v=1" width="128" height="128" alt="" decoding="async" draggable="false">';
+    return '<img class="mp-pow-badge' + suffix + '" src="/img/powers/badges/' + id + '.svg?v=' + (id === "rgb" ? "2" : "1") + '" style="--power-art-angle:' + artAngles[id] + 'deg" width="128" height="128" alt="" decoding="async" draggable="false">';
   };
 })();
