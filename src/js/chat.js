@@ -3772,12 +3772,6 @@
   function qe() {
     Pe || (Pe = requestAnimationFrame(Ie));
   }
-  function Oe(e) {
-    return String(e || "")
-      .replace(/https?:\/\/[^\s<>"')]+/gi, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
   function _e(e) {
     return x(String(e || "")).replace(/https?:\/\/[^\s<>"')]+/gi, function (e) {
       var t = e.replace(/[.,;:!?]+$/, "");
@@ -5861,20 +5855,29 @@
     var canvas=document.createElement('canvas');canvas.className='chat-ge-ico chat-ge-globe';canvas.setAttribute('aria-hidden','true');icon.remove();card.prepend(canvas);MPShop.mountDecorativeGlobe(canvas);
   }
   document.addEventListener('load',function(event){if(event.target.tagName==='SCRIPT'&&/\/js\/shop\.js(?:\?|$)/.test(event.target.src)){var cards=mpGeGlobeQueue;mpGeGlobeQueue=[];cards.forEach(mpGeMountGlobe);}},true);
+  function mpGlobePostMatch(text) {
+    text = String(text || "");
+    var pattern = new RegExp(MP_GE_RE.source, "gi"), m;
+    while ((m = pattern.exec(text))) {
+      // Do not treat a foreign permalink which merely mentions our domain as a Globe post.
+      if (m.index === 0 || /[\s(]/.test(text.charAt(m.index - 1))) return m;
+    }
+    return null;
+  }
   function mpGlobeEmbed(b, t) {
     if (!b || !t || b.classList.contains("chat-np-bubble")) return;
-    var m = MP_GE_RE.exec(String(t));
+    var m = mpGlobePostMatch(t);
     if (!m) return;
-    var id = m[1], rest = String(t).replace(m[0], " ").replace(/\s+/g, " ").trim(), only = !rest;
-    var ge = b.querySelector(".chat-embed"), gb = b.querySelector(".chat-embed-badge");
-    ge && ge.remove(); gb && gb.remove();
+    var id = m[1], tx = b.querySelector(".chat-text");
+    var rest = (tx?.textContent || "").replace(m[0], " ").trim();
+    var only = !rest && !b.querySelector(".chat-embed,.chat-media");
     var c = document.createElement("a");
     c.className = "chat-ge is-loading"; c.href = "/#globe/" + id;
     c.innerHTML = '<span class="chat-ge-pic"></span><span class="chat-ge-tx"><span class="chat-ge-l1"><span class="chat-ge-who"></span><svg class="chat-ge-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12C8 18 12 22 12 22C12 22 16 18 16 12C16 6 12 2 12 2C12 2 8 6 8 12Z"/><path d="M21 15H3"/><path d="M21 9H3"/></svg></span><span class="chat-ge-l2"></span></span>';
     c.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); if (location.pathname === "/" || /index\.html$/.test(location.pathname)) location.hash = "#globe/" + id; else location.href = "/#globe/" + id; });
-    var tx = b.querySelector(".chat-text");
-    if (only) { b.classList.add("chat-ge-bubble"); tx && (tx.hidden = !0); b.insertBefore(c, b.firstChild); }
-    else { tx && (tx.innerHTML = _e(rest)); tx ? tx.insertAdjacentElement("afterend", c) : b.appendChild(c); }
+    if (tx) { if (rest) tx.innerHTML = _e(rest); else tx.remove(); }
+    if (only) { b.classList.add("chat-ge-bubble"); b.insertBefore(c, b.firstChild); }
+    else { var firstLink = b.querySelector(".chat-embed"); firstLink ? b.insertBefore(c, firstLink) : b.appendChild(c); }
     requestAnimationFrame(function(){mpGeMountGlobe(c);});
     var who = c.querySelector(".chat-ge-who"), l2 = c.querySelector(".chat-ge-l2"), pic = c.querySelector(".chat-ge-pic");
     function fail() { c.classList.remove("is-loading"); c.classList.add("is-na"); who.textContent = "Globe"; l2.textContent = "Post unavailable"; }
@@ -6519,82 +6522,64 @@
       : null;
     var n;
   }
-  function je(e) {
-    if (!e || !e.title || !e.url) return null;
-    if (MP_GE_RE.test(e.url)) return null;
-    if (!/^https?:\/\//i.test(e.url)) return null;
-    var t = document.createElement("a");
-    if (
-      ((t.className = "chat-embed"),
-      (t.href = e.url),
-      (t.target = "_blank"),
-      (t.rel = "noopener noreferrer"),
-      e.thumb)
-    ) {
-      var n = document.createElement("img");
-      ((n.src = e.thumb),
-        (n.loading = "lazy"),
-        (n.alt = ""),
-        (n.referrerPolicy = "no-referrer"),
-        t.appendChild(n));
-    }
-    var a = document.createElement("span");
-    a.className = "chat-embed-tx";
-    var r = document.createElement("span");
-    ((r.className = "chat-embed-t"), (r.textContent = e.title), a.appendChild(r));
-    var o = document.createElement("span");
-    return (
-      (o.className = "chat-embed-p"),
-      (o.textContent = e.provider || ""),
-      a.appendChild(o),
-      t.appendChild(a),
-      t
-    );
-  }
-  var Re = {
-    "music.apple.com": "#fa243c",
-    "open.spotify.com": "#1db954",
-    "youtube.com": "#ff0000",
-    "www.youtube.com": "#ff0000",
-    "youtu.be": "#ff0000",
-    "x.com": "#e7e9ea",
-    "twitter.com": "#1d9bf0",
-    "instagram.com": "#e1306c",
-    "www.instagram.com": "#e1306c",
-    "tiktok.com": "#fe2c55",
-    "www.tiktok.com": "#fe2c55",
-    "soundcloud.com": "#ff5500",
-    "genius.com": "#ffff64",
-    "www.genius.com": "#ffff64",
-  };
-  function Be(e) {
-    if (!e || !e.url) return null;
-    if (MP_GE_RE.test(e.url)) return null;
-    var t = "";
+  function mpChatWebURL(value) {
+    if (typeof value !== "string" || !/^https?:\/\//i.test(value)) return null;
     try {
-      t = new URL(e.url).hostname;
-    } catch (e) {
-      return null;
+      var url = new URL(value);
+      return !url.username && !url.password ? url : null;
+    } catch (_) { return null; }
+  }
+  function mpChatLinks(text, embed, arriving) {
+    text = String(text || "");
+    if (!/(?:https?:\/\/|www\.)/i.test(text)) return null;
+    var pattern = /\b(?:https?:\/\/|www\.)[^\s<>"')]+/gi, match, saved = mpChatWebURL(embed?.url);
+    var globe = mpGlobePostMatch(text), last = 0, caption = "", cards = [], seen = new Set();
+    while ((match = pattern.exec(text))) {
+      var raw = match[0].replace(/[.,;:!?]+$/, ""), url = mpChatWebURL(/^www\./i.test(raw) ? "https://" + raw : raw);
+      if (!url || (globe && globe.index === match.index)) continue;
+      caption += text.slice(last, match.index);
+      last = match.index + raw.length;
+      if (seen.has(url.href)) continue;
+      seen.add(url.href);
+      var host = url.host.replace(/^www\./i, ""), meta = arriving?.get(url.href) || (saved?.href === url.href ? embed : null);
+      var title = typeof meta?.title === "string" ? meta.title.trim().slice(0,160) : "";
+      if (!title && host === "instagram.com") title = /^\/reels?\//i.test(url.pathname) ? "Instagram Reel" : "Instagram";
+      var thumb = meta && title ? mpChatWebURL(meta.thumb) : null;
+      // Never contact an external origin just to render a chat message.
+      if (thumb && !(thumb.origin === location.origin && /^\/img\//.test(thumb.pathname) ||
+          thumb.origin === "https://api.misereperdue.com" && /^\/api\/media\/[A-Za-z0-9]+$/.test(thumb.pathname))) thumb = null;
+      cards.push({url:url.href, title:title || host, site:title ? host : (url.pathname !== "/" ? url.pathname.slice(0,100) : "Open link"), thumb:thumb?.href});
     }
-    if (!t) return null;
-    var n = document.createElement("span");
-    n.className = "chat-embed-badge";
-    var a = Re[t] || Re[t.replace(/^www\./, "")];
-    if (a) {
-      var r = parseInt(a.slice(1, 3), 16),
-        o = parseInt(a.slice(3, 5), 16),
-        i = parseInt(a.slice(5, 7), 16);
-      n.style.setProperty("--badge-glow", "rgba(" + r + "," + o + "," + i + ",0.35)");
+    if (!cards.length) return null;
+    caption = (caption + text.slice(last)).replace(/[ \t]{2,}/g, " ").trim();
+    return {cards:cards, text:/^[\s.,;:!?()–—-]*$/.test(caption) ? "" : caption};
+  }
+  function mpChatLinkCard(preview) {
+    if (!preview) return null;
+    var link = document.createElement("a");
+    link.className = "chat-embed";
+    link.href = preview.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    var icon = document.createElement("span");
+    icon.className = "chat-embed-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = '<svg viewBox="0 0 24 24" data-ph="skip" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10 13 4-4m-5 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m3 0 1-1a3.5 3.5 0 0 1 5 5l-4 4a3.5 3.5 0 0 1-5 0"/></svg>';
+    link.appendChild(icon);
+    if (preview.thumb) {
+      var img = document.createElement("img");
+      img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+      img.onerror = function () { img.remove(); };
+      img.src = preview.thumb;
+      icon.appendChild(img);
     }
-    var c = document.createElement("img");
-    return (
-      (c.src = "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(t) + "&sz=64"),
-      (c.alt = ""),
-      (c.loading = "lazy"),
-      (c.referrerPolicy = "no-referrer"),
-      n.appendChild(c),
-      n
-    );
+    var copy = document.createElement("span");
+    copy.className = "chat-embed-tx";
+    var title = document.createElement("strong"), site = document.createElement("small");
+    title.className = "chat-embed-t"; title.textContent = preview.title;
+    site.className = "chat-embed-p"; site.textContent = preview.site;
+    copy.append(title, site); link.appendChild(copy);
+    return link;
   }
   var mpDMOlderHistory = new Map(), mpDeletedChatIds = new Set(), mpDMOlderFrame = 0, mpDMOlderTimer = 0;
   var Ue = [],
@@ -6642,27 +6627,26 @@
         ) {
           var i = document.createElement("div");
           var gC = !e.media && mpGifEl(e.text);
-          var l = gC ? "" : e.embed ? Oe(e.text) : e.text;
+          var linkMine = !gC && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews);
+          var l = gC ? "" : linkMine ? linkMine.text : e.text;
           i.className = "chat-bubble" + (e.media ? " chat-bubble-media" : "");
           var c = gC || He(e.media),
             cP = mpPhotoCard(c);
-          cP && !l ? ((i.className = "chat-bubble chat-photo-only"), i.appendChild(cP)) : !cP && c && i.appendChild(c);
+          cP && !l && !linkMine ? ((i.className = "chat-bubble chat-photo-only"), i.appendChild(cP)) : !cP && c && i.appendChild(c);
           if (l) {
             var d = document.createElement("div");
             ((d.className = "chat-text"), (d.innerHTML = _e(l)), i.appendChild(d));
           }
-          var p = gC ? null : je(e.embed);
-          p && i.appendChild(p);
-          var h = gC ? null : Be(e.embed);
-          if ((h && i.appendChild(h), F(e.user) && Z(i), V(e.user) && W(i), e.reactions)) {
+          if (linkMine) { if (!l && (!e.media || cP)) i.classList.add("chat-link-only"); linkMine.cards.forEach(function (card) { i.appendChild(mpChatLinkCard(card)); }); }
+          if ((F(e.user) && Z(i), V(e.user) && W(i), e.reactions)) {
             var v = ye(e.id, e.reactions);
             v && i.appendChild(v);
           }
-          if (cP && l) {
+          if (cP && (l || linkMine)) {
             ((i.className = "chat-bubble"), o.classList.add("chat-photo-text"));
             var cW = document.createElement("div");
             ((cW.className = "chat-photo-col"), cW.appendChild(cP), cW.appendChild(i), mpMineMain(o, e).appendChild(cW));
-          } else (!e.media && mpNowListening(i, mpMusicRef(e.text) ? e.text : l, e.user, o), mpGlobeEmbed(i, e.text), mpPollRender(i, e), mpMineMain(o, e).appendChild(i));
+          } else (!e.media && (!linkMine || mpMusicRef(e.text)) && mpNowListening(i, e.text, e.user, o), mpGlobeEmbed(i, e.text), mpPollRender(i, e), mpMineMain(o, e).appendChild(i));
           var f = J(e.user, e.avatar, "sm", void 0 !== e.av ? e.av : X()),
             g = _(e);
           (g && f.insertAdjacentHTML("beforeend", g), ee(f, e.user, true), o.appendChild(f));
@@ -6694,24 +6678,23 @@
             w.appendChild(C));
           var k = document.createElement("div");
           var gL = !e.media && mpGifEl(e.text);
-          var S = gL ? "" : e.embed ? Oe(e.text) : e.text;
+          var linkPeer = !gL && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews);
+          var S = gL ? "" : linkPeer ? linkPeer.text : e.text;
           k.className = "chat-bubble" + (e.media ? " chat-bubble-media" : "");
           var L = gL || He(e.media),
             LP = mpPhotoCard(L);
-          LP && !S ? ((k.className = "chat-bubble chat-photo-only"), k.appendChild(LP)) : !LP && L && k.appendChild(L);
-          LP && S && ((k.className = "chat-bubble"), o.classList.add("chat-photo-text"), w.appendChild(LP));
+          LP && !S && !linkPeer ? ((k.className = "chat-bubble chat-photo-only"), k.appendChild(LP)) : !LP && L && k.appendChild(L);
+          LP && (S || linkPeer) && ((k.className = "chat-bubble"), o.classList.add("chat-photo-text"), w.appendChild(LP));
           if (S) {
             var M = document.createElement("div");
             ((M.className = "chat-text"), (M.innerHTML = _e(S)), k.appendChild(M));
           }
-          var T = gL ? null : je(e.embed);
-          T && k.appendChild(T);
-          var A = gL ? null : Be(e.embed);
-          if ((A && k.appendChild(A), F(e.user) && Z(k), V(e.user) && W(k), e.reactions)) {
+          if (linkPeer) { if (!S && (!e.media || LP)) k.classList.add("chat-link-only"); linkPeer.cards.forEach(function (card) { k.appendChild(mpChatLinkCard(card)); }); }
+          if ((F(e.user) && Z(k), V(e.user) && W(k), e.reactions)) {
             var N = ye(e.id, e.reactions);
             N && k.appendChild(N);
           }
-          (!e.media && mpNowListening(k, mpMusicRef(e.text) ? e.text : S, e.user, o), mpGlobeEmbed(k, e.text), mpPollRender(k, e), w.appendChild(k), o.appendChild(w));
+          (!e.media && (!linkPeer || mpMusicRef(e.text)) && mpNowListening(k, e.text, e.user, o), mpGlobeEmbed(k, e.text), mpPollRender(k, e), w.appendChild(k), o.appendChild(w));
         }
         if(e.replyTo) mpPlaceReply(o, e);
         if (
@@ -7327,22 +7310,19 @@
                   MPForum.onAvatarReload();
                 } catch (e) {}
             } else if ("embed" === t.t && t.id && t.embed) {
-              var l = c.querySelector('.chat-msg[data-id="' + CSS.escape(t.id) + '"] .chat-bubble');
-              // a late link preview must not reappear under a song card, Globe card or poll that replaced it
-              var npL = l && l.querySelector(".chat-np"), npWait = npL && npL.classList.contains("is-loading");
-              if (l && !l.querySelector(".chat-embed") && !l.querySelector(".chat-ge,.chat-poll") && (!npL || npWait)) {
-                var p = je(t.embed);
-                if (p) {
-                  var h = l.querySelector(".chat-text");
-                  if (h) {
-                    var v = Oe(h.textContent);
-                    v ? (h.innerHTML = _e(v)) : h.parentNode.removeChild(h);
-                  }
-                  l.appendChild(p);
-                  var f = Be(t.embed);
-                  f && !l.querySelector(".chat-embed-badge") && l.appendChild(f);
-                  // song card still looking up: keep the preview hidden; it is shown only if the lookup fails
-                  npWait && [p, f].forEach(function (x) { x && (x.style.display = "none"); });
+              var message = De[t.id];
+              var bubble = c.querySelector('.chat-msg[data-id="' + CSS.escape(t.id) + '"] .chat-bubble');
+              var destination = mpChatWebURL(t.embed.url);
+              var previousLink = bubble && destination && Array.from(bubble.querySelectorAll("a.chat-embed"))
+                .find(function (a) { return a.href === destination.href; });
+              if (previousLink && message && !bubble.querySelector(".chat-poll")) {
+                if (!message._linkPreviews) message._linkPreviews = new Map();
+                message._linkPreviews.set(destination.href, t.embed);
+                var data = mpChatLinks(message.text, message.embed, message._linkPreviews)?.cards.find(function (card) { return card.url === destination.href; });
+                var upgraded = mpChatLinkCard(data);
+                if (upgraded) {
+                  upgraded.style.display = previousLink.style.display;
+                  previousLink.replaceWith(upgraded);
                   Ne(!1);
                 }
               }
