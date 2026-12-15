@@ -22,6 +22,15 @@
   function authPending() { try { return !me() && window.MPAuthUser === undefined && !!localStorage.getItem("chat_token"); } catch (e) { return false; } }
   function meKey() { var u = me(); return u && u.username ? String(u.username).toLowerCase() : ""; }
   function isOwner() { var u = me(); return !!(u && u.owner); }
+  var guestRemovals = new Set(), visibilityBusy = new Set(), feedRefreshTimer = 0;
+  function canSetVisibility(p) { return isOwner() && p?.canSetVisitorVisibility === true; }
+  function safeFeedId(id) { return typeof id === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(id); }
+  function blockedForVisitor(id) { return !meKey() && guestRemovals.has(id); }
+  function rememberVisitorRemoval(id) {
+    if (meKey() || !safeFeedId(id)) return;
+    guestRemovals.add(id);
+    if (guestRemovals.size > 512) guestRemovals.delete(guestRemovals.values().next().value);
+  }
   function lc(s) { return String(s || "").toLowerCase(); }
   function api(path, opts) {
     if (window.MPChat && MPChat.api) return MPChat.api(path, opts);
@@ -72,6 +81,7 @@
     back: '<svg ' + IC + '><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>',
     bell: '<svg ' + IC + '><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>',
     save: '<svg ' + ACT + '><path d="M6.5 5.6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14.6l-5.5-3.7-5.5 3.7Z"/></svg>',
+    visibility: '<svg ' + IC + '><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
     more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
     photo: '<svg ' + IC + '><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="9.5" r="1.6"/><path d="M21 15.5l-4.6-4.6a1.6 1.6 0 0 0-2.3 0L6.6 18.4"/></svg>',
     at: '<svg ' + IC + '><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>',
@@ -600,8 +610,37 @@
       { label: "Share", icon: I.share, run: function () { share(p); } }
     ];
     /* owner only (per dc, Dec 9): run the brand check again (a missed or wrong tag, or after the detector improves) */
-    editAction(items,p);if (canRemove(p.author)) items.push({ label: "Delete", icon: I.trash, danger: true, armed: "Tap again to delete", run: function () { removePost(p); } });
+    editAction(items,p);
+    if (canSetVisibility(p)) items.push({
+      label: p.visitorHidden ? "Show to visitors" : "Hide from visitors",
+      icon: I.visibility, run: function () { toggleVisitorVisibility(p); }
+    });
+    if (canRemove(p.author)) items.push({ label: "Delete", icon: I.trash, danger: true, armed: "Tap again to delete", run: function () { removePost(p); } });
     openMenu(anchor, items);
+  }
+
+  function toggleVisitorVisibility(p) {
+    if (!canSetVisibility(p) || !safeFeedId(p.id) || visibilityBusy.has(p.id)) return;
+    var hidden = !p.visitorHidden, viewer = meKey();
+    visibilityBusy.add(p.id);
+    api("/api/feed/post/" + encodeURIComponent(p.id) + "/visitor-visibility", {
+      method: "POST", body: { hidden: hidden }
+    }).then(function (r) {
+      if (!r?.ok || typeof r.visitorHidden !== "boolean") throw new Error();
+      if (meKey() !== viewer) return;
+      p.visitorHidden = r.visitorHidden;
+      eachCopy(p.id, function (copy) { copy.visitorHidden = p.visitorHidden; });
+      paintAll(p.id);
+      toast(p.visitorHidden ? "Hidden from visitors" : "Visible to visitors");
+    }).catch(function () { if (meKey() === viewer) toast("Couldn’t change visibility. Try again."); })
+      .finally(function () { visibilityBusy.delete(p.id); });
+  }
+  function paintVisibility(host, p) {
+    var old = host.querySelector(":scope > .fd-visitor-hidden");
+    if (!canSetVisibility(p) || !p.visitorHidden) { old?.remove(); return; }
+    if (old) return;
+    var head = host.querySelector(":scope > .fd-head, :scope > .fd-dhead");
+    if (head) head.after(el("span", "fd-visitor-hidden", I.visibility + "<span>Hidden from visitors</span>"));
   }
 
   /* ---------- a post ---------- */
@@ -960,6 +999,7 @@
     if (t) rail.appendChild(el("i", "fd-rail"));
     var body = el("div", "fd-body");
     body.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }, true));
+    paintVisibility(body, p);
     if (p.text) body.appendChild(textBox(p.text, p.author, p.authorInfo));
     if (p.media && p.media.length) body.appendChild(photoGrid(p, function (i) { viewer(p, i); }));
     attachments(p, body);
@@ -986,6 +1026,8 @@
       var p = null; eachCopy(id, function (x) { p = p || x; }); if (!p) return;
       var sv = c.querySelector(".fd-save"); if (sv) { sv.classList.toggle("is-on", !!p.saved); sv.setAttribute("aria-label", p.saved ? "Remove from saved" : "Save"); }
       var rn = c.querySelector(":scope > .fd-body .fd-reply .fd-n"); if (rn) rn.textContent = p.replyCount || "";
+      var host = c.classList.contains("is-detail") ? c : c.querySelector(":scope > .fd-body");
+      if (host) paintVisibility(host, p);
       if (c.classList.contains("is-detail")) return;
       moreReplies(p, c);
     });
@@ -1068,9 +1110,18 @@
     var c = list && list.querySelector('.fd-post[data-id="' + id + '"]');
     if (c) { c.classList.add("is-out"); setTimeout(function () { c.remove(); emptyState(); }, RM.matches ? 0 : 260); }
   }
-  function dropPost(id) {
-    Object.keys(F).forEach(function (k) { F[k].posts = F[k].posts.filter(function (x) { return x.id !== id; }); });
-    dropCard(id);
+  function dropPost(id, immediate) {
+    Object.keys(F).forEach(function (k) {
+      F[k].posts = F[k].posts.filter(function (x) { return x.id !== id; });
+      F[k].queued = F[k].queued.filter(function (x) { return x.id !== id; });
+    });
+    if (!immediate) return dropCard(id);
+    if (list) { list.querySelector('.fd-post[data-id="' + id + '"]')?.remove(); emptyState(); }
+    if (pill && S.view === "list") pill.hidden = !feedState(curKey()).queued.length;
+    if (S.view === "post" && S.postId === id) {
+      S.post = null; replyForm = null;
+      if (root?.isConnected) renderPost(id);
+    }
   }
 
   /* ---------- composer ---------- */
@@ -1669,7 +1720,7 @@
       if(!current){paintTrending();return;}
       if(current.initial){showSkeleton("Searching");return;}
       if(current.error){status.textContent="Search unavailable";state("Search unavailable","Try again in a moment.");return;}
-      var users=(active==="All"||active==="People")?current.people:[], posts=(active==="All"||active==="Posts")?current.posts:[], replies=(active==="All"||active==="Replies")?current.replies:[], brands=(active==="All"||active==="Brands")?current.brands:[];
+      var users=(active==="All"||active==="People")?current.people:[], posts=(active==="All"||active==="Posts")?current.posts.filter(p=>!blockedForVisitor(p.id)):[], replies=(active==="All"||active==="Replies")?current.replies.filter(r=>!blockedForVisitor(r.postId)):[], brands=(active==="All"||active==="Brands")?current.brands:[];
       var moreVisible=["All","Posts","Replies"].indexOf(active)>=0&&!!current.next, group, count=users.length+posts.length+replies.length+brands.length;
       status.textContent=count?count+(count===1?" result":" results"):"No matches in loaded results";
       if(users.length){
@@ -1757,8 +1808,8 @@
         try{
           var hit=recent.get(q),reuse=hit&&Date.now()-hit.time<15000;
           var pair=await Promise.all([lookupPeople(q, true),reuse?hit.page:pageFor(q)]);
-          if(!reuse)recent.set(q,{time:Date.now(),page:pair[1]});if(recent.size>24)recent.delete(recent.keys().next().value);
           if(!still(r))return;
+          if(!reuse)recent.set(q,{time:Date.now(),page:pair[1]});if(recent.size>24)recent.delete(recent.keys().next().value);
           var data=pair[1],found=mergeSearchHits([],data.posts,searchPostKey),
             foundReplies=mergeSearchHits([],Array.isArray(data.replies)?data.replies:[],searchReplyKey),
             next=nextPage(data),checked=0;
@@ -1774,6 +1825,10 @@
         }catch(_){if(still(r)){r.initial=false;r.error=true;paint();}}
       },240);
     }
+    nav._invalidateVisibility = function () {
+      recent.clear();
+      if (!field.hidden) queue();
+    };
     nav._closeDirectory = function () { if (!field.hidden) close(false); };
     return nav;
   }
@@ -1945,7 +2000,7 @@
       if (!(r && r.ok)) throw new Error();
       if(F[key]!==st)return;var live = S.view === "list" && curKey() === key && list;
       var sk = live && list.querySelector(".fd-skel"); sk && sk.remove();
-      var batch=r.posts||[];
+      var batch=(r.posts||[]).filter(p=>!blockedForVisitor(p.id));
       if(key==="following")batch=batch.filter(p=>p.authorInfo?.following);
       if(key==="all"){
         const score=p=>(1+Math.log1p(p.stars+2*p.replyCount)+(p.authorInfo?.following?3:0)+(p.saved?1:0))/(1+Math.max(0,Date.now()-p.createdAt)/43200000)**.8;
@@ -2045,6 +2100,7 @@
     who.appendChild(head(p.author, p.authorInfo, p.createdAt, function (b) { postMenu(p, b); }, true));
     top.append(who);
     a.appendChild(top);
+    paintVisibility(a, p);
     if (p.text) a.appendChild(textBox(p.text, p.author, p.authorInfo));
     if (p.media && p.media.length) a.appendChild(photoGrid(p, function (i) { viewer(p, i); }));
     attachments(p, a);
@@ -2078,9 +2134,9 @@
     root.appendChild(wrap);
     window.scrollTo(0, 0);
     return api("/api/feed/post/" + encodeURIComponent(id)).then(function (r) {
-      if (S.view !== "post" || S.postId !== id) return;
+      if (S.view !== "post" || S.postId !== id || !holder.isConnected) return;
       holder.innerHTML = "";
-      if (!(r && r.ok && r.post)) { holder.appendChild(el("div", "fd-empty", "<p>This post isn't here anymore</p><small>It may have been deleted.</small>")); return; }
+      if (blockedForVisitor(id) || !(r && r.ok && r.post)) { holder.appendChild(el("div", "fd-empty", "<p>This post isn't here anymore</p><small>It may have been deleted.</small>")); return; }
       var p = S.post = r.post;
       eachCopy(p.id, function (x) { if (x !== p) { x.stars = p.stars; x.starred = p.starred; x.saved = p.saved; x.replyCount = p.replyCount; } });
       mid.querySelector("small").textContent = compact(p.views || 0) + (p.views === 1 ? " view" : " views");
@@ -2222,6 +2278,7 @@
   document.addEventListener("mp-feed", function (e) {
     var m = e.detail || {};
     if (m.t === "feed" && m.post) {
+      if (blockedForVisitor(m.post.id)) return;
       if (lc(m.post.author) === meKey()) return; // your own arrives from the POST
       var all = feedState("all");
       if (all.posts.some(function (x) { return x.id === m.post.id; }) || all.queued.some(function (x) { return x.id === m.post.id; })) return;
@@ -2245,8 +2302,36 @@
     } else if (m.t === "feed-poll" && m.counts) {
       eachCopy(m.post, function (x) { if (x.poll) { x.poll = { options: x.poll.options, counts: m.counts, total: m.total, mine: x.poll.mine }; } });
       paintPoll(m.post);
-    } else if (m.t === "feed-del") {
-      dropPost(m.post);
+    } else if (m.t === "feed-visibility" && safeFeedId(m.post) && isOwner()) {
+      if (typeof m.visitorHidden !== "boolean") return;
+      eachCopy(m.post, function (x) { x.visitorHidden = m.visitorHidden; });
+      paintAll(m.post);
+    } else if (m.t === "feed-del" && safeFeedId(m.post)) {
+      rememberVisitorRemoval(m.post);
+      dropPost(m.post, true);
+      if (!meKey()) { S.trendAt = 0; mainFeedShell?.nav._invalidateVisibility?.(); }
+    } else if (m.t === "feed-refresh") {
+      if (!meKey()) guestRemovals.clear();
+      S.trendAt = 0;
+      mainFeedShell?.nav._invalidateVisibility?.();
+      clearTimeout(feedRefreshTimer);
+      feedRefreshTimer = setTimeout(function () {
+        if (!root || !document.getElementById("forum")?.classList.contains("on")) {
+          F = {}; S.stale = true; return;
+        }
+        if (S.view === "post") {
+          F = {};
+          if (!meKey() && !S.post) showFromHash();
+          return;
+        }
+        // A refresh hint never replaces a draft or dismisses an open keyboard.
+        var input = root.querySelector(".fd-c-text"), scroll = window.scrollY;
+        if (input?.value || (input && document.activeElement === input) ||
+            root.querySelector(".fd-inline, .fd-c-th-x, .fd-compose .is-draft")) return;
+        F = {};
+        feedState(curKey()).y = scroll;
+        showFromHash();
+      }, 120);
     } else if (m.t === "feed-reply") {
       setReplyCount(m.post, m.replyCount);
     }
@@ -2255,8 +2340,8 @@
      If Globe isn't on screen it re-renders the next time it shows (bug #460: signed in, still saw "Sign in"). */
   document.addEventListener("mp-auth", function () {
     if (S.authKey === meKey() && !S.pendingShown) return;
-    people = {}; delete F.following;delete F.saved;
-    Object.keys(F).forEach(function (k) { F[k].posts = []; F[k].next = null; F[k].done = false; F[k].loaded = false; F[k].queued = []; });
+    people = {}; F = {}; S.trendAt = 0; S.post = null; replyForm = null;
+    closeFeedDirectory();
     if (root && document.getElementById("forum").classList.contains("on")) showFromHash();
     else S.stale = true;
   });

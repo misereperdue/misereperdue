@@ -14121,3 +14121,7 @@ html[data-theme] .chat-plus-menu .chat-pmenu-row>svg.chat-plus-jig{box-sizing:bo
 .pw-charms-enable:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pw-charms-list .pw-switch:disabled{cursor:default}
 @media(prefers-reduced-motion:reduce){.pw-charms-enable{transition:none}.pw-charms-enable:active{transform:none}}
+
+/* An owner-only state, separate from the post actions and author metadata. */
+.fd-visitor-hidden{display:inline-flex;align-items:center;align-self:flex-start;width:max-content;max-width:100%;gap:var(--s-1);padding:var(--s-1) var(--s-2);border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--muted);font:650 var(--t-caption)/1.25 var(--font)}
+.fd-visitor-hidden svg{width:14px;height:14px;flex:none}

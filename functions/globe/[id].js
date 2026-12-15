@@ -146,26 +146,22 @@ ${rs ? '<h2>Replies</h2>\n<ol>' + rs + "</ol>" : ""}
 `;
 }
 
-export async function onRequestGet({ request, params, waitUntil }) {
+export async function onRequestGet({ request, params }) {
   const id = String(params.id || "");
   if (!/^[A-Za-z0-9_-]{1,32}$/.test(id)) return new Response("Not found", { status: 404 });
   const ua = request.headers.get("user-agent") || "";
   if (!BOTS.test(ua)) return Response.redirect(new URL("/#globe/" + id, request.url).toString(), 302);
-  // one cached copy per post for 10 minutes, so previewers don't hit the API (or add views) each time
-  const cache = caches.default, key = new Request(new URL("/globe/" + id, request.url).toString() + "?bot=1");
-  const hit = await cache.match(key);
-  if (hit) return hit;
+  // Check current public eligibility on every crawl or unfurl. Previously cached
+  // HTML must not outlive a visibility change.
   let post = null;
   try {
-    const r = await fetch(API + "/api/feed/post/" + encodeURIComponent(id), { headers: { accept: "application/json", "user-agent": "misereperdue-preview" } });
+    const r = await fetch(API + "/api/feed/post/" + encodeURIComponent(id), { cache: "no-store", headers: { accept: "application/json", "user-agent": "misereperdue-preview" } });
     if (r.ok) post = (await r.json()).post || null;
   } catch (e) {}
-  if (post && (post.deleted || post.hidden || post.membersOnly || post.ownerOnly || post.private || post.moderated)) post = null;
+  if (post && (post.deleted || post.visitorHidden || post.hidden || post.membersOnly || post.ownerOnly || post.private || post.moderated)) post = null;
   if (!post) {
     return new Response('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>Misère Perdue · Not found</title><p>This post isn\'t available. <a href="/globe">Open Misery Globe</a></p>',
-      { status: 404, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } });
+      { status: 404, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow", "cache-control": "private, no-store" } });
   }
-  const res = new Response(renderPost(post), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=600", vary: "User-Agent" } });
-  waitUntil(cache.put(key, res.clone()));
-  return res;
+  return new Response(renderPost(post), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", vary: "User-Agent" } });
 }
