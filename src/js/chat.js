@@ -7684,18 +7684,18 @@
       pushChoices.hidden = true;
       var pushChoiceBusy = false, pushChoiceEpoch = 0;
       var pushChoiceList = [
-        ["chat", "Chat", "M4 5h16v11H9l-5 4V5Z"],
-        ["globe", "Globe", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 0c2.5 2 4 5 4 9s-1.5 7-4 9m0-18c-2.5 2-4 5-4 9s1.5 7 4 9M3 12h18"],
-        ["purchases", "Purchases", "M5 8h14l1 13H4L5 8Zm4 0V6a3 3 0 0 1 6 0v2"],
-        ["gifts", "Gifts", "M4 10h16v4H4zm2 4v7h12v-7M12 10v11m0-11c-7 0-7-5-3-5 2 0 3 5 3 5Zm0 0c7 0 7-5 3-5-2 0-3 5-3 5Z"],
-        ["fm", "FM", "M11 5v12m0 0a3 2 0 1 1-6 0 3 2 0 1 1 6 0Zm0-10 8-3v10m0 0a3 2 0 1 1-6 0 3 2 0 1 1 6 0Z"]
+        ["chat", "Chat", "message"],
+        ["globe", "Globe", "globe"],
+        ["purchases", "Purchases", "shop-bag"],
+        ["gifts", "Gifts", "star"],
+        ["fm", "FM", "music-note-2"]
       ];
       pushChoiceList.forEach(function (entry) {
         var tile = document.createElement("button");
         tile.type = "button";
         tile.dataset.pushCategory = entry[0];
         tile.setAttribute("aria-pressed", "false");
-        tile.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="' + entry[2] + '"/></svg><span>' + entry[1] + '</span>';
+        tile.innerHTML = '<i class="mp-push-category-icon" aria-hidden="true">' + (window.MPGlassIcon?.(entry[2]) || "") + '</i><span>' + entry[1] + '</span><i class="mp-push-category-check" aria-hidden="true"></i>';
         pushChoices.appendChild(tile);
       });
       function showPushChoices(categories) {

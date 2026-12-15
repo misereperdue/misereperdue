@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1212" height="367" viewBox="155 103 1212 367">
+<defs>
+  <linearGradient id="white" x1="0" y1="135" x2="0" y2="417" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#fff"/><stop offset=".53" stop-color="#fff"/><stop offset="1" stop-color="#edf1f6"/>
+  </linearGradient>
+  <filter id="cloud" x="135" y="91" width="1255" height="395" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".026 .037" seed="31" numOctaves="3" result="grit"/>
+    <feDisplacementMap in="SourceGraphic" in2="grit" scale="34" xChannelSelector="R" yChannelSelector="G" result="contour"/>
+    <feGaussianBlur in="contour" stdDeviation="2.6" result="soft"/>
+    <feGaussianBlur in="contour" stdDeviation="8" result="haze"/>
+    <feColorMatrix in="haze" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .32 0" result="mist"/>
+    <feMerge><feMergeNode in="mist"/><feMergeNode in="soft"/></feMerge>
+  </filter>
+</defs>
+<g filter="url(#cloud)"><g transform="translate(54 30)" fill="none" stroke="url(#white)" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke-width="84" d="M359 263C332 238 292 236 260 252C224 271 219 314 236 343C256 375 317 388 357 353" transform="translate(-23 0)"/>
+  <path stroke-width="84" d="M438 153c-2 74-2 151 0 220M440 302c11-42 34-63 64-63 38 0 58 23 58 63v71"/>
+  <path stroke-width="84" d="M764 302c0-38-23-61-55-61-34 0-58 27-58 65 0 40 22 66 54 66 33 0 59-25 59-70Z"/>
+  <path stroke-width="84" d="M767 229v112c0 18 5 29 14 32"/>
+  <path stroke-width="84" d="M923 184v139c0 32 13 51 39 51 14 0 24-5 36-14"/>
+  <path stroke-width="84" d="M875 247h112"/>
+  <path stroke-width="77" d="M1230 226C1196 207 1144 214 1116 242C1082 273 1120 289 1162 301C1210 315 1244 332 1225 356C1200 388 1149 398 1097 370"/>
+</g></g></svg>
