@@ -99,19 +99,56 @@ fs.mkdirSync(out,{recursive:true});
    assert.equal(await card('m5').getAttribute('href'),'https://example.edu/notes');
    assert.equal(await card('m6').getAttribute('href'),'https://www.example.net/path');
    const tinted=row('m6').locator('.chat-bubble');
-   const glass=await tinted.evaluate(el=>{
+   const swatch=el=>{
      const style=getComputedStyle(el),c=document.createElement('canvas').getContext('2d');
      c.fillStyle=style.backgroundColor;c.fillRect(0,0,1,1);
-     return {tint:el.closest('.chat-msg').style.getPropertyValue('--pw-bubble'),image:style.backgroundImage,color:style.color,rgba:Array.from(c.getImageData(0,0,1,1).data)};
-   });
-   assert.equal(glass.tint,'#ed73ae');
-   assert.match(glass.image,/^linear-gradient/);
-   const [r,g,bl,alpha]=glass.rgba;
-   assert.ok(alpha>130&&alpha<255,JSON.stringify(glass));
-   assert.ok(r>bl&&bl>g,JSON.stringify(glass));
-   assert.ok(theme==='dark'?r<145:r>190,JSON.stringify(glass));
-   assert.equal(glass.color,theme==='dark'?'rgb(255, 255, 255)':'rgb(11, 16, 34)');
-   await tinted.screenshot({path:path.join(out,engine+'-bubble-power-'+theme+'.png')});
+     return {tint:el.closest('.chat-msg').style.getPropertyValue('--pw-bubble'),image:style.backgroundImage,color:style.color,textInk:getComputedStyle(el.querySelector('.chat-text')).color,shadow:style.boxShadow,rgba:Array.from(c.getImageData(0,0,1,1).data)};
+   };
+   const initial=await tinted.evaluate(swatch);
+   assert.equal(initial.tint,'#ed73ae');
+   assert.deepEqual(initial.rgba,[237,115,174,255]);
+   assert.equal(initial.image,'none');
+   assert.equal(initial.color,'rgb(0, 0, 0)');
+   assert.match(initial.shadow,/inset/);
+   const base=await row('m1').locator('.chat-bubble').evaluate(swatch);
+   assert.equal(base.tint,'','unpowered outgoing bubble keeps its existing palette');
+   assert.match(base.image,/^linear-gradient/);
+   // Whispers have their own important background and foreground; only
+   // an equipped Bubble overrides them, keeping their existing dashed edge.
+   socket.send(JSON.stringify({t:'pw',user:'friend',pw:null}));
+   await p.waitForFunction(()=>!document.querySelector('[data-id="m8"]').classList.contains('pw-bubble'));
+   await row('m8').evaluate(el=>el.classList.add('chat-private'));
+   const whisperBase=await row('m8').locator('.chat-bubble').evaluate(swatch);
+   assert.match(whisperBase.image,/^linear-gradient/);
+   for(const [hex, expected, ink] of [
+     ['#0f2340',[15,35,64,255],'rgb(255, 255, 255)'],
+     ['#ed73ae',[237,115,174,255],'rgb(0, 0, 0)'],
+     ['#fafafa',[250,250,250,255],'rgb(0, 0, 0)'],
+     ['#757575',[117,117,117,255],'rgb(255, 255, 255)'],
+     ['#767676',[118,118,118,255],'rgb(0, 0, 0)']
+   ]){
+     for(const user of ['tester','friend'])socket.send(JSON.stringify({t:'pw',user,pw:{bubble:hex,aura:'#32ddac'}}));
+     await p.waitForFunction(hex=>['m1','m8'].every(id=>document.querySelector('[data-id="'+id+'"]').style.getPropertyValue('--pw-bubble')===hex),hex);
+     const actual=await Promise.all(['m1','m8'].map(id=>row(id).locator('.chat-bubble').evaluate(swatch)));
+     for(const item of actual){
+       assert.deepEqual(item.rgba,expected,'the rendered base matches the hex in each direction and theme');
+       assert.equal(item.image,'none','the center is not covered by a gradient');
+       assert.equal(item.color,ink,'the text stays readable against that exact shade');
+       assert.equal(item.textInk,ink,'whisper text uses the contrast color too');
+       assert.match(item.shadow,/inset/);
+       assert.match(item.shadow,/22px 3px/,'Aura still renders outside the bubble');
+     }
+     assert.deepEqual(actual[0],actual[1],'incoming and outgoing powered bubbles look identical');
+     if(hex==='#ed73ae')await row('m1').locator('.chat-bubble').screenshot({path:path.join(out,engine+'-bubble-power-'+theme+'.png')});
+   }
+   socket.send(JSON.stringify({t:'pw',user:'tester',pw:null}));
+   socket.send(JSON.stringify({t:'pw',user:'friend',pw:null}));
+   await p.waitForFunction(()=>!document.querySelector('[data-id="m8"]').classList.contains('pw-bubble'));
+   assert.deepEqual(await row('m8').locator('.chat-bubble').evaluate(swatch),whisperBase,'turning Bubble off restores whisper styling');
+   await row('m8').evaluate(el=>el.classList.remove('chat-private'));
+   socket.send(JSON.stringify({t:'pw',user:'friend',pw:{bubble:'#ed73ae'}}));
+   await p.waitForFunction(()=>!document.querySelector('[data-id="m1"]').classList.contains('pw-bubble'));
+   assert.deepEqual(await row('m1').locator('.chat-bubble').evaluate(swatch),base,'turning Bubble off restores the original appearance');
 
    assert.equal(await row('m6').locator('.chat-ge').getAttribute('href'),'/#globe/t42');
    assert.match(await row('m6').locator('.chat-text').textContent(),/^Note\s+and$/);

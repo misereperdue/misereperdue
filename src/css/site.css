@@ -10701,19 +10701,16 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .chat-msg.pw-melt.pw-rgb .chat-msg-head strong::before,.chat-msg.pw-melt.pw-rgb .chat-msg-head strong::after,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::before,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::after,.fd-pwname.pw-melt.pw-rgb .fd-name::after{background:linear-gradient(90deg,#ff004c,#ffb800,#3bff8f,#00c8ff,#b44cff,#ff004c)!important;background-size:600% 100%!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:initial;animation:mpDrip 2.8s var(--ease) infinite,mpRgb 7s linear infinite!important}
 .chat-msg.pw-melt.pw-rgb .chat-msg-head strong::after,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::after,.fd-pwname.pw-melt.pw-rgb .fd-name::after{animation:mpDrip 3.3s var(--ease) 1.3s infinite,mpRgb 7s linear infinite!important}
 .chat-msg.pw-melt.pw-rgb .chat-msg-head strong,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t{animation:mpRgb 7s linear infinite!important}
-/* Bubble power tints the existing glass instead of painting an opaque fill.
-   Cap the hue mix so white/black custom colors stay legible in both themes. */
-.chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){
-  background-color:color-mix(in srgb,var(--pw-bubble,#a9d7f5) 34%,rgba(25,34,57,.73))!important;
-  color:#fff!important
+/* Exact picked Bubble color in either theme; the glass highlight stops at the rim. */
+.chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble),
+.chat-msg.chat-private.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){
+  --chat-bubble-glass-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.16),inset 0 0 0 .5px rgba(255,255,255,.16),0 4px 14px rgba(0,0,0,.16);
+  background-color:var(--pw-bubble,#a9d7f5)!important;
+  background-image:none!important;
+  color:var(--pw-bubble-ink,#000)!important;
+  box-shadow:var(--chat-bubble-glass-shadow)!important
 }
-[data-theme="dark"] .chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){
-  background-image:var(--chat-bubble-night-sheen)!important
-}
-[data-theme="light"] .chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){
-  background-color:color-mix(in srgb,var(--pw-bubble,#a9d7f5) 38%,rgba(244,247,253,.73))!important;
-  color:#0b1022!important
-}
+.chat-msg.chat-private.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble) > :not(.chat-react-badge){color:inherit!important}
 .chat-msg.pw-aura.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){
   box-shadow:var(--chat-bubble-glass-shadow),0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)!important
 }
