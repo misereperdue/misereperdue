@@ -8,7 +8,7 @@ const me={username:'tester',numId:42,points:4,hasRecovery:true,hasPassword:true,
 (async()=>{const KIND=process.env.MP_BROWSER||'webkit';const browser=await pw[KIND].launch(KIND==='chromium'?{executablePath:process.env.MP_CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']}:{});
 for(const theme of ['dark','light']){
  const dev=KIND==='webkit'?pw.devices['iPhone 14']:{viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true,isMobile:true};
- const c=await browser.newContext({...dev,viewport:{width:375,height:812},colorScheme:theme,serviceWorkers:'block'});const errors=[];let ownRequests=0;
+ const c=await browser.newContext({...dev,viewport:{width:375,height:812},colorScheme:theme,reducedMotion:KIND==='webkit'?'reduce':'no-preference',serviceWorkers:'block'});const errors=[];let ownRequests=0;
  await c.addInitScript(theme=>{
   localStorage.setItem('chat_token','test-only');localStorage.setItem('mp_theme',theme);localStorage.setItem('mp-dock-state','me');
   document.addEventListener('click',e=>{if(e.target.closest('#mp-dock .nv-me')){window.openAt=performance.now();window.fullAt=null;}},true);
