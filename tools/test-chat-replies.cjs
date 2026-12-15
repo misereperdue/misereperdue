@@ -58,9 +58,18 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
     return json({ok:true,user:me,ticket:'fixture',messages:[],threads:[],posts:[],users:[]});
    });
    const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+   const assertBackBubble=async back=>{
+    const style=await back.evaluate(b=>{
+     const ring=getComputedStyle(b,'::before');
+     return [ring.content,ring.width,ring.height,ring.borderTopLeftRadius,Math.round(b.getBoundingClientRect().height)];
+    });
+    assert.deepEqual(style,['""','30px','30px','50%',44],'Back has a visible circle without shrinking the hit area');
+   };
    await p.goto(host+'/#journal');
    const inbox=p.locator('.dmx-globe-row');
    await inbox.waitFor();await inbox.evaluate(b=>b.click());
+   const globeBack=p.locator('.dmx-room-back');await globeBack.waitFor();await assertBackBubble(globeBack);
+   if(enabled&&process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-globe-back.png')});
    const tray=p.locator('.chat-reply-tray'),text=p.locator('.chat-inputbar textarea');
    if(socket) await p.waitForTimeout(240);
    const menu=p.getByRole('toolbar',{name:'Message actions'}), reply=menu.getByRole('button',{name:'Reply',exact:true});
@@ -93,6 +102,7 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
     const parent=messages[t.id][0];
     const header=p.locator('.dmx-pane>.dmx-head');
     await header.locator('.dmx-notify:not(:disabled)').waitFor();
+    await assertBackBubble(header.getByRole('button',{name:'Back to Chats'}));
     assert.equal(await header.getByRole('button',{name:/voice call/i}).count(),0);
     if(t.kind==='dm'){
       await header.getByText('#2',{exact:true}).waitFor();
