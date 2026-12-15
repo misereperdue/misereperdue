@@ -901,14 +901,16 @@
     var peers=others(t), o1=peers[0], g=t.kind==="group", open=!!pane.querySelector(".dmx-head.open"),
       person=presence&&o1&&presence.get(low(o1.username)), status=person?(person.status||"online"):presence?"offline":"unknown";
     var label={online:"Online",idle:"Away",away:"Away",dnd:"Do not disturb",offline:"Offline"}[status]||(person?"Online":"Status unavailable");
-    var memberText=t.members.length+(t.members.length===1?" member":" members");
-    var onlineText=presence||peers.every(function(m){return typeof m.online==="boolean";})
-      ? peers.filter(function(m){return presence?presence.has(low(m.username)):m.online===true&&m.status!=="invisible";}).length+" online" : "";
-    var groupStats=memberText+(onlineText?", "+onlineText:"");
-    var heading=g?'<span class="dmx-head-t"><b>'+esc(title(t))+'</b><small class="dmx-group-counts" aria-label="'+groupStats+'"><span aria-hidden="true">'+memberText+'</span>'+(onlineText?'<span aria-hidden="true">'+onlineText+'</span>':"")+'</small></span>':
-      '<span class="dmx-head-t dmx-solo-meta"><b>'+esc(title(t))+'</b><span class="mp-cd-box dmx-solo-chip">'+
-        (o1?.numId!=null?'<small class="dmx-solo-id" aria-label="User ID '+esc(o1.numId)+'">#'+esc(o1.numId)+'</small>':"")+
-        '<span class="dmx-presence-dot'+(person?' is-live':'')+'" data-status="'+esc(status)+'" role="img" aria-label="'+label+'" title="'+label+'"></span></span></span>';
+    var members=t.members.length, memberText=members+(members===1?" member":" members");
+    var online=presence||peers.every(function(m){return typeof m.online==="boolean";})
+      ? peers.filter(function(m){return presence?presence.has(low(m.username)):m.online===true&&m.status!=="invisible";}).length : null;
+    var groupStats=memberText+(online!==null?", "+online+" online":"");
+    var heading=g?'<span class="dmx-head-t"><b>'+esc(title(t))+'</b><small class="dmx-group-counts" aria-label="'+groupStats+'">'+
+      '<span class="dmx-count-members" aria-hidden="true">'+I.group+members+'</span>'+
+      (online!==null?'<span class="dmx-count-online" aria-hidden="true"><i class="dmx-presence-dot'+(online>0?' is-live':'')+'"></i>'+online+'</span>':"")+'</small></span>':
+      '<span class="dmx-head-t dmx-solo-meta"><b>'+esc(title(t))+'</b><span class="dmx-solo-chips">'+
+        (o1?.numId!=null?'<small class="mp-cd-box dmx-solo-chip dmx-solo-id" aria-label="User ID '+esc(o1.numId)+'">#'+esc(o1.numId)+'</small>':"")+
+        '<span class="mp-cd-box dmx-solo-chip dmx-solo-status" role="img" aria-label="'+label+'" title="'+label+'"><i class="dmx-presence-dot'+(person?' is-live':'')+'" data-status="'+esc(status)+'" aria-hidden="true"></i></span></span></span>';
     var key=t.id+":"+headAvatars(t)+":"+heading+":"+g+":"+open;
     var hParent=h.closest(".dmx-head");hParent?.classList.toggle("dmx-solo-head",!g);
     if(h._dmxHeadKey!==key){

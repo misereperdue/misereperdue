@@ -99,7 +99,9 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
       const solo=header.locator('.dmx-solo-meta');
       const status=solo.getByRole('img',{name:'Online',exact:true});await status.waitFor();
       assert.equal(await solo.getByText('Online',{exact:true}).count(),0,'status is an icon only');
-      assert.equal(await solo.locator('.mp-cd-box').getByText('#2',{exact:true}).count(),1);
+      const id=solo.locator('.dmx-solo-id');
+      assert.equal(await id.textContent(),'#2');
+      assert.equal(await status.evaluate((e)=>e.matches('.mp-cd-box')&&e.previousElementSibling?.matches('.dmx-solo-id.mp-cd-box')),true,'ID and presence use separate Shop-style boxes');
       const r=await solo.locator('b,.dmx-solo-chip').evaluateAll(e=>e.map(x=>{const r=x.getBoundingClientRect();return r.top+r.height/2}));
       assert.ok(Math.max(...r)-Math.min(...r)<3,'name, ID and status share one line');
       const bell=header.locator('.dmx-notify');
@@ -123,10 +125,15 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
       await counts.locator('span').nth(1).waitFor({state:'attached'});
       assert.match(await counts.getAttribute('aria-label'),/^3 members, 1 online$/);
       await p.emulateMedia({reducedMotion:'no-preference'});
-      const opacity=await counts.locator('span').evaluateAll(nodes=>nodes.map(n=>{
-       const a=n.getAnimations()[0];a.pause();a.currentTime=3100;return getComputedStyle(n).opacity;
-      }));
-      assert.deepEqual(opacity,['0','1'],'member count turns into online count');
+      assert.equal(await counts.locator('.dmx-count-members svg').count(),1);
+      assert.equal(await counts.locator('.dmx-count-online .dmx-presence-dot.is-live').count(),1);
+      assert.deepEqual(await counts.locator(':scope > span').allTextContents(),['3','1']);
+      const phase=ms=>counts.locator(':scope > span').evaluateAll((nodes,time)=>nodes.map(n=>{
+       const a=n.getAnimations()[0];a.pause();a.currentTime=time;return getComputedStyle(n).opacity;
+      }),ms);
+      assert.deepEqual(await phase(200),['1','0'],'member phase shows first');
+      if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-group-members.png')});
+      assert.deepEqual(await phase(3100),['0','1'],'member count turns into online count');
       if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-group-online.png')});
       await p.emulateMedia({reducedMotion:'reduce'});
     }
