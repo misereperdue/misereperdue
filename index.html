@@ -14,7 +14,7 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-    <!-- theme-color is omitted on purpose: an opaque or invalid value paints a flat band over the sky in Safari and the PWA. apple-mobile-web-app-status-bar-style=black-translucent lets the rain show through. -->
+    <!-- Use the iOS-managed status bar. The old translucent override could reserve space below the installed app. -->
     <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Misère Perdue">
@@ -40,7 +40,6 @@
   <link rel="apple-touch-icon" href="/img/app-icon-tint-180.png?v=23">
   <link rel="manifest" href="/webapp.json?v=25">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Misery">
   <link rel="apple-touch-startup-image" href="img/splash-1290x2796.png?v=25" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
   <link rel="apple-touch-startup-image" href="img/splash-1179x2556.png?v=25" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
@@ -143,7 +142,7 @@
   <script src="js/menu-tabs.js?v=4"></script>
   <script src="js/sphere-orb.js?v=8" defer></script>
   <script src="js/misery-fm.js?v=43"></script>
-  <script type="application/json" id="mp-pins">{"js/forum-mount-patch.js": "js/forum-mount-patch.js?v=1082","js/dashboard-v2.js": "js/dashboard-v2.js?v=85","js/social-logos.js": "js/social-logos.js?v=3","js/ph-icons.js": "js/ph-icons.js?v=12","js/catalog.js": "js/catalog.js?v=2","js/cart.js": "js/cart.js?v=3","js/shop.js": "js/shop.js?v=226","js/pay.js": "js/pay.js?v=32","js/forum3.js": "js/forum3.js?v=1209","sw.js": "/sw.js?v=1094"}</script>
+  <script type="application/json" id="mp-pins">{"js/forum-mount-patch.js": "js/forum-mount-patch.js?v=1082","js/dashboard-v2.js": "js/dashboard-v2.js?v=85","js/social-logos.js": "js/social-logos.js?v=3","js/ph-icons.js": "js/ph-icons.js?v=12","js/catalog.js": "js/catalog.js?v=2","js/cart.js": "js/cart.js?v=3","js/shop.js": "js/shop.js?v=226","js/pay.js": "js/pay.js?v=32","js/forum3.js": "js/forum3.js?v=1209","sw.js": "/sw.js?v=1095"}</script>
   <script src="js/pull-refresh.js?v=11"></script>
   <script src="js/cart.js?v=3"></script>
   <script src="js/app.js?v=45"></script>

@@ -9,3 +9,5 @@
 
 ### iPhone Home Screen bottom band
 On an affected physical iPhone, an opt-in diagnostic showed the dock at its correct inset from the WebKit viewport. A fixed edge marker also painted above the physical screen bottom, where layout and visual viewport agreed. Do not use negative dock offsets or force scroll to compensate for area the installed browser did not give the page. Test in both Safari and the installed app to distinguish a native inset from an in-page positioning bug. See [WebKit bug 313800](https://bugs.webkit.org/show_bug.cgi?id=313800) for the comparable platform issue.
+
+On Dec 15, an isolated install on the affected iPhone reached the physical bottom after removing the deprecated translucent status-bar directive. Preserve standalone display mode and viewport-fit=cover; leave the native top status area to iOS. On an existing installation, try reopening the app before considering a fresh Home Screen icon. Do not delete the existing icon as part of testing.
