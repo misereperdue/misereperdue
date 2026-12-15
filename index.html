@@ -14,7 +14,7 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-    <!-- theme-color is omitted on purpose: an opaque or invalid value paints a flat band over the sky in Safari and the PWA. apple-mobile-web-app-status-bar-style=black-translucent lets the rain show through. -->
+    <!-- Preview: allow iOS to manage the default Home Screen status bar. -->
     <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Misère Perdue">
@@ -38,10 +38,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://misereperdue.com/#org","name":"Misère Perdue","alternateName":["Misery","MISERY","Misere Perdue","misereperdue"],"url":"https://misereperdue.com/","logo":"https://misereperdue.com/img/og-image.jpg?v=2","description":"The official website of merchandise brand Misère Perdue (Misery), and Misery Globe.","sameAs":["https://x.com/misereperdue","https://www.instagram.com/misereperdue/"],"hasMerchantReturnPolicy":{"@type":"MerchantReturnPolicy","applicableCountry":"CA","returnPolicyCategory":"https://schema.org/MerchantReturnNotPermitted","url":"https://misereperdue.com/info"}}</script>
   <link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-eyes-48.png?v=18"><link rel="icon" href="/favicon.ico?v=18" sizes="16x16 32x32 48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=18"><link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-eyes-96.png?v=18"><link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-eyes-192.png?v=18">
   <link rel="apple-touch-icon" href="/img/app-icon-tint-180.png?v=23">
-  <link rel="manifest" href="/webapp.json?v=25">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="manifest" href="/webapp.json?v=26">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Misery">
+  <meta name="apple-mobile-web-app-title" content="Edge Test">
   <link rel="apple-touch-startup-image" href="img/splash-1290x2796.png?v=25" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
   <link rel="apple-touch-startup-image" href="img/splash-1179x2556.png?v=25" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
   <link rel="apple-touch-startup-image" href="img/splash-1170x2532.png?v=25" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
@@ -143,7 +143,7 @@
   <script src="js/menu-tabs.js?v=4"></script>
   <script src="js/sphere-orb.js?v=8" defer></script>
   <script src="js/misery-fm.js?v=43"></script>
-  <script type="application/json" id="mp-pins">{"js/forum-mount-patch.js": "js/forum-mount-patch.js?v=1082","js/dashboard-v2.js": "js/dashboard-v2.js?v=85","js/social-logos.js": "js/social-logos.js?v=3","js/ph-icons.js": "js/ph-icons.js?v=12","js/catalog.js": "js/catalog.js?v=2","js/cart.js": "js/cart.js?v=3","js/shop.js": "js/shop.js?v=226","js/pay.js": "js/pay.js?v=32","js/forum3.js": "js/forum3.js?v=1209","sw.js": "/sw.js?v=1094"}</script>
+  <script type="application/json" id="mp-pins">{"js/forum-mount-patch.js": "js/forum-mount-patch.js?v=1082","js/dashboard-v2.js": "js/dashboard-v2.js?v=85","js/social-logos.js": "js/social-logos.js?v=3","js/ph-icons.js": "js/ph-icons.js?v=12","js/catalog.js": "js/catalog.js?v=2","js/cart.js": "js/cart.js?v=3","js/shop.js": "js/shop.js?v=226","js/pay.js": "js/pay.js?v=32","js/forum3.js": "js/forum3.js?v=1209","sw.js": "/sw.js?v=20001"}</script>
   <script src="js/pull-refresh.js?v=11"></script>
   <script src="js/cart.js?v=3"></script>
   <script src="js/app.js?v=45"></script>
@@ -153,5 +153,6 @@
   <script src="js/swipe-tabs.js?v=13" defer></script>
 
 
+  <script src="js/ios-edge-preview.js?v=1" defer></script>
 </body>
 </html>
