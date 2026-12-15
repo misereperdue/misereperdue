@@ -335,6 +335,7 @@ var MPStars3D = (function () {
             size = box.getSize(new THREE.Vector3());
           made.obj.position.sub(box.getCenter(new THREE.Vector3())); // centre on the turntable
           frameR = 0.5 * Math.max(size.x, size.y, size.z * 0.75) * 1.22 + 0.1;
+          if (reduce && !still && !dragging && Number.isFinite(pitch)) pitch = made.pitch;
           basePitch = made.pitch;
           turntable.add(content);
           pop = animate && !reduce ? performance.now() : 0;
