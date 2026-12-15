@@ -2741,52 +2741,25 @@ html {
   color: inherit;
 }
 .chat-embed {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  text-decoration: none;
-  color: inherit;
-  margin-top: 6px;
-  padding: 8px 8px;
-  border-radius: var(--r-2);
-  background: rgba(0, 0, 0, 0.16);
-  max-width: 240px;
+  display:flex;align-items:center;gap:var(--s-2);
+  box-sizing:border-box;width:204px;max-width:100%;min-height:44px;
+  margin-top:var(--s-1);padding:var(--s-1) var(--s-2);
+  border-radius:var(--r-2);background:color-mix(in srgb,currentColor 8%,transparent);
+  color:inherit;text-decoration:none;touch-action:manipulation;
 }
-[data-theme="light"] .chat-embed {
-  background: rgba(0, 0, 0, 0.06);
-}
-.chat-bubble-media .chat-embed {
-  margin: 2px 4px 4px;
-}
-.chat-bubble > .chat-embed:first-child {
-  margin-top: 0;
-}
-.chat-embed > img {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-1);
-  object-fit: cover;
-  flex: none;
-}
-.chat-embed-tx {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 2px;
-}
-.chat-embed-t {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.chat-embed-p {
-  font-size: 11px;
-  opacity: 0.65;
-}
+.chat-bubble > .chat-embed:first-child {margin-top:0}
+#chat .chat-bubble.chat-link-only:not(.chat-np-bubble){padding:var(--s-1)}
+#chat .chat-bubble.chat-link-only:not(.chat-np-bubble)>.chat-embed{background:none}
+#chat .chat-embed:active{background:color-mix(in srgb,currentColor 14%,transparent)}
+@media(hover:hover) and (pointer:fine){#chat .chat-embed:hover{background:color-mix(in srgb,currentColor 14%,transparent)}}
+#chat .chat-embed:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.chat-embed-icon{position:relative;display:grid;place-items:center;flex:none;width:32px;height:32px;overflow:hidden;border-radius:var(--r-1);background:color-mix(in srgb,currentColor 12%,transparent)}
+.chat-embed-icon svg{width:18px;height:18px}
+.chat-embed-icon img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.chat-embed-tx{display:flex;flex:1;flex-direction:column;min-width:0;line-height:1.25}
+.chat-embed-t,.chat-embed-p{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-embed-t{font:650 var(--t-small)/1.25 var(--font)}
+.chat-embed-p{font-size:var(--t-caption);opacity:.75}
 .chat-sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -10595,9 +10568,8 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .gift-custom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 0;background:var(--fill);font-size:13px;font-weight:600;color:var(--muted)}
 .gift-custom input{background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink);font:inherit}
 /* Owner: powers in Manage user */
-.mp-own-row{display:flex;align-items:center;border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent)}
-.mp-own-row:first-child{border-top:0}
-.mp-own-row b{flex:1;min-width:0;font-size:var(--t-small)}
+.mp-own-row{display:flex;align-items:center;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.mp-own-row b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:var(--t-small)}
 .mp-own-row .pow-ico{width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:15px}
 .mp-own-col{background:none;cursor:pointer}
 /* Album under the song title in the profile music box */
@@ -11106,9 +11078,10 @@ html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-sc
 .mp-profile-management>.mp-profile-section>h3,.mp-profile-management>.mp-own-pw>.pow-h{margin:0!important;padding:0!important;font-size:var(--t-caption)!important;font-weight:600!important;line-height:1.2!important;letter-spacing:.07em!important;text-transform:uppercase;color:var(--muted)}
 .mp-profile-management .mp-badge-grid,.mp-profile-management .mp-own-pw-list{margin:0!important}
 /* power rows are 46px with centred icons: pull the list up so the first icon sits ~8px under the title like the tiles */
-.mp-profile-management .mp-own-pw-list:has(.mp-own-row){margin-top:-9px!important}
+.mp-profile-management .mp-own-pw-list:has(.mp-own-row){display:grid;gap:var(--s-1)}
 .mp-profile-management .mp-own-pw-list>.pow-note{margin:0;padding:0}
-.mp-profile-management .mp-own-row{padding-inline:0}
+.mp-profile-management .mp-own-row{gap:var(--s-1);padding-inline:var(--s-2)}
+.mp-profile-management .mp-own-row :is(.pow-ch,.mp-own-col){flex:none}
 .mp-profile-management .mp-profile-edit-status,.mp-profile-management .pow-status{margin:0}
 .mp-profile-management .pow-status:empty{display:none}
 .mp-profile-management>.mp-manage-identity{padding:4px 0 0}
@@ -11850,7 +11823,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 .chat-plus-menu .chat-pmenu-sep,.mp-divider,.chat-poll-q4 .chat-poll-opt::before,.fm-c .fm-li + .fm-li::before,.fm-c .fm-sr+.fm-sr::before,.mp-profile-section::before,.pw-row+.pw-row::before,.mp-ntf-row:not(.is-unread)+.mp-ntf-row:not(.is-unread)::before,html:not([data-gprows]) .chat-gp-row + .chat-gp-row .chat-gp-body::before,html[data-gprows="s1"] .chat-gp-row + .chat-gp-row .chat-gp-body::before,html:not([data-gprows])[data-theme="light"] .chat-gp-row + .chat-gp-row .chat-gp-body::before,html[data-gprows="s1"][data-theme="light"] .chat-gp-row + .chat-gp-row .chat-gp-body::before{height:2px;background:var(--mp-dots);opacity:1;-webkit-mask:var(--mp-dot-fade);mask:var(--mp-dot-fade)}
 .rc-or::before{height:2px;background:var(--mp-dots);-webkit-mask:linear-gradient(90deg,transparent,#000 30%);mask:linear-gradient(90deg,transparent,#000 30%)}
 .rc-or::after{height:2px;background:var(--mp-dots);-webkit-mask:linear-gradient(270deg,transparent,#000 30%);mask:linear-gradient(270deg,transparent,#000 30%)}
-.actions,#cart-total .trow.grand,.forum-sig,.chat-gp-pin,.forum-toolbar:not(.mp-tbar),.sig-bubble .forum-toolbar:not(.mp-tbar),.forum-embedbar,html[data-gprows="s3"] .chat-gp-row,.forum-thread-row:not(:has(.forum-admin)) .forum-thread,.pow-set,.mp-own-row,.dz-list>.dz-row+.dz-row,.dz-danger,.dz-order+.dz-order,.dz-log-row+.dz-log-row,.dz-cat+.dz-cat{border-image:var(--mp-dot-img) 2 0 / 2 / 0 round}
+.actions,#cart-total .trow.grand,.forum-sig,.chat-gp-pin,.forum-toolbar:not(.mp-tbar),.sig-bubble .forum-toolbar:not(.mp-tbar),.forum-embedbar,html[data-gprows="s3"] .chat-gp-row,.forum-thread-row:not(:has(.forum-admin)) .forum-thread,.pow-set,.dz-list>.dz-row+.dz-row,.dz-danger,.dz-order+.dz-order,.dz-log-row+.dz-log-row,.dz-cat+.dz-cat{border-image:var(--mp-dot-img) 2 0 / 2 / 0 round}
 .chat-poll-q3 .chat-poll-opt,.chat-poll-q3s .chat-poll-opt,.chat-poll-q3d .chat-poll-opt{border-image:var(--mp-dot-img) 2 0 / 2 / 0 round!important}
 /* ===== dc #460: nav tab pills (from dc's reference): the selected tab is a soft raised pill with a hairline rim
    and a gentle drop shadow, the other tabs sit in faint outlined pills. No Liquid Glass lens; the pill springs
@@ -13543,8 +13516,8 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .dmx-callbar-t{flex:1;min-width:0;display:flex;flex-direction:column}.dmx-timer{font-variant-numeric:tabular-nums}
 .dmx-callbar .dmx-ib{width:38px;height:38px}
 .dmx-empty{margin:24px auto;text-align:center;color:var(--muted);font-size:14px;max-width:260px}
-.dmx-inbox-loading{display:grid;place-items:center;inline-size:100%;min-block-size:32px;color:var(--muted)}
-.dmx-inbox-loading .mp-pr-eyes{width:28px;height:auto;stroke:none}
+.dmx-inbox-loading{display:grid;place-items:center;inline-size:100%;min-block-size:36px;color:var(--ink)}
+.dmx-inbox-loading .mp-pr-eyes{width:36px;height:auto;stroke:none}
 .dmx-inbox-loading span{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
 .dmx-inbox{margin:0 0 calc(var(--mpd-clear,80px) + 24px);padding:0 4px;--dg-fill:color-mix(in srgb,var(--ink) 6%,transparent);--dg-sep:color-mix(in srgb,var(--ink) 10%,transparent)}
 .dmx-inbox-h{display:flex;align-items:center;justify-content:flex-end;height:36px;padding:0 10px 4px 12px}

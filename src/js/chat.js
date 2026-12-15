@@ -3772,12 +3772,6 @@
   function qe() {
     Pe || (Pe = requestAnimationFrame(Ie));
   }
-  function Oe(e) {
-    return String(e || "")
-      .replace(/https?:\/\/[^\s<>"')]+/gi, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
   function _e(e) {
     return x(String(e || "")).replace(/https?:\/\/[^\s<>"')]+/gi, function (e) {
       var t = e.replace(/[.,;:!?]+$/, "");
@@ -6519,82 +6513,58 @@
       : null;
     var n;
   }
-  function je(e) {
-    if (!e || !e.title || !e.url) return null;
-    if (MP_GE_RE.test(e.url)) return null;
-    if (!/^https?:\/\//i.test(e.url)) return null;
-    var t = document.createElement("a");
-    if (
-      ((t.className = "chat-embed"),
-      (t.href = e.url),
-      (t.target = "_blank"),
-      (t.rel = "noopener noreferrer"),
-      e.thumb)
-    ) {
-      var n = document.createElement("img");
-      ((n.src = e.thumb),
-        (n.loading = "lazy"),
-        (n.alt = ""),
-        (n.referrerPolicy = "no-referrer"),
-        t.appendChild(n));
-    }
-    var a = document.createElement("span");
-    a.className = "chat-embed-tx";
-    var r = document.createElement("span");
-    ((r.className = "chat-embed-t"), (r.textContent = e.title), a.appendChild(r));
-    var o = document.createElement("span");
-    return (
-      (o.className = "chat-embed-p"),
-      (o.textContent = e.provider || ""),
-      a.appendChild(o),
-      t.appendChild(a),
-      t
-    );
-  }
-  var Re = {
-    "music.apple.com": "#fa243c",
-    "open.spotify.com": "#1db954",
-    "youtube.com": "#ff0000",
-    "www.youtube.com": "#ff0000",
-    "youtu.be": "#ff0000",
-    "x.com": "#e7e9ea",
-    "twitter.com": "#1d9bf0",
-    "instagram.com": "#e1306c",
-    "www.instagram.com": "#e1306c",
-    "tiktok.com": "#fe2c55",
-    "www.tiktok.com": "#fe2c55",
-    "soundcloud.com": "#ff5500",
-    "genius.com": "#ffff64",
-    "www.genius.com": "#ffff64",
-  };
-  function Be(e) {
-    if (!e || !e.url) return null;
-    if (MP_GE_RE.test(e.url)) return null;
-    var t = "";
+  function mpChatWebURL(value) {
+    if (typeof value !== "string" || !/^https?:\/\//i.test(value)) return null;
     try {
-      t = new URL(e.url).hostname;
-    } catch (e) {
-      return null;
+      var url = new URL(value);
+      return !url.username && !url.password ? url : null;
+    } catch (_) { return null; }
+  }
+  function mpChatLink(text, embed) {
+    text = String(text || "");
+    if (!/https?:\/\//i.test(text) || MP_GE_RE.test(text)) return null;
+    var pattern = /https?:\/\/[^\s<>"')]+/gi, match, saved = mpChatWebURL(embed?.url);
+    while ((match = pattern.exec(text))) {
+      var raw = match[0].replace(/[.,;:!?]+$/, ""), url = mpChatWebURL(raw);
+      if (!url) continue;
+      var host = url.host.replace(/^www\./i, ""), same = saved?.href === url.href;
+      var title = same && typeof embed.title === "string" ? embed.title.trim().slice(0,160) : "";
+      if (!title && host === "instagram.com") title = /^\/reels?\//i.test(url.pathname) ? "Instagram Reel" : "Instagram";
+      var thumb = same && title ? mpChatWebURL(embed.thumb) : null;
+      // Never contact an external origin just to render an inbox message.
+      if (thumb && !(thumb.origin === location.origin && /^\/img\//.test(thumb.pathname) ||
+          thumb.origin === "https://api.misereperdue.com" && /^\/api\/media\/[A-Za-z0-9]+$/.test(thumb.pathname))) thumb = null;
+      return {url:url.href, title:title || host, site:title ? host : (url.pathname !== "/" ? url.pathname.slice(0,100) : "Open link"),
+        text:(text.slice(0,match.index) + text.slice(match.index + raw.length)).trim(), thumb:thumb?.href};
     }
-    if (!t) return null;
-    var n = document.createElement("span");
-    n.className = "chat-embed-badge";
-    var a = Re[t] || Re[t.replace(/^www\./, "")];
-    if (a) {
-      var r = parseInt(a.slice(1, 3), 16),
-        o = parseInt(a.slice(3, 5), 16),
-        i = parseInt(a.slice(5, 7), 16);
-      n.style.setProperty("--badge-glow", "rgba(" + r + "," + o + "," + i + ",0.35)");
+    return null;
+  }
+  function mpChatLinkCard(preview) {
+    if (!preview) return null;
+    var link = document.createElement("a");
+    link.className = "chat-embed";
+    link.href = preview.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    var icon = document.createElement("span");
+    icon.className = "chat-embed-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = '<svg viewBox="0 0 24 24" data-ph="skip" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10 13 4-4m-5 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m3 0 1-1a3.5 3.5 0 0 1 5 5l-4 4a3.5 3.5 0 0 1-5 0"/></svg>';
+    link.appendChild(icon);
+    if (preview.thumb) {
+      var img = document.createElement("img");
+      img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+      img.onerror = function () { img.remove(); };
+      img.src = preview.thumb;
+      icon.appendChild(img);
     }
-    var c = document.createElement("img");
-    return (
-      (c.src = "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(t) + "&sz=64"),
-      (c.alt = ""),
-      (c.loading = "lazy"),
-      (c.referrerPolicy = "no-referrer"),
-      n.appendChild(c),
-      n
-    );
+    var copy = document.createElement("span");
+    copy.className = "chat-embed-tx";
+    var title = document.createElement("strong"), site = document.createElement("small");
+    title.className = "chat-embed-t"; title.textContent = preview.title;
+    site.className = "chat-embed-p"; site.textContent = preview.site;
+    copy.append(title, site); link.appendChild(copy);
+    return link;
   }
   var mpDMOlderHistory = new Map(), mpDeletedChatIds = new Set(), mpDMOlderFrame = 0, mpDMOlderTimer = 0;
   var Ue = [],
@@ -6642,23 +6612,22 @@
         ) {
           var i = document.createElement("div");
           var gC = !e.media && mpGifEl(e.text);
-          var l = gC ? "" : e.embed ? Oe(e.text) : e.text;
+          var linkMine = !gC && !e.poll && mpChatLink(e.text, e.embed);
+          var l = gC ? "" : linkMine ? linkMine.text : e.text;
           i.className = "chat-bubble" + (e.media ? " chat-bubble-media" : "");
           var c = gC || He(e.media),
             cP = mpPhotoCard(c);
-          cP && !l ? ((i.className = "chat-bubble chat-photo-only"), i.appendChild(cP)) : !cP && c && i.appendChild(c);
+          cP && !l && !linkMine ? ((i.className = "chat-bubble chat-photo-only"), i.appendChild(cP)) : !cP && c && i.appendChild(c);
           if (l) {
             var d = document.createElement("div");
             ((d.className = "chat-text"), (d.innerHTML = _e(l)), i.appendChild(d));
           }
-          var p = gC ? null : je(e.embed);
-          p && i.appendChild(p);
-          var h = gC ? null : Be(e.embed);
-          if ((h && i.appendChild(h), F(e.user) && Z(i), V(e.user) && W(i), e.reactions)) {
+          if (linkMine) { if (!l && (!e.media || cP)) i.classList.add("chat-link-only"); i.appendChild(mpChatLinkCard(linkMine)); }
+          if ((F(e.user) && Z(i), V(e.user) && W(i), e.reactions)) {
             var v = ye(e.id, e.reactions);
             v && i.appendChild(v);
           }
-          if (cP && l) {
+          if (cP && (l || linkMine)) {
             ((i.className = "chat-bubble"), o.classList.add("chat-photo-text"));
             var cW = document.createElement("div");
             ((cW.className = "chat-photo-col"), cW.appendChild(cP), cW.appendChild(i), mpMineMain(o, e).appendChild(cW));
@@ -6694,20 +6663,19 @@
             w.appendChild(C));
           var k = document.createElement("div");
           var gL = !e.media && mpGifEl(e.text);
-          var S = gL ? "" : e.embed ? Oe(e.text) : e.text;
+          var linkPeer = !gL && !e.poll && mpChatLink(e.text, e.embed);
+          var S = gL ? "" : linkPeer ? linkPeer.text : e.text;
           k.className = "chat-bubble" + (e.media ? " chat-bubble-media" : "");
           var L = gL || He(e.media),
             LP = mpPhotoCard(L);
-          LP && !S ? ((k.className = "chat-bubble chat-photo-only"), k.appendChild(LP)) : !LP && L && k.appendChild(L);
-          LP && S && ((k.className = "chat-bubble"), o.classList.add("chat-photo-text"), w.appendChild(LP));
+          LP && !S && !linkPeer ? ((k.className = "chat-bubble chat-photo-only"), k.appendChild(LP)) : !LP && L && k.appendChild(L);
+          LP && (S || linkPeer) && ((k.className = "chat-bubble"), o.classList.add("chat-photo-text"), w.appendChild(LP));
           if (S) {
             var M = document.createElement("div");
             ((M.className = "chat-text"), (M.innerHTML = _e(S)), k.appendChild(M));
           }
-          var T = gL ? null : je(e.embed);
-          T && k.appendChild(T);
-          var A = gL ? null : Be(e.embed);
-          if ((A && k.appendChild(A), F(e.user) && Z(k), V(e.user) && W(k), e.reactions)) {
+          if (linkPeer) { if (!S && (!e.media || LP)) k.classList.add("chat-link-only"); k.appendChild(mpChatLinkCard(linkPeer)); }
+          if ((F(e.user) && Z(k), V(e.user) && W(k), e.reactions)) {
             var N = ye(e.id, e.reactions);
             N && k.appendChild(N);
           }
@@ -7327,22 +7295,16 @@
                   MPForum.onAvatarReload();
                 } catch (e) {}
             } else if ("embed" === t.t && t.id && t.embed) {
-              var l = c.querySelector('.chat-msg[data-id="' + CSS.escape(t.id) + '"] .chat-bubble');
-              // a late link preview must not reappear under a song card, Globe card or poll that replaced it
-              var npL = l && l.querySelector(".chat-np"), npWait = npL && npL.classList.contains("is-loading");
-              if (l && !l.querySelector(".chat-embed") && !l.querySelector(".chat-ge,.chat-poll") && (!npL || npWait)) {
-                var p = je(t.embed);
-                if (p) {
-                  var h = l.querySelector(".chat-text");
-                  if (h) {
-                    var v = Oe(h.textContent);
-                    v ? (h.innerHTML = _e(v)) : h.parentNode.removeChild(h);
-                  }
-                  l.appendChild(p);
-                  var f = Be(t.embed);
-                  f && !l.querySelector(".chat-embed-badge") && l.appendChild(f);
-                  // song card still looking up: keep the preview hidden; it is shown only if the lookup fails
-                  npWait && [p, f].forEach(function (x) { x && (x.style.display = "none"); });
+              var message = De[t.id];
+              if (message) message.embed = t.embed;
+              var bubble = c.querySelector('.chat-msg[data-id="' + CSS.escape(t.id) + '"] .chat-bubble');
+              var previousLink = bubble?.querySelector(".chat-embed");
+              if (previousLink && message && !bubble.querySelector(".chat-ge,.chat-poll") &&
+                  (!bubble.querySelector(".chat-np") || bubble.querySelector(".chat-np.is-loading"))) {
+                var upgraded = mpChatLinkCard(mpChatLink(message.text, t.embed));
+                if (upgraded) {
+                  upgraded.style.display = previousLink.style.display;
+                  previousLink.replaceWith(upgraded);
                   Ne(!1);
                 }
               }

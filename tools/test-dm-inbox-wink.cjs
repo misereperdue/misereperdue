@@ -46,7 +46,7 @@ fs.mkdirSync(out,{recursive:true});
    await eyes.waitFor();
    assert.equal(await loading.getAttribute('role'),'status');
    const styles=await eyes.evaluate(e=>({width:parseFloat(getComputedStyle(e).width),hidden:getComputedStyle(e.previousElementSibling).clipPath,decorative:e.getAttribute('aria-hidden')}));
-   assert.equal(styles.width,28);assert.match(styles.hidden,/inset/);assert.equal(styles.decorative,'true');
+   assert.equal(styles.width,36);assert.match(styles.hidden,/inset/);assert.equal(styles.decorative,'true');
    const status=page.locator('#mp-dock .nv-st');
    await status.waitFor();
    const type=await status.evaluate(e=>({caps:getComputedStyle(e).textTransform,font:getComputedStyle(e).fontFamily,size:getComputedStyle(e).fontSize,text:e.textContent}));

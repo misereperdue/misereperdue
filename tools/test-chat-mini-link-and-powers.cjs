@@ -1,0 +1,94 @@
+// Real chat and owner Manage sheet, with synthetic messages and no external preview fetches.
+const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),origin='https://misereperdue.com',api='https://api.misereperdue.com';
+const out=process.env.MP_TEST_ARTIFACTS||'/tmp/mp-link-and-powers';
+const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.json':'application/json'};
+const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
+const owner={username:'tester',numId:42,owner:true,hasRecovery:true,hasPassword:true};
+const peer={username:'friend',numId:43,member:true,powers:['glow','ink','bubble','echo','glitch','melt','aura','halo','rgb','sphere','heart'],powersOn:['glow','glitch']};
+const catalog=[['glow','Glow',1],['ink','Ink',1],['bubble','Bubble',1],['echo','Echo'],['glitch','Glitch'],['melt','Melt'],['aura','Aura',1],['halo','Halo',1],['rgb','RGB'],['sphere','Sphere'],['heart','Dark Ruby']];
+const thread={id:'preview-dm',kind:'dm',members:[owner,peer],lastTs:0};
+const instagram='https://www.instagram.com/reel/fixture/?tracking=abc';
+const example='https://example.com/story?test=1';
+const make=(id,user,text,extra)=>({id,user,text,threadId:thread.id,ts:Date.now()-60e3+Number(id.slice(1))*1000,...extra});
+const messages=[
+ make('m1','tester','Hold up'),
+ make('m2','friend',instagram),
+ make('m3','tester','Worth a look '+example+' https://example.net/more'),
+ make('m4','friend','https://example.org/guide',{embed:{url:'https://example.org/guide',title:'A compact guide',thumb:'https://tracking.invalid/image.png'}}),
+ make('m5','tester','https://example.edu/notes',{embed:{url:'https://not-the-link.invalid',title:'Unrelated title'}})
+];
+const engine=process.env.MP_BROWSER||'chromium';
+fs.mkdirSync(out,{recursive:true});
+(async()=>{
+ const b=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']}:{});
+ try{
+  for(const [theme,width] of [['dark',375],['light',320]]){
+   const c=await b.newContext({...pw.devices['iPhone 13'],viewport:{width,height:width===375?812:667},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
+   let socket;
+   const requests=[];
+   await c.addInitScript(theme=>{
+    localStorage.setItem('chat_token','fixture-only');localStorage.setItem('mp_theme',theme);
+    sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(k,...args){return String(k).startsWith('webgl')?null:get.call(this,k,...args);};
+   },theme);
+   await c.routeWebSocket(/api\.misereperdue\.com/,ws=>{socket=ws;setTimeout(()=>ws.send(JSON.stringify({t:'hello',you:owner,messages:[],caps:{}})),50);});
+   await c.route('**/*',async r=>{
+    const u=new URL(r.request().url());requests.push(u);
+    if(u.origin===origin){
+     const f=path.join(root,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));
+     return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f,contentType:mime[path.extname(f)]||'application/octet-stream'}):r.fulfill({status:404,body:''});
+    }
+    if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
+    let d={ok:true,user:owner,ticket:'fixture',users:[],messages:[],posts:[]};
+    if(u.origin===api){
+     if(u.pathname==='/api/dms')d={ok:true,threads:[thread]};
+     else if(u.pathname==='/api/dms/preview-dm/messages')d={ok:true,thread,messages};
+     else if(u.pathname==='/api/user/friend')d={ok:true,user:peer};
+     else if(u.pathname==='/api/powers')d={ok:true,catalog:catalog.map(([id,name,color])=>({id,name,settings:color?[{type:'color',def:'#a9d7f5'}]:[]}))};
+    }
+    return r.fulfill({json:d,headers});
+   });
+   const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+   await p.goto(origin+'/#journal');
+   await p.locator('[data-open="preview-dm"]').click();
+   const row=id=>p.locator('[data-id="'+id+'"]');
+   const card=id=>row(id).locator('a.chat-embed');
+   await card('m2').waitFor();
+   assert.equal(await card('m2').getAttribute('href'),instagram);
+   assert.equal(await card('m2').locator('strong').textContent(),'Instagram Reel');
+   assert.match(await card('m2').getAttribute('rel'),/noreferrer/);
+   assert.equal(await row('m2').locator('.chat-text').count(),0);
+   assert.equal(await row('m3').locator('.chat-text').textContent(),'Worth a look  https://example.net/more');
+   assert.equal(await card('m3').getAttribute('href'),example);
+   assert.equal(await card('m4').locator('strong').textContent(),'A compact guide');
+   assert.equal(await card('m4').locator('img').count(),0);
+   assert.equal(await card('m5').locator('strong').textContent(),'example.edu');
+   assert.equal(await card('m5').getAttribute('href'),'https://example.edu/notes');
+   assert.ok(!requests.some(x=>x.hostname==='tracking.invalid'||x.hostname==='www.google.com'&&x.pathname==='/s2/favicons'));
+   await p.screenshot({path:path.join(out,engine+'-chat-'+theme+'.png')});
+   socket.send(JSON.stringify({t:'embed',id:'m3',embed:{url:example,title:'Late article title'}}));
+   await card('m3').getByText('Late article title').waitFor();
+   assert.equal(await card('m3').count(),1);
+   assert.match(await row('m3').locator('.chat-text').textContent(),/Worth a look/);
+   await p.locator('.dmx-head-avatar[data-user=friend]').click();
+   await p.locator('#mp-profile-bar').getByRole('button',{name:'Manage',exact:true}).click();
+   const powers=p.locator('#mp-profile-bar .mp-own-row');
+   await powers.first().waitFor();
+   assert.equal(await powers.count(),catalog.length);
+   assert.equal(await powers.first().locator('.mp-own-col').count(),1);
+   assert.equal(await powers.first().getByRole('button',{name:'On',exact:true}).getAttribute('aria-pressed'),'true');
+   assert.equal(await powers.first().getByRole('button',{name:'Remove',exact:true}).count(),1);
+   assert.ok(await powers.evaluateAll(rows=>rows.every(e=>{
+     const s=getComputedStyle(e),box=e.getBoundingClientRect(),right=e.lastElementChild.getBoundingClientRect().right;
+     return parseFloat(s.borderTopWidth)===0 && s.borderImageSource==='none' && parseFloat(s.borderTopLeftRadius)>20 && right<=box.right+1 && e.offsetHeight>=44;
+   })));
+   await powers.first().evaluate(e=>e.scrollIntoView({block:'start'}));
+   await p.locator('#mp-profile-bar').screenshot({path:path.join(out,engine+'-powers-'+theme+'.png')});
+   assert.deepEqual(errors,[]);
+   console.log(engine,theme,width,'mini previews, metadata update, and complete borderless Powers pills pass');
+   await c.close();
+  }
+ }finally{await b.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
