@@ -7397,12 +7397,6 @@ svg[data-hi].hi-play {
 .chat-inputrow.is-gp-prev-pending > .chat-pm-chip{
   display:none!important;
 }
-.chat-inputrow.is-gp-prev .chat-mic,
-.chat-inputrow.is-gp-prev-pending .chat-mic{
-  visibility:hidden!important;
-  pointer-events:none!important;
-  opacity:0!important;
-}
 /* Keep + and inputbar in layout (same geometry) but invisible while preview shows */
 .chat-inputrow.is-gp-prev > .chat-plus,
 .chat-inputrow.is-gp-prev > .chat-inputbar{
@@ -8331,43 +8325,8 @@ input[type=checkbox]:not(.mp-check-cb):not(.chat-poll-cb):focus-visible{outline:
 .chat-poll-q3d .chat-poll-ring .dot{fill:var(--poll-acc)!important}
 .chat-poll-q3d .chat-poll-opt.is-mine{background:rgba(169,215,245,.12)!important}
 .chat-poll-q3d .chat-poll-opt.is-mine:active{background:rgba(169,215,245,.18)!important}
-/* Voice typing (per dc): N1 glass mic, floating recording bubble above the bar, live text */
 .chat-inputbar { position: relative; }
-.chat-mic { flex: none; width: 34px; height: 34px; padding: 0; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; color: var(--ink); transition: transform 150ms; }
-.chat-mic-g { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 62%, rgba(169,215,245,.34), rgba(169,215,245,.05) 72%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 1px rgba(255,255,255,.32), 0 0 10px rgba(169,215,245,.28); }
-[data-theme="light"] .chat-mic-g { background: radial-gradient(circle at 50% 62%, rgba(59,143,196,.3), rgba(59,143,196,.06) 72%); box-shadow: inset 0 0 0 1px rgba(59,143,196,.28), inset 0 1px 1px rgba(255,255,255,.8), 0 0 10px rgba(59,143,196,.3); color: #1f5f8a; }
-.chat-mic svg { width: 17px; height: 17px; }
-.chat-mic:active { transform: scale(.9); }
-.chat-inputbar.is-rec .chat-mic-g { opacity: .7; transform: scale(.94); }
-.chat-msgs { padding-bottom: calc(100px + var(--kb-shift, 0px) + var(--tray-h, 0px) + var(--pm-h, 0px) + var(--vr-h, 0px) + var(--reply-h, 0px)) !important; }
-.chat-vrec { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: var(--s-2); padding: 0 4px; border-radius: 999px; background: var(--menu-glass-bg); -webkit-backdrop-filter: var(--menu-glass-filter); backdrop-filter: var(--menu-glass-filter); border: 0; box-shadow: inset 0 0 0 1px rgba(255,69,58,.3), 0 10px 30px rgba(255,59,48,.14); opacity: 0; transform: translateY(14px) scale(.6); transition: opacity 250ms ease, transform .38s var(--spring); z-index: 3; }
-.chat-vrec.in { opacity: 1; transform: none; }
-.chat-vrec.out { opacity: 0 !important; transform: translateY(10px) scale(.7) !important; transition-duration: 250ms; }
-.chat-vrec-x { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(127,127,127,.18); color: var(--ink); cursor: pointer; }
-.chat-vrec-x svg { width: 15px; height: 15px; }
-.chat-vrec-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #ff453a; box-shadow: 0 0 8px rgba(255,69,58,.7); animation: chat-vrec-pulse 1.2s ease-in-out infinite; }
-@keyframes chat-vrec-pulse { 50% { opacity: .35; transform: scale(.8); } }
-.chat-vrec-t { flex: none; font: 600 14px/1 var(--font); font-variant-numeric: tabular-nums; color: #ff453a; min-width: 32px; }
-.chat-vrec-wv { flex: 1; min-width: 0; height: 28px; }
-/* voice memo red, the height of the chat bar under it (dc picked option 2, Dec 8) */
-.chat-vrec-ok { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; display: grid; place-items: center; background: #ff3b30; color: #fff; box-shadow: 0 4px 14px rgba(255,59,48,.4); cursor: pointer; }
-.chat-vrec-ok svg { width: 18px; height: 18px; }
-.chat-vrec-busy { display: none; flex: 1; font: 600 14px/1 var(--font); background: linear-gradient(90deg, rgba(169,215,245,.45) 0%, #fff 50%, rgba(169,215,245,.45) 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: chat-vrec-sh 1.4s linear infinite; }
-[data-theme="light"] .chat-vrec-busy { background-image: linear-gradient(90deg, rgba(0,0,0,.35) 0%, #000 50%, rgba(0,0,0,.35) 100%); }
-@keyframes chat-vrec-sh { to { background-position: -200% 0; } }
-.chat-vrec.is-busy .chat-vrec-busy { display: block; }
-.chat-vrec.is-busy .chat-vrec-wv, .chat-vrec.is-busy .chat-vrec-dot, .chat-vrec.is-busy .chat-vrec-t { display: none; }
-.chat-vrec.is-busy .chat-vrec-ok { opacity: .4; pointer-events: none; }
-.chat-inputbar textarea.is-live { color: color-mix(in srgb, var(--ink) 62%, transparent); }
-.chat-inputbar textarea.is-busy { animation: chat-vrec-in-busy 1.2s ease-in-out infinite; }
-@keyframes chat-vrec-in-busy { 50% { opacity: .55; } }
-.chat-inputbar textarea.is-swap { animation: chat-vrec-swap .45s ease; }
-@keyframes chat-vrec-swap { 0% { opacity: .2; filter: blur(2px); } 100% { opacity: 1; filter: none; } }
-@media (prefers-reduced-motion: reduce) { .chat-vrec-dot, .chat-vrec-busy, .chat-inputbar textarea.is-busy, .chat-inputbar textarea.is-swap { animation: none; } .chat-vrec { transition: opacity 250ms; transform: none; } }
-.chat-vrec-hint { display: none; flex: 1; font: 500 13px/1.2 var(--font); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chat-vrec.is-deaf .chat-vrec-hint { display: block; }
-.chat-vrec.is-deaf .chat-vrec-wv { display: none; }
-.chat-vrec.is-busy .chat-vrec-hint { display: none; }
+.chat-msgs { padding-bottom: calc(100px + var(--kb-shift, 0px) + var(--tray-h, 0px) + var(--pm-h, 0px) + var(--reply-h, 0px)) !important; }
 /* ---------- Profile bubble (per dc): Safari-safe glass + tip ----------
    Body = rounded-rect glass (opacity 1 always; both backdrop prefixes).
    Tip = LARGE rotated square (≳20px) with SAME backdrop-filter + tint, mostly
@@ -11237,8 +11196,6 @@ html.mp-bnav .chat-inputrow .chat-inputbar{min-height:44px;border-radius:var(--r
 html.mp-bnav .chat-inputrow .chat-inputbar textarea{padding:8px 0}
 html.mp-bnav .chat-inputrow .chat-send{width:36px;height:36px}
 html.mp-bnav .chat-inputrow .chat-send svg{width:17px;height:17px}
-html.mp-bnav .chat-inputrow .chat-mic{width:32px;height:32px}
-html.mp-bnav .chat-inputrow .chat-mic-g{width:30px;height:30px}
 html.mp-bnav .chat-inputrow .chat-plus{width:44px;height:44px;background-color:var(--lg-tint);background-image:var(--lg-sheen);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-shadow),inset 0 1px 0 var(--nv-rim,rgba(255,255,255,.16))}
 .chat-inputrow .chat-send:active,.chat-inputrow .chat-plus:active{transform:scale(.9)}
 @media (prefers-reduced-motion:reduce){.chat-msg-in{animation:none!important}.chat-msgs .chat-bubble:active{transform:none}}
@@ -11441,7 +11398,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-rain,[data-theme="light"] html.
 html.mp-bnav main.page .forum-head>.forum-back{display:none!important}
 /* Chat: the shape floats above the message box; the list keeps clear of both */
 html.mp-bnav body.home:has(#journal.on){padding-bottom:0!important}
-html.mp-bnav .chat-msgs{min-height:calc(100vh - 14px - env(safe-area-inset-top,0px) + var(--kb-shift,0px));padding-bottom:calc(var(--chat-base-clear,112px) + var(--draft-extra,0px) + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--vr-h,0px) + var(--reply-h,0px))!important}
+html.mp-bnav .chat-msgs{min-height:calc(100vh - 14px - env(safe-area-inset-top,0px) + var(--kb-shift,0px));padding-bottom:calc(var(--chat-base-clear,112px) + var(--draft-extra,0px) + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--reply-h,0px))!important}
 /* typing: the dock steps aside and its room under the messages eases away with the keyboard (no jump, no gap above the box) */
 /* (the chat keeps its bottom room while typing: dropping it shifted the messages as the keyboard opened) */
 html.mp-bnav .mp-toast{bottom:calc(var(--mpd-clear) + 6px)}
@@ -14014,11 +13971,16 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 @keyframes dmx-online-pulse{from{opacity:.65;transform:scale(1)}to{opacity:0;transform:scale(2.35)}}
 @media(prefers-reduced-motion:reduce){.dmx-room-online .dmx-presence-dot.is-live::after{animation:none;content:none}}
 .dmx-head.dmx-solo-head:not(.is-profile-bar){width:min(326px,calc(100% - 32px))}
-.dmx-head-t.dmx-solo-meta{flex-direction:row;align-items:center;gap:var(--s-1);white-space:nowrap}
+.dmx-head-t.dmx-solo-meta{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:var(--s-2);white-space:nowrap}
 .dmx-solo-meta b{flex:0 1 auto;min-width:0}
-.dmx-solo-id,.dmx-solo-status{flex:none}
-.dmx-solo-meta .dmx-solo-status{display:inline-flex;gap:var(--s-1);align-items:center}
-.dmx-solo-status span{overflow:hidden;text-overflow:ellipsis;max-width:70px}
+.dmx-solo-chip.mp-cd-box{flex:none;align-items:center;gap:var(--s-1);min-width:0;padding:var(--s-1) var(--s-2)}
+.dmx-solo-chip .dmx-solo-id{color:var(--ink);font:650 var(--t-caption)/1 var(--font);font-variant-numeric:tabular-nums}
+.dmx-group-counts{display:grid;grid-template-areas:"count";justify-items:start}
+.dmx-group-counts>span{grid-area:count}
+.dmx-group-counts:has(>span+span)>span{animation:dmx-count-cycle 6s var(--ease) infinite both}
+.dmx-group-counts:has(>span+span)>span+span{animation-delay:-3s}
+@keyframes dmx-count-cycle{0%,45%{opacity:1;translate:0 0}50%,95%{opacity:0;translate:0 -3px}96%{opacity:0;translate:0 3px}100%{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){.dmx-group-counts:has(>span+span)>span{animation:none}.dmx-group-counts>span+span{display:none}}
 /* Reuse the Globe post bell styles; shrink only the circle and SVG. */
 .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell{position:relative;width:34px;height:34px;padding:0;align-self:center;border-radius:50%;cursor:pointer}
 .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell svg{width:16px;height:16px;flex:none}
@@ -14060,7 +14022,8 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 @media(hover:hover){:is(.dmx-head,.dmx-open-destination) .dmx-head-row>:is(.dmx-call,.dmx-more):hover::before{filter:brightness(1.12)}}
 #journal.on #chat:is(.dmx-thread,.dmx-room) .chat-msgs{padding-top:64px}
 html.mp-bnav:not(.mpd-typing) #journal.on #chat:is(.dmx-thread,.dmx-room) .chat-inputrow{--cr-up:8px}
-html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) .mp-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}
+html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--spring),opacity var(--d-base) var(--ease)}
+@media(prefers-reduced-motion:reduce){html .mp-toast.is-chat-anchored.is-in{transition:opacity var(--d-base) var(--ease)}}
 
 #shop.on #shop-grid:empty::before{content:"";height:180px;border-radius:var(--r-4);background:var(--fill)}
 

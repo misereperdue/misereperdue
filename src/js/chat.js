@@ -82,9 +82,18 @@
           var d = document.getElementById("mp-dock"), r = d && d.getClientRects().length && !d.classList.contains("mpd-away") ? d.getBoundingClientRect() : null;
           var rb = document.querySelector(".fd-rbar") || document.querySelector("body:has(#cart.on)>#checkout-row"), rr = rb && rb.isConnected && rb.getClientRects().length ? rb.getBoundingClientRect() : null;
           if (rr && (rr.width < 2 || rr.top >= window.innerHeight)) rr = null;
+          var row = document.querySelector("#journal.on #chat:is(.dmx-thread,.dmx-room) > .chat-inputrow");
+          var cr = row && row.getClientRects().length ? row.getBoundingClientRect() : null;
           var top = r ? r.top : window.innerHeight; if (rr && rr.top < top) top = rr.top;
-          var b = Math.round(window.innerHeight - top + 10) + "px", w = r && r.width > 120 ? Math.round(r.width) + "px" : "";
-          if (!r && !rr) b = "";
+          if(cr){
+            top = Math.min(top,cr.top);
+            for(var tray of row.querySelectorAll(":scope > :is(.chat-reply-tray,.chat-attach,.chat-pm-chip,.chat-plus-menu,.chat-mention-menu,.chat-gp-prev):not([hidden])")){
+              if(tray.getClientRects().length)top=Math.min(top,tray.getBoundingClientRect().top);
+            }
+          }
+          t.classList.toggle("is-chat-anchored",!!cr);
+          var b = Math.round(window.innerHeight - top + 10) + "px", w = cr ? Math.round(cr.width)+"px" : r && r.width > 120 ? Math.round(r.width) + "px" : "";
+          if (!r && !rr && !cr) b = "";
           if (b !== lastB) { t.style.bottom = b; lastB = b; }
           if (w !== lastW) { t.style.width = w; lastW = w; }
         } catch (e) {}
@@ -10871,23 +10880,4 @@
     } catch (_) {}
   })();
 
-})();
-/* Voice typing lives in js/chat-voice.js (per dc's speed pass): it loads the first time the Chat tab
-   is open, so Home, Globe and Shop skip its code, its /api/transcribe probe and its page-wide observer. */
-(function () {
-  var done = false, j = null, mo = null;
-  function load() {
-    if (done) return; done = true;
-    if (mo) mo.disconnect();
-    var s = document.createElement("script");
-    s.src = "js/chat-voice.js?v=4"; /* bump ?v= when src/js/chat-voice.js changes */
-    s.async = true;
-    document.head.appendChild(s);
-  }
-  function check() { j = j || document.getElementById("journal"); if (j && j.classList.contains("on")) load(); return j; }
-  function watch() {
-    if (!check()) return void setTimeout(watch, 500);
-    if (!done && window.MutationObserver) { mo = new MutationObserver(check); mo.observe(j, { attributes: true, attributeFilter: ["class"] }); }
-  }
-  watch();
 })();
