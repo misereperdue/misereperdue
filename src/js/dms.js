@@ -505,49 +505,81 @@
     var parts = clean.split(/(^|[\s(])(@[A-Za-z0-9_](?:[A-Za-z0-9_.]{0,29}[A-Za-z0-9_])?)(?![A-Za-z0-9_])/);
     return parts.map(function (part, i) { return i % 3 === 2 ? '<span class="dmx-mention">' + esc(part) + '</span>' : esc(part); }).join("");
   }
-  var globeActivity = {key:"",seen:0,latest:0,ready:false};
+  var globeActivity = {key:"",seen:0,latest:0,seenAt:null,pending:new Map(),ready:false};
+  var globeMaxUnread = 100; // The tile formats 100 or more as 99+.
   function globeState() {
     var user = me();
     var key = user ? "mp-globe-unread-v1:" + (user.numId != null ? "#" + user.numId : low(user.username)) : "";
     if (key === globeActivity.key) return globeActivity;
-    var cached = null;
-    try { if (key) cached = JSON.parse(localStorage.getItem(key)); } catch (e) {}
-    var seen = Math.max(0, Number(cached?.seen) || 0);
-    globeActivity = {key:key,seen:seen,latest:Math.max(seen, Number(cached?.latest) || 0),ready:!!cached};
-    return globeActivity;
+    var g = {key:key,seen:0,latest:0,seenAt:null,pending:new Map(),ready:false};
+    try {
+      var cached = key && JSON.parse(localStorage.getItem(key));
+      if (cached) mergeGlobeState(g,cached);
+    } catch (e) {}
+    return globeActivity = g;
+  }
+  function globeStamp(v) { return Number.isSafeInteger(v) && v >= 0 ? v : 0; }
+  function noteGlobeEntries(g, entries) {
+    var changed = false;
+    if (!Array.isArray(entries)) return changed;
+    entries.forEach(function(entry) {
+      if (!Array.isArray(entry) || typeof entry[0] !== "string" || !entry[0] || entry[0].length > 192) return;
+      var id=entry[0], ts=globeStamp(entry[1]);
+      if (!ts || ts < g.seen || (ts === g.seen && (!g.seenAt || g.seenAt.has(id))) || g.pending.has(id)) return;
+      g.latest = Math.max(g.latest,ts);
+      if (g.pending.size < globeMaxUnread) g.pending.set(id,ts);
+      changed = true;
+    });
+    return changed;
+  }
+  function mergeGlobeState(g, incoming) {
+    var seen=globeStamp(incoming.seen), when=Array.isArray(incoming.seenAt) ? new Set(incoming.seenAt.slice(0,globeMaxUnread)) : null;
+    if (!g.ready || seen > g.seen) { g.seen=seen; g.seenAt=when; }
+    else if (seen === g.seen) g.seenAt=g.seenAt && when ? new Set([...g.seenAt,...when]) : null;
+    g.ready = true;
+    g.latest = Math.max(g.latest, g.seen, globeStamp(incoming.latest));
+    g.pending.forEach(function(ts,id) {
+      if (ts < g.seen || (ts === g.seen && (!g.seenAt || g.seenAt.has(id)))) g.pending.delete(id);
+    });
+    noteGlobeEntries(g,incoming.pending);
   }
   function saveGlobeState(g) {
     if (!g.key) return;
-    try { localStorage.setItem(g.key, JSON.stringify({seen:g.seen,latest:g.latest})); } catch (e) {}
+    try { localStorage.setItem(g.key, JSON.stringify({seen:g.seen,latest:g.latest,seenAt:g.seenAt ? [...g.seenAt] : null,pending:[...g.pending]})); } catch (e) {}
   }
   function markGlobeRead() {
     var g = globeState();
-    if (g.latest <= g.seen) return;
+    if (g.latest <= g.seen && !g.pending.size) return;
+    var ids = g.latest === g.seen && g.seenAt ? [...g.seenAt] : [];
+    g.pending.forEach(function(ts,id) { if (ts === g.latest) ids.push(id); });
     g.seen = g.latest;
+    g.seenAt = ids.length && ids.length < globeMaxUnread && g.pending.size < globeMaxUnread ? new Set(ids) : null;
+    g.pending.clear();
     saveGlobeState(g);
     paintGlobePresence();
   }
   function globeVisible() { return !document.hidden && S.mode === "room" && observedPage?.classList.contains("on"); }
   document.addEventListener("mp-globe-activity", function(event) {
-    var g = globeState(), ts = event.detail?.ts, history = event.detail?.history;
-    if (!g.key || !Number.isSafeInteger(ts) || ts < 0) return;
-    var baseline = !g.ready && history;
-    if (g.ready && ts <= g.latest) return;
-    g.ready = true;
-    g.latest = Math.max(g.latest,ts);
-    if (baseline || globeVisible()) g.seen = g.latest;
-    saveGlobeState(g);
-    paintGlobePresence();
+    var g=globeState(), entries=event.detail?.entries, history=event.detail?.history;
+    if (!g.key || !Array.isArray(entries) || !entries.length) return;
+    if (!g.ready) {
+      g.ready=true;
+      // Establish a baseline on first load, without calling old backlog unread.
+      // If the live socket wins the race, keep that event but not older history.
+      entries.forEach(function(entry) { g.seen=Math.max(g.seen,globeStamp(entry[1])-(history ? 0 : 1)); });
+      g.latest=Math.max(g.latest,g.seen);
+      saveGlobeState(g);
+    }
+    if (!noteGlobeEntries(g,entries)) return;
+    if (globeVisible()) markGlobeRead();
+    else { saveGlobeState(g); paintGlobePresence(); }
   });
   window.addEventListener("storage", function (event) {
     var g = globeState();
     if (!g.key || event.key !== g.key) return;
     try {
       var incoming = JSON.parse(event.newValue);
-      if (incoming) {
-        g.seen = Math.max(g.seen,Number(incoming.seen) || 0);
-        g.latest = Math.max(g.latest,g.seen,Number(incoming.latest) || 0);
-      }
+      if (incoming) mergeGlobeState(g,incoming);
     } catch (e) {}
     if (globeVisible()) markGlobeRead();
     paintGlobePresence();
@@ -557,9 +589,14 @@
     var count = window.MPOnlineCount, n = Number(count);
     var known = count != null && Number.isFinite(n) && n >= 0;
     var digits = known ? n.toLocaleString() : "";
-    var unread = globeState().latest > globeActivity.seen;
+    var unread = globeState().pending.size;
     var dot = pane?.querySelector(".dmx-globe-unread"), status = dot?.parentElement;
-    if (dot) dot.hidden = !unread;
+    if (dot) {
+      dot.hidden = !unread;
+      var number = dot.querySelector(".dmx-globe-unread-num"), unreadText = unread >= globeMaxUnread ? "99+" : String(unread);
+      if (number.textContent !== unreadText) number.textContent = unreadText;
+      dot.setAttribute("aria-label", unread >= globeMaxUnread ? "100 or more new messages" : unread + (unread === 1 ? " new message" : " new messages"));
+    }
     if (status) status.hidden = !known && !unread;
     if (tag) {
       tag.parentElement.hidden = !known;
@@ -618,7 +655,7 @@
       }).join("");
       pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><h2>Chats</h2><div class="dmx-inbox-actions">'
         + '<button type="button" class="dmx-new" data-act="new" aria-label="New message">' + I.plus + 'New</button>'
-        + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world"><canvas aria-hidden="true"></canvas>' + WORLD + '</span><span class="dmx-row-m"><b>Globe</b><small class="dmx-globe-status" hidden><span class="dmx-globe-unread" hidden><span class="gl-sr">New messages</span></span><span class="dmx-globe-count" hidden><i aria-hidden="true"></i><span class="dmx-online-count" role="img"></span></span></small></span>' + LIVE_WAVE + '<span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
+        + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world"><canvas aria-hidden="true"></canvas>' + WORLD + '</span><span class="dmx-row-m"><b>Globe</b><small class="dmx-globe-status" hidden><span class="dmx-globe-unread" role="img" hidden><i aria-hidden="true"></i><span class="dmx-globe-unread-num"></span></span><span class="dmx-globe-count" hidden><i aria-hidden="true"></i><span class="dmx-online-count" role="img"></span></span></small></span>' + LIVE_WAVE + '<span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
         + '<div class="dmx-inbox-filters" role="group" aria-label="Filter conversations">' + filters + '</div><div class="dmx-inbox-rows"></div></div>';
       list = pane.querySelector(".dmx-inbox-rows");
       mountInboxGlobe();
