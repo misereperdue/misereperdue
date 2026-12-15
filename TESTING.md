@@ -9,3 +9,5 @@
 
 ### iPhone Home Screen bottom band
 On an affected physical iPhone, an opt-in diagnostic showed the dock at its correct inset from the WebKit viewport. A fixed edge marker also painted above the physical screen bottom, where layout and visual viewport agreed. Do not use negative dock offsets or force scroll to compensate for area the installed browser did not give the page. Test in both Safari and the installed app to distinguish a native inset from an in-page positioning bug. See [WebKit bug 313800](https://bugs.webkit.org/show_bug.cgi?id=313800) for the comparable platform issue.
+
+The Rain Edge preview was verified on the affected physical iPhone: setting the installed app's root and body to 100vh restored the full viewport without replacing the translucent status area. Preserve viewport-fit=cover, the translucent status-bar setting, and the installed-only height gate. For regression checks use the existing Home Screen icon after an app-shell refresh; verify launch, resume and keyboard dismissal in both themes.
