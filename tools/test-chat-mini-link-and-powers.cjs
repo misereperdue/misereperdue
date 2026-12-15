@@ -60,9 +60,9 @@ fs.mkdirSync(out,{recursive:true});
      else if(u.pathname.startsWith('/api/avatarimg/'))return r.fulfill({path:path.join(root,'img/icon-192.png'),contentType:'image/png',headers});
      else if(u.pathname==='/api/powers'){
       const colors=[{type:'color',key:'color',label:'Color',def:'ice',options:[{v:'ice',label:'Ice',color:'#a9d7f5'}],custom:true}];
-      const entries=catalog.map(([id,name,color])=>({id,name,settings:color?colors:[]}));
-      if(ownPowers)entries.push({id:'hat',name:'Hat',settings:[hatSettings]},{id:'couture',name:'Chanel',kind:'hatstyle'},{id:'louis',name:'Louis',kind:'hatstyle'});
-      d={ok:true,catalog:entries,owned:['ink','bubble','hat','couture','louis'],on:['ink','hat'],settings:powerSettings,stars:25};
+      const entries=(ownPowers?catalog.filter(([id])=>id!=='heart'):catalog).map(([id,name,color])=>({id,name,settings:color?colors:[]}));
+      if(ownPowers)entries.push({id:'hat',name:'Hat',settings:[hatSettings]},{id:'couture',name:'Chanel',kind:'hatstyle'},{id:'louis',name:'Louis',kind:'hatstyle'},{id:'charm',name:'Charms'},{id:'diamond',name:'Diamond',kind:'charm'},{id:'emerald',name:'Emerald',kind:'charm'},{id:'ruby',name:'Ruby',kind:'charm'},{id:'heart',name:'Dark Ruby',kind:'charm'});
+      d={ok:true,catalog:entries,owned:['ink','bubble','hat','couture','louis','charm','diamond','emerald','ruby','heart'],on:['ink','hat'],settings:powerSettings,stars:25};
      }else if(u.pathname==='/api/powers/settings'&&r.request().method()==='POST'){
       const {id,settings}=r.request().postDataJSON();
       powerSettings[id]={...powerSettings[id],...settings};d={ok:true,settings:powerSettings[id]};
@@ -221,6 +221,10 @@ fs.mkdirSync(out,{recursive:true});
    const hex=list.locator('.pw-row[data-id="ink"] .pw-sub');
    await hex.waitFor();
    assert.equal(await hex.locator('code').textContent(),'#993322');
+   assert.equal(await hex.evaluate(e=>getComputedStyle(e).columnGap),'4px');
+   assert.equal(await list.locator('.pw-row[data-id="hat"] .pw-sub').count(),0);
+   assert.equal(await list.getByText(/One charm shows/).count(),0);
+   assert.equal(await list.locator('.pw-list.is-charm-off .pw-row').count(),4);
    assert.equal(await list.locator('.pw-row[data-id="bubble"] .pw-sub').innerText(),'Ice');
    assert.ok(await hex.evaluate(e=>{
      const d=e.querySelector('.pw-dot').getBoundingClientRect(),v=e.querySelector('code').getBoundingClientRect();

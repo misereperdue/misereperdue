@@ -7657,48 +7657,44 @@
       homeScreenHint.textContent = "Add to Home Screen, then open.";
       pushRow.querySelector("span").appendChild(homeScreenHint);
     } else {
-      var pushPicker = document.createElement("div"), pushStatus = document.createElement("p");
-      pushPicker.className = "mp-notice-segments";
-      pushPicker.setAttribute("role","group");
-      pushPicker.setAttribute("aria-label","Push notifications");
-      pushPicker.innerHTML = '<button type="button" data-push-choice="off">Off</button><button type="button" data-push-choice="on">On</button>';
-      var pushButtons = Array.from(pushPicker.querySelectorAll("button")), pushOn = false, pushBusy = false;
+      var pushToggle = document.createElement("button"), pushStatus = document.createElement("p");
+      pushToggle.type = "button";
+      pushToggle.className = "pw-switch mp-notice-switch";
+      pushToggle.setAttribute("role","switch");
+      pushToggle.setAttribute("aria-label","Push notifications");
+      pushToggle.innerHTML = '<i aria-hidden="true"></i>';
+      var pushOn = false, pushBusy = false, pushChanged = false;
       pushStatus.className = "mp-notice-error"; pushStatus.setAttribute("role","status");
       function setPush(on) {
         pushOn = on;
-        pushButtons.forEach(function (button) {
-          button.setAttribute("aria-pressed",String((button.dataset.pushChoice === "on") === on));
-        });
+        pushToggle.setAttribute("aria-checked",String(on));
       }
       setPush(false);
-      pushRow.appendChild(pushPicker); o.appendChild(pushStatus);
-      var pushChanged = false;
+      pushRow.appendChild(pushToggle); o.appendChild(pushStatus);
       Et().then(function (subscription) { if (!pushChanged) setPush(!!subscription); });
-      pushButtons.forEach(function (button) {
-        button.addEventListener("click", async function () {
-          var on = button.dataset.pushChoice === "on";
-          if (pushBusy || on === pushOn) return;
-          pushChanged = true; pushBusy = true;
-          pushStatus.textContent = ""; pushPicker.setAttribute("aria-busy","true");
-          pushButtons.forEach(function (b) { b.setAttribute("aria-disabled","true"); });
-          setPush(on);
-          try {
-            if (!on) { await kt(); return; }
-            if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)){
-              throw new Error("Push isn’t supported here.");
-            }
-            if (await Notification.requestPermission() !== "granted") throw new Error("Allow notifications in device settings.");
-            var registration = await navigator.serviceWorker.ready;
-            var subscription = await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:xt(Ct)});
-            var result = await E("/api/push/subscribe",{method:"POST",body:{subscription:subscription.toJSON()}});
-            if (!result?.ok) throw new Error(result?.error || "Couldn’t save push settings.");
-          } catch (error) {
-            setPush(!on); pushStatus.textContent = error?.message || "Couldn’t update push settings.";
-          } finally {
-            pushBusy = false; pushPicker.removeAttribute("aria-busy");
-            pushButtons.forEach(function (b) { b.removeAttribute("aria-disabled"); });
+      pushToggle.addEventListener("click", async function () {
+        if (pushBusy) return;
+        var on = !pushOn;
+        pushChanged = true; pushBusy = true;
+        pushStatus.textContent = ""; pushToggle.setAttribute("aria-busy","true");
+        pushToggle.setAttribute("aria-disabled","true");
+        setPush(on);
+        try {
+          if (!on) { await kt(); return; }
+          if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+            throw new Error("Push isn’t supported here.");
           }
-        });
+          if (await Notification.requestPermission() !== "granted") throw new Error("Allow notifications in device settings.");
+          var registration = await navigator.serviceWorker.ready;
+          var subscription = await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:xt(Ct)});
+          var result = await E("/api/push/subscribe",{method:"POST",body:{subscription:subscription.toJSON()}});
+          if (!result?.ok) throw new Error(result?.error || "Couldn’t save push settings.");
+        } catch (error) {
+          setPush(!on); pushStatus.textContent = error?.message || "Couldn’t update push settings.";
+        } finally {
+          pushBusy = false; pushToggle.removeAttribute("aria-busy");
+          pushToggle.removeAttribute("aria-disabled");
+        }
       });
     }
     var be = document.createElement("div");
@@ -8900,15 +8896,12 @@
     function powSets(p) { return (p.settings || []).filter(function (f) { return !(PW_NOCOLOR[p.id] && f.type === "color") && (!f.requires || st.owned.indexOf(f.requires) >= 0); }); }
     function summary(p, sets) {
       var cur = (st.settings && st.settings[p.id]) || {}, f = sets[0];
-      if (!f) return "";
+      if (!f || f.type !== "color") return "";
       var v = cur[f.key] != null ? cur[f.key] : f.def, o = (f.options || []).find(function (q) { return q.v === v; });
-      if (f.type === "color") {
-        var col = o ? o.color : /^#[0-9a-f]{6}$/i.test(v || "") ? v : "";
-        if (!col) return "";
-        return '<span class="pw-sub"><i class="pw-dot" aria-hidden="true" style="--sw:' + x(col) + '"></i>' +
-          (o ? x(o.label) : '<code class="pw-hex">' + x(col.toUpperCase()) + '</code>') + "</span>";
-      }
-      return '<span class="pw-sub">' + x(f.label) + ": " + x(o ? o.label : v) + "</span>";
+      var col = o ? o.color : /^#[0-9a-f]{6}$/i.test(v || "") ? v : "";
+      if (!col) return "";
+      return '<span class="pw-sub"><i class="pw-dot" aria-hidden="true" style="--sw:' + x(col) + '"></i>' +
+        (o ? x(o.label) : '<code class="pw-hex">' + x(col.toUpperCase()) + '</code>') + "</span>";
     }
     function sw(p, on) {
       return '<button type="button" class="pw-switch" role="switch" aria-checked="' + on + '" aria-label="' + x(p.name) + '" data-id="' + x(p.id) + '"><i></i></button>';
@@ -8953,7 +8946,7 @@
       body.innerHTML = dp ? page(dp) :
         (mine.length ? "" : "<p class='pow-note'>You don't have any powers yet.</p>") +
         (minePow.length ? '<div class="pow-h">Your powers</div><div class="pw-list">' + minePow.map(row).join("") + "</div>" : "") +
-        (mineCh.length ? (mineCh.length > 1 ? "<p class='pow-note'>One charm shows by your name at a time. Switching one on swaps it in.</p>" : "") + '<div class="pw-list' + (st.on.indexOf("charm") < 0 ? " is-charm-off" : "") + '">' + mineCh.map(row).join("") + "</div>" : "") +
+        (mineCh.length ? '<div class="pw-list' + (st.on.indexOf("charm") < 0 ? " is-charm-off" : "") + '">' + mineCh.map(row).join("") + "</div>" : "") +
         '<p class="pow-status" role="status" aria-live="polite">' + x(msg || "") + "</p>" +
         (rest.length ? '<div class="pow-h">Get more</div><div class="pw-shop">' + rest.map(function (p) { return tile(p, !1); }).join("") + "</div>" : "");
       if (dp && msg) status(msg);
