@@ -1243,7 +1243,7 @@ Array.prototype.slice.call(r.attributes).forEach(function (e) {
             if (t && (!t.closest || !t.closest("a, code, pre"))) {
               var r = e.nodeValue;
               if (r && -1 !== r.indexOf("@")) {
-                for (var n, a = /(^|\s)@([A-Za-z0-9_]{2,16})/g, o = 0, i = null; (n = a.exec(r));) {
+                for (var n, a = /(^|[^A-Za-z0-9_&#\/@.])@([A-Za-z0-9_]{1,16})(?![A-Za-z0-9_])/g, o = 0, i = null; (n = a.exec(r));) {
                   (i || (i = document.createDocumentFragment()),
                     n.index > o && i.appendChild(document.createTextNode(r.slice(o, n.index))),
                     n[1] && i.appendChild(document.createTextNode(n[1])));
@@ -1251,7 +1251,6 @@ Array.prototype.slice.call(r.attributes).forEach(function (e) {
                   ((l.href = "#"),
                     (l.className = "forum-mention"),
                     l.setAttribute("data-user", n[2].toLowerCase()),
-                    l.setAttribute("style", "color:#6ea8ff;font-weight:600;text-decoration:none;"),
                     (l.textContent = mpAt(n[2])),
                     i.appendChild(l),
                     (o = n.index + n[0].length));
