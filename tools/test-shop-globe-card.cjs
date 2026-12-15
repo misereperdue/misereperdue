@@ -2,7 +2,7 @@
 const pw=require(process.env.MP_PLAYWRIGHT||'playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),host='https://misereperdue.com',mode=process.env.MP_ENGINE||'webkit';
-const types={'.html':'text/html','.css':'text/css','.js':'application/javascript','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+const types={'.html':'text/html','.css':'text/css','.js':'application/javascript','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2'};
 (async()=>{const b=await (mode==='webkit'?pw.webkit.launch():pw.chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}));
 try{for(const theme of ['light','dark']){
  const c=await b.newContext({...pw.devices['iPhone 13'],viewport:{width:theme==='light'?360:390,height:844},colorScheme:theme,reducedMotion:theme==='light'?'reduce':'no-preference',serviceWorkers:'block'});
@@ -16,6 +16,12 @@ try{for(const theme of ['light','dark']){
  const grid=p.locator('#shop-grid'), card=grid.locator('.globe-promo');
  await grid.locator('[data-product]').first().waitFor();
  await p.waitForFunction(()=>!document.elementFromPoint(180,320)?.closest('#mp-splash')&&!document.documentElement.matches('.mp-loading,.mp-show-splash'));
+ const vipTile=grid.locator('.product-card.is-vip img');
+ await vipTile.scrollIntoViewIfNeeded();
+ await p.waitForFunction(()=>document.querySelector('#shop-grid .product-card.is-vip img')?.naturalWidth===384);
+ const vipPhoto=await vipTile.evaluate(i=>({url:i.getAttribute('src'),w:i.naturalWidth,h:i.naturalHeight}));
+ assert.match(vipPhoto.url, new RegExp('vip-member-pass-'+(theme==='light'?'light':'navy')+'-tile[.]jpg$'));
+ assert.equal(vipPhoto.w,vipPhoto.h);
  assert.equal(await card.count(),0);
  assert.equal(await grid.getByText('A global community').count(),0);
  assert.ok(await grid.evaluate(e=>e.scrollWidth<=e.clientWidth+1));

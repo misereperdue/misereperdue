@@ -1280,7 +1280,7 @@ textarea {
 #shop-grid .product-card img {
   aspect-ratio: 4/5;
 }
-/* Fill the VIP tile edge-to-edge; both source images include safe side margins. */
+/* The square Shop artwork frames the entire landscape pass, unlike the wide sharing image. */
 #shop-grid .tile-wrap.is-vip {
   background: #d8d9dd;
 }
@@ -12541,14 +12541,9 @@ html body .fd .fd-r .fd-acts .fd-act svg,html body .fd .fd-tr .fd-acts .fd-act s
 .fd .fd-acts.has-time .fd-dtime{height:30px;margin-left:var(--s-1);padding:0 var(--s-2);font-size:var(--t-caption)}
 .fd .fd-acts.has-time .fd-dtime svg{width:12px;height:12px}
 
-/* ---- dc, Dec 3: every cosmetic power on Globe. Ink colours the name; Bubble, Aura and Echo dress the post text
-   the way they dress a chat message ---- */
+/* Globe keeps Ink, Aura and Echo. The Bubble fill is for chat messages only. */
 .fd-pwname.pw-ink .fd-name{color:var(--pw-ink)!important}
-.fd-pwtext.pw-bubble,.fd-pwtext.pw-aura{width:fit-content;max-width:100%;box-sizing:border-box;margin-top:var(--s-1);padding:var(--s-2) var(--s-3);border-radius:var(--r-4)}
-.fd-pwtext.pw-bubble{background:color-mix(in srgb,var(--pw-bubble) 72%,#0b1022);color:#fff;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-bubble) 80%,#fff 20%),0 2px 10px color-mix(in srgb,var(--pw-bubble) 35%,transparent)}
-html[data-theme="light"] .fd-pwtext.pw-bubble{background:color-mix(in srgb,var(--pw-bubble) 78%,#fff);color:#0b1022}
-.fd-pwtext.pw-aura{box-shadow:0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)}
-.fd-pwtext.pw-aura.pw-bubble{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-bubble) 80%,#fff 20%),0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)}
+.fd-pwtext.pw-aura{width:fit-content;max-width:100%;box-sizing:border-box;margin-top:var(--s-1);padding:var(--s-2) var(--s-3);border-radius:var(--r-4);box-shadow:0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)}
 .fd-pwtext.pw-echo{--echo-pr:1em;padding-right:var(--echo-pr);text-shadow:.24em -.06em 0 color-mix(in srgb,currentColor 34%,transparent),.52em -.12em .4px color-mix(in srgb,currentColor 18%,transparent),.84em -.18em .8px color-mix(in srgb,currentColor 9%,transparent)}
 
 /* ---- dc, Dec 3: Melt drips behind everything. A gooey copy of the name carries the drips one layer down, under

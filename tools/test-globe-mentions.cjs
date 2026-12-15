@@ -38,6 +38,11 @@ const post = {id:'p1',author:'fixture',authorInfo:user,text:'Hey @nova and (@r),
       await p.goto(ORIGIN + '/#globe');
       const article=p.locator('.fd-post[data-id="p1"]:not(.is-detail)').first();
       await article.waitFor();
+      // Bubble is a chat-only fill even if older clients/data still apply the class here.
+      const body=article.locator(':scope > .fd-body .fd-text').first();
+      const normal=await body.evaluate(e=>getComputedStyle(e).backgroundColor);
+      const offered=await body.evaluate(e=>{e.classList.add('fd-pwtext','pw-bubble');e.style.setProperty('--pw-bubble','#ac233f');return getComputedStyle(e).backgroundColor;});
+      assert.equal(offered, normal);
       const postMentions=article.locator(':scope > .fd-body .fd-at');
       await postMentions.first().waitFor();
       assert.deepEqual(await postMentions.allTextContents(),['@nova','@r']);
