@@ -14154,3 +14154,4 @@ html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--s
 @media(prefers-reduced-motion:reduce){.chat-inputbar .chat-photo-quick{transition:none}.chat-photo-quick:active{transform:none}}
 html[data-theme] .chat-plus-menu .chat-pmenu-row>svg.chat-plus-jig{width:30px;height:30px;padding:0;background:none;box-shadow:none;flex:none}
 [data-theme="dark"] :is(.chat-plus-menu,.chat-photo-quick) [data-glass="camera"]{filter:brightness(1.55)}
+.chat-inputbar textarea:placeholder-shown{white-space:nowrap;text-overflow:ellipsis}
