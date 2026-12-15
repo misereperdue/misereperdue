@@ -14061,6 +14061,16 @@ html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--s
 .mp-notice-row small,.mp-notice-error{font-size:var(--t-caption);line-height:1.35;color:var(--muted)}
 .mp-notice-error{padding-inline:var(--s-2);margin:0}
 .mp-notice-error:empty{display:none}
+.mp-push-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(49px,1fr));gap:var(--s-1);padding-block:var(--s-1);width:100%}
+.mp-push-categories[hidden]{display:none}
+.mp-push-categories button{display:grid;place-content:center;justify-items:center;gap:var(--s-1);min-width:0;min-height:44px;aspect-ratio:1;padding:2px;color:var(--muted);background:color-mix(in srgb,var(--ink) 6%,transparent);border:0;border-radius:var(--r-3);font:600 var(--t-caption)/1 var(--font);transition:background 150ms,color 150ms,transform 150ms}
+.mp-push-categories button span{font-size:min(10px,var(--t-caption));letter-spacing:-.02em}
+.mp-push-categories button svg{width:18px;height:18px}
+.mp-push-categories button[aria-pressed="true"]{color:var(--ink);background:color-mix(in srgb,var(--accent) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 65%,transparent)}
+.mp-push-categories button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mp-push-categories button:active{transform:scale(.96)}
+@media(prefers-reduced-motion:reduce){.mp-push-categories button{transition:none}}
+
 /* Recessed Off/On control. The touch area extends above and below each key. */
 .mp-notice-switch::before{content:"";position:absolute;inset:-8px 0}
 .mp-notice-switch[aria-busy="true"]{opacity:.7;cursor:wait}
