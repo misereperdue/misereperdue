@@ -21,7 +21,7 @@ for(const theme of ['dark','light']){
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'}});
   if(u.pathname.startsWith('/api/avatarimg/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};
-  if(u.pathname==='/api/dms')d={ok:true,threads:[dm]};
+  if(u.pathname==='/api/dms')d=r.request().method()==='POST'?{ok:true,thread:dm}:{ok:true,threads:[dm]};
   else if(u.pathname==='/api/dms/swipe-dm/messages')d={ok:true,thread:dm,messages:[]};
   else if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'hello from the feed',media:[],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:u.pathname.endsWith('/tester')?me:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};else if(u.pathname==='/api/forum/categories')d={ok:true,categories:[{id:'general',name:'General'}]};else if(u.pathname==='/api/forum/threads')d={ok:true,threads:[th,{...th,id:'t2',title:'Two'}]};else if(u.pathname.startsWith('/api/forum/thread/'))d={ok:true,thread:th,replies:[]};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
@@ -73,6 +73,18 @@ for(const theme of ['dark','light']){
  assert.equal(await root.getAttribute('data-dismiss-direction'),null);
  await swipe(summary,-85);assert.equal(await root.count(),1,'up does not dismiss dock profile');
  await swipe(summary,85);await root.waitFor({state:'detached'});
+ await tap(author);await summary.waitFor();await tap(summary);
+ const dmAction=root.getByRole('button',{name:'DM',exact:true});
+ await dmAction.waitFor({timeout:3500});
+ assert.equal(await root.getByRole('button',{name:'Whisper',exact:true}).count(),0);
+ await root.screenshot({path:`${OUT}/profile-dm-${theme}.png`});
+ const request=p.waitForRequest(req=>new URL(req.url()).pathname==='/api/dms'&&req.method()==='POST');
+ await tap(dmAction);
+ assert.deepEqual((await request).postDataJSON().members,['other']);
+ await p.locator('#journal.on .dmx-head-avatar[data-user=other]').waitFor();
+ assert.equal(await p.evaluate(()=>MPDM.target()),'swipe-dm');
+ assert.equal(await p.locator('.chat-pm-chip:visible').count(),0,'opens a DM, not a Globe whisper');
+ await root.waitFor({state:'detached'});
  assert.deepEqual(errors,[]);
  console.log(JSON.stringify({kind:KIND,theme,passed:'own avatar inert; peer taps; chat up; dock down; short and horizontal swipes ignored'}));
 await c.close();}

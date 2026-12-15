@@ -38,6 +38,8 @@ var MPStars3D = (function () {
         ro = null,
         mo = null,
         stopIO = null,
+        disposeScene = null,
+        onScreen = true,
         renderer = null,
         loop = null;
       function sheetOpen() { return document.documentElement.classList.contains("mp-pay-open"); }
@@ -48,7 +50,11 @@ var MPStars3D = (function () {
         try { window.dispatchEvent(new Event("mp-3d-ready")); } catch (_) {}
       }
       function kickLoop() {
-        if (!dead && !raf && loop && !sheetOpen()) raf = requestAnimationFrame(loop);
+        if (dead || !loop) return;
+        if (sheetOpen() || document.hidden || !onScreen) {
+          if (raf) cancelAnimationFrame(raf);
+          raf = 0;
+        } else if (!raf) raf = requestAnimationFrame(loop);
       }
       window.addEventListener("mp-pay-open", kickLoop);
       document.addEventListener("visibilitychange", kickLoop);
@@ -75,13 +81,17 @@ var MPStars3D = (function () {
         var light = isLight(), lit = !1; // per dc: the coin keeps its dark-mode look in light mode too (only the backdrop follows the theme)
         var still = el.hasAttribute("data-still"); // single frame, used by tools/stars/render-stills.cjs
         var reduce = still || !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+        // Refraction also allocates a multisampled pass at the drawing-buffer size in r160.
+        // A 1.5x touch buffer costs 1/4 of 3x retina, without replacing the frosted material.
+        var touch = !still && window.matchMedia && matchMedia("(pointer: coarse)").matches;
+        var dpr = Math.max(1, window.devicePixelRatio || 1);
         try {
           // premultipliedAlpha off so the clear colour below can be the page colour while staying fully transparent
           renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: still });
         } catch (e) {
           return fallback();
         }
-        renderer.setPixelRatio(still ? Math.max(1, window.devicePixelRatio || 1) : Math.min(window.devicePixelRatio || 1, 3));
+        renderer.setPixelRatio(still ? dpr : Math.min(dpr, touch ? 1.5 : 2));
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = still ? 1.1 : 1.06;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -92,20 +102,28 @@ var MPStars3D = (function () {
 
         var scene = new THREE.Scene();
         var pmrem = new THREE.PMREMGenerator(renderer);
-        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        var room = new RoomEnvironment(), environment = pmrem.fromScene(room, 0.04);
+        scene.environment = environment.texture;
+        pmrem.dispose();
+        room.dispose();
 
         var camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-        var frameR = 1.3;
+        var frameR = 1.3, lastW = 0, lastH = 0;
         function resize() {
           var w = el.clientWidth || 300,
             h = el.clientHeight || 300;
-          renderer.setSize(w, h, false);
+          if (w !== lastW || h !== lastH) {
+            renderer.setSize(w, h, false);
+            lastW = w;
+            lastH = h;
+          }
           camera.aspect = w / h;
           var fit = frameR / Math.sin((camera.fov * Math.PI) / 360);
           if (camera.aspect < 1) fit /= camera.aspect;
           camera.position.set(0, 0, fit);
           camera.lookAt(0, 0, 0);
           camera.updateProjectionMatrix();
+          kickLoop();
         }
         if (window.ResizeObserver) (ro = new ResizeObserver(resize)).observe(el);
 
@@ -172,7 +190,7 @@ var MPStars3D = (function () {
             bevelThickness: bevel,
             bevelSize: facet ? bevel * 0.9 : bevel * 1.2,
             bevelSegments: facet ? 1 : 2,
-            curveSegments: facet ? 2 : 4,
+            curveSegments: facet || !still ? 2 : 4,
           });
           g.translate(0, 0, -depth / 2);
           var m = new THREE.Mesh(g, facet ? mat.clone() : mat);
@@ -203,7 +221,7 @@ var MPStars3D = (function () {
             prof.map(function (p) {
               return new THREE.Vector2(p[0], p[1]);
             }),
-            96,
+            still ? 96 : 64,
           );
         }
         // ---- one chip, baked into four merged geometries (glass, star, inserts, track lines) ----
@@ -317,6 +335,7 @@ var MPStars3D = (function () {
             size = box.getSize(new THREE.Vector3());
           made.obj.position.sub(box.getCenter(new THREE.Vector3())); // centre on the turntable
           frameR = 0.5 * Math.max(size.x, size.y, size.z * 0.75) * 1.22 + 0.1;
+          if (reduce && !still && !dragging && Number.isFinite(pitch)) pitch = made.pitch;
           basePitch = made.pitch;
           turntable.add(content);
           pop = animate && !reduce ? performance.now() : 0;
@@ -324,6 +343,11 @@ var MPStars3D = (function () {
           resize();
         }
 
+        disposeScene = function () {
+          content?.traverse(function (o) { if (o.isInstancedMesh) o.dispose(); });
+          CHIP.forEach(function (c) { c[0].dispose(); c[1].dispose(); });
+          environment.dispose();
+        };
         var curPack = packNum(el);
         layout(curPack, false);
         if (window.MutationObserver) {
@@ -350,6 +374,7 @@ var MPStars3D = (function () {
           if (dragging) {
             dragging = false;
             lastTouch = performance.now();
+            kickLoop();
           }
         }
         canvas.addEventListener("pointerdown", function (e) {
@@ -377,36 +402,38 @@ var MPStars3D = (function () {
           ly = e.clientY;
           lt = now;
           lastTouch = now;
+          kickLoop();
         });
         canvas.addEventListener("pointerup", up);
         canvas.addEventListener("pointercancel", up);
 
         // don't spend GPU time while the viewer is scrolled away or the tab is hidden
-        var onScreen = true,
-          io = null;
+        var io = null;
         if (window.IntersectionObserver && !still) {
           io = new IntersectionObserver(function (e) {
             onScreen = e[0].isIntersecting;
+            kickLoop();
           });
           io.observe(el);
         }
         stopIO = function () {
           if (io) io.disconnect();
         };
-        var clock = new THREE.Clock();
+        var firstFrame = performance.now(), lastFrame = 0;
         function frame() {
-          if (dead) return;
-          loop = frame;
-          if (sheetOpen()) { raf = 0; return; }
-          raf = still ? 0 : requestAnimationFrame(frame);
-          var t = clock.getElapsedTime(),
-            now = performance.now();
-          if (!dragging) {
-            yaw += vYaw;
-            vYaw *= 0.955;
-            vPitch = 0.9 * (vPitch + 0.045 * (basePitch - pitch));
-            pitch += vPitch;
-            if (!reduce && now - lastTouch > 2600 && Math.abs(vYaw) < 0.002) yaw += 0.0035;
+          raf = 0;
+          if (dead || (!still && (sheetOpen() || document.hidden || !onScreen))) return;
+          var now = performance.now(),
+            t = (now - firstFrame) / 1000;
+          // Keep rotation and inertia close to the same speed on slow and fast displays.
+          var step = lastFrame ? Math.min(2, (now - lastFrame) / (1000 / 60)) : 1;
+          lastFrame = now;
+          if (!dragging && !reduce) {
+            yaw += vYaw * step;
+            vYaw *= Math.pow(0.955, step);
+            vPitch = Math.pow(0.9, step) * (vPitch + 0.045 * (basePitch - pitch) * step);
+            pitch += vPitch * step;
+            if (now - lastTouch > 2600 && Math.abs(vYaw) < 0.002) yaw += 0.0035 * step;
           }
           if (still) pitch = basePitch;
           turntable.rotation.set(pitch, yaw, 0, "XYZ");
@@ -425,15 +452,16 @@ var MPStars3D = (function () {
             var sweep=(reduce?0:t*.53)+yaw*.45;
             spot.position.set(3.25*Math.cos(sweep),2.75+.85*Math.sin(sweep),4.2+Math.sin(sweep));
           }
-          if (!painted || (onScreen && !document.hidden)) {
-            renderer.render(scene, camera);
-            noteReady();
-          }
+          renderer.render(scene, camera);
+          noteReady();
           if (still) el.setAttribute("data-ready", "1");
+          else if (!reduce) kickLoop();
         }
-        // compile every shader up front (off the main thread where supported) so the first frames don't stutter
-        if (renderer.compileAsync && !still) renderer.compileAsync(scene, camera).then(frame, frame);
-        else frame();
+        // Precompile while Safari/GPU can accept it, not during a drag.
+        function ready() { loop = frame; kickLoop(); }
+        if (still) frame();
+        else if (renderer.compileAsync) renderer.compileAsync(scene, camera).then(ready, ready);
+        else ready();
       }
 
       return function () {
@@ -446,7 +474,9 @@ var MPStars3D = (function () {
         if (stopIO) stopIO();
         if (renderer)
           try {
+            if (disposeScene) disposeScene();
             renderer.dispose();
+            renderer.forceContextLoss();
           } catch (e) {}
         el.innerHTML = "";
       };
