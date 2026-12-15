@@ -4,7 +4,7 @@
 // Cache-first for static assets, network-first for HTML (so updates land fast).
 
 /* P-H1: CACHE derives from a single version constant matching the sw.js ?v= in index.html */
-var SW_VERSION = 1119;
+var SW_VERSION = 1120;
 var CACHE = "mp-shell-v" + SW_VERSION;
 // Emoji images (/emoji/<set>/<key>.svg, Twemoji, see js/emoji.js) live in
 // their own cache: filled on first use (never precached: ~4,000 files), kept
@@ -15,7 +15,7 @@ var EMOJI_MAX = 800;
 var SHELL = [
   "/",
   "/webapp.json?v=25",
-  "/css/site.css?v=1408",
+  "/css/site.css?v=1409",
   "/js/theme.js?v=14",
   "/js/rain.js?v=28",
   "/js/emoji.js?v=2",
@@ -76,8 +76,11 @@ function trimDynamic(cache) {
     for (var i = 0; i < dyn.length - DYN_MAX; i++) cache.delete(dyn[i]);
   }).catch(function () {});
 }
+function canStore(res) {
+  return res.ok && res.status !== 206 && !/(?:^|,)\s*(?:private|no-store)\b/i.test(res.headers.get("Cache-Control") || "");
+}
 function putDynamic(req, res) {
-  caches.open(CACHE).then(function (cache) {
+  return caches.open(CACHE).then(function (cache) {
     return cache.put(req, res).then(function () { return trimDynamic(cache); });
   }).catch(function () {});
 }
@@ -95,7 +98,7 @@ self.addEventListener("activate", function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (k) {
-        if (k !== CACHE && k !== EMOJI_CACHE) return caches.delete(k);
+        if (/^mp-(shell|emoji)-v\d+$/.test(k) && k !== CACHE && k !== EMOJI_CACHE) return caches.delete(k);
       }));
     }).then(function () {
       // Speed: let the browser start fetching the page while this worker is still booting.
@@ -112,7 +115,8 @@ self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
   if (url.origin !== self.location.origin) return;
   // the app's update check reads the live worker file; never answer it from a cache
-  if (url.pathname === "/sw.js") return;
+  if (url.pathname === "/sw.js" || url.pathname === "/np-search") return;
+  if (e.request.cache === "no-store" || e.request.headers.has("authorization") || e.request.headers.has("range")) return;
 
   // Emoji images: the set folder is immutable, so cache-first with no
   // background revalidation (one network fetch per emoji, ever).
@@ -122,12 +126,12 @@ self.addEventListener("fetch", function (e) {
         return cache.match(e.request).then(function (hit) {
           if (hit) return hit;
           return fetch(e.request).then(function (res) {
-            if (res.ok) {
-              cache.put(e.request, res.clone()).then(function () {
+            if (canStore(res)) {
+              e.waitUntil(cache.put(e.request, res.clone()).then(function () {
                 return cache.keys();
               }).then(function (keys) {
                 for (var i = 0; i < keys.length - EMOJI_MAX; i++) cache.delete(keys[i]);
-              }).catch(function () {});
+              }).catch(function () {}));
             }
             return res;
           });
@@ -153,7 +157,7 @@ self.addEventListener("fetch", function (e) {
     e.respondWith(
       pre.then(function (hit) { return hit || fetch(e.request); }).then(function (res) {
         // pages opened with a query (share sheet text, ?paid= returns) are not kept
-        if (res.ok && !url.search) putDynamic(e.request, res.clone());
+        if (canStore(res) && !url.search) e.waitUntil(putDynamic(e.request, res.clone()));
         return res;
       }).catch(offline)
     );
@@ -163,7 +167,7 @@ self.addEventListener("fetch", function (e) {
   // P-H1: versioned (?v=) assets are immutable — serve from cache only,
   // never background-revalidate, never re-put. On a cache miss (e.g. a
   // version bump the SW has not precached yet), fetch once without caching.
-  if (url.search.indexOf("v=") !== -1) {
+  if (url.searchParams.has("v")) {
     e.respondWith(
       caches.match(e.request).then(function (cached) {
         return cached || fetch(e.request);
@@ -176,9 +180,14 @@ self.addEventListener("fetch", function (e) {
   e.respondWith(
     caches.match(e.request).then(function (cached) {
       var network = fetch(e.request).then(function (res) {
-        if (res.ok) putDynamic(e.request, res.clone());
+        if (canStore(res)) {
+          var write = putDynamic(e.request, res.clone());
+          if (cached) return write;
+          e.waitUntil(write);
+        }
         return res;
       }).catch(function () { return cached; });
+      if (cached) e.waitUntil(network);
       return cached || network;
     })
   );
@@ -250,7 +259,7 @@ function mpUsefulPayload(data) {
 // stack grouped under the app instead of every push replacing the last
 // (the old shared tag "mp" collapsed everything to one).
 var shownPushIds = new Set();
-function mpShowFromLatest(d) {
+async function mpShowFromLatest(d) {
   try {
     if ("setAppBadge" in navigator && d && typeof d.unread === "number") {
       if (d.unread > 0) navigator.setAppBadge(d.unread);
@@ -259,14 +268,14 @@ function mpShowFromLatest(d) {
   } catch (e) {}
   var nts = (d && typeof d.ts === "number") ? d.ts : -1;
   if (nts !== -1 && (!nts || Date.now() - nts > 15 * 60 * 1000)) return;
+  var body = (d && d.body) || (d && d.type ? mpNotifBody(d) : "");
+  if (!String(body).trim()) return;
   var nid = (d && d.id) || "";
   if (nid) {
     if (shownPushIds.has(nid)) return;
     shownPushIds.add(nid);
-    if (shownPushIds.size > 200) shownPushIds.clear();
+    if (shownPushIds.size > 200) shownPushIds.delete(shownPushIds.values().next().value);
   }
-  var body = (d && d.body) || (d && d.type ? mpNotifBody(d) : "");
-  if (!String(body).trim()) return;
   var notifOpts = {
     body: body,
     icon: "/img/icon-192.png",
@@ -278,7 +287,12 @@ function mpShowFromLatest(d) {
   // "from <app name>" on that line. So the sender goes in the TITLE
   // (first line) — the only line we control besides the body.
   var sender = mpNotifSender(d);
-  return self.registration.showNotification(sender || "Misery", notifOpts);
+  try {
+    await self.registration.showNotification(sender || "Misery", notifOpts);
+  } catch (error) {
+    if (nid) shownPushIds.delete(nid);
+    throw error;
+  }
 }
 function mpFetchLatestAndShow() {
   return self.registration.pushManager.getSubscription().then(function (sub) {
@@ -333,14 +347,19 @@ self.addEventListener("push", function (e) {
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
   var url = (e.notification.data && e.notification.data.url) || "/";
-  // Only same-origin relative URLs may be navigated to — never an
-  // absolute or protocol-relative URL from push data.
-  // (a backslash counts as a slash in URLs: "/\\evil.com" would leave the site)
-  if (typeof url !== "string" || url.charAt(0) !== "/" || url.charAt(1) === "/" || url.indexOf("\\") !== -1) url = "/";
-  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+  // The declarative payload uses absolute links. Keep navigation on this site.
+  try {
+    if (typeof url !== "string" || /[\\\x00-\x1f\x7f]/.test(url) || !/^(?:\/(?!\/)|https:\/\/)/i.test(url)) throw new Error();
+    var target = new URL(url, self.location.origin);
+    url = target.origin === self.location.origin && !target.pathname.startsWith("//")
+      ? target.pathname + target.search + target.hash : "/";
+  } catch (_) { url = "/"; }
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(async function (list) {
     for (var i = 0; i < list.length; i++) {
-      var c = list[i];
-      if ("focus" in c) { c.navigate(url); c.focus(); return; }
+      try {
+        var client = await list[i].navigate(url);
+        if (client) return await client.focus();
+      } catch (_) { /* A tab may have closed during navigation. */ }
     }
     if (clients.openWindow) return clients.openWindow(url);
   }));

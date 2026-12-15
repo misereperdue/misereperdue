@@ -21,6 +21,8 @@ jobs:
         run: npm install --no-save --no-audit --no-fund terser@5.51.4 clean-css@5.3.3
       - name: Site sanity (JS syntax, local links, sitemap, canonicals, SW pins)
         run: node tools/check.mjs
+      - name: Service worker caching and notification delivery
+        run: node --test tools/test-service-worker.cjs
       - name: Minified files match src/ (npm run verify)
         run: node tools/build.mjs --verify
       - name: Python syntax (build-sitemap.py)
