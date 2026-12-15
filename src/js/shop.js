@@ -1190,7 +1190,7 @@ var MPShop = (function () {
       ) {
         var M = p.querySelector(".vip-3d-stage"),
           S = p.querySelector(".vip-3d-hint");
-        if (M && ((t = lazy3d("MPVip3D", "js/vip3d.js?v=15", M, {
+        if (M && ((t = lazy3d("MPVip3D", "js/vip3d.js?v=16", M, {
           readExpiry: function () {
             var state = vipCardState.get(M);
             return state && state.token === mpTok() ? state.until : null;

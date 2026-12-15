@@ -1277,6 +1277,15 @@ textarea {
   -webkit-backdrop-filter: var(--glass-regular);
   backdrop-filter: var(--glass-regular);
 }
+/* Draw the light-mode frame over the edge of the full-bleed photo. */
+:root:not([data-theme="dark"]) #shop-grid .tile-wrap:not(.is-vip,.is-stars)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--stroke);
+  pointer-events: none;
+}
 #shop-grid .product-card img {
   aspect-ratio: 4/5;
 }

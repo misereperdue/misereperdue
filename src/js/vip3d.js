@@ -25,7 +25,7 @@ function watch(win,paint){
 }
 function mountAnchors(THREE, card, opts={}){
  const win=opts.win||root,invalidate=opts.invalidate||(()=>{});
- const specs=[["vipIdAnchor",.98,.30],["vipHandleAnchor",3.12,.32],["vipBarcodeAnchor",2.05,.222],["vipLabelAnchor",.98,.30],["vipBarcodeAnchor",3.65,.37]];
+ const specs=[["vipIdAnchor",.98,.30],["vipHandleAnchor",3.12,.32],["vipBarcodeAnchor",2.05,.222],["vipLabelAnchor",.98,.30],["vipBarcodeAnchor",2.62,.27]];
  const anchors=specs.map(s=>card.getObjectByName(s[0]));
  if(anchors.some(a=>!a))throw new Error("VIP personalization anchor missing");
  const layers=specs.map(([,w,h],i)=>{
@@ -36,7 +36,7 @@ function mountAnchors(THREE, card, opts={}){
   const mesh=new THREE.Mesh(geometry,material);
   mesh.rotation.x=opts.blenderYUp?-Math.PI/2:0;
   // Offsetting this sibling in the card plane keeps the rear normal outward.
-  if(i===4){if(opts.blenderYUp)mesh.position.z=-.42;else mesh.position.y=.42;}
+  if(i===4){if(opts.blenderYUp)mesh.position.z=-.34;else mesh.position.y=.34;}
   anchors[i].add(mesh);
   return {c,cx:c.getContext("2d"),map,geometry,material,mesh};
  });
@@ -59,19 +59,19 @@ function mountAnchors(THREE, card, opts={}){
      }x+=b.width*s;}
    }else{
     cx.textAlign="center";cx.textBaseline="middle";
-    const fontPx=Math.round(h*(i===1?.72:i===4?.68:.62));
-    cx.font='650 '+fontPx+'px ui-rounded, -apple-system, system-ui, sans-serif';
+    const fontPx=Math.round(h*(i===1?.72:i===4?.56:.62));
+    cx.font=(i===4?'600 ':'650 ')+fontPx+'px ui-rounded, -apple-system, system-ui, sans-serif';
     const t=i===0?info.label:i===1?info.handle:i===3?"VIP":expiry;
     if(t){
       // A laser recess catches light along its lower lip; the shadow belongs inside
       // the upper edge. Keep the relief under a glyph stroke so it stays readable.
-      const x=w*.5,y=h*.49,depth=Math.max(2,Math.round(fontPx*.038));
+      const x=w*.5,y=h*.49,depth=Math.max(2,Math.round(fontPx*(i===4?.023:.038)));
       const cut=cx.createLinearGradient(0,y-fontPx*.40,0,y+fontPx*.33);
-      cut.addColorStop(0,i===4?"#7a8796":"#6f7d8e");
-      cut.addColorStop(.36,i===4?"#bfc8d4":"#a6b4c5");
-      cut.addColorStop(1,i===4?"#d0d9e3":"#c5d0de");
+      cut.addColorStop(0,i===4?"#a2adbb":"#6f7d8e");
+      cut.addColorStop(.36,i===4?"#c2ccd8":"#a6b4c5");
+      cut.addColorStop(1,i===4?"#cad6e1":"#c5d0de");
       cx.fillStyle="#d0deed";cx.fillText(t,x,y+depth,w*.93);
-      cx.fillStyle="#121a26";cx.fillText(t,x,y-depth*.65,w*.93);
+      if(i!==4){cx.fillStyle="#121a26";cx.fillText(t,x,y-depth*.65,w*.93);}
       cx.fillStyle=cut;cx.fillText(t,x,y,w*.93);
     }
    }
@@ -88,6 +88,36 @@ root.MPVipIdentity={identity,barcode,watch,mountAnchors};
 
 var MPVip3D=(function(){
  "use strict";
+ // One small roughness atlas, not an image on the metal. Finger oil changes
+ // how the reflection spreads; the body color and etched marks stay untouched.
+ function fingerFinish(T){
+   const w=512,h=128,data=new Uint8Array(w*h).fill(238);
+   function trace(side,cx,cy,rx,ry,angle,strength){
+     cy*=h/160;ry*=h/160;
+     const co=Math.cos(angle),si=Math.sin(angle);
+     for(let y=Math.max(0,Math.floor(cy-ry*1.35));y<Math.min(h,cy+ry*1.35);y++){
+       for(let x=Math.max(2,Math.floor(cx-ry*1.35));x<Math.min(w/2-2,cx+ry*1.35);x++){
+         const dx=x-cx,dy=y-cy,p=(co*dx+si*dy)/rx,q=(-si*dx+co*dy)/ry;
+         const d=Math.hypot(p+.21*q*q,q-.08);
+         if(d>=1)continue;
+         const ridge=.5+.5*Math.cos(47*d+2*p+1.65*Math.sin(4*q));
+         const contact=(1-d*d)**1.65*(.72+.28*Math.sin(3*p-2*q));
+         const wear=.72+.28*Math.cos(12*p+8*q);
+         const index=y*w+x+side*w/2;
+         data[index]=Math.max(150,data[index]-Math.round(strength*contact*wear*(.53+.47*ridge)));
+       }
+     }
+   }
+   trace(0,216,54,29,43,-.39,45);trace(0,189,65,19,30,-.70,18);
+   trace(1,193,108,28,41,.56,42);trace(1,218,122,18,26,.75,16);
+   // Three samples the green channel for roughness, so replicate the value into RGB.
+   const rgb=new Uint8Array(w*h*4);
+   for(let i=0;i<data.length;i++){const j=i*4;rgb[j]=rgb[j+1]=rgb[j+2]=data[i];rgb[j+3]=255;}
+   const map=new T.DataTexture(rgb,w,h,T.RGBAFormat);
+   map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;
+   map.needsUpdate=true;
+   return map;
+ }
  // The preview GLB is our fixed, uncompressed Blender mesh: no remote URIs, textures,
  // animations, skinning or extra loader. Reject any unsupported accessor rather than guessing.
  function readGLB(T,ab){
@@ -106,8 +136,8 @@ var MPVip3D=(function(){
    const materials=j.materials.map(m=>{
      const p=m.pbrMetallicRoughness,c=p.baseColorFactor;
      // The old chrome rim clipped to white as the card caught the key light.
-     const rim=m.name==="Polished edge";
-     return new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(rim?.56:1),metalness:rim?.66:p.metallicFactor,roughness:rim?.46:p.roughnessFactor,envMapIntensity:rim?.72:1,side:T.FrontSide});
+     const rim=m.name==="Polished edge",face=m.name==="Graphite satin";
+     return new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(rim?.56:1),metalness:rim?.66:p.metallicFactor,roughness:rim?.46:face?p.roughnessFactor*255/238:p.roughnessFactor,roughnessMap:face?fingerFinish(T):null,envMapIntensity:rim?.72:1,side:T.FrontSide});
    });
    function node(i){
      const d=j.nodes[i],o=new T.Group();o.name=d.name||"";
@@ -117,7 +147,17 @@ var MPVip3D=(function(){
      if(d.mesh!=null)for(const p of j.meshes[d.mesh].primitives){
        if(p.mode!=null&&p.mode!==4)throw Error("Unsupported VIP primitive");
        const g=new T.BufferGeometry();g.setAttribute("position",attr(p.attributes.POSITION));g.setAttribute("normal",attr(p.attributes.NORMAL));g.setIndex(attr(p.indices));
-       o.add(new T.Mesh(g,materials[p.material]));
+       const material=materials[p.material];
+       if(material.roughnessMap){
+         const pos=g.attributes.position,normal=g.attributes.normal,uv=new Float32Array(pos.count*2);
+         for(let i=0;i<pos.count;i++){
+           const u=T.MathUtils.clamp((pos.getX(i)+2.14)/4.28,.006,.994);
+           uv[i*2]=((normal.getY(i)<0?1:0)+u)*.5;
+           uv[i*2+1]=T.MathUtils.clamp((pos.getZ(i)+1.35)/2.7,0,1);
+         }
+         g.setAttribute("uv",new T.BufferAttribute(uv,2));
+       }
+       o.add(new T.Mesh(g,material));
      }
      for(const i of d.children||[])o.add(node(i));
      return o;
@@ -138,7 +178,7 @@ var MPVip3D=(function(){
      if(dead)return;dead=true;cancel.abort();if(frame)cancelAnimationFrame(frame);
      unsubscribe?.();resize?.disconnect();intersection?.disconnect();dropHooks();
      const used=new Set();
-     card?.traverse(o=>{o.geometry?.dispose();if(o.material)used.add(o.material);});used.forEach(m=>m.dispose());
+     card?.traverse(o=>{o.geometry?.dispose();if(o.material)used.add(o.material);});used.forEach(m=>{m.roughnessMap?.dispose();m.dispose();});
      env?.dispose();renderer?.dispose();renderer?.domElement.remove();
    }
    Promise.all([
@@ -156,7 +196,14 @@ var MPVip3D=(function(){
       const camera=new T.PerspectiveCamera(38,1,.1,100);scene=new T.Scene();scene.add(card);
       const pm=new T.PMREMGenerator(renderer),room=new R.RoomEnvironment();
       env=pm.fromScene(room,.04);room.dispose?.();pm.dispose();scene.environment=env.texture;
-      for(const [color,intensity,x,y,z] of [[0xfff3e3,2.0,2.1,3,5],[0xadcaff,1.7,-3,0,-4]]){const light=new T.DirectionalLight(color,intensity);light.position.set(x,y,z);scene.add(light);}
+      const key=new T.DirectionalLight(0xfff3e3,2),rim=new T.DirectionalLight(0xadcaff,1.7);
+      scene.add(key,rim);
+      function aimLights(yaw){
+        // Sweep the reflection across the metal as the pass rotates, without
+        // pulsing its brightness or affecting the camera/material fit.
+        key.position.set(2.1+1.32*Math.sin(yaw+.52),3+.48*Math.sin(yaw-.28),4.8+.48*Math.cos(yaw+.18));
+        rim.position.set(-3-.55*Math.sin(yaw-.40),.35*Math.cos(yaw),-4-.35*Math.cos(yaw+.22));
+      }
       host.appendChild(renderer.domElement);
       const sized=()=>{const w=host.clientWidth||300,h=host.clientHeight||375;camera.aspect=w/h;camera.position.z=Math.max(4.72,4.93/camera.aspect)/(2*Math.tan(19*Math.PI/180));camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.domElement.style.width=w+"px";renderer.domElement.style.height=h+"px";kick();};
       let first=true,rx=reduce.matches?0:.07,ry=reduce.matches?0:-.14,speed=0,drag=null,resumeAt=performance.now();
@@ -168,7 +215,7 @@ var MPVip3D=(function(){
           ry+=(speed+.0035*resume)*dt/16.7;
           speed*=Math.pow(.85,dt/16.7);if(Math.abs(speed)<.0004)speed=0;
         }
-        card.rotation.set(rx,ry,0);renderer.render(scene,camera);
+        card.rotation.set(rx,ry,0);aimLights(ry);renderer.render(scene,camera);
         if(first){first=false;renderer.domElement.style.visibility="";placeholder.remove();window.dispatchEvent(new Event("mp-3d-ready"));}
         if(!drag&&!reduce.matches)kick();
       };
