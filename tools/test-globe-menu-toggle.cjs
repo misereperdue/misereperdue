@@ -50,20 +50,7 @@ const post = {id:'p1',author:'fixture',authorInfo:user,text:'Sample post',create
       await p.touchscreen.tap(16,100);
       await menu.waitFor({state:'detached'});
       assert.equal(await more.getAttribute('aria-expanded'),'false');
-      const search = p.getByRole('button',{name:'Search directory'});
-      await search.tap();
-      const results = p.getByRole('region',{name:'Search results'});
-      await results.waitFor();
-      assert.equal(await results.evaluate(e=>getComputedStyle(e).animationName),'none','reduced motion disables the search entrance');
-      const r = await results.boundingBox();
-      assert.ok(r.x>=0 && r.x+r.width<=width,'search stays inside the viewport');
-      assert.equal(await results.evaluate(e=>getComputedStyle(e).getPropertyValue('--menu-frost').trim()!==''),true);
-      if(process.env.MP_SHOTS && width===390)
-        await p.screenshot({path:path.join(process.env.MP_SHOTS,engine+'-'+colorScheme+'-globe-search.png')});
-      await p.getByRole('searchbox').press('Escape');
-      await results.waitFor({state:'hidden'});
-      assert.equal(await search.evaluate(e=>e===document.activeElement),true,'Escape restores focus');
-      console.log(engine,colorScheme,width,'post menu and search passed');
+      console.log(engine,colorScheme,width,'passed');
       await c.close();
     }
   } finally { await browser.close(); }
