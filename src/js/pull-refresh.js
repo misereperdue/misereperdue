@@ -153,16 +153,27 @@
     return 24 + extra * (1 - extra / (extra + max));
   }
 
+  var settleTimers = new WeakMap();
   function setY(el, y, dragging) {
     if (!el) return;
-    if (!y) {
-      el.style.transition = RM.matches ? "none" : "transform .38s cubic-bezier(.32,.86,.28,1)";
-      el.style.transform = "";
-      if (!RM.matches) setTimeout(function () { if (el) el.style.transition = ""; }, 400);
-    } else {
-      el.style.transition = dragging || RM.matches ? "none" : "transform .38s cubic-bezier(.32,.86,.28,1)";
-      el.style.transform = "translate3d(0," + y.toFixed(2) + "px,0)";
+    /* The Shop footer is outside the pull target. Move it with the catalog
+       so it never slides under the translucent VIP and Stars cards. */
+    var footer = el.id === "shop" ? document.querySelector("footer.mp-end") : null;
+    var transition = dragging || RM.matches ? "none" : "transform .38s cubic-bezier(.32,.86,.28,1)";
+    var transform = y ? "translate3d(0," + y.toFixed(2) + "px,0)" : "";
+    function apply(node) {
+      clearTimeout(settleTimers.get(node));
+      node.style.transition = transition;
+      node.style.transform = transform;
+      if (!y && !dragging && !RM.matches) {
+        settleTimers.set(node, setTimeout(function () {
+          node.style.transition = "";
+          settleTimers.delete(node);
+        }, 400));
+      }
     }
+    apply(el);
+    if (footer) apply(footer);
   }
 
   function paintTip(p, y, dragging) {
@@ -279,7 +290,7 @@
         raf = 0;
         if (busy || !active || locked !== 1) return;
         paintTip(pendingP, pendingY, true);
-        if (pullEl) pullEl.style.transform = "translate3d(0," + pendingY.toFixed(2) + "px,0)";
+        setY(pullEl, pendingY, true);
       });
     }
     if (pendingP >= 1 && !armed) {

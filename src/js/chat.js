@@ -963,12 +963,12 @@
               var f = document.createElement("div");
               ((f.className = "chat-user-joined"),
                 (f.textContent =
-                  "Joined " +
+                  "joined " +
                   new Date(n.createdAt).toLocaleDateString(void 0, {
                     month: "short",
                     day: "numeric",
                     year: "numeric",
-                  })),
+                  }).toLocaleLowerCase()),
                 r.appendChild(f));
             }
             if (n.bio) {
