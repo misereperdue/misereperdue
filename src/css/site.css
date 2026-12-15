@@ -48,6 +48,7 @@
   --r-1:8px;--r-2:12px;--r-3:16px;--r-4:22px;--r-5:28px;--r-pill:999px;
   /* Use the operating system’s rounded face where available; no Apple font files are served. */
   --font:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  --font-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
   --t-micro:9px;--t-caption:11px;--t-small:13px;--t-body:15px;--t-input:16px;--t-headline:17px;--t-title:22px;--t-display:28px;
   --ease:cubic-bezier(.32,.72,0,1);--spring:cubic-bezier(.3,1.25,.4,1);
   --d-fast:150ms;--d-base:250ms;--d-move:420ms;
@@ -11307,6 +11308,7 @@ html[data-theme="light"] .nv-home-ic svg,html[data-theme="light"] .nv-home-ic sv
 .mpd-av>.chat-avatar-wrap{width:100%!important;height:100%!important;transform:none!important}
 .mpd-av .chat-avatar-img,.mpd-av .chat-avatar{width:100%!important;height:100%!important;border-radius:50%}
 .nv-me .mp-hat{z-index:6!important}
+#mp-dock .nv-tx .nv-st{font-family:var(--font-mono);font-size:var(--t-micro);font-weight:600;line-height:1.25;letter-spacing:.065em;text-transform:uppercase}
 .nv-me.nv-wide .nv-tx{right:50px}
 .is-signed-in .nv-me.nv-wide .nv-tx{right:88px}
 /* status dot (no badge on the pill, per dc): sits on the avatar circle's lower-right edge, centred on the 45 degree point */
@@ -13541,6 +13543,9 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .dmx-callbar-t{flex:1;min-width:0;display:flex;flex-direction:column}.dmx-timer{font-variant-numeric:tabular-nums}
 .dmx-callbar .dmx-ib{width:38px;height:38px}
 .dmx-empty{margin:24px auto;text-align:center;color:var(--muted);font-size:14px;max-width:260px}
+.dmx-inbox-loading{display:grid;place-items:center;min-height:36px;margin-block:var(--s-2);color:var(--muted)}
+.dmx-inbox-loading .mp-pr-eyes{width:28px;height:auto;stroke:none}
+.dmx-inbox-loading span{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
 .dmx-inbox{margin:0 0 calc(var(--mpd-clear,80px) + 24px);padding:0 4px;--dg-fill:color-mix(in srgb,var(--ink) 6%,transparent);--dg-sep:color-mix(in srgb,var(--ink) 10%,transparent)}
 .dmx-inbox-h{display:flex;align-items:center;justify-content:flex-end;height:36px;padding:0 10px 4px 12px}
 .dmx-new{display:flex;align-items:center;gap:4px;height:36px;padding:0 14px 0 10px;border-radius:18px;border:0;background:var(--ink);color:var(--bg);font:600 14px/1 var(--font);box-shadow:0 2px 8px rgba(0,0,0,.16)}

@@ -1,0 +1,77 @@
+// Actual inbox and dock with deferred mock responses. No live accounts or API writes.
+const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),origin='https://misereperdue.com';
+const out=process.env.MP_TEST_ARTIFACTS||'/tmp/mp-inbox-wink';
+const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.json':'application/json'};
+const me={username:'preview',numId:42,hasRecovery:true,hasPassword:true,status:'online'};
+const dm={id:'inbox-fixture',kind:'dm',members:[me,{username:'friend'}],lastTs:0};
+const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
+const engine=process.env.MP_BROWSER||'webkit';
+fs.mkdirSync(out,{recursive:true});
+(async()=>{
+ const browser=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox']}:{});
+ try{
+  for(const theme of ['dark','light']){
+   const reduce=theme==='light';
+   const c=await browser.newContext({...pw.devices['iPhone 13'],viewport:{width:375,height:812},colorScheme:theme,reducedMotion:reduce?'reduce':'no-preference',serviceWorkers:'block'});
+   let release,requests=0;
+   const gate=new Promise(r=>{release=r;});
+   await c.addInitScript(theme=>{
+     localStorage.setItem('chat_token','fixture-only');localStorage.setItem('mp_theme',theme);localStorage.setItem('mp-dock-state','me');
+     sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');
+     const get=HTMLCanvasElement.prototype.getContext;
+     HTMLCanvasElement.prototype.getContext=function(t,...args){return String(t).startsWith('webgl')?null:get.call(this,t,...args);};
+   },theme);
+   await c.routeWebSocket(/api\.misereperdue\.com/,ws=>setTimeout(()=>ws.send(JSON.stringify({t:'hello',you:me,messages:[],caps:{}})),50));
+   await c.route('**/*',async r=>{
+     const u=new URL(r.request().url());
+     if(u.origin===origin){
+       const f=path.join(root,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));
+       return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f,contentType:mime[path.extname(f)]||'application/octet-stream'}):r.fulfill({status:404,body:''});
+     }
+     if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
+     if(u.pathname==='/api/dms'){
+       if(++requests===1) {
+         await gate;
+         if(!reduce)return r.fulfill({status:503,json:{ok:false,error:'fixture'},headers});
+       }
+       return r.fulfill({json:{ok:true,threads:reduce?[]:[dm]},headers});
+     }
+     return r.fulfill({json:{ok:true,user:me,ticket:'fixture',users:[],messages:[],posts:[],status:'online'},headers});
+   });
+   const page=await c.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(origin+'/#journal');
+   const loading=page.locator('.dmx-inbox-loading');
+   const eyes=loading.locator('.mp-pr-eyes');
+   await eyes.waitFor();
+   assert.equal(await loading.getAttribute('role'),'status');
+   const styles=await eyes.evaluate(e=>({width:parseFloat(getComputedStyle(e).width),hidden:getComputedStyle(e.previousElementSibling).clipPath,decorative:e.getAttribute('aria-hidden')}));
+   assert.equal(styles.width,28);assert.match(styles.hidden,/inset/);assert.equal(styles.decorative,'true');
+   if(!reduce)await page.waitForFunction(()=>document.querySelector('.dmx-inbox-loading .mp-pr-eyes')?.getAnimations().some(a=>a.effect.getTiming().iterations===Infinity));
+   else assert.equal(await eyes.evaluate(e=>e.getAnimations({subtree:true}).length),0);
+   const status=page.locator('#mp-dock .nv-st');
+   await status.waitFor();
+   const type=await status.evaluate(e=>({caps:getComputedStyle(e).textTransform,font:getComputedStyle(e).fontFamily,size:getComputedStyle(e).fontSize,text:e.textContent}));
+   assert.equal(type.caps,'uppercase');assert.match(type.font,/mono/i);assert.equal(type.size,'9px');assert.equal(type.text,'Online');
+   await page.screenshot({path:path.join(out,engine+'-'+theme+'.png')});
+   assert.equal(await page.evaluate(()=>MPStatus.set('dnd')),true);
+   assert.equal(await status.textContent(),'Do Not Disturb');
+   assert.ok(await status.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'longest status fits the nav pill at 375px');
+   const animation=await eyes.evaluate(e=>{window.fixtureWink=e.getAnimations({subtree:true})[0];return !!window.fixtureWink;});
+   release();
+   if(reduce)await page.getByText('No conversations yet.').waitFor();
+   else{
+     await page.getByRole('button',{name:'Retry'}).waitFor();
+     assert.equal(await loading.count(),0);
+     assert.equal(animation,true);
+     assert.equal(await page.evaluate(()=>window.fixtureWink.playState),'idle');
+     await page.getByRole('button',{name:'Retry'}).tap();
+     await page.locator('[data-open="inbox-fixture"]').waitFor();
+   }
+   assert.equal(await loading.count(),0);
+   assert.deepEqual(errors,[]);
+   console.log(engine,theme,'small shared wink, status typography, clean loader lifecycle');
+   await c.close();
+  }
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
