@@ -25,7 +25,7 @@ function watch(win,paint){
 }
 function mountAnchors(THREE, card, opts={}){
  const win=opts.win||root,invalidate=opts.invalidate||(()=>{});
- const specs=[["vipIdAnchor",.98,.30],["vipHandleAnchor",3.12,.32],["vipBarcodeAnchor",2.05,.222],["vipLabelAnchor",.98,.30],["vipBarcodeAnchor",2.62,.27]];
+ const specs=[["vipIdAnchor",.98,.30],["vipHandleAnchor",3.12,.32],["vipBarcodeAnchor",2.05,.222],["vipLabelAnchor",.98,.30],["vipBarcodeAnchor",3.65,.37]];
  const anchors=specs.map(s=>card.getObjectByName(s[0]));
  if(anchors.some(a=>!a))throw new Error("VIP personalization anchor missing");
  const layers=specs.map(([,w,h],i)=>{
@@ -36,7 +36,7 @@ function mountAnchors(THREE, card, opts={}){
   const mesh=new THREE.Mesh(geometry,material);
   mesh.rotation.x=opts.blenderYUp?-Math.PI/2:0;
   // Offsetting this sibling in the card plane keeps the rear normal outward.
-  if(i===4){if(opts.blenderYUp)mesh.position.z=-.34;else mesh.position.y=.34;}
+  if(i===4){if(opts.blenderYUp)mesh.position.z=-.42;else mesh.position.y=.42;}
   anchors[i].add(mesh);
   return {c,cx:c.getContext("2d"),map,geometry,material,mesh};
  });
@@ -59,9 +59,21 @@ function mountAnchors(THREE, card, opts={}){
      }x+=b.width*s;}
    }else{
     cx.textAlign="center";cx.textBaseline="middle";
-    cx.font='600 '+Math.round(h*(i===1?.72:.56))+'px ui-rounded, -apple-system, system-ui, sans-serif';
+    const fontPx=Math.round(h*(i===1?.72:i===4?.68:.62));
+    cx.font='650 '+fontPx+'px ui-rounded, -apple-system, system-ui, sans-serif';
     const t=i===0?info.label:i===1?info.handle:i===3?"VIP":expiry;
-    if(t)cx.fillText(t,w*.5,h*.5,w*.92);
+    if(t){
+      // A laser recess catches light along its lower lip; the shadow belongs inside
+      // the upper edge. Keep the relief under a glyph stroke so it stays readable.
+      const x=w*.5,y=h*.49,depth=Math.max(2,Math.round(fontPx*.038));
+      const cut=cx.createLinearGradient(0,y-fontPx*.40,0,y+fontPx*.33);
+      cut.addColorStop(0,i===4?"#7a8796":"#6f7d8e");
+      cut.addColorStop(.36,i===4?"#bfc8d4":"#a6b4c5");
+      cut.addColorStop(1,i===4?"#d0d9e3":"#c5d0de");
+      cx.fillStyle="#d0deed";cx.fillText(t,x,y+depth,w*.93);
+      cx.fillStyle="#121a26";cx.fillText(t,x,y-depth*.65,w*.93);
+      cx.fillStyle=cut;cx.fillText(t,x,y,w*.93);
+    }
    }
    map.needsUpdate=true;
   });
@@ -93,7 +105,9 @@ var MPVip3D=(function(){
    }
    const materials=j.materials.map(m=>{
      const p=m.pbrMetallicRoughness,c=p.baseColorFactor;
-     return new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]),metalness:p.metallicFactor,roughness:p.roughnessFactor,side:T.FrontSide});
+     // The old chrome rim clipped to white as the card caught the key light.
+     const rim=m.name==="Polished edge";
+     return new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(rim?.56:1),metalness:rim?.66:p.metallicFactor,roughness:rim?.46:p.roughnessFactor,envMapIntensity:rim?.72:1,side:T.FrontSide});
    });
    function node(i){
      const d=j.nodes[i],o=new T.Group();o.name=d.name||"";
@@ -112,16 +126,17 @@ var MPVip3D=(function(){
    return model;
  }
  function mount(host,options={}){
-   let renderer,scene,card,env,unsubscribe,resize,frame=0,dead=false,dropHooks=()=>{};
+   let renderer,scene,card,env,unsubscribe,resize,intersection,frame=0,dead=false,dropHooks=()=>{};
    const placeholder=host.querySelector("img")||host.appendChild(document.createElement("img"));
    if(!placeholder.getAttribute("src")){const t=document.documentElement.getAttribute("data-theme");placeholder.src="/img/vip-member-pass-"+((t?t==="light":matchMedia("(prefers-color-scheme: light)").matches)?"light":"navy")+".jpg";} placeholder.alt="VIP Member Pass";placeholder.draggable=false;placeholder.dataset.vipStill="";
    const cancel=new AbortController(),reduce=matchMedia("(prefers-reduced-motion: reduce)");
    let draw=()=>{};
-   const paused=()=>document.hidden||document.documentElement.classList.contains("mp-pay-open");
+   let onScreen=true,lastFrame=0;
+   const paused=()=>!onScreen||document.hidden||document.documentElement.classList.contains("mp-pay-open");
    function kick(){if(!dead&&!paused()&&!frame)frame=requestAnimationFrame(draw);}
    function dispose(){
      if(dead)return;dead=true;cancel.abort();if(frame)cancelAnimationFrame(frame);
-     unsubscribe?.();resize?.disconnect();dropHooks();
+     unsubscribe?.();resize?.disconnect();intersection?.disconnect();dropHooks();
      const used=new Set();
      card?.traverse(o=>{o.geometry?.dispose();if(o.material)used.add(o.material);});used.forEach(m=>m.dispose());
      env?.dispose();renderer?.dispose();renderer?.domElement.remove();
@@ -134,7 +149,7 @@ var MPVip3D=(function(){
       if(dead)return;
       card=readGLB(T,ab);
       renderer=new T.WebGLRenderer({antialias:true,alpha:true});
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
       renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
       renderer.domElement.dataset.vipCanvas="";
       Object.assign(renderer.domElement.style,{position:"absolute",inset:"0",touchAction:"pan-y",visibility:"hidden"});
@@ -144,21 +159,32 @@ var MPVip3D=(function(){
       for(const [color,intensity,x,y,z] of [[0xfff3e3,2.0,2.1,3,5],[0xadcaff,1.7,-3,0,-4]]){const light=new T.DirectionalLight(color,intensity);light.position.set(x,y,z);scene.add(light);}
       host.appendChild(renderer.domElement);
       const sized=()=>{const w=host.clientWidth||300,h=host.clientHeight||375;camera.aspect=w/h;camera.position.z=Math.max(4.72,4.93/camera.aspect)/(2*Math.tan(19*Math.PI/180));camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.domElement.style.width=w+"px";renderer.domElement.style.height=h+"px";kick();};
-      let first=true,rx=reduce.matches?0:.07,ry=reduce.matches?0:-.14,speed=0,drag=null;
+      let first=true,rx=reduce.matches?0:.07,ry=reduce.matches?0:-.14,speed=0,drag=null,resumeAt=performance.now();
       draw=()=>{
-        frame=0;if(dead||paused())return;
-        if(!drag&&!reduce.matches){ry+=speed;speed*=.93;}
+        frame=0;if(dead||paused()){lastFrame=0;return;}
+        const now=performance.now(),dt=lastFrame?Math.min(32,now-lastFrame):16.7;lastFrame=now;
+        if(!drag&&!reduce.matches){
+          const resume=Math.max(0,Math.min(1,(now-resumeAt)/650));
+          ry+=(speed+.0035*resume)*dt/16.7;
+          speed*=Math.pow(.85,dt/16.7);if(Math.abs(speed)<.0004)speed=0;
+        }
         card.rotation.set(rx,ry,0);renderer.render(scene,camera);
         if(first){first=false;renderer.domElement.style.visibility="";placeholder.remove();window.dispatchEvent(new Event("mp-3d-ready"));}
-        if(!drag&&!reduce.matches&&Math.abs(speed)>.001)kick();
+        if(!drag&&!reduce.matches)kick();
       };
       unsubscribe=window.MPVipIdentity.mountAnchors(T,card,{...options,blenderYUp:true,invalidate:kick});
       const canvas=renderer.domElement;
       canvas.addEventListener("webglcontextlost",()=>{dispose();if(!placeholder.isConnected)host.appendChild(placeholder);},{signal:cancel.signal});
-      canvas.addEventListener("pointerdown",e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};speed=0;try{canvas.setPointerCapture(e.pointerId);}catch(_){}},{signal:cancel.signal});
-      canvas.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;ry+=dx*.012;rx=T.MathUtils.clamp(rx+dy*.007,-1.45,1.45);speed=T.MathUtils.clamp(dx*.009,-.07,.07);drag={id:e.pointerId,x:e.clientX,y:e.clientY};kick();},{signal:cancel.signal});
-      window.addEventListener("pointerup",e=>{if(drag?.id===e.pointerId){drag=null;kick();}},{signal:cancel.signal});
-      window.addEventListener("pointercancel",()=>{drag=null;speed=0;},{signal:cancel.signal});
+      canvas.addEventListener("pointerdown",e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};speed=0;try{canvas.setPointerCapture(e.pointerId);}catch(_){}},{signal:cancel.signal});
+      canvas.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;ry+=dx*.012;rx=T.MathUtils.clamp(rx+dy*.007,-1.45,1.45);speed=T.MathUtils.clamp(dx*.009,-.07,.07);drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};kick();},{signal:cancel.signal});
+      function finish(e){
+        if(drag?.id!==e.pointerId)return;
+        if(e.type!=="pointerup"||performance.now()-drag.time>80)speed=0;
+        drag=null;resumeAt=performance.now()+3800;kick();
+      }
+      for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,finish,{signal:cancel.signal});
+      reduce.addEventListener?.("change",kick,{signal:cancel.signal});
+      if(window.IntersectionObserver){intersection=new IntersectionObserver(([entry])=>{onScreen=entry.isIntersecting;if(onScreen)kick();});intersection.observe(host);}
       window.addEventListener("mp-pay-open",kick,{signal:cancel.signal});
       document.addEventListener("visibilitychange",kick,{signal:cancel.signal});
       if(window.ResizeObserver){resize=new ResizeObserver(sized);resize.observe(host);}

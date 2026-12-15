@@ -84,12 +84,12 @@ var MPShop = (function () {
       ? "light" === t
       : !(!window.matchMedia || !matchMedia("(prefers-color-scheme: light)").matches);
   }
-  function vipProductPhoto() { return 'img/vip-member-pass-' + (r() ? 'light' : 'navy') + '.jpg'; }
+  function vipProductPhoto(tile) { return 'img/vip-member-pass-' + (r() ? 'light' : 'navy') + (tile ? '-tile' : '') + '.jpg'; }
   function c(t) {
     return a(t) && r() ? o : n(t) ? [vipProductPhoto()] : starsPack(t) ? [starsImg()] : (t.images || []).filter(Boolean);
   }
-  function s(t) {
-    return a(t) && r() ? o[0] : n(t) ? vipProductPhoto() : starsPack(t) ? starsImg() : t.image;
+  function s(t, tile) {
+    return a(t) && r() ? o[0] : n(t) ? vipProductPhoto(tile) : starsPack(t) ? starsImg() : t.image;
   }
   function l(t) {
     return String(null == t ? "" : t).replace(/[&<>"']/g, function (t) {
@@ -139,7 +139,7 @@ var MPShop = (function () {
     return t;
   }
   function p(t, e) {
-    var n = s(t);
+    var n = s(t, true);
     return n
       ? '<img src="' +
           l(d(n, 800)) +
@@ -1190,7 +1190,7 @@ var MPShop = (function () {
       ) {
         var M = p.querySelector(".vip-3d-stage"),
           S = p.querySelector(".vip-3d-hint");
-        if (M && ((t = lazy3d("MPVip3D", "js/vip3d.js?v=14", M, {
+        if (M && ((t = lazy3d("MPVip3D", "js/vip3d.js?v=15", M, {
           readExpiry: function () {
             var state = vipCardState.get(M);
             return state && state.token === mpTok() ? state.until : null;
