@@ -368,13 +368,29 @@
       mask: "chat-badge-pill-mask",
       robot: "chat-badge-pill-bot",
     };
+  /* Separate star shapes so glints never pulse the whole badge together. */
+  var everyPillStars = (function () {
+    var point = "M0 -1 .29 -.33 .95 -.31 .48 .16 .59 .81 0 .49 -.59 .81 -.48 .16 -.95 -.31 -.29 -.33Z";
+    var glowBands = [
+      [[7,6,1.1],[18,21,.9],[31,5,.8],[43,19,1.25],[59,4,1],[68,19,.85],[83,5,1],[94,22,1.15],[109,9,1.15]],
+      [[4,16,1.5],[23,5,1.95],[49,22,1.6],[62,7,1.35],[77,20,2],[98,5,1.7],[114,19,1.35]]
+    ];
+    return '<svg class="mp-every-stars" viewBox="0 0 118 26" aria-hidden="true">' +
+      glowBands.map(function (band, layer) {
+        return '<g class="mp-every-drift ' + (layer ? "is-near" : "is-far") + '">' + band.map(function (p, i) {
+          var duration = (2.4 + ((i * 13 + layer * 9) % 23) / 10).toFixed(1);
+          var delay = ((i * 19 + layer * 11) % 41 + 2) / 10;
+          return '<path class="mp-every-star" d="' + point + '" transform="translate(' + p[0] + ' ' + p[1] + ') scale(' + p[2] + ')" style="--tw:' + duration + 's;--t0:-' + delay + 's"/>';
+        }).join("") + '</g>';
+      }).join("") + '</svg>';
+  })();
   function O(e) {
     var t = N(e),
       n = t && I[t];
     return t && n && A(e.username, t)
       ? '<div class="' +
           ("chat-badge-pill" + (q[t] ? " " + q[t] : "")) +
-          '"><i class="pill-ring" aria-hidden="true"></i>' +
+          '"><i class="pill-ring" aria-hidden="true">' + (t === "every" ? everyPillStars : "") + '</i>' +
           M(t) +
           "<span>" +
           x(n) +
