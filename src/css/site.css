@@ -10701,10 +10701,16 @@ html .msg-popup.is-embedded{background:none!important;box-shadow:none!important}
 .chat-msg.pw-melt.pw-rgb .chat-msg-head strong::before,.chat-msg.pw-melt.pw-rgb .chat-msg-head strong::after,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::before,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::after,.fd-pwname.pw-melt.pw-rgb .fd-name::after{background:linear-gradient(90deg,#ff004c,#ffb800,#3bff8f,#00c8ff,#b44cff,#ff004c)!important;background-size:600% 100%!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:initial;animation:mpDrip 2.8s var(--ease) infinite,mpRgb 7s linear infinite!important}
 .chat-msg.pw-melt.pw-rgb .chat-msg-head strong::after,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t::after,.fd-pwname.pw-melt.pw-rgb .fd-name::after{animation:mpDrip 3.3s var(--ease) 1.3s infinite,mpRgb 7s linear infinite!important}
 .chat-msg.pw-melt.pw-rgb .chat-msg-head strong,.mp-pb-name.pw-melt.pw-rgb .mp-pb-name-t{animation:mpRgb 7s linear infinite!important}
-/* Exact picked Bubble color in either theme; the glass highlight stops at the rim. */
+/* Keep the picked color through the face; build the glass reflection into the rim. */
 .chat-msg.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble),
 .chat-msg.chat-private.pw-bubble .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble){
-  --chat-bubble-glass-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.16),inset 0 0 0 .5px rgba(255,255,255,.16),0 4px 14px rgba(0,0,0,.16);
+  --chat-bubble-glass-shadow:
+    inset 0 1px 0 rgba(255,255,255,.40),
+    inset 0 4px 3px -2px rgba(255,255,255,.42),
+    inset 2px 0 4px -3px rgba(255,255,255,.28),
+    inset -2px 0 4px -3px rgba(255,255,255,.20),
+    inset 0 -4px 3px -2px rgba(0,0,0,.28),
+    0 4px 14px rgba(0,0,0,.16);
   background-color:var(--pw-bubble,#a9d7f5)!important;
   background-image:none!important;
   color:var(--pw-bubble-ink,#000)!important;
@@ -14147,3 +14153,23 @@ html[data-theme] .chat-plus-menu .chat-pmenu-row>svg.chat-plus-jig{box-sizing:bo
 /* Media starts at a hard edge, unlike text inside its line box. Match the
    visible username-to-pill gap by giving a media-first post optical clearance. */
 :is(.fd-post>.fd-body,.fd-post.is-detail)>.fd-visitor-hidden+:is(.fd-media,.fd-gif,.fd-embed,.fd-poll,.fd-music){margin-block-start:calc(var(--s-2) + 2px)}
+
+/* Settings VIP: Member Timeline, retaining the real silver pass and cut-out. */
+.vip-row-timeline .vipr{min-height:0;padding-block-start:0}
+.vipr-timeline-head{display:flex;align-items:center;gap:var(--s-2)}
+.vipr-timeline-head .vipc{position:relative;right:auto;bottom:auto;width:38px;height:53px;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
+.vipr-timeline-head .vipc-name{font-size:5px}
+.vipr-timeline-head .vipc-in{animation:none;transform:rotate(-4deg) rotateX(var(--rx)) rotateY(var(--ry))}
+.vipr-timeline-head .vipc.is-flip .vipc-in{transform:rotate(-4deg) rotateY(180deg)}
+.vipr-timeline-head .vipr-txt{min-width:0;max-width:none;flex:1;gap:2px}
+.vipr-timeline-head .vipr-id{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;margin:0}
+.vipr-timeline-head .vipr-pill{margin:0;flex:none;white-space:nowrap}
+.vipr-timeline{list-style:none;margin:var(--s-3) 0 0 var(--s-1);padding:0;display:grid}
+.vipr-timeline-step{position:relative;display:grid;gap:2px;padding:0 0 var(--s-2) var(--s-4);font-size:var(--t-caption);color:var(--muted);line-height:1.25}
+.vipr-timeline-step:not(:last-child)::after{content:"";position:absolute;left:3px;top:5px;bottom:-5px;width:1px;background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.vipr-timeline-step::before{content:"";position:absolute;z-index:1;top:4px;left:0;width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--ink) 52%,var(--bg))}
+.vipr-timeline-step.is-current::before{background:#43d17f}
+.vipr-timeline-step b{font-size:var(--t-small);font-weight:650;color:var(--ink)}
+.vipr-timeline-step .vipr-bar{max-width:130px;margin-top:2px}
+.vip-row-timeline .vipr-price{flex:none;opacity:1;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);padding:var(--s-1) var(--s-2);color:var(--muted);font-size:var(--t-small);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mp-profile-bar .mp-settings-content .vip-row-timeline button.vipr-bubble{min-height:44px}
