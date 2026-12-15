@@ -12,3 +12,4 @@ Update this record when dc makes or reverses a decision. Link the issue or PR wh
 
 - 2026-12-15: Keep the standard text “Chats” heading. The white cloud wordmark was tried and removed at the owner’s request; it is not the inbox title.
 - 2026-12-15: Use Lens Dock (option 1) for the avatar crop editor, titled “Adjust”. Keep the circular preview and zoom controls inside the profile Settings sheet rather than a fullscreen orb.
+- 2026-12-15: Checkout opens as a minimal full page above its originating Shop view, not a dock morph. Back returns to the product or cart; Stripe Elements and server pricing remain in charge.

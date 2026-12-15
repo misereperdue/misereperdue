@@ -1,11 +1,4 @@
-/* Checkout sheet (dc, Dec 2026: "a fully custom checkout sheet", then "I like your pick but show something similar
- * to 4 when there's multiple products"). One sheet, three looks, chosen by what is being bought:
- *   Stars, VIP          "Night glass": the art, one big price, a pack picker; Apple Pay first, card on request.
- *   one clothing item   "Showcase": the product large, its name and price, a details card, the totals.
- *   several items       "Big number": stacked thumbnails, one giant total and a one-line breakdown, the details card.
- * After paying, every purchase ends on "It's yours." It opens from the nav like every other menu
- * (MPProfiles.openSheet). Apple Pay / Google Pay come from Stripe's Express Checkout Element, cards from the Payment
- * Element, both styled with the site's tokens. The Worker prices everything (api/stripe/*). Loaded on demand. */
+/* Full-page Shop checkout. Stripe mounts the same wallet and card elements; the Worker still quotes and prices all orders. */
 (function () {
   "use strict";
   var API = "https://api.misereperdue.com/api/stripe/";
@@ -95,30 +88,72 @@
     mail: ico('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>')
   };
 
-  /* ---- the sheet ---- */
-  function openSheet(title) {
-    if (current) { try { current.close(true); } catch (e) {} current = null; }
-    var api;
-    var sh = window.MPProfiles && MPProfiles.openSheet ? MPProfiles.openSheet({ title: title, owner: "pay", bodyClass: "pay", maxHeight: 760, onClose: function () { if (current === api) current = null; } }) : null;
-    if (sh) {
-      api = { body: sh.body, close: sh.close, resize: sh.resize };
-    } else {
-      var wrap = document.createElement("div");
-      wrap.className = "pay-fb";
-      wrap.innerHTML = '<div class="pay-fb-card" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="pay-fb-head"><strong>' + esc(title) + '</strong><button type="button" class="mp-profile-control" aria-label="Close">' + I.x + '</button></div><div class="pay"></div></div>';
-      document.body.appendChild(wrap);
-      var close = function () { wrap.remove(); if (current === api) current = null; };
-      wrap.querySelector(".pay-fb-head button").onclick = close;
-      wrap.addEventListener("click", function (e) { if (e.target === wrap) close(); });
-      api = { body: wrap.querySelector(".pay"), close: close, resize: function () {} };
+  /* The full-page route owns its own scroll and a browser-history entry. */
+  function openCheckoutPage(title, trigger) {
+    var page=document.createElement("section"), headingId="mp-checkout-title";
+    var previousFocus=trigger||document.activeElement, state=history.state||{};
+    var routeId="checkout-"+Date.now(), didPush=false, leaving=false, closed=false;
+    var held=Array.from(document.querySelectorAll("main.page,#mp-dock,#nav")).map(function(el){return [el,el.inert];});
+    var reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var back=ico('<path d="M14.5 6.5 9 12l5.5 5.5"/>');
+    page.className="mp-checkout-page";
+    page.setAttribute("aria-labelledby",headingId);
+    page.dataset.product=title.toLowerCase();
+    page.innerHTML='<header class="mp-checkout-head"><button type="button" aria-label="Back">'+back+'</button><h1 id="'+headingId+'" tabindex="-1">Checkout</h1><span aria-hidden="true"></span></header><div class="pay"></div>';
+    var body=page.querySelector(".pay"), heading=page.querySelector("h1"), button=page.querySelector("button");
+    document.body.appendChild(page);
+    held.forEach(function(entry){entry[0].inert=true;});
+    document.documentElement.classList.add("mp-pay-open","mp-pay-page-open");
+    window.dispatchEvent(new Event("mp-pay-open"));
+    var api={body:body, close:close, resize:fitViewport};
+    current=api;
+    var detachKeyboard=keepFieldInView(api);
+    function fitViewport() {
+      var v=window.visualViewport;
+      if(v){var t=Math.max(0,Math.min(v.offsetTop||0,innerHeight-v.height));page.style.setProperty("--checkout-vp",v.height+"px");page.style.setProperty("--checkout-top",t+"px");}
     }
-    var t = 0;
-    if (window.ResizeObserver) {
-      var ro = new ResizeObserver(function () { clearTimeout(t); t = setTimeout(function () { if (api.body.isConnected) api.resize(); else ro.disconnect(); }, 60); });
-      ro.observe(api.body);
+    function finished(){
+      if(closed)return;closed=true;
+      window.removeEventListener("popstate",pop);window.removeEventListener("hashchange",pop);window.removeEventListener("resize",fitViewport);
+      if(window.visualViewport){visualViewport.removeEventListener("resize",fitViewport);visualViewport.removeEventListener("scroll",fitViewport);}
+      document.removeEventListener("keydown",key,true);
+      detachKeyboard();page.remove();
+      held.forEach(function(e){e[0].inert=e[1];});
+      document.documentElement.classList.remove("mp-pay-open","mp-pay-page-open");
+      window.dispatchEvent(new Event("mp-pay-open"));
+      if(current===api)current=null;
+      if(previousFocus&&previousFocus.isConnected)previousFocus.focus({preventScroll:true});
     }
-    keepFieldInView(api);
-    current = api;
+    function exit(fast){
+      if(leaving)return;leaving=true;
+      page.inert=true;
+      page.getAnimations?.().forEach(function(animation){animation.cancel();});
+      if(fast||reduced||!page.animate){finished();return;}
+      var animation=page.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(18px)"}],
+        {duration:190,easing:"cubic-bezier(.4,0,.6,1)",fill:"forwards"});
+      animation.finished.then(finished,finished);
+    }
+    function pop(){if(!history.state||history.state.mpCheckoutPage!==routeId)exit(false);}
+    function close(){
+      if(leaving)return;
+      if(didPush&&history.state?.mpCheckoutPage===routeId){history.back();return;}
+      exit(false);
+    }
+    function key(e){if(e.key==="Escape"&&!e.defaultPrevented){e.preventDefault();e.stopImmediatePropagation();close();}}
+    button.addEventListener("click",close);
+    document.addEventListener("keydown",key,true);
+    try {history.pushState(Object.assign({},state,{mpCheckoutPage:routeId}),"",location.href);didPush=true;} catch(_){}
+    window.addEventListener("popstate",pop);window.addEventListener("hashchange",pop);
+    window.addEventListener("resize",fitViewport);
+    if(window.visualViewport){visualViewport.addEventListener("resize",fitViewport);visualViewport.addEventListener("scroll",fitViewport);}
+    fitViewport();heading.focus({preventScroll:true});
+    if(!reduced&&page.animate){
+      var source=previousFocus?.getBoundingClientRect?.(),lift=source?Math.max(8,Math.min(22,source.top*.065)):14;
+      var easing="cubic-bezier(.22,.75,.18,1)";
+      // The surface is opaque from the first frame; only the contents travel.
+      page.querySelector(".mp-checkout-head").animate([{opacity:.45,transform:"translateY("+Math.round(lift*.55)+"px)"},{opacity:1,transform:"none"}],{duration:220,easing:easing});
+      body.animate([{opacity:.35,transform:"translateY("+Math.round(lift)+"px)"},{opacity:1,transform:"none"}],{duration:270,easing:easing});
+    }
     return api;
   }
   /* Keyboard: iOS pans the whole page to a tapped field before the sheet has made room for the keyboard, so the field lands
@@ -154,16 +189,19 @@
     }, { passive: false });
     body.addEventListener("focusin", settle);
     body.addEventListener("focusout", function () { setTimeout(function () { if (!typing()) { if (window.MPDock && MPDock.kb) MPDock.kb(); window.dispatchEvent(new Event("resize")); } }, 120); });
-    if (window.visualViewport) {
-      var onVV = function (e) {
-        if (!body.isConnected) { visualViewport.removeEventListener("resize", onVV); visualViewport.removeEventListener("scroll", onVV); return; }
-        if (!typing()) return;
-        if (e.type === "scroll") pin();
-        settle();
-      };
-      visualViewport.addEventListener("resize", onVV);
-      visualViewport.addEventListener("scroll", onVV);
+    function onVV(e) {
+      if(!typing())return;
+      if(e.type==="scroll")pin();
+      settle();
     }
+    if(window.visualViewport){
+      visualViewport.addEventListener("resize",onVV);
+      visualViewport.addEventListener("scroll",onVV);
+    }
+    return function(){
+      timers.forEach(clearTimeout);
+      if(window.visualViewport){visualViewport.removeEventListener("resize",onVV);visualViewport.removeEventListener("scroll",onVV);}
+    };
   }
   function loading(b) { b.innerHTML = '<div class="pay-wait"><span class="btn-spin"></span><span>Getting checkout ready…</span></div>'; }
   function failView(sh, msg) {
@@ -326,13 +364,14 @@
   }
   function cutImg(name) { return "/img/products/cut/" + name + "-" + (isDark() ? "dark" : "light") + ".webp?v=1"; }
   function starsImg(pack) { return cutImg("stars-" + pack); }
-  function digital(product, pack, onDone) {
+  function digital(product, pack, onDone, trigger) {
+    if(current)return;
     if (!tok()) { window.MPNav && MPNav.show && MPNav.show("journal"); return; }
     var vip = product === "vip";
-    var sh = openSheet(vip ? "VIP" : "Stars");
+    var sh = openCheckoutPage(vip ? "VIP" : "Stars",trigger);
     var b = sh.body;
     /* the product shows straight away; only the price waits on the server */
-    b.innerHTML = '<div class="pay-hero is-glass">' + stage(vip ? cutImg("vip") : starsImg(pack), (vip ? "is-vip" : "is-stars") + " is-cut") +
+    b.innerHTML = '<div class="pay-hero is-glass">' + stage(vip ? "/img/vip-pass-stage.webp" : starsImg(pack), (vip ? "is-vip" : "is-stars") + " is-cut") +
       '<p class="pay-kick">' + esc(vip ? "VIP" : Number(pack).toLocaleString("en-US") + " Stars") + '</p><span class="pay-big is-wait"><span class="btn-spin"></span></span></div>';
     var stripe = null, sp = null, gen = 0, seen = {}, holdT = 0, powJ = null;
     if (!vip) powersCat();
@@ -370,7 +409,7 @@
       /* re-quotes (pack, postal code, code) keep the sheet's height while Stripe's boxes reload: no collapse-and-grow */
       if (b.querySelector(".pay-wallet")) { clearTimeout(holdT); b.style.minHeight = b.offsetHeight + "px"; holdT = setTimeout(function () { b.style.minHeight = ""; }, 1200); }
       b.innerHTML =
-        '<div class="pay-hero is-glass">' + stage(vip ? cutImg("vip") : starsImg(p), (vip ? "is-vip" : "is-stars") + " is-cut") +
+        '<div class="pay-hero is-glass">' + stage(vip ? "/img/vip-pass-stage.webp" : starsImg(p), (vip ? "is-vip" : "is-stars") + " is-cut") +
           '<p class="pay-kick">' + esc(name) + "</p>" + bigNum(d.total) + '<p class="pay-sub">' + esc(sub) + "</p></div>" +
         /* the code box sits right under the price and tax line (dc, Dec 7) */
         codeHtml(d.code || "", codeErr, d.discount, codeBad) +
@@ -425,7 +464,7 @@
             if (out.error) { err.textContent = payError(out.error); block.busy(false); sh.resize(); return false; }
             var st = out.paymentIntent && out.paymentIntent.status;
             if (st === "succeeded" || st === "processing") {
-              doneView(sh, { cut: true, img: vip ? cutImg("vip") : starsImg(p), text: (vip ? "Your VIP badge and perks turn on in a moment." : name + " land on your account in a moment.") + " Your receipt is on its way to " + mail + ".", ref: orderRef(out.paymentIntent), total: d.total });
+              doneView(sh, { cut: true, img: vip ? "/img/vip-pass-stage.webp" : starsImg(p), text: (vip ? "Your VIP badge and perks turn on in a moment." : name + " land on your account in a moment.") + " Your receipt is on its way to " + mail + ".", ref: orderRef(out.paymentIntent), total: d.total });
               onDone && onDone(st);
               return true;
             }
@@ -568,10 +607,11 @@
     return d && !isNaN(d) ? "ships " + d.toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "ships at launch";
   }
 
-  function clothing(onDone) {
+  function clothing(onDone,trigger) {
+    if(current)return;
     var lines = (window.MP && MP.readCart ? MP.readCart() : []).map(function (l) { return { id: l.id, size: l.size, qty: parseInt(l.qty, 10) || 0 }; }).filter(function (l) { return l.qty > 0; });
     if (!lines.length) return;
-    var sh = openSheet("Checkout");
+    var sh = openCheckoutPage("Checkout",trigger);
     var b = sh.body;
     loading(b);
     var st = { q0: null, quote: null, rate: null, total: 0, tax: null, ship: null, rates: [], seq: 0, stripe: null, elements: null, block: null, busy: false, open: null };
@@ -801,8 +841,8 @@
   window.MPPay = {
     warm: warm,
     config: config,
-    stars: function (pack, onDone) { digital("stars", PACKS.indexOf(+pack) >= 0 ? +pack : 1100, onDone); },
-    vip: function (onDone) { digital("vip", null, onDone); },
+    stars: function (pack, onDone,trigger) { digital("stars", PACKS.indexOf(+pack) >= 0 ? +pack : 1100, onDone,trigger); },
+    vip: function (onDone,trigger) { digital("vip", null, onDone,trigger); },
     clothing: clothing
   };
 })();
