@@ -352,7 +352,7 @@
     if(!Number.isFinite(date.getTime()) || date.getTime()<=0)return null;
     var format={month:'short',year:'numeric',timeZone:'UTC'};
     if(exact)format.day='numeric';
-    return {label:'Joined '+date.toLocaleDateString(undefined,format),day:date.toISOString().slice(0,10)};
+    return {label:'joined '+date.toLocaleDateString(undefined,format).toLocaleLowerCase(),day:date.toISOString().slice(0,10)};
   }
   function openBar(root, body, user, options) {
     var hint=takeMorph(),pre=topBar(),pendingFrom=hint&&pre?pre.getBoundingClientRect().height:0;
