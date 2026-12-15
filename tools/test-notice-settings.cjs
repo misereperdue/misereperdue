@@ -86,6 +86,7 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    await p.locator('.mp-notice-segments:not([aria-busy]) [data-push-choice="on"][aria-pressed="true"]').waitFor();
    assert(requests.includes('/api/push/subscribe'));
    assert.equal(await selected.count(),1);
+   assert((await notices.locator('.mp-notice-row strong').boundingBox()).height<25,'Push label fits on one line at iPhone width');
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-installed.png')});
    await off.click();
    await p.locator('.mp-notice-segments:not([aria-busy]) [data-push-choice="off"][aria-pressed="true"]').waitFor();
