@@ -92,7 +92,7 @@ var MPVip3D=(function(){
  // how the reflection spreads; the body color and etched marks stay untouched.
  function fingerFinish(T){
    const w=512,h=128,data=new Uint8Array(w*h).fill(238);
-   function trace(side,cx,cy,rx,ry,angle,strength){
+   function trace(side,cx,cy,rx,ry,angle,strength,style){
      cy*=h/160;ry*=h/160;
      const co=Math.cos(angle),si=Math.sin(angle);
      for(let y=Math.max(0,Math.floor(cy-ry*1.35));y<Math.min(h,cy+ry*1.35);y++){
@@ -100,16 +100,23 @@ var MPVip3D=(function(){
          const dx=x-cx,dy=y-cy,p=(co*dx+si*dy)/rx,q=(-si*dx+co*dy)/ry;
          const d=Math.hypot(p+.21*q*q,q-.08);
          if(d>=1)continue;
-         const ridge=.5+.5*Math.cos(47*d+2*p+1.65*Math.sin(4*q));
+         // Whorls, partial loops, a curved thumb arch, and less defined wiped marks.
+         const band=style===1?Math.hypot(p+.28,q*.9)+.2*p:style===2?q-.64*p*p:style===3?q-.24*p:d;
+         const ridge=.5+.5*Math.cos((style===3?19:49)*band+2*p+1.65*Math.sin(5*q));
          const contact=(1-d*d)**1.65*(.72+.28*Math.sin(3*p-2*q));
-         const wear=.72+.28*Math.cos(12*p+8*q);
+         const wear=.65+.35*Math.cos(12*p+8*q)*(style===3?.35:1);
          const index=y*w+x+side*w/2;
-         data[index]=Math.max(150,data[index]-Math.round(strength*contact*wear*(.53+.47*ridge)));
+         const oil=Math.round(strength*contact*wear*(style===3?.70+.30*ridge:.45+.55*ridge));
+         data[index]=Math.max(153,data[index]-oil);
        }
      }
    }
-   trace(0,216,54,29,43,-.39,45);trace(0,189,65,19,30,-.70,18);
-   trace(1,193,108,28,41,.56,42);trace(1,218,122,18,26,.75,16);
+   trace(0,215,46,27,39,-.39,48,0);trace(0,184,63,12,22,-.70,29,1);
+   trace(0,33,110,21,34,.71,38,2);trace(0,47,131,26,11,-.44,26,3);
+   trace(0,35,23,11,17,.55,22,1);
+   trace(1,199,106,29,38,.54,46,1);trace(1,218,125,17,23,.78,26,3);
+   trace(1,43,29,24,28,-.55,38,2);trace(1,69,41,13,22,.27,24,0);
+   trace(1,139,46,25,10,.42,19,3);
    // Three samples the green channel for roughness, so replicate the value into RGB.
    const rgb=new Uint8Array(w*h*4);
    for(let i=0;i<data.length;i++){const j=i*4;rgb[j]=rgb[j+1]=rgb[j+2]=data[i];rgb[j+3]=255;}
@@ -168,7 +175,7 @@ var MPVip3D=(function(){
  function mount(host,options={}){
    let renderer,scene,card,env,unsubscribe,resize,intersection,frame=0,dead=false,dropHooks=()=>{};
    const placeholder=host.querySelector("img")||host.appendChild(document.createElement("img"));
-   if(!placeholder.getAttribute("src")){const t=document.documentElement.getAttribute("data-theme");placeholder.src="/img/vip-member-pass-"+((t?t==="light":matchMedia("(prefers-color-scheme: light)").matches)?"light":"navy")+".jpg";} placeholder.alt="VIP Member Pass";placeholder.draggable=false;placeholder.dataset.vipStill="";
+   if(!placeholder.getAttribute("src"))placeholder.src="/img/vip-pass-stage.webp"; placeholder.alt="VIP Member Pass";placeholder.draggable=false;placeholder.dataset.vipStill="";
    const cancel=new AbortController(),reduce=matchMedia("(prefers-reduced-motion: reduce)");
    let draw=()=>{};
    let onScreen=true,lastFrame=0;
@@ -196,32 +203,34 @@ var MPVip3D=(function(){
       const camera=new T.PerspectiveCamera(38,1,.1,100);scene=new T.Scene();scene.add(card);
       const pm=new T.PMREMGenerator(renderer),room=new R.RoomEnvironment();
       env=pm.fromScene(room,.04);room.dispose?.();pm.dispose();scene.environment=env.texture;
-      const key=new T.DirectionalLight(0xfff3e3,2),rim=new T.DirectionalLight(0xadcaff,1.7);
-      scene.add(key,rim);
-      function aimLights(yaw){
-        // Sweep the reflection across the metal as the pass rotates, without
-        // pulsing its brightness or affecting the camera/material fit.
-        key.position.set(2.1+1.32*Math.sin(yaw+.52),3+.48*Math.sin(yaw-.28),4.8+.48*Math.cos(yaw+.18));
-        rim.position.set(-3-.55*Math.sin(yaw-.40),.35*Math.cos(yaw),-4-.35*Math.cos(yaw+.22));
+      const key=new T.DirectionalLight(0xfff3e8,3.05),rim=new T.DirectionalLight(0xc0d9ff,2.05);
+      const fill=new T.DirectionalLight(0xe8efff,.44);fill.position.set(0,1,5);
+      scene.add(key,rim,fill);
+      function aimLights(phase){
+        // An independent studio-light orbit makes reflections travel even when
+        // the card is nearly face-on. The fixed soft fill keeps the etching legible.
+        key.position.set(5.4*Math.sin(phase),2.0+2.35*Math.cos(phase+.35),3.7+2.05*Math.cos(phase-.14));
+        rim.position.set(-3.9*Math.cos(phase+.20),1.15*Math.sin(phase+.30),-4.0+1.6*Math.sin(phase-.38));
       }
       host.appendChild(renderer.domElement);
       const sized=()=>{const w=host.clientWidth||300,h=host.clientHeight||375;camera.aspect=w/h;camera.position.z=Math.max(4.72,4.93/camera.aspect)/(2*Math.tan(19*Math.PI/180));camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.domElement.style.width=w+"px";renderer.domElement.style.height=h+"px";kick();};
-      let first=true,rx=reduce.matches?0:.07,ry=reduce.matches?0:-.14,speed=0,drag=null,resumeAt=performance.now();
+      let first=true,rx=reduce.matches?0:.07,ry=reduce.matches?0:-.14,speed=0,drag=null,lightPhase=.66,resumeAt=performance.now();
       draw=()=>{
         frame=0;if(dead||paused()){lastFrame=0;return;}
         const now=performance.now(),dt=lastFrame?Math.min(32,now-lastFrame):16.7;lastFrame=now;
         if(!drag&&!reduce.matches){
           const resume=Math.max(0,Math.min(1,(now-resumeAt)/650));
-          ry+=(speed+.0035*resume)*dt/16.7;
+          ry+=(speed+.0038*resume)*dt/16.7;
+          lightPhase=(lightPhase+dt*.00082*resume)%(2*Math.PI);
           speed*=Math.pow(.85,dt/16.7);if(Math.abs(speed)<.0004)speed=0;
         }
-        card.rotation.set(rx,ry,0);aimLights(ry);renderer.render(scene,camera);
-        if(first){first=false;renderer.domElement.style.visibility="";placeholder.remove();window.dispatchEvent(new Event("mp-3d-ready"));}
+        card.rotation.set(rx,ry,0);aimLights(lightPhase+ry*.34);renderer.render(scene,camera);
+        if(first){first=false;renderer.domElement.style.visibility="";placeholder.remove();host.setAttribute("data-vip-ready","");host.dispatchEvent(new Event("mp-vip-ready"));window.dispatchEvent(new Event("mp-3d-ready"));}
         if(!drag&&!reduce.matches)kick();
       };
       unsubscribe=window.MPVipIdentity.mountAnchors(T,card,{...options,blenderYUp:true,invalidate:kick});
       const canvas=renderer.domElement;
-      canvas.addEventListener("webglcontextlost",()=>{dispose();if(!placeholder.isConnected)host.appendChild(placeholder);},{signal:cancel.signal});
+      canvas.addEventListener("webglcontextlost",()=>{dispose();host.removeAttribute("data-vip-ready");host.dispatchEvent(new Event("mp-vip-ready"));if(!placeholder.isConnected)host.appendChild(placeholder);},{signal:cancel.signal});
       canvas.addEventListener("pointerdown",e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};speed=0;try{canvas.setPointerCapture(e.pointerId);}catch(_){}},{signal:cancel.signal});
       canvas.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;ry+=dx*.012;rx=T.MathUtils.clamp(rx+dy*.007,-1.45,1.45);speed=T.MathUtils.clamp(dx*.009,-.07,.07);drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};kick();},{signal:cancel.signal});
       function finish(e){
