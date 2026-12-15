@@ -62,11 +62,13 @@ async function run(browser, theme, reduce){
     await p.locator('[data-open="group-msgs"]').tap();
     await p.getByText('group-msgs real message',{exact:true}).waitFor();
     await p.locator('[data-act=edit]').first().tap();
-    const sw=p.getByRole('switch',{name:'Mute notifications'});
+    const sw=p.locator('.dmx-pane .dmx-head [data-act="notifications"]');
+    assert.equal(await p.locator('.dmx-group-edit [role="switch"]').count(),0,'group settings no longer repeats the bell');
+    assert.equal(await p.getByRole('button',{name:/voice call/i}).count(),0,'no call control');
     await sw.waitFor();
-    assert.equal(await sw.getAttribute('aria-checked'),'false');
+    assert.equal(await sw.getAttribute('aria-pressed'),'false');
     await sw.tap();
-    await p.waitForFunction(()=>document.querySelector('[data-act=group-notifications]').getAttribute('aria-checked')==='true');
+    await p.waitForFunction(()=>document.querySelector('.dmx-pane [data-act=notifications]').getAttribute('aria-pressed')==='true');
     const rem=p.locator('.dmx-mem-remove');
     const buttonGeometry=()=>rem.evaluate(el=>{
       const rect=el.getBoundingClientRect(), bubble=getComputedStyle(el,'::before');
@@ -94,7 +96,7 @@ async function run(browser, theme, reduce){
     await rem.waitFor({state:'detached'});
     assert.equal(removes,1);
     await sw.tap();
-    await p.waitForFunction(()=>document.querySelector('[data-act=group-notifications]').getAttribute('aria-checked')==='false');
+    await p.waitForFunction(()=>document.querySelector('.dmx-pane [data-act=notifications]').getAttribute('aria-pressed')==='false');
     console.log(engine,theme,'group mute toggle, morph/remove and spacing pass');
   } finally {gates.forEach(g=>g.release());await context.close();}
 }

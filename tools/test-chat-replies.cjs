@@ -13,7 +13,7 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
  try{
   for (const [theme,enabled,socket] of [['light',true,false],['dark',true,true],['dark',false,false]]){
    const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
-   const sends=[],errors=[];
+   const sends=[],errors=[],mutedThreads=Object.create(null);
    await c.addInitScript(({theme,socket})=>{
     localStorage.setItem('chat_token','test');localStorage.setItem('mp_theme',theme);
     sessionStorage.setItem('mp-splash-shown','1');sessionStorage.setItem('rc_later','1');
@@ -47,8 +47,11 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
      const body=route.request().postDataJSON();sends.push({path:u.pathname,body});
      return json({ok:true,message:{id:'sent-'+sends.length,user:me.username,ts:now+sends.length,threadId:dm?.id,...body}});
     }
-    if(dm)return json({ok:true,thread:dm,messages:messages[dm.id]});
-    if(u.pathname==='/api/dms')return json({ok:true,threads});
+    const notify=threads.find(t=>u.pathname==='/api/dms/'+t.id+'/notifications');
+    if(notify){if(route.request().method()==='POST')mutedThreads[notify.id]=!!route.request().postDataJSON().muted;return json({ok:true,notificationsMuted:!!mutedThreads[notify.id]});}
+    if(dm)return json({ok:true,thread:{...dm,notificationsMuted:!!mutedThreads[dm.id]},messages:messages[dm.id]});
+    if(u.pathname==='/api/online')return json({ok:true,users:[me,{...other,status:'online'}]});
+    if(u.pathname==='/api/dms')return json({ok:true,threads:threads.map(t=>({...t,notificationsMuted:!!mutedThreads[t.id]}))});
     if(u.pathname==='/api/messages')return json({ok:true,messages:[globe],caps:{private:1,dm:1,chatReply:enabled?1:0}});
     if(u.pathname.startsWith('/api/user/'))return json({ok:true,user:other});
     return json({ok:true,user:me,ticket:'fixture',messages:[],threads:[],posts:[],users:[]});
@@ -86,6 +89,19 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
    for(const [i,t] of threads.entries()){
     await p.locator('[data-open="'+t.id+'"]').evaluate(b=>b.click());
     const parent=messages[t.id][0];
+    const header=p.locator('.dmx-pane>.dmx-head');
+    await header.locator('.dmx-notify:not(:disabled)').waitFor();
+    assert.equal(await header.getByRole('button',{name:/voice call/i}).count(),0);
+    if(t.kind==='dm'){
+      await header.getByText('#2',{exact:true}).waitFor();
+      const solo=header.locator('.dmx-solo-meta');await solo.getByText('Online',{exact:true}).waitFor();
+      const r=await solo.locator('b,small').evaluateAll(e=>e.map(x=>{const r=x.getBoundingClientRect();return r.top+r.height/2}));
+      assert.ok(Math.max(...r)-Math.min(...r)<3,'name, ID and status share one line');
+      const bell=header.locator('.dmx-notify');
+      await bell.evaluate(e=>e.click());await p.waitForFunction(()=>document.querySelector('.dmx-pane .dmx-notify')?.getAttribute('aria-pressed')==='true');
+      assert.equal(mutedThreads[t.id],true);assert.equal(!!mutedThreads['group-room'],false);
+      if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-solo-dm.png')});
+    }
     await open(parent.id);await reply.click();await tray.waitFor();
     await text.fill(t.kind==='dm'?'Solo quote':'Group quote');
     await p.getByRole('button',{name:'Send',exact:true}).click();

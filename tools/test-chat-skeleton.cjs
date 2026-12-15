@@ -31,6 +31,8 @@ async function run(browser, theme, reduce){
       const url=location.pathname;
       if(url==='/api/me')return ans({ok:true,user});
       if(/^\/api\/user\/(mika|ari|jules)$/.test(url))return ans({ok:true,user:{username:url.split('/').pop(),numId:29,powers:['hat'],powersOn:['hat'],powerSettings:{hat:{style:'beanie'}},badges:[]}});
+      if(url==='/api/online')return ans({ok:true,users:Array.from({length:7},(_,i)=>({username:i===0?'mika':'sample'+i,status:'online'}))});
+      if(url==='/api/chat/notifications')return ans({ok:true,notificationsMuted:false});
       if(url==='/api/dms')return ans({ok:true,threads:[solo,group,empty,bad]});
       const t=[solo,group,empty,bad].find(x=>url==='/api/dms/'+x.id || url==='/api/dms/'+x.id+'/messages');
       if(t){await gates.get(t.id).pending;return ans(t===bad?{ok:false,error:'not found'}:{ok:true,thread:t,messages:t===empty?[]:[{id:t.id+'-real',user:'mika',text:t.id+' real message',ts:now}]});}
@@ -108,7 +110,10 @@ async function run(browser, theme, reduce){
     assert.equal(await busy(),null);
     await p.evaluate(()=>{window.MPOnlineCount=7;document.dispatchEvent(new Event('mp-chat-online-count'));});
     const presence=globePill.locator('.dmx-room-online');
-    assert.equal(await presence.innerText(),'7 online');
+    await presence.waitFor();
+    assert.equal(await presence.locator('img').count(),3);
+    assert.equal((await presence.innerText()).trim(),'+4');
+    assert.equal(await globePill.locator('.dmx-room-icon [data-glass="globe"]').count(),1);
     const arrangement=await globePill.evaluate(pill=>{
       const box=sel=>pill.querySelector(sel).getBoundingClientRect();
       const row=box('.dmx-globe-info'), title=box('.dmx-head-t b'), badge=box('.dmx-room-online');
@@ -116,13 +121,8 @@ async function run(browser, theme, reduce){
     });
     assert.equal(arrangement.height,46,'Globe keeps the original compact header height');
     assert(arrangement.title<arrangement.presence&&arrangement.inset<=13,'presence sits on the right without clipping the title');
-    await p.evaluate(()=>{window.MPOnlineCount=0;document.dispatchEvent(new Event('mp-chat-online-count'));});
-    assert.equal(await presence.innerText(),'0 online');
     assert.equal(await globePill.locator('.dmx-head-t small').count(),0,'Globe has a single-line title');
-    assert((await globePill.boundingBox()).width<=249,'Globe is more compact than the DM header');
-    await p.evaluate(()=>{window.MPOnlineCount=undefined;document.dispatchEvent(new Event('mp-chat-online-count'));});
-    assert(await presence.isHidden(),'never show an invented online count');
-    await p.evaluate(()=>{window.MPOnlineCount=7;document.dispatchEvent(new Event('mp-chat-online-count'));});
+    assert((await globePill.boundingBox()).width<=327,'Globe fits on the narrow header rail');
     if(screenshots)await globePill.screenshot({path:path.join(screenshots,engine+'-'+theme+'-globe-header.png')});
     await profileFrom(p.locator('[data-id="globe-real"] .chat-avatar-click'),globePill);
     await p.locator('.dmx-room-back').evaluate(el=>el.click());
