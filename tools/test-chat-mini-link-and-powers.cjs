@@ -29,7 +29,7 @@ fs.mkdirSync(out,{recursive:true});
   for(const [theme,width] of [['dark',375],['light',320]]){
    const c=await b.newContext({...pw.devices['iPhone 13'],viewport:{width,height:width===375?812:667},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
    let socket;
-   const requests=[];
+   const requests=[], uploads=[];
    await c.addInitScript(theme=>{
     localStorage.setItem('chat_token','fixture-only');localStorage.setItem('mp_theme',theme);
     sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');
@@ -37,7 +37,7 @@ fs.mkdirSync(out,{recursive:true});
     HTMLCanvasElement.prototype.getContext=function(k,...args){return String(k).startsWith('webgl')?null:get.call(this,k,...args);};
    },theme);
    await c.routeWebSocket(/api\.misereperdue\.com/,ws=>{socket=ws;setTimeout(()=>ws.send(JSON.stringify({t:'hello',you:owner,messages:[],caps:{poll:true}})),50);});
-   await c.route('**/*',async r=>{
+   await c.route(/^https?:/,async r=>{
     const u=new URL(r.request().url());requests.push(u);
     if(u.origin===origin){
      const f=path.join(root,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));
@@ -46,7 +46,10 @@ fs.mkdirSync(out,{recursive:true});
     if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
     let d={ok:true,user:owner,ticket:'fixture',users:[],messages:[],posts:[]};
     if(u.origin===api){
-     if(u.pathname==='/api/dms')d={ok:true,threads:[thread]};
+     if(u.pathname==='/api/media'&&r.request().method()==='POST'){
+      uploads.push(r.request().postDataJSON());d={ok:true,id:'fixture'+uploads.length,kind:'image',width:192,height:192};
+     }
+     else if(u.pathname==='/api/dms')d={ok:true,threads:[thread]};
      else if(u.pathname==='/api/dms/preview-dm/messages')d={ok:true,thread,messages};
      else if(u.pathname==='/api/forum/thread/t42')d={ok:true,thread:{id:'t42',title:'Fixture Globe post',author:'friend',content:'Test post'}};
      else if(u.pathname==='/api/user/friend')d={ok:true,user:peer};
@@ -86,7 +89,38 @@ fs.mkdirSync(out,{recursive:true});
    await p.locator('#chat .chat-plus').click();
    await p.locator('.chat-plus-menu').getByText('Music',{exact:true}).waitFor();
    assert.equal(await p.locator('.chat-plus-menu [data-act^="poll"]').count(),0);
+   for(const [row,glyph] of [['[data-act="media"]','camera'],['[data-act="music"]','music-note-2'],['[data-act="gif"]','emoji-laugh'],['.chat-misery-fm','megaphone']]){
+     assert.equal(await p.locator('.chat-plus-menu '+row+' use').first().getAttribute('href'),'#mp-ui-'+glyph);
+   }
+   await p.locator('.chat-plus-menu').screenshot({path:path.join(out,engine+'-plus-'+theme+'.png')});
    await p.keyboard.press('Escape');
+   const pick=p.waitForEvent('filechooser',{timeout:6000});
+   await p.getByRole('button',{name:'Attach photos',exact:true}).tap({timeout:2500});
+   const chooser=await pick;
+   assert.equal(await chooser.element().getAttribute('accept'),'image/*');
+   await chooser.setFiles({name:'fixture.png',mimeType:'image/png',buffer:fs.readFileSync(path.join(root,'img/icon-192.png'))});
+   const tray=p.locator('#chat .chat-tray-item');
+   await tray.filter({has:p.getByRole('button',{name:'Remove attachment'})}).waitFor();
+   await p.waitForFunction(()=>!document.querySelector('#chat .chat-tray-item.is-loading'));
+   assert.equal(uploads.length,1);
+   await tray.getByRole('button',{name:'Remove attachment'}).click();
+   const photo=Array.from(fs.readFileSync(path.join(root,'img/icon-192.png')));
+   for(const mode of ['files','items','text']){
+     const prevented=await p.locator('#chat textarea').evaluate((e,{photo,mode})=>{
+       const f=new File([new Uint8Array(photo)],'copied.png',{type:'image/png'});
+       const event=new Event('paste',{bubbles:true,cancelable:true});
+       Object.defineProperty(event,'clipboardData',{value:mode==='files'?{files:[f]}:
+         mode==='items'?{files:[],items:[{kind:'file',type:f.type,getAsFile:()=>f}]}:{files:[],items:[],getData:()=>'plain text'}});
+       return !e.dispatchEvent(event);
+     },{photo,mode});
+     assert.equal(prevented,mode!=='text');
+   }
+   await p.waitForFunction(()=>document.querySelectorAll('#chat .chat-tray-item:not(.is-loading)').length===2);
+   assert.equal(uploads.length,3);
+   assert.ok(uploads.every(x=>x.kind==='image'&&x.dataUrl.startsWith('data:image/jpeg;')));
+   assert.equal(await p.locator('#chat [data-id^="fixture"]').count(),0);
+   await tray.first().getByRole('button',{name:'Remove attachment'}).click();
+   await tray.first().getByRole('button',{name:'Remove attachment'}).click();
    assert.ok(!requests.some(x=>x.hostname==='tracking.invalid'||x.hostname==='www.google.com'&&x.pathname==='/s2/favicons'));
    await p.screenshot({path:path.join(out,engine+'-chat-'+theme+'.png')});
    socket.send(JSON.stringify({t:'embed',id:'m3',embed:{url:example,title:'Late article title'}}));
@@ -99,6 +133,14 @@ fs.mkdirSync(out,{recursive:true});
    const profile=p.locator('#mp-profile-bar');
    const badge=profile.locator('.chat-badge-pill-every').first();
    await badge.waitFor();
+   const field=badge.locator('.pill-ring');
+   assert.equal(await field.evaluate(e=>getComputedStyle(e).animationName),'none');
+   assert.match(await field.evaluate(e=>getComputedStyle(e).backgroundImage),/%3Cpath/);
+   await p.emulateMedia({reducedMotion:'no-preference'});
+   await p.waitForFunction(()=>getComputedStyle(document.querySelector('#mp-profile-bar .chat-badge-pill-every .pill-ring')).animationName==='mpEveryStars');
+   assert.notEqual(await field.evaluate(e=>getComputedStyle(e).transform),'none');
+   await p.emulateMedia({reducedMotion:'reduce'});
+   await badge.screenshot({path:path.join(out,engine+'-everypower-'+theme+'.png')});
    const effect=await badge.evaluate(e=>({
      outer:getComputedStyle(e).boxShadow.split(/, (?![^()]*\))/).every(v=>v.includes('inset')),
      shooting:getComputedStyle(e.querySelector('.pill-ring'),'::before').content,
@@ -121,7 +163,7 @@ fs.mkdirSync(out,{recursive:true});
    await powers.first().evaluate(e=>e.scrollIntoView({block:'start'}));
    await p.locator('#mp-profile-bar').screenshot({path:path.join(out,engine+'-powers-'+theme+'.png')});
    assert.deepEqual(errors,[]);
-   console.log(engine,theme,width,'mini previews, metadata update, and complete borderless Powers pills pass');
+   console.log(engine,theme,width,'photo picker, clipboard, glass menu, star motion, mini previews and Powers pills pass');
    await c.close();
   }
  }finally{await b.close();}
