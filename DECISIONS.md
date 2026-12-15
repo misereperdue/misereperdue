@@ -1,0 +1,10 @@
+# Product decisions
+Update this record when dc makes or reverses a decision. Link the issue or PR when available. A newer decision wins.
+
+| Area | Approved | Rejected or out of scope |
+| --- | --- | --- |
+| Chats inbox | **Cloud Frost**: soft matte pills with inline time and unread count ([#848](https://github.com/misereperdue/misereperdue/pull/848)) | Earlier six inbox concepts were declined. Cloud-shaped DM previews were reverted. Other Frostline variants stayed in preview. |
+| Open chats | Preserve the established message bubble shape; no bottom site nav in an open conversation | Broad restyles from reference mockups; loading wink |
+| Settings | Flat cards and Recessed Off/On notification control ([#847](https://github.com/misereperdue/misereperdue/pull/847)) | Smoke and other heavy glass treatments; one-sheet no-card look |
+| Identity | System rounded typography where available; preserve Space Age text and the eyes mark | Changing brand marks, typography exceptions or deployed assets without approval |
+| Shop | No Globe card on the Shop page | Restoring the Globe promo without a new decision |

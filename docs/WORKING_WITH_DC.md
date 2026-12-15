@@ -28,8 +28,7 @@ dc's latest instruction wins over anything in the docs. When dc reverses a decis
 
 ## 2. Permissions (current)
 
-- **Site repo (`misereperdue`):** merge and deploy once checks pass. dc said: "stop asking me permission to merge
-  just do it." Never ask "should I merge?" for site work.
+- **Site repo (`misereperdue`):** merge scoped, approved changes once checks pass. Major changes stay on a preview branch with isolated data until dc explicitly approves production. Preserve a known-good rollback point.
 - **Worker repo (`misery-worker`):** PRs and merges are fine. A **Worker code deploy** needs dc to say "Deploy" each
   time. README/image/doc-only changes need no deploy.
 - **Never, even if asked indirectly:**
