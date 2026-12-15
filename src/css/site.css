@@ -14160,3 +14160,26 @@ html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--s
 .chat-msg.is-reply-target .chat-bubble{animation:mp-reply-anchor 950ms var(--ease)}
 @keyframes mp-reply-anchor{from{outline:2px solid var(--accent);outline-offset:2px}to{outline:2px solid transparent;outline-offset:2px}}
 @media(prefers-reduced-motion:reduce){.chat-msg.is-reply-target .chat-bubble{animation:none}}
+
+/* Full profile only: fit the content instead of cutting it off in a short sheet.
+   Keep the portrait and control targets, and pack the non-interactive Power grid. */
+html body .mp-profile-bar[data-phase="full"]{--pb-inset-hat:calc(var(--s-6) + var(--pb-gap-xs));--pb-inset-bio:calc(var(--s-1) + 1px);--pb-inset-inline:calc(var(--s-2) + var(--pb-gap-xs));--pb-gap-xs:calc(var(--s-1) / 2);--pb-gap-sm:calc(var(--s-1) * .75);--pb-gap-md:calc(var(--s-1) * 1.5)}
+html body .mp-profile-bar[data-phase="full"]>.mp-profile-bar-head{padding-block:var(--pb-gap-md);min-height:46px}
+html body .mp-profile-bar[data-phase="full"]>.mp-profile-bar-scroll{padding-bottom:var(--pb-gap-md)}
+html body .mp-profile-bar[data-phase="full"] .mp-pb-body{padding-top:0}
+html body .mp-profile-bar[data-phase="full"] .mp-pb-hd{gap:var(--pb-gap-sm);padding-top:0}
+html body .mp-profile-bar[data-phase="full"] .mp-pb-hd:has(.mp-pb-av .mp-hat){padding-top:var(--pb-inset-hat)}
+html body .mp-profile-bar[data-phase="full"] .mp-pb-nm{gap:var(--pb-gap-xs)}
+html body .mp-profile-bar[data-phase="full"] :is(.mp-pb-stats,.mp-pb-meta-row){margin-top:var(--pb-gap-sm)}
+html body .mp-profile-bar[data-phase="full"] .mp-pb-bio{margin-top:var(--pb-gap-sm);padding:var(--pb-inset-bio) var(--pb-inset-inline);line-height:1.38}
+html body .mp-profile-bar[data-phase="full"] .mp-pb-dotdiv{margin-block:var(--s-1) var(--pb-gap-xs)}
+html body .mp-profile-bar[data-phase="full"] .mp-profile-details{margin-top:var(--s-1);gap:var(--s-1)}
+html body .mp-profile-bar[data-phase="full"] .mp-profile-song.mp-tick{height:44px;min-height:44px}
+html body .mp-profile-bar[data-phase="full"] :is(.mp-pb-pow,.mp-pb-acts){margin-top:var(--s-1)}
+html body .mp-profile-bar[data-phase="full"] .mp-pb-pow-pill{min-height:44px}
+html body .mp-profile-bar[data-phase="full"] .mp-pb-pow-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-1);margin-top:var(--s-1)}
+html body .mp-profile-bar[data-phase="full"] .mp-pb-pow-item{padding:var(--pb-gap-xs) var(--s-1) 0 var(--pb-gap-xs);gap:var(--s-1);font-size:var(--t-caption);line-height:1.05}
+html body .mp-profile-bar[data-phase="full"] .mp-pb-pow-item>.pow-ico{flex:none}
+html body .mp-profile-bar[data-phase="full"] .mp-pb-pow-item>span:last-child{white-space:normal;overflow-wrap:anywhere}
+html body .mp-profile-bar[data-phase="full"] .mp-pb-act{min-height:44px;padding:var(--s-1);gap:var(--pb-gap-xs)}
+html body .mp-profile-bar[data-phase="full"] .mp-profile-signout{margin-top:0;min-height:44px}
