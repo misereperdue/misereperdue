@@ -255,6 +255,7 @@
     if (!pill) return;
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
+      stopInboxWink();
       presence=null;presenceRequest=null;presenceAt=0;clearTimeout(presenceTimer);presenceTimer=0;globeMute=undefined;globeMuteRequest=null;mutePending.clear();
       clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;cancelChatMotion();loading=null;loadError=false;
       S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
@@ -484,6 +485,7 @@
     S.mode = m === "dms" ? "dms" : "room";
     chat.classList.toggle("dmx-on", S.mode === "dms");
     if (S.mode === "room") {
+      stopInboxWink();
       S.cur = null; markGlobeRead(); saveInbox(); pane.replaceChildren(); paintFilter(); paintPill();
       document.dispatchEvent(new Event("mp-chat-open-room"));
       var list = chat.querySelector(".chat-msgs");
@@ -502,7 +504,7 @@
     S.cur = null;
     paintFilter();
     var reused = !!savedInbox;
-    if (reused) { if (savedInbox.parentNode !== pane) pane.replaceChildren(savedInbox); savedInbox = null; paintGlobePresence(); }
+    if (reused) { if (savedInbox.parentNode !== pane) pane.replaceChildren(savedInbox); savedInbox = null; paintGlobePresence(); mountInboxWink(); }
     if (returning && reused) {
       // Paint the parked inbox before doing nonessential preview/canvas work.
       var returnEpoch = threadEpoch;
@@ -684,6 +686,17 @@
   document.addEventListener("mp-chat-globe-wire",mountInboxGlobe);
   var SIGNAL_PATH = "M1 12h31c9 0 12-6 22-6s12 6 22 6h15c9 0 12 4 22 4s12-4 22-4h44";
   var LIVE_WAVE = '<span class="dmx-signal-wave" aria-hidden="true"><svg viewBox="0 0 180 22" preserveAspectRatio="none" focusable="false"><path d="' + SIGNAL_PATH + '"/><path class="dmx-signal-tracer" pathLength="100" d="' + SIGNAL_PATH + '"/></svg></span>';
+  var inboxWinkStop = null;
+  function stopInboxWink() {
+    if (inboxWinkStop) inboxWinkStop();
+    inboxWinkStop = null;
+  }
+  function mountInboxWink() {
+    if (inboxWinkStop || !pane || S.mode !== "dms" || S.cur) return;
+    var holder = pane.querySelector(".dmx-inbox-loading");
+    if (holder && window.MPPullRefresh?.mountWink) inboxWinkStop = MPPullRefresh.mountWink(holder);
+  }
+  document.addEventListener("mp-pull-refresh-ready", mountInboxWink);
   function renderInbox() {
     if (!pane || !me()) return;
     // A live preview update must not remove Safari's touch target mid-tap.
@@ -727,8 +740,10 @@
       button.setAttribute("aria-pressed", String(on));
     });
     var content = (loadError ? '<p class="dmx-empty" role="status">Couldn’t load your chats. <button type="button" data-act="retry">Retry</button></p>' : '')
-      + (rows || (loadError ? '' : '<p class="dmx-empty">' + (!inboxReady ? 'Loading conversations…' : inboxFilter === "groups" ? "No group chats yet." : inboxFilter === "dms" ? "No direct messages yet." : "No conversations yet.") + '</p>'));
-    if (list._lastMarkup !== content) { list.innerHTML = content; list._lastMarkup = content; }
+      + (rows || (loadError ? '' : !inboxReady ? '<div class="dmx-inbox-loading" role="status"><span>Loading conversations…</span></div>' :
+        '<p class="dmx-empty">' + (inboxFilter === "groups" ? "No group chats yet." : inboxFilter === "dms" ? "No direct messages yet." : "No conversations yet.") + '</p>'));
+    if (list._lastMarkup !== content) { stopInboxWink(); list.innerHTML = content; list._lastMarkup = content; }
+    mountInboxWink();
     paintGlobePresence();
     queueWarmThread();
     if (key) Array.from(pane.querySelectorAll('button')).find(function (b) { return b.dataset.open === key || b.dataset.filter === key || b.dataset.act === key; })?.focus({preventScroll:true});
@@ -838,6 +853,7 @@
     closeDrop();
     ++threadEpoch;
     S.cur = id;
+    stopInboxWink();
     saveInbox();
     pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Chat</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div>';
     var list = chat.querySelector(".chat-msgs"), cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
@@ -1046,7 +1062,7 @@
     var b = e.target.closest("[data-act]");
     if (!b) return;
     var a = b.getAttribute("data-act"), t = thread(S.cur);
-    if (a === "retry") return load();
+    if (a === "retry") { loadError = false; renderInbox(); return load(); }
     if (a === "new") return newSheet("", false);
     if (a === "room") { inboxScroll = window.scrollY; return setMode("room", null, b); }
     if (a === "back") return backToInbox();

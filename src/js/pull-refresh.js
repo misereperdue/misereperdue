@@ -54,10 +54,10 @@
     var k = [{ opacity: 0, transform: "scale(0) rotate(-40deg)", offset: 0 }, { opacity: 0, transform: "scale(0) rotate(-40deg)", offset: o(W_SNAP + 40) }, { opacity: .9, transform: "scale(1) rotate(20deg)", offset: o(W_SNAP + 170), easing: "cubic-bezier(.2,.8,.2,1)" }, { opacity: 0, transform: "scale(.3) rotate(70deg)", offset: o(W_SNAP + 560) }, { opacity: 0, transform: "scale(0)", offset: 1 }];
     return WF[from] = { g: g, r: r, f: f, k: k };
   }
-  function playWink(mark, from, duration) {
+  function playWink(mark, from, duration, repeat) {
     if (!mark || !mark.animate) return [];
     var targetLid = mark.querySelector(".mp-pr-r");
-    var o = { duration: duration, easing: "linear" };
+    var o = { duration: duration, easing: "linear", iterations: repeat ? Infinity : 1 };
     var F = winkFrames(from);
     return [mark.animate(F.g, o), targetLid.animate(F.r, o),
       mark.querySelector(".mp-pr-face").animate(F.f, o),
@@ -357,7 +357,29 @@
     document.addEventListener("touchcancel", onEnd, opts);
   }
 
-  window.MPPullRefresh = { attach: attach, isStandalone: isStandalone };
+  // Reuse the same mark and springs in a small inline loading state.
+  function mountWink(holder) {
+    holder.insertAdjacentHTML("beforeend", EYES);
+    var mark = holder.lastElementChild, motions = [], observer, visible = false, disposed = false;
+    mark.setAttribute("aria-hidden", "true");
+    mark.setAttribute("focusable", "false");
+    function stop() { motions.forEach(function (a) { a.cancel(); }); motions = []; }
+    function setVisible(next) {
+      visible = next;
+      if (disposed || !visible || RM.matches) return stop();
+      if (!motions.length) motions = playWink(mark, 1, W_DUR, true);
+    }
+    setVisible(holder.isConnected);
+    if (typeof IntersectionObserver === "function") {
+      observer = new IntersectionObserver(function (records) { setVisible(records[0].isIntersecting); });
+      observer.observe(holder);
+    }
+    var preferenceChanged = function () { setVisible(visible); };
+    RM.addEventListener?.("change", preferenceChanged);
+    return function () { disposed = true; if (observer) observer.disconnect(); RM.removeEventListener?.("change", preferenceChanged); stop(); mark.remove(); };
+  }
+  window.MPPullRefresh = { attach: attach, isStandalone: isStandalone, mountWink: mountWink };
+  document.dispatchEvent(new Event("mp-pull-refresh-ready"));
 
 })();
 
