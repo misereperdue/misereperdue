@@ -745,10 +745,23 @@ var MPShop = (function () {
       return !1;
     }
   }
-  /* Globe tile, option 1 (per dc, Dec 8): titled "Globe", with a live line on top ("Live · 214 online",
-     from the aggregated /api/globe/pins counts), and the newest Globe authors' faces next to Sign up.
-     Signed in it greets you by name and counts the posts made since you last opened the Globe
-     (localStorage "mp-globe-seen", set whenever the Globe view opens). Anything missing just hides. */
+  // The compact Shop intro keeps the original Globe art, live presence, and account shortcuts.
+  var gpOpen = false;
+  function gpCard() {
+    var globe = window.MPGlassIcon ? MPGlassIcon("globe", "gp-feature-ico") : "",
+      chat = window.MPGlassIcon ? MPGlassIcon("message", "gp-feature-ico") : "";
+    return '<details class="globe-promo"' + (gpOpen ? ' open' : '') + '>' +
+      '<summary class="gp-photo"><canvas class="gp-canvas" aria-hidden="true"></canvas>' +
+      '<span class="gp-text"><span class="gp-live"><i aria-hidden="true" hidden></i><span>Community</span></span>' +
+      '<strong class="gp-title">Globe &amp; Chat</strong><span class="gp-line">Public posts. Private chats.</span></span>' +
+      '<span class="gp-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary>' +
+      '<div class="gp-detail">' +
+      '<button type="button" class="gp-feature" data-gp-view="forum">' + globe + '<span><b>Explore Globe</b><small>Discover posts, reply and join the live public room.</small></span>' + GP_ARROW + '</button>' +
+      '<button type="button" class="gp-feature" data-gp-view="journal">' + chat + '<span><b>Open Chat</b><small>Send DMs, start a group or hop on a voice call.</small></span>' + GP_ARROW + '</button>' +
+      '<p class="gp-update" hidden></p>' +
+      '<div class="gp-acts"><button type="button" class="gp-acct">Sign up' + GP_ARROW + '</button>' +
+      '<span class="gp-faces" aria-hidden="true" hidden></span><button type="button" class="gp-me" data-act="profile" aria-label="Your profile" hidden></button></div></div></details>';
+  }
   var gpData = { at: 0, posts: null, p: null };
   function gpFeed() {
     if (Date.now() - gpData.at < 3e5 || gpData.p) return;
@@ -864,26 +877,23 @@ var MPShop = (function () {
       st = pins.stats || {},
       posts = gpData.posts || [],
       live = e.querySelector(".gp-live"),
-      t = e.querySelector(".gp-title"),
-      l = e.querySelector(".gp-line"),
+      l = e.querySelector(".gp-update"),
       a = e.querySelector(".gp-acct"),
-      f = e.querySelector(".gp-faces"),
-      rd = e.querySelector(".gp-read");
+      f = e.querySelector(".gp-faces");
     if (live) {
-      live.hidden = !(st.online > 0);
-      live.lastChild.textContent = st.online > 0 ? (on ? gpK(st.online) + " online now" : "Live \u00b7 " + gpK(st.online) + " online") : "";
+      live.firstElementChild.hidden = !(st.online > 0);
+      live.lastElementChild.textContent = st.online > 0 ? gpK(st.online) + " online" : "Community";
     }
     var name = on && u && u.username ? String(u.username).toLowerCase() : "";
-    t && (t.textContent = name ? "Welcome back, " + name : "Globe");
     var line;
     if (on) {
       var seen = gpSeen(),
         n = seen ? posts.filter(function (p) { return +p.createdAt > seen && (!name || String(p.author || "").toLowerCase() !== name); }).length : 0;
       line = !posts.length ? "You\u2019re already signed up" + GP_CHECK : n ? (n >= 15 ? "15+" : n) + " new post" + (n === 1 ? "" : "s") + " since you left" : seen ? "You\u2019re all caught up" + GP_CHECK : "See what\u2019s new on the Globe";
-    } else line = "Sign up for the best community on the internet";
-    l && l.innerHTML !== line && (l.innerHTML = line);
-    a && (a.innerHTML = (on ? "Post" : "Sign up") + GP_ARROW);
-    rd && (rd.hidden = !on);
+    }
+    if (l) { l.hidden = !line; if (line && l.innerHTML !== line) l.innerHTML = line; }
+    var cta = (on ? "Post" : "Sign up") + GP_ARROW;
+    if (a && a.innerHTML !== cta) a.innerHTML = cta;
     if (f) {
       var C = window.MPChat, who = [], seenN = {};
       if (!on && C && C.avatarNode) posts.forEach(function (p) { var k = String(p.author || "").toLowerCase(); if (k && !seenN[k] && who.length < 3) { seenN[k] = 1; who.push(p); } });
@@ -897,7 +907,6 @@ var MPShop = (function () {
       }
       f.hidden = on || !f.childNodes.length;
     }
-    e.setAttribute("aria-label", on ? "Globe. " + (name ? "Welcome back, " + name : "You\u2019re signed in") : "Globe. Sign up for the best community on the internet");
   }
   function gpAuth() {
     var e = document.querySelector("#shop-grid .globe-promo");
@@ -981,7 +990,7 @@ var MPShop = (function () {
         (n === b && t.querySelector("[data-product]")) ||
           ((b = n),
           (t.innerHTML =
-            '<div class="product-card globe-promo" role="button" tabindex="0" aria-label="Globe. Sign up for the best community on the internet"><div class="tile-wrap gp-photo"><canvas class="gp-canvas" aria-hidden="true"></canvas><div class="gp-text"><span class="gp-live" hidden><i aria-hidden="true"></i><span></span></span><strong class="gp-title">Globe</strong><span class="gp-line">Sign up for the best community on the internet</span><div class="gp-acts"><span class="gp-acct" role="button" tabindex="0">Sign up<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="shake"><path d="M18.5 12L4.99997 12"/><path d="M13 18C13 18 19 13.5811 19 12C19 10.4188 13 6 13 6"/></svg></span><span class="gp-read" data-act="read" role="button" tabindex="0" hidden>Read</span><span class="gp-faces" aria-hidden="true" hidden></span></div></div><span class="gp-me" data-act="profile" role="button" tabindex="0" aria-label="Your profile" hidden></span></div></div>' +
+            gpCard() +
             '<button type="button" class="a2hs" hidden><span class="a2hs-ico" aria-hidden="true"><img src="/img/app-icon-tint-180.png?v=22" alt="" width="26" height="26" decoding="async"></span><span class="a2hs-t">Get the App</span></button>' +
             cdHTML() +
             e.map(g).join("") +
@@ -1002,23 +1011,12 @@ var MPShop = (function () {
           (function (t) {
             var e = t.querySelector(".globe-promo");
             if (e) {
-              ((e.onclick = function () {
-                y("forum");
-              }),
-                (e.onkeydown = function (t) {
-                  ("Enter" !== t.key && " " !== t.key) || (t.preventDefault(), y("forum"));
-                }));
-              e.querySelectorAll(".gp-acct, .gp-me, .gp-read").forEach(function (n) {
-                var go = function () {
-                  gpAct(n.getAttribute("data-act"));
-                };
-                ((n.onclick = function (t) {
-                  (t.stopPropagation(), go());
-                }),
-                  (n.onkeydown = function (t) {
-                    ("Enter" !== t.key && " " !== t.key) ||
-                      (t.preventDefault(), t.stopPropagation(), go());
-                  }));
+              e.addEventListener("toggle", function () { if (e.isConnected) gpOpen = e.open; });
+              e.querySelectorAll("[data-gp-view]").forEach(function (n) {
+                n.onclick = function () { y(n.dataset.gpView); };
+              });
+              e.querySelectorAll(".gp-acct, .gp-me").forEach(function (n) {
+                n.onclick = function () { gpAct(n.dataset.act); };
               });
               gpAuth();
               mountGlobe(e.querySelector(".gp-canvas"));
