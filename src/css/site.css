@@ -13225,7 +13225,7 @@ html[data-theme="dark"] .mp-profile-bar{--set-flat:#242d40;--set-flat-open:#2d39
 .mp-profile-bar{--set-rim:color-mix(in srgb,var(--ink) 7%,transparent)}
 html[data-theme="dark"] .mp-profile-bar{--set-rim:rgba(255,255,255,.08)}
 html body .mp-profile-bar .mp-settings-group{margin:0 0 var(--s-2);border:0;border-radius:var(--r-4);background:var(--set-flat);box-shadow:none}
-html body .mp-profile-bar .mp-settings-group>summary{gap:12px;padding:10px 16px;min-height:60px;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html body .mp-profile-bar .mp-settings-group>summary{gap:12px;padding:var(--s-2) var(--s-4);min-height:60px;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html body .mp-profile-bar .mp-settings-group>summary strong{font-size:15px;font-weight:700;letter-spacing:-.01em;font-family:var(--font)}
 html body .mp-profile-bar .mp-settings-group>summary small{font-size:13px}
 html body .mp-profile-bar .mp-settings-group>summary>span{gap:2px}
@@ -14104,7 +14104,7 @@ html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--s
 .mp-notice-error{padding-inline:var(--s-2);margin:0}
 .mp-notice-error:empty{display:none}
 /* Recessed Off/On control. The touch area extends above and below each key. */
-.mp-notice-segments{display:inline-flex;align-items:center;flex:none;gap:2px;margin-inline-start:auto;padding:3px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:inset 0 1px 2px #0002}
+.mp-notice-segments{display:inline-flex;align-items:center;flex:none;gap:2px;margin-inline-start:auto;padding:var(--s-1);border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:inset 0 1px 2px #0002}
 .mp-notice-segments>button{position:relative;display:grid;place-items:center;width:34px;height:25px;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:none;color:var(--muted);font:650 var(--t-caption)/1 var(--font);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .mp-notice-segments>button::before{content:"";position:absolute;inset:-9px 0}
 .mp-notice-segments>button[aria-pressed="true"]{color:var(--ink);background:var(--bg);box-shadow:0 1px 2px #0002}
