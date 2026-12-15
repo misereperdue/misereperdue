@@ -357,7 +357,11 @@
         {duration:duration,easing:easing || "cubic-bezier(.2,.74,.26,1)",fill:"backwards"});
     } catch (_) { return; }
     motion.id = id || "dm-chat-enter";
+    var watchdog = setTimeout(stop, duration + 48), stopped = false;
     function stop() {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(watchdog);
       chatMotions.delete(stop);
       motion.onfinish = motion.oncancel = null;
       motion.cancel();
@@ -386,7 +390,6 @@
     var from = snapshot.rect, to = head.getBoundingClientRect();
     if (!to.width || !to.height) return false;
     var skin = getComputedStyle(head);
-    var destRadius = Math.min(to.width/2,to.height/2,parseFloat(skin.borderTopLeftRadius)||0);
     var sx = to.width/from.width, sy = to.height/from.height;
     var proxy = document.createElement("div"), face = document.createElement("div"), row = contents.cloneNode(true);
     proxy.className = "dmx-open-proxy";
@@ -394,7 +397,7 @@
     proxy.inert = true;
     face.className = "dmx-open-destination";
     row.querySelectorAll("[id]").forEach(function (node) { node.removeAttribute("id"); });
-    Object.assign(proxy.style,{left:from.left+"px",top:from.top+"px",width:from.width+"px",height:from.height+"px"});
+    Object.assign(proxy.style,{left:from.left+"px",top:from.top+"px",width:from.width+"px",height:from.height+"px",borderRadius:snapshot.radius+"px"});
     // The traveling shell shrinks around its contents. Lay the pill face out
     // at its real size so its controls, avatar and type land pixel-for-pixel.
     Object.assign(face.style,{width:to.width+"px",height:to.height+"px",
@@ -403,7 +406,7 @@
     proxy.append(snapshot.copy, face);
     chat.append(proxy);
     var last = "translate3d("+(to.left-from.left)+"px,"+(to.top-from.top)+"px,0) scale("+sx+","+sy+")";
-    var motions = [], flight, duration = 360;
+    var motions = [], flight, duration = 265, watchdog = 0, stopped = false;
     function start(element, id, frames, easing) {
       var motion = element.animate(frames,{duration:duration,easing:easing || "linear",fill:"both"});
       motion.id = id;
@@ -411,6 +414,9 @@
       return motion;
     }
     function stop() {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(watchdog);
       chatMotions.delete(stop);
       if (flight) flight.onfinish = flight.oncancel = null;
       motions.forEach(function (motion) { motion.cancel(); });
@@ -418,8 +424,8 @@
     }
     try {
       flight = start(proxy, "dm-chat-tile-morph", [
-        {transform:"translate3d(0,0,0)",borderRadius:snapshot.radius+"px"},
-        {transform:last,borderRadius:(destRadius/sx)+"px / "+(destRadius/sy)+"px"}
+        {transform:"translate3d(0,0,0)"},
+        {transform:last}
       ], "cubic-bezier(.32,.12,.22,1)");
       start(snapshot.copy,"dm-chat-preview-face",[{opacity:1},{opacity:1,offset:.22},{opacity:0,offset:.77},{opacity:0}]);
       start(face,"dm-chat-pill-face",[{opacity:0},{opacity:0,offset:.22},{opacity:1,offset:.77},{opacity:1}]);
@@ -432,6 +438,9 @@
     } catch (_) { stop(); return false; }
     chatMotions.add(stop);
     flight.onfinish = flight.oncancel = stop;
+    // WebKit can suspend the proxy's animation clock during a viewport
+    // change. A paint effect must never keep the real header hidden.
+    watchdog = setTimeout(stop, duration + 55);
     return true;
   }
   function enterConversation(head, list, snapshot) {
@@ -446,8 +455,11 @@
     return new Promise(function (resolve) {
       // Let the browser paint the interactive shell before laying out an
       // immediately resolved history batch. The fetch still starts now.
-      var frame = 0;
+      var frame = 0, settled = false, watchdog = setTimeout(done, 90);
       function done(){
+        if (settled) return;
+        settled = true;
+        clearTimeout(watchdog);
         document.removeEventListener("visibilitychange", onVisibility);
         cancelAnimationFrame(frame);
         resolve();
