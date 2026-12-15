@@ -83,7 +83,7 @@ var MPStars3D = (function () {
         }
         renderer.setPixelRatio(still ? Math.max(1, window.devicePixelRatio || 1) : Math.min(window.devicePixelRatio || 1, 3));
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = lit ? 1.0 : 1.1;
+        renderer.toneMappingExposure = still ? 1.1 : 1.06;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         // The frosted glass samples what's behind it; with a black clear colour the gaps between chips and the rounded
         // edges picked up black lines. Clearing to the page colour (still alpha 0) makes them pick up the page instead.
@@ -109,14 +109,14 @@ var MPStars3D = (function () {
         }
         if (window.ResizeObserver) (ro = new ResizeObserver(resize)).observe(el);
 
-        var key = new THREE.DirectionalLight(0xffffff, lit ? 1.6 : 1.8);
-        key.position.set(2, 4, 7);
+        var key = new THREE.DirectionalLight(0xffffff, still ? 1.8 : 1.16);
+        if(still) key.position.set(2,4,7); else key.position.set(-3.8,5.8,5.2);
         scene.add(key);
-        var rim = new THREE.DirectionalLight(lit ? 0xcfe2ff : 0xa9d7f5, lit ? 1.6 : 2.2);
-        rim.position.set(-5, 3, -4);
+        var rim = new THREE.DirectionalLight(still ? 0xa9d7f5 : 0xa9d6ff, still ? 2.2 : 2.75);
+        if(still) rim.position.set(-5,3,-4); else rim.position.set(4.8,3.3,-3.8);
         scene.add(rim);
-        var spot = new THREE.PointLight(0xffffff, lit ? 10 : 16, 30);
-        spot.position.set(2.5, 1.5, 4);
+        var spot = new THREE.PointLight(still ? 0xffffff : 0xe9f5ff, still ? 16 : 19, 30);
+        if(still) spot.position.set(2.5,1.5,4); else spot.position.set(3.4,2.7,4.6);
         scene.add(spot);
 
         // ---- materials: frosted glass body, a solid star set inside it, satin bezel ----
@@ -420,7 +420,11 @@ var MPStars3D = (function () {
               pop = 0;
             }
           }
-          spot.position.x = 3 * Math.sin(yaw) + 1.2;
+          if(still) spot.position.x=3*Math.sin(yaw)+1.2;
+          else {
+            var sweep=(reduce?0:t*.53)+yaw*.45;
+            spot.position.set(3.25*Math.cos(sweep),2.75+.85*Math.sin(sweep),4.2+Math.sin(sweep));
+          }
           if (!painted || (onScreen && !document.hidden)) {
             renderer.render(scene, camera);
             noteReady();

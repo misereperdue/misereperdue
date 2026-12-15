@@ -1154,7 +1154,7 @@ textarea {
   height: 100%;
   object-fit: contain;
 }
-.vip-3d-stage>img[data-vip-still]{
+.vip-3d-stage>img:is([data-vip-still],[data-mask-still]){
   position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;
 }
 /* One shared placement for every 3D product viewer (VIP card, mask, any new one). */
