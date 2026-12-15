@@ -3285,6 +3285,7 @@
       });
     }
     function y(e, t) {
+      if (t) releasePreview(t);
       (t &&
         (H = H.filter(function (e) {
           return e !== t;
@@ -3299,100 +3300,109 @@
           (n.remove(), H.length || (v.hidden = !0));
         }, 2500));
     }
-    function w(e, t, n, a, size) {
-      var r = { key: ++hSeq, uploading: !0, kind: t, preview: a || (t === "image" ? e : "") };
-      (H.push(r),
-        b(),
-        E("/api/media", { method: "POST", body: { dataUrl: e, kind: t, filename: n || "" } })
-          .then(function (e) {
-            H.indexOf(r) < 0 ||
-              (e && e.ok
-                ? ((r.uploading = !1), (r.id = e.id), (r.kind = e.kind), mpCachePhotoSize(r.id, mpValidPhotoSize([e.width, e.height]) ? [e.width, e.height] : size), b())
-                : y((e && e.error) || "Couldn't upload.", r));
-          })
-          .catch(function () {
-            if (H.includes(r)) y("Couldn't reach the chat server.", r);
-          }));
-    }
-    (g &&
-      f &&
-      (f.addEventListener("change", function () {
-        var epoch = pickerEpoch;
-        if (epoch !== composerEpoch) { f.value = ""; return; }
-        function upload() { if (epoch === composerEpoch && a.isConnected) w.apply(null, arguments); }
-        function failed() { if (epoch === composerEpoch && a.isConnected) y.apply(null, arguments); }
-        var eL = Array.prototype.slice.call(f.files || [], 0, 10);
-        f.value = "";
-        eL.forEach(function (e) {
-        if (e) {
-          var t = 0 === e.type.indexOf("video/"),
-            n = "image/gif" === e.type,
-            a = s && (s.member || s.owner) ? 20 : 8; // matches the Worker /api/media caps
-          if (e.size > 1024 * a * 1024) failed("That file is too big (" + a + " MB max).");
-          else if (t || n) {
-            if (n) {
-              var r = new FileReader();
-              return (
-                (r.onload = function () {
-                  for (
-                    var t = new Uint8Array(r.result || []), n = "", a = 0;
-                    a < 4 && a < t.length;
-                    a++
-                  )
-                    n += String.fromCharCode(t[a]);
-                  if ("GIF8" === n) {
-                    var o = new FileReader(), size = t.length >= 10 ? [t[6] + t[7] * 256, t[8] + t[9] * 256] : null;
-                    ((o.onload = function () {
-                      upload(o.result, "image", void 0, void 0, size);
-                    }),
-                      (o.onerror = function () {
-                        failed("Couldn't read that file.");
-                      }),
-                      o.readAsDataURL(e));
-                  } else failed("That file isn't a real GIF.");
-                }),
-                (r.onerror = function () {
-                  failed("Couldn't read that file.");
-                }),
-                void r.readAsArrayBuffer(e.slice(0, 10))
-              );
-            }
-            var o = new FileReader();
-            ((o.onload = function () {
-              upload(o.result, t ? "video" : "image");
-            }),
-              (o.onerror = function () {
-                failed("Couldn't read that file.");
-              }),
-              o.readAsDataURL(e));
-          } else
-            0 === e.type.indexOf("image/")
-              ? (function (e) {
-                  var t = URL.createObjectURL(e),
-                    n = new Image();
-                  ((n.onload = function () {
-                    var e = n.width,
-                      a = n.height;
-                    if (Math.max(e, a) > 1600) {
-                      var r = 1600 / Math.max(e, a);
-                      ((e = Math.round(e * r)), (a = Math.round(a * r)));
-                    }
-                    var o = document.createElement("canvas");
-                    ((o.width = e),
-                      (o.height = a),
-                      o.getContext("2d").drawImage(n, 0, 0, e, a),
-                      URL.revokeObjectURL(t),
-                      upload(o.toDataURL("image/jpeg", 0.82), "image", void 0, void 0, [e, a]));
-                  }),
-                    (n.onerror = function () {
-                      (URL.revokeObjectURL(t), failed("Couldn't read that photo."));
-                    }),
-                    (n.src = t));
-                })(e)
-              : failed("This type of file is not supported.");
+    // The native picker and paste share the same draft and upload pipeline.
+    function queueChatMedia(files, epoch) {
+      if (epoch !== composerEpoch || !composerVisible() || !d || !s?.username) return;
+      var token = d, username = s.username, maxMB = s.member || s.owner ? 20 : 8;
+      var room = Math.max(0, 10 - H.length), entries = [], error = "";
+      for (var file of files.slice(0, room)) {
+        if (!file) continue;
+        var type = String(file.type || ""), isVideo = type.startsWith("video/");
+        if (!isVideo && !type.startsWith("image/")) { error = "This type of file is not supported."; continue; }
+        if (file.size > 1024 * maxMB * 1024) { error = "That file is too big (" + maxMB + " MB max)."; continue; }
+        var entry = {key: ++hSeq, uploading: true, kind: isVideo ? "video" : "image",
+          preview: isVideo ? "" : URL.createObjectURL(file)};
+        H.push(entry);
+        entries.push([entry, file]);
+      }
+      if (files.length > room) error = "You can attach up to 10 files.";
+      if (error) y(error);
+      else if (entries.length) b();
+      entries.forEach(function (pair) {
+        var entry = pair[0], file = pair[1];
+        function active() {
+          return epoch === composerEpoch && a.isConnected && getComposerLane() === composerLane &&
+            token === d && s?.username === username && H.includes(entry);
         }
-        });
-      }),
+        function failed(message) { if (active()) y(message, entry); }
+        function upload(dataUrl, size) {
+          if (!active()) return;
+          E("/api/media", {method: "POST", body: {dataUrl: dataUrl, kind: entry.kind, filename: ""}})
+            .then(function (res) {
+              if (!active()) return;
+              if (!res?.ok) return failed(res?.error || "Couldn't upload.");
+              entry.uploading = false; entry.id = res.id; entry.kind = res.kind;
+              mpCachePhotoSize(entry.id, mpValidPhotoSize([res.width, res.height]) ? [res.width, res.height] : size);
+              b();
+            }).catch(function () { failed("Couldn't reach the chat server."); });
+        }
+        function readDataUrl(size) {
+          if (!active()) return;
+          var reader = new FileReader();
+          reader.onload = function () { upload(reader.result, size); };
+          reader.onerror = function () { failed("Couldn't read that file."); };
+          reader.readAsDataURL(file);
+        }
+        if (entry.kind === "video") return readDataUrl();
+        if (file.type === "image/gif") {
+          var header = new FileReader();
+          header.onload = function () {
+            var bytes = new Uint8Array(header.result);
+            if (bytes.length < 10 || String.fromCharCode.apply(null, bytes.slice(0, 4)) !== "GIF8")
+              return failed("That file isn't a real GIF.");
+            readDataUrl([bytes[6] + bytes[7] * 256, bytes[8] + bytes[9] * 256]);
+          };
+          header.onerror = function () { failed("Couldn't read that file."); };
+          return header.readAsArrayBuffer(file.slice(0, 10));
+        }
+        var img = new Image();
+        img.onload = function () {
+          if (!active()) return;
+          try {
+            var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)),
+              width = Math.max(1, Math.round(img.naturalWidth * scale)),
+              height = Math.max(1, Math.round(img.naturalHeight * scale)), canvas = document.createElement("canvas");
+            canvas.width = width; canvas.height = height;
+            canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+            upload(canvas.toDataURL("image/jpeg", 0.82), [width, height]);
+          } catch (_) { failed("Couldn't read that photo."); }
+        };
+        img.onerror = function () { failed("Couldn't read that photo."); };
+        img.src = entry.preview;
+      });
+    }
+    function openChatPicker(accept) {
+      switchComposerLane();
+      if (!f || !composerVisible() || !d || !s?.username) return;
+      f.accept = accept; pickerEpoch = composerEpoch; f.click();
+    }
+    function plusJig(name, fallback) {
+      return window.MPGlassIcon?.(name, "chat-plus-jig") || fallback || "";
+    }
+    var photoButton = document.createElement("button");
+    photoButton.type = "button"; photoButton.className = "chat-photo-quick";
+    photoButton.setAttribute("aria-label", "Attach photos"); photoButton.title = "Attach photos";
+    photoButton.innerHTML = plusJig("camera", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="m4 16 5-5 4 4 3-3 4 4"/><circle cx="16.5" cy="9" r="1"/></svg>');
+    n.insertBefore(photoButton, n.querySelector(".chat-send"));
+    photoButton.addEventListener("click", function () { openChatPicker("image/*"); });
+    f?.addEventListener("change", function () {
+      var files = Array.from(f.files || []);
+      f.value = "";
+      queueChatMedia(files, pickerEpoch);
+    });
+    a.addEventListener("paste", function (ev) {
+      if (!composerVisible() || !d || !s?.username || ev.defaultPrevented) return;
+      var data = ev.clipboardData;
+      var files = Array.from(data?.files || []).filter(function (f) { return f.type.startsWith("image/"); });
+      if (!files.length) files = Array.from(data?.items || []).filter(function (i) {
+        return i.kind === "file" && i.type.startsWith("image/");
+      }).map(function (i) { return i.getAsFile(); }).filter(Boolean);
+      if (!files.length) return;
+      ev.preventDefault();
+      switchComposerLane();
+      queueChatMedia(files, composerEpoch);
+    });
+    (g && f && (
       g &&
         g.addEventListener("click", function (ev) {
           ev.stopPropagation();
@@ -3413,11 +3423,11 @@
           var ico = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
           m = document.createElement("div"); m.className = "chat-plus-menu"; m.setAttribute("role", "menu"); m._close = close;
           function fillPlus() {
-          m.innerHTML = '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="media"><svg ' + ico + '><path d="M3 16L7.46967 11.5303C7.80923 11.1908 8.26978 11 8.75 11C9.23022 11 9.69077 11.1908 10.0303 11.5303L14 15.5M15.5 17L14 15.5M21 16L18.5303 13.5303C18.1908 13.1908 17.7302 13 17.25 13C16.7698 13 16.3092 13.1908 15.9697 13.5303L14 15.5"/><path d="M12 2.5C7.77027 2.5 5.6554 2.5 4.25276 3.69797C4.05358 3.86808 3.86808 4.05358 3.69797 4.25276C2.5 5.6554 2.5 7.77027 2.5 12C2.5 16.2297 2.5 18.3446 3.69797 19.7472C3.86808 19.9464 4.05358 20.1319 4.25276 20.302C5.6554 21.5 7.77027 21.5 12 21.5C16.2297 21.5 18.3446 21.5 19.7472 20.302C19.9464 20.1319 20.1319 19.9464 20.302 19.7472C21.5 18.3446 21.5 16.2297 21.5 12"/><path d="M21.5 6H18M18 6H14.5M18 6V2.5M18 6V9.5"/></svg><span>Add media</span></button>' +
-            '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="music">' + mpMusicMenuIcon() + '<span>Music</span></button>' +
-            '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="gif"><svg ' + ico.replace('0 0 24 24', '-9.6 -9.6 43.2 43.2') + '><path d="M6.66667 19.5H8V21C8 21.5523 7.55228 22 7 22H5C4.44772 22 4 21.5523 4 21V17C4 16.4477 4.44772 16 5 16H7C7.55228 16 8 16.4477 8 17M11 16H12.5M12.5 16H14M12.5 16V22M11 22H12.5M12.5 22H14M20 16H18C17.4477 16 17 16.4477 17 17V19M17 19V22M17 19H19.5"/><path d="M20 13V10.6569C20 9.83935 20 9.4306 19.8478 9.06306C19.6955 8.69552 19.4065 8.40649 18.8284 7.82843L14.0919 3.09188C13.593 2.593 13.3436 2.34355 13.0345 2.19575C12.9702 2.165 12.9044 2.13772 12.8372 2.11401C12.5141 2 12.1614 2 11.4558 2C8.21082 2 6.58831 2 5.48933 2.88607C5.26731 3.06508 5.06508 3.26731 4.88607 3.48933C4 4.58831 4 6.21082 4 9.45584V13M13 2.5V3C13 5.82843 13 7.24264 13.8787 8.12132C14.7574 9 16.1716 9 19 9H19.5"/></svg><span>GIFs</span></button>' +
-            '<div class="chat-pmenu-sep" role="separator"></div><button type="button" role="menuitem" class="chat-pmenu-row chat-misery-fm" aria-label="misery fm"><span class="chat-misery-fm-logo" role="img" aria-label="misery fm"></span><em' + (window.MPFM && MPFM.isLive() ? ' class="chat-fm-pill">LIVE' : ">") + "</em></button>";
-          m.querySelector('[data-act="media"]').addEventListener("click", function () { close(); f.setAttribute("accept", "image/*,video/*"); pickerEpoch = composerEpoch; f.click(); });
+          m.innerHTML = '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="media">' + plusJig("camera", '<svg ' + ico + '><path d="M3 16L7.46967 11.5303C7.80923 11.1908 8.26978 11 8.75 11C9.23022 11 9.69077 11.1908 10.0303 11.5303L14 15.5M15.5 17L14 15.5M21 16L18.5303 13.5303C18.1908 13.1908 17.7302 13 17.25 13C16.7698 13 16.3092 13.1908 15.9697 13.5303L14 15.5"/><path d="M12 2.5C7.77027 2.5 5.6554 2.5 4.25276 3.69797C4.05358 3.86808 3.86808 4.05358 3.69797 4.25276C2.5 5.6554 2.5 7.77027 2.5 12C2.5 16.2297 2.5 18.3446 3.69797 19.7472C3.86808 19.9464 4.05358 20.1319 4.25276 20.302C5.6554 21.5 7.77027 21.5 12 21.5C16.2297 21.5 18.3446 21.5 19.7472 20.302C19.9464 20.1319 20.1319 19.9464 20.302 19.7472C21.5 18.3446 21.5 16.2297 21.5 12"/><path d="M21.5 6H18M18 6H14.5M18 6V2.5M18 6V9.5"/></svg>') + '<span>Add media</span></button>' +
+            '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="music">' + plusJig("music-note-2", mpMusicMenuIcon()) + '<span>Music</span></button>' +
+            '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="gif">' + plusJig("emoji-laugh", '<svg ' + ico.replace('0 0 24 24', '-9.6 -9.6 43.2 43.2') + '><path d="M6.66667 19.5H8V21C8 21.5523 7.55228 22 7 22H5C4.44772 22 4 21.5523 4 21V17C4 16.4477 4.44772 16 5 16H7C7.55228 16 8 16.4477 8 17M11 16H12.5M12.5 16H14M12.5 16V22M11 22H12.5M12.5 22H14M20 16H18C17.4477 16 17 16.4477 17 17V19M17 19V22M17 19H19.5"/><path d="M20 13V10.6569C20 9.83935 20 9.4306 19.8478 9.06306C19.6955 8.69552 19.4065 8.40649 18.8284 7.82843L14.0919 3.09188C13.593 2.593 13.3436 2.34355 13.0345 2.19575C12.9702 2.165 12.9044 2.13772 12.8372 2.11401C12.5141 2 12.1614 2 11.4558 2C8.21082 2 6.58831 2 5.48933 2.88607C5.26731 3.06508 5.06508 3.26731 4.88607 3.48933C4 4.58831 4 6.21082 4 9.45584V13M13 2.5V3C13 5.82843 13 7.24264 13.8787 8.12132C14.7574 9 16.1716 9 19 9H19.5"/></svg>') + '<span>GIFs</span></button>' +
+            '<div class="chat-pmenu-sep" role="separator"></div><button type="button" role="menuitem" class="chat-pmenu-row chat-misery-fm" aria-label="misery fm">' + plusJig("megaphone") + '<span class="chat-misery-fm-logo" role="img" aria-label="misery fm"></span><em' + (window.MPFM && MPFM.isLive() ? ' class="chat-fm-pill">LIVE' : ">") + "</em></button>";
+          m.querySelector('[data-act="media"]').addEventListener("click", function () { close(); openChatPicker("image/*,video/*"); });
           /* no Globe row in the + menu any more (per dc, Dec 3); Discuss on a Globe post still attaches it */
           m.querySelector('[data-act="music"]').addEventListener("click", function (e) { e.stopPropagation(); mpMorph(m, "music", close); });
           m.querySelector('[data-act="gif"]').addEventListener("click", function (e) { e.stopPropagation(); mpMorph(m, "gif", close); });
