@@ -7899,32 +7899,48 @@
       homeScreenHint.textContent = "Add to Home Screen, then open.";
       pushRow.querySelector("span").appendChild(homeScreenHint);
     } else {
-      var pushToggle = document.createElement("button"), pushStatus = document.createElement("p");
-      pushToggle.type = "button"; pushToggle.className = "mp-notice-switch";
-      pushToggle.setAttribute("role","switch");
-      pushToggle.setAttribute("aria-label","Push notifications");
+      var pushPicker = document.createElement("div"), pushStatus = document.createElement("p");
+      pushPicker.className = "mp-notice-segments";
+      pushPicker.setAttribute("role","group");
+      pushPicker.setAttribute("aria-label","Push notifications");
+      pushPicker.innerHTML = '<button type="button" data-push-choice="off">Off</button><button type="button" data-push-choice="on">On</button>';
+      var pushButtons = Array.from(pushPicker.querySelectorAll("button")), pushOn = false, pushBusy = false;
       pushStatus.className = "mp-notice-error"; pushStatus.setAttribute("role","status");
-      function setPush(on) { pushToggle.setAttribute("aria-checked",String(on)); }
+      function setPush(on) {
+        pushOn = on;
+        pushButtons.forEach(function (button) {
+          button.setAttribute("aria-pressed",String((button.dataset.pushChoice === "on") === on));
+        });
+      }
       setPush(false);
-      pushRow.appendChild(pushToggle); o.appendChild(pushStatus);
-      var pushRead = 0;
-      Et().then(function (subscription) { if (!pushRead) setPush(!!subscription); });
-      pushToggle.addEventListener("click", async function () {
-        var on = pushToggle.getAttribute("aria-checked") !== "true";
-        pushRead++; pushStatus.textContent = ""; pushToggle.disabled = true; setPush(on);
-        try {
-          if (!on) { await kt(); return; }
-          if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)){
-            throw new Error("Push isn’t supported here.");
+      pushRow.appendChild(pushPicker); o.appendChild(pushStatus);
+      var pushChanged = false;
+      Et().then(function (subscription) { if (!pushChanged) setPush(!!subscription); });
+      pushButtons.forEach(function (button) {
+        button.addEventListener("click", async function () {
+          var on = button.dataset.pushChoice === "on";
+          if (pushBusy || on === pushOn) return;
+          pushChanged = true; pushBusy = true;
+          pushStatus.textContent = ""; pushPicker.setAttribute("aria-busy","true");
+          pushButtons.forEach(function (b) { b.setAttribute("aria-disabled","true"); });
+          setPush(on);
+          try {
+            if (!on) { await kt(); return; }
+            if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)){
+              throw new Error("Push isn’t supported here.");
+            }
+            if (await Notification.requestPermission() !== "granted") throw new Error("Allow notifications in device settings.");
+            var registration = await navigator.serviceWorker.ready;
+            var subscription = await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:xt(Ct)});
+            var result = await E("/api/push/subscribe",{method:"POST",body:{subscription:subscription.toJSON()}});
+            if (!result?.ok) throw new Error(result?.error || "Couldn’t save push settings.");
+          } catch (error) {
+            setPush(!on); pushStatus.textContent = error?.message || "Couldn’t update push settings.";
+          } finally {
+            pushBusy = false; pushPicker.removeAttribute("aria-busy");
+            pushButtons.forEach(function (b) { b.removeAttribute("aria-disabled"); });
           }
-          if (await Notification.requestPermission() !== "granted") throw new Error("Allow notifications in device settings.");
-          var registration = await navigator.serviceWorker.ready;
-          var subscription = await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:xt(Ct)});
-          var result = await E("/api/push/subscribe",{method:"POST",body:{subscription:subscription.toJSON()}});
-          if (!result?.ok) throw new Error(result?.error || "Couldn’t save push settings.");
-        } catch (error) {
-          setPush(!on); pushStatus.textContent = error?.message || "Couldn’t update push settings.";
-        } finally { pushToggle.disabled = false; }
+        });
       });
     }
     var be = document.createElement("div");
