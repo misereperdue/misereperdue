@@ -8,16 +8,11 @@
   <radialGradient id="pearl" cx=".28" cy=".22" r=".86"><stop stop-color="#fff"/><stop offset=".47" stop-color="#f5fcff"/><stop offset="1" stop-color="#aad5e8"/></radialGradient>
   <filter id="raised" x="-50%" y="-50%" width="200%" height="210%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="4" stdDeviation="3.2" flood-color="#1d274b" flood-opacity=".50"/></filter>
   <path id="shell" d="M64 6a58 58 0 1 1 0 116a58 58 0 1 1 0-116Z"/>
-  <g id="glyph" transform="translate(64 64) scale(.8) translate(-64 -64)">
-   <path d="M31 70V62c0-15 9-27 22-32a11 11 0 0 1 22 0c13 5 22 17 22 32v8c4 2 6 5 6 9v9a8 8 0 0 1-8 8H33a8 8 0 0 1-8-8v-9c0-4 2-7 6-9Z"/>
-   <path d="M35 74q29-4 58 0M48 82v8m8-8v8m8-8v8m8-8v8m8-8v8" fill="none" stroke="#7d92c2" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/>
-  </g>
+  <g id="glyph" transform="translate(64 64) scale(.84) translate(-64 -64)" color="#fff"><path fill="currentColor" fill-rule="evenodd" d="M33 67v-8a31 31 0 0 1 62 0v8q5 3 5 9v11q0 9-8 9H36q-8 0-8-9V76q0-6 5-9Z"/><path d="M38 72h52m-38 8v8m12-8v8m12-8v8" fill="none" stroke="#8398c9" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></g>
  </defs><g transform="rotate(9 64 64) translate(64 64) scale(.96) translate(-64 -64)">
  <use href="#shell" fill="url(#rim)"/>
  <g transform="translate(64 64) scale(.905) translate(-64 -64)">
    <use href="#shell" fill="url(#bowl)"/><use href="#shell" fill="url(#light)"/><use href="#shell" fill="url(#soft)"/>
  </g>
- <use href="#glyph" fill="#1d274b" opacity=".44" transform="translate(0 2.0)" filter="url(#raised)"/>
- <use href="#glyph" fill="#d3dbff" opacity=".9" transform="translate(0 1.6)"/>
- <use href="#glyph" fill="url(#porcelain)"/>
+ <use href="#glyph"/>
  </g></svg>

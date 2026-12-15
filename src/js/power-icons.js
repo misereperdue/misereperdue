@@ -11,6 +11,6 @@
   window.MPPowerIcon = function (id, cls) {
     if (!Object.prototype.hasOwnProperty.call(artAngles, id)) return "";
     var suffix = cls && /^[a-zA-Z0-9 _-]+$/.test(cls) ? " " + cls : "";
-    return '<img class="mp-pow-badge' + suffix + '" src="/img/powers/badges/' + id + '.svg?v=' + (id === "rgb" ? "2" : "1") + '" style="--power-art-angle:' + artAngles[id] + 'deg" width="128" height="128" alt="" decoding="async" draggable="false">';
+    return '<img class="mp-pow-badge' + suffix + '" src="/img/powers/badges/' + id + '.svg?v=' + (id === "rgb" || id === "hat" ? "2" : "1") + '" style="--power-art-angle:' + artAngles[id] + 'deg" width="128" height="128" alt="" decoding="async" draggable="false">';
   };
 })();
