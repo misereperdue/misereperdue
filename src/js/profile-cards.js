@@ -370,6 +370,7 @@
     var barRect=bar.getBoundingClientRect();
     var previous=[].map.call(bar.children,function(child){var rect=child.getBoundingClientRect();var state={el:child,inert:child.inert,hidden:child.getAttribute('aria-hidden'),opacity:getComputedStyle(child).opacity,style:child.getAttribute('style'),rect:rect};child.inert=true;child.setAttribute('aria-hidden','true');return state;});
     root.className='mp-profile-bar';root.id='mp-profile-bar';root.dataset.phase=phase;
+    if(chatBar)root.dataset.dismissDirection='up';
     root.setAttribute('role','region');root.setAttribute('aria-label',user.username.toLowerCase()+"'s profile");
     bar.classList.add('is-profile-bar');if(!reduced())bar.classList.add('is-profile-entering');bar.style.height=baseHeight+'px';bar.appendChild(root);
     if(!reduced())previous.forEach(function(s){if(s.rect.width&&s.rect.height){Object.assign(s.el.style,{position:'absolute',left:(s.rect.left-barRect.left-bar.clientLeft)+'px',top:(s.rect.top-barRect.top-bar.clientTop)+'px',right:'auto',bottom:'auto',width:s.rect.width+'px',height:s.rect.height+'px',margin:'0',transform:'none'});}});
@@ -440,6 +441,7 @@
     /* Generic sub-page (Powers, Stars): the profile morphs into it; Back returns to the profile. */
     root._page=function(title,page){pageTitle=title;render('page',page);};
     root._back=goBack;
+    root._dismiss=options.close;
     root.addEventListener('toggle',function(){size(true);},true);
     function outside(e){if(e.target.closest('.avatar-options-overlay,.rc-back,.chat-alert-backdrop'))return;if(!sub(phase)&&!bar.contains(e.target)&&!options.anchor.contains(e.target))options.close();}
     function key(e){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();goBack();}}

@@ -1,35 +1,79 @@
-// Profile mini popover opens from a real touch tap (WebKit, iPhone emulation): chat avatar and Globe author pill,
+// Profiles respond to real touch taps and direction-specific dismissal (iPhone emulation):
 // repeated taps (cache path), dark/light. Local assets, mocked APIs/WebSockets only.
 // MP_PLAYWRIGHT=<playwright or playwright-core> MP_BROWSER=webkit node tools/test-profile-tap-touch.cjs
 const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com',OUT=process.env.MP_TEST_ARTIFACTS||'/tmp/mp-profile-tap-touch';fs.mkdirSync(OUT,{recursive:true});
 const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.mp4':'video/mp4'};
 const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true,bio:'Hello there',createdAt:Date.now()-9e9};
+const dm={id:'swipe-dm',kind:'dm',members:[me,other],lastTs:0};
 const th={id:'t1',title:'Hello',pinned:false,content:'<p>x</p>',author:'other',createdAt:Date.now()-9e4,lastActivity:Date.now()-3e3,category:'general',tags:[],excerpt:'x',replies:[]};
 (async()=>{const KIND=process.env.MP_BROWSER||'webkit';const browser=await pw[KIND].launch(KIND==='chromium'?{executablePath:process.env.MP_CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']}:{});
 for(const theme of ['dark','light']){
  const dev=KIND==='webkit'?pw.devices['iPhone 14']:{viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true,isMobile:true};
- const c=await browser.newContext({...dev,colorScheme:theme,serviceWorkers:'block'});const errors=[];
- await c.addInitScript(()=>{localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');});
- await c.routeWebSocket(/api\.misereperdue\.com/,s=>{setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hi there',ts:Date.now()}],online:1,caps:{}})),40);});
+ const c=await browser.newContext({...dev,viewport:{width:375,height:812},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});const errors=[];
+ await c.addInitScript(theme=>{
+  localStorage.setItem('chat_token','test-only');localStorage.setItem('mp_theme',theme);
+  sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');
+  const get=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(t,...a){return String(t).startsWith('webgl')?null:get.call(this,t,...a);};
+ },theme);
+ await c.routeWebSocket(/api\.misereperdue\.com/,s=>{setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hi there',ts:Date.now()-1000},{id:'m2',user:'tester',text:'my message',ts:Date.now()}],online:1,caps:{}})),40);});
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
+  if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'}});
   if(u.pathname.startsWith('/api/avatarimg/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};
-  if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'hello from the feed',media:[],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};else if(u.pathname==='/api/forum/categories')d={ok:true,categories:[{id:'general',name:'General'}]};else if(u.pathname==='/api/forum/threads')d={ok:true,threads:[th,{...th,id:'t2',title:'Two'}]};else if(u.pathname.startsWith('/api/forum/thread/'))d={ok:true,thread:th,replies:[]};
+  if(u.pathname==='/api/dms')d={ok:true,threads:[dm]};
+  else if(u.pathname==='/api/dms/swipe-dm/messages')d={ok:true,thread:dm,messages:[]};
+  else if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'hello from the feed',media:[],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:u.pathname.endsWith('/tester')?me:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};else if(u.pathname==='/api/forum/categories')d={ok:true,categories:[{id:'general',name:'General'}]};else if(u.pathname==='/api/forum/threads')d={ok:true,threads:[th,{...th,id:'t2',title:'Two'}]};else if(u.pathname.startsWith('/api/forum/thread/'))d={ok:true,thread:th,replies:[]};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
- const tapOpen=async(sel,name)=>{const el=p.locator(sel).first();await el.waitFor({timeout:15000});await el.scrollIntoViewIfNeeded();const bb=await el.boundingBox();
-  await p.touchscreen.tap(bb.x+bb.width*.4,bb.y+bb.height/2);await p.waitForTimeout(800);
-  /* profiles open from the active pill (.is-profile-bar) */const r=await p.evaluate(()=>{const b=document.querySelector('.is-profile-bar .mp-profile-bar');if(!b)return null;const q=b.getBoundingClientRect(),cs=getComputedStyle(b);return{inn:true,out:false,vis:cs.visibility,l:q.left,r:q.right,t:q.top,b:q.bottom,w:q.width,h:q.height,vw:innerWidth,vh:innerHeight,name:b.textContent};});
-  assert(r,`${name}: popover did not open from a touch tap`);assert(r.inn&&!r.out&&r.vis==='visible',`${name}: popover not shown ${JSON.stringify(r)}`);
-  assert(r.w>100&&r.h>=40&&r.l>=0&&r.r<=r.vw&&r.t>=0&&r.b<=r.vh,`${name}: popover off screen ${JSON.stringify(r)}`);assert(/other/.test(r.name),name+': wrong profile');
-  if(theme==='dark')await p.screenshot({path:`${OUT}/${name}.png`});
-  await p.waitForTimeout(400);await p.touchscreen.tap(r.vw/2,8);await p.waitForTimeout(500);await p.keyboard.press('Escape');await p.waitForTimeout(400);
-  await p.locator('.is-profile-bar').waitFor({state:'detached',timeout:5000});};
+ const tap=el=>el.tap();
+ const root=p.locator('#mp-profile-bar'),head=root.locator('.mp-profile-bar-head');
+ // Dispatch a touch sequence to the real rendered surface: Playwright's touch
+ // API sends native taps but only Chromium CDP supports continuous touch moves.
+ const swipe=async(el,dy,dx=0)=>el.evaluate((el,{dy,dx})=>{
+  const b=el.getBoundingClientRect(),x=b.left+b.width*.5,y=b.top+b.height*.5;
+  const emit=(type,m)=>{
+    const touch={target:el,identifier:2,clientX:x+dx*m,clientY:y+dy*m};
+    const event=new Event(type,{bubbles:true,cancelable:true});
+    const touches=type==='touchend'?[]:[touch];
+    Object.defineProperties(event,{touches:{value:touches},targetTouches:{value:touches},changedTouches:{value:[touch]}});
+    el.dispatchEvent(event);
+  };
+  emit('touchstart',0);emit('touchmove',.5);emit('touchmove',1);emit('touchend',1);
+ },{dy,dx});
  await p.goto(ORIGIN+'/#journal');
  await p.locator('.dmx-globe-row').click();
- await p.waitForTimeout(1500);
- for(const i of [1,2,3])await tapOpen('#chat .chat-avatar-click','chat-avatar-'+i);
- await p.goto(ORIGIN+'/#globe');await p.locator('#feed-root .fd-post').first().waitFor({timeout:15000});/* Globe is the feed (#456): tap post authors */
- for(const i of [1,2])await tapOpen('#feed-root .fd-post .fd-av','globe-author-'+i);
- assert.deepEqual(errors,[]);console.log(JSON.stringify({kind:KIND,theme,passed:'touch tap opens profile popover in chat and Globe, repeat taps, closes'}));await c.close();}
+ const own=p.locator('#chat .chat-msg[data-user=tester] .chat-avatar-wrap').first();
+ await own.waitFor();assert.equal(await own.getAttribute('role'),null);
+ await tap(own);
+ assert.equal(await root.count(),0,'own message avatar is inert');
+ const peer=p.locator('#chat .chat-msg[data-user=other] .chat-avatar-click').first();
+ for(let i=0;i<2;i++){
+   await tap(peer);await head.waitFor();
+   assert.equal(await root.getAttribute('data-dismiss-direction'),'up');
+   assert.match(await root.textContent(),/other/);
+   await swipe(head,90);assert.equal(await root.count(),1,'down does not dismiss chat profile');
+   await swipe(head,-30);assert.equal(await root.count(),1,'sub-threshold swipe does not dismiss chat profile');
+   await swipe(head,-85,110);assert.equal(await root.count(),1,'horizontal intent does not dismiss chat profile');
+   if(i===0)await root.screenshot({path:`${OUT}/chat-profile-${theme}.png`});
+   await swipe(head,-85);await root.waitFor({state:'detached'});
+ }
+ await tap(p.locator('.dmx-room-back'));
+ await tap(p.locator('[data-open="swipe-dm"]'));
+ const dmAvatar=p.locator('.dmx-head-avatar[data-user=other]');
+ assert.equal(await p.locator('.dmx-head-avatar[data-user=tester]').count(),0);
+ await tap(dmAvatar);await head.waitFor();
+ assert.equal(await root.getAttribute('data-dismiss-direction'),'up');
+ await swipe(head,-85);await root.waitFor({state:'detached'});
+ await dmAvatar.waitFor();
+ await p.goto(ORIGIN+'/#globe');
+ const author=p.locator('#feed-root .fd-post .fd-av').first();
+ await tap(author);
+ const summary=root.locator('.mp-profile-summary-open');await summary.waitFor();
+ assert.equal(await root.getAttribute('data-dismiss-direction'),null);
+ await swipe(summary,-85);assert.equal(await root.count(),1,'up does not dismiss dock profile');
+ await swipe(summary,85);await root.waitFor({state:'detached'});
+ assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({kind:KIND,theme,passed:'own avatar inert; peer taps; chat up; dock down; short and horizontal swipes ignored'}));
+await c.close();}
 await browser.close();})().catch(e=>{console.error(e);process.exit(1)});
