@@ -8669,17 +8669,28 @@
         foot.appendChild(el("p", "vip-row-note", "Cancelled. You won’t be charged again, and VIP stays on until " + (v.paidThrough ? fmt(v.paidThrough) : "the end of the month you paid for") + "."));
       } else if (v.vip && sub) {
         foot.appendChild(el("span", "vipr-price", "CA$4.99 / 30 days"));
-        var cb = el("button", "vipr-bubble vip-row-cancel", "Cancel"), note = el("p", "vip-row-note", "Cancel your VIP? You won’t be charged again and VIP stays on until " + (v.paidThrough ? fmt(v.paidThrough) : "the end of the month you paid for") + ".");
-        cb.type = "button"; note.hidden = !0;
-        foot.appendChild(cb); foot.appendChild(note);
+        var cb = el("button", "vipr-bubble vip-row-cancel"), errorLine = el("p", "vip-row-note vipr-cancel-error");
+        var armed = false;
+        cb.type = "button";
+        cb.setAttribute("aria-label", "Cancel");
+        cb.innerHTML = '<span class="vipr-cancel-label is-idle" aria-hidden="true">Cancel</span><span class="vipr-cancel-label is-yes" aria-hidden="true">Yes, cancel</span><span class="btn-spin" aria-hidden="true"></span>';
+        errorLine.hidden = true;
+        errorLine.setAttribute("role", "status");
+        foot.appendChild(cb); foot.appendChild(errorLine);
+        function setArmed(on) {
+          armed = on;
+          cb.classList.toggle("is-armed", on);
+          cb.setAttribute("aria-label", on ? "Yes, cancel" : "Cancel");
+        }
         cb.addEventListener("click", function () {
-          if (note.hidden) {
-            note.hidden = !1;
-            cb.textContent = "Yes, cancel";
+          if (!armed) {
+            setArmed(true);
             return;
           }
-          cb.disabled = !0;
-          cb.innerHTML = '<span class="btn-spin"></span>';
+          cb.disabled = true;
+          cb.classList.add("is-submitting");
+          cb.setAttribute("aria-busy", "true");
+          errorLine.hidden = true;
           fetch("https://api.misereperdue.com/api/vip/cancel", { method: "POST", headers: { Authorization: "Bearer " + tok } })
             .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
             .then(function (x) {
@@ -8687,9 +8698,11 @@
               throw new Error(x.j && x.j.error || "cancel");
             })
             .catch(function (e) {
-              cb.disabled = !1;
-              cb.textContent = "Yes, cancel";
-              note.textContent = (e && e.message && "cancel" !== e.message ? e.message.charAt(0).toUpperCase() + e.message.slice(1) : "Couldn’t cancel") + ". Try again.";
+              cb.disabled = false;
+              cb.classList.remove("is-submitting");
+              cb.removeAttribute("aria-busy");
+              errorLine.hidden = false;
+              errorLine.textContent = (e && e.message && "cancel" !== e.message ? e.message.charAt(0).toUpperCase() + e.message.slice(1) : "Couldn’t cancel") + ". Try again.";
             });
         });
       } else if (!v.vip) {
