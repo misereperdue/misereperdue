@@ -92,6 +92,12 @@ fs.mkdirSync(out,{recursive:true});
    for(const [row,glyph] of [['[data-act="media"]','camera'],['[data-act="music"]','music-note-2'],['[data-act="gif"]','emoji-laugh'],['.chat-misery-fm','megaphone']]){
      assert.equal(await p.locator('.chat-plus-menu '+row+' use').first().getAttribute('href'),'#mp-ui-'+glyph);
    }
+   const plusIcons=await p.locator('.chat-plus-menu .chat-plus-jig').evaluateAll(icons=>icons.map(el=>{
+     const css=getComputedStyle(el), inner=el.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+     return {inner,target:el.closest('button').getBoundingClientRect().height};
+   }));
+   assert.equal(plusIcons.length,4);
+   assert.ok(plusIcons.every(i=>i.inner===22&&i.target>=44),JSON.stringify(plusIcons));
    await p.locator('.chat-plus-menu').screenshot({path:path.join(out,engine+'-plus-'+theme+'.png')});
    await p.keyboard.press('Escape');
    const pick=p.waitForEvent('filechooser',{timeout:6000});
