@@ -1485,15 +1485,28 @@
     h.innerHTML = '<svg viewBox="0 0 140 145" focusable="false">' + svg + "</svg>";
     w.appendChild(h);
   }
+  function mpBubbleInk(hex) {
+    var channels = hex.slice(1).match(/../g).map(function (pair) {
+      var v = parseInt(pair, 16) / 255;
+      return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
+    });
+    // WCAG relative luminance. Compare black and white over the exact fill.
+    return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722 >= .1791288 ? "#000" : "#fff";
+  }
   function mpPwApply(el, user, look) {
     var pw = look !== void 0 ? look : PW[pwKey(user)] || null;
     var selfSphereOff = s?.username && pwKey(user) === pwKey(s.username) &&
       Array.isArray(s.powersOn) && !s.powersOn.includes("sphere");
     PW_KEYS.forEach(function (k) {
       var v = k === "sphere" && selfSphereOff ? null : pw && pw[k], c = typeof v === "string" && v.charAt(0) === "#" && !PW_NOCOLOR[k] ? v : null;
+      if (k === "bubble" && c && !/^#[0-9a-f]{6}$/i.test(c)) c = null;
       el.classList.toggle("pw-" + k, !!v);
       c ? el.style.setProperty("--pw-" + k, c) : el.style.removeProperty("--pw-" + k);
     });
+    if (el.classList.contains("chat-msg")) {
+      if (pw?.bubble) el.style.setProperty("--pw-bubble-ink", mpBubbleInk(el.style.getPropertyValue("--pw-bubble") || "#a9d7f5"));
+      else el.style.removeProperty("--pw-bubble-ink");
+    }
     pw && pw.rgb ? el.setAttribute("data-rgb", pw.rgb) : el.removeAttribute("data-rgb");
     var ch = (pw && pw.charms) || [];
     var hatKey = pw && pw.couture ? "couture:" + pw.couture : pw && pw.louis ? "louis:1" : pw && pw.hat ? "hat:" + pw.hat : "";
