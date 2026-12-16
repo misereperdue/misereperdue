@@ -257,6 +257,7 @@ const server=http.createServer(async(req,res)=>{
    assert.equal(removed.status,200);
    await frames[2].getByText(/no longer has access/).waitFor();
    assert.equal(await frames[2].getByLabel('Encrypted message').isVisible(),false);
+   if(mixedTrial)assert.equal(await pages[2].locator('.chat-msgs .dmx-secure-row').count(),0,'removed devices no longer render decrypted history in the open thread');
    for(const f of frames.slice(0,2))await f.getByRole('button',{name:'Set up this device'}).click();
    await frames[0].getByRole('button',{name:'Prepare encrypted group'}).click();
    assert.notEqual(await verify(frames.slice(0,2)),before);

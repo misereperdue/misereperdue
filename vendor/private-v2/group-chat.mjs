@@ -27,7 +27,7 @@ export function mountGroup(thread,mixed=null){
       if(lifecycle.signal.aborted)return;
       if(e.message==='mismatch')status('The full codes must match. Do not send anything until every device verifies.');
       else if(e.message==='original')status('Open this group on the browser that registered. The beta can’t restore lost device keys.');
-      else if(e.message==='removed'){$('messages').replaceChildren();input.value='';state=box=null;status('This account no longer has access to this group.');}
+      else if(e.message==='removed'){mixed?.clear();$('messages').replaceChildren();input.value='';state=box=null;status('This account no longer has access to this group.');}
       else status('Encrypted delivery is paused. Nothing was sent as an ordinary DM.');
       conceal();$('retry').hidden=false;
       if(e.message==='mismatch')$('verify').hidden=false;
@@ -49,7 +49,7 @@ export function mountGroup(thread,mixed=null){
        (state&&state.account!==next.account))fail('session');
     if(!state||state.revision!==next.revision){
       conceal();
-      if(state)input.value=''; // Do not send an old draft to a changed audience.
+      if(state){input.value='';mixed?.clear();} // Do not send an old draft to a changed audience.
       rendered=-1;archive=null;$('messages').replaceChildren();
       box=session(thread,'u'+next.account,request,next.revision);
     }

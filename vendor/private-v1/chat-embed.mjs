@@ -41,7 +41,7 @@ async function call(route,data){
 }
 function lockUI(){mixed?.ready(false);verified=false;$('conversation').hidden=true;$('verify').hidden=true;}
 function unavailable(message){
-  lockUI();$('invite').hidden=true;$('accept').hidden=true;
+  mixed?.clear();lockUI();$('invite').hidden=true;$('accept').hidden=true;
   $('retry').hidden=false;textStatus(message);
 }
 async function run(action){

@@ -23,7 +23,7 @@ export async function onRequest({request,env}){
   const me=(await account('me')).user,who=identity(me);
   if(!who||me.banned)return error(401);
   const now=Date.now(),path=url.pathname.slice('/api/private/'.length);
-  const timed=env.MP_PRIVATE_MIXED_PREVIEW==='1', stamp=timed?',sent_at':'';
+  const timed=env.MP_PRIVATE_MIXED_PREVIEW==='1'||(url.hostname==='misereperdue.com'&&env.MP_PRIVATE_CHAT_BETA==='1'&&env.MP_PRIVATE_MIXED_BETA==='1'), stamp=timed?',sent_at':'';
   const sql=(query,...args)=>db.prepare(query).bind(...args);
   if(path==='rooms'&&method==='GET'){
     await sql('DELETE FROM rooms WHERE id IN (SELECT id FROM rooms WHERE expires<=? LIMIT 4)',now).run();
