@@ -68,7 +68,7 @@ const fixtures=[
     if(move)event('touchmove',80,false);
     await new Promise(r=>setTimeout(r,390));
     const d=document.querySelector('.dmx-inbox-actions-menu[open]');
-    const motion=d?getComputedStyle(d.querySelector('button > span')||d.querySelector('button')).animationName:null;
+    const motion=d?getComputedStyle(d).animationName:null;
     const origin=d?getComputedStyle(d).transformOrigin:null;
     event('touchend',move?80:50,true);
     return {feedback,shown:!!d,motion,origin};
@@ -79,57 +79,36 @@ const fixtures=[
    const held=await hold();
    assert.equal(held.feedback,true,'press feedback is immediate');
    assert.equal(held.shown,true,'menu shows before the former 475ms threshold');
-   assert.equal(held.motion,'dmx-sticker-seat','sticker has an edge-first landing animation');
+   assert.equal(held.motion,'dmx-actions-reveal','action pills animate below the row');
    assert.notEqual(held.origin,null);
    await menu.waitFor();
    assert.equal(await p.evaluate(()=>MPDM.target()),null,'hold does not enter thread');
    assert.equal(await menu.getByRole('button',{name:'Delete',exact:true}).count(),0);
    assert.ok(await menu.getByRole('button',{name:'Leave group',exact:true}).isVisible());
-   assert.equal((await menu.textContent()).trim(),'');
-   assert.ok(await menu.getByRole('button',{name:'Pin',exact:true}).locator('[data-inbox-icon="pin"]').count());
-   const bare=await menu.evaluate(el=>[el,...el.querySelectorAll('button')].every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'));
-   assert.ok(bare);
-   const treatment=await menu.evaluate(el=>{
-    const local=getComputedStyle(el,'::before');
-    return {backdrop:getComputedStyle(el,'::backdrop').backgroundColor,gradient:local.backgroundImage,width:local.width,pointer:local.pointerEvents};
-   });
-   assert.equal(treatment.backdrop,'rgba(0, 0, 0, 0)');
-   assert.match(treatment.gradient,/radial-gradient/);
-   assert.equal(treatment.width,'142px');
-   assert.equal(treatment.pointer,'none');
-   const contour=await menu.evaluate(el=>{
+   assert.equal(await menu.locator('img,svg').count(),0,'stickers are no longer shown');
+   assert.deepEqual(await menu.getByRole('button').allTextContents(),['Pin','Leave group']);
+   await menu.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{}))));
+   const placement=await menu.evaluate(el=>{
     const row=el.parentElement.querySelector('[data-open]').getBoundingClientRect();
-    const [pin,rim]=[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect());
-    const at=b=>[row.right-(b.left+b.width/2),(b.top+b.height/2)-row.top];
-    return {pin:at(pin),rim:at(rim),safe:rim.right<=innerWidth-8,separate:rim.left>=pin.right};
+    const buttons=[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect());
+    const fills=[...el.querySelectorAll('button>span')].map(b=>({rect:b.getBoundingClientRect().toJSON(),radius:getComputedStyle(b).borderRadius}));
+    return {below:buttons[0].top>=row.bottom-1, left:Math.abs(fills[0].rect.left-row.left)<1,
+     sameLine:buttons[0].top===buttons[1].top, touch:buttons.every(b=>b.width>=44&&b.height>=44),
+     roomy:buttons[0].right<buttons[1].left, rounded:fills.every(b=>parseFloat(b.radius)>=b.rect.height/2),
+     backdrop:getComputedStyle(el,'::backdrop').backgroundColor};
    });
-   assert.ok(contour.safe&&contour.separate,JSON.stringify(contour));
-   assert.ok(contour.rim[0]>=10&&contour.rim[0]<=17,'outer sticker sits close to the right rim');
-   assert.ok(contour.rim[1]-contour.pin[1]>=10,'outer sticker follows the corner down');
-   assert.ok(Math.abs(contour.pin[1])<=3,'pin straddles the top edge');
-   const stickerAssets=await menu.locator('img[data-inbox-icon]').evaluateAll(async images=>Promise.all(images.map(async img=>{
-    await img.decode();
-    return [img.dataset.inboxIcon,img.naturalWidth,img.alt,getComputedStyle(img).rotate];
-   })));
-   assert.deepEqual(stickerAssets,[['pin',128,'','-9deg'],['door',128,'','36deg']]);
-   const pinButton=menu.getByRole('button',{name:'Pin',exact:true});
-   const pinSticker=pinButton.locator('img');
-   const pinBox=await pinButton.boundingBox();
-   assert.equal(pinBox.width,44);
-   const still=await pinSticker.evaluate(el=>getComputedStyle(el).transform);
-   await p.mouse.move(pinBox.x+22,pinBox.y+22);
-   await p.mouse.down();
-   await p.waitForFunction(()=>document.querySelector('[data-inbox-icon="pin"]')?.dataset.peeking!==undefined);
-   await p.waitForFunction(start=>getComputedStyle(document.querySelector('[data-inbox-icon="pin"]')).transform!==start,still);
-   const pressed=await pinSticker.evaluate(el=>getComputedStyle(el).transform);
-   if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+"-peek.png")});
-   assert.notEqual(pressed,still,'only the pressed sticker lifts');
-   assert.equal(await menu.getByRole('button',{name:'Leave group'}).locator('img').evaluate(el=>el.dataset.peeking),undefined);
-   await pinButton.dispatchEvent('pointercancel');
-   await p.waitForFunction(()=>!document.querySelector('[data-inbox-icon="pin"]')?.hasAttribute('data-peeking'));
-   await p.mouse.move(5,5);await p.mouse.up();
-   await menu.waitFor({state:"hidden"});
-   await group.focus();await group.press("Shift+F10");await menu.waitFor();
+   assert.deepEqual(placement,{below:true,left:true,sameLine:true,touch:true,roomy:true,rounded:true,backdrop:'rgba(0, 0, 0, 0)'});
+   const sharedFinish=await menu.evaluate(el=>{
+    const shopBox=document.createElement('span');
+    shopBox.className='mp-cd-box';
+    el.append(shopBox);
+    const a=getComputedStyle(el.querySelector('.dmx-action-puck'));
+    const b=getComputedStyle(shopBox);
+    const same=[a.backgroundColor,a.boxShadow].join('|')===[b.backgroundColor,b.boxShadow].join('|');
+    shopBox.remove();
+    return same;
+   });
+   assert.equal(sharedFinish,true,'pill uses the exact Shop countdown background and etched shadow');
    const anchored=await menu.evaluate(async dialog=>{
     const shell=dialog.parentNode, row=shell.querySelector('[data-open]');
     const spacer=document.createElement('div');
@@ -140,14 +119,14 @@ const fixtures=[
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     const after=offsets(), actual=scrollY-start;
     scrollTo({top:start,behavior:'instant'});spacer.remove();
-    return {actual,same:Math.abs((after[0]-before[0])-(after[1]-before[1]))<1,delta:after[1]-after[0],
-      sticker:!!dialog.querySelector('img[data-inbox-icon]'),parent:shell.className};
+    return {actual,same:Math.abs((after[0]-before[0])-(after[1]-before[1]))<1,delta:after[1]-after[0]-row.getBoundingClientRect().height,
+      pills:dialog.querySelectorAll('button>span').length,parent:shell.className};
    });
    assert.ok(anchored.actual>50,JSON.stringify(anchored));
    assert.ok(anchored.same,JSON.stringify(anchored));
-   assert.ok(Math.abs(anchored.delta+21)<1,JSON.stringify(anchored));
+   assert.ok(Math.abs(anchored.delta)<1,JSON.stringify(anchored));
    assert.equal(anchored.parent,'dmx-row-shell');
-   assert.ok(anchored.sticker);
+   assert.equal(anchored.pills,2);
    await p.evaluate(ts=>document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_msg',threadId:'group-1',m:{id:'group-live-update',text:'Live preview',ts,user:'peer'}}})),now-1500);
    await p.locator('[data-open="group-1"]').getByText('Live preview',{exact:false}).waitFor({state:'attached'});
    assert.ok(await menu.evaluate(el=>el.parentElement.querySelector('[data-open]').dataset.open==='group-1'),'menu survives a live row refresh');
@@ -185,13 +164,13 @@ const fixtures=[
    await solo.waitFor();assert.match(await solo.textContent(),/New/);
    await group.focus();await group.press('Shift+F10');await menu.waitFor();
    const unpin=menu.getByRole('button',{name:'Unpin',exact:true});
-   assert.equal(await unpin.locator('img[data-inbox-icon="unpin"]').evaluate(async el=>{await el.decode();return getComputedStyle(el).rotate;}),'7deg');
+   assert.equal((await unpin.textContent()).trim(),'Unpin');
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-unpin.png')});
    await unpin.click();
    await pinned.waitFor({state:'hidden'});
    await p.emulateMedia({reducedMotion:'reduce'});
    await group.focus();await group.press('Shift+F10');await menu.waitFor();
-   assert.equal(await menu.evaluate(el=>getComputedStyle(el.querySelector('button > span')).animationName),'none');
+   assert.equal(await menu.evaluate(el=>getComputedStyle(el).animationName),'none');
    await menu.getByRole('button',{name:'Leave group',exact:true}).click();
    await group.waitFor({state:'hidden'});
    assert.deepEqual(leaves,['/api/dms/group-1/leave']);

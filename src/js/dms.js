@@ -183,12 +183,6 @@
     } catch (_) { toast("Couldn’t save this inbox change."); return false; }
   }
   function closeInboxActions() { if (inboxActions?.open) inboxActions.close(); }
-  // Official free Jiggicons (Pin and Door, glass). The trash glyph
-  // is original; the installed free package has no trash icon.
-  function inboxIcon(name) {
-    return '<span class="dmx-sticker-seat" aria-hidden="true"><img data-inbox-icon="' + name
-      + '" src="/img/chat-sticker-' + name + '.webp" width="34" height="34" alt="" draggable="false"></span>';
-  }
   function showInboxActions(row, keyboard) {
     var t = thread(row.dataset.open), key = inboxPrefsKey(), inbox = pane?.querySelector(".dmx-inbox");
     if (!key || !t || !row.isConnected || !inbox?.contains(row) || S.cur || S.mode !== "dms" || inboxActions) return false;
@@ -198,17 +192,9 @@
     dialog.className = "dmx-inbox-actions-menu";
     dialog.dataset.threadId = t.id;
     dialog.setAttribute("aria-label", "Chat actions for " + title(t));
-    dialog.innerHTML = '<button type="button" data-choice="pin" aria-label="' + (pinned ? "Unpin" : "Pin") + '">' + inboxIcon(pinned ? "unpin" : "pin") + '</button>'
-      + '<button type="button" data-choice="remove" aria-label="' + (group ? "Leave group" : "Delete") + '">' + inboxIcon(group ? "door" : "trash") + '</button>';
-    dialog.querySelectorAll("button[data-choice]").forEach(function (button) {
-      var sticker = button.querySelector("[data-inbox-icon]");
-      function peek() { sticker.dataset.peeking = ""; }
-      function settle() { delete sticker.dataset.peeking; }
-      button.addEventListener("pointerdown",function(e){if(e.button === 0 && e.isPrimary) peek();});
-      ["pointerup","pointercancel","pointerleave","blur"].forEach(function (type) { button.addEventListener(type,settle); });
-      button.addEventListener("keydown",function(e){if(e.key === " " && !e.repeat) peek();});
-      button.addEventListener("keyup",settle);
-    });
+    dialog.innerHTML = '<div class="dmx-actions-tray">'
+      + '<button type="button" data-choice="pin"><span class="dmx-action-puck">' + (pinned ? "Unpin" : "Pin") + '</span></button>'
+      + '<button type="button" data-choice="remove"><span class="dmx-action-puck">' + (group ? "Leave group" : "Delete") + '</span></button></div>';
     inboxActions = dialog;
     carrier.appendChild(dialog);
     function dismissTap(e){
@@ -249,7 +235,7 @@
     // listener is needed; the actions travel with the row even during a pull.
     dialog.show();
     if (!keyboard) dialog.querySelector("button").blur();
-    dialog.dataset.seated = "";
+    dialog.dataset.revealed = "";
     document.addEventListener("click",dismissTap,true);
     document.addEventListener("keydown",dismissKey,true);
     return true;
