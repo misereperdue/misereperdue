@@ -10316,6 +10316,11 @@
     (window.MPChat.dmIngest = function (id, list, snapshot) {
       mpIngestDM(id,list,snapshot);
     }),
+    (window.MPChat.dmHasUnrenderedHistoryBefore = function (id, timestamp) {
+      var pending=mpDMOlderHistory.get(id);
+      if(pending)for(var message of pending.values())if(message.ts<=timestamp)return true;
+      return false;
+    }),
     (window.MPChat.dmForget = function (id) {
       mpDMOlderHistory.delete(id);
       Ue=Ue.filter(function(msg){return msg?.threadId!==id;});
