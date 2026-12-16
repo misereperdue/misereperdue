@@ -1,7 +1,7 @@
 // Verifies the delivery ordering and native touch route without loading Shop assets.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'), http=require('node:http'), path=require('node:path');
-const {chromium,webkit,devices}=require('playwright');
+const {chromium,webkit,devices}=require(process.env.MP_PLAYWRIGHT||'playwright');
 const code=fs.readFileSync(path.join(__dirname,'../js/dms.js'),'utf8');
 const engine=process.env.MP_ENGINE||'webkit';
 const page=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -16,7 +16,7 @@ const page=`<!doctype html><meta name="viewport" content="width=device-width,ini
 <div id="journal" class="on"><div id="chat"><div class="chat-msgs"></div>
 <div class="chat-inputrow"><textarea aria-label="Message"></textarea></div></div></div>
 <script>
-let real, events=[], requests=[], scrolls=0;
+let real, events=[], requests=[], scrolls=0, visibleFlight=null;
 const me={username:'tester'},thread={id:'test-dm',kind:'dm',members:[me,{username:'friend'}]};
 window.MPChat={
  getMe:()=>me,
@@ -47,9 +47,14 @@ const originalAnimate=Element.prototype.animate;
 Element.prototype.animate=function(frames,options){
  const flight=originalAnimate.call(this,frames,options);
  if(this.classList.contains('dmx-open-proxy')){
-  flight.pause();
-  flight.currentTime=0;
-  events.push('proxy frozen');
+  if(window.normalFlight){
+   visibleFlight={flight,identity:document.querySelector('.dmx-open-identity')?.textContent,affected:this.getBoundingClientRect().toJSON()};
+   flight.finished.then(()=>events.push('flight finished'),()=>{});
+  }else{
+   flight.pause();
+   flight.currentTime=0;
+   events.push('proxy frozen');
+  }
  }
  return flight;
 };
@@ -121,6 +126,25 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-open]'))events.
   assert.equal(await p.locator('.dmx-open-proxy').count(),0);
   await p.locator('.dmx-history-skeleton').waitFor({state:'detached',timeout:2000});
   console.log(engine,'both a frozen proxy and suspended animation frames recover');
+  await p.reload({timeout:50000});
+  await p.waitForFunction(()=>requests.some(r=>r.spec),{},{timeout:50000});
+  await p.evaluate(()=>window.normalFlight=true);
+  const tile=await p.locator('[data-open="test-dm"]').boundingBox();
+  await p.touchscreen.tap(tile.x+tile.width/2,tile.y+tile.height/2);
+  await p.waitForFunction(()=>typeof real==='function' && visibleFlight,{},{timeout:3000});
+  await p.evaluate(()=>real());
+  const normal=await p.evaluate(()=>{
+   const k=visibleFlight.flight.effect.getKeyframes();
+   return {first:k[0].opacity,last:k.at(-1).opacity,identity:visibleFlight.identity||'',from:visibleFlight.affected,duration:visibleFlight.flight.effect.getTiming().duration};
+  });
+  assert.ok(+normal.first>=.75 && +normal.last===0,'the source capsule must be visible and hand off to the pill: '+JSON.stringify(normal));
+  assert.match(normal.identity,/friend/i,'the tapped conversation name travels with the capsule');
+  assert.ok(normal.duration>=285);
+  await p.getByText('hello',{exact:true}).waitFor({timeout:2000});
+  assert.ok(await p.evaluate(()=>events.indexOf('flight finished')>=0 && events.indexOf('flight finished')<events.indexOf('history painted')),'history rendering must not interrupt the visible morph');
+  assert.equal(await p.locator('.dmx-open-proxy').count(),0);
+  console.log(engine,'visible identity and capsule, with history painted after handoff');
+
 
  } finally { await browser?.close();server.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

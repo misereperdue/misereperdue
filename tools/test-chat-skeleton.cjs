@@ -69,7 +69,7 @@ async function run(browser, theme, reduce){
         const inbox=chat.querySelector('.dmx-pane>.dmx-inbox');
         const animation=inbox?.getAnimations().find(a=>a.id==='dm-chat-return');
         const timing=animation?.effect.getTiming();
-        return {visible:!!inbox&&!inbox.inert, current:MPDM.target(), ghost:!!chat.querySelector('.dmx-return-preview,.dmx-open-proxy'), duration:timing?.duration??0, delay:timing?.delay??0};
+        return {visible:!!inbox&&!inbox.inert, current:MPDM.target(), ghost:!!document.querySelector('.dmx-return-preview,.dmx-open-proxy'), duration:timing?.duration??0, delay:timing?.delay??0};
       });
       assert.deepEqual(state,{visible:true,current:null,ghost:false,duration:reduce?0:236,delay:0});
       await home.waitFor();
@@ -164,22 +164,21 @@ async function run(browser, theme, reduce){
         endpoint=Math.max(Math.abs(parseFloat(proxy.style.left)+end.e-target.x),Math.abs(parseFloat(proxy.style.top)+end.f-target.y),
           Math.abs(parseFloat(proxy.style.width)*end.a-target.width),Math.abs(parseFloat(proxy.style.height)*end.d-target.height));
       }
-      const seat=head?.getAnimations().find(a=>a.id==='dm-chat-pill-seat');
-      const face=proxy?.querySelector('.dmx-open-destination');
+      const seat=head?.getAnimations().find(a=>a.id==='dm-chat-pill-handoff');
+      const name=document.querySelector('.dmx-open-identity');
+      const f=anim?.effect.getKeyframes(), h=seat?.effect.getKeyframes();
       return {active:MPDM.target()==='group-msgs',fixed:head && getComputedStyle(head).position==='fixed',
-        seatIsHidden:!!seat && seat.effect.getKeyframes().every(k=>Number(k.opacity)===0),
-        face:face?.textContent,faceDuration:duration(face,'dm-chat-pill-face'),
-        pill:duration(head,'dm-chat-pill-seat'),flight:duration(proxy,'dm-chat-tile-morph'),list:duration(list,'dm-chat-timeline'),
-        source:proxy&&{left:parseFloat(proxy.style.left),top:parseFloat(proxy.style.top),name:proxy.textContent},endpoint,
-        inert:proxy?.inert??false, delay:anim?.effect.getTiming().delay??0};
+        pill:duration(head,'dm-chat-pill-handoff'),flight:duration(proxy,'dm-chat-tile-morph'),list:duration(list,'dm-chat-timeline'),
+        source:proxy&&{left:parseFloat(proxy.style.left),top:parseFloat(proxy.style.top),name:name?.textContent,start:Number(f?.[0].opacity)},
+        maskedUntilArrival:h?.slice(0,-1).every(k=>Number(k.opacity)===0),
+        endpoint,inert:proxy?.closest('[inert]')?.inert??false, delay:anim?.effect.getTiming().delay??0};
     });
     assert.deepEqual([entry.active,entry.fixed,entry.pill,entry.flight,entry.list,entry.delay],
-      reduce?[true,true,0,0,0,0]:[true,true,265,265,256,0],'the real chat opens immediately and the pill gets one morph');
+      reduce?[true,true,0,0,0,0]:[true,true,320,320,256,0],'the real chat opens immediately and the pill gets one morph');
     if(!reduce){
-      assert.match(entry.source.name,/Friends/,'the actual tapped preview travels');
-      assert.match(entry.face,/Friends/,'the final pill contents travel inside the same shell');
-      assert.equal(entry.faceDuration,265,'content swaps in the shell');
-      assert.equal(entry.seatIsHidden,true,'the real pill never doubles up with the traveling bubble');
+      assert.match(entry.source.name,/Friends/,'the tapped conversation name travels');
+      assert.equal(entry.source.start,1,'the row is visible before it starts moving');
+      assert.equal(entry.maskedUntilArrival,true,'the pill reveals at the handoff, not at the tap');
       assert.ok(Math.abs(entry.source.left-hit.x)<2 && Math.abs(entry.source.top-hit.y)<2,'flies from the tapped geometry');
       assert.ok(entry.endpoint<1,'lands at the live info pill');
       assert.equal(entry.inert,true,'preview never intercepts touches');
