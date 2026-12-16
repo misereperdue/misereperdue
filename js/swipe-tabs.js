@@ -159,7 +159,7 @@
       var i = effects.indexOf(anim); if (i >= 0) effects.splice(i,1);
       if (turning === motion) turning = null;
       try {
-        if (finish && panel() === st.p && key(st.p) === st.pageKey && !blocked(true)) {
+        if (finish && panel() === st.p && key(st.p) === st.pageKey) {
           window.MPDM.backFromSwipe();
         }
       } finally {
