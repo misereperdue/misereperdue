@@ -153,31 +153,28 @@ for(const thread of threads){
       if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-group-online.png')});
       await p.emulateMedia({reducedMotion:'reduce'});
     }
-    const historyY=await p.evaluate(async ()=>{
+    const history=await p.evaluate(id=>{
       const root=document.scrollingElement;
       window.scrollTo({top:Math.max(0,root.scrollHeight-root.clientHeight-180),behavior:'instant'});
-      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-      return root.scrollTop;
-    });
-    await p.evaluate(id=>document.dispatchEvent(new CustomEvent('mp-chat-compose-reply',{detail:id})),parent.id);
+      const top=root.scrollTop;
+      document.dispatchEvent(new CustomEvent('mp-chat-compose-reply',{detail:id}));
+      return Math.abs(top-root.scrollTop);
+    },parent.id);
     await tray.waitFor();
-    assert.ok(Math.abs(await p.evaluate(()=>document.scrollingElement.scrollTop)-historyY)<=2,'reading older messages is not interrupted');
+    assert.ok(history<=2,'reading older messages is not interrupted');
     await tray.getByRole('button',{name:'Cancel reply'}).click();await tray.waitFor({state:'hidden'});
-    // Simulate the Home Screen app resting just shy of the actual page end.
-    // The latest bubble is still at the composer, but the old 12px pin check misses it.
-    const near=await p.evaluate(async ()=>{
+    // Read both edges in the same user action so pending fixture warm-up frames
+    // cannot move the viewport between the near-latest setup and the click.
+    const {near,after}=await p.evaluate(id=>{
       const root=document.scrollingElement;
+      const distance=()=>root.scrollHeight-root.clientHeight-root.scrollTop;
       window.scrollTo({top:root.scrollHeight-root.clientHeight-42,behavior:'instant'});
-      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-      return root.scrollHeight-root.clientHeight-root.scrollTop;
-    });
+      const near=distance();
+      document.dispatchEvent(new CustomEvent('mp-chat-compose-reply',{detail:id}));
+      return {near,after:distance()};
+    },parent.id);
     assert.ok(near>=26&&near<=55,'fixture is slightly off the live edge: '+near);
-    await p.evaluate(id=>document.dispatchEvent(new CustomEvent('mp-chat-compose-reply',{detail:id})),parent.id);
     await tray.waitFor();
-    const after=await p.evaluate(()=>{
-      const root=document.scrollingElement;
-      return root.scrollHeight-root.clientHeight-root.scrollTop;
-    });
     assert.ok(after<=2,'the reply must make room above the keyboard even if the chat was slightly off the live edge: '+after);
     await tray.getByRole('button',{name:'Cancel reply'}).click();await tray.waitFor({state:'hidden'});
     await open(parent.id);await reply.tap();await tray.waitFor();
