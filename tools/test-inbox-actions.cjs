@@ -110,6 +110,7 @@ const fixtures=[
    assert.equal(await menu.getByRole('button',{name:'Leave group',exact:true}).count(),0);
    await menu.getByRole('button',{name:'Delete',exact:true}).click();
    await menu.getByText('Remove from this inbox?',{exact:false}).waitFor();
+   assert.equal(await menu.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
    await menu.getByRole('button',{name:'Delete from inbox',exact:true}).click();
    await solo.waitFor({state:'hidden'});
    await chats.waitFor({state:'hidden'});
