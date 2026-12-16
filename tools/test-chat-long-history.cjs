@@ -80,6 +80,17 @@ async function run(browser, url, colorScheme) {
     if(shots)await p.screenshot({path:path.join(shots,engine+'-'+colorScheme+'-newest.png')});
     if(!baseline) {
       await p.waitForFunction(()=>typeof window.fixtureSocket?.onmessage==='function');
+      const gap=await p.evaluate(()=>document.querySelector('.chat-inputrow').getBoundingClientRect().top-
+        document.querySelector('[data-id="long-139"]').getBoundingClientRect().bottom);
+      assert.ok(gap>=9 && gap<=15,'composer gap '+gap);
+      const reading=await p.evaluate(()=>{
+        window.scrollBy({top:-60,behavior:'instant'});
+        const y=document.querySelector('[data-id=long-139]').getBoundingClientRect().top;
+        window.fixtureSocket.onmessage({data:JSON.stringify({t:'hello',messages:[]})});
+        return y;
+      });
+      await p.waitForTimeout(420);
+      assert.ok(Math.abs(await p.locator('[data-id=long-139]').evaluate(e=>e.getBoundingClientRect().top)-reading)<2,'reconnect moved DM history');
       await p.evaluate(()=>window.fixtureSocket.onmessage({data:JSON.stringify({t:'del',id:'long-3'})}));
       let previous=await p.locator(lane).count();
       for(let loop=0;previous<139&&loop<12;loop++){

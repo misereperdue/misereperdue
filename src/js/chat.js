@@ -2925,8 +2925,6 @@
       var e = a.value.trim(), dmT = composerLane.startsWith("dm:") ? composerLane.slice(3) : null,
         to = composerLane.startsWith("whisper:") ? composerLane.slice(8) : null;
       if(!s?.username||!d||composerLane==="inbox"||(dmT&&!/^[a-z0-9-]{6,40}$/.test(dmT)))return;
-      // Private mode uses its own verified MLS composer. Never route its
-      // content through the ordinary websocket, upload, or HTTP paths.
       if (H.some(function (e) { return e.uploading; })) return;
       if (e || h) {
         var replyTo = !to && mpChatReplyEnabled && mpReplyDraft;
@@ -3099,6 +3097,10 @@
     });
     if (mpComposerViewport) mpComposerViewport.abort();
     mpComposerViewport = new AbortController();
+    function releaseDockPin() { dockPin = false; }
+    ["touchmove", "wheel"].forEach(function (type) {
+      window.addEventListener(type, releaseDockPin, {passive:true, signal:mpComposerViewport.signal});
+    });
     var kbWatch = {passive:true,signal:mpComposerViewport.signal};
     var composerVisibilityObserver = new MutationObserver(releaseHiddenComposer);
     if (chatPanel) composerVisibilityObserver.observe(chatPanel, {attributes:true,attributeFilter:["class"]});
@@ -3683,13 +3685,13 @@
       mpPhotoStack(box);
       mpGroupMsgs(box);
     }
-    Ae(!0);
+    if (!c.classList.contains("dmx-on")) Ae(!0);
     window.__chatBatchLoading = !1;
     qe();
     requestAnimationFrame(mpFillOlder);
   }
   /* Older history (per dc: faster and smoother): drawn about two screens before you reach the top, 30 at a time, and
-     only while the scroll is resting, so the position fix never cuts off a flick. Right at the top it loads at once. */
+     only while the scroll is resting, so the position fix never cuts off a flick. Wait through rubber-band scrolling at the top as well. */
   var mpLastScroll = 0;
   window.addEventListener("scroll", function () { mpLastScroll = Date.now(); }, { passive: !0 });
   function mpFillOlder() {
@@ -3699,11 +3701,12 @@
     var ahead = Math.max(1200, window.innerHeight * 2);
     if (window.scrollY > ahead) return;
     var idle = Date.now() - mpLastScroll;
-    if (window.scrollY > 80 && idle < 140) { clearTimeout(mpFillOlder.t); mpFillOlder.t = setTimeout(mpFillOlder, 150 - idle); return; }
+    if (idle < 140) { clearTimeout(mpFillOlder.t); mpFillOlder.t = setTimeout(mpFillOlder, 150 - idle); return; }
     ze = !0;
     window.__chatBatchLoading = !0;
-    var t = document.documentElement.scrollHeight,
-      n = Ue.splice(Math.max(0, Ue.length - 30), 30);
+    var anchor = Le()?.querySelector(".chat-msg:not([data-dm])");
+    var before = anchor?.getBoundingClientRect().top;
+    var n = Ue.splice(Math.max(0, Ue.length - 30), 30);
     try {
       for (var a = n.length - 1; a >= 0; a--) Fe(n[a], !0);
     } finally {
@@ -3711,8 +3714,11 @@
     }
     /* group the older messages before measuring, so the scroll keeps its place in one step (no jump) */
     var gb = Le(); gb && mpGroupMsgs(gb);
-    var r = document.documentElement.scrollHeight;
-    window.scrollTo(0, window.scrollY + (r - t));
+    // Measure the remaining displacement after native scroll anchoring.
+    if (anchor?.isConnected && Number.isFinite(before)) {
+      var delta = anchor.getBoundingClientRect().top - before;
+      if (Math.abs(delta) >= 1) window.scrollBy({top:delta,behavior:"instant"});
+    }
     qe();
     ze = !1;
     if (Ue.length && window.scrollY <= ahead) requestAnimationFrame(mpFillOlder);
@@ -3721,7 +3727,9 @@
     return c.querySelector(".chat-msgs");
   }
   function Se() {
-    return document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 200;
+    // Only follow incoming messages while actually resting at the live edge.
+    var root = document.scrollingElement || document.documentElement;
+    return root.scrollHeight - root.clientHeight - window.scrollY <= 12;
   }
   var Me = 0, mediaPinFrame = 0;
   function Te() {
@@ -6644,7 +6652,7 @@
         box.getAttribute("aria-busy")==="true" || window.__chatBatchLoading ||
         window.scrollY > Math.max(450,innerHeight*.8)) return;
     var elapsed=Date.now()-mpLastScroll;
-    if (window.scrollY>24 && elapsed<110) {
+    if (elapsed<110) {
       clearTimeout(mpDMOlderTimer);
       mpDMOlderTimer=setTimeout(mpQueueOlderDM,115-elapsed);
       return;
@@ -6657,7 +6665,7 @@
     document.dispatchEvent(new CustomEvent("mp-chat-older-dm",{detail:id}));
     if(first?.isConnected && Number.isFinite(top)) {
       var delta=first.getBoundingClientRect().top-top;
-      if(delta>0)window.scrollBy({top:delta,behavior:"instant"});
+      if(Math.abs(delta)>=1)window.scrollBy({top:delta,behavior:"instant"});
     }
   }
   window.addEventListener("scroll",mpQueueOlderDM,{passive:true});
@@ -7014,7 +7022,7 @@
           }
           if (t && t.t)
             if ("hello" === t.t) {
-              var followHello = Se() || !c.querySelector(".chat-msg");
+              var followHello = !c.classList.contains("dmx-on") && (Se() || !c.querySelector(".chat-msg"));
               ("number" == typeof t.online && Xe(t.online),
                 "boolean" == typeof t.paused && st(t.paused),
                 t.badges && (T = Object.assign(Object.create(null), t.badges)),
