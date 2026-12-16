@@ -97,11 +97,21 @@ const fixtures=[
    assert.match(treatment.gradient,/radial-gradient/);
    assert.equal(treatment.width,'142px');
    assert.equal(treatment.pointer,'none');
+   const contour=await menu.evaluate(el=>{
+    const row=el.parentElement.querySelector('[data-open]').getBoundingClientRect();
+    const [pin,rim]=[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect());
+    const at=b=>[row.right-(b.left+b.width/2),(b.top+b.height/2)-row.top];
+    return {pin:at(pin),rim:at(rim),safe:rim.right<=innerWidth-8,separate:rim.left>=pin.right};
+   });
+   assert.ok(contour.safe&&contour.separate,JSON.stringify(contour));
+   assert.ok(contour.rim[0]>=10&&contour.rim[0]<=17,'outer sticker sits close to the right rim');
+   assert.ok(contour.rim[1]-contour.pin[1]>=10,'outer sticker follows the corner down');
+   assert.ok(Math.abs(contour.pin[1])<=3,'pin straddles the top edge');
    const stickerAssets=await menu.locator('img[data-inbox-icon]').evaluateAll(async images=>Promise.all(images.map(async img=>{
     await img.decode();
     return [img.dataset.inboxIcon,img.naturalWidth,img.alt,getComputedStyle(img).rotate];
    })));
-   assert.deepEqual(stickerAssets,[['pin',128,'','-9deg'],['door',128,'','11deg']]);
+   assert.deepEqual(stickerAssets,[['pin',128,'','-9deg'],['door',128,'','36deg']]);
    const pinButton=menu.getByRole('button',{name:'Pin',exact:true});
    const pinSticker=pinButton.locator('img');
    const pinBox=await pinButton.boundingBox();
@@ -135,7 +145,7 @@ const fixtures=[
    });
    assert.ok(anchored.actual>50,JSON.stringify(anchored));
    assert.ok(anchored.same,JSON.stringify(anchored));
-   assert.ok(Math.abs(anchored.delta+10)<1,JSON.stringify(anchored));
+   assert.ok(Math.abs(anchored.delta+21)<1,JSON.stringify(anchored));
    assert.equal(anchored.parent,'dmx-row-shell');
    assert.ok(anchored.sticker);
    await p.evaluate(ts=>document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_msg',threadId:'group-1',m:{id:'group-live-update',text:'Live preview',ts,user:'peer'}}})),now-1500);
