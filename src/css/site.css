@@ -14366,10 +14366,10 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
    the paint and focus tree while the lock is on. No public chat is affected. */
 /* Reuse the Shop countdown's inset material with circular and pill footprints. */
 .dmx-inbox-title .dmx-private-toggle{inline-size:44px;block-size:44px;display:grid;place-items:center;position:relative;flex:none;border:0;border-radius:var(--r-pill);color:var(--ink);background:transparent;cursor:pointer;padding:0;transition:inline-size var(--d-base) var(--ease)}
-.dmx-inbox-title .dmx-private-toggle.is-on{inline-size:122px}
-.dmx-inbox-title .dmx-private-material{position:absolute;display:grid;grid-template-areas:"stack";place-items:center;inset:4px;min-width:0;padding:0;border-radius:inherit}
+.dmx-inbox-title .dmx-private-toggle.is-on{inline-size:112px}
+.dmx-inbox-title .dmx-private-material{position:absolute;display:grid;grid-template-areas:"stack";place-items:center;inset:7px;min-width:0;padding:0;border-radius:inherit}
 .dmx-private-material>*{grid-area:stack}
-.dmx-private-material svg{inline-size:18px;block-size:18px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-width:1.7}
+.dmx-private-material svg{inline-size:16px;block-size:16px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-width:1.7}
 .dmx-private-label{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-1);font:650 12px/1 var(--font);white-space:nowrap;opacity:0;transform:translateX(-4px);transition:opacity var(--d-fast) ease,transform var(--d-base) var(--ease)}
 .dmx-private-label .mp-cd-box{min-width:0;padding:2px var(--s-1);color:var(--muted);font-size:var(--t-micro);letter-spacing:.05em}
 .dmx-private-spin{display:none;inline-size:14px;block-size:14px;border-radius:50%;border:1.5px solid color-mix(in srgb,currentColor 20%,transparent);border-block-start-color:currentColor;animation:dmx-lock-spin .7s linear infinite}
@@ -14377,8 +14377,7 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .dmx-private-toggle.is-loading .dmx-private-spin{display:block}
 .dmx-private-toggle:is(.is-loading,.is-on) .dmx-private-material svg{visibility:hidden}
 .dmx-private-toggle.is-on .dmx-private-label{opacity:1;transform:none;transition-delay:calc(var(--d-fast) / 2)}
-.dmx-private-toggle:is(:hover,:active) .dmx-private-material{color:var(--accent)}
-.dmx-private-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dmx-private-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .dmx-private-row-state{position:absolute;inset-inline-end:var(--s-3);opacity:0;visibility:hidden;transform:translateX(7px) scale(.94);flex:none;min-block-size:30px;align-items:center;border-radius:var(--r-pill);white-space:nowrap;font:650 12px/1 var(--font);transition:transform var(--d-base) var(--ease),opacity var(--d-fast) ease,visibility var(--d-fast)}
 .dmx-row[data-private-invite] .dmx-private-row-state{position:relative;inset-inline-end:auto;opacity:1;visibility:visible;transform:none}
 .dmx-row[data-private-invite] :is(.dmx-row-r,.dmx-row-m small){display:none}
