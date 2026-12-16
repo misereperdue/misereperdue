@@ -11175,7 +11175,7 @@ html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-sc
 .chat-msgs .chat-msg.mine.is-cont .chat-bubble{border-top-right-radius:6px!important}
 .chat-msg-in{animation:mp-msg-pop .44s var(--spring) both!important;transform-origin:left bottom}
 .chat-msg.mine.chat-msg-in{transform-origin:right bottom}
-@keyframes mp-msg-pop{from{opacity:0;transform:translateY(14px) scale(.94)}55%{opacity:1}to{opacity:1;transform:none}}
+@keyframes mp-msg-pop{from{opacity:0;transform:translateY(5px) scale(.94)}55%{opacity:1}to{opacity:1;transform:none}}
 .chat-msgs .chat-bubble{transition:transform 250ms var(--spring)}
 .chat-msgs .chat-bubble:active{transform:scale(.965)}
 .chat-inputrow .chat-inputbar{min-height:54px;border-radius:var(--r-5)}

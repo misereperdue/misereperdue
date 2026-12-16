@@ -1205,6 +1205,9 @@
     var mine = low((me() || {}).username), known = S.reads[id] || {};
     var rows = dmRows(id).filter(function(row) { return low(row.dataset.user) === mine; });
     var readers = new Map();
+    var follow = threadVisible(id) && C().isNearLatest?.();
+    var root = document.scrollingElement || document.documentElement;
+    var height = follow ? root.scrollHeight : 0;
     others(t).forEach(function(member) {
       var at = known[low(member.username)] || 0;
       for (var i = rows.length - 1; i >= 0 && at > 0; i--) {
@@ -1237,6 +1240,7 @@
         shown.map(function(member) { return av(member, 13); }).join("") +
         (extra ? '<span class="dmx-receipt-count">+' + extra + '</span>' : "") + '</span>';
     });
+    if (follow && root.scrollHeight !== height) C().scrollToLatest?.(true);
   }
   document.addEventListener("mp-chat-older-dm",function(e){if(e.detail===S.cur)paintReceipts(e.detail);});
   function threadVisible(id){var page=document.getElementById("journal");return !document.hidden&&S.mode==="dms"&&S.cur===id&&page&&page.classList.contains("on");}

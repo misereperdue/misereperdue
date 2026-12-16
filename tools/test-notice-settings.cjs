@@ -17,9 +17,11 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    Object.defineProperty(navigator,'standalone',{value:installed});
    if(installed){
     window.fixturePushPermission='granted';let sub=null;
+    window.loseSubscription=()=>{sub=null;};
     if(!('PushManager' in window))Object.defineProperty(window,'PushManager',{value:function FixturePushManager(){}});
     if(!('Notification' in window))Object.defineProperty(window,'Notification',{value:function FixtureNotification(){}});
     if(!navigator.serviceWorker)Object.defineProperty(navigator,'serviceWorker',{value:{}});
+    Object.defineProperty(Notification,'permission',{configurable:true,get:()=>window.fixturePushPermission});
     Object.defineProperty(Notification,'requestPermission',{value:()=>Promise.resolve(window.fixturePushPermission)});
     Object.defineProperty(navigator.serviceWorker,'ready',{value:Promise.resolve({pushManager:{
      getSubscription:async()=>sub,subscribe:async()=>sub={endpoint:'https://example.invalid/fixture',toJSON(){return {endpoint:this.endpoint,keys:{p256dh:'stub',auth:'stub'}};},unsubscribe:async()=>{sub=null;return true;}}
@@ -114,6 +116,9 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
     throw new Error(await notices.locator('.mp-notice-error').textContent()+' '+JSON.stringify(requests)+' '+e.message);
    });
    assert(requests.includes('/api/push/subscribe'));
+   const renewed=p.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/api/push/subscribe'),{timeout:5000});
+   await p.evaluate(()=>{loseSubscription();window.dispatchEvent(new Event('online'));});
+   await renewed;
    assert.equal(await push.locator('i').evaluate(e=>getComputedStyle(e).transform),'matrix(1, 0, 0, 1, 18, 0)');
    assert((await notices.locator('.mp-notice-row strong').boundingBox()).height<25,'Push label fits on one line at iPhone width');
    await tiles.waitFor();

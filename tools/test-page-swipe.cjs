@@ -11,7 +11,9 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
   if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
-  else if(u.pathname==='/api/dms')d={ok:true,threads:[]};else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
+  else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
+  else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
+  else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
 
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));const cdp=webkit?null:await c.newCDPSession(p);
@@ -49,16 +51,17 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  await p.waitForFunction(()=>!document.elementFromPoint(200,435)?.closest('#mp-splash'));
  assert.equal(await p.evaluate(()=>!!navigator.standalone),installed);
  await chats('all');
- const motion=await swipe(300,435,-155,0);await chats('dms');assert.deepEqual(motion,{content:!process.env.MP_REDUCE,tabs:false});
+ const motion=await swipe(300,545,-155,0);await chats('dms');assert.deepEqual(motion,{content:!process.env.MP_REDUCE,tabs:false});
  // Start a normal drag directly on a filter pill. A short horizontal swipe
  // should advance exactly one tab, not activate the tapped pill.
  const rail=await p.locator('.dmx-inbox-filters [data-filter=dms]').boundingBox();
  await swipe(rail.x+rail.width*.8,rail.y+rail.height/2,-78,5);await chats('groups');
- await swipe(100,435,155,0);await chats('dms');
- await swipe(100,435,10,145);await chats('dms');
- await swipe(8,435,155,0);await chats('dms');
- await swipe(100,435,155,0);await chats('all');
- await swipe(100,435,155,0);await globe('all');
+ await swipe(100,545,155,0);await chats('dms');
+ await swipe(100,545,10,145);await chats('dms');
+ await swipe(8,545,155,0);await chats('dms');
+ await p.waitForFunction(()=>!document.documentElement.classList.contains("mp-pr-hold"));
+ await swipe(100,545,155,0);await chats('all');
+ await swipe(100,545,155,0);await globe('all');
  await swipe(300,430,-155,0);await globe('following');
  await swipe(300,430,-155,0);await globe('saved');
  await swipe(300,430,-155,0);await chats('all');
@@ -70,6 +73,16 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  const startX=Math.max(24,Math.min(285,bubble.x+bubble.width*.22)),startY=bubble.y+bubble.height*.5;
  assert.equal(await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y)?.closest('.chat-bubble'),[startX,startY]),true,'swipe starts on real message text');
  await swipe(startX,startY,83,6);await chats('all');
+ if(installed){
+   await p.locator('.dmx-globe-row').tap();
+   await p.locator('#chat.dmx-room').waitFor();
+   await p.waitForTimeout(400);
+   await swipe(7,425,126,4);await chats('all');
+   await p.locator('[data-open="test-dm"]').tap();
+   await p.locator('#chat.dmx-thread [data-id="dm-1"]').waitFor();
+   await p.waitForTimeout(380);
+   await swipe(6,410,105,8);await chats('all');
+ }
  await p.goto(ORIGIN+'/#globe/tag/test');
  await p.locator('html.mp-show-splash,html.mp-loading').waitFor({state:'detached'});
  await p.waitForFunction(()=>!document.elementFromPoint(200,435)?.closest('#mp-splash'));

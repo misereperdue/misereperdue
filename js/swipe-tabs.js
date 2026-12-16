@@ -15,9 +15,13 @@
   if (standalone) document.documentElement.classList.add("mp-page-swipe");
 
   function edge(x) { return x <= 18 || x >= document.documentElement.clientWidth - 18; }
-  // Safari can claim edge input before touchmove. Consume only the outer gutter
-  // and don't remap these gestures to Back. Keep browser Back and in-app buttons intact.
+  function conversation() {
+    return page.querySelector("#journal.on #chat:is(.dmx-thread,.dmx-room)");
+  }
+  // Reserve the installed app's left edge for conversation Back. Other
+  // panels retain the existing gutter and Safari keeps its native gesture.
   document.addEventListener("touchstart", function (e) {
+    if (e.touches[0]?.clientX <= 18 && conversation()) return;
     if (standalone && e.touches.length === 1 && edge(e.touches[0].clientX) && e.cancelable) e.preventDefault();
   }, {capture:true, passive:false});
   function panel() { return page.querySelector(":scope > .panel.on"); }
@@ -79,9 +83,10 @@
     }
     return false;
   }
-  function blocked() {
+  function blocked(chatBack) {
     var html = document.documentElement;
-    if (html.matches(".mp-pr-hold,.sheet-open,.mp-kb,.mpd-is-menu,.fm-lock,.mp-noscroll") || document.body.classList.contains("sheet-open")) return true;
+    if (html.matches(".mp-pr-hold,.sheet-open,.mpd-is-menu,.fm-lock,.mp-noscroll") || document.body.classList.contains("sheet-open")) return true;
+    if (!chatBack && html.classList.contains("mp-kb")) return true;
     var selection = window.getSelection && getSelection();
     if (selection && !selection.isCollapsed) return true;
     return Array.from(document.querySelectorAll(MODAL)).some(function (el) { return el.getClientRects().length > 0; });
@@ -154,23 +159,27 @@
   }
   document.addEventListener("touchstart", function (e) {
     if (active) { abandon(); return; }
-    if (e.defaultPrevented || e.touches.length !== 1 || blocked()) return;
+    var chatBack = !!conversation();
+    if (e.defaultPrevented || e.touches.length !== 1 || blocked(chatBack)) return;
     var t = e.touches[0], el = e.target;
     if (!page.contains(el) && el !== document.body && el !== document.documentElement) return;
-    if (edge(t.clientX) || !el.closest || el.closest(SKIP) || hScroll(el)) return;
+    var fromEdge = standalone && chatBack && t.clientX <= 18;
+    if (!el.closest || (!fromEdge && (edge(t.clientX) || el.closest(SKIP) || hScroll(el)))) return;
+    if (fromEdge && el.closest(".chat-inputrow,input,textarea,[contenteditable=true]")) return;
     var p = panel(); if (!p) return;
     var current = route(p), list = tabs(current), i = list.findIndex(function (b) { return b.dataset.view === current; });
     if (i < 0) return;
+    if (fromEdge && e.cancelable) e.preventDefault();
     clearEffects();
     var now = performance.now();
-    active = { p:p,pageKey:key(p),detail:subpage(p),list:list,i:i,target:el,id:t.identifier,start:t.clientX,y:t.clientY,last:t.clientX,at:now,velocity:0,dx:0,x:0,locked:false,movers:null };
+    active = { backOnly:fromEdge || (chatBack && document.documentElement.classList.contains("mp-kb")),p:p,pageKey:key(p),detail:subpage(p),list:list,i:i,target:el,id:t.identifier,start:t.clientX,y:t.clientY,last:t.clientX,at:now,velocity:0,dx:0,x:0,locked:false,movers:null };
     // The touched node can still receive the end of the gesture if a feed
     // refresh removes it from the page before the finger lifts.
     el.addEventListener("touchmove",move,{passive:false});
     el.addEventListener("touchend",end,{passive:true});
     el.addEventListener("touchcancel",cancel,{passive:true});
     kickWatch();
-  },{capture:true,passive:true});
+  },{capture:true,passive:false});
   function move(e) {
     var st = active;
     if (!st || e._mpPageMove) return;
@@ -181,6 +190,7 @@
     if (!st.locked) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       if (Math.abs(dx) < Math.abs(dy) * 1.45) { cancel(); return; }
+      if (st.backOnly && dx < 0) {cancel();return;}
       st.locked = true;
       st.canNext = !!destination(st, 1);
       st.canPrev = !!destination(st, -1);
@@ -208,7 +218,7 @@
     var threshold = st.p.id === "journal" ? Math.max(55,Math.min(80,width*.18)) : width*.26;
     var flick = performance.now() - st.at < 95 && Math.abs(st.velocity) > .44 && Math.sign(st.velocity) === Math.sign(st.dx);
     if (!st.locked || !target || panel() !== st.p || key(st.p) !== st.pageKey || (Math.abs(st.dx) < threshold && !(Math.abs(st.dx) >= 32 && flick))) { settle(st); return; }
-    if (blocked()) { settle(st); return; }
+    if ((st.backOnly && !target.back) || blocked(target.back && (st.detail==="room" || st.detail==="dm"))) { settle(st); return; }
     clearDrag(st); clearEffects();
     swiping = true;
     try {
