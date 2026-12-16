@@ -348,11 +348,21 @@
     var track = zone.querySelector(".pay-pow-row"), button = zone.querySelector(".pay-pow-motion");
     if (!track || !button) return function () {};
     var mq = matchMedia("(prefers-reduced-motion: reduce)"), hover = false, resumeAt = 0;
-    var visible = true, timer = 0, direction = 1, ro, io;
+    var visible = true, timer = 0, direction = 1, focused = null, ro, io;
     function edges() {
-      var max = Math.max(0, track.scrollWidth - track.clientWidth);
-      track.toggleAttribute("data-before", track.scrollLeft > 5);
-      track.toggleAttribute("data-after", track.scrollLeft < max - 5);
+      var at = track.scrollLeft, width = track.clientWidth, max = Math.max(0, track.scrollWidth - width);
+      var middle = at + width / 2, nearest = null, distance = Infinity;
+      for (var i = 0; i < track.children.length; i++) {
+        var tile = track.children[i], delta = Math.abs(tile.offsetLeft + tile.offsetWidth / 2 - middle);
+        if (delta < distance) { nearest = tile; distance = delta; }
+      }
+      track.toggleAttribute("data-before", at > 5);
+      track.toggleAttribute("data-after", at < max - 5);
+      if (nearest !== focused) {
+        focused?.removeAttribute("data-current");
+        nearest?.setAttribute("data-current","");
+        focused = nearest;
+      }
     }
     function update() {
       var canMove = !mq.matches && track.scrollWidth > track.clientWidth + 2;
