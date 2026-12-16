@@ -597,9 +597,8 @@
     if (on === away) return;
     if (!on) place();
     away = on;
-    var inChat = panelView() === "journal", pinned = inChat && document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 140;
-    html.classList.toggle("mpd-typing", on && inChat);
-    if (!on && pinned) [40, 300].forEach(function (d) { setTimeout(function () { if (document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 220) window.scrollTo(0, document.documentElement.scrollHeight); }, d); });
+    // The composer owns keyboard anchoring. Delayed dock scrolls interrupt a flick.
+    html.classList.toggle("mpd-typing", on && panelView() === "journal");
     dock.classList.toggle("mpd-away", on);
     dock.inert = on && !menuOpen();
     if (on) closeMenu(true);
