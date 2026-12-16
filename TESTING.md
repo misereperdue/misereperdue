@@ -58,3 +58,5 @@ Run `tools/test-chat-pocket.cjs` against synthetic members with mobile WebKit. T
 For picker motion regressions, quickly reverse a close and verify that no old finish callback hides the reopened tray. Check that the incoming category artwork stays still as the native rail crosses the seam, and that the tray follows Reduce Motion. A mixed native/custom two-line draft uses a 30px line pitch only while custom glyphs are present; preserve visible spacing in that draft and both picker rows.
 
 With `MP_EP_KEYBOARD=1`, test the picker against a panned visual viewport. Opening lifts the transcript visually without changing the document scroll position, scroll range, header, or composer. The picker must not request document smooth scrolling. With `MP_LONG_HISTORY=1`, opening and closing while reading older messages must preserve that position. Recheck the actual keyboard with the app installed on a physical iPhone.
+
+With `MP_EP_CLAMP=1`, verify short custom-emoji and mixed messages do not show See more, while genuinely clipped icon runs and long plain text do. Repeat with `MP_EP_COLD_CLAMP=1` to hold the catalogue until after DM history arrives.

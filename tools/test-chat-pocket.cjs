@@ -2,9 +2,18 @@
 const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com';
 const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.mp4':'video/mp4','.avif':'image/avif','.woff':'font/woff'};
+const emojiShort=['scale','purple_rocks','runtz','richard_mille','birkin','dior_bag','chanel_ball','ap_swatch','creed','lv_belt'].map(id=>':mp_'+id+':').join('');
+const emojiCases=[
+ {id:'short-emojis',text:emojiShort},
+ {id:'long-emojis',text:emojiShort.repeat(4)},
+ {id:'long-text',text:'An ordinary long message should still be collapsible. '.repeat(7)},
+ {id:'short-mixed',text:'New drop '+emojiShort.slice(0,emojiShort.indexOf(':mp_runtz:'))+' tonight'},
+];
 const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true};
 (async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch() : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  const installed=!!process.env.MP_STANDALONE;
+ let releaseCatalog;
+ const catalogGate=new Promise(resolve=>{releaseCatalog=resolve;});
  const c=await browser.newContext({viewport:{width:installed?375:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true,serviceWorkers:'block',userAgent:process.env.MP_EP_KEYBOARD?'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1':undefined});const errors=[],reacts=[],packets=[];
  await c.addInitScript(({installed,keyboard})=>{
  if(keyboard){
@@ -40,12 +49,12 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  };
 if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},{installed,keyboard:!!process.env.MP_EP_KEYBOARD});
  await c.routeWebSocket(/api\.misereperdue\.com/,s=>{s.onMessage(raw=>{try{const packet=JSON.parse(raw);if(packet.t==='send')packets.push(packet);}catch{}});setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there',ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{}})),40);});
- await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){if(process.env.MP_EP_COLD_CLAMP&&u.pathname==='/emoji/misere/v61/catalog.json')await catalogGate;const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname==='/api/send' || /\/api\/dms\/[^/]+\/messages$/.test(u.pathname)&&r.request().method()==='POST'){const q=r.request().postDataJSON();packets.push({...q,dm:u.pathname.startsWith('/api/dms')?'test-dm':null});return r.fulfill({json:{ok:true,message:{...q,id:'posted',user:'tester',ts:Date.now()}},headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
   if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
   else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
-  else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[...Array.from({length:process.env.MP_LONG_HISTORY?38:0},(_,i)=>({id:'old-'+i,text:'Earlier message '+i,user:i%2?'other':'tester',ts:Date.now()-(40-i)*60000})),{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
+  else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[...Array.from({length:process.env.MP_LONG_HISTORY?38:0},(_,i)=>({id:'old-'+i,text:'Earlier message '+i,user:i%2?'other':'tester',ts:Date.now()-(40-i)*60000})),...(process.env.MP_EP_CLAMP?emojiCases.map((msg,i)=>({...msg,user:'tester',ts:Date.now()-8000+i*1000})):[]),{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
   else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
 
@@ -86,9 +95,34 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await chats('all');
 
  const dm=p.locator('[data-open="test-dm"]');
+ if(process.env.MP_EP_CLAMP&&!process.env.MP_EP_COLD_CLAMP)await p.locator('#mp-emoji-pocket [data-emoji]').first().waitFor({state:'attached'});
  await dm.tap();
  await p.locator('#chat.dmx-thread [data-id="dm-1"]').waitFor();
  await p.waitForFunction(()=>!document.querySelector('.dmx-history-skeleton,.dmx-open-proxy'));
+ if(process.env.MP_EP_CLAMP){
+   const message=id=>p.locator('#chat.dmx-thread [data-id="'+id+'"]');
+   const short=message('short-emojis'),long=message('long-emojis'),plain=message('long-text'),mixed=message('short-mixed');
+   if(process.env.MP_EP_COLD_CLAMP){
+     const undecorated=await short.locator('.chat-text').textContent();
+     assert.equal(undecorated,emojiShort,'history arrives before the catalogue');
+     releaseCatalog();
+   }
+   await p.waitForFunction(()=>document.querySelectorAll('[data-id="short-emojis"] .mp-ep-art').length===10);
+   await p.waitForFunction(()=>!!document.querySelector('[data-id="short-emojis"] .chat-text[data-clamped]'));
+   assert.equal(await short.locator('.chat-more').count(),0,'ten visible emoji should not need See more');
+   assert.equal(await mixed.locator('.chat-more').count(),0,'short mixed text should not need See more');
+   assert.equal(await long.locator('.chat-more').textContent(),'See more','genuinely clipped artwork must still expand');
+   assert.equal(await plain.locator('.chat-more').textContent(),'See more','long ordinary text must still expand');
+   if(process.env.MP_EMOJI_SHOTS)await short.screenshot({path:'/tmp/mp-clamp-'+(process.env.MP_THEME||'default')+'.png'});
+   await long.locator('.chat-more').tap();
+   await p.waitForFunction(()=>!document.querySelector('[data-id="long-emojis"] .chat-text').classList.contains('clamped'));
+   assert.equal(await long.locator('.chat-more').getAttribute('aria-expanded'),'true');
+   assert.equal(await long.locator('.mp-ep-art').count(),40);
+   assert.deepEqual(errors,[]);
+   console.log('PASS: emoji and text clamp, expand and legacy fold state ('+(process.env.MP_EP_COLD_CLAMP?'cold':'warm')+' catalogue)');
+   await browser.close();
+   return;
+ }
  const toggle=p.getByRole('button',{name:'Custom emoji'});
  const bar=p.locator('#chat .chat-inputrow');
  const field=bar.locator('textarea');
