@@ -58,15 +58,19 @@
   document.addEventListener('touchstart',function(e){
     drag=null;if(e.touches.length!==1||e.target.closest(skip))return;
     var menu=surface(),keyboard=field();if(!menu&&!keyboard)return;
+    var chatComposer=keyboard?.matches('#chat .chat-inputbar textarea');
+    if(chatComposer&&e.target.closest('.chat-react-layer'))return;
+    var chatMessage=!menu&&chatComposer&&!!e.target.closest('#chat .chat-msg .chat-bubble');
     // Don't dismiss a surface by scrolling unrelated page content behind it.
     if(menu&&!menu.contains(e.target))return;
     var sign=menu?.dataset.dismissDirection==='up'?-1:1;
     var n=e.target;while(n&&n!==document.body){var cs=getComputedStyle(n),max=n.scrollHeight-n.clientHeight;if(/auto|scroll/.test(cs.overflowY)&&max>2&&(sign<0?max-n.scrollTop>1:n.scrollTop>1))return;if(menu&&n===menu)break;n=n.parentElement;}
-    drag={x:e.touches[0].clientX,y:e.touches[0].clientY,menu:menu,keyboard:keyboard,dy:0,sign:sign,locked:false};
-    e.stopPropagation();
+    drag={x:e.touches[0].clientX,y:e.touches[0].clientY,menu:menu,keyboard:keyboard,dy:0,sign:sign,locked:false,chatMessage:chatMessage};
+    // A potential keyboard-dismiss drag must not swallow the stationary chat hold.
+    if(!chatMessage)e.stopPropagation();
   },{capture:true,passive:true});
   document.addEventListener('touchmove',function(e){
-    if(!drag)return;if(e.touches.length!==1){drag=null;return;}
+    if(!drag)return;if(drag.chatMessage&&document.querySelector('.chat-react-picker')){drag=null;return;}if(e.touches.length!==1){drag=null;return;}
     var dx=e.touches[0].clientX-drag.x,dy=(e.touches[0].clientY-drag.y)*drag.sign;
     if(!drag.locked){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;if(dy<=0||Math.abs(dx)>dy*.7){drag=null;return;}drag.locked=true;}
     drag.dy=dy;if(e.cancelable)e.preventDefault();e.stopPropagation();

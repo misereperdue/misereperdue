@@ -2576,6 +2576,7 @@
     var current = mpReactPortal;
     mpReactPortal = null; le = null; mpRSlide = false; mpRHov = null;
     var restoreFocus = restore && current.portal.contains(document.activeElement);
+    cancelAnimationFrame(current.frame);
     current.observer?.disconnect();
     current.portal.remove();
     if (restoreFocus && current.row.isConnected) current.row.focus({ preventScroll: true });
@@ -2600,6 +2601,28 @@
       top: Math.round(Math.max(minY, Math.min(maxY - h, useBelow ? below : above))),
       below: useBelow, rect: b
     };
+  }
+  function mpReactTyping() {
+    return !!document.activeElement?.matches("#chat .chat-inputbar textarea");
+  }
+  function mpReactPlace(picker, shade, bubble, width, layout) {
+    var box = layout.rect, cutout = mpReactCutout(bubble, box);
+    shade.setAttribute("d","M0 0H" + Math.max(innerWidth, box.right + width) + "V" + Math.max(innerHeight, box.bottom + 80) + "H0Z " + cutout);
+    picker.style.cssText = "width:" + width + "px;left:" + layout.left + "px;top:" + layout.top + "px";
+    picker.dataset.below = String(layout.below);
+  }
+  function mpReactViewportChanged() {
+    var current = mpReactPortal;
+    if (!current) return;
+    if (!mpReactTyping()) { xe(); return; }
+    if (current.frame) return;
+    current.frame = requestAnimationFrame(function () {
+      current.frame = 0;
+      if (current !== mpReactPortal) return;
+      var layout = mpReactViewport(current.bubble, current.row, current.width);
+      if (layout) mpReactPlace(current.picker, current.shade, current.bubble, current.width, layout);
+      else xe();
+    });
   }
   function mpReactCutout(bubble, box) {
     var pad = 3, x = box.left - pad, y = box.top - pad, right = box.right + pad, bottom = box.bottom + pad;
@@ -2646,10 +2669,7 @@
     portal.innerHTML = '<svg class="chat-react-shade" aria-hidden="true"><path fill-rule="evenodd"/></svg><div class="chat-react-picker" role="toolbar" aria-label="Message actions"></div>';
     var picker = portal.lastElementChild, shade = portal.firstElementChild.firstElementChild;
     // Keep the original bubble and its glass edge clear of the shade.
-    var box = layout.rect, cutout = mpReactCutout(bubble, box);
-    shade.setAttribute("d","M0 0H" + Math.max(innerWidth, box.right + width) + "V" + Math.max(innerHeight, box.bottom + 80) + "H0Z " + cutout);
-    picker.style.cssText = "width:" + width + "px;left:" + layout.left + "px;top:" + layout.top + "px";
-    picker.dataset.below = String(layout.below);
+    mpReactPlace(picker, shade, bubble, width, layout);
     re.forEach(function (emoji) {
       var button = document.createElement("button");
       button.type = "button"; button.className = "chat-react-opt" + (old === emoji ? " on" : "");
@@ -2663,9 +2683,6 @@
       var reply = document.createElement("button");
       reply.type = "button"; reply.className = "chat-react-reply";
       reply.setAttribute("aria-label", "Reply"); reply.innerHTML = mpReplyIcon;
-      reply.addEventListener("pointerdown",function (event) {
-        if (c.querySelector(".chat-inputbar textarea") === document.activeElement && event.button === 0) event.preventDefault();
-      });
       reply.addEventListener("click",function (event) {
         xe();
         document.dispatchEvent(new CustomEvent("mp-chat-compose-reply",{detail:{id,focus:event.isTrusted}}));
@@ -2689,6 +2706,11 @@
       });
       picker.appendChild(del);
     }
+    // Cancel compatibility mouse focus, not the touch pointer: WebKit can
+    // suppress the tap's click if its touch pointerdown is canceled.
+    portal.addEventListener("mousedown", function (event) {
+      if (event.button === 0 && mpReactTyping()) event.preventDefault();
+    });
     portal.addEventListener("click", function (event) {
       event.stopPropagation();
       if (!picker.contains(event.target)) xe();
@@ -2714,7 +2736,7 @@
     var panel = row.closest("#journal");
     if (panel) observer.observe(panel, {attributes:true, attributeFilter:["class"]});
     observer.observe(c, {attributes:true, attributeFilter:["class"], childList:true});
-    mpReactPortal = { portal: portal, row: row, observer: observer }; le = picker;
+    mpReactPortal = { portal: portal, row: row, observer: observer, picker: picker, shade: shade, bubble: bubble, width: width, frame: 0 }; le = picker;
     document.body.appendChild(portal);
     if (keyboard) picker.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
     return true;
@@ -2797,7 +2819,10 @@
       document.addEventListener("mousedown", function (e) {
         if (0 === e.button && performance.now() - lastReactTouch > 800) {
           var t = Pt(e);
-          t && !e.target.closest(".chat-reply-quote") && Tt(e, t);
+          if (t && !e.target.closest(".chat-reply-quote, a, button, .chat-embed, .chat-react-badge")) {
+            if (mpReactTyping()) e.preventDefault();
+            Tt(e, t);
+          }
         }
       }),
       document.addEventListener("mousemove", At),
@@ -2808,9 +2833,10 @@
         e.preventDefault();
         if (matchMedia("(pointer:fine)").matches) { Nt(); Ee(bubble, true); }
       }),
-      window.addEventListener("scroll", function () { if (le) xe(); }, { passive: true, capture: true }),
-      window.addEventListener("resize", function () { if (le) xe(); }),
-      window.visualViewport?.addEventListener("resize", function () { if (le) xe(); }),
+      window.addEventListener("scroll", mpReactViewportChanged, { passive: true, capture: true }),
+      window.addEventListener("resize", mpReactViewportChanged),
+      window.visualViewport?.addEventListener("resize", mpReactViewportChanged),
+      window.visualViewport?.addEventListener("scroll", function () { if (mpReactTyping()) mpReactViewportChanged(); }),
       document.addEventListener("mp-auth", function () { xe(); }),
       document.addEventListener("mp-chat-close-room", function () { xe(); }),
       document.addEventListener("keydown", function (e) {

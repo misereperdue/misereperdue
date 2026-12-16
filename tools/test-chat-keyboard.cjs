@@ -3,7 +3,7 @@
 // The box must stay at its resting spot there, and on a phone that doesn't shrink the window it must sit 12px above the keyboard.
 // WebKit, iPhone 15 profile, mocked APIs and WebSocket. Run: node tools/test-chat-keyboard.cjs
 const {webkit,devices}=require(process.env.MP_PLAYWRIGHT||'playwright');const assert=require('assert/strict');const fs=require('fs'),path=require('path');const root=path.join(__dirname,'..');
-async function run(mode,reply=false){const b=await webkit.launch({executablePath:process.env.MP_WEBKIT_PATH});const c=await b.newContext({...devices['iPhone 15'],serviceWorkers:'block'});const p=await c.newPage();
+async function run(mode,reply=false,whileTyping=false){const b=await webkit.launch({executablePath:process.env.MP_WEBKIT_PATH});const c=await b.newContext({...devices['iPhone 15'],serviceWorkers:'block'});const p=await c.newPage();
 await c.route('http://localhost:8811/**',r=>{let u=new URL(r.request().url()).pathname;if(u==='/')u='/index.html';const f=path.join(root,u);if(!fs.existsSync(f)||fs.statSync(f).isDirectory())return r.fulfill({status:404,body:''});r.fulfill({status:200,contentType:{'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'}[path.extname(f)]||'application/octet-stream',body:fs.readFileSync(f)});});
 await c.route(/^https:/,r=>{const H={'access-control-allow-origin':'*','access-control-allow-headers':'*'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:H});r.fulfill({status:200,headers:H,contentType:'application/json',body:JSON.stringify({ok:true,ticket:'t',user:{username:'dc'},messages:[],posts:[]})});});
 await p.addInitScript(()=>{Object.defineProperty(navigator,'maxTouchPoints',{get:()=>5});Object.defineProperty(screen,'height',{get:()=>852});Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'});try{sessionStorage.setItem('mp-splash-shown','1')}catch(e){}localStorage.setItem('chat_token','t');
@@ -31,9 +31,66 @@ if(reply){
 if(mode==='ios26'){await p.setViewportSize({width:393,height:407});await p.evaluate(()=>window.__kb(407,355));}
 else {await p.evaluate(()=>window.__kb(480,0));}
 await p.waitForTimeout(850);
+if(whileTyping){
+ const input=p.locator('.chat-inputbar textarea');
+ const bubble=p.locator('.chat-msg[data-id="reply-keyboard-fixture"] .chat-bubble');
+ await p.evaluate(theme=>document.documentElement.dataset.theme=theme,mode==='classic'?'light':'dark');
+ await input.fill('Keep this unsent draft');
+ await bubble.waitFor();
+ const focus=()=>input.evaluate(el=>document.activeElement===el);
+ const toolbar=p.getByRole('toolbar',{name:'Message actions'});
+ async function hold(){
+  const rect=await bubble.boundingBox();
+  const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+  await bubble.evaluate((el,point)=>{
+   const event=new Event('touchstart',{bubbles:true,cancelable:true});
+   Object.defineProperty(event,'touches',{value:[{clientX:point.x,clientY:point.y}]});
+   Object.defineProperty(event,'changedTouches',{value:event.touches});
+   el.dispatchEvent(event);
+  },{x,y});
+  await toolbar.waitFor({timeout:1800});
+  await bubble.evaluate(el=>{
+   const event=new Event('touchend',{bubbles:true,cancelable:true});
+   Object.defineProperties(event,{touches:{value:[]},changedTouches:{value:[{clientX:0,clientY:0}]}});
+   el.dispatchEvent(event);
+  });
+  assert.ok(await focus(),'holding a message does not blur the draft');
+ }
+ await hold();
+ // Safari can report another keyboard viewport frame after the pill opens.
+ await p.evaluate(({height,offset})=>window.__kb(height,offset),{height:mode==='ios26'?407:480,offset:mode==='ios26'?355:0});
+ await p.waitForTimeout(200);
+ assert.ok(await toolbar.isVisible(),'the open reaction pill survives a keyboard viewport update');
+ const [actions,composer]=await Promise.all([toolbar.boundingBox(),p.locator('.chat-inputrow').boundingBox()]);
+ assert.ok(actions.y+actions.height<=composer.y-4,'the reaction pill does not cover the composer');
+ if(process.env.MP_PICKER_SCREENSHOTS)await p.screenshot({path:process.env.MP_PICKER_SCREENSHOTS+'-'+mode+'.png'});
+ await toolbar.getByRole('button',{name:/^React /}).first().tap();
+ await toolbar.waitFor({state:'detached',timeout:3000});
+ await bubble.locator('.chat-react-badge').waitFor({timeout:3000});
+ assert.ok(await focus(),'choosing a reaction keeps the real composer focused');
+ await p.waitForTimeout(250);
+ await hold();
+ await toolbar.getByRole('button',{name:'Reply',exact:true}).tap();
+ await p.locator('.chat-reply-tray').waitFor({timeout:3000});
+ assert.ok(await focus(),'Reply does not blur the composer when already typing');
+ assert.equal(await input.inputValue(),'Keep this unsent draft','Reply does not clear typed text');
+ assert.equal(await input.getAttribute('data-reply-focus-parked'),null,'active composer is never parked for Reply');
+ await bubble.evaluate(el=>{
+  const box=el.getBoundingClientRect(),x=box.left+12,y=box.top+8;
+  function touch(name,dy,touches){
+   const point={clientX:x,clientY:y+dy},event=new Event(name,{bubbles:true,cancelable:true});
+   Object.defineProperties(event,{touches:{value:touches?[point]:[]},changedTouches:{value:[point]}});
+   el.dispatchEvent(event);
+  }
+  touch('touchstart',0,true);touch('touchmove',75,true);touch('touchend',75,false);
+ });
+ assert.equal(await focus(),false,'a deliberate downward swipe still dismisses the keyboard');
+ assert.equal(await toolbar.isVisible(),false,'the swipe does not turn into a reaction hold');
+}
 assert.equal(await p.locator('.chat-inputbar textarea').getAttribute('data-reply-focus-parked'),null,'field is restored after the viewport settles');
 const r=await read();await b.close();return r;}
 (async()=>{
+ if(process.env.MP_TEST_PICKER_ONLY){await run('ios26',false,true);await run('classic',false,true);console.log('keyboard-open reaction picker: ok');return;}
  const a=await run('ios26');
  assert.equal(a.css,'','iOS 26: the box is not moved '+JSON.stringify(a));
  assert.ok(a.rowBot<=a.inner-12&&a.rowBot>=a.inner-24,'iOS 26: the box rests just above the window bottom '+JSON.stringify(a));
@@ -45,5 +102,6 @@ const r=await read();await b.close();return r;}
  assert.equal(q.focused,'TEXTAREA');assert.equal(q.scrollY,0,'Reply in standalone does not move the page');
  assert.ok(q.rowBot<=q.inner-12&&q.rowBot>=q.inner-24,'Reply composer is inside standalone viewport');
  assert.equal(old.focused,'TEXTAREA');assert.ok(Math.abs(old.rowBot-(480-12))<=2,'Reply sits above the classic keyboard');
+ await run('ios26',false,true);await run('classic',false,true);
  console.log('chat keyboard: ok',JSON.stringify({ios26:a,classic:k,replyStandalone:q,replyClassic:old}));
 })().catch(e=>{console.error(e);process.exit(1);});
