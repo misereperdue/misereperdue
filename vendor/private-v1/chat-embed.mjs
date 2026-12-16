@@ -19,6 +19,9 @@ const verifyError=message=>{
   $('match').setAttribute('aria-invalid',String(!!message));
 };
 const textStatus=message=>$('status').textContent=message;
+function invitesDisabled(){
+  try{return parent.document.documentElement.dataset.privateDirectInvitesOff==='1';}catch{return false;}
+}
 const token=localStorage.getItem('chat_token');
 const lifecycle=new AbortController();
 const inbox=/^inbox\/(invite|accept)\/([a-z0-9-]{6,40})\/([a-f0-9]{32})$/.exec(location.hash.slice(1));
@@ -91,7 +94,7 @@ async function discover(inboxOnly=false){
     ((r.a===who&&r.b===peer)||(r.b===who&&r.a===peer)));
   lastRefresh=Date.now();
   if(inboxOnly){room=matched||null;box=room?session(room.id,device,relay):null;return;}
-  if(!matched){unavailable('Return to Chats to invite the other person to encrypted mode.');$('retry').hidden=true;return;}
+  if(!matched){unavailable(invitesDisabled()?'Encrypted messaging isn’t set up for this chat yet.':'Return to Chats to invite the other person to encrypted mode.');$('retry').hidden=true;return;}
   if(mixed&&!mixed.compose&&!matched.ready)return;
   if(!initialized){await init();initialized=true;}
   await open(matched);
@@ -101,7 +104,7 @@ async function open(next){
   room=next;box=session(room.id,device,relay);
   $('invite').hidden=true;$('accept').hidden=true;$('limits').hidden=false;
   if(!room.ready){
-    unavailable(room.a===who?'Invite sent. Return to Chats while you wait.':'Return to Chats to accept the invite.');
+    unavailable(invitesDisabled()?'Encrypted messaging isn’t set up for this chat yet.':room.a===who?'Invite sent. Return to Chats while you wait.':'Return to Chats to accept the invite.');
     $('retry').hidden=true;
     return;
   }
@@ -113,7 +116,9 @@ async function open(next){
     await box.join(decode(welcome));state=await box.status();
   }
   if(!state.verified){
-    lockUI();$('code').textContent=state.fingerprint.toUpperCase().match(/.{4}/g).join(' ');
+    lockUI();
+    if(invitesDisabled()){textStatus('Encrypted messaging isn’t set up on this device yet.');return;}
+    $('code').textContent=state.fingerprint.toUpperCase().match(/.{4}/g).join(' ');
     $('verify').hidden=false;textStatus('Both people need to verify their device codes. Sending is off until you verify yours.');
     return;
   }
@@ -187,7 +192,7 @@ function start(groupId){
   addEventListener('storage',event=>{
     if(event.key===null||event.key==='chat_token'){mixed?.clear();lifecycle.abort();$('messages').replaceChildren();$('send').reset();$('verify').reset();verifyError('');unavailable('Account changed. Close and reopen encrypted mode.');$('retry').hidden=true;}
   });
-  if(groupId){import('../private-v2/group-chat.mjs?v=5').then(m=>m.mountGroup(groupId,mixed),()=>{unavailable('The group beta could not load.');mixed?.loaded();});return;}
+  if(groupId){import('../private-v2/group-chat.mjs?v=6').then(m=>m.mountGroup(groupId,mixed),()=>{unavailable('The group beta could not load.');mixed?.loaded();});return;}
   $('invite').onclick=()=>run(invite);
   $('accept').onclick=()=>run(accept);
   $('retry').onclick=()=>run(discover);
@@ -225,6 +230,7 @@ if(inbox){
   if(window.top!==window){
     addEventListener('pagehide',()=>lifecycle.abort(),{once:true});
     (async()=>{
+      if(invitesDisabled())throw new Error('invites-disabled');
       await discover(true);
       if(inbox[1]==='invite'){
         if(!room){await invite(false);await discover(true);}

@@ -38,6 +38,7 @@ export async function onRequest({request,env}){
   }
   const [room,act,eid,extra]=path.split('/');
   if(!/^[a-f0-9]{32}$/.test(room)||extra!==undefined)return error(404);
+  if(env.MP_PRIVATE_DIRECT_INVITES_OFF==='1'&&['invite','deliver','accept'].includes(act))return error(410);
   const size=Number(request.headers.get('content-length')||0);
   if(size>32000||method==='PUT'&&!size)return error(413);
   if(act==='deliver'){
