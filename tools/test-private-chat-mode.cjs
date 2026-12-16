@@ -5,11 +5,13 @@ test('ordinary DM send returns before touching plaintext transport in locked mod
   assert.match(src,/if\(dmT&&window\.MPDM\?\.isEncryptionMode\?\.\(dmT\)\)return;/);
   assert.ok(src.indexOf('isEncryptionMode')<src.indexOf('var endpoint=dmT?'));
 });
-test('preview toggle is bounded to a two-member direct DM and never changes group state',()=>{
+test('encrypted mode is selected in the inbox and remains scoped to private conversations',()=>{
   const src=read('src/js/dms.js');
   assert.match(src,/\.dataset\.privateChatPreview/);
   assert.match(src,/t\.kind==="dm"[^\n]*t\.members\?\.length===2/);
-  assert.match(src,/Group encryption isn’t available in this beta/);
+  assert.match(src,/<h2>Chats<\/h2>'\+privateInboxControl\(\)/);
+  assert.match(src,/S\.mode==="dms"&&S\.cur===id&&privateSelected\(\)/);
+  assert.doesNotMatch(src,/heading[^\n]*privateInboxControl/);
 });
 test('private composer uses the MLS queue and only labels decoded history',()=>{
   const src=read('vendor/private-v1/chat-embed.mjs');
