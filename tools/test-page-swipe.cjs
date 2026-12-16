@@ -1,6 +1,6 @@
 // Full-site fixture: ordinary member, local mocked endpoints, no production writes.
 const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
-const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com',OUT=process.env.MP_TEST_ARTIFACTS||'/tmp/mp-page-swipe';fs.mkdirSync(OUT,{recursive:true});
+const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com';
 const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.mp4':'video/mp4','.avif':'image/avif'};
 const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true};
 (async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch() : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
@@ -89,13 +89,12 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
    // The fold reacts to the finger before release, without moving the two fixed bars.
    await p.waitForFunction(()=>document.querySelector('#chat .chat-msgs').style.transform.includes('rotateY'),null,{timeout:2000});
    assert.deepEqual(await chrome(),beforeTurn,'the header and composer stay anchored during the drag');
-   await p.screenshot({path:OUT+'/fold-'+(process.env.MP_THEME||'default')+'.png',animations:'allow'});
  }
  await touch('touchEnd');
- if(!reduce)await p.waitForFunction(()=>window.__turns.some(t=>t.selector.includes('chat-msgs')));
+ if(!reduce)await p.waitForFunction(()=>window.__turns.some(t=>t.a.id==='dm-page-turn-out'));
  await p.locator('.dmx-inbox-filters').waitFor({state:'visible'});
  await chats('all');
- assert.equal(await p.evaluate(()=>window.__turns.some(t=>String(t.selector).includes('dmx-inbox'))),!reduce);
+ assert.equal(await p.evaluate(()=>window.__turns.some(t=>t.a.id==='dm-page-turn-in')),!reduce);
  await p.waitForTimeout(380);
  assert.equal(await p.locator('#chat .chat-msgs').evaluate(el=>el.style.transform),'','fold styles are removed after Back');
  // A canceled fold settles without leaving the conversation.
