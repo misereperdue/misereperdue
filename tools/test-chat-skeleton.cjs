@@ -61,7 +61,7 @@ async function run(browser, theme, reduce){
     const skeleton=p.locator('.dmx-history-skeleton');
     const busy=()=>p.locator('.chat-msgs').getAttribute('aria-busy');
     const open=(id)=>p.evaluate(id=>{const el=document.querySelector('[data-open="'+id+'"]'); if(!el?.isConnected)throw Error("Missing current inbox row: "+id); el.click();},id);
-    const home=p.locator('#chat>.dmx-pane>.dmx-inbox');
+    const home=p.locator('#chat.dmx-on:not(.dmx-thread)>.dmx-pane>.dmx-inbox:not([inert])');
     const inboxBack=async()=> {
       const state=await p.locator('.dmx-head [data-act="back"]').evaluate(el=>{
         el.click();
@@ -69,9 +69,10 @@ async function run(browser, theme, reduce){
         const inbox=chat.querySelector('.dmx-pane>.dmx-inbox');
         const animation=inbox?.getAnimations().find(a=>a.id==='dm-chat-return');
         const timing=animation?.effect.getTiming();
-        return {visible:!!inbox&&!inbox.inert, current:MPDM.target(), ghost:!!document.querySelector('.dmx-return-preview,.dmx-open-proxy'), duration:timing?.duration??0, delay:timing?.delay??0};
+        return {inert:!!inbox?.inert, current:MPDM.target(), ghost:!!document.querySelector('.dmx-return-preview,.dmx-open-proxy'), duration:timing?.duration??0, delay:timing?.delay??0};
       });
-      assert.deepEqual(state,{visible:true,current:null,ghost:false,duration:reduce?0:236,delay:0});
+      assert.deepEqual({inert:state.inert,chatOpen:!!state.current,ghost:state.ghost,duration:state.duration,delay:state.delay},
+        {inert:!reduce,chatOpen:!reduce,ghost:false,duration:reduce?0:340,delay:0},'Back activation uses the same handoff, or goes straight back with Reduce Motion');
       await home.waitFor();
     };
     // The shell can begin Globe history before the inbox opens. Let that
@@ -147,7 +148,7 @@ async function run(browser, theme, reduce){
     if(screenshots)await globePill.screenshot({path:path.join(screenshots,engine+'-'+theme+'-globe-header.png')});
     await profileFrom(p.locator('[data-id="globe-real"] .chat-avatar-click'),globePill);
     await p.locator('.dmx-room-back').evaluate(el=>el.click());
-    await p.locator('[data-open="solo-msgs"]').waitFor();
+    await home.waitFor();
     await p.waitForFunction(()=>!document.querySelector('.dmx-inbox')?.getAnimations().some(a=>a.id==='dm-chat-return'));
     const input=p.locator('[data-open="group-msgs"]');
     const hit=await input.boundingBox();

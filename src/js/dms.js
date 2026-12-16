@@ -368,7 +368,7 @@
       tap = null; inboxTouchUntil=0;
       if (!accepted || node.disabled) return;
       e.preventDefault(); // Suppress the delayed click; don't open twice.
-      if (node.dataset.act === "back") return backToInbox();
+      if (node.dataset.act === "back") return requestBack();
       if (inboxActions?.open) return dismissInboxActions(inboxActions);
       inboxScroll = window.scrollY;
       var id = node.getAttribute("data-open");
@@ -391,7 +391,7 @@
       nav.innerHTML = '<div class="dmx-head-row dmx-globe-info"><button type="button" class="dmx-room-back dmx-ib dmx-ib-soft" aria-label="Back to Chats">' + I.back +
         '</button><span class="dmx-head-id"><span class="dmx-room-icon" aria-hidden="true">'+(window.MPGlassIcon?.("globe","dmx-globe-glass")||I.globe)+'</span><span class="dmx-head-t"><b>Globe</b></span></span>'+
         notifyBell("globe",globeMute)+'<span class="dmx-room-online" hidden></span></div>';
-      nav.querySelector(".dmx-room-back").onclick = backToInbox;
+      nav.querySelector(".dmx-room-back").onclick = requestBack;
       nav.querySelector(".dmx-notify").onclick = function(){toggleNotifications(null);};
       chat.appendChild(nav);
       paintGlobePresence();
@@ -678,7 +678,7 @@
   window.addEventListener("resize",function () {
     if (chatMotionWidth !== innerWidth) { chatMotionWidth = innerWidth; cancelChatMotion(); }
   });
-  var swipeBackPending = false, inboxReturnMotion = null;
+  var chatBackPending = false, inboxReturnMotion = null;
   function stageInboxReturn() {
     var box=savedInbox, frame=savedInboxFrame;
     if(!box || box.isConnected || !frame || frame.viewport!==innerWidth ||
@@ -698,8 +698,8 @@
       else box.setAttribute("style",oldStyle);
     }};
   }
-  function finishSwipeBack() {
-    if (swipeBackPending) return true;
+  function animateBackToInbox() {
+    if (chatBackPending) return true;
     var list = chat?.querySelector(".chat-msgs");
     if (!canMoveChat() || !list?.animate || (S.mode !== "room" && !S.cur)) return false;
     cancelChatMotion();
@@ -711,7 +711,7 @@
     var nodes = [list, chat.querySelector(".chat-inputrow"), S.cur ? pane.querySelector(".dmx-head") : chat.querySelector(".dmx-room-nav")];
     function end(commit) {
       if (ended) return;
-      ended = true; swipeBackPending = false;
+      ended = true; chatBackPending = false;
       clearTimeout(timer);
       chatMotions.delete(cancel);
       commit=commit && !document.hidden && threadEpoch===epoch && chat.closest("#journal.on");
@@ -747,11 +747,16 @@
         animations.push(glide);
       }
     } catch (_) { cancel(); return false; }
-    swipeBackPending = true;
+    chatBackPending = true;
     chatMotions.add(cancel);
     (glide || animations[0]).finished.then(function(){end(true);},cancel);
     timer = setTimeout(function(){end(true);},duration+56);
     return true;
+  }
+  function requestBack() {
+    // Taps and keyboard activation start the same release as a committed
+    // swipe, at the timeline's rest position if there was no finger drag.
+    if (!animateBackToInbox()) backToInbox();
   }
   function backToInbox(fromSwipe,stage) {
     var active = document.activeElement;
@@ -1499,7 +1504,7 @@
     if (a === "retry") { loadError = false; renderInbox(); return load(); }
     if (a === "new") return newSheet("", false);
     if (a === "room") { inboxScroll = window.scrollY; return setMode("room", null, b); }
-    if (a === "back") return backToInbox();
+    if (a === "back") return requestBack();
     if (a === "profile" && t && b.dataset.user) return C().openUserSheet?.(b.dataset.user, b);
     if (a === "edit" && t) return toggleDrop(t);
     if (a === "notifications" && t && !b.disabled) return toggleNotifications(t);
@@ -1811,7 +1816,7 @@
     if(S.cur){scheduleLivePaint();recheckRead();}
   });
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { finishSwipeBack:finishSwipeBack, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { finishSwipeBack:animateBackToInbox, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
     closeInboxActions();
