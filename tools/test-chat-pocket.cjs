@@ -5,8 +5,22 @@ const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.
 const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true};
 (async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch() : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  const installed=!!process.env.MP_STANDALONE;
- const c=await browser.newContext({viewport:{width:installed?375:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true,serviceWorkers:'block'});const errors=[],reacts=[],packets=[];
- await c.addInitScript(installed=>{
+ const c=await browser.newContext({viewport:{width:installed?375:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true,serviceWorkers:'block',userAgent:process.env.MP_EP_KEYBOARD?'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1':undefined});const errors=[],reacts=[],packets=[];
+ await c.addInitScript(({installed,keyboard})=>{
+ if(keyboard){
+   const real=window.visualViewport, source=new EventTarget();
+   let height=null, offset=0;
+   const fake={get height(){return height??real.height},get width(){return real.width},get offsetTop(){return offset},
+     get offsetLeft(){return 0},get pageTop(){return window.scrollY+offset},get scale(){return 1},
+     addEventListener:(...a)=>source.addEventListener(...a),removeEventListener:(...a)=>source.removeEventListener(...a)};
+   Object.defineProperty(window,'visualViewport',{get:()=>fake});
+   window.__epKeyboard=(h,y)=>{height=h;offset=y;source.dispatchEvent(new Event('resize'));};
+ }
+ const nativeScroll=window.scrollTo;
+ window.scrollTo=function(...args){
+   window.__epScrollCalls?.push(args);
+   return nativeScroll.apply(this,args);
+ };
  window.__backMotions=[];
  window.__inboxSync=[];
  const now=Date.now, fetcher=window.fetch;
@@ -24,7 +38,7 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
    if(this.matches('#chat .chat-msgs,#chat .dmx-inbox'))window.__backMotions.push({a,at:performance.now(),node:this,staged:this.inert,chatActive:!!document.querySelector('#chat:is(.dmx-room,.dmx-thread)')});
    return a;
  };
-if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
+if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},{installed,keyboard:!!process.env.MP_EP_KEYBOARD});
  await c.routeWebSocket(/api\.misereperdue\.com/,s=>{s.onMessage(raw=>{try{const packet=JSON.parse(raw);if(packet.t==='send')packets.push(packet);}catch{}});setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there',ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{}})),40);});
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname==='/api/send' || /\/api\/dms\/[^/]+\/messages$/.test(u.pathname)&&r.request().method()==='POST'){const q=r.request().postDataJSON();packets.push({...q,dm:u.pathname.startsWith('/api/dms')?'test-dm':null});return r.fulfill({json:{ok:true,message:{...q,id:'posted',user:'tester',ts:Date.now()}},headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});}
@@ -80,17 +94,33 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  const field=bar.locator('textarea');
  const panel=p.locator('#mp-emoji-pocket');
  const row=p.locator('[data-id="dm-1"]');
- const b=await bar.boundingBox(), m=await row.boundingBox();
  await field.fill('see you tonight ');
  await field.focus();
+ if(process.env.MP_EP_KEYBOARD){
+   await p.evaluate(()=>window.__epKeyboard(470,92));
+   await p.waitForFunction(()=>{
+     const row=document.querySelector('#chat .chat-inputrow');
+     return Math.abs(visualViewport.offsetTop+visualViewport.height-row.getBoundingClientRect().bottom-12)<=3;
+   });
+   await p.waitForTimeout(300);
+ }
+ const b=await bar.boundingBox(), m=await row.boundingBox();
+ const documentPosition=()=>p.evaluate(()=>{
+   const d=document.scrollingElement;
+   return {y:d.scrollTop,height:d.scrollHeight,header:document.querySelector('.dmx-pane > .dmx-head').getBoundingClientRect().top};
+ });
+ const closedPosition=await documentPosition();
  await toggle.evaluate(btn=>{
    window.__pocketTap=[];
    window.__backMotions=[];
+   window.__epScrollCalls=[];
    for(const type of ['touchstart','touchend']){
      btn.addEventListener(type,e=>window.__pocketTap.push([type,e.defaultPrevented]),{once:true,passive:true});
    }
  });
  await toggle.tap();
+ const smooth=await p.evaluate(()=>window.__epScrollCalls.filter(args=>args[0]?.behavior==='smooth').length);
+ assert.equal(smooth,0,'the picker must not ask iOS to scroll the page under the open keyboard');
  const motionTargets=await p.evaluate(()=>window.__backMotions.filter(x=>x.node.matches('#chat>.chat-msgs')).length);
  assert.equal(motionTargets,0,'opening must never transform the chat list while the document scrolls');
  const consumed=await p.evaluate(()=>window.__pocketTap);
@@ -102,6 +132,15 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section="All"] button').length===61);
  const allTiles=panel.locator('.mp-ep-section[data-section="All"] [data-emoji]');
  await p.waitForTimeout(330);
+ const openPosition=await documentPosition();
+ for(const key of Object.keys(closedPosition))
+   assert.ok(Math.abs(closedPosition[key]-openPosition[key])<2,'the document and header stay anchored: '+key+': '+JSON.stringify([closedPosition,openPosition]));
+ if(process.env.MP_EP_KEYBOARD){
+   const keyboardGap=await bar.evaluate(e=>visualViewport.offsetTop+visualViewport.height-e.getBoundingClientRect().bottom);
+   assert.ok(keyboardGap>=-1&&keyboardGap<=60,'the composer clears the panned keyboard: '+keyboardGap);
+ }
+ if(!process.env.MP_REDUCE)assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('#chat>.chat-msgs')).transitionProperty),'translate','visible-only lift still animates when the keyboard sets inline transition:none');
+
  const scroll=await panel.locator('.mp-ep-grid').evaluate(el=>{
    const css=getComputedStyle(el);el.scrollLeft=240;
    const out={x:el.scrollWidth>el.clientWidth,y:el.scrollHeight>el.clientHeight,
@@ -207,6 +246,6 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    assert.ok(Math.abs(y-await p.evaluate(()=>document.scrollingElement.scrollTop))<2,'closing also preserves the reading position');
  }
  assert.deepEqual(errors,[]);
- console.log('61 v61 emoji, category pills, native scroll without timeline transforms, lift/restore, inline DM send');
+ console.log('61 v61 emoji, category pills, anchored document and composer, transcript lift/restore, inline DM send');
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -128,7 +128,7 @@
       const label=document.createElement("span");label.className="mp-cd-box";label.textContent=category;b.append(label);cats.append(b);
     }
     let recents=readRecents(), cat=recents.some(id=>ids.has(id))?"Recents":"All", opened=false;
-    let sequence=0, motion, observer, resize, settleTimer, room=0, tabFrame=0, needsRecents=false, following=false;
+    let sequence=0, motion, observer, resize, settleTimer, tabFrame=0, needsRecents=false;
     let seeking=null;
     function draftMetrics(){
       input.classList.toggle("mp-ep-bitmap-draft",colorFont&&/[\ue100-\ue13c]/.test(input.value));
@@ -212,31 +212,22 @@
     grid.addEventListener("pointerdown",()=>{seeking=null;},{...events,passive:true});
     grid.addEventListener("touchstart",()=>{seeking=null;},{...events,passive:true});
     grid.addEventListener("wheel",()=>{seeking=null;},{...events,passive:true});
-    function reserve(amount) {
-      if(room===amount)return;
-      room=amount;
-      chat.style.setProperty("--mp-ep-room",amount+"px");
-    }
-    function revealRoom(pin) {
-      if(room)return; // A rapid reversal is still using the same space.
-      let last=list.lastElementChild;
-      while(last&&!last.getClientRects().length)last=last.previousElementSibling;
-      const overlap=pin&&last ? last.getBoundingClientRect().bottom-row.getBoundingClientRect().top+8 : 0;
-      reserve(panel.offsetHeight+9+Math.min(110,Math.max(0,Math.ceil(overlap))));
-    }
-    function scrollToEdge(on,animated) {
-      const root=document.scrollingElement||document.documentElement;
-      // The chat timeline uses only the document's native scroll. An instant
-      // scroll plus an inverse transform could paint both offsets on iOS.
-      // On close, keep the room while scrolling toward the closed edge.
-      const bottom=root.scrollHeight-root.clientHeight;
-      const top=Math.max(0,bottom-(!on&&animated?room:0));
-      if(Math.abs(root.scrollTop-top)>1)window.scrollTo({top,behavior:animated?"smooth":"instant"});
+    function liftLatest(on,pin) {
+      let lift=0;
+      if(on&&pin){
+        let last=list.lastElementChild;
+        while(last&&!last.getClientRects().length)last=last.previousElementSibling;
+        const overlap=last ? Math.max(0,last.getBoundingClientRect().bottom-row.getBoundingClientRect().top+8) : 0;
+        lift=panel.offsetHeight+9+Math.min(110,Math.ceil(overlap));
+      }
+      // The iPhone keyboard pans the visual viewport independently of the
+      // document. Move only the transcript paint; do not change the scroll
+      // range or ask WebKit to scroll while the composer owns that viewport.
+      chat.style.setProperty("--mp-ep-lift",-lift+"px");
     }
     function set(on,quiet=false) {
-      if(opened===on&&(!quiet||(panel.hidden&&!room)))return;
-      const pin=!quiet&&(following||(window.MPChat?.isNearLatest?.()??false));
-      following=pin;
+      if(opened===on&&(!quiet||panel.hidden))return;
+      const pin=on&&(window.MPChat?.isNearLatest?.()??false);
       opened=on;
       const seq=++sequence;
       button.setAttribute("aria-expanded",String(on));
@@ -257,40 +248,25 @@
         });}
       }
       const animated=!quiet&&!reduced()&&!!panel.animate;
-      if(on)revealRoom(pin);
-      else if(!animated||!pin)reserve(0);
-      if(pin)scrollToEdge(on,animated);
+      chat.classList.toggle("mp-ep-glide",animated);
+      liftLatest(on,pin);
       const done=()=>{
         if(seq!==sequence)return;
         clearTimeout(settleTimer);
-        following=false;
         if(!on){
           panel.hidden=true;
-          reserve(0);
-          chat.classList.remove("mp-ep-open");
+          chat.classList.remove("mp-ep-open","mp-ep-glide");
+          chat.style.removeProperty("--mp-ep-lift");
         }
         motion?.cancel();
+        window.MPChat?.refreshMessageFades?.();
       };
       if(!animated){done();return;}
       const pocket={opacity:0,transform:"translate3d(0,14px,0)"},rest={opacity:1,transform:"translate3d(0,0,0)"};
       motion=panel.animate([start||(on?pocket:rest),on?rest:pocket],
         {duration:pocketDuration,easing:pocketEase,fill:"both"});
-      motion.finished.then(()=>{
-        if(seq!==sequence)return;
-        if(!on&&following){
-          const root=document.scrollingElement||document.documentElement;
-          const closedEdge=Math.max(0,root.scrollHeight-root.clientHeight-room);
-          if(root.scrollTop>closedEdge+4){
-            // Native smooth scrolling can outlast the tray fade. Do not
-            // clamp the document in the middle of its remaining travel.
-            panel.hidden=true;
-            motion?.cancel();
-            return;
-          }
-        }
-        done();
-      },()=>{});
-      settleTimer=setTimeout(done,pocketDuration+180);
+      motion.finished.then(done,()=>{});
+      settleTimer=setTimeout(done,pocketDuration+80);
     }
     function select(item) {
       const from=input.selectionStart, to=input.selectionEnd;
@@ -351,7 +327,6 @@
       }
       else if(b.dataset.emoji){const item=ids.get(b.dataset.emoji);if(item)select(item);}
     },events);
-    for(const type of ["touchmove","wheel"])list.addEventListener(type,()=>{following=false;},{...events,passive:true});
     document.addEventListener("pointerdown",e=>{if(opened&&!row.contains(e.target))set(false);}, {...events,capture:true});
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&opened){e.preventDefault();set(false);button.focus({preventScroll:true});}},events);
     document.addEventListener("mp-chat-view-change",()=>set(false,true),events);
