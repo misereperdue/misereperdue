@@ -201,6 +201,7 @@ const sheet = (p) => p.locator('.mp-checkout-page .pay');
   assert.equal((await p.locator('.mp-checkout-head h1').innerText()).trim(), 'Checkout');
   assert.equal(await sheet(p).locator('.pay-hero .pay-item').count(), 1);
   assert.equal(await sheet(p).locator('.pay-item img').getAttribute('src'),'/img/mask-stage-studio.webp');
+  assert.equal(await sheet(p).locator('.pay-item-art').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','transparent Mask cutout has no tile fill');
   assert.match(await text(sheet(p).locator('.pay-item')), /V_V Mask One size · ships September 2027 CA\$160/);
   assert.match(await text(sheet(p).locator('.pay-totals')), /Shipping After address/);
   assert.equal(await sheet(p).locator('.pay-wallet').evaluate((n) => n.classList.contains('is-off')), true, 'wallet waits for a price');

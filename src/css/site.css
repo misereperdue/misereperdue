@@ -14268,7 +14268,7 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .pay-order-head>span{color:var(--muted);font-size:var(--t-small);white-space:nowrap}
 .pay-order .pay-hero{display:grid;gap:var(--s-3);text-align:left}
 .pay-item{display:flex;min-width:0;align-items:center;gap:var(--s-3)}
-.pay-order .pay-item-art{width:88px;height:72px;flex:none;margin:0;border-radius:var(--r-2);box-shadow:none;background:var(--bg)}
+.pay-order .pay-item-art{width:88px;height:72px;flex:none;margin:0;border-radius:0;box-shadow:none;background:transparent;overflow:visible}
 .pay-item-art img{object-fit:contain}
 .pay-item-art.is-vip-preview img{transform:scale(1.5)}
 .pay-item-art.is-mask-preview img{transform:scale(1.55)}
