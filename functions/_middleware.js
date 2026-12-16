@@ -40,6 +40,14 @@ export async function onRequest({ request, next, env }) {
     : await next();
   const type = res.headers.get("content-type") || "";
   if (!type.includes("text/html")) return res;
+  if (/^\/private(?:\.html)?\/?$/.test(path)) {
+    const headers = new Headers(res.headers);
+    headers.set("Content-Security-Policy", "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self' https://api.misereperdue.com; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+    headers.set("Cache-Control", "private, no-store");
+    headers.set("Referrer-Policy","no-referrer");
+    headers.set("X-Robots-Tag","noindex, nofollow");
+    return new Response(res.body, {status:res.status,headers});
+  }
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const nonce = btoa(String.fromCharCode(...bytes));
   const headers = new Headers(res.headers);
