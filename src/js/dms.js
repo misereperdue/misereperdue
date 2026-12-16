@@ -189,20 +189,32 @@
   function inboxIcon(name) {
     var unpin = name === "unpin";
     var slash = unpin ? '<path d="M4.5 4.5 19.5 19.5" fill="none" stroke="var(--bg)" stroke-width="3.3" stroke-linecap="round"/><path d="M4.5 4.5 19.5 19.5" fill="none" stroke="var(--ink)" stroke-width="1.65" stroke-linecap="round"/>' : "";
-    return '<svg data-inbox-icon="'+name+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + inboxIcons[unpin ? "pin" : name] + slash + '</svg>';
+    var id = "dmx-die-cut-" + name;
+    var edge = '<defs><filter id="'+id+'" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius="1.18" result="edge"/><feFlood flood-color="#f9f5ec"/><feComposite in2="edge" operator="in" result="paper"/><feMerge><feMergeNode in="paper"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+    return '<svg data-inbox-icon="'+name+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + edge + '<g filter="url(#'+id+')">' + inboxIcons[unpin ? "pin" : name] + slash + '</g></svg>';
   }
   function showInboxActions(row, keyboard) {
     var t = thread(row.dataset.open), key = inboxPrefsKey(), inbox = pane?.querySelector(".dmx-inbox");
     if (!key || !t || !row.isConnected || !inbox?.contains(row) || S.cur || S.mode !== "dms" || inboxActions) return false;
     var prefs = inboxPrefs(key), group = t.kind === "group", pinned = prefs.pins.has(t.id), dialog = document.createElement("dialog");
-    var pos = row.getBoundingClientRect();
+    var carrier = row.closest(".dmx-row-shell");
+    if (!carrier) return false;
     dialog.className = "dmx-inbox-actions-menu";
+    dialog.dataset.threadId = t.id;
     dialog.setAttribute("aria-label", "Chat actions for " + title(t));
     dialog.innerHTML = '<button type="button" data-choice="pin" aria-label="' + (pinned ? "Unpin" : "Pin") + '">' + inboxIcon(pinned ? "unpin" : "pin") + '</button>'
       + '<button type="button" data-choice="remove" aria-label="' + (group ? "Leave group" : "Delete") + '">' + inboxIcon(group ? "door" : "trash") + '</button>';
     inboxActions = dialog;
-    document.body.appendChild(dialog);
+    carrier.appendChild(dialog);
+    function dismissTap(e){
+      if (!dialog.contains(e.target) && e.target.closest?.("[data-open]")?.dataset.open !== t.id) dialog.close();
+    }
+    function dismissKey(e){
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); dialog.close(); }
+    }
     dialog.addEventListener("close", function () {
+      document.removeEventListener("click",dismissTap,true);
+      document.removeEventListener("keydown",dismissKey,true);
       if (inboxActions === dialog) inboxActions = null;
       dialog.remove();
       if (keyboard && !S.cur && !document.activeElement?.closest(".dmx-inbox")) {
@@ -228,19 +240,13 @@
       renderInbox();
       paintPill();
     });
-    function place() {
-      var w = dialog.offsetWidth, h = dialog.offsetHeight;
-      var vv = window.visualViewport, limit = vv ? vv.offsetTop+vv.height : window.innerHeight;
-      var ceiling = vv ? vv.offsetTop+12 : 12;
-      var top = pos.top - h + 3, above = top >= ceiling;
-      dialog.classList.toggle("is-above",above);
-      dialog.style.left = Math.max(12,Math.min(pos.right-w-4,window.innerWidth-w-12))+"px";
-      dialog.style.top = Math.max(ceiling,Math.min(above ? top : pos.bottom-3,limit-h-16))+"px";
-    }
-    dialog.showModal();
+    // The shell lives in the scrolling list. No fixed overlay or scroll
+    // listener is needed; the actions travel with the row even during a pull.
+    dialog.show();
     if (!keyboard) dialog.querySelector("button").blur();
-    place();
     dialog.dataset.seated = "";
+    document.addEventListener("click",dismissTap,true);
+    document.addEventListener("keydown",dismissKey,true);
     return true;
   }
   function mount() {
@@ -863,9 +869,9 @@
       var members = group ? [...faces, ...(t.members || []).filter(function (m) { return low(m.username) === owner; })] : [], first = members.slice(0,3);
       var icon = group ? '<span class="dmx-group-orb">' + (inboxGroupFaces(first, 24, false) || I.group) + '</span>' : av(faces[0] || { username: "?" }, 44, "dmx-preview-avatar");
       var otherFaces = inboxGroupFaces(members.slice(3), 17, true);
-      return '<button type="button" class="dmx-row' + (n ? ' unread' : '') + '" aria-haspopup="dialog" aria-keyshortcuts="Shift+F10" data-open="' + esc(t.id) + '">' + icon
+      return '<div class="dmx-row-shell"><button type="button" class="dmx-row' + (n ? ' unread' : '') + '" aria-haspopup="dialog" aria-keyshortcuts="Shift+F10" data-open="' + esc(t.id) + '">' + icon
         + '<span class="dmx-row-m"><b>' + esc(title(t)) + '</b><small>' + esc(prefix) + previewText(snippet) + '</small>' + otherFaces + '</span><span class="dmx-row-r">'
-        + (time ? '<small class="dmx-recent-time">' + I.recent + '<span>' + ago(time) + '</span></small>' : '') + (n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span></button>';
+        + (time ? '<small class="dmx-recent-time">' + I.recent + '<span>' + ago(time) + '</span></small>' : '') + (n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span></button></div>';
     }
     var pins = filtered.filter(t=>prefs.pins.has(t.id));
     var chats = filtered.filter(t=>!prefs.pins.has(t.id));
@@ -894,6 +900,11 @@
     if (list._lastMarkup !== content) {
       var visibleLabels = new Set(Array.from(list.querySelectorAll("[data-inbox-section]"), el=>el.dataset.inboxSection));
       stopInboxWink(); list.innerHTML = content; list._lastMarkup = content;
+      if (inboxActions?.open) {
+        var anchor = list.querySelector('[data-open="' + CSS.escape(inboxActions.dataset.threadId) + '"]');
+        if (anchor) anchor.parentNode.appendChild(inboxActions);
+        else closeInboxActions();
+      }
       list.querySelectorAll("[data-inbox-section]").forEach(function(el){
         if (!visibleLabels.has(el.dataset.inboxSection)) el.dataset.sectionArrival = "";
       });

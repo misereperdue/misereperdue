@@ -46,7 +46,7 @@ const fixtures=[
    const pinned=p.getByRole('heading',{name:'PINNED',exact:true});
    const chats=p.getByRole('heading',{name:'INBOX',exact:true,level:3});
    function sectionOrder(){
-    return p.locator('.dmx-inbox-rows').evaluate(el=>Array.from(el.children,n=>n.dataset.open||n.textContent.trim()));
+    return p.locator('.dmx-inbox-rows').evaluate(el=>Array.from(el.children,n=>n.querySelector('[data-open]')?.dataset.open||n.textContent.trim()));
    }
    await solo.waitFor();
    await chats.waitFor({state:'hidden'});
@@ -102,6 +102,30 @@ const fixtures=[
    assert.equal(treatment.pointer,'none');
    assert.equal(treatment.door,theme==='dark'?'rgb(237, 131, 144)':'rgb(223, 113, 129)');
    assert.equal(treatment.pin,theme==='dark'?'#cfddf4':'#9aafd0');
+   const anchored=await menu.evaluate(async dialog=>{
+    const shell=dialog.parentNode, row=shell.querySelector('[data-open]');
+    const spacer=document.createElement('div');
+    spacer.style.height='1550px';document.querySelector('#journal').appendChild(spacer);
+    function offsets(){return [row.getBoundingClientRect().top,dialog.getBoundingClientRect().top];}
+    const before=offsets(), start=scrollY;
+    scrollTo({top:start+94,behavior:'instant'});
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    const after=offsets(), actual=scrollY-start;
+    scrollTo({top:start,behavior:'instant'});spacer.remove();
+    return {actual,same:Math.abs((after[0]-before[0])-(after[1]-before[1]))<1,delta:after[1]-after[0],
+      sticker:!!dialog.querySelector('feMorphology'),parent:shell.className};
+   });
+   assert.ok(anchored.actual>50,JSON.stringify(anchored));
+   assert.ok(anchored.same,JSON.stringify(anchored));
+   assert.ok(Math.abs(anchored.delta+10)<1,JSON.stringify(anchored));
+   assert.equal(anchored.parent,'dmx-row-shell');
+   assert.ok(anchored.sticker);
+   await p.evaluate(ts=>document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_msg',threadId:'group-1',m:{id:'group-live-update',text:'Live preview',ts,user:'peer'}}})),now-1500);
+   await p.locator('[data-open="group-1"]').getByText('Live preview',{exact:false}).waitFor();
+   assert.ok(await menu.evaluate(el=>el.parentElement.querySelector('[data-open]').dataset.open==='group-1'),'menu survives a live row refresh');
+   await p.evaluate(()=>document.body.click());
+   await menu.waitFor({state:'hidden'});
+   await group.focus();await group.press('Shift+F10');await menu.waitFor();
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-hold-menu.png')});
    await menu.getByRole('button',{name:'Pin',exact:true}).click();
    await pinned.waitFor();
