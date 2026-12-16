@@ -1,7 +1,7 @@
 /* Misère Pocket: existing composer and checkout etch, not another nav pill. */
-#chat>.chat-msgs{padding-bottom:calc(100px + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--reply-h,0px) + var(--mp-ep-room,0px))!important}
-html.mp-bnav #chat>.chat-msgs{padding-bottom:calc(var(--chat-base-clear,112px) + var(--draft-extra,0px) + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--reply-h,0px) + var(--mp-ep-room,0px))!important}
-#chat.mp-ep-open>.chat-msgs{transition:none}
+#chat.mp-ep-open>.chat-msgs{translate:0 var(--mp-ep-lift,0px)}
+#chat.mp-ep-glide>.chat-msgs{transition:translate 280ms cubic-bezier(.24,.68,.25,1)!important}
+@media(prefers-reduced-motion:reduce){#chat.mp-ep-glide>.chat-msgs{transition:none!important}}
 #chat .chat-inputbar textarea.mp-ep-font{font-family:MiserePocket,var(--font)!important}
 /* A 17px sbix glyph can paint 27px high; give mixed draft lines real clearance. */
 #chat .chat-inputbar textarea.mp-ep-bitmap-draft{line-height:30px;padding-block:3px}
