@@ -88,6 +88,19 @@ const fixtures=[
    assert.equal((await menu.textContent()).trim(),'Remove from this inbox? Your chat history stays.');
    const bare=await menu.evaluate(el=>[el,...el.querySelectorAll('button')].every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'));
    assert.ok(bare);
+   const treatment=await menu.evaluate(el=>{
+    const local=getComputedStyle(el,'::before');
+    const leave=getComputedStyle(el.querySelector('[data-choice="remove"]'));
+    const pin=getComputedStyle(el.querySelector('[data-choice="pin"]'));
+    return {backdrop:getComputedStyle(el,'::backdrop').backgroundColor,gradient:local.backgroundImage,width:local.width,pointer:local.pointerEvents,
+     door:getComputedStyle(el.querySelector('[data-choice="remove"] stop[stop-color="#e3e3e5"]')).stopColor,pin:pin.getPropertyValue('--mp-jigg-face').trim()};
+   });
+   assert.equal(treatment.backdrop,'rgba(0, 0, 0, 0)');
+   assert.match(treatment.gradient,/radial-gradient/);
+   assert.equal(treatment.width,'142px');
+   assert.equal(treatment.pointer,'none');
+   assert.equal(treatment.door,theme==='dark'?'rgb(237, 131, 144)':'rgb(223, 113, 129)');
+   assert.equal(treatment.pin,theme==='dark'?'#cfddf4':'#9aafd0');
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-hold-menu.png')});
    await menu.getByRole('button',{name:'Pin',exact:true}).click();
    await pinned.waitFor();
