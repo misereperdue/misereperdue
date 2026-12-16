@@ -18,7 +18,7 @@ from fontTools.ttLib.tables.sbixStrike import Strike
 base = Path(__file__).resolve().parent.parent / "emoji/misere/v61"
 rows = [line.split("|") for line in (base / "catalog.tsv").read_text().splitlines()]
 assert len(rows) == 61
-size, cols, per = 56, 4, 16
+size, cols, per = 112, 4, 16
 ne = [".notdef"] + ["pocket" + str(i) for i in range(len(rows))]
 fb = FontBuilder(1000, isTTF=True)
 fb.setupGlyphOrder(ne)
@@ -79,7 +79,7 @@ with ZipFile(sys.argv[1]) as z:
         tune={"LV-Belt":4,"Yankees":2,"Blue-Jays":2,"AP-Swatch":2,"Chanel-Ball":-2}.get(file,0)
         for dim in (size,60):
             piece=crop.copy()
-            target=min(55,52+lift//2+tune//2) if dim==size else min(57,48+lift+tune)
+            target=2*min(55,52+lift//2+tune//2) if dim==size else min(57,48+lift+tune)
             piece.thumbnail((target,target),Image.Resampling.LANCZOS)
             cx,cy=center_of_ink(piece)
             if dim!=size:
@@ -106,6 +106,6 @@ fb.font["sbix"]=sbix
 fb.font.flavor="woff"
 fb.save(base/"input.woff")
 for i,atlas in enumerate(atlases):
-    atlas.save(base/("art-%d.webp"%i),"WEBP",quality=86,method=6)
+    atlas.save(base/("art-%d.webp"%i),"WEBP",quality=92,method=6)
 catalog=[[re.sub(r"[^a-z0-9]+","_",r[0].lower()),*r[1:]] for r in rows]
 (base/"catalog.json").write_text(json.dumps(catalog,ensure_ascii=False,separators=(",",":"))+"\n")

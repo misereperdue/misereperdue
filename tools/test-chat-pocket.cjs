@@ -32,7 +32,7 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  ]:[];
  let releaseCatalog;
  const catalogGate=new Promise(resolve=>{releaseCatalog=resolve;});
- const c=await browser.newContext({viewport:{width:installed?375:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true,serviceWorkers:'block',userAgent:process.env.MP_EP_KEYBOARD?'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1':undefined});const errors=[],reacts=[],packets=[];
+ const c=await browser.newContext({viewport:{width:installed?375:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:Number(process.env.MP_EP_DPR)||2,hasTouch:true,isMobile:true,serviceWorkers:'block',userAgent:process.env.MP_EP_KEYBOARD?'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1':undefined});const errors=[],reacts=[],packets=[];
  await c.addInitScript(({installed,keyboard})=>{
  if(keyboard){
    const real=window.visualViewport, source=new EventTarget();
@@ -284,7 +284,13 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  });
  assert.ok(Math.abs(widths.span-widths.cells)<8,'short categories use only their artwork columns, not a blank page: '+JSON.stringify(widths));
  assert.ok(widths.art>=35,'artwork uses more of the existing tile');
- assert.equal(await allTiles.filter({hasText:':mp_ap_swatch:'}).locator('.mp-ep-art').evaluate(e=>e.style.backgroundImage.includes('v=4')),true,'picker uses the updated Swatch atlas, bypassing the previous cache');
+ const swatch=await allTiles.filter({hasText:':mp_ap_swatch:'}).locator('.mp-ep-art').evaluate(async el=>{
+   const image=new Image();
+   image.src=el.style.backgroundImage.slice(5,-2);
+   await image.decode();
+   return {version:new URL(image.src).searchParams.get('v'),pixels:image.naturalWidth,css:el.offsetWidth};
+ });
+ assert.deepEqual(swatch,{version:'5',pixels:448,css:36},'picker uses the sharper atlas without resizing the tile');
  const layout=await panel.evaluate(e=>({blur:getComputedStyle(e).backdropFilter,rows:getComputedStyle(e.querySelector('.mp-ep-section')).gridTemplateRows}));
  assert.equal(layout.blur,'none','no live re-blur on the animating WebKit surface');
  assert.equal(layout.rows,'46px 46px','picker separates the two rows without shrinking the art');
