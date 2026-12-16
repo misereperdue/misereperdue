@@ -29,7 +29,7 @@
   function loadColorFont(input) {
     if(fontState)return fontState.then(active=>{if(active)input.classList.add("mp-ep-font");return active;});
     if(!window.FontFace||!document.fonts)return Promise.resolve(false);
-    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=3") format("woff")');
+    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=4") format("woff")');
     fontState=face.load().then(f=>{
       document.fonts.add(f);
       // Some desktop engines load the outline table but ignore sbix. A color
@@ -57,7 +57,7 @@
     span.setAttribute("aria-label",item.name);
     span.title=item.name;
     span.textContent=token(item.id);
-    span.style.backgroundImage='url("'+BASE+'art-'+Math.floor(item.index/16)+'.webp?v=3")';
+    span.style.backgroundImage='url("'+BASE+'art-'+Math.floor(item.index/16)+'.webp?v=4")';
     span.style.backgroundPosition=(cell%4)*100/3+"% "+Math.floor(cell/4)*100/3+"%";
     return span;
   }
@@ -129,10 +129,21 @@
       const label=document.createElement("span");label.className="mp-cd-box";label.textContent=category;b.append(label);cats.append(b);
     }
     let recents=readRecents(), cat=recents.some(id=>ids.has(id))?"Recents":"All", peek=false, opened=false;
-    let sequence=0, motion, shift, observer, resize, settleTimer, lastAmount=0, tabFrame=0, manualUntil=0, needsRecents=false;
+    let sequence=0, motion, shift, observer, resize, settleTimer, lastAmount=0, tabFrame=0, manualUntil=0, needsRecents=false, categoryMotion;
     function flag(text){status.textContent=text;status.hidden=!text;}
     function markCategory(category,glide) {
+      const previous=cat;
       cat=category;
+      if(previous!==category&&glide&&!reduced()){
+        const next=sectionEl(category);
+        const direction=Math.sign(categories.indexOf(category)-categories.indexOf(previous));
+        categoryMotion?.cancel();
+        if(next?.animate) {
+          categoryMotion=next.animate([{opacity:.78,transform:"translateX("+(7*direction)+"px)"},{opacity:1,transform:"translateX(0)"}],
+            {duration:200,easing:"cubic-bezier(.24,.71,.35,1)"});
+          categoryMotion.id="mp-ep-category-enter";
+        }
+      }
       let active;
       for(const b of cats.children){
         const on=b.dataset.category===cat;
@@ -195,7 +206,8 @@
         tabFrame=0;
         if(!opened||query.value.trim()||performance.now()<manualUntil)return;
         const edge=grid.scrollLeft+Math.min(40,grid.clientWidth*.13);
-        const group=[...grid.children].find(el=>el.offsetLeft+el.offsetWidth>edge);
+        const atEnd=grid.scrollWidth-grid.clientWidth-grid.scrollLeft<3;
+        const group=atEnd?grid.lastElementChild:[...grid.children].find(el=>el.offsetLeft+el.offsetWidth>edge);
         if(group&&group.dataset.section!==cat)markCategory(group.dataset.section,true);
       });
     },{...events,passive:true});
@@ -233,7 +245,7 @@
       button.setAttribute("aria-expanded",String(on));
       const continued=motion && motion.playState==="running" ? getComputedStyle(panel) : null;
       const start=continued?{opacity:Number(continued.opacity),transform:continued.transform}:null;
-      clearTimeout(settleTimer);motion?.cancel();
+      clearTimeout(settleTimer);motion?.cancel();categoryMotion?.cancel();
       if(on){
         cat=recents.some(id=>ids.has(id))?"Recents":"All";
         panel.hidden=false;panel.inert=false;
