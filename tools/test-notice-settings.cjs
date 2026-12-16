@@ -220,6 +220,7 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    });
    assert.deepEqual(motion,{opened:true,openDuration:250,closing:true,exitDuration:150,reopened:true,closed:true,heightTracks:0});
    await p.emulateMedia({reducedMotion:'reduce'});
+   await noticeHeading.click();
   }
   if(installed){
    await p.emulateMedia({reducedMotion:'no-preference'});
