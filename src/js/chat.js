@@ -2928,7 +2928,7 @@
     function kbRow() { return c.querySelector(".chat-inputrow"); }
     kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
     /* how far the box sits above its resting spot: the part of the screen hidden under the keyboard, plus a gap */
-    function composerFocused() { return document.activeElement === a || window.MPChatEmoji?.searchFocused(a); }
+    function composerFocused() { return document.activeElement === a; }
     function kbWant() {
       var v = window.visualViewport, row = kbRow();
       if (!v || !row || !composerFocused()) return 0;

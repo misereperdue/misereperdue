@@ -31,7 +31,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
   if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
   else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
-  else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
+  else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[...Array.from({length:process.env.MP_LONG_HISTORY?38:0},(_,i)=>({id:'old-'+i,text:'Earlier message '+i,user:i%2?'other':'tester',ts:Date.now()-(40-i)*60000})),{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
   else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
 
@@ -85,16 +85,19 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await field.focus();
  await toggle.evaluate(btn=>{
    window.__pocketTap=[];
+   window.__backMotions=[];
    for(const type of ['touchstart','touchend']){
      btn.addEventListener(type,e=>window.__pocketTap.push([type,e.defaultPrevented]),{once:true,passive:true});
    }
  });
  await toggle.tap();
+ const motionTargets=await p.evaluate(()=>window.__backMotions.filter(x=>x.node.matches('#chat>.chat-msgs')).length);
+ assert.equal(motionTargets,0,'opening must never transform the chat list while the document scrolls');
  const consumed=await p.evaluate(()=>window.__pocketTap);
  assert.deepEqual(consumed,[['touchstart',true],['touchend',true]],'focused touch activation consumes the native focus-changing tap');
  assert.equal(await field.evaluate(e=>document.activeElement===e),true,'sparkle keeps the message field focused');
  await panel.waitFor({state:'visible'});
- const tiles=panel.locator('[data-emoji]');
+ assert.equal(await panel.locator('.mp-ep-search,input[type=search]').count(),0,'the category strip is the only way to browse');
  assert.equal(await panel.locator('.mp-ep-cats button').first().innerText(),'Recents');
  await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section="All"] button').length===61);
  const allTiles=panel.locator('.mp-ep-section[data-section="All"] [data-emoji]');
@@ -147,11 +150,8 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  });
  await p.waitForFunction(()=>document.querySelector('.mp-ep-cats [aria-pressed="true"]')?.dataset.category==='Toronto & Sport');
  assert.equal(await sport.getAttribute('aria-pressed'),'true','swiping past the end follows into the next category');
- const categoryFrames=await p.evaluate(()=>document.querySelector('[data-section="Toronto & Sport"] .mp-ep-art')
-   .getAnimations().filter(a=>a.animationName==='mp-ep-category-pop').map(a=>a.effect.getKeyframes().map(f=>f.transform)));
- assert.deepEqual(categoryFrames,process.env.MP_REDUCE?[]:[['scale(0.81)','scale(1.075)','scale(1)']],'incoming artwork contracts, pops past full size, and settles at the seam');
- const maxPop=36*1.075;
- assert.ok(maxPop<44 && 46-maxPop>=7,'even fully popped, artwork has room inside both axes');
+ assert.equal(await p.evaluate(()=>document.querySelector('[data-section="Toronto & Sport"] .mp-ep-art')
+   .getAnimations().length),0,'crossing a category seam never animates or scales the artwork');
  // Dismiss, reverse the animation, and finish at the same dock position.
  await toggle.tap();
  if(!process.env.MP_REDUCE)assert.equal(await panel.isVisible(),true,'closing keeps the picker painted for its exit');
@@ -163,21 +163,12 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.ok(Math.abs((await bar.boundingBox()).y-b.y)<2,'quick reversal does not move the composer');
  assert.equal(await field.evaluate(e=>document.activeElement===e),true);
 
- await panel.getByRole('button',{name:'Search emoji'}).click();
- const search=panel.getByRole('searchbox');
- await search.fill('s 680');
- assert.equal(await tiles.count(),1);
- assert.equal(await tiles.first().getAttribute('title'),'Black and silver Maybach S680');
- await search.fill('monogram belt');
- assert.equal(await tiles.first().getAttribute('title'),'Louis Vuitton belt');
- await search.fill('black heart');
- await panel.getByRole('button',{name:'Black flaming heart'}).click();
+ await panel.getByRole('button',{name:'All',exact:true}).click();
+ await panel.locator('[data-section="All"]').getByRole('button',{name:'Black flaming heart',exact:true}).click();
  assert.equal(await field.evaluate(e=>window.MPChatEmoji.encode(e.value).replace(/\u00a0/g," ")),'see you tonight :mp_black_heart:');
  assert.equal(await field.evaluate(e=>document.activeElement===e),true,'tap returns to message field');
  console.log('Native bitmap font:',await field.evaluate(e=>e.classList.contains('mp-ep-font')));
  if(process.env.MP_EMOJI_SHOTS) {
-   await search.fill('');
-   await panel.getByRole('button',{name:'Search emoji'}).click();
    await panel.getByRole('button',{name:'All',exact:true}).click();
    await p.waitForTimeout(620);
    const original=await field.inputValue();
@@ -201,7 +192,21 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await bubble.waitFor();
  assert.ok((await bubble.innerText()).includes('see you tonight'));
  assert.ok(packets.some(q=>q.text.replace(/\u00a0/g,' ')==='see you tonight :mp_black_heart:' && q.dm==='test-dm'),'emoji serializes normally, keeps DM route: '+JSON.stringify(packets));
+ if(process.env.MP_LONG_HISTORY){
+   const y=await p.evaluate(()=>{
+     const root=document.scrollingElement;
+     window.scrollTo({top:root.scrollHeight-root.clientHeight-260,behavior:'instant'});
+     return root.scrollTop;
+   });
+   await toggle.tap();
+   await panel.waitFor({state:'visible'});
+   await p.waitForTimeout(600);
+   assert.ok(Math.abs(y-await p.evaluate(()=>document.scrollingElement.scrollTop))<2,'opening while reading older messages preserves the reading position');
+   await toggle.tap();
+   await panel.waitFor({state:'hidden'});
+   assert.ok(Math.abs(y-await p.evaluate(()=>document.scrollingElement.scrollTop))<2,'closing also preserves the reading position');
+ }
  assert.deepEqual(errors,[]);
- console.log('61 v61 emoji, category pills, brand and alias search, lift/restore, inline DM send');
+ console.log('61 v61 emoji, category pills, native scroll without timeline transforms, lift/restore, inline DM send');
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
