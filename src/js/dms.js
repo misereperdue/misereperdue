@@ -156,6 +156,7 @@
   /* The OpenMLS beta owns a separate composer and history. Its UI never
      passes decrypted text to this ordinary DM module or the chat Worker. */
   var privateFrame=null, privateThread=null, privateChoice=new Map();
+  var privateSpinnerUntil=0, privateSpinnerTimer=0, privateInviteSerial=0, privateInviteRow=null;
   function privateAllowed(){return document.documentElement.dataset.privateChatPreview==="1";}
   function privateSupported(t){return !!(t && ((t.kind==="dm" && t.members?.length===2)||(t.kind==="group" && document.documentElement.dataset.privateGroupPreview==="1" && t.members?.length>=2)));}
   function privateAccount(){
@@ -188,7 +189,10 @@
     var on=privateSelected();
     button.setAttribute("aria-pressed",String(on));
     button.setAttribute("aria-label",on?"Turn off encrypted mode":"Turn on encrypted mode");
-    button.classList.toggle("is-on",on);
+    var spinning=on&&Date.now()<privateSpinnerUntil;
+    button.setAttribute("aria-busy",String(spinning));
+    button.classList.toggle("is-loading",spinning);
+    button.classList.toggle("is-on",on&&!spinning);
   }
   function clearPrivateFrame(){
     privateFrame?.remove();privateFrame=null;privateThread=null;
@@ -218,7 +222,97 @@
   function privateInboxControl(){
     if(!privateAllowed()||!privateAccount())return "";
     return '<button type="button" class="dmx-private-toggle" data-act="private-beta" aria-pressed="false" aria-label="Turn on encrypted mode">'+
-      '<svg viewBox="0 0 24 24" aria-hidden="true" data-ph="skip"><rect x="5.5" y="10.5" width="13" height="10" rx="3"/><path d="M8.5 10.5v-3a3.5 3.5 0 1 1 7 0v3M12 14.5v2"/></svg></button>';
+      '<span class="mp-cd-box dmx-private-material" aria-hidden="true"><svg viewBox="0 0 24 24" data-ph="skip"><rect x="5.5" y="10.5" width="13" height="10" rx="3"/><path d="M8.5 10.5v-3a3.5 3.5 0 1 1 7 0v3M12 14.5v2"/></svg><i class="dmx-private-spin"></i><span class="dmx-private-label">Encryption on <small>Beta</small></span></span></button>';
+  }
+  function privateMember(user){
+    return Number.isSafeInteger(user?.numId)&&user.numId>=0&&typeof user.username==="string" ?
+      "u"+user.numId+":"+low(user.username) : "";
+  }
+  async function privateDirectStatus(id,token){
+    var t=thread(id), who=privateMember(me());
+    var members=t?.members?.map(privateMember);
+    if(t?.kind!=="dm"||members?.length!==2||!who||!members.includes(who))throw Error("Thread not ready");
+    var peer=members.find(function (m){return m&&m!==who;});
+    if(!peer||!token)throw Error("Account not ready");
+    var signal=new AbortController(), timer=setTimeout(function(){signal.abort();},7000);
+    try{
+      var response=await fetch("/api/private/rooms",{headers:{Authorization:"Bearer "+token},credentials:"omit",redirect:"error",cache:"no-store",signal:signal.signal});
+      if(!response.ok)throw Error("Encryption not available");
+      var list=await response.json();
+      if(list.who!==who||!Array.isArray(list.rooms))throw Error("Account changed");
+      var room=list.rooms.find(function(r){
+        return (r.a===who&&r.b===peer)||(r.a===peer&&r.b===who);
+      });
+      return !room?"invite":room.ready===true||room.ready===1?"ready":room.b===who?"accept":"pending";
+    }finally{clearTimeout(timer);}
+  }
+  function privateInviteOperation(id,action){
+    return new Promise(function(resolve,reject){
+      var frame=document.createElement("iframe"), timer;
+      var nonce=crypto.randomUUID().replaceAll("-","");
+      frame.hidden=true;frame.title="Encrypted DM invitation";frame.referrerPolicy="same-origin";
+      frame.src="/chat-private-frame#inbox/"+action+"/"+encodeURIComponent(id)+"/"+nonce;
+      function done(error){
+        clearTimeout(timer);window.removeEventListener("message",read);frame.remove();
+        if(error)reject(error);else resolve();
+      }
+      function read(event){
+        if(event.origin!==location.origin||event.source!==frame.contentWindow||event.data?.type!=="mp-private-inbox"||event.data.nonce!==nonce)return;
+        done(event.data.ok===true?null:Error("Invitation unavailable"));
+      }
+      window.addEventListener("message",read);
+      timer=setTimeout(function(){done(Error("Invitation timed out"));},12000);
+      document.body.append(frame);
+    });
+  }
+  var PRIVATE_ROW_LABELS={checking:"Checking…",invite:"Invite user",accept:"Accept invite",pending:"Invite sent",ready:"Open encrypted DM",retry:"Try again"};
+  function paintPrivateInviteRow(){
+    pane?.querySelectorAll(".dmx-inbox-rows [data-open]").forEach(function(row){
+      var selected=privateSelected()&&privateInviteRow?.id===row.dataset.open;
+      var state=selected?privateInviteRow.state:"";
+      var chip=row.querySelector(".dmx-private-row-state");
+      if(!chip)return;
+      if(row.dataset.privateInvite===(state||undefined))return;
+      if(state){
+        row.dataset.privateInvite=state;
+        row.setAttribute("aria-label",(row.querySelector(".dmx-row-m b")?.textContent||"Direct message")+" · "+PRIVATE_ROW_LABELS[state]);
+        chip.textContent=PRIVATE_ROW_LABELS[state];
+      }else{
+        delete row.dataset.privateInvite;
+        row.removeAttribute("aria-label");
+        chip.textContent="";
+      }
+    });
+  }
+  async function gatePrivateDirect(id,animate,origin){
+    var account=privateAccount(),token=localStorage.getItem("chat_token");
+    var prior=privateInviteRow?.id===id?privateInviteRow.state:"";
+    if(prior==="checking")return;
+    var serial=++privateInviteSerial;
+    function current(){return serial===privateInviteSerial&&privateAccount()===account&&localStorage.getItem("chat_token")===token&&privateSelected()&&S.mode==="dms"&&!S.cur;}
+    function state(value){privateInviteRow={id:id,state:value};paintPrivateInviteRow();}
+    state("checking");
+    try{
+      if(!thread(id))await load();
+      if(!current())return;
+      if(thread(id)?.kind==="group"){privateInviteRow=null;return openThread(id,animate,origin,true);}
+      var result=await privateDirectStatus(id,token);
+      if(!current())return;
+      if(result==="ready"){
+        privateInviteRow=null;
+        return openThread(id,animate,origin,true);
+      }
+      if((result==="invite"||result==="accept")&&prior===result&&origin?.matches("[data-open]")){
+        await privateInviteOperation(id,result);
+        if(!current())return;
+        result=await privateDirectStatus(id,token);
+        if(!current())return;
+      }
+      state(result);
+      if(result==="pending")toast("Invite sent. They can accept from Chats with encryption on.");
+    }catch(_){
+      if(current()){state("retry");toast("Couldn’t check encryption. Tap the chat to try again.");}
+    }
   }
   /* ---------- shell ---------- */
   var inboxTouchUntil = 0, inboxTouchRefresh = 0;
@@ -786,7 +880,7 @@
       var otherFaces = inboxGroupFaces(members.slice(3), 17, true);
       return '<button type="button" class="dmx-row' + (n ? ' unread' : '') + '" data-open="' + esc(t.id) + '">' + icon
         + '<span class="dmx-row-m"><b>' + esc(title(t)) + '</b><small>' + esc(prefix) + previewText(snippet) + '</small>' + otherFaces + '</span><span class="dmx-row-r">'
-        + (time ? '<small class="dmx-recent-time">' + I.recent + '<span>' + ago(time) + '</span></small>' : '') + (n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span></button>';
+        + (time ? '<small class="dmx-recent-time">' + I.recent + '<span>' + ago(time) + '</span></small>' : '') + (n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span><span class="mp-cd-box dmx-private-row-state" role="status"></span></button>';
     }).join("");
     var list = pane.querySelector(".dmx-inbox-rows");
     if (!list) {
@@ -810,6 +904,7 @@
       + (rows || (loadError ? '' : !inboxReady ? '<div class="dmx-inbox-loading" role="status"><span>Loading conversations…</span></div>' :
         '<p class="dmx-empty">' + (inboxFilter === "groups" ? "No group chats yet." : inboxFilter === "dms" ? "No direct messages yet." : "No conversations yet.") + '</p>'));
     if (list._lastMarkup !== content) { stopInboxWink(); list.innerHTML = content; list._lastMarkup = content; }
+    paintPrivateInviteRow();
     mountInboxWink();
     paintGlobePresence();
     queueWarmThread();
@@ -913,7 +1008,11 @@
   }
 
   /* ---------- thread ---------- */
-  function openThread(id, animate, origin) {
+  function openThread(id, animate, origin, encryptedReady) {
+    if(!encryptedReady&&privateSelected()&&thread(id)?.kind!=="group"){
+      if(S.cur)setMode("dms");
+      return gatePrivateDirect(id,animate,origin);
+    }
     var tile = animate === false ? null : captureChatTile(origin);
     if(privateFrame)clearPrivateFrame();
     cancelChatMotion();
@@ -1194,8 +1293,13 @@
     if (a === "profile" && t && b.dataset.user) return C().openUserSheet?.(b.dataset.user, b);
     if (a === "edit" && t) return toggleDrop(t);
     if(a==="private-beta" && !S.cur && S.mode==="dms" && privateAllowed()){
-      setPrivateChoice(!privateSelected());
-      paintPrivateToggle(b);
+      var turnOn=!privateSelected();
+      clearTimeout(privateSpinnerTimer);
+      privateSpinnerUntil=turnOn?Date.now()+900:0;
+      ++privateInviteSerial;privateInviteRow=null;
+      setPrivateChoice(turnOn);
+      paintPrivateToggle(b);paintPrivateInviteRow();
+      if(turnOn)privateSpinnerTimer=setTimeout(function(){paintPrivateToggle(pane?.querySelector(".dmx-private-toggle"));},920);
       return;
     }
     if (a === "notifications" && t && !b.disabled) return toggleNotifications(t);
