@@ -85,7 +85,8 @@ const fixtures=[
    assert.equal(await p.evaluate(()=>MPDM.target()),null,'hold does not enter thread');
    assert.equal(await menu.getByRole('button',{name:'Delete',exact:true}).count(),0);
    assert.ok(await menu.getByRole('button',{name:'Leave group',exact:true}).isVisible());
-   assert.equal((await menu.textContent()).trim(),'Remove from this inbox? Your chat history stays.');
+   assert.equal((await menu.textContent()).trim(),'');
+   assert.ok(await menu.getByRole('button',{name:'Pin',exact:true}).locator('[data-inbox-icon="pin"]').count());
    const bare=await menu.evaluate(el=>[el,...el.querySelectorAll('button')].every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'));
    assert.ok(bare);
    const treatment=await menu.evaluate(el=>{
@@ -122,9 +123,7 @@ const fixtures=[
    await solo.focus();await solo.press('Shift+F10');await menu.waitFor();
    assert.equal(await menu.getByRole('button',{name:'Leave group',exact:true}).count(),0);
    await menu.getByRole('button',{name:'Delete',exact:true}).click();
-   await menu.getByText('Remove from this inbox?',{exact:false}).waitFor();
-   assert.equal(await menu.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
-   await menu.getByRole('button',{name:'Delete from inbox',exact:true}).click();
+   await menu.waitFor({state:'hidden'});
    await solo.waitFor({state:'hidden'});
    await chats.waitFor({state:'hidden'});
    assert.deepEqual(leaves,[]);
@@ -133,7 +132,10 @@ const fixtures=[
    await p.evaluate(ts=>document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_msg',threadId:'solo-1',m:{id:'fresh',text:'New',ts,user:'solo'}}})),now+1000);
    await solo.waitFor();assert.match(await solo.textContent(),/New/);
    await group.focus();await group.press('Shift+F10');await menu.waitFor();
-   await menu.getByRole('button',{name:'Unpin',exact:true}).click();
+   const unpin=menu.getByRole('button',{name:'Unpin',exact:true});
+   assert.ok(await unpin.locator('[data-inbox-icon="unpin"] [stroke-width="1.65"]').count());
+   if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-unpin.png')});
+   await unpin.click();
    await pinned.waitFor({state:'hidden'});
    await p.emulateMedia({reducedMotion:'reduce'});
    await group.focus();await group.press('Shift+F10');await menu.waitFor();
