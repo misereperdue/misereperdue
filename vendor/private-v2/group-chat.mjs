@@ -1,5 +1,5 @@
 import init,{FixtureDevice} from '../private-v1/mp_openmls_fixture.js';
-import {session} from './session.mjs';
+import {session,localGroupArchive} from './session.mjs';
 
 export function mountGroup(thread){
   const $=id=>document.getElementById(id), lifecycle=new AbortController();
@@ -7,7 +7,7 @@ export function mountGroup(thread){
   const submit=$('send').querySelector('button'), encode=new TextEncoder(),decode=new TextDecoder('utf-8',{fatal:true});
   const validRevision=v=>Number.isSafeInteger(v)&&v>=0;
   const code=v=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v);
-  let state=null,box=null,busy=false,canSend=false,rendered=-1,initialized=false;
+  let state=null,box=null,busy=false,canSend=false,rendered=-1,initialized=false,archive=null;
   const status=text=>$('status').textContent=text;
   const conceal=()=>{canSend=false;submit.disabled=true;$('conversation').hidden=true;$('verify').hidden=true;};
   const show=()=>{canSend=true;$('conversation').hidden=false;};
@@ -50,7 +50,7 @@ export function mountGroup(thread){
     if(!state||state.revision!==next.revision){
       conceal();
       if(state)input.value=''; // Do not send an old draft to a changed audience.
-      rendered=-1;$('messages').replaceChildren();
+      rendered=-1;archive=null;$('messages').replaceChildren();
       box=session(thread,'u'+next.account,request,next.revision);
     }
     state=next;
@@ -91,7 +91,9 @@ export function mountGroup(thread){
     if(cursor!==rendered){
       const log=$('messages'),bottom=document.scrollingElement;
       const stay=bottom.scrollHeight-bottom.scrollTop-bottom.clientHeight<60||rendered<0;
-      const rows=await box.history(),frag=document.createDocumentFragment();
+      if(!archive)archive=await localGroupArchive(thread,'u'+state.account,state.revision);
+      const rows=[...archive,...await box.history()],frag=document.createDocumentFragment();
+      if(lifecycle.signal.aborted||token!==localStorage.getItem('chat_token'))return;
       for(const row of rows){
         const article=document.createElement('article'),p=document.createElement('p'),tag=document.createElement('small');
         p.dir='auto';p.textContent=decode.decode(row.body);tag.textContent='Encrypted';

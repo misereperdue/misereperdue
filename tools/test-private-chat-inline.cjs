@@ -129,6 +129,7 @@ const server=http.createServer(async(req,res)=>{
    await frames[0].getByRole('button',{name:'Prepare encrypted group'}).click();
    assert.notEqual(await verify(frames.slice(0,2)),before);
    await sendText('isolated group renewed secret',frames.slice(0,2));
+   for(const frame of frames.slice(0,2))await frame.getByText('isolated group mlstest message',{exact:true}).waitFor({timeout:3000});
    assert.equal(await frames[2].getByText('isolated group renewed secret').count(),0);
    assert.deepEqual(errors,[]);
    if(process.env.MP_INLINE_SHOT)await pages[0].screenshot({path:process.env.MP_INLINE_SHOT});

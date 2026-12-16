@@ -324,3 +324,34 @@ export function session(thread,device,request,groupRevision=null){
     })
   };
 }
+
+// Membership revocation always stops remote fetches. A currently verified
+// member may still read earlier messages already decrypted on this browser.
+// Never ask the relay for an earlier epoch or show it to a different account.
+export async function localGroupArchive(thread,device,before){
+  const db=await new Promise((resolve,reject)=>{
+    const r=indexedDB.open('mp-private-beta-v1',2);
+    r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+  });
+  let keys;
+  try{
+    keys=await new Promise((resolve,reject)=>{
+      const r=db.transaction('sessions').objectStore('sessions').getAllKeys();
+      r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+    });
+  }finally{db.close();}
+  const revisions=[];
+  for(const key of keys){
+    if(typeof key!=='string')continue;
+    let tag,id,actor,rev;
+    try{[tag,id,actor,rev]=JSON.parse(key);}catch{continue;}
+    if(tag==='mp-group-v1'&&id===thread&&actor===device&&Number.isSafeInteger(rev)&&rev>=0&&rev<before)revisions.push(rev);
+  }
+  const localOnly=()=>fail('Archived messages never use the network');
+  const history=[];
+  for(const rev of revisions.sort((a,b)=>a-b)){
+    const prior=session(thread,device,localOnly,rev);
+    if((await prior.status()).verified)history.push(...await prior.history());
+  }
+  return history;
+}
