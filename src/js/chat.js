@@ -375,7 +375,7 @@
       [[7,6,1.1],[18,21,.9],[31,5,.8],[43,19,1.25],[59,4,1],[68,19,.85],[83,5,1],[94,22,1.15],[109,9,1.15]],
       [[4,16,1.5],[23,5,1.95],[49,22,1.6],[62,7,1.35],[77,20,2],[98,5,1.7],[114,19,1.35]]
     ];
-    return '<svg class="mp-every-stars" viewBox="0 0 118 26" aria-hidden="true">' +
+    return '<svg class="mp-every-stars" data-ph="skip" viewBox="0 0 118 26" aria-hidden="true">' +
       glowBands.map(function (band, layer) {
         return '<g class="mp-every-drift ' + (layer ? "is-near" : "is-far") + '">' + band.map(function (p, i) {
           var duration = (2.4 + ((i * 13 + layer * 9) % 23) / 10).toFixed(1);
@@ -10282,6 +10282,11 @@
     (window.MPChat.badgeHTML = M),
     (window.MPChat.avatarNode = J),
     (window.MPChat.badgeFor = P),
+    (window.MPChat.nameBadgeHTML = function (user) {
+      if (!user) return "";
+      var gem = Object.keys(GEM).find(function (id) { return Array.isArray(user.powersOn) && user.powersOn.includes(id); });
+      return gem ? mpCharm(gem) : P(user);
+    }),
     (window.MPChat.pwApply = function (el, user, look) { try { mpPwApply(el, user, look); } catch (e) {} }),
     /* Globe composer (#462): the chat GIF picker and music search, reused */
     (window.MPChat.gifPicker = function (box, close, onPick) { box.innerHTML = mpGifForm(); mpGifWire(box, close, onPick); }),

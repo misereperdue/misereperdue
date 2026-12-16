@@ -41,6 +41,7 @@ async function context(browser, extraInit, arg) {
     if (u.pathname === '/api/me') d = { ok: true, user: me };
     else if (u.pathname === '/api/messages') d = { ok: true, messages: [], badges: {} };
     else if (u.pathname === '/api/vip') d = { ok: true, vip: false, status: null, checkoutProvider: 'stripe' };
+    else if (u.pathname === '/api/powers') d={ok:true,catalog:['aura','halo','ink','echo','sphere','rgb','glitch'].map((id,i)=>({id,name:id,price:100+i*140})),owned:[]};
     else if (u.pathname === '/api/stripe/config') d = { ok: true, enabled: true, publishableKey: 'pk_live_test', currency: 'cad' };
     else if (u.pathname === '/api/stripe/intent' && body && body.product === 'stars') {
       const sub = { 500: 499, 1100: 999, 2400: 1999, 6500: 4999 }[body.pack] || 999;
@@ -125,10 +126,25 @@ const sheet = (p) => p.locator('.mp-checkout-page .pay');
   assert.equal(await promoBox.evaluate(el=>{
     const sample=document.createElement('span');
     sample.className='mp-cd-box';el.parentElement.append(sample);
-    const styles=getComputedStyle(sample), actual=getComputedStyle(el);
+    const styles=getComputedStyle(sample), actual=getComputedStyle(el.querySelector(".mp-cd-box"));
     const same=styles.backgroundColor===actual.backgroundColor&&styles.boxShadow===actual.boxShadow;
-    sample.remove();return same && el.getBoundingClientRect().height>=44 && actual.boxShadow!=='none';
+    sample.remove();return same && el.getBoundingClientRect().height>=44 && el.querySelector(".mp-cd-box").getBoundingClientRect().height<40 && actual.boxShadow!=='none';
   }),true,'Add promo code reuses the Shop countdown material with a full touch target');
+  const powers=sheet(p).locator('.pay-powers-lead');
+  const rail=powers.locator('.pay-pow-row');
+  await powers.waitFor();
+  assert.equal(await powers.evaluate(el=>el===el.parentElement.firstElementChild),true);
+  assert.equal(await sheet(p).getByText('What you can unlock with Stars',{exact:true}).count(),0);
+  const across=await rail.evaluate(el=>el.scrollWidth>el.clientWidth);
+  assert.equal(across,true);
+  await p.waitForFunction(()=>document.querySelector('.pay-pow-row').scrollLeft>0,null,{timeout:8000});
+  await powers.getByRole('button',{name:'Pause Powers carousel'}).click();
+  await powers.getByRole('button',{name:'Play Powers carousel'}).waitFor();
+  const checkoutScroll=page.locator('.mp-checkout-scroll'), heading=page.locator('.mp-checkout-head');
+  const y=(await heading.boundingBox()).y;
+  await checkoutScroll.evaluate(el=>{el.scrollTop=200;});
+  assert.ok(await checkoutScroll.evaluate(el=>el.scrollTop>0),'checkout content scrolls');
+  assert.equal((await heading.boundingBox()).y,y,'header never travels with scrolling content');
   const email=sheet(p).getByRole('textbox',{name:'Email for your receipt'});
   await email.fill('draft@example.com');
   await summary.getByRole('button',{name:'Add promo code'}).click();

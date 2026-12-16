@@ -13908,7 +13908,11 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 .dmx-room-online[hidden]{display:none}
 .dmx-room-faces{display:flex;align-items:center;isolation:isolate}
 .dmx-room-faces:empty{display:none}
-.dmx-room-faces .dmx-av+.dmx-av{margin-inline-start:-8px}
+.dmx-room-faces .dmx-room-avatar{position:relative;flex:none;border-radius:50%;object-fit:cover}
+.dmx-room-avatar:first-child{z-index:3}
+.dmx-room-avatar:nth-child(2){z-index:2}
+.dmx-room-avatar:nth-child(3){z-index:1}
+.dmx-room-faces .dmx-room-avatar+.dmx-room-avatar{margin-inline-start:-11px}
 .dmx-room-extra{color:var(--muted)}
 .dmx-presence-dot{position:relative;display:inline-block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--muted)}
 .dmx-presence-dot.is-live{background:#30d158}
@@ -13921,6 +13925,10 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 /* Use the same single line in the live header and the morph. Align the etched boxes with the rendered lowercase name, not its taller line box. */
 .dmx-head-t.dmx-solo-meta{--dmx-solo-line:20px;--s-dmx-solo-gap:calc(var(--s-2) - 2px);display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;gap:var(--s-dmx-solo-gap);block-size:var(--dmx-solo-line);white-space:nowrap}
 .dmx-solo-meta>b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;block-size:var(--dmx-solo-line);line-height:var(--dmx-solo-line)}
+.dmx-solo-badge{display:inline-flex;flex:none;align-items:center;justify-content:center;width:16px;height:16px;line-height:1}
+.dmx-solo-badge[hidden]{display:none}
+.dmx-solo-badge :is(.mp-charm,.chat-badge){--gem-size:15px;width:15px;height:15px;margin:0;display:inline-grid;place-items:center}
+.dmx-solo-badge .mp-gem{--gem-size:15px}
 .dmx-solo-chips{display:inline-flex;flex:none;align-items:center;gap:var(--s-1);block-size:var(--dmx-solo-line);position:relative;inset-block-start:1.5px}
 .dmx-solo-chip.mp-cd-box{box-sizing:border-box;display:inline-flex;flex:none;align-items:center;justify-content:center;min-width:0;block-size:var(--dmx-solo-line);padding:0 var(--s-2)}
 .dmx-solo-chip.dmx-solo-id{color:var(--ink);font:650 var(--t-caption)/1 var(--font);font-variant-numeric:tabular-nums}
@@ -14250,18 +14258,19 @@ html[data-theme="dark"] .chat-plus-launch>.chat-pmenu-row:is([data-act="media"],
 html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .mp-checkout-page{
  position:fixed;z-index:2147483000;inset:var(--checkout-top,0) 0 auto;height:100dvh;height:var(--checkout-vp,100dvh);
- overflow:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--bg);color:var(--ink);color-scheme:light;
+ display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;box-sizing:border-box;background:var(--bg);color:var(--ink);color-scheme:light;
  --checkout-pad-left:max(var(--s-4),env(safe-area-inset-left,0px));--checkout-pad-right:max(var(--s-4),env(safe-area-inset-right,0px));--checkout-pad-bottom:max(var(--s-6),env(safe-area-inset-bottom,0px));
- padding:env(safe-area-inset-top,0px) var(--checkout-pad-right) var(--checkout-pad-bottom) var(--checkout-pad-left);
+ padding-top:env(safe-area-inset-top,0px);
 }
 [data-theme="dark"] .mp-checkout-page{color-scheme:dark}
-.mp-checkout-head,.mp-checkout-page>.pay{width:min(100%,480px);box-sizing:border-box;margin-inline:auto}
-.mp-checkout-head{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:var(--s-2);min-height:56px;background:var(--bg)}
+.mp-checkout-head,.mp-checkout-scroll>.pay{width:min(100%,480px);box-sizing:border-box;margin-inline:auto}
+.mp-checkout-scroll{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 var(--checkout-pad-right) var(--checkout-pad-bottom) var(--checkout-pad-left)}
+.mp-checkout-head{z-index:2;display:grid;padding-inline:var(--checkout-pad-left) var(--checkout-pad-right);grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:var(--s-2);min-height:56px;background:var(--bg)}
 .mp-checkout-head button{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;padding:0;background:var(--fill);color:var(--ink)}
 .mp-checkout-head button svg{width:22px;height:22px}
 .mp-checkout-head button:active{transform:scale(.96)}
 .mp-checkout-head h1{margin:0;text-align:center;outline:0;font:690 var(--t-title)/1.2 var(--font)}
-.mp-checkout-page>.pay{--t-hero:29px;gap:var(--s-3);padding:var(--s-4) 0 var(--s-2)}
+.mp-checkout-scroll>.pay{--t-hero:29px;gap:var(--s-3);padding:var(--s-4) 0 var(--s-2)}
 .pay-section-title{margin:0;color:var(--ink);font:680 var(--t-headline)/1.25 var(--font);letter-spacing:-.015em}
 .pay-order{display:grid;gap:var(--s-3);padding:var(--s-4);border-radius:var(--r-3);background:var(--fill)}
 .pay-order-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2)}
@@ -14292,7 +14301,8 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .pay-promo-action:hover{text-decoration:underline;text-underline-offset:3px}
 .pay-promo-action:active{opacity:.7}
 .pay-promo-action:not(.mp-cd-box){background:transparent;border-radius:var(--r-2)}
-.pay-promo-toggle{padding-inline:var(--s-3)}
+.pay-promo-action.pay-promo-toggle{padding:0;font-size:var(--t-small)}
+.pay-promo-toggle .mp-cd-box{align-items:center;min-height:28px;padding:2px var(--s-2)}
 .pay-promo-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-1) var(--s-2);margin-top:var(--s-2)}
 .pay-order .pay-promo-fields .pay-f{background:var(--bg);text-transform:uppercase}
 .pay-promo-fields .pay-f::placeholder{text-transform:none}
@@ -14301,7 +14311,12 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .pay-billing{display:grid;gap:var(--s-2)}
 .pay-billing .pay-loc-note{display:none}
 .pay-delivery-title,.pay-payment-title{margin-top:var(--s-1)}
-.pay-pow-more summary{min-height:44px;line-height:44px;font-size:var(--t-small);color:var(--muted);cursor:pointer}
+.pay-powers-lead{min-width:0}
+.pay-pow-head{display:flex;align-items:center;justify-content:space-between;min-height:34px;padding-inline:var(--s-1)}
+.pay-pow-head .pay-pow-h{padding:0}
+.pay-pow-motion{display:grid;place-items:center;min-width:44px;min-height:44px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.pay-pow-motion svg{width:16px;height:16px}
+.pay-powers-lead .pay-pow-row{position:relative;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain}
 .mp-checkout-page .pay-details{display:grid;background:none;border-radius:0;padding:0;gap:var(--s-2)}
 .pay-dgroup{min-width:0;background:var(--fill);border-radius:var(--r-3)}
 .pay-dgroup .pay-drow{min-height:54px;border-radius:inherit}

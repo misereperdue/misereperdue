@@ -26,3 +26,6 @@ Run `tools/test-profile-tap-touch.cjs` to open a Globe author’s profile, tap *
 
 ### Checkout order summary, delivery bubbles and touch focus
 Use `tools/test-pay-sheet.cjs` with synthetic Stripe and Worker responses. Check Shop and Bag entry and exit, swiping over a field versus tapping it, promo apply/invalid/remove, receipt-email draft retention, discount/totals and full-width payment methods. Confirm the Shop countdown material on the promo button and separate inset shipping, address and email groups without dividers. Review transparent product images in light and dark. Native iPhone keyboard and wallet still need device verification.
+
+### Stars checkout carousel and chat info pills
+Regression checks: `tools/test-pay-sheet.cjs` covers a moving Powers rail above the order, its pause control, the stable header during vertical scrolling, and the smaller etched promo control. `tools/test-profile-tap-touch.cjs` checks the solo display badge and stacked Globe presence while preserving up-swipe dismissal and DM routing. `tools/test-chat-mini-link-and-powers.cjs` checks that the legacy icon updater leaves all 16 Everypower stars in place and that reduced motion stays static.
