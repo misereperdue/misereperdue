@@ -2909,6 +2909,7 @@
     a.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.isComposing&&!ev.shiftKey&&!ev.defaultPrevented&&!matchMedia("(pointer:coarse)").matches){ev.preventDefault();n.requestSubmit();}});
     a.addEventListener("input", rt);
     mpMention(a);
+    window.MPChatEmoji?.mount(c,a);
     /* Keyboard in chat (per dc, Dec 6d, from the screen recording). On the iPhone the page slides up by itself when
        the keyboard opens (iOS pans the screen to the field) and that slide can't be switched off. Lifting the box
        ourselves on top of that slide threw it to the top of the screen and then back down, and the old offset put
@@ -2927,9 +2928,10 @@
     function kbRow() { return c.querySelector(".chat-inputrow"); }
     kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
     /* how far the box sits above its resting spot: the part of the screen hidden under the keyboard, plus a gap */
+    function composerFocused() { return document.activeElement === a || window.MPChatEmoji?.searchFocused(a); }
     function kbWant() {
       var v = window.visualViewport, row = kbRow();
-      if (!v || !row || document.activeElement !== a) return 0;
+      if (!v || !row || !composerFocused()) return 0;
       /* no on-screen keyboard (hardware keyboard, desktop) */
       var full = Math.max(window.innerHeight, (window.screen && screen.height) || 0);
       if (v.height > full - 150) return 0;
@@ -2983,7 +2985,7 @@
           r = 0;
           var w = kbWant();
           clearTimeout(KB.t);
-          var follows = iosAccessory && vv?.scale === 1 && KB.seen && document.activeElement === a;
+          var follows = iosAccessory && vv?.scale === 1 && KB.seen && composerFocused();
           var settlingReply = replyFocusTimer && vv && replyFocusHeight - vv.height > 90;
           if (follows) {
             chatKeyboardPan(vvTop(vv));
@@ -3012,11 +3014,13 @@
     }
     function l() {
       switchComposerLane();
-      var e = a.value.trim(), dmT = composerLane.startsWith("dm:") ? composerLane.slice(3) : null,
+      var e = (window.MPChatEmoji?.encode(a.value) ?? a.value).trim(), dmT = composerLane.startsWith("dm:") ? composerLane.slice(3) : null,
         to = composerLane.startsWith("whisper:") ? composerLane.slice(8) : null;
       if(!s?.username||!d||composerLane==="inbox"||(dmT&&!/^[a-z0-9-]{6,40}$/.test(dmT)))return;
       if (H.some(function (e) { return e.uploading; })) return;
+      if(e.length>500){a.setCustomValidity("Shorten the message to fit its custom emoji.");a.reportValidity();return;}
       if (e || h) {
+        window.MPChatEmoji?.close();
         var replyTo = !to && mpChatReplyEnabled && mpReplyDraft;
         setComposerReply(null);
         a.value = "";grow();
@@ -3237,7 +3241,7 @@
     if (vv) {
       vv.addEventListener("resize", keyboardFrame, kbWatch);
       vv.addEventListener("scroll", function () {
-        if (document.activeElement === a || KB.shift || html.classList.contains("mp-chat-keyboard-transit")) keyboardFrame();
+        if (composerFocused() || KB.shift || html.classList.contains("mp-chat-keyboard-transit")) keyboardFrame();
       }, kbWatch);
     }
     i();
