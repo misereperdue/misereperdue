@@ -33,7 +33,7 @@ var MPStars3D = (function () {
   return {
     tierFor: tierFor,
     mount: function (el) {
-      var mini=el.hasAttribute("data-checkout-model");
+      var mini=el.hasAttribute("data-checkout-model"), motionPreference=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)"), stopPreference;
       var dead = false,
         raf = 0,
         ro = null,
@@ -48,7 +48,7 @@ var MPStars3D = (function () {
       function noteReady() {
         if (painted) return;
         painted = true;
-        if(mini)el.setAttribute("data-checkout-model-ready","");
+        if(mini){el.setAttribute("data-checkout-model-ready","");el.dispatchEvent(new Event("mp-checkout-model-ready"));}
         try { window.dispatchEvent(new Event("mp-3d-ready")); } catch (_) {}
       }
       function kickLoop() {
@@ -61,7 +61,7 @@ var MPStars3D = (function () {
       window.addEventListener("mp-pay-open", kickLoop);
       document.addEventListener("visibilitychange", kickLoop);
       function fallback() {
-        if(mini){el.removeAttribute("data-checkout-model-ready");renderer?.domElement.remove();return;}
+        if(mini){if(dead)return;loop=null;if(raf)cancelAnimationFrame(raf);raf=0;el.removeAttribute("data-checkout-model-ready");el.setAttribute("data-checkout-model-failed","");renderer?.domElement.remove();return;}
         if (!dead) el.innerHTML = '<img src="' + fallbackSrc(el) + '" alt="Stars">';
       }
 
@@ -83,7 +83,12 @@ var MPStars3D = (function () {
       function build(THREE, RoomEnvironment, BGU) {
         var light = isLight(), lit = !1; // per dc: the coin keeps its dark-mode look in light mode too (only the backdrop follows the theme)
         var still = el.hasAttribute("data-still"); // single frame, used by tools/stars/render-stills.cjs
-        var reduce = mini || still || !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+        var reduce = still || !!motionPreference?.matches;
+        function syncMotion(){reduce=still || !!motionPreference?.matches;kickLoop();}
+        if(mini&&motionPreference){
+          motionPreference.addEventListener?.("change",syncMotion);
+          stopPreference=function(){motionPreference.removeEventListener?.("change",syncMotion);};
+        }
         var dpr = Math.max(1, window.devicePixelRatio || 1);
         try {
           // premultipliedAlpha off so the clear colour below can be the page colour while staying fully transparent
@@ -436,18 +441,18 @@ var MPStars3D = (function () {
           // redraws; touch and pack changes get the next frame without a wait.
           var active = dragging || pop || Math.abs(vYaw) > 0.002 || Math.abs(vPitch) > 0.002;
           if (!reduce && !inputActive && now < nextPaint - 2) { kickLoop(); return; }
-          var interval = 1000 / (active ? 60 : 30);
+          var interval = 1000 / (mini ? 24 : active ? 60 : 30);
           nextPaint = inputActive || now - nextPaint > interval ? now + interval : nextPaint + interval;
           inputActive = false;
           // Keep rotation and inertia close to the same speed on slow and fast displays.
-          var step = lastFrame ? Math.min(2, (now - lastFrame) / (1000 / 60)) : 1;
+          var step = lastFrame ? Math.min(mini ? 3 : 2, (now - lastFrame) / (1000 / 60)) : 1;
           lastFrame = now;
           if (!dragging && !reduce) {
             yaw += vYaw * step;
             vYaw *= Math.pow(0.955, step);
             vPitch = Math.pow(0.9, step) * (vPitch + 0.045 * (basePitch - pitch) * step);
             pitch += vPitch * step;
-            if (now - lastTouch > 2600 && Math.abs(vYaw) < 0.002) yaw += 0.0035 * step;
+            if (mini || (now - lastTouch > 2600 && Math.abs(vYaw) < 0.002)) yaw += (mini?.005:.0035) * step;
           }
           if (still) pitch = basePitch;
           turntable.rotation.set(pitch, yaw, 0, "XYZ");
@@ -486,6 +491,7 @@ var MPStars3D = (function () {
         if (ro) ro.disconnect();
         if (mo) mo.disconnect();
         if (stopIO) stopIO();
+        stopPreference?.();
         if (renderer)
           try {
             if (disposeScene) disposeScene();

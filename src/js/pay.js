@@ -410,12 +410,33 @@
   // for visible checkout content; WebGL never blocks quotes or payment controls.
   function checkoutModels(body) {
     var active={}, dead=false;
-    var specs={vip:["MPVip3D","vip3d.js?v=19"],mask:["MPMask3D","mask3d.js?v=10"],stars:["MPStars3D","stars3d.js?v=21"]};
+    var specs={vip:["MPVip3D","vip3d.js?v=20"],mask:["MPMask3D","mask3d.js?v=11"],stars:["MPStars3D","stars3d.js?v=22"]};
     function enqueue(entry, spec) {
+      function fail() {
+        if (dead || entry.closed || entry.el.hasAttribute("data-checkout-model-ready")) return;
+        // A still is reserved for unavailable WebGL, not used as a temporary
+        // placeholder. Commit to the fallback so it cannot swap later.
+        entry.closed=true;
+        clearTimeout(entry.deadline);
+        entry.abort?.abort();
+        entry.events?.abort();
+        entry.dispose?.();
+        entry.dispose=null;
+        entry.el.replaceChildren(entry.poster);
+        entry.el.setAttribute("data-checkout-model-failed","");
+      }
       function load() {
-        window.clearTimeout(entry.timer);entry.observer?.disconnect();
+        clearTimeout(entry.timer);
+        entry.observer?.disconnect();
         if (dead || !entry.el.isConnected) return;
-        function mount() { if (!dead && entry.el.isConnected && window[spec[0]]) entry.dispose=window[spec[0]].mount(entry.el); }
+        entry.events=new AbortController();
+        entry.el.addEventListener("mp-checkout-model-ready",function(){clearTimeout(entry.deadline);},{once:true,signal:entry.events.signal});
+        entry.deadline=setTimeout(fail,8500);
+        function mount() {
+          if (dead || entry.closed || !entry.el.isConnected) return;
+          try { if (!window[spec[0]]?.mount) return fail(); entry.dispose=window[spec[0]].mount(entry.el); }
+          catch (_) { fail(); }
+        }
         if (window[spec[0]]) { mount(); return; }
         var script=document.querySelector('script[data-lazy3d="'+spec[0]+'"]');
         if (!script) {
@@ -426,10 +447,14 @@
         }
         entry.abort=new AbortController();
         script.addEventListener("load",mount,{once:true,signal:entry.abort.signal});
+        script.addEventListener("error",fail,{once:true,signal:entry.abort.signal});
       }
-      function queue() { if (!entry.timer) entry.timer=setTimeout(load,140); }
+      function queue() { if (!entry.timer) entry.timer=setTimeout(load,0); }
       if(window.IntersectionObserver){
-        entry.observer=new IntersectionObserver(function(items){if(items.some(function(e){return e.isIntersecting;}))queue();});
+        entry.observer=new IntersectionObserver(function(items){
+          if(items.some(function(e){return e.isIntersecting;}))queue();
+          else if(entry.timer){clearTimeout(entry.timer);entry.timer=0;}
+        });
         entry.observer.observe(entry.el);
       } else queue();
     }
@@ -446,12 +471,12 @@
           }
           el.replaceWith(entry.el);
         } else {
-          active[kind]={el:el};
+          active[kind]={el:el,poster:el.querySelector("[data-checkout-poster]")};
           enqueue(active[kind],spec);
         }
       });
     }
-    function stop(){dead=true;Object.values(active).forEach(function(e){clearTimeout(e.timer);e.observer?.disconnect();e.abort?.abort();e.dispose?.();});active={};}
+    function stop(){dead=true;Object.values(active).forEach(function(e){clearTimeout(e.timer);clearTimeout(e.deadline);e.observer?.disconnect();e.abort?.abort();e.events?.abort();e.dispose?.();});active={};}
     return {refresh:refresh,stop:stop};
   }
   function orderItem(name, detail, src, amount, kind, pack) {
@@ -478,6 +503,7 @@
     var detail = vip ? "Membership" : "Digital delivery to your account";
     b.innerHTML = orderOpen(1) + '<div class="pay-hero">' + orderItem(labelFor(pack), detail, digitalArt(vip, pack), '', vip ? 'is-vip-preview' : 'is-stars-preview', pack) +
       '</div><div class="pay-row is-total"><span>Total</span><span class="pay-big is-wait"><span class="btn-spin"></span></span></div></section>';
+    sh.refreshModels();
     var stripe = null, sp = null, gen = 0, seen = {}, holdT = 0, powJ = null, emailDraft = savedMail(), quotePending = true;
     /* Tax follows the buyer's billing country + postal code (IP location is unreliable, e.g. iCloud Private Relay).
        Remembered on this device; paying waits until it is filled in. */

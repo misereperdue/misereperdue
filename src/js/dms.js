@@ -373,74 +373,42 @@
     if (!row?.isConnected || !row.matches(".dmx-row") || !canMoveChat()) return null;
     var rect = row.getBoundingClientRect();
     if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= innerHeight) return null;
-    var copy = row.cloneNode(true), preview = document.createElement("span");
-    preview.className = "dmx-open-preview-copy";
-    while (copy.firstChild) preview.append(copy.firstChild);
-    copy.append(preview);
-    // Keep the actual preview, not a painted screenshot or a second live world.
-    copy.querySelectorAll("canvas").forEach(function (node) { node.remove(); });
-    copy.removeAttribute("data-open");
-    copy.removeAttribute("data-act");
-    copy.tabIndex = -1;
-    return {rect:rect, copy:copy, preview:preview, radius:Math.min(rect.width/2,rect.height/2,parseFloat(getComputedStyle(row).borderTopLeftRadius)||0)};
+    return {rect:rect, radius:Math.min(rect.width/2,rect.height/2,parseFloat(getComputedStyle(row).borderTopLeftRadius)||0)};
   }
   function morphChatTile(snapshot, head) {
-    var contents = head?.firstElementChild;
-    if (!snapshot || !contents?.matches(".dmx-head-row") || !head.animate || !canMoveChat()) return false;
+    if (!snapshot || !head?.animate || !canMoveChat()) return false;
     var from = snapshot.rect, to = head.getBoundingClientRect();
     if (!to.width || !to.height) return false;
-    var skin = getComputedStyle(head);
-    var sx = to.width/from.width, sy = to.height/from.height;
-    var proxy = document.createElement("div"), face = document.createElement("div"), row = contents.cloneNode(true);
+    var proxy = document.createElement("div");
     proxy.className = "dmx-open-proxy";
     proxy.setAttribute("aria-hidden", "true");
     proxy.inert = true;
-    face.className = "dmx-open-destination";
-    row.querySelectorAll("[id]").forEach(function (node) { node.removeAttribute("id"); });
     Object.assign(proxy.style,{left:from.left+"px",top:from.top+"px",width:from.width+"px",height:from.height+"px",borderRadius:snapshot.radius+"px"});
-    // The traveling shell shrinks around its contents. Lay the pill face out
-    // at its real size so its controls, avatar and type land pixel-for-pixel.
-    Object.assign(face.style,{width:to.width+"px",height:to.height+"px",
-      transform:"scale("+(1/sx)+","+(1/sy)+")",background:skin.background,border:skin.border,boxShadow:skin.boxShadow});
-    face.append(row);
-    proxy.append(snapshot.copy, face);
     chat.append(proxy);
-    var last = "translate3d("+(to.left-from.left)+"px,"+(to.top-from.top)+"px,0) scale("+sx+","+sy+")";
-    var motions = [], flight, duration = 265, watchdog = 0, stopped = false;
-    function start(element, id, frames, easing) {
-      var motion = element.animate(frames,{duration:duration,easing:easing || "linear",fill:"both"});
-      motion.id = id;
-      motions.push(motion);
-      return motion;
-    }
+    var end = "translate3d("+(to.left-from.left)+"px,"+(to.top-from.top)+"px,0) scale("+to.width/from.width+","+to.height/from.height+")";
+    var motion, watchdog, stopped = false;
     function stop() {
-      if (stopped) return;
+      if(stopped)return;
       stopped = true;
       clearTimeout(watchdog);
       chatMotions.delete(stop);
-      if (flight) flight.onfinish = flight.oncancel = null;
-      motions.forEach(function (motion) { motion.cancel(); });
+      if(motion){motion.onfinish=motion.oncancel=null;motion.cancel();}
       proxy.remove();
     }
     try {
-      flight = start(proxy, "dm-chat-tile-morph", [
-        {transform:"translate3d(0,0,0)"},
-        {transform:last}
-      ], "cubic-bezier(.32,.12,.22,1)");
-      start(snapshot.copy,"dm-chat-preview-face",[{opacity:1},{opacity:1,offset:.22},{opacity:0,offset:.77},{opacity:0}]);
-      start(face,"dm-chat-pill-face",[{opacity:0},{opacity:0,offset:.22},{opacity:1,offset:.77},{opacity:1}]);
-      // Trade the text only once: no two copies of the name overlap in flight.
-      start(snapshot.preview,"dm-chat-preview-content",[{opacity:1},{opacity:1,offset:.08},{opacity:0,offset:.43},{opacity:0}]);
-      start(row,"dm-chat-pill-content",[{opacity:0},{opacity:0,offset:.43},{opacity:1,offset:.86},{opacity:1}]);
-      // Keep one silhouette on screen. Reveal the already interactive real
-      // pill in the same frame the matched shell is removed.
-      start(head,"dm-chat-pill-seat",[{opacity:0},{opacity:0}]);
-    } catch (_) { stop(); return false; }
+      // A decorative silhouette, not a duplicate inbox row or a replacement
+      // header. A stalled compositor starts it transparent; the real pill
+      // is visible and interactive independently of animation and history.
+      motion=proxy.animate([
+        {transform:"translate3d(0,0,0)",opacity:0,offset:0},
+        {transform:"translate3d("+((to.left-from.left)*.14)+"px,"+((to.top-from.top)*.14)+"px,0)",opacity:.48,offset:.14},
+        {transform:end,opacity:0,offset:1}
+      ],{duration:238,easing:"cubic-bezier(.22,.58,.3,1)",fill:"both"});
+      motion.id="dm-chat-tile-morph";
+    } catch (_) { stop();return false; }
     chatMotions.add(stop);
-    flight.onfinish = flight.oncancel = stop;
-    // WebKit can suspend the proxy's animation clock during a viewport
-    // change. A paint effect must never keep the real header hidden.
-    watchdog = setTimeout(stop, duration + 55);
+    motion.onfinish=motion.oncancel=stop;
+    watchdog=setTimeout(stop,270);
     return true;
   }
   function enterConversation(head, list, snapshot) {
@@ -455,7 +423,7 @@
     return new Promise(function (resolve) {
       // Let the browser paint the interactive shell before laying out an
       // immediately resolved history batch. The fetch still starts now.
-      var frame = 0, settled = false, watchdog = setTimeout(done, 90);
+      var frame = 0, settled = false, watchdog = setTimeout(done, 160);
       function done(){
         if (settled) return;
         settled = true;
@@ -887,7 +855,6 @@
     saveInbox();
     pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Chat</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div>';
     var list = chat.querySelector(".chat-msgs"), cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
-    var arrival = nextChatPaint();
     // Build and mask the interactive shell before changing lanes. History starts
     // now, but the tap can paint before cached scrolling or a large batch lays out.
     showChatSkeleton(list, !!cached || historySeen.has(id));
@@ -897,7 +864,7 @@
     // The warm timeline is already in memory; seat it now and reveal it on
     // the next layout frame, rather than waiting through the cold paint gate.
     if (cached) finishChatSkeleton(true);
-    syncThread(id,true,arrival);
+    syncThread(id,true,nextChatPaint());
     thread(id) || load();
   }
   function syncThread(id, initial, arrival) {
@@ -963,6 +930,28 @@
     });
     return html;
   }
+  var soloInkMetrics = new Map(), soloMeasure;
+  function seatSoloName(name) {
+    if(!name)return;
+    // Name and ID share the pill’s geometric axis with the badge and dot.
+    // Shift only text ink, not the accessory boxes, to account for each
+    // platform’s actual font metrics (including short lowercase handles).
+    var label = name.textContent, style = getComputedStyle(name),
+      font=[style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily].join(" "),
+      key=font+":"+label, shift=soloInkMetrics.get(key);
+    if(shift===undefined){
+      try {
+        soloMeasure ||= document.createElement("canvas").getContext("2d");
+        soloMeasure.font=font;soloMeasure.textBaseline="alphabetic";
+        var metrics=soloMeasure.measureText(label);
+        shift=(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent-metrics.fontBoundingBoxAscent+metrics.fontBoundingBoxDescent)/2;
+      } catch (_) {}
+      shift=Number.isFinite(shift)?Math.max(-3,Math.min(3,shift)):0;
+      if(soloInkMetrics.size>=100)soloInkMetrics.delete(soloInkMetrics.keys().next().value);
+      soloInkMetrics.set(key,shift);
+    }
+    name.style.setProperty("--dmx-ink-nudge",shift+"px");
+  }
   function renderHead(skipFilter) {
     var t = thread(S.cur), h = pane && pane.querySelector(".dmx-head-row");
     if (!t || !h) return;
@@ -977,9 +966,9 @@
     var heading=g?'<span class="dmx-head-t"><b>'+esc(title(t))+'</b><small class="dmx-group-counts" aria-label="'+groupStats+'">'+
       '<span class="dmx-count-members" aria-hidden="true">'+(window.MPGlassIcon?.('people')||I.group)+members+'</span>'+
       (online!==null?'<span class="dmx-count-online" aria-hidden="true"><i class="dmx-presence-dot'+(online>0?' is-live':'')+'"></i>'+online+'</span>':"")+'</small></span>':
-      '<span class="dmx-head-t dmx-solo-meta"><b>'+esc(title(t))+'</b><span class="dmx-solo-badge" hidden></span><span class="dmx-solo-chips">'+
-        (o1?.numId!=null?'<small class="mp-cd-box dmx-solo-chip dmx-solo-id" aria-label="User ID '+esc(o1.numId)+'">#'+esc(o1.numId)+'</small>':"")+
-        '<span class="mp-cd-box dmx-solo-chip dmx-solo-status" role="img" aria-label="'+label+'" title="'+label+'"><i class="dmx-presence-dot'+(person?' is-live':'')+'" data-status="'+esc(status)+'" aria-hidden="true"></i></span></span></span>';
+      '<span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">'+esc(title(t))+'</b><span class="dmx-solo-badge" hidden></span>'+
+        (o1?.numId!=null?'<small class="mp-cd-box dmx-solo-chip dmx-solo-id" aria-label="User ID '+esc(o1.numId)+'"><span class="dmx-solo-number">#'+esc(o1.numId)+'</span></small>':"")+
+        '<span class="mp-cd-box dmx-solo-chip dmx-solo-status" role="img" aria-label="'+label+'" title="'+label+'"><i class="dmx-presence-dot'+(person?' is-live':'')+'" data-status="'+esc(status)+'" aria-hidden="true"></i></span></span>';
     var key=t.id+":"+headAvatars(t)+":"+heading+":"+g+":"+open;
     var hParent=h.closest(".dmx-head");hParent?.classList.toggle("dmx-solo-head",!g);
     if(h._dmxHeadKey!==key){
@@ -990,6 +979,10 @@
         heading+(g?'</button>':'</span>')+
         (g?'<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options" aria-expanded="'+open+'">'+I.down+'</button>':"")+
         notifyBell(t.id,t.notificationsMuted);
+      if(!g){
+        seatSoloName(h.querySelector(".dmx-solo-name"));
+        seatSoloName(h.querySelector(".dmx-solo-number"));
+      }
       if(old===focus)h.querySelector(".dmx-notify")?.focus({preventScroll:true});
     }
     var badge = h.querySelector(".dmx-solo-badge");

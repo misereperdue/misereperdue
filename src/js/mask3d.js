@@ -2,7 +2,7 @@ var MPMask3D = (function () {
   "use strict";
   return {
     mount: function (e) {
-      var mini=e.hasAttribute("data-checkout-model");
+      var mini=e.hasAttribute("data-checkout-model"), reduce=mini&&matchMedia("(prefers-reduced-motion: reduce)");
       var t = !1,
         a = 0,
         r = null,
@@ -14,7 +14,7 @@ var MPMask3D = (function () {
         if (painted) return;
         painted = true;
         n.domElement.style.visibility = "";
-        if(mini)e.setAttribute("data-checkout-model-ready","");else if(still)still.remove();
+        if(mini){e.setAttribute("data-checkout-model-ready","");e.dispatchEvent(new Event("mp-checkout-model-ready"));}else if(still)still.remove();
         try { window.dispatchEvent(new Event("mp-3d-ready")); } catch (_) {}
       }
       function kickLoop() {
@@ -24,10 +24,11 @@ var MPMask3D = (function () {
         io=new IntersectionObserver(function(entries){inView=entries[0].isIntersecting;if(inView)kickLoop();});
         io.observe(e);
       }
+      if(reduce)reduce.addEventListener?.("change",kickLoop);
       window.addEventListener("mp-pay-open", kickLoop);
       document.addEventListener("visibilitychange", kickLoop);
       function o() {
-        if(mini){e.removeAttribute("data-checkout-model-ready");n?.domElement.remove();return;}
+        if(mini){if(t)return;loop=null;if(a)cancelAnimationFrame(a);a=0;e.removeAttribute("data-checkout-model-ready");e.setAttribute("data-checkout-model-failed","");n?.domElement.remove();return;}
         t || (e.innerHTML = '<img src="/img/mask-stage-studio.webp" alt="V_V Mask">');
       }
       return (
@@ -603,13 +604,18 @@ var MPMask3D = (function () {
                     }),
                     at.addEventListener("pointerup", rt),
                     at.addEventListener("pointercancel", rt));
-                  var nt = new i.Clock();
+                  var nt = new i.Clock(), lastMini=0, nextMini=0;
                   function ot() {
                     loop = ot;
                     a=0;
                     if (t) return;
                     if (sheetOpen()) { a = 0; return; }
-                    if(!mini)a = requestAnimationFrame(ot);
+                    if(!mini || !reduce.matches)a = requestAnimationFrame(ot);
+                    var now=performance.now();
+                    if(mini&&!reduce.matches&&now+2<nextMini)return;
+                    var step=mini&&lastMini?Math.min(3,(now-lastMini)/16.7):1;
+                    if(mini){lastMini=now;nextMini=now+1000/24;}
+                    if(mini&&!reduce.matches)Ne+=.005*step;
                     if (1) {
                       var e = nt.getElapsedTime();
                       if (!Ke&&!mini)
@@ -634,7 +640,7 @@ var MPMask3D = (function () {
                       radius = Math.max(radius, point.fromBufferAttribute(vertices, j).applyMatrix4(local).length());
                   });
                   h();
-                  textures.onLoad=function(){if(t)return;if(failedTextures){o();return;}ot();};
+                  textures.onLoad=function(){if(t)return;if(failedTextures){o();return;}loop=ot;kickLoop();};
                   if(mini)at.addEventListener("webglcontextlost",function(){if(!t)o();},{once:true});
                 })(i[0], i[1].RoomEnvironment, i[2].mergeVertices);
               } catch (e) {
@@ -644,6 +650,7 @@ var MPMask3D = (function () {
           .catch(o),
         function () {
           t = !0;
+          if(reduce)reduce.removeEventListener?.("change",kickLoop);
           window.removeEventListener("mp-pay-open", kickLoop);
           document.removeEventListener("visibilitychange", kickLoop);
           if (a) cancelAnimationFrame(a);

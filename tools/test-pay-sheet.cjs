@@ -74,6 +74,14 @@ async function model(p, kind) {
   if(process.env.MP_ASSERT_3D) {
     await art.locator('canvas').waitFor({state:'visible',timeout:18000});
     await p.waitForFunction(k=>document.querySelector('[data-checkout-model="'+k+'"]')?.hasAttribute('data-checkout-model-ready'),kind);
+    assert.equal(await art.locator('canvas').evaluate(e=>getComputedStyle(e).pointerEvents),'none','checkout 3D does not capture taps or drag');
+    assert.equal(await art.locator('[data-checkout-poster]').evaluate(e=>getComputedStyle(e).visibility),'hidden','no product photo overlays the render');
+    if(process.env.MP_ASSERT_SPIN) {
+      const before=await art.screenshot();
+      await p.waitForTimeout(320);
+      const after=await art.screenshot();
+      assert.notDeepEqual(before,after,'model rotates with no pointer input');
+    }
   }
 }
 
