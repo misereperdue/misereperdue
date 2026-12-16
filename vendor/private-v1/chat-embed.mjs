@@ -2,7 +2,7 @@
 // transport and its DOM never see this composition or its decoded history.
 import init,{FixtureDevice} from './mp_openmls_fixture.js';
 import {session} from '../private-v2/session.mjs?v=3';
-import {bridgeMixed} from '../private-v3/mixed-frame.mjs';
+import {bridgeMixed} from '../private-v3/mixed-frame.mjs?v=2';
 const $=id=>document.getElementById(id);
 const bytes=value=>new TextEncoder().encode(value);
 const asText=new TextDecoder('utf-8',{fatal:true});
@@ -13,6 +13,11 @@ const numericDevice=value=>/^u\d+$/.test(value||'');
 const memberIdentity=user=>Number.isSafeInteger(user?.numId)&&user.numId>=0&&typeof user.username==='string'
   ? 'u'+user.numId+':'+user.username.toLowerCase():null;
 const deviceOf=who=>String(who||'').split(':')[0];
+const verifyError=message=>{
+  $('verify-error').hidden=!message;
+  $('verify-error').textContent=message;
+  $('match').setAttribute('aria-invalid',String(!!message));
+};
 const textStatus=message=>$('status').textContent=message;
 const token=localStorage.getItem('chat_token');
 const lifecycle=new AbortController();
@@ -53,7 +58,7 @@ async function run(action){
     if(e.message==='account')unavailable('Sign in again to use encrypted mode.');
     else if(e.message==='device')unavailable('Use the browser that joined this conversation. Lost keys cannot be restored in this beta.');
     else if(e.message==='Device fingerprint mismatch'){
-      textStatus('The codes don’t match. Don’t send anything; compare both codes again.');
+      verifyError('The codes don’t match. Compare both codes again.');
     }else if(verified){
       $('retry').hidden=false;textStatus('Encrypted sync is blocked. Nothing was sent as an ordinary DM.');
     }else unavailable('Encrypted mode is unavailable right now. Nothing was sent as an ordinary DM.');
@@ -180,17 +185,18 @@ function start(groupId){
   }catch(_){}
   addEventListener('pagehide',()=>lifecycle.abort(),{once:true});
   addEventListener('storage',event=>{
-    if(event.key===null||event.key==='chat_token'){mixed?.clear();lifecycle.abort();$('messages').replaceChildren();$('send').reset();unavailable('Account changed. Close and reopen encrypted mode.');$('retry').hidden=true;}
+    if(event.key===null||event.key==='chat_token'){mixed?.clear();lifecycle.abort();$('messages').replaceChildren();$('send').reset();$('verify').reset();verifyError('');unavailable('Account changed. Close and reopen encrypted mode.');$('retry').hidden=true;}
   });
-  if(groupId){import('../private-v2/group-chat.mjs?v=3').then(m=>m.mountGroup(groupId,mixed),()=>unavailable('The group beta could not load.'));return;}
+  if(groupId){import('../private-v2/group-chat.mjs?v=4').then(m=>m.mountGroup(groupId,mixed),()=>unavailable('The group beta could not load.'));return;}
   $('invite').onclick=()=>run(invite);
   $('accept').onclick=()=>run(accept);
   $('retry').onclick=()=>run(discover);
+  $('match').addEventListener('input',()=>verifyError(''));
   $('verify').onsubmit=e=>{
     e.preventDefault();const input=$('match');
     const expected=input.value.replace(/\s/g,'').toLowerCase();
-    if(!/^[a-f0-9]{64}$/.test(expected)){textStatus('Enter the other person’s full code, with or without spaces.');return;}
-    run(async()=>{await box.confirm(expected);input.value='';await open(room);});
+    if(!/^[a-f0-9]{64}$/.test(expected)){verifyError('Enter the full code, with or without spaces.');return;}
+    run(async()=>{await box.confirm(expected);input.value='';verifyError('');await open(room);});
   };
   $('send').onsubmit=e=>{
     e.preventDefault();

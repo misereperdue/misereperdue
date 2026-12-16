@@ -11,6 +11,12 @@ export function bridgeMixed(thread,mode) {
   document.getElementById('messages').hidden=true;
   document.getElementById('encrypted-composer-mode').hidden=!compose;
   document.getElementById('send').hidden=!compose;
+  if(compose){
+    const verify=document.getElementById('verify');
+    const seat=()=>parent.MPDM?.mixedVerificationLayout?.(window,thread,verify.hidden?0:verify.getBoundingClientRect().height+2);
+    const size=new ResizeObserver(seat);size.observe(verify);
+    addEventListener('pagehide',()=>size.disconnect(),{once:true});
+  }
   return {
     compose,
     canSend:()=>compose&&parent.MPDM?.isEncryptionMode(thread)===true,
