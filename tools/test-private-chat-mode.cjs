@@ -19,7 +19,7 @@ test('private composer uses the MLS queue and only labels decoded history',()=>{
   assert.doesNotMatch(src,/\/api\/send|\/api\/dms\/\S*\/messages|WebSocket/);
   assert.match(src,/box\.confirm\(expected\)/);
 });
-test('the frame and WASM policy are unavailable on production and open only to an opted-in preview iframe',async()=>{
+test('the frame and scoped WASM policy require opt-in in either environment',async()=>{
   const {onRequest}=await import('../functions/_middleware.js');
   const configured={MP_PRIVATE_CHAT_PREVIEW:'1',PRIVATE_BETA:{}};
   const next=()=>new Response('frame',{headers:{'Content-Type':'text/html','X-Frame-Options':'DENY'}});
@@ -27,6 +27,8 @@ test('the frame and WASM policy are unavailable on production and open only to a
   assert.equal((await frame('misereperdue.com',configured)).status,404);
   assert.equal((await frame('scope.misereperdue.pages.dev',{})).status,404);
   assert.equal((await frame('scope.misereperdue.pages.dev',configured,'document')).status,404);
+  assert.equal((await frame('misereperdue.com',{...configured,MP_PRIVATE_CHAT_BETA:'1'})).status,200);
+  assert.equal((await frame('misereperdue.com',{...configured,MP_PRIVATE_CHAT_BETA:'1'},'document')).status,404);
   const ok=await frame('scope.misereperdue.pages.dev',configured);
   assert.equal(ok.status,200);
   assert.equal(ok.headers.get('X-Frame-Options'),'SAMEORIGIN');
@@ -34,7 +36,7 @@ test('the frame and WASM policy are unavailable on production and open only to a
   assert.doesNotMatch(read('_headers'),/wasm-unsafe-eval/);
 });
 
-test('group relay is inert in production and forwards the signed request unchanged in gated preview', async()=>{
+test('group relay forwards the signed URL only when that environment opted in', async()=>{
   const {onRequest}=await import('../functions/api/private-group/[[path]].js');
   const events=[];
   const env={MP_PRIVATE_CHAT_PREVIEW:'1',MP_PRIVATE_GROUP_PREVIEW:'1',PRIVATE_GROUP_PREVIEW_WORKER:{fetch(req){
@@ -48,5 +50,7 @@ test('group relay is inert in production and forwards the signed request unchang
   assert.equal((await onRequest({request:new Request(request,{headers:{origin:'https://other.test'}}),env})).status,403);
   assert.equal(events.length,0);
   assert.equal((await onRequest({request,env})).status,204);
-  assert.deepEqual(events,[request]);
+  const live=new Request('https://misereperdue.com'+path);
+  assert.equal((await onRequest({request:live,env:{MP_PRIVATE_CHAT_BETA:'1',MP_PRIVATE_GROUP_BETA:'1',PRIVATE_GROUP_WORKER:env.PRIVATE_GROUP_PREVIEW_WORKER}})).status,204);
+  assert.deepEqual(events,[request,live]);
 });
