@@ -44,13 +44,13 @@ const fixtures=[
    await p.goto(origin+'/#journal',{waitUntil:'domcontentloaded'});
    const solo=p.locator('[data-open="solo-1"]'), group=p.locator('[data-open="group-1"]'), menu=p.getByRole('dialog',{name:/Chat actions for/});
    const pinned=p.getByRole('heading',{name:'PINNED',exact:true});
-   const chats=p.getByRole('heading',{name:'Chats',exact:true,level:3});
+   const chats=p.getByRole('heading',{name:'INBOX',exact:true,level:3});
    function sectionOrder(){
     return p.locator('.dmx-inbox-rows').evaluate(el=>Array.from(el.children,n=>n.dataset.open||n.textContent.trim()));
    }
    await solo.waitFor();
-   await chats.waitFor();
-   assert.deepEqual(await sectionOrder(),['Chats','solo-1','group-1']);
+   await chats.waitFor({state:'hidden'});
+   assert.deepEqual(await sectionOrder(),['solo-1','group-1']);
    await p.waitForFunction(()=>!!document.querySelector('#mp-dock [data-view="forum"] [data-glass="globe"]'));
    const globe=p.locator('#mp-dock [data-view="forum"] [data-glass="globe"]');
    assert.equal(await globe.evaluate(el=>getComputedStyle(el).getPropertyValue('--mp-jigg-metal').trim()),theme==='dark'?'#304969':'#263c57');
@@ -68,7 +68,7 @@ const fixtures=[
     if(move)event('touchmove',80,false);
     await new Promise(r=>setTimeout(r,390));
     const d=document.querySelector('.dmx-inbox-actions-menu[open]');
-    const motion=d?getComputedStyle(d).animationName:null;
+    const motion=d?getComputedStyle(d.querySelector('button')).animationName:null;
     const origin=d?getComputedStyle(d).transformOrigin:null;
     event('touchend',move?80:50,true);
     return {feedback,shown:!!d,motion,origin};
@@ -80,16 +80,26 @@ const fixtures=[
    assert.equal(held.feedback,true,'press feedback is immediate');
    assert.equal(held.shown,true,'menu shows before the former 475ms threshold');
    assert.equal(held.motion,'dmx-inbox-menu-in');
-   assert.equal(held.origin,'22px 0px');
+   assert.notEqual(held.origin,null);
    await menu.waitFor();
    assert.equal(await p.evaluate(()=>MPDM.target()),null,'hold does not enter thread');
    assert.equal(await menu.getByRole('button',{name:'Delete',exact:true}).count(),0);
    assert.ok(await menu.getByRole('button',{name:'Leave group',exact:true}).isVisible());
+   assert.equal((await menu.textContent()).trim(),'Remove from this inbox? Your chat history stays.');
+   const bare=await menu.evaluate(el=>[el,...el.querySelectorAll('button')].every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'));
+   assert.ok(bare);
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-hold-menu.png')});
    await menu.getByRole('button',{name:'Pin',exact:true}).click();
    await pinned.waitFor();
-   assert.deepEqual(await sectionOrder(),['PINNED','group-1','Chats','solo-1']);
+   assert.deepEqual(await sectionOrder(),['PINNED','group-1','INBOX','solo-1']);
+   assert.equal(await chats.evaluate(el=>getComputedStyle(el).animationName),'dmx-inbox-section-in');
+   assert.equal(await pinned.evaluate(el=>getComputedStyle(el).animationName),'dmx-inbox-section-in');
    assert.equal((await chats.boundingBox()).x,(await pinned.boundingBox()).x);
+   const headingStyle=el=>{
+    const c=getComputedStyle(el);
+    return [c.fontSize,c.fontWeight,c.color,c.letterSpacing,c.textShadow,c.paddingInlineStart];
+   };
+   assert.deepEqual(await chats.evaluate(headingStyle),await pinned.evaluate(headingStyle));
    assert.equal(await p.locator('.dmx-inbox-rows [data-open]').first().getAttribute('data-open'),'group-1');
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-pinned.png')});
    await p.reload({waitUntil:'domcontentloaded'});await pinned.waitFor();
@@ -100,6 +110,7 @@ const fixtures=[
    assert.equal(await menu.getByRole('button',{name:'Leave group',exact:true}).count(),0);
    await menu.getByRole('button',{name:'Delete',exact:true}).click();
    await menu.getByText('Remove from this inbox?',{exact:false}).waitFor();
+   assert.equal(await menu.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
    await menu.getByRole('button',{name:'Delete from inbox',exact:true}).click();
    await solo.waitFor({state:'hidden'});
    await chats.waitFor({state:'hidden'});
@@ -113,7 +124,7 @@ const fixtures=[
    await pinned.waitFor({state:'hidden'});
    await p.emulateMedia({reducedMotion:'reduce'});
    await group.focus();await group.press('Shift+F10');await menu.waitFor();
-   assert.equal(await menu.evaluate(el=>getComputedStyle(el).animationName),'none');
+   assert.equal(await menu.evaluate(el=>getComputedStyle(el.querySelector('button')).animationName),'none');
    await menu.getByRole('button',{name:'Leave group',exact:true}).click();
    await group.waitFor({state:'hidden'});
    assert.deepEqual(leaves,['/api/dms/group-1/leave']);

@@ -13826,22 +13826,30 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox-section-label{margin:0;padding-inline:var(--s-3);color:var(--muted);font:650 var(--t-caption)/1.2 var(--font);letter-spacing:.13em;text-shadow:0 -1px color-mix(in srgb,var(--bg) 72%,transparent),0 1px color-mix(in srgb,var(--ink) 13%,transparent)}
 .dmx-inbox-rows>.dmx-row+.dmx-inbox-section-label{margin-block-start:var(--s-1)}
 .dmx-inbox .dmx-row.dmx-is-pressing{transform:scale(.982)}
-.dmx-inbox-actions-menu{position:fixed;inset:auto;margin:0;max-width:calc(100vw - 24px);width:178px;box-sizing:border-box;padding:var(--s-1);border:0;border-radius:var(--r-4);color:var(--ink);background:color-mix(in srgb,var(--bg) 93%,var(--ink));box-shadow:inset 0 1px color-mix(in srgb,var(--ink) 11%,transparent),0 12px 32px rgba(0,0,0,.24);transform-origin:22px top}
-.dmx-inbox-actions-menu.is-above{transform-origin:22px bottom}
-.dmx-inbox-actions-menu::backdrop{background:rgba(0,0,0,.09)}
-.dmx-inbox-actions-menu>button{display:flex;align-items:center;gap:var(--s-2);width:100%;min-height:44px;padding:0 var(--s-2);border:0;border-radius:var(--r-3);background:none;color:inherit;text-align:left;font:650 var(--t-small)/1.2 var(--font);-webkit-tap-highlight-color:transparent}
-.dmx-inbox-actions-menu>button:active,.dmx-inbox-actions-menu>button:focus-visible{background:var(--fill)}
-.dmx-inbox-actions-menu>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-@media(hover:hover){.dmx-inbox-actions-menu>button:hover{background:var(--fill)}}
-.dmx-inbox-actions-menu>button[data-choice="remove"]{color:var(--bad,#d75461)}
-.dmx-inbox-actions-menu svg{box-sizing:border-box;flex:none;width:29px;height:29px;padding:var(--s-1);border-radius:50%;background:color-mix(in srgb,currentColor 8%,transparent);fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-.dmx-inbox-delete-note{margin:0;padding:0 var(--s-2) var(--s-1);color:var(--muted);font:var(--t-caption)/1.3 var(--font)}
+.dmx-inbox-actions-menu{position:fixed;inset:auto;display:none;gap:var(--s-1);margin:0;padding:0;overflow:visible;border:0;background:none;box-shadow:none;color:var(--ink);transform-origin:right top;
+ --mp-jigg-metal:#435975;--mp-jigg-deep:#192f52;--mp-jigg-face:#9aafd0;--mp-jigg-face-low:#4c6690}
+:root[data-theme="dark"] .dmx-inbox-actions-menu{--mp-jigg-metal:#e7f3ff;--mp-jigg-deep:#7f9ac8;--mp-jigg-face:#cfddf4;--mp-jigg-face-low:#718cb5}
+.dmx-inbox-actions-menu[open]{display:flex}
+.dmx-inbox-actions-menu.is-above{transform-origin:right bottom}
+.dmx-inbox-actions-menu::backdrop{background:rgba(0,0,0,.08)}
+.dmx-inbox-actions-menu>button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dmx-inbox-actions-menu>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-3)}
+.dmx-inbox-actions-menu svg{width:28px;height:28px;overflow:visible;filter:drop-shadow(0 3px 5px rgba(0,0,0,.55));transition:transform var(--d-fast) var(--ease)}
+.dmx-inbox-actions-menu>button:active svg{transform:scale(.87)}
+@media(hover:hover){.dmx-inbox-actions-menu>button:hover svg{transform:translateY(-2px) scale(1.07)}}
+.dmx-inbox-actions-menu.is-confirming{width:188px;flex-wrap:wrap;justify-content:flex-end}
+.dmx-inbox-delete-note{flex-basis:100%;margin:0;padding:var(--s-1) var(--s-2);border-radius:var(--r-2);background:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.14);color:var(--muted);font:var(--t-caption)/1.3 var(--font)}
 @media(prefers-reduced-motion:no-preference){
-  .dmx-inbox-actions-menu[open][data-seated]{--hold-shift:-8px;animation:dmx-inbox-menu-in var(--d-base) var(--ease) backwards}
-  .dmx-inbox-actions-menu[open][data-seated].is-above{--hold-shift:8px}
-  @keyframes dmx-inbox-menu-in{from{opacity:0;transform:translateY(var(--hold-shift)) scale(.88)}to{opacity:1;transform:none}}
+  .dmx-inbox-actions-menu[open][data-seated]{--hold-shift:-8px}
+  .dmx-inbox-actions-menu[open][data-seated].is-above{--hold-shift:9px}
+  .dmx-inbox-actions-menu[open][data-seated] button{animation:dmx-inbox-menu-in var(--d-base) var(--ease) backwards}
+  .dmx-inbox-actions-menu[open][data-seated] button+button{animation-delay:32ms}
+  @keyframes dmx-inbox-menu-in{from{opacity:0;transform:translateY(var(--hold-shift)) scale(.76)}to{opacity:1;transform:none}}
+  .dmx-inbox-section-label[data-section-arrival]{animation:dmx-inbox-section-in var(--d-base) var(--ease) backwards}
+  .dmx-inbox-section-label[data-section-arrival][data-inbox-section="inbox"]{animation-delay:44ms}
+  @keyframes dmx-inbox-section-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 }
-@media(prefers-reduced-motion:reduce){.dmx-inbox .dmx-row.dmx-is-pressing{transform:none}}
+@media(prefers-reduced-motion:reduce){.dmx-inbox .dmx-row.dmx-is-pressing{transform:none}.dmx-inbox-actions-menu svg{transition:none}}
 
 /* Match the filter rail’s gradient on the inbox rows and the traveling DM tile without duplicating its live blur. */
 .dmx-inbox button.dmx-row{box-sizing:border-box;min-width:0;max-width:100%;margin:0;padding:var(--s-2) var(--s-3);min-height:62px;border-radius:var(--r-pill);border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
