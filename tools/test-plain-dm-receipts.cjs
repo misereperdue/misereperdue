@@ -7,7 +7,7 @@ const people=[{username:'one',numId:1},{username:'two',numId:2},{username:'three
 const threads=[{id:'dm-one1',kind:'dm',members:people.slice(0,2)},{id:'dm-two2',kind:'group',members:people}];
 const html=`<!doctype html><html>
 <style>
-.chat-msgs{padding:110px 0}.dmx-receipt{display:inline-block;width:13px;height:13px}.chat-msg{height:36px}.chat-inputrow{position:fixed;bottom:0;height:60px;}
+.dmx-head{position:fixed;top:0;height:60px}.chat-msgs{padding:110px 0}.dmx-receipt{display:inline-block;width:13px;height:13px}.chat-msg{height:36px}.chat-inputrow{position:fixed;bottom:0;height:60px;}
 </style><div id="journal" class="on"><div id="chat"><div class="chat-msgs"></div><div class="chat-inputrow"><textarea></textarea></div></div></div><script>
 const me=${JSON.stringify(people[0])}, threads=${JSON.stringify(threads)};
 window.reads=[];
@@ -15,7 +15,10 @@ window.MPChat={getMe:()=>me,api:async(url,opts={})=>{
  if(url==='/api/dms')return {ok:true,threads};
  const t=threads.find(v=>url.includes(v.id));
  if(t&&url.endsWith('/messages'))return {ok:true,thread:t,messages:[],seen:{two:1100}};
- if(t&&url.endsWith('/read'))reads.push({id:t.id,body:opts.body});
+ if(t&&url.endsWith('/read')){
+   reads.push({id:t.id,body:opts.body});
+   if(reads.length===1)throw Error('transient offline');
+ }
  return {ok:true};
 },dmIngest:id=>{
  const list=document.querySelector('.chat-msgs');
@@ -49,7 +52,34 @@ const server=http.createServer((req,res)=>{
   await page.waitForTimeout(100);assert.equal(await latest.count(),0);
   await page.evaluate(()=>document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_read',threadId:'dm-one1',user:'two',seenThrough:1200}})));
   await latest.waitFor();assert.equal(await early.count(),0);
-  await page.evaluate(()=>MPDM.open('dms'));
+  await page.waitForFunction(()=>reads.length>=2);
+  assert.deepEqual(await page.evaluate(()=>reads.map(x=>x.body.messageId)),['dm-one1-theirs','dm-one1-theirs']);
+  await page.evaluate(()=>{
+    const row=document.querySelector('[data-id=dm-one1-mine2]').cloneNode(true);
+    row.querySelector('.dmx-receipt').remove();
+    Object.assign(row.dataset,{id:'opt-test',ts:1400});
+    document.querySelector('.chat-msgs').append(row);
+    document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_read',threadId:'dm-one1',user:'two',seenThrough:1400}}));
+  });
+  await page.waitForTimeout(100);
+  await page.evaluate(()=>{
+    document.querySelector('[data-id=opt-test]').dataset.id='confirmed';
+    document.dispatchEvent(new CustomEvent('mp-chat-row-confirmed',{detail:'dm-one1'}));
+  });
+  await page.locator('[data-id=confirmed] .dmx-receipt').waitFor();
+  assert.equal(await latest.count(),0);
+  await page.evaluate(()=>{
+    const row=document.querySelector('[data-id=dm-one1-theirs]').cloneNode(true);
+    Object.assign(row.dataset,{id:'covered',ts:1500});
+    row.style.marginTop='900px';
+    document.querySelector('.chat-msgs').append(row);
+    window.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForTimeout(240);
+  assert.equal(await page.evaluate(()=>reads.some(r=>r.body.messageId==='covered')),false);
+  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+  await page.waitForFunction(()=>reads.some(r=>r.body.messageId==='covered'));
+  await page.evaluate(()=>{window.scrollTo(0,0);MPDM.open('dms')});
   await page.evaluate(()=>MPDM.open('dms','dm-two2'));
   await page.waitForFunction(()=>window.reads.some(r=>r.id==='dm-two2'&&r.body.messageId==='dm-two2-theirs'));
   assert.equal(await page.locator('[data-id=dm-two2-mine1] .dmx-receipt').getAttribute('aria-label'),'Seen by @two');

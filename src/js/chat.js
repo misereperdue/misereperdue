@@ -1609,13 +1609,26 @@
     }
     return null;
   }
+  let seenFrame=0, seenRetry=0, seenAttempts=0, seenRetryId=null;
+  function queueSeen(){
+    if(!seenFrame)seenFrame=requestAnimationFrame(function(){seenFrame=0;trackSeen();});
+  }
+  function resetSeen(){
+    clearTimeout(seenRetry);seenAttempts=0;seenId=null;queueSeen();
+  }
+  document.addEventListener("visibilitychange",resetSeen);
+  document.addEventListener("mp-chat-view-change",resetSeen);
+  document.addEventListener("mp-live-connected",resetSeen);
+  window.addEventListener("scroll",queueSeen,{passive:true});
+  window.visualViewport?.addEventListener("resize",queueSeen);
   function trackSeen(){
     const viewer=String(s?.username||"").toLowerCase(), row=latestPublicRow();
     if(viewer!==seenViewer || (row && row!==seenRow)){
       seenRow?.querySelector(".chat-seen")?.remove();seenRow=row;seenViewer=viewer;
     }
     // Re-query after closing/reopening Globe or switching tabs; don't erase a valid badge on exit.
-    if(!row || document.hidden || !viewer){seenId=null;return;}
+    if(!row || document.hidden || !viewer){clearTimeout(seenRetry);seenId=null;return;}
+    if(row.parentElement?.getAttribute("aria-busy")==="true")return;
     if(p?.readyState!==1 || (seenSocket===p && seenId===row.dataset.id))return;
     const box=(row.querySelector(".chat-bubble")||row).getBoundingClientRect(), vv=window.visualViewport;
     const viewportTop=vv?.offsetTop||0, viewportBottom=viewportTop+(vv?.height||innerHeight);
@@ -1624,10 +1637,19 @@
     if(!box.width||!box.height||Math.min(box.bottom,bottom)-Math.max(box.top,top)<Math.min(12,box.height))return;
     try{p.send(JSON.stringify({t:"public_seen",id:row.dataset.id}));}
     catch(_){return;}
+    if(seenSocket!==p||seenRetryId!==row.dataset.id)seenAttempts=0;
+    seenRetryId=row.dataset.id;
     seenSocket=p;seenId=row.dataset.id;
+    clearTimeout(seenRetry);
+    // A live socket can silently lose an update during an iOS suspend.
+    if(++seenAttempts<4)seenRetry=setTimeout(function(){
+      if(seenSocket!==p||seenId!==row.dataset.id||latestPublicRow()!==row)return;
+      seenId=null;queueSeen();
+    },1500*seenAttempts);
   }
   function paintSeen(packet){
     const row=latestPublicRow();if(!row||row.dataset.id!==packet.id||!s?.username)return;
+    if(seenId===packet.id)clearTimeout(seenRetry);
     if(seenRow!==row){seenRow?.querySelector(".chat-seen")?.remove();seenRow=row;seenViewer=s.username.toLowerCase();}
     let line=row.querySelector(".chat-seen");
     const total=Math.max(0,Math.floor(Number(packet.total)||0)), viewer=s.username.toLowerCase();
@@ -1673,7 +1695,7 @@
             });
           });
         });
-        if (full) mpGroupMsgs(watched);
+        if (full) {mpGroupMsgs(watched);queueSeen();}
         else lanes.forEach(function(id) { mpGroupMsgs(watched,id); });
       });
       obs.observe(l, { childList: true });
@@ -6732,6 +6754,7 @@
     if(!node){delete De[prev];delete u[prev];return false;}
     if(u[e.id]&&e.id!==prev){node.remove();delete De[prev];delete u[prev];mpGroupNow(Le()?.firstElementChild);return true;}
     node.setAttribute("data-id",e.id);if(e.ts)node.setAttribute("data-ts",String(e.ts));
+    if(e.threadId)document.dispatchEvent(new CustomEvent("mp-chat-row-confirmed",{detail:e.threadId}));
     if (e.threadId && e.ts && node.parentElement) {
       var prior = null, later = null, crossed = false, misplaced = false;
       for (var peer = node.parentElement.firstElementChild; peer; peer = peer.nextElementSibling) {

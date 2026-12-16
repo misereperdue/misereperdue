@@ -15,13 +15,17 @@ const ct={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'
 function gate(){let release; const wait=new Promise(r=>release=r);return{release,wait};}
 async function run(browser, url, colorScheme) {
   const context=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme,serviceWorkers:'block'});
-  const history=gate(), requests=[];
+  const history=gate(), requests=[], reads=[];
   try{
     await context.route(/^https:/,async r=>{
       const u=new URL(r.request().url());
       if(u.hostname!=='api.misereperdue.com')return r.abort();
       if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});
       const reply=json=>r.fulfill({status:200,headers:h,json});
+      if(u.pathname==='/api/dms/'+thread.id+'/read'){
+        reads.push(r.request().postDataJSON().messageId);
+        return reply({ok:true});
+      }
       if(u.pathname==='/api/me')return reply({ok:true,user:me});
       if(u.pathname==='/api/dms')return reply({ok:true,threads:[thread]});
       if(u.pathname==='/api/dms/'+thread.id+'/messages'){
@@ -40,7 +44,18 @@ async function run(browser, url, colorScheme) {
       localStorage.setItem('chat_token','fixture-long-history');
       localStorage.setItem('mp_theme',theme);
       sessionStorage.setItem('mp-splash-shown','1');
-      class Socket{constructor(){this.readyState=1;window.fixtureSocket=this;}send(){}close(){}addEventListener(){}}
+      window.seenPackets=[];
+      class Socket{
+        constructor(){this.readyState=1;window.fixtureSocket=this;}
+        send(raw){
+          const packet=JSON.parse(raw);
+          if(packet.t!=='public_seen')return;
+          seenPackets.push(packet.id);
+          if(seenPackets.length===1)return; // simulate a lost acknowledgment
+          setTimeout(()=>this.onmessage({data:JSON.stringify({...packet,readers:[{name:'fixture_friend'}],total:1})}),10);
+        }
+        close(){}addEventListener(){}
+      }
       Socket.OPEN=1;window.WebSocket=Socket;
     },colorScheme);
     await p.goto(url+'/#chat',{waitUntil:'domcontentloaded'});
@@ -79,6 +94,7 @@ async function run(browser, url, colorScheme) {
     else assert.equal(summary.rows,28,'first paint should not build all the older bubbles');
     if(shots)await p.screenshot({path:path.join(shots,engine+'-'+colorScheme+'-newest.png')});
     if(!baseline) {
+      await p.waitForFunction(()=>MPDM.state.readSent['long-test']?.id==='long-139');
       await p.waitForFunction(()=>typeof window.fixtureSocket?.onmessage==='function');
       const gap=await p.evaluate(()=>document.querySelector('.chat-inputrow').getBoundingClientRect().top-
         document.querySelector('[data-id="long-139"]').getBoundingClientRect().bottom);
@@ -91,6 +107,7 @@ async function run(browser, url, colorScheme) {
       });
       await p.waitForTimeout(420);
       assert.ok(Math.abs(await p.locator('[data-id=long-139]').evaluate(e=>e.getBoundingClientRect().top)-reading)<2,'reconnect moved DM history');
+      assert.ok(reads.includes('long-139'),'latest message acknowledged');
       await p.evaluate(()=>window.fixtureSocket.onmessage({data:JSON.stringify({t:'del',id:'long-3'})}));
       let previous=await p.locator(lane).count();
       for(let loop=0;previous<139&&loop<12;loop++){
@@ -122,6 +139,17 @@ async function run(browser, url, colorScheme) {
       await button.tap();
       await p.getByText('Fixture message 139',{exact:true}).waitFor();
       assert.equal(await p.locator('.chat-inputrow textarea').inputValue(),'remember this draft');
+      await p.evaluate(()=>{
+        MPDM.open('room');
+        fixtureSocket.onmessage({data:JSON.stringify({t:'msg',m:{id:'public-one',ts:Date.now(),text:'Globe test',user:'fixture_me'}})});
+      });
+      const badge=p.locator('[data-id="public-one"] .chat-seen');
+      await badge.waitFor({timeout:8000});
+      assert.equal(await badge.getAttribute('aria-label'),'Seen by @fixture_friend');
+      assert.deepEqual(await p.evaluate(()=>seenPackets),['public-one','public-one']);
+      await p.evaluate(()=>fixtureSocket.onmessage({data:JSON.stringify({t:'msg',m:{id:'public-two',ts:Date.now()+1,text:'Next',user:'fixture_me'}})}));
+      await p.locator('[data-id="public-two"] .chat-seen').waitFor({timeout:5000});
+      assert.equal(await badge.count(),0);
     }
     console.log(engine,colorScheme,JSON.stringify({geometry,firstRows:summary.rows,historyTask:summary.metrics[0],backImmediately:result.inbox}));
   }finally{history.release();await context.close();}
