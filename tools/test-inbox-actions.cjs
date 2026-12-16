@@ -44,13 +44,13 @@ const fixtures=[
    await p.goto(origin+'/#journal',{waitUntil:'domcontentloaded'});
    const solo=p.locator('[data-open="solo-1"]'), group=p.locator('[data-open="group-1"]'), menu=p.getByRole('dialog',{name:/Chat actions for/});
    const pinned=p.getByRole('heading',{name:'PINNED',exact:true});
-   const chats=p.getByRole('heading',{name:'Chats',exact:true,level:3});
+   const chats=p.getByRole('heading',{name:'INBOX',exact:true,level:3});
    function sectionOrder(){
     return p.locator('.dmx-inbox-rows').evaluate(el=>Array.from(el.children,n=>n.dataset.open||n.textContent.trim()));
    }
    await solo.waitFor();
    await chats.waitFor();
-   assert.deepEqual(await sectionOrder(),['Chats','solo-1','group-1']);
+   assert.deepEqual(await sectionOrder(),['INBOX','solo-1','group-1']);
    await p.waitForFunction(()=>!!document.querySelector('#mp-dock [data-view="forum"] [data-glass="globe"]'));
    const globe=p.locator('#mp-dock [data-view="forum"] [data-glass="globe"]');
    assert.equal(await globe.evaluate(el=>getComputedStyle(el).getPropertyValue('--mp-jigg-metal').trim()),theme==='dark'?'#304969':'#263c57');
@@ -88,8 +88,13 @@ const fixtures=[
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-hold-menu.png')});
    await menu.getByRole('button',{name:'Pin',exact:true}).click();
    await pinned.waitFor();
-   assert.deepEqual(await sectionOrder(),['PINNED','group-1','Chats','solo-1']);
+   assert.deepEqual(await sectionOrder(),['PINNED','group-1','INBOX','solo-1']);
    assert.equal((await chats.boundingBox()).x,(await pinned.boundingBox()).x);
+   const headingStyle=el=>{
+    const c=getComputedStyle(el);
+    return [c.fontSize,c.fontWeight,c.color,c.letterSpacing,c.textShadow,c.paddingInlineStart];
+   };
+   assert.deepEqual(await chats.evaluate(headingStyle),await pinned.evaluate(headingStyle));
    assert.equal(await p.locator('.dmx-inbox-rows [data-open]').first().getAttribute('data-open'),'group-1');
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-pinned.png')});
    await p.reload({waitUntil:'domcontentloaded'});await pinned.waitFor();
