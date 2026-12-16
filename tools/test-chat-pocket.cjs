@@ -95,7 +95,9 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await field.evaluate(e=>document.activeElement===e),true,'sparkle keeps the message field focused');
  await panel.waitFor({state:'visible'});
  const tiles=panel.locator('[data-emoji]');
- await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-grid button').length===61);
+ assert.equal(await panel.locator('.mp-ep-cats button').first().innerText(),'Recents');
+ await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section="All"] button').length===61);
+ const allTiles=panel.locator('.mp-ep-section[data-section="All"] [data-emoji]');
  await p.waitForTimeout(330);
  const scroll=await panel.locator('.mp-ep-grid').evaluate(el=>{
    const css=getComputedStyle(el);el.scrollLeft=240;
@@ -104,7 +106,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    el.scrollLeft=0;return out;
  });
  assert.deepEqual(scroll,{x:true,y:false,scrolled:true,axis:'pan-x'},'the two-row picker scrolls horizontally only');
- assert.equal(await panel.getByRole('button',{name:'Audemars Piguet Swatch concept'}).locator('.mp-ep-art').evaluate(e=>e.style.backgroundImage.includes('v=2')),true,'picker uses the updated Swatch atlas, bypassing the previous cache');
+ assert.equal(await allTiles.filter({hasText:':mp_ap_swatch:'}).locator('.mp-ep-art').evaluate(e=>e.style.backgroundImage.includes('v=3')),true,'picker uses the updated Swatch atlas, bypassing the previous cache');
  const b1=await bar.boundingBox(), m1=await row.boundingBox();
  assert.ok(Math.abs(b1.y-b.y)<2,'picker leaves composer position unchanged');
  assert.ok(m.y-m1.y>=100,'latest bubble made room for the tray: '+JSON.stringify([m.y,m1.y]));
@@ -112,8 +114,17 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.ok(m1.y+m1.height<=trayBox.y-4,'last bubble fully clears the tray: '+JSON.stringify([m1,trayBox]));
  assert.equal(await panel.getByRole('button',{name:/incense/i}).count(),0);
  assert.equal(await panel.getByRole('button',{name:'Garage'}).locator('.mp-cd-box').count(),1,'category reuses checkout material');
- await panel.getByRole('button',{name:'Garage',exact:true}).click();
- assert.equal(await tiles.count(),6);
+ const garage=panel.getByRole('button',{name:'Garage',exact:true});
+ await garage.click();
+ assert.equal(await panel.locator('.mp-ep-section[data-section="Garage"] [data-emoji]').count(),6);
+ const sport=panel.getByRole('button',{name:'Toronto & Sport',exact:true});
+ await p.waitForTimeout(580);
+ await panel.locator('.mp-ep-grid').evaluate(el=>{
+   const next=el.querySelector('[data-section="Toronto & Sport"]');
+   el.scrollLeft+=next.getBoundingClientRect().left-el.getBoundingClientRect().left;
+ });
+ await p.waitForFunction(()=>document.querySelector('.mp-ep-cats [aria-pressed="true"]')?.dataset.category==='Toronto & Sport');
+ assert.equal(await sport.getAttribute('aria-pressed'),'true','swiping past the end follows into the next category');
  await panel.getByRole('button',{name:'Search emoji'}).click();
  const search=panel.getByRole('searchbox');
  await search.fill('s 680');
@@ -130,7 +141,8 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    await search.fill('');
    await panel.getByRole('button',{name:'Search emoji'}).click();
    await panel.getByRole('button',{name:'All',exact:true}).click();
-   await p.screenshot({path:'/tmp/mp-pocket-fix-'+process.env.MP_THEME+'.png',animations:'disabled'});
+   await p.waitForTimeout(620);
+   await p.screenshot({path:'/tmp/mp-pocket-flow-'+process.env.MP_THEME+'.png',animations:'disabled'});
  }
  await toggle.tap();
  await panel.waitFor({state:'hidden'});

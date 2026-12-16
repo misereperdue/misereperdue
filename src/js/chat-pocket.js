@@ -29,7 +29,7 @@
   function loadColorFont(input) {
     if(fontState)return fontState.then(active=>{if(active)input.classList.add("mp-ep-font");return active;});
     if(!window.FontFace||!document.fonts)return Promise.resolve(false);
-    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=2") format("woff")');
+    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=3") format("woff")');
     fontState=face.load().then(f=>{
       document.fonts.add(f);
       // Some desktop engines load the outline table but ignore sbix. A color
@@ -57,7 +57,7 @@
     span.setAttribute("aria-label",item.name);
     span.title=item.name;
     span.textContent=token(item.id);
-    span.style.backgroundImage='url("'+BASE+'art-'+Math.floor(item.index/16)+'.webp?v=2")';
+    span.style.backgroundImage='url("'+BASE+'art-'+Math.floor(item.index/16)+'.webp?v=3")';
     span.style.backgroundPosition=(cell%4)*100/3+"% "+Math.floor(cell/4)*100/3+"%";
     return span;
   }
@@ -123,27 +123,84 @@
     panel.innerHTML='<div class="mp-ep-top"><div class="mp-ep-cats" aria-label="Emoji categories"></div><button class="mp-ep-search" type="button" aria-label="Search emoji" aria-expanded="false">'+searchIcon+'</button></div><input type="search" class="mp-ep-query" placeholder="Search all emoji" aria-label="Search all emoji" autocomplete="off" autocorrect="off" hidden><div class="mp-ep-grid" aria-label="Emoji results"></div><p class="mp-ep-status" role="status" hidden></p>';
     send.before(button);row.append(panel);
     const cats=panel.querySelector(".mp-ep-cats"), search=panel.querySelector(".mp-ep-search"), query=panel.querySelector(".mp-ep-query"), grid=panel.querySelector(".mp-ep-grid"), status=panel.querySelector(".mp-ep-status");
-    const categories=["All","Recents","Style","Jewelry","Garage","Toronto & Sport","Objects","Drinks","Expressions","Lifestyle"];
+    const categories=["Recents","All","Style","Jewelry","Garage","Toronto & Sport","Objects","Drinks","Expressions","Lifestyle"];
     for(const category of categories){
       const b=document.createElement("button");b.type="button";b.dataset.category=category;b.setAttribute("aria-pressed","false");
       const label=document.createElement("span");label.className="mp-cd-box";label.textContent=category;b.append(label);cats.append(b);
     }
-    let cat="All", recents=readRecents(), peek=false, opened=false, sequence=0, motion, shift, observer, resize, settleTimer, lastAmount=0;
+    let recents=readRecents(), cat=recents.some(id=>ids.has(id))?"Recents":"All", peek=false, opened=false;
+    let sequence=0, motion, shift, observer, resize, settleTimer, lastAmount=0, tabFrame=0, manualUntil=0, needsRecents=false;
     function flag(text){status.textContent=text;status.hidden=!text;}
-    function render() {
-      cats.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.category===cat)));
-      const cut=norm(query.value).split(/\s+/).filter(Boolean);
-      const subset=cut.length?items.filter(item=>cut.every(part=>item.terms.includes(part))):
-        cat==="All"?items:cat==="Recents"?recents.map(id=>ids.get(id)).filter(Boolean):items.filter(item=>item.category===cat);
-      const results=document.createDocumentFragment();
-      for(const item of subset){
-        const b=document.createElement("button");b.type="button";b.dataset.emoji=item.id;
-        b.title=item.name;b.setAttribute("aria-label",item.name);b.append(art(item));results.append(b);
+    function markCategory(category,glide) {
+      cat=category;
+      let active;
+      for(const b of cats.children){
+        const on=b.dataset.category===cat;
+        b.setAttribute("aria-pressed",String(on));if(on)active=b;
       }
-      grid.replaceChildren(results);
-      grid.scrollLeft=0;
-      flag(subset.length?"":cut.length?"No emoji found":cat==="Recents"?"No recent emoji yet":"No emoji here");
+      if(!active)return;
+      const a=active.getBoundingClientRect(),rail=cats.getBoundingClientRect();
+      if(a.right>rail.right-3||a.left<rail.left+3)cats.scrollTo({
+        left:cats.scrollLeft+a.left-rail.left-(rail.width-a.width)*.5,
+        behavior:glide&&!reduced()?"smooth":"instant"
+      });
     }
+    function sectionEl(category){return [...grid.children].find(el=>el.dataset.section===category);}
+    function sectionOffset(el){return el.offsetLeft;}
+    function goTo(category,glide) {
+      const el=sectionEl(category);
+      if(!el)return;
+      markCategory(category,glide);
+      manualUntil=performance.now()+(glide&&!reduced()?480:80);
+      grid.scrollTo({left:sectionOffset(el),behavior:glide&&!reduced()?"smooth":"instant"});
+    }
+    function sectionFor(category,list) {
+      const node=document.createElement("div");node.className="mp-ep-section";node.dataset.section=category;
+      node.setAttribute("role","group");node.setAttribute("aria-label",category);
+      for(const item of list){
+        const b=document.createElement("button");b.type="button";b.dataset.emoji=item.id;
+        b.title=item.name;b.setAttribute("aria-label",item.name);b.append(art(item));node.append(b);
+      }
+      if(!list.length&&category==="Recents"){
+        const empty=document.createElement("p");empty.className="mp-ep-empty";empty.textContent="No recent emoji yet";node.append(empty);
+      }
+      return node;
+    }
+    function sizeCells() {
+      if(!grid.clientWidth)return;
+      const cols=innerWidth<=370?6:7;
+      grid.style.setProperty("--ep-cell",Math.max(44,grid.clientWidth/cols)+"px");
+    }
+    function render() {
+      sizeCells();
+      const cut=norm(query.value).split(/\s+/).filter(Boolean);
+      if(cut.length){
+        const found=items.filter(item=>cut.every(part=>item.terms.includes(part)));
+        grid.replaceChildren(sectionFor("Search results",found));
+        grid.scrollLeft=0;flag(found.length?"":"No emoji found");
+        return;
+      }
+      // Adjacent categories are pre-laid in the same native horizontal rail.
+      // The finger and momentum cross the seam without a DOM swap.
+      const recent=recents.map(id=>ids.get(id)).filter(Boolean);
+      grid.replaceChildren(...categories.map(category=>sectionFor(category,
+        category==="Recents"?recent:category==="All"?items:items.filter(item=>item.category===category))));
+      needsRecents=false;
+      goTo(cat,false);
+      flag("");
+    }
+    grid.addEventListener("scroll",()=>{
+      if(!opened||query.value.trim()||performance.now()<manualUntil||tabFrame)return;
+      tabFrame=requestAnimationFrame(()=>{
+        tabFrame=0;
+        if(!opened||query.value.trim()||performance.now()<manualUntil)return;
+        const edge=grid.scrollLeft+Math.min(40,grid.clientWidth*.13);
+        const group=[...grid.children].find(el=>el.offsetLeft+el.offsetWidth>edge);
+        if(group&&group.dataset.section!==cat)markCategory(group.dataset.section,true);
+      });
+    },{...events,passive:true});
+    grid.addEventListener("pointerdown",()=>{manualUntil=0;},{...events,passive:true});
+    grid.addEventListener("touchstart",()=>{manualUntil=0;},{...events,passive:true});
     function reserve(amount,animate) {
       if(!chat.isConnected)return;
       lastAmount=amount;
@@ -174,13 +231,16 @@
       opened=on;
       const seq=++sequence;
       button.setAttribute("aria-expanded",String(on));
+      const continued=motion && motion.playState==="running" ? getComputedStyle(panel) : null;
+      const start=continued?{opacity:Number(continued.opacity),transform:continued.transform}:null;
       clearTimeout(settleTimer);motion?.cancel();
       if(on){
+        cat=recents.some(id=>ids.has(id))?"Recents":"All";
         panel.hidden=false;panel.inert=false;
         chat.classList.add("mp-ep-open");
         if(!items.length){flag("Loading emoji…");catalog().then(data=>{
           if(seq!==sequence||!opened)return;
-          if(data){render();loadColorFont(input);}else flag("Couldn’t load emoji. Close and try again.");
+          if(data){cat=recents.some(id=>ids.has(id))?"Recents":"All";render();loadColorFont(input);}else flag("Couldn’t load emoji. Close and try again.");
         });} else {render();loadColorFont(input);}
       }else{
         panel.inert=true;
@@ -190,11 +250,12 @@
       }
       reserve(on?panel.offsetHeight+9:0,!quiet);
       if(quiet||reduced()||!panel.animate){panel.hidden=!on;if(!on)chat.classList.remove("mp-ep-open");return;}
-      const frames=[{opacity:0,transform:"translateY(7px) scale(.985)"},{opacity:1,transform:"translateY(0px) scale(1)"}];
-      motion=panel.animate(on?frames:frames.reverse(),{duration:on?250:200,easing:"cubic-bezier(.32,.72,0,1)",fill:"both"});
+      const pocket={opacity:0,transform:"translateY(11px) scale(.962)"}, rest={opacity:1,transform:"translateY(0px) scale(1)"};
+      const frames=[{...(start||(on?pocket:rest)),easing:on?"cubic-bezier(.22,.68,.26,1)":"cubic-bezier(.38,0,.7,.68)"},on?rest:pocket];
+      motion=panel.animate(frames,{duration:on?280:230,fill:"both"});
       const done=()=>{if(seq!==sequence)return;clearTimeout(settleTimer);panel.hidden=!on;if(!on)chat.classList.remove("mp-ep-open");motion?.cancel();};
       motion.finished.then(done,()=>{});
-      settleTimer=setTimeout(done,on?320:270);
+      settleTimer=setTimeout(done,on?350:300);
     }
     function select(item) {
       const active=document.activeElement, from=input.selectionStart, to=input.selectionEnd;
@@ -205,7 +266,7 @@
       if(active===query)input.focus({preventScroll:true});
       recents=[item.id,...recents.filter(a=>a!==item.id)].slice(0,21);
       try{localStorage.setItem("mp-emoji-recents-v61",JSON.stringify(recents));}catch(_){}
-      if(cat==="Recents")render();
+      needsRecents=true;if(cat==="Recents"&&!query.value.trim())render();
     }
     row.querySelector(".chat-plus")?.addEventListener("click",()=>set(false),{...events,capture:true});
     function preserveFocus(e) {
@@ -254,7 +315,11 @@
         if(peek)query.focus({preventScroll:true});
         else{query.value="";render();input.focus({preventScroll:true});}
         reserve(panel.offsetHeight+9,true);
-      }else if(b.dataset.category){cat=b.dataset.category;query.value="";render();}
+      }else if(b.dataset.category){
+        const target=b.dataset.category;
+        if(query.value.trim()||needsRecents&&target==="Recents"){query.value="";render();}
+        goTo(target,true);
+      }
       else if(b.dataset.emoji){const item=ids.get(b.dataset.emoji);if(item)select(item);}
     },events);
     query.addEventListener("input",render,events);
@@ -271,11 +336,12 @@
     catalog().then(data=>{if(data&&!scope.signal.aborted)observer=observe(chat);});
     if(window.ResizeObserver){resize=new ResizeObserver(()=>{
       if(!opened||panel.hidden)return;
+      sizeCells();
       const amount=panel.offsetHeight+9;
       if(Math.abs(lastAmount-amount)>.5)reserve(amount,false);
     });resize.observe(panel);}
     control={input,query,close:()=>set(false,true),destroy(){
-      set(false,true);scope.abort();observer?.disconnect();resize?.disconnect();button.remove();panel.remove();
+      set(false,true);cancelAnimationFrame(tabFrame);scope.abort();observer?.disconnect();resize?.disconnect();button.remove();panel.remove();
     }};
   }
   window.MPChatEmoji={encode,mount,close:()=>control?.close(),searchFocused:input=>control?.input===input&&document.activeElement===control.query};

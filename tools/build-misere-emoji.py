@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import sys
 from zipfile import ZipFile
-from PIL import Image
+from PIL import Image, ImageStat
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import newTable
@@ -38,11 +38,25 @@ with ZipFile(sys.argv[1]) as z:
         art=Image.open(io.BytesIO(z.read(file+".png"))).convert("RGBA")
         # Use the original art, trimming only transparent margins.
         crop=art.crop(art.getbbox())
-        for dim in (size,46):
+        # Sparser silhouettes need more visual weight than round, full
+        # silhouettes at the same em size (caps, vehicles and thin bands).
+        density=ImageStat.Stat(crop.getchannel("A")).mean[0]/255
+        ratio=min(crop.size)/max(crop.size)
+        lift=max(0,min(6,round(7*(.78-density)+8*(.72-ratio))))
+        for dim in (size,54):
             piece=crop.copy()
-            piece.thumbnail((dim-3,dim-3),Image.Resampling.LANCZOS)
-            tile=Image.new("RGBA",(dim,dim))
-            tile.alpha_composite(piece,((dim-piece.width)//2,(dim-piece.height)//2))
+            target=(size-5+min(4,lift)) if dim==size else 46+lift
+            piece.thumbnail((target,target),Image.Resampling.LANCZOS)
+            # Preserve line height and set real character advance from the
+            # painted width rather than adding empty space beside narrow art.
+            if dim!=size:
+                span=max(43,piece.width+3)
+                fb.font["hmtx"].metrics[ne[i+1]]=(round(span*1000/36),0)
+                tile=Image.new("RGBA",(span,piece.height))
+                tile.alpha_composite(piece,((span-piece.width)//2,0))
+            else:
+                tile=Image.new("RGBA",(dim,dim))
+                tile.alpha_composite(piece,((dim-piece.width)//2,(dim-piece.height)//2))
             if dim==size:
                 entry=i%per
                 atlases[i//per].alpha_composite(tile,((entry%cols)*size,(entry//cols)*size))
@@ -50,7 +64,7 @@ with ZipFile(sys.argv[1]) as z:
                 bits=io.BytesIO()
                 tile.save(bits, "PNG", optimize=True)
                 g=ne[i+1]
-                strike.glyphs[g]=Glyph(glyphName=g,originOffsetX=0,originOffsetY=-10,graphicType="png ",imageData=bits.getvalue())
+                strike.glyphs[g]=Glyph(glyphName=g,originOffsetX=0,originOffsetY=round(13-piece.height/2),graphicType="png ",imageData=bits.getvalue())
 sbix.strikes={36:strike}
 fb.font["sbix"]=sbix
 fb.font.flavor="woff"
