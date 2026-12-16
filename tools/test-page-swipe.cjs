@@ -8,6 +8,16 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  const c=await browser.newContext({viewport:{width:installed?375:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true,serviceWorkers:'block'});const errors=[],reacts=[];
  await c.addInitScript(installed=>{
  window.__backMotions=[];
+ window.__inboxSync=[];
+ const now=Date.now, fetcher=window.fetch;
+ Date.now=()=>now()+(window.__staleInbox||0);
+ window.fetch=function(url,...args){
+   if(window.__staleInbox && String(url).endsWith('/api/dms')){
+     const inbound=window.__backMotions.find(x=>x.a.id==='dm-chat-return');
+     window.__inboxSync.push({at:performance.now(),inbound:inbound?.at??null});
+   }
+   return fetcher.call(this,url,...args);
+ };
  const animate=Element.prototype.animate;
  Element.prototype.animate=function(...args){
    const a=animate.apply(this,args);
@@ -117,6 +127,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    assert.ok(samples.lanes<=1,'route scans do not grow with touch event count: '+JSON.stringify(samples));
    assert.equal(samples.priority,true,'interactive swipes get foreground motion priority before release');
  }
+ await p.evaluate(()=>window.__staleInbox=15000);
  await touch('touchEnd');
  await p.locator('#chat > .dmx-pane > .dmx-inbox .dmx-inbox-filters').waitFor({state:'visible'});
  await chats('all');
@@ -128,6 +139,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    const f=out.a.effect.getKeyframes();
    return {out:true,inbound:true,duration:out.a.effect.getTiming().duration,
      elapsed:inbound.at-out.at,inDuration:inbound.a.effect.getTiming().duration,
+     outOpacity:Number(f.at(-1).opacity),inOpacity:Number(inbound.a.effect.getKeyframes()[0].opacity),
      from:parseFloat(f[0].translate),to:parseFloat(f.at(-1).translate)};
  });
  if(!reduce){
@@ -135,8 +147,13 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    assert.ok(release.elapsed>=release.duration-24,'the inbox starts only after the chat finishes: '+JSON.stringify(release));
    assert.ok(release.from>24 && release.to>release.from && release.to-release.from<=18,'release continues the existing drag without a page slide');
    assert.ok(release.inDuration>=300,'the inbox has enough time to settle visibly');
+   assert.ok(release.outOpacity>=.55 && release.inOpacity>=.84,'there is no near-blank frame at release: '+JSON.stringify(release));
+   await p.waitForFunction(()=>window.__inboxSync.length>0);
+   const sync=await p.evaluate(()=>window.__inboxSync[0]);
+   assert.ok(sync.inbound && sync.at-sync.inbound>=release.inDuration-16,'stale inbox sync waits until return settles: '+JSON.stringify(sync));
  }else assert.deepEqual(release,{out:false,inbound:false});
 
+ await p.evaluate(()=>window.__staleInbox=0);
  await p.waitForTimeout(380);
  assert.equal(await p.locator('#chat .chat-msgs').evaluate(el=>el.style.translate),'','drag styles are removed after Back');
  // A canceled swipe settles without leaving the conversation.
