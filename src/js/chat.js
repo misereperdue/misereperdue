@@ -6744,13 +6744,70 @@
       mpMeasureClamp(texts.filter(function (text) { return text.isConnected; }));
     });
   }
+  var chatFitObserver, chatFitFrame=0;
+  function chatFitCandidate(text) {
+    return text.childNodes.length === 1 && text.firstChild.nodeType === Node.TEXT_NODE &&
+      !text.classList.contains("mp-ep-only") &&
+      !text.closest(".chat-bubble-media,.chat-bubble:has(.chat-media,.chat-photo-card,.chat-embed,.chat-np-card),.pw-echo");
+  }
+  function chatFittedWidth(text,range) {
+    if (text.clientHeight < 30 || !text.offsetWidth) return 0;
+    range.selectNodeContents(text);
+    var rects=Array.from(range.getClientRects()).filter(function (r) { return r.width>0; });
+    if (rects.length < 2 || rects.length > 3) return 0;
+    // Leave mixed visual runs to native layout; ordinary wrapped text has one box per line.
+    for (var i=1;i<rects.length;i++) if (rects[i].top < rects[i-1].bottom-1) return 0;
+    var outer=text.getBoundingClientRect().width;
+    if (!outer) return 0;
+    var line=Math.max.apply(null,rects.map(function (r) { return r.width; }));
+    var target=Math.ceil(line*text.offsetWidth/outer)+1;
+    return text.clientWidth-target>=6 ? target : 0;
+  }
+  function chatFitOnResize() {
+    if (!chatFitObserver && window.ResizeObserver) {
+      function queue() {
+        if (chatFitFrame) return;
+        chatFitFrame=requestAnimationFrame(function () {
+          chatFitFrame=0;
+          var width=String(c.clientWidth);
+          var stale=Array.from(c.querySelectorAll(".chat-text[data-chat-fit]:not(.clamped)")).filter(function (text) {
+            return text.dataset.chatFit!==width && text.offsetWidth;
+          });
+          if (!stale.length) return;
+          stale.forEach(function (text) { text.style.maxInlineSize=""; });
+          var range=document.createRange(), sizes=stale.map(function (text) { return chatFittedWidth(text,range); });
+          stale.forEach(function (text,i) {
+            text.dataset.chatFit=width;
+            if (sizes[i]) text.style.maxInlineSize=sizes[i]+"px";
+          });
+        });
+      }
+      chatFitObserver=new ResizeObserver(queue);
+      chatFitObserver.observe(c);
+      document.addEventListener("mp-chat-view-change",queue);
+    }
+  }
   function mpMeasureClamp(pending) {
+    if (!pending.length) return;
     pending.forEach(function (text) { text.classList.add("clamped"); });
-    // One layout for a history batch, not a forced layout between every bubble.
-    var overflow = pending.map(function (text) { return text.scrollHeight > text.clientHeight + 4; });
-    pending.forEach(function (text, i) {
-      if (overflow[i]) inlineExpand(text);
-      else text.classList.remove("clamped");
+    // Read all line boxes in the same layout pass as the existing clamp check.
+    var range=document.createRange(), width=String(c.clientWidth);
+    var states=pending.map(function (text) {
+      if (text.scrollHeight>text.clientHeight+4) return {overflow:true};
+      if (!chatFitCandidate(text)) return {overflow:false};
+      return {fit:true,width:chatFittedWidth(text,range)};
+    });
+    pending.forEach(function (text,i) {
+      var state=states[i];
+      if (state.overflow) inlineExpand(text);
+      else {
+        text.classList.remove("clamped");
+        if (state.fit) {
+          text.dataset.chatFit=width;
+          if (state.width) text.style.maxInlineSize=state.width+"px";
+          chatFitOnResize();
+        }
+      }
     });
   }
   var chatExpandSeq=0;
