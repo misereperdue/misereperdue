@@ -14265,7 +14265,7 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 }
 [data-theme="dark"] .mp-checkout-page{color-scheme:dark}
 .mp-checkout-head,.mp-checkout-scroll>.pay{width:min(100%,480px);box-sizing:border-box;margin-inline:auto}
-.mp-checkout-scroll{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 var(--checkout-pad-right) var(--checkout-pad-bottom) var(--checkout-pad-left)}
+.mp-checkout-scroll{min-width:0;min-height:0;overflow:auto;overflow-anchor:none;overscroll-behavior:contain;padding:0 var(--checkout-pad-right) var(--checkout-pad-bottom) var(--checkout-pad-left)}
 .mp-checkout-head{z-index:2;display:grid;padding-inline:var(--checkout-pad-left) var(--checkout-pad-right);grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:var(--s-2);min-height:56px;background:var(--bg)}
 .mp-checkout-head button{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;padding:0;background:var(--fill);color:var(--ink)}
 .mp-checkout-head button svg{width:22px;height:22px}
