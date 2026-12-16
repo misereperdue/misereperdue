@@ -50,21 +50,31 @@ const fixtures=[
    assert.equal(await globe.evaluate(el=>getComputedStyle(el).getPropertyValue('--mp-jigg-metal').trim()),theme==='dark'?'#304969':'#263c57');
    const all=p.locator('.dmx-inbox-filters [data-filter="all"] [data-glass="globe"]');
    assert.equal(await all.evaluate(el=>getComputedStyle(el).getPropertyValue('--mp-jigg-metal').trim()),theme==='dark'?'#263e67':'#9aadc6','selected palette unchanged');
-   await group.evaluate(async row=>{
+   const hold=async (move=false)=>group.evaluate(async (row,move)=>{
     function event(type,x,end){
-     const point=new Touch({identifier:1,target:row,clientX:x,clientY:250});
-     row.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches:end?[]:[point],changedTouches:[point]}));
+     const point={identifier:1,target:row,clientX:x,clientY:250};
+     const e=new Event(type,{bubbles:true,cancelable:true});
+     Object.defineProperties(e,{touches:{value:end?[]:[point]},changedTouches:{value:[point]}});
+     row.dispatchEvent(e);
     }
-    event('touchstart',50,false); event('touchmove',80,false);
-    await new Promise(r=>setTimeout(r,500));event('touchend',80,true);
-   });
-   assert.equal(await menu.count(),0,'swipe does not open menu');
-   await group.evaluate(async row=>{
-    const touch=new Touch({identifier:1,target:row,clientX:50,clientY:250});
-    row.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,cancelable:true,touches:[touch],changedTouches:[touch]}));
-    await new Promise(r=>setTimeout(r,510));
-    row.dispatchEvent(new TouchEvent('touchend',{bubbles:true,cancelable:true,touches:[],changedTouches:[touch]}));
-   });
+    event('touchstart',50,false);
+    const feedback=row.classList.contains('dmx-is-pressing');
+    if(move)event('touchmove',80,false);
+    await new Promise(r=>setTimeout(r,390));
+    const d=document.querySelector('.dmx-inbox-actions-menu[open]');
+    const motion=d?getComputedStyle(d).animationName:null;
+    const origin=d?getComputedStyle(d).transformOrigin:null;
+    event('touchend',move?80:50,true);
+    return {feedback,shown:!!d,motion,origin};
+   },move);
+   const swiped=await hold(true);
+   assert.equal(swiped.shown,false,'swipe does not open menu');
+   assert.equal(await menu.count(),0);
+   const held=await hold();
+   assert.equal(held.feedback,true,'press feedback is immediate');
+   assert.equal(held.shown,true,'menu shows before the former 475ms threshold');
+   assert.equal(held.motion,'dmx-inbox-menu-in');
+   assert.equal(held.origin,'22px 0px');
    await menu.waitFor();
    assert.equal(await p.evaluate(()=>MPDM.target()),null,'hold does not enter thread');
    assert.equal(await menu.getByRole('button',{name:'Delete',exact:true}).count(),0);
@@ -92,7 +102,9 @@ const fixtures=[
    await group.focus();await group.press('Shift+F10');await menu.waitFor();
    await menu.getByRole('button',{name:'Unpin',exact:true}).click();
    await pinned.waitFor({state:'hidden'});
+   await p.emulateMedia({reducedMotion:'reduce'});
    await group.focus();await group.press('Shift+F10');await menu.waitFor();
+   assert.equal(await menu.evaluate(el=>getComputedStyle(el).animationName),'none');
    await menu.getByRole('button',{name:'Leave group',exact:true}).click();
    await group.waitFor({state:'hidden'});
    assert.deepEqual(leaves,['/api/dms/group-1/leave']);

@@ -202,17 +202,23 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
      return [panel,el].flatMap(node=>node.getAnimations()).flatMap(a=>a.effect.getKeyframes()).filter(k=>'height' in k);
     }
     summary.click();
-    const animation=getComputedStyle(content).animationName;
-    const duration=getComputedStyle(content).animationDuration;
-    const atOpen=el.open;
+    const opening=content.getAnimations()[0], opened=el.open;
+    const openDuration=opening.effect.getTiming().duration;
+    await new Promise(resolve=>opening.addEventListener('finish',resolve,{once:true}));
+    summary.click();
+    const close=content.getAnimations()[0], closing=el.open&&el.classList.contains('is-closing');
+    const exitDuration=close.effect.getTiming().duration;
     const tracks=heightTracks().length;
     summary.click();
-    const atClose=!el.open;
+    const reopened=el.open&&!el.classList.contains('is-closing')&&!content.inert;
+    const again=content.getAnimations()[0];
+    await new Promise(resolve=>again.addEventListener('finish',resolve,{once:true}));
     summary.click();
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    return {animation,duration,atOpen,atClose,atReopen:el.open,heightTracks:tracks+heightTracks().length};
+    const exit=content.getAnimations()[0];
+    await new Promise(resolve=>exit.addEventListener('finish',resolve,{once:true}));
+    return {opened,openDuration,closing,exitDuration,reopened,closed:!el.open,heightTracks:tracks+heightTracks().length};
    });
-   assert.deepEqual(motion,{animation:'mp-settings-content-in',duration:'0.15s',atOpen:true,atClose:true,atReopen:true,heightTracks:0});
+   assert.deepEqual(motion,{opened:true,openDuration:250,closing:true,exitDuration:150,reopened:true,closed:true,heightTracks:0});
    await p.emulateMedia({reducedMotion:'reduce'});
   }
   if(installed){
