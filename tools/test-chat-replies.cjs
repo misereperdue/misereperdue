@@ -9,7 +9,7 @@ const now=Date.now();
 const item=(id,threadId)=>({id,user:'riley',text:'Original '+id,ts:now-4000,threadId});
 const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','solo-room')], 'group-room':[item('group-origin','group-room')] };
 (async()=>{
- const browser=await (process.env.MP_ENGINE==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox']}));
+ const browser=await (process.env.MP_ENGINE==='webkit'?webkit.launch({executablePath:process.env.MP_WEBKIT_PATH}):chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox']}));
  try{
   for (const [theme,enabled,socket] of [['light',true,false],['dark',true,true],['dark',false,false]]){
    const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
@@ -81,7 +81,8 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
     await c.close();
     continue;
    }
-   await reply.click();await tray.waitFor();
+   await reply.tap();await tray.waitFor();
+   assert.equal(await text.evaluate(el=>document.activeElement===el),false,'iOS Reply stages the quote without bringing up the keyboard');
    await tray.getByText('Original globe-origin',{exact:true}).waitFor();
    await tray.getByRole('button',{name:'Cancel reply'}).click();
    await tray.waitFor({state:'hidden'});
@@ -147,13 +148,17 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
       if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-group-online.png')});
       await p.emulateMedia({reducedMotion:'reduce'});
     }
-    await open(parent.id);await reply.click();await tray.waitFor();
+    await open(parent.id);await reply.tap();await tray.waitFor();
+    assert.equal(await text.evaluate(el=>document.activeElement===el),false,'iOS DM Reply does not programmatically focus the field');
+    assert.equal(await p.evaluate(()=>MPDM.target()),t.id,'Reply leaves the current conversation open');
     await p.waitForFunction(()=>{
      const tray=document.querySelector('.chat-reply-tray');
      const rows=Array.from(document.querySelectorAll('.chat-msg[data-dm] .chat-bubble'));
      const latest=rows.filter(node=>node.getClientRects().length).at(-1);
      return latest?.getBoundingClientRect().bottom <= tray.getBoundingClientRect().top;
     });
+    await text.tap();
+    assert.equal(await text.evaluate(el=>document.activeElement===el),true,'tap the message bar to type');
     await text.fill(t.kind==='dm'?'Solo quote':'Group quote');
     await p.getByRole('button',{name:'Send',exact:true}).click();
     await row('sent-'+(2+i)).locator('.chat-reply-quote').waitFor();

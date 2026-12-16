@@ -3203,7 +3203,10 @@
     document.addEventListener("mp-chat-compose-reply",function(ev) {
       if(!a.isConnected||!mpChatReplyEnabled)return;
       switchComposerLane(); setComposerReply(ev.detail);
-      if(mpReplyDraft) a.focus({preventScroll:true});
+      // iOS can pan the whole page when the menu opens the native keyboard
+      // in the same gesture that removes its overlay and lays out the reply tray.
+      // Stage the quote first; the user's next tap opens the keyboard in-place.
+      if(mpReplyDraft && !iosAccessory) a.focus({preventScroll:true});
     },{signal:mpComposerViewport.signal});
     window.addEventListener("mp-hidden-change",()=>{if(mpReplyDraft)setComposerReply(mpReplyDraft);},{signal:mpComposerViewport.signal});
     a.addEventListener("keydown",function(ev){
