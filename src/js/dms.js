@@ -423,7 +423,7 @@
     return new Promise(function (resolve) {
       // Let the browser paint the interactive shell before laying out an
       // immediately resolved history batch. The fetch still starts now.
-      var frame = 0, settled = false, watchdog = setTimeout(done, 90);
+      var frame = 0, settled = false, watchdog = setTimeout(done, 160);
       function done(){
         if (settled) return;
         settled = true;
@@ -855,7 +855,6 @@
     saveInbox();
     pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Chat</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div>';
     var list = chat.querySelector(".chat-msgs"), cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
-    var arrival = nextChatPaint();
     // Build and mask the interactive shell before changing lanes. History starts
     // now, but the tap can paint before cached scrolling or a large batch lays out.
     showChatSkeleton(list, !!cached || historySeen.has(id));
@@ -865,7 +864,7 @@
     // The warm timeline is already in memory; seat it now and reveal it on
     // the next layout frame, rather than waiting through the cold paint gate.
     if (cached) finishChatSkeleton(true);
-    syncThread(id,true,arrival);
+    syncThread(id,true,nextChatPaint());
     thread(id) || load();
   }
   function syncThread(id, initial, arrival) {
