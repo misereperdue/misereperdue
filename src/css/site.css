@@ -1291,16 +1291,21 @@ textarea {
 #shop-grid .product-card img {
   aspect-ratio: 4/5;
 }
-/* The square Shop artwork frames the entire landscape pass, unlike the wide sharing image. */
+/* In the Shop row, frame the landscape pass independently of the sharing artwork. */
 #shop-grid .tile-wrap.is-vip {
   background: #d8d9dd;
 }
 [data-theme="dark"] #shop-grid .tile-wrap.is-vip {
-  background: rgba(80, 140, 255, 0.08);
+  background: transparent;
 }
 #shop-grid .tile-wrap.is-vip > img {
   object-fit: cover;
   transform: none;
+}
+/* The transparent dark still uses the same compact angle without a baked halo. */
+[data-theme="dark"] #shop-grid .tile-wrap.is-vip > img {
+  object-fit: contain;
+  transform: rotate(-12deg) scale(1.17);
 }
 /* Stars hero stills are square with a large centred chip. Cover in the 4:5
    tile cropped the sides and made the chip fill the cell; contain keeps the
