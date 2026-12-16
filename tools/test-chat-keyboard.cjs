@@ -10,10 +10,9 @@ await p.addInitScript(()=>{Object.defineProperty(navigator,'maxTouchPoints',{get
  const real=window.visualViewport;let H=null;const ev=new EventTarget();const fake={get height(){return H==null?real.height:H},get width(){return real.width},get offsetTop(){return window.__ot||0},get offsetLeft(){return 0},get pageTop(){return real.pageTop},get scale(){return 1},addEventListener:(t,f)=>ev.addEventListener(t,f),removeEventListener:(t,f)=>ev.removeEventListener(t,f)};
  Object.defineProperty(window,'visualViewport',{get:()=>fake});window.__kb=(h,ot)=>{H=h;window.__ot=ot||0;ev.dispatchEvent(new Event('resize'));};
  class FWS{constructor(){this.readyState=0;setTimeout(()=>{this.readyState=1;this.onopen&&this.onopen({});setTimeout(()=>this.onmessage&&this.onmessage({data:JSON.stringify({t:'hello',you:{username:'dc',badges:[],powers:[]},messages:[{id:'reply-keyboard-fixture',user:'riley',text:'A message to reply to',ts:Date.now()-5000}],online:1,caps:{chatReply:1,dm:1}})}),30);},30);}send(){}close(){}addEventListener(t,f){this['on'+t]=f;}}FWS.OPEN=1;window.WebSocket=FWS;});
-await p.goto('http://localhost:8811/#journal',{waitUntil:'domcontentloaded'});
+await p.goto('http://localhost:8811/#journal');
  await p.locator('.dmx-globe-row').click();
- await p.locator('.chat-msg[data-id="reply-keyboard-fixture"]').waitFor();
- await p.waitForTimeout(500);
+ await p.waitForTimeout(4000);
 const read=()=>p.evaluate(()=>{const r=document.querySelector('#journal .chat-inputrow'),rr=r.getBoundingClientRect(),d=document.getElementById('mp-dock').getBoundingClientRect();return {focused:document.activeElement.tagName,view:visualViewport.height,inner:innerHeight,css:r.style.bottom,rowTop:Math.round(rr.top),rowBot:Math.round(rr.bottom),dockTop:Math.round(d.top),dockBot:Math.round(d.bottom),scrollY:Math.round(scrollY)}});
 
 if(reply){
@@ -35,7 +34,7 @@ await p.waitForTimeout(850);
 if(whileTyping){
  const input=p.locator('.chat-inputbar textarea');
  const bubble=p.locator('.chat-msg[data-id="reply-keyboard-fixture"] .chat-bubble');
- if(mode==='classic') await p.evaluate(()=>document.documentElement.dataset.theme='light');
+ await p.evaluate(theme=>document.documentElement.dataset.theme=theme,mode==='classic'?'light':'dark');
  await input.fill('Keep this unsent draft');
  await bubble.waitFor();
  const focus=()=>input.evaluate(el=>document.activeElement===el);
