@@ -14081,6 +14081,16 @@ html body .mp-profile-bar .mp-settings-group[data-settings="Notifications"]>.mp-
 }
 .mp-push-categories button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mp-push-categories button:active{transform:scale(.97)}
+/* Reveal each row after the push preferences load, without animating layout. */
+@media(prefers-reduced-motion:no-preference){
+  .mp-push-categories:not([hidden])>button{animation:mp-push-tile-in var(--d-base) var(--ease) backwards}
+  .mp-push-categories>button:nth-child(n+3){animation-delay:35ms}
+  .mp-push-categories>button:nth-child(n+5){animation-delay:70ms}
+  @keyframes mp-push-tile-in{
+    from{opacity:0;transform:translateY(6px) scale(.97)}
+    to{opacity:1;transform:none}
+  }
+}
 @media(prefers-reduced-motion:reduce){.mp-push-categories button{transition:none}}
 
 /* Recessed Off/On control. The touch area extends above and below each key. */

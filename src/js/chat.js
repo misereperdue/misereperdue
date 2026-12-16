@@ -7359,13 +7359,13 @@
       l.addEventListener("click", inline ? inline.back : gt),
       o.appendChild(l),
       o.appendChild(z(s)));
-    var d = J(s.username, s.avatar, "lg", X()),
+    var profileAvatar = J(s.username, s.avatar, "lg", X()),
       u = P(s);
-    u && d.insertAdjacentHTML("beforeend", u);
-    (d.classList.add("chat-avatar-click"),
-      d.setAttribute("role", "button"),
-      d.setAttribute("tabindex", "0"),
-      d.setAttribute("aria-label", "Change profile photo"));
+    u && profileAvatar.insertAdjacentHTML("beforeend", u);
+    (profileAvatar.classList.add("chat-avatar-click"),
+      profileAvatar.setAttribute("role", "button"),
+      profileAvatar.setAttribute("tabindex", "0"),
+      profileAvatar.setAttribute("aria-label", "Change profile photo"));
     /* the photo row (dc picked the inline chip, Dec 8): tapping the avatar or "Change" opens the picker straight away,
        and a bin beside it removes the photo with a second tap; no popup menu any more */
     var m = function (e) {
@@ -7426,12 +7426,12 @@
     phActs.append(phChange, phRm);
     var phSync = function () { if (!phRm.classList.contains("is-busy") && !phRm.classList.contains("is-done")) phRm.hidden = !s.hasAvatarImg; };
     phSync();
-    (d.addEventListener("click", m),
-      d.addEventListener("keydown", function (e) {
+    (profileAvatar.addEventListener("click", m),
+      profileAvatar.addEventListener("keydown", function (e) {
         ("Enter" !== e.key && " " !== e.key) || (e.preventDefault(), m(e));
       }));
     var p = document.createElement("div");
-    ((p.className = "chat-sheet-big"), p.appendChild(d), p.appendChild(phActs), o.appendChild(p));
+    ((p.className = "chat-sheet-big"), p.appendChild(profileAvatar), p.appendChild(phActs), o.appendChild(p));
     var h = function () {
         var e = p.querySelector(".chat-avatar-wrap");
         if (e) {
