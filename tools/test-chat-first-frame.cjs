@@ -80,6 +80,14 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-open]'))events.
   await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
   await p.waitForFunction(()=>typeof real==='function',{},{timeout:30000});
   assert.ok(await p.evaluate(()=>events.includes('proxy frozen')),'test must freeze the actual traveling tile');
+  const first=await p.evaluate(()=>{
+    const head=document.querySelector('.dmx-pane > .dmx-head');
+    const proxy=document.querySelector('.dmx-open-proxy');
+    return { opacity:getComputedStyle(head).opacity, stale:!!proxy?.querySelector('.dmx-row'), ghost:proxy?getComputedStyle(proxy).opacity:'0' };
+  });
+  assert.equal(first.opacity,'1','a frozen animation must never hide the interactive header');
+  assert.equal(first.stale,false,'a frozen animation must not paint the old inbox row');
+  assert.equal(first.ghost,'0','a stalled effect at the source never leaves a floating tile');
   await p.locator('.dmx-open-proxy').waitFor({state:'detached',timeout:850});
   assert.equal(await p.locator('.dmx-pane > .dmx-head').evaluate(e=>getComputedStyle(e).opacity),'1');
   assert.ok(await p.locator('.dmx-history-skeleton').count(),'history remains pending while the real header is already visible');

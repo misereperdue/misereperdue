@@ -1199,7 +1199,7 @@ var MPShop = (function () {
           M.addEventListener("mp-vip-card-state", refreshVipHint);
           M.addEventListener("mp-vip-ready", refreshVipHint);
           M.addEventListener("pointerdown", function () { if (M.hasAttribute("data-vip-ready")) { touched = true; refreshVipHint(); } });
-          t = lazy3d("MPVip3D", "js/vip3d.js?v=19", M, {
+          t = lazy3d("MPVip3D", "js/vip3d.js?v=20", M, {
             readExpiry: function () {
               var state = vipCardState.get(M);
               return state && state.token === mpTok() ? state.until : null;
@@ -1215,7 +1215,7 @@ var MPShop = (function () {
       if (a(i)) {
         var x = p.querySelector(".vip-3d-stage"),
           L = p.querySelector(".vip-3d-hint");
-        if (x && ((e = lazy3d("MPMask3D", "js/mask3d.js?v=10", x)), L)) {
+        if (x && ((e = lazy3d("MPMask3D", "js/mask3d.js?v=11", x)), L)) {
           var T = 0,
             z = function () {
               (T && clearTimeout(T),
@@ -1233,7 +1233,7 @@ var MPShop = (function () {
       if (sk) {
         var sx = p.querySelector(".stars-3d .vip-3d-stage"),
           sh = p.querySelector(".stars-3d .vip-3d-hint");
-        if (sx && ((t = lazy3d("MPStars3D", "js/stars3d.js?v=21", sx)), sh)) {
+        if (sx && ((t = lazy3d("MPStars3D", "js/stars3d.js?v=22", sx)), sh)) {
           var sT = 0,
             sz = function () {
               (sT && clearTimeout(sT),
