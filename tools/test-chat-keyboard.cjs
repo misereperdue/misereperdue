@@ -61,7 +61,8 @@ if(whileTyping){
  await p.evaluate(({height,offset})=>window.__kb(height,offset),{height:mode==='ios26'?407:480,offset:mode==='ios26'?355:0});
  await p.waitForTimeout(200);
  assert.ok(await toolbar.isVisible(),'the open reaction pill survives a keyboard viewport update');
- const [actions,composer]=await Promise.all([toolbar.boundingBox(),p.locator('.chat-inputrow').boundingBox()]);
+ const [actions,composer,header]=await Promise.all([toolbar.boundingBox(),p.locator('.chat-inputrow').boundingBox(),p.locator('.dmx-room-nav').boundingBox()]);
+ assert.ok(actions.y>=header.y+header.height+4,'the reaction pill stays clear of the room header');
  assert.ok(actions.y+actions.height<=composer.y-4,'the reaction pill does not cover the composer');
  if(process.env.MP_PICKER_SCREENSHOTS)await p.screenshot({path:process.env.MP_PICKER_SCREENSHOTS+'-'+mode+'.png'});
  await toolbar.getByRole('button',{name:/^React /}).first().tap();
@@ -87,9 +88,27 @@ if(whileTyping){
  assert.equal(await focus(),false,'a deliberate downward swipe still dismisses the keyboard');
  assert.equal(await toolbar.isVisible(),false,'the swipe does not turn into a reaction hold');
 }
+if((mode==='classic'&&reply)||process.env.MP_TEST_REC_PAN){
+ const readPan=()=>p.evaluate(()=>{
+  const bounds=sel=>document.querySelector(sel).getBoundingClientRect();
+  const top=Math.max(0,Math.min(visualViewport.offsetTop,innerHeight-visualViewport.height));
+  return {header:bounds('.dmx-room-nav').top-top,gap:top+visualViewport.height-bounds('.chat-inputrow').bottom,page:scrollY,focus:document.activeElement.tagName};
+ });
+ const anchor=await readPan();
+ for(const offset of [120,165,70,0]){
+  await p.evaluate(offset=>window.__kb(480,offset),offset);
+  await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
+  const curr=await readPan();
+  assert.ok(Math.abs(curr.gap-12)<=2,'composer follows the keyboard during the pan: '+JSON.stringify(curr));
+  assert.ok(Math.abs(curr.header-anchor.header)<=2,'room header stays visibly fixed: '+JSON.stringify(curr));
+  assert.equal(curr.page,anchor.page,'native pan must not trigger extra root scrolling');
+  assert.equal(curr.focus,'TEXTAREA');
+ }
+}
 assert.equal(await p.locator('.chat-inputbar textarea').getAttribute('data-reply-focus-parked'),null,'field is restored after the viewport settles');
 const r=await read();await b.close();return r;}
 (async()=>{
+ if(process.env.MP_TEST_REC_PAN){await run('classic',true);console.log('keyboard pan regression: ok');return;}
  if(process.env.MP_TEST_PICKER_ONLY){await run('ios26',false,true);await run('classic',false,true);console.log('keyboard-open reaction picker: ok');return;}
  const a=await run('ios26');
  assert.equal(a.css,'','iOS 26: the box is not moved '+JSON.stringify(a));

@@ -2589,6 +2589,9 @@
     var right = left + (usable ? vv.width : innerWidth), bottom = top + (usable ? vv.height : innerHeight);
     var status = window.MPDock?.topInset?.() || 0;
     var minY = top + Math.max(12, status + 6), maxY = bottom - 12;
+    var roomHeader = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
+    var headerBottom = roomHeader?.getBoundingClientRect().bottom;
+    if (headerBottom > minY && headerBottom < maxY) minY = headerBottom + 6;
     var composer = c.querySelector(".chat-inputrow");
     var composerTop = composer && composer.getBoundingClientRect().top;
     if (composerTop > minY && composerTop < maxY) maxY = composerTop - 6;
@@ -2941,7 +2944,7 @@
       w = Math.max(-KB.rest - 40, Math.min(w, full));
       return Math.abs(w) <= 2 ? 0 : w;
     }
-    function kbApply(shift, anim) {
+    function kbApply(shift, anim, followingKeyboard) {
       var row = kbRow(), list = Le();
       if (!row || !list || shift === KB.shift) return;
       var pinned = Se();
@@ -2955,18 +2958,47 @@
       list.style.setProperty("--kb-shift", shift + "px");
       // During iOS dismissal, scrolling the root while WebKit is still panning
       // can pin the app at the keyboard's old position. Settle the scroll first.
-      if (pinned && !shift && iosAccessory && dockHold) dockPin = true;
-      else if (pinned && !replyFocusTimer) window.scrollTo(0, document.documentElement.scrollHeight);
+      if (!followingKeyboard) {
+        if (pinned && !shift && iosAccessory && dockHold) dockPin = true;
+        else if (pinned && !replyFocusTimer) window.scrollTo(0, document.documentElement.scrollHeight);
+      }
       window.MPDock && MPDock.kb && MPDock.kb();
+      qe();
     }
-    /* wait until the keyboard edge reads the same twice in a row (about 120 ms) before moving anything */
+    function chatKeyboardPan(offset) {
+      if (offset === (KB.pan || 0)) return;
+      KB.pan = offset;
+      if (offset) c.style.setProperty("--chat-keyboard-pan", offset + "px");
+      else c.style.removeProperty("--chat-keyboard-pan");
+      qe();
+    }
+    /* iOS can pan the visual viewport independently of page scroll. Follow its
+       edge on the next paint, not with a second composer animation. Settle
+       the opening scroll and the parked Reply field only after the keyboard. */
     function i() {
       r ||
         (r = requestAnimationFrame(function () {
           r = 0;
           var w = kbWant();
           clearTimeout(KB.t);
+          var follows = iosAccessory && vv?.scale === 1 && KB.seen && document.activeElement === a;
           var settlingReply = replyFocusTimer && vv && replyFocusHeight - vv.height > 90;
+          if (follows) {
+            chatKeyboardPan(vvTop(vv));
+            kbApply(w, false, true);
+            mpReactViewportChanged();
+            if (settlingReply || KB.pinOpening) KB.t = setTimeout(function () {
+              if (document.activeElement !== a) return;
+              if (KB.pinOpening) {
+                KB.pinOpening = false;
+                if (!replyFocusTimer) Ae(true);
+              }
+              if (settlingReply) restoreReplyInput();
+              qe();
+            }, 180);
+            return;
+          }
+          chatKeyboardPan(0);
           if (w === KB.shift && !settlingReply) { KB.last = w; return; }
           KB.last = w;
           KB.t = setTimeout(function () {
@@ -3172,13 +3204,17 @@
       i();
     }
     rememberKeyboardFrame();
-    a.addEventListener("focus", keyboardFrame);
+    a.addEventListener("focus", function () {
+      KB.pinOpening = iosAccessory && !replyFocusTimer && Se();
+      keyboardFrame();
+    });
     a.addEventListener("blur", function () {
-      restoreReplyInput(); KB.seen = 0; clearTimeout(KB.t); cancelKeyboardClose(); kbApply(0, !0); settleChatDock();
+      restoreReplyInput(); KB.seen = 0; KB.pinOpening = false;
+      clearTimeout(KB.t); cancelKeyboardClose(); chatKeyboardPan(0); kbApply(0, !0); settleChatDock();
     });
     if (mpComposerViewport) mpComposerViewport.abort();
     mpComposerViewport = new AbortController();
-    function releaseDockPin() { dockPin = false; }
+    function releaseDockPin() { dockPin = false; KB.pinOpening = false; }
     ["touchmove", "wheel"].forEach(function (type) {
       window.addEventListener(type, releaseDockPin, {passive:true, signal:mpComposerViewport.signal});
     });
@@ -3188,6 +3224,7 @@
     composerVisibilityObserver.observe(c, {attributes:true,attributeFilter:["class"]});
     kbWatch.signal.addEventListener("abort", function () {
       composerVisibilityObserver.disconnect();
+      chatKeyboardPan(0);
       restoreReplyInput();
       clearTimeout(dockSettleTimer);
       clearTimeout(KB.t);
@@ -3915,6 +3952,7 @@
     var reply = t?.querySelector(".chat-reply-tray:not([hidden])");
     if (reply) a = Math.min(a, reply.getBoundingClientRect().top);
     var d = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 200;
+    var clampFade = reply || document.documentElement.classList.contains("mp-chat-keyboard-transit");
     var boxes = Array.from(fadeCandidates(list), function(row) { return [row,row.getBoundingClientRect()]; });
     for (var o = 0; o < boxes.length; o++) {
       var row = boxes[o][0], i = boxes[o][1],
@@ -3927,7 +3965,8 @@
       else if (!d) {
         s > a - 48 && (u = Math.max(0, (a - s) / 48));
       }
-      if (reply && i.bottom > a) u = Math.min(u, Math.max(0, (a - i.top) / Math.max(1, i.height)));
+      if (clampFade && i.bottom > a)
+        u = Math.min(u, Math.max(0, (a - i.top) / Math.max(1, i.height)));
       writeChatFade(row, i.height ? Math.min(l,u) : 0);
     }
   }

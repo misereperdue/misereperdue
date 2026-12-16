@@ -14033,6 +14033,9 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 @media(hover:hover){.dmx-head .dmx-head-row>.dmx-more:hover::before{filter:brightness(1.12)}}
 #journal.on #chat:is(.dmx-thread,.dmx-room) .chat-msgs{padding-top:64px}
 html.mp-bnav:not(.mpd-typing) #journal.on #chat:is(.dmx-thread,.dmx-room) .chat-inputrow{--cr-up:8px}
+/* Keep the room header at the visible top when iOS pans above its keyboard. */
+html.mp-chat-keyboard-transit #journal.on #chat:is(.dmx-thread,.dmx-room) :is(.dmx-pane > .dmx-head,.dmx-room-nav){top:calc(env(safe-area-inset-top,0px) + 6px + var(--chat-keyboard-pan,0px))}
+
 html .mp-toast.is-chat-anchored.is-in{transition:transform var(--tst-in) var(--spring),opacity var(--d-base) var(--ease)}
 @media(prefers-reduced-motion:reduce){html .mp-toast.is-chat-anchored.is-in{transition:opacity var(--d-base) var(--ease)}}
 
