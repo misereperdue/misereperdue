@@ -90,6 +90,29 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
    await p.waitForFunction(()=>document.querySelector('#chat .chat-msgs').style.transform.includes('rotateY'),null,{timeout:2000});
    assert.deepEqual(await chrome(),beforeTurn,'the header and composer stay anchored during the drag');
  }
+ if(!reduce && webkit) {
+   // Safari can deliver several touch samples before a paint. The gesture may
+   // resolve the route once for this frame, not once for every touch sample.
+   const samples=await p.evaluate(([x,y])=>{
+     const original=Element.prototype.querySelector;
+     let lanes=0;
+     Element.prototype.querySelector=function(selector){
+       if(selector==='#chat:is(.dmx-room,.dmx-thread)')lanes++;
+       return original.call(this,selector);
+     };
+     try {
+       for(let i=0;i<18;i++){
+         const t={identifier:0,clientX:x+i/10,clientY:y};
+         const e=new Event('touchmove',{bubbles:true,cancelable:true});
+         Object.defineProperties(e,{touches:{value:[t]},changedTouches:{value:[t]}});
+         window.__mpTestTouchTarget.dispatchEvent(e);
+       }
+     } finally { Element.prototype.querySelector=original; }
+     return {lanes,priority:document.documentElement.classList.contains('mp-morphing')};
+   },[startX+83,startY+6]);
+   assert.ok(samples.lanes<=1,'route scans do not grow with touch event count: '+JSON.stringify(samples));
+   assert.equal(samples.priority,true,'interactive swipes get foreground motion priority before release');
+ }
  await touch('touchEnd');
  if(!reduce)await p.waitForFunction(()=>window.__turns.some(t=>t.a.id==='dm-page-turn-out'));
  await p.locator('.dmx-inbox-filters').waitFor({state:'visible'});

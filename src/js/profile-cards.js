@@ -1,10 +1,36 @@
 /* Status-bar profiles. Auth, avatar rendering and catalog access are injected by chat.js. */
   /* One curve for every morph and menu (per dc): iOS-style ease-out, no overshoot. */
   var MP_EASE='cubic-bezier(.32,.72,0,1)';window.MP_EASE=MP_EASE;
-  /* Smoothness (per dc): while any morph/transition (finite WAAPI animation of 150ms+) runs, html gets
-     .mp-morphing and the always-on decorations pause (site.css), so the morph gets the frames. */
-  (function(){var E=Element.prototype,orig=E.animate;if(!orig||orig._mp)return;var n=0,H=document.documentElement;
-    E.animate=function(k,o){var a=orig.apply(this,arguments);try{var d=typeof o==='number'?o:o&&o.duration,it=o&&typeof o==='object'?o.iterations:1;if(d>=150&&it!==Infinity){n++;H.classList.add('mp-morphing');var end=function(){if(--n<=0){n=0;H.classList.remove('mp-morphing');}};a.finished.then(end,end);}}catch(e){}return a;};E.animate._mp=1;})();
+  /* Keep background effects from competing with finite UI motion, including
+     direct-manipulation gestures that have no WAAPI animation until release. */
+  (function(){
+    var E=Element.prototype,orig=E.animate,n=0,H=document.documentElement,releaseFrame=0;
+    function hold(){
+      if(releaseFrame){cancelAnimationFrame(releaseFrame);releaseFrame=0;}
+      if(++n===1)H.classList.add('mp-morphing');
+      var released=false;
+      return function(){
+        if(released)return;
+        released=true;
+        if(--n===0)releaseFrame=requestAnimationFrame(function(){
+          releaseFrame=0;
+          if(!n)H.classList.remove('mp-morphing');
+        });
+      };
+    }
+    window.MPMotion={hold:hold,busy:function(){return n>0;}};
+    if(!orig||orig._mp)return;
+    E.animate=function(k,o){
+      var a=orig.apply(this,arguments);
+      var d=typeof o==='number'?o:o?.duration,it=typeof o==='object'?o?.iterations:1;
+      if(d>=150&&it!==Infinity){
+        var end=hold();
+        a.finished.then(end,end);
+      }
+      return a;
+    };
+    E.animate._mp=1;
+  })();
 (function () {
   'use strict';
   var seq = 0;
