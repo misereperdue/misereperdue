@@ -22,9 +22,9 @@ const mf=new Miniflare({modules:true,script:code,compatibilityDate:'2025-01-01',
  }});
 let groupWorker;
 const main=`<!doctype html><html data-theme="light" data-private-chat-preview="1" ${mixedTrial?'data-private-mixed-preview="1"':''} ${groupTrial?'data-private-group-preview="1"':''}>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="/css/site.css">
-<div id="journal" class="on"><div id="chat"><div class="chat-msgs"><div class="chat-msg" data-dm="abc123" data-ts="946684800000">Ordinary DM history</div></div><div class="chat-inputrow"><form><textarea placeholder="Ordinary DM"></textarea><button>Send ordinary</button></form></div></div></div>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/css/site.css"><script src="/js/ui-glass.js" defer></script>
+<div id="journal" class="on"><div id="chat"><div class="chat-msgs"><div class="chat-msg" data-dm="abc123" data-ts="946684800000">Ordinary DM history</div></div><div class="chat-inputrow"><form class="chat-inputbar"><textarea placeholder="Ordinary DM"></textarea><button>Send ordinary</button></form></div></div></div>
 <script>
 let people=${JSON.stringify(people)}, data=${JSON.stringify(direct)};
 const me=people.find(u=>u.username===localStorage.getItem('chat_token'));
@@ -45,7 +45,7 @@ const server=http.createServer(async(req,res)=>{
   if(/avatarimg|default-avatar/.test(key)){res.writeHead(200,{'content-type':'image/svg+xml'});res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#152338"/><circle cx="16" cy="13" r="5" fill="#bbd6ea"/><path d="M6 28a10 10 0 0 1 20 0" fill="#bbd6ea"/></svg>');return;}
   if(key==='/'){res.writeHead(200,{'Content-Type':'text/html'});res.end(main);return;}
   const path=key==='/chat-private-frame'?'chat-private-frame.html':key.slice(1);
-  if(!/^(chat-private-frame\.html|js\/dms\.js|css\/site\.css|vendor\/private-v[123]\/[\w.-]+)$/.test(path)){res.writeHead(404);res.end();return;}
+  if(!/^(chat-private-frame\.html|js\/(?:dms|ui-glass)\.js|css\/site\.css|vendor\/private-v[123]\/[\w.-]+)$/.test(path)){res.writeHead(404);res.end();return;}
   if(path==='chat-private-frame.html')res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self' https://api.misereperdue.com; base-uri 'none'; frame-ancestors 'self'; form-action 'none'");
   res.setHeader('Content-Type',path.endsWith('html')?'text/html':path.endsWith('.wasm')?'application/wasm':path.endsWith('css')?'text/css':'text/javascript');
   res.end(fs.readFileSync(path));
@@ -181,6 +181,7 @@ const server=http.createServer(async(req,res)=>{
   if(mixedTrial&&!groupTrial){
     await row(b).click();
     assert.equal(await b.locator('.chat-inputrow').isVisible(),true);
+    const restBottom=await b.locator('.chat-inputrow').evaluate(el=>el.getBoundingClientRect().bottom);
     await enable(a);
     await row(a).click();await row(a).getByText('Invite user',{exact:true}).waitFor();
     await row(a).click();await row(a).getByText('Invite sent',{exact:true}).waitFor();
@@ -254,12 +255,25 @@ const server=http.createServer(async(req,res)=>{
     if(process.env.MP_INLINE_SHOT)await b.screenshot({path:process.env.MP_INLINE_SHOT+'-accepted.png'});
     assert.equal(await b.locator('.chat-inputrow').isVisible(),true,'accepting does not turn on the secure composer');
     await back(b);await enable(b);
+    let releaseCheck, checking=false;
+    const hold=new Promise(resolve=>releaseCheck=resolve);
+    await b.route('**/api/private/rooms',async route=>{
+      if(route.request().frame().url().includes('#mixed/compose/')){checking=true;await hold;}
+      await route.continue();
+    });
     for(const p of [a,b]){
       await row(p).click();await p.locator('.dmx-private-frame').waitFor();
       await p.getByText('Ordinary DM history',{exact:true}).waitFor({state:'visible'});
       assert.equal(await p.locator('.chat-inputrow').isVisible(),false);
       frames.push(p.frameLocator('.dmx-private-frame'));
     }
+    const deadline=Date.now()+10000;
+    while(!checking&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,50));
+    assert(checking,'the secure device check is in progress');
+    await frames[1].locator('#prepare-dock').waitFor({timeout:1500});
+    assert.equal(await frames[1].getByRole('heading',{name:/Encrypted mode/}).isVisible(),false,'the old encryption sheet must not flash during checks');
+    assert.equal(await b.locator('.chat-inputrow').isVisible(),false);
+    releaseCheck();
     await place(a);
     await a.locator('.chat-msgs .dmx-secure-invite.is-mine').getByText('Accepted',{exact:true}).waitFor();
     await between(a);
@@ -269,12 +283,16 @@ const server=http.createServer(async(req,res)=>{
     const code=await frames[0].locator('#code').innerText();
     for(const [i,f] of frames.entries()){
       assert.equal(await f.locator('#code').innerText(),code);
-      await f.getByText('Your device code',{exact:true}).waitFor();
+      await f.getByText('Your code',{exact:true}).waitFor();
       assert.equal(await f.getByRole('heading',{name:'Compare device codes'}).isVisible(),false);
       const verifyBar=f.getByLabel('Their full code'), codeBox=await f.locator('#code').boundingBox();
       const barBox=await verifyBar.boundingBox(), frameBox=await [a,b][i].locator('.dmx-private-frame').boundingBox();
       assert(codeBox.y+codeBox.height<barBox.y,'the code is above the verification input');
-      assert(frameBox.height<220 && barBox.y+barBox.height<=780,'the dock stays compact and in the viewport');
+      const native=p=>p.locator('#verify-bar').boundingBox();
+      const verifyBox=await native(f);
+      assert(frameBox.height<155,'the verification strip and composer fit in a compact dock');
+      assert(Math.abs(verifyBox.y+verifyBox.height-restBottom)<=2,'verification cannot raise the message bar');
+      assert(barBox.y+barBox.height<=780,'verification is in the viewport');
       if(process.env.MP_INLINE_SHOT)await [a,b][i].screenshot({path:process.env.MP_INLINE_SHOT+'-verify-'+i+'.png'});
       assert.equal(await f.getByLabel('Encrypted message').isVisible(),false);
       await verifyBar.fill('0'.repeat(64));
@@ -285,21 +303,45 @@ const server=http.createServer(async(req,res)=>{
       await verifyBar.fill(code);
       await f.getByRole('button',{name:'Verify and enable sending'}).click();
       await f.locator('#send').getByText('Encrypted',{exact:true}).waitFor();
+      assert.equal(await f.locator('#encrypted-composer-mode svg use').getAttribute('href'),'#mp-ui-lock');
+      const glass=await f.locator('#send').evaluate(el=>getComputedStyle(el).backgroundColor);
+      const ordinaryGlass=await [a,b][i].locator('.chat-inputrow .chat-inputbar').evaluate(el=>getComputedStyle(el).backgroundColor);
+      assert.equal(glass,ordinaryGlass,'encrypted marker does not change the glass surface');
       assert(!payloads.some(data=>data.includes(code.replace(/\s/g,'').toLowerCase())));
     }
-    const secret='mixed fixture encrypted hello';
+    const secret='Meet you after the show?';
     const field=await frames[0].getByLabel('Encrypted message').boundingBox();
     assert(field.y+field.height<=780,'encrypted composer remains in the viewport');
     await frames[0].getByLabel('Encrypted message').fill(secret);
     await frames[0].getByRole('button',{name:'Send',exact:true}).click();
     for(const p of [a,b]){
       const bubble=p.locator('.chat-msgs .dmx-secure-row').filter({hasText:secret});
-      await bubble.waitFor();assert.equal(await bubble.locator('small').innerText(),'Encrypted');
+      await bubble.waitFor();assert.equal((await bubble.locator('small').textContent()).trim(),'Encrypted');
+      assert.equal(await bubble.locator('.dmx-encrypted-marker svg use').getAttribute('href'),'#mp-ui-lock');
+      assert.equal(await bubble.locator('.dmx-encrypted-watermark').getAttribute('aria-hidden'),'true');
       await p.getByText('Ordinary DM history',{exact:true}).waitFor({state:'visible'});
       const order=await p.locator('.chat-msgs').innerText();
       assert(order.indexOf('Ordinary DM history')<order.indexOf(secret));
     }
     assert(!payloads.some(data=>data.includes(secret)));
+    if(process.env.MP_INLINE_SHOT){
+      await frames[1].getByLabel('Encrypted message').fill('Yeah. I’ll text you when I’m outside.');
+      await frames[1].getByRole('button',{name:'Send',exact:true}).click();
+      await b.getByText('Yeah. I’ll text you when I’m outside.',{exact:true}).waitFor();
+      await b.evaluate(()=>{
+        const list=document.querySelector('.chat-msgs');
+        for(const node of list.querySelectorAll('.chat-msg')){
+          const old=node.textContent, label={'Ordinary DM history':'Are you still coming tonight?', 'Before invite':'Yeah, just heading out.', 'After invite':'Perfect. See you in a bit.'}[old];
+          if(!label)continue;
+          const bubble=document.createElement('div');bubble.className='chat-bubble';bubble.textContent=label;
+          if(old==='Before invite')node.classList.add('mine');
+          node.replaceChildren(bubble);
+        }
+      });
+      await frames[1].getByLabel('Encrypted message').fill('See you soon');
+      await b.waitForTimeout(260);
+      await b.screenshot({path:process.env.MP_INLINE_SHOT+'-full.png'});
+    }
     await back(b);await inboxLock(b,true).click();await row(b).click();
     await b.getByText(secret,{exact:true}).waitFor();
     assert.equal(await b.locator('.chat-inputrow').isVisible(),true);
@@ -353,7 +395,7 @@ const server=http.createServer(async(req,res)=>{
      const source=mixedTrial?pages[frames.indexOf(f)].locator('.chat-msgs .dmx-secure-row'):f.locator('#messages article');
      const bubble=source.filter({hasText:text});
      await bubble.waitFor();
-     assert.equal(await bubble.locator('small').innerText(),'Encrypted');
+     assert.equal((await bubble.locator('small').textContent()).trim(),'Encrypted');
     }
     assert(!payloads.some(data=>data.includes(text)));
    }
@@ -419,7 +461,7 @@ const server=http.createServer(async(req,res)=>{
   await aa.getByRole('button',{name:'Send',exact:true}).click();
   for(const f of frames){
     const bubble=f.locator('#messages article').filter({hasText:secret});
-    await bubble.waitFor();assert.equal(await bubble.locator('small').innerText(),'Encrypted');
+    await bubble.waitFor();assert.equal((await bubble.locator('small').textContent()).trim(),'Encrypted');
   }
   assert.equal(await a.getByText(secret).count(),0,'plaintext stays in the isolated frame UI');
   assert(!payloads.some(data=>data.includes(secret)));
