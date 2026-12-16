@@ -106,6 +106,19 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    el.scrollLeft=0;return out;
  });
  assert.deepEqual(scroll,{x:true,y:false,scrolled:true,axis:'pan-x'},'the two-row picker scrolls horizontally only');
+ await field.evaluate(e=>{
+   e.value='💀💀 🍾\n'+String.fromCharCode(0xe100,0xe101,0xe102,0xe103);
+   e.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ await p.waitForTimeout(260);
+ if(await field.evaluate(e=>e.classList.contains('mp-ep-font'))) {
+   await p.waitForFunction(()=>document.querySelector('#chat .chat-inputbar textarea').getAnimations().every(a=>a.playState!=='running'&&a.playState!=='pending'));
+   const metric=await field.evaluate(e=>({pitch:parseFloat(getComputedStyle(e).lineHeight),height:e.clientHeight,scrollHeight:e.scrollHeight,style:e.style.height,value:e.value,cssHeight:getComputedStyle(e).height}));
+   assert.ok(metric.pitch>=28&&metric.height>=62,'bitmap ink is shorter than the draft line pitch, including adjacent native emoji: '+JSON.stringify(metric));
+ }
+ await field.fill('see you tonight ');
+ await p.waitForTimeout(260);
+ await p.waitForFunction(()=>document.querySelector("#chat .chat-inputbar textarea").clientHeight===36);
  const widths=await panel.locator('.mp-ep-grid').evaluate(el=>{
    const g=el.querySelector('[data-section="Garage"]'), n=g.nextElementSibling;
    return {span:n.offsetLeft-g.offsetLeft, cells:Math.ceil(g.children.length/2)*g.firstElementChild.offsetWidth, art:g.querySelector('.mp-ep-art').offsetWidth};
@@ -113,6 +126,9 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.ok(Math.abs(widths.span-widths.cells)<8,'short categories use only their artwork columns, not a blank page: '+JSON.stringify(widths));
  assert.ok(widths.art>=35,'artwork uses more of the existing tile');
  assert.equal(await allTiles.filter({hasText:':mp_ap_swatch:'}).locator('.mp-ep-art').evaluate(e=>e.style.backgroundImage.includes('v=4')),true,'picker uses the updated Swatch atlas, bypassing the previous cache');
+ const layout=await panel.evaluate(e=>({blur:getComputedStyle(e).backdropFilter,rows:getComputedStyle(e.querySelector('.mp-ep-section')).gridTemplateRows}));
+ assert.equal(layout.blur,'none','no live re-blur on the animating WebKit surface');
+ assert.equal(layout.rows,'46px 46px','picker separates the two rows without shrinking the art');
  const b1=await bar.boundingBox(), m1=await row.boundingBox();
  assert.ok(Math.abs(b1.y-b.y)<2,'picker leaves composer position unchanged');
  assert.ok(m.y-m1.y>=100,'latest bubble made room for the tray: '+JSON.stringify([m.y,m1.y]));
@@ -127,15 +143,26 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await p.waitForTimeout(580);
  await panel.locator('.mp-ep-grid').evaluate(el=>{
    const next=el.querySelector('[data-section="Toronto & Sport"]');
-   window.__categoryEnter=[];
-   const orig=next.animate.bind(next);
-   next.animate=(...args)=>{const a=orig(...args);window.__categoryEnter.push(a);return a;};
    el.scrollLeft+=next.getBoundingClientRect().left-el.getBoundingClientRect().left;
  });
  await p.waitForFunction(()=>document.querySelector('.mp-ep-cats [aria-pressed="true"]')?.dataset.category==='Toronto & Sport');
  assert.equal(await sport.getAttribute('aria-pressed'),'true','swiping past the end follows into the next category');
- const categoryAnimations=await p.evaluate(()=>window.__categoryEnter.map(x=>x.id));
- assert.deepEqual(categoryAnimations,process.env.MP_REDUCE?[]:['mp-ep-category-enter'],'incoming category animates once at the seam');
+ const categoryFrames=await p.evaluate(()=>document.querySelector('[data-section="Toronto & Sport"] .mp-ep-art')
+   .getAnimations().filter(a=>a.animationName==='mp-ep-category-pop').map(a=>a.effect.getKeyframes().map(f=>f.transform)));
+ assert.deepEqual(categoryFrames,process.env.MP_REDUCE?[]:[['scale(0.81)','scale(1.075)','scale(1)']],'incoming artwork contracts, pops past full size, and settles at the seam');
+ const maxPop=36*1.075;
+ assert.ok(maxPop<44 && 46-maxPop>=7,'even fully popped, artwork has room inside both axes');
+ // Dismiss, reverse the animation, and finish at the same dock position.
+ await toggle.tap();
+ if(!process.env.MP_REDUCE)assert.equal(await panel.isVisible(),true,'closing keeps the picker painted for its exit');
+ await toggle.tap();
+ await panel.waitFor({state:'visible'});
+ await p.waitForTimeout(360);
+ assert.equal(await toggle.getAttribute('aria-expanded'),'true','a quick reversal supersedes the old close animation');
+ assert.equal(await panel.evaluate(e=>e.inert),false);
+ assert.ok(Math.abs((await bar.boundingBox()).y-b.y)<2,'quick reversal does not move the composer');
+ assert.equal(await field.evaluate(e=>document.activeElement===e),true);
+
  await panel.getByRole('button',{name:'Search emoji'}).click();
  const search=panel.getByRole('searchbox');
  await search.fill('s 680');
