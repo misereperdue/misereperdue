@@ -6120,7 +6120,7 @@ html.rc-lock body {
 /* each number in its own debossed box: a touch darker (dark mode) or
    greyer (light mode) than the page, inner shadow at the top, faint light
    edge underneath; overflow hidden so rolling digits stay inside */
-:is(.mp-cd-box,.fd-at,.forum-mention) {
+:is(.mp-cd-box,.fd-at,.forum-mention,.dmx-action-puck) {
   display: inline-flex;
   justify-content: center;
   min-width: 34px;
@@ -6133,7 +6133,7 @@ html.rc-lock body {
     inset 0 -0.5px 0 rgba(255, 255, 255, 0.05),
     0 1px 0 rgba(255, 255, 255, 0.06);
 }
-[data-theme="light"] :is(.mp-cd-box,.fd-at,.forum-mention) {
+[data-theme="light"] :is(.mp-cd-box,.fd-at,.forum-mention,.dmx-action-puck) {
   background: rgba(10, 18, 48, 0.05);
   box-shadow:
     inset 0 1px 2px rgba(10, 18, 48, 0.2),
@@ -13827,41 +13827,26 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox-rows>.dmx-row-shell+.dmx-inbox-section-label{margin-block-start:var(--s-1)}
 .dmx-inbox .dmx-row.dmx-is-pressing{transform:scale(.982)}
 .dmx-row-shell{position:relative;min-width:0}
-.dmx-row-shell:has(>.dmx-inbox-actions-menu[open]){z-index:1}
-.dmx-row-shell:has(>.dmx-inbox-actions-menu[open]) .dmx-row-r{min-width:94px;opacity:0}
-/* Pin straddles the top edge; the second sticker sits further around the pill's rounded end. */
-.dmx-inbox-actions-menu{position:absolute;inset:auto;inset-block-start:-21px;inset-inline-end:-8px;display:none;align-items:start;gap:var(--s-1);margin:0;padding:0;overflow:visible;border:0;background:none;box-shadow:none;color:var(--ink);isolation:isolate;
- --dmx-hold-shade:rgba(18,29,49,.22)}
-:root[data-theme="dark"] .dmx-inbox-actions-menu{--dmx-hold-shade:rgba(3,8,20,.62)}
-.dmx-inbox-actions-menu[open]{display:flex}
+/* The action row is in-flow so the next chat makes room instead of being covered. */
+.dmx-inbox-actions-menu{position:static;box-sizing:border-box;display:none;width:100%;max-width:none;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--ink)}
+.dmx-inbox-actions-menu[open]{display:grid;grid-template-rows:1fr}
 .dmx-inbox-actions-menu::backdrop{background:transparent}
-.dmx-inbox-actions-menu::before{content:"";position:absolute;inset-block-start:-5px;inset-inline-end:-6px;width:142px;height:76px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at center,var(--dmx-hold-shade),transparent 73%)}
-.dmx-inbox-actions-menu>button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.dmx-inbox-actions-menu>button+button{margin-block-start:13px}
-.dmx-inbox-actions-menu>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-3)}
-/* Separate landing and pressed transforms so a quick press can lift the sticker even mid-landing. */
-.dmx-sticker-seat{display:block;width:34px;height:34px;pointer-events:none;transform-origin:50% 84%;--seat-swing:-9deg}
-.dmx-inbox-actions-menu>button+button .dmx-sticker-seat{--seat-swing:10deg}
-.dmx-sticker-seat>img{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 1px rgba(0,0,0,.38));rotate:var(--sticker-tilt);transform-origin:55% 82%;--sticker-tilt:-9deg}
-.dmx-sticker-seat>[data-inbox-icon="unpin"]{--sticker-tilt:7deg}
-.dmx-sticker-seat>[data-inbox-icon="trash"]{--sticker-tilt:33deg}
-.dmx-sticker-seat>[data-inbox-icon="door"]{--sticker-tilt:36deg}
-.dmx-sticker-seat>img[data-peeking]{filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
+.dmx-actions-tray{display:flex;gap:var(--s-2);align-items:center;min-height:0;overflow:hidden}
+.dmx-actions-tray>button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;border-radius:var(--r-pill);background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dmx-actions-tray>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dmx-action-puck{box-sizing:border-box;align-items:center;min-width:100%;min-height:32px;padding:0 var(--s-3);border-radius:var(--r-pill);font:650 var(--t-caption)/1 var(--font);white-space:nowrap}
+.dmx-actions-tray>[data-choice="remove"]{color:#f4a0a9}
+[data-theme="light"] .dmx-actions-tray>[data-choice="remove"]{color:#982b41}
+.dmx-actions-tray>button:active .dmx-action-puck{filter:brightness(.87)}
+@media(hover:hover){.dmx-actions-tray>button:hover .dmx-action-puck{filter:brightness(1.15)}}
 @media(prefers-reduced-motion:no-preference){
-  .dmx-inbox-actions-menu[open][data-seated]::before{animation:dmx-inbox-shade-in var(--d-fast) var(--ease) backwards}
-  @keyframes dmx-inbox-shade-in{from{opacity:0}to{opacity:1}}
-  .dmx-inbox-actions-menu[open][data-seated] .dmx-sticker-seat{animation:dmx-sticker-seat 305ms linear backwards}
-  .dmx-inbox-actions-menu[open][data-seated]>button+button .dmx-sticker-seat{animation-delay:38ms}
-  @keyframes dmx-sticker-seat{
-    0%{opacity:0;transform:perspective(130px) translateY(-13px) rotate(var(--seat-swing)) rotateX(-44deg) scale(1.13);animation-timing-function:cubic-bezier(.22,.68,.34,1)}
-    22%{opacity:1}
-    58%{transform:perspective(130px) translateY(1px) rotateX(13deg) scale(1.04,.96);animation-timing-function:cubic-bezier(.15,.62,.38,1)}
-    79%{transform:perspective(130px) translateY(-.5px) rotateX(-5deg) scale(.99,1.01)}
-    100%{opacity:1;transform:none}
-  }
-  .dmx-sticker-seat>img{transition:transform 155ms cubic-bezier(.18,.7,.25,1)}
-  @media(hover:hover){.dmx-inbox-actions-menu>button:hover .dmx-sticker-seat>img{transform:translateY(-1px) scale(1.035)}}
-  .dmx-inbox-actions-menu .dmx-sticker-seat>img[data-peeking]{transform:perspective(110px) translateY(-4px) rotateX(-19deg) rotate(4deg) scale(1.14);transition-duration:105ms}
+  .dmx-inbox-actions-menu[open][data-revealed]{animation:dmx-actions-reveal 230ms cubic-bezier(.22,.7,.26,1) backwards}
+  .dmx-inbox-actions-menu[open][data-revealed] button{animation:dmx-action-in 195ms var(--ease) backwards}
+  .dmx-inbox-actions-menu[open][data-revealed] button+button{animation-delay:29ms}
+  .dmx-action-puck{transition:transform var(--d-fast) var(--ease)}
+  .dmx-actions-tray>button:active .dmx-action-puck{transform:scale(.96)}
+  @keyframes dmx-actions-reveal{from{grid-template-rows:0fr}to{grid-template-rows:1fr}}
+  @keyframes dmx-action-in{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:none}}
   .dmx-inbox-section-label[data-section-arrival]{animation:dmx-inbox-section-in var(--d-base) var(--ease) backwards}
   .dmx-inbox-section-label[data-section-arrival][data-inbox-section="inbox"]{animation-delay:44ms}
   @keyframes dmx-inbox-section-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
