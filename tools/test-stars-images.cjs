@@ -27,7 +27,8 @@ for(const theme of ['dark','light']){
   await p.waitForTimeout(1800);await p.screenshot({path:`${OUT}/product-${sz.replace(',','')}-${theme}.png`});}
  const viewport=await stage.locator('canvas').evaluate(el=>({width:el.width,height:el.height,cssWidth:el.parentNode.clientWidth,cssHeight:el.parentNode.clientHeight}));
  console.log(JSON.stringify({theme,viewport,bufferPixels:viewport.width*viewport.height}));
- assert.ok(viewport.width/viewport.cssWidth<=1.51&&viewport.height/viewport.cssHeight<=1.51,'retina mobile WebGL buffer capped at 1.5×');
+ assert.equal(viewport.width, viewport.cssWidth*3, 'retain the full Retina drawing width');
+ assert.equal(viewport.height, viewport.cssHeight*3, 'retain the full Retina drawing height');
  // drag to spin
  const bb=await stage.boundingBox();await p.mouse.move(bb.x+bb.width*0.3,bb.y+bb.height/2);await p.mouse.down();await p.mouse.move(bb.x+bb.width*0.8,bb.y+bb.height*0.35,{steps:8});await p.mouse.up();
  await p.waitForTimeout(400);await p.screenshot({path:`${OUT}/product-spun-${theme}.png`});

@@ -81,9 +81,6 @@ var MPStars3D = (function () {
         var light = isLight(), lit = !1; // per dc: the coin keeps its dark-mode look in light mode too (only the backdrop follows the theme)
         var still = el.hasAttribute("data-still"); // single frame, used by tools/stars/render-stills.cjs
         var reduce = still || !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-        // Refraction also allocates a multisampled pass at the drawing-buffer size in r160.
-        // A 1.5x touch buffer costs 1/4 of 3x retina, without replacing the frosted material.
-        var touch = !still && window.matchMedia && matchMedia("(pointer: coarse)").matches;
         var dpr = Math.max(1, window.devicePixelRatio || 1);
         try {
           // premultipliedAlpha off so the clear colour below can be the page colour while staying fully transparent
@@ -91,7 +88,7 @@ var MPStars3D = (function () {
         } catch (e) {
           return fallback();
         }
-        renderer.setPixelRatio(still ? dpr : Math.min(dpr, touch ? 1.5 : 2));
+        renderer.setPixelRatio(still ? dpr : Math.min(dpr, 3));
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = still ? 1.1 : 1.06;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -123,6 +120,7 @@ var MPStars3D = (function () {
           camera.position.set(0, 0, fit);
           camera.lookAt(0, 0, 0);
           camera.updateProjectionMatrix();
+          inputActive = true;
           kickLoop();
         }
         if (window.ResizeObserver) (ro = new ResizeObserver(resize)).observe(el);
@@ -190,7 +188,7 @@ var MPStars3D = (function () {
             bevelThickness: bevel,
             bevelSize: facet ? bevel * 0.9 : bevel * 1.2,
             bevelSegments: facet ? 1 : 2,
-            curveSegments: facet || !still ? 2 : 4,
+            curveSegments: facet ? 2 : 4,
           });
           g.translate(0, 0, -depth / 2);
           var m = new THREE.Mesh(g, facet ? mat.clone() : mat);
@@ -221,7 +219,7 @@ var MPStars3D = (function () {
             prof.map(function (p) {
               return new THREE.Vector2(p[0], p[1]);
             }),
-            still ? 96 : 64,
+            96,
           );
         }
         // ---- one chip, baked into four merged geometries (glass, star, inserts, track lines) ----
@@ -339,6 +337,7 @@ var MPStars3D = (function () {
           basePitch = made.pitch;
           turntable.add(content);
           pop = animate && !reduce ? performance.now() : 0;
+          if (pop) inputActive = true;
           if (pop) content.scale.setScalar(0.85);
           resize();
         }
@@ -387,6 +386,8 @@ var MPStars3D = (function () {
             canvas.setPointerCapture(e.pointerId);
           } catch (err) {}
           lastTouch = lt;
+          inputActive = true;
+          kickLoop();
         });
         canvas.addEventListener("pointermove", function (e) {
           if (!dragging) return;
@@ -402,6 +403,7 @@ var MPStars3D = (function () {
           ly = e.clientY;
           lt = now;
           lastTouch = now;
+          inputActive = true;
           kickLoop();
         });
         canvas.addEventListener("pointerup", up);
@@ -419,12 +421,20 @@ var MPStars3D = (function () {
         stopIO = function () {
           if (io) io.disconnect();
         };
-        var firstFrame = performance.now(), lastFrame = 0;
+        var firstFrame = performance.now(), lastFrame = 0, nextPaint = 0;
+        var inputActive = false;
         function frame() {
           raf = 0;
           if (dead || (!still && (sheetOpen() || document.hidden || !onScreen))) return;
           var now = performance.now(),
             t = (now - firstFrame) / 1000;
+          // Keep full Retina detail. The slow idle turn needs fewer full-quality
+          // redraws; touch and pack changes get the next frame without a wait.
+          var active = dragging || pop || Math.abs(vYaw) > 0.002 || Math.abs(vPitch) > 0.002;
+          if (!reduce && !inputActive && now < nextPaint - 2) { kickLoop(); return; }
+          var interval = 1000 / (active ? 60 : 30);
+          nextPaint = inputActive || now - nextPaint > interval ? now + interval : nextPaint + interval;
+          inputActive = false;
           // Keep rotation and inertia close to the same speed on slow and fast displays.
           var step = lastFrame ? Math.min(2, (now - lastFrame) / (1000 / 60)) : 1;
           lastFrame = now;
