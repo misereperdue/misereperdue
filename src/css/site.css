@@ -14368,6 +14368,7 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .pay-promo-action.pay-promo-toggle{padding:0;font-size:var(--t-small)}
 .pay-promo-toggle .mp-cd-box{align-items:center;min-height:28px;padding:2px var(--s-2)}
 .pay-promo-toggle[aria-expanded="true"]{color:var(--danger)}
+:root:not([data-theme="dark"]) .pay-promo-toggle[aria-expanded="true"]{color:#a4263c}
 .pay-order>.pay-promo:has(>.pay-promo-toggle[aria-expanded="true"]){margin-block:calc(-1 * var(--s-1))}
 .pay-order:has(>.pay-promo>.pay-promo-toggle[aria-expanded="true"])>.pay-row.is-total{padding-top:var(--s-1)}
 .pay-promo-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-1) var(--s-2)}
