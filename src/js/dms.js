@@ -219,7 +219,12 @@
     if(!mixedCurrent(m))return;
     var list=m.list;
     var plain=Array.from(list.children).filter(function(n){return n.classList.contains("chat-msg")&&n.dataset.dm===m.id&&!n.classList.contains("chat-typing-msg");});
-    var entries=m.rows.concat(m.invite?[m.invite]:[]).sort(function(a,b){return a.ts-b.ts||a.order-b.order;});
+    // Ordinary history is rendered in batches. Do not pin an old invite
+    // to the start of the visible slice when its earlier messages are unloaded.
+    var stamp=m.invite?.ts,first=Number(plain[0]?.dataset.ts||0);
+    var showInvite=stamp>0&&(first>0||m.historyReady)&&
+      !(stamp<first&&C().dmHasUnrenderedHistoryBefore?.(m.id,stamp));
+    var entries=m.rows.concat(showInvite?[m.invite]:[]).sort(function(a,b){return a.ts-b.ts||a.order-b.order;});
     var bottom=document.scrollingElement,keep=bottom.scrollHeight-bottom.scrollTop-innerHeight<120;
     m.observer.disconnect();
     var keepNodes=new Set(entries.map(function(x){return x.node;}));
@@ -239,25 +244,42 @@
     if(keep&&entries.length)bottom.scrollTop=bottom.scrollHeight;
   }
   async function refreshMixedInvite(m,fromClick){
-    if(!mixedCurrent(m)||m.checking||m.kind!=="dm")return;
+    if(!mixedCurrent(m)||m.kind!=="dm")return;
+    if(m.checking){if(fromClick)m.recheck=true;return;}
     m.checking=true;
     try{
       var state=await privateDirectStatus(m.id,localStorage.getItem("chat_token"),true);
       if(!mixedCurrent(m))return;
-      if(state.status==="invite"){if(m.invite){m.invite=null;layoutMixed(m);}return;}
-      if(!fromClick&&m.invite?.status===state.status)return;
-      var card=document.createElement("article"),box=document.createElement("div"),headline=document.createElement("b"),description=document.createElement("small");
+      if(state.status==="invite"||!state.ts){if(m.invite){m.invite=null;layoutMixed(m);}return;}
+      if(!fromClick&&m.invite?.room===state.room&&m.invite?.status===state.status&&m.invite?.ts===state.ts)return;
+      var card=m.invite?.room===state.room?m.invite.node:document.createElement("article");
+      var box=document.createElement("div"), icon=document.createElement("span"), body=document.createElement("span");
+      var headline=document.createElement("b"),details=document.createElement("span"),stamp=document.createElement("time");
       card.className="dmx-secure-row dmx-secure-invite"+(state.mine?" is-mine":"");
+      card.dataset.ts=String(state.ts);
       var author=state.mine?me():thread(m.id)?.members?.find(function(member){return privateMember(member)===state.sender;});
-      if(author){
-        var avatar=document.createElement("img");avatar.className="dmx-invite-avatar";
-        avatar.alt="";avatar.src=avUrl(author);avatar.decoding="async";card.append(avatar);
+      var avatar=card.querySelector(".dmx-invite-avatar");
+      if(author&&!avatar){
+        avatar=document.createElement("img");avatar.className="dmx-invite-avatar";
+        avatar.alt="";avatar.src=avUrl(author);avatar.decoding="async";
       }
       box.className="chat-bubble dmx-invite-bubble";
-      headline.textContent=state.status==="ready"?"Encryption invite accepted":"Encrypted chat invite";
-      description.textContent=state.status==="pending"?"Awaiting acceptance":"";
-      box.append(headline);
-      if(description.textContent)box.append(description);
+      icon.className="dmx-invite-icon";icon.setAttribute("aria-hidden","true");
+      icon.innerHTML='<svg viewBox="0 0 24 24" data-ph="skip"><rect x="5.5" y="10.5" width="13" height="10" rx="3"/><path d="M8.5 10.5v-3a3.5 3.5 0 1 1 7 0v3M12 14.5v2"/></svg>';
+      body.className="dmx-invite-body";headline.textContent="Encrypted chat invite";
+      details.className="dmx-invite-details";
+      var sent=new Date(state.ts);
+      stamp.dateTime=sent.toISOString();
+      stamp.textContent=sent.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+      stamp.title=sent.toLocaleString();
+      if(state.status!=="accept"){
+        var label=document.createElement("span");label.className="dmx-invite-status";
+        if(state.status==="ready"){
+          label.innerHTML='<svg viewBox="0 0 16 16" data-ph="skip" aria-hidden="true"><path d="m3.5 8 3 3 6-6"/></svg>Accepted';
+        }else label.textContent="Invite sent";
+        details.append(label);
+      }
+      details.append(stamp);body.append(headline,details);box.append(icon,body);
       if(state.status==="accept"){
         var button=document.createElement("button");button.type="button";
         button.textContent="Accept";button.setAttribute("aria-label","Accept encrypted invite");
@@ -271,9 +293,15 @@
           finally{button.disabled=false;}
         };box.append(button);
       }
-      card.append(box);m.invite={node:card,ts:state.ts||0,order:-1,status:state.status};layoutMixed(m);
+      var oldBox=card.querySelector(".dmx-invite-bubble");
+      if(oldBox){
+        var focus=oldBox.contains(document.activeElement);
+        oldBox.replaceWith(box);
+        if(focus){box.tabIndex=-1;box.focus({preventScroll:true});}
+      }else{if(avatar)card.append(avatar);card.append(box);}
+      m.invite={room:state.room,node:card,ts:state.ts,order:-1,status:state.status};layoutMixed(m);
     }catch(_){/* A beta lookup never blocks ordinary chat. */}
-    finally{m.checking=false;}
+    finally{m.checking=false;if(m.recheck){m.recheck=false;refreshMixedInvite(m,true);}}
   }
   function openMixedTimeline(id,t,compose){
     var list=chat?.querySelector(".chat-msgs");
@@ -386,7 +414,10 @@
         return (r.a===who&&r.b===peer)||(r.a===peer&&r.b===who);
       });
       var status=!room?"invite":room.ready===true||room.ready===1?"ready":room.b===who?"accept":"pending";
-      return detail?{status:status,ts:room?.expires?room.expires-604800000:0,mine:room?.a===who,sender:room?.a}:status;
+      if(!detail)return status;
+      var stamp=room?.invitedAt??(Number(room?.expires)-604800000);
+      var ts=Number.isSafeInteger(stamp)&&stamp>0&&stamp<8640000000000000?stamp:0;
+      return {status:status,room:room?.id,ts:ts,mine:room?.a===who,sender:room?.a};
     }finally{clearTimeout(timer);}
   }
   function privateInviteOperation(id,action){
@@ -1213,6 +1244,7 @@
       noteUnreadSnapshot({id:id,lastTs:snapshotTs});
       var keepLatest = initial && hadRows && C().isNearLatest?.();
       if(C().dmIngest)C().dmIngest(id,j.messages||[],true);
+      if(mixedTimeline?.id===id){mixedTimeline.historyReady=true;layoutMixed(mixedTimeline);}
       mergeReceipts(id,j.seen);paintReceipts(id);
       if(initial || (prev?.membersV||0)!==(j.thread.membersV||0) || prev?.notificationsMuted!==j.thread.notificationsMuted)renderHead();
       if(initial && chatSkeleton) finishChatSkeleton();

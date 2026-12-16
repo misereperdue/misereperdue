@@ -6424,7 +6424,7 @@ html.rc-lock body {
     rgba(255, 255, 255, 0.02) 100%
   );
 }
-:is(.chat-msg:not(.mine),.dmx-secure-invite:not(.is-mine)) :is(.chat-bubble,.chat-photo-card) {
+:is(.chat-msg:not(.mine),.dmx-secure-invite) :is(.chat-bubble,.chat-photo-card) {
   background-color: rgba(70, 78, 108, 0.46);
   background-image: var(--chat-bubble-night-sheen);
   color: #fff;
@@ -6437,7 +6437,7 @@ html.rc-lock body {
     0 4px 14px rgba(0, 0, 0, 0.22);
   box-shadow: var(--chat-bubble-glass-shadow);
 }
-:is(.chat-msg.mine,.dmx-secure-invite.is-mine) :is(.chat-bubble,.chat-photo-card) {
+.chat-msg.mine :is(.chat-bubble,.chat-photo-card) {
   background-color: rgba(169, 215, 245, 0.74);
   background-image: linear-gradient(
     160deg,
@@ -6455,7 +6455,7 @@ html.rc-lock body {
     0 4px 14px rgba(0, 0, 0, 0.24);
   box-shadow: var(--chat-bubble-glass-shadow);
 }
-[data-theme="light"] :is(.chat-msg:not(.mine),.dmx-secure-invite:not(.is-mine)) :is(.chat-bubble,.chat-photo-card) {
+[data-theme="light"] :is(.chat-msg:not(.mine),.dmx-secure-invite) :is(.chat-bubble,.chat-photo-card) {
   background-color: rgba(226, 229, 238, 0.62);
   background-image: linear-gradient(
     160deg,
@@ -6473,7 +6473,7 @@ html.rc-lock body {
     0 4px 14px rgba(13, 25, 70, 0.1);
   box-shadow: var(--chat-bubble-glass-shadow);
 }
-[data-theme="light"] :is(.chat-msg.mine,.dmx-secure-invite.is-mine) :is(.chat-bubble,.chat-photo-card) {
+[data-theme="light"] .chat-msg.mine :is(.chat-bubble,.chat-photo-card) {
   background-color: rgba(150, 202, 238, 0.5);
   background-image: linear-gradient(
     160deg,
@@ -14404,11 +14404,18 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .dmx-secure-invite{align-items:flex-end;gap:var(--s-2)}
 .dmx-secure-invite.is-mine{flex-direction:row-reverse;justify-content:flex-start}
 .dmx-invite-avatar{width:var(--s-6);height:var(--s-6);border-radius:50%;object-fit:cover;flex:none}
-.dmx-invite-bubble{display:grid;justify-items:start;max-width:min(255px,calc(100% - var(--s-6) - var(--s-2)));border-radius:var(--r-3);font-size:var(--t-body)}
+.dmx-invite-bubble{display:flex;align-items:center;gap:var(--s-2);width:max-content;max-width:calc(100% - var(--s-6) - var(--s-2));padding:var(--s-1) var(--s-2);border-radius:var(--r-3);font-size:var(--t-small)}
 .dmx-secure-invite:not(.is-mine) .dmx-invite-bubble{border-end-start-radius:var(--r-1)}
 .dmx-secure-invite.is-mine .dmx-invite-bubble{border-end-end-radius:var(--r-1)}
-.dmx-invite-bubble small{color:inherit;opacity:.75;font-size:var(--t-caption)}
-.dmx-invite-bubble button{min-height:44px;margin-block-start:var(--s-1);padding-inline:var(--s-3);border:0;border-radius:var(--r-pill);background:var(--ink);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
+.dmx-invite-body{display:grid;min-width:0}
+.dmx-invite-body b{font-weight:600;overflow-wrap:normal}
+.dmx-invite-icon{display:grid;place-items:center;flex:none;width:var(--s-5);height:var(--s-5);border-radius:50%;background:color-mix(in srgb,currentColor 12%,transparent)}
+.dmx-invite-icon svg,.dmx-invite-status svg{display:block;width:var(--s-3);height:var(--s-3);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dmx-invite-details{display:flex;align-items:center;gap:var(--s-1);color:inherit;opacity:.8;font-size:var(--t-caption)}
+.dmx-invite-status{display:inline-flex;align-items:center;gap:var(--s-1)}
+.dmx-invite-details time{white-space:nowrap}
+.dmx-invite-status + time::before{content:"·";margin-inline-end:var(--s-1)}
+.dmx-invite-bubble button{min-height:44px;flex:none;padding-inline:var(--s-2);border:0;border-radius:var(--r-2);background:color-mix(in srgb,currentColor 14%,transparent);color:inherit;font:inherit;font-weight:600;cursor:pointer}
 .dmx-invite-bubble button:active{transform:scale(.96)}
 .dmx-invite-bubble button:disabled{opacity:.6;cursor:wait}
 .dmx-secure-author{display:block;color:var(--muted);font-size:var(--t-caption)}

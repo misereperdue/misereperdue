@@ -178,15 +178,51 @@ const server=http.createServer(async(req,res)=>{
     await row(a).click();await row(a).getByText('Invite user',{exact:true}).waitFor();
     await row(a).click();await row(a).getByText('Invite sent',{exact:true}).waitFor();
     const invite=b.locator('.chat-msgs').getByRole('button',{name:'Accept encrypted invite'});
+    const stored=await db.prepare('SELECT expires FROM rooms WHERE a=? AND b=?').bind('u0:alice','u2:bob').first();
+    const sentAt=stored.expires-604800000;
+    const place=async(p,{defer=false,includeBefore=true}={})=>p.evaluate(({sentAt,defer,includeBefore})=>{
+      const list=document.querySelector('.chat-msgs');
+      window.MPChat.dmHasUnrenderedHistoryBefore=()=>defer;
+      list.querySelectorAll('[data-timing-test]').forEach(n=>n.remove());
+      for(const [label,ts] of [['Before invite',sentAt-15],['After invite',sentAt+15]]){
+        if(label==='Before invite'&&!includeBefore)continue;
+        const node=document.createElement('div');node.className='chat-msg';node.dataset.dm='abc123';
+        node.dataset.ts=String(ts);node.dataset.timingTest='';node.textContent=label;
+        list.append(node);
+      }
+    },{sentAt,defer,includeBefore});
+    await invite.waitFor();
+    await b.evaluate(()=>document.querySelector('.chat-msgs .chat-msg').remove());
+    await place(b,{defer:true,includeBefore:false});
+    await b.waitForFunction(()=>document.querySelector('.chat-msgs').textContent.includes('After invite'));
+    assert.equal(await invite.count(),0,'an older invite does not appear as a top banner above an unloaded range');
+    await place(b);
+    await b.evaluate(()=>{
+      const first=document.createElement('div');first.className='chat-msg';first.dataset.dm='abc123';
+      first.dataset.ts='946684800000';first.textContent='Ordinary DM history';document.querySelector('.chat-msgs').prepend(first);
+    });
     await invite.waitFor({timeout:8000});
     const inviteBubble=b.locator('.chat-msgs .dmx-secure-invite .chat-bubble');
     await inviteBubble.waitFor({timeout:1500});
     assert(await inviteBubble.getByRole('button',{name:'Accept encrypted invite'}).isVisible());
+    const sent=inviteBubble.locator('time');
+    assert.equal(await sent.getAttribute('datetime'),new Date(sentAt).toISOString());
+    const timeline=async p=>p.locator('.chat-msgs').innerText();
+    const between=async p=>{
+      const content=await timeline(p);
+      assert(content.indexOf('Before invite')<content.indexOf('Encrypted chat invite'));
+      assert(content.indexOf('Encrypted chat invite')<content.indexOf('After invite'));
+    };
+    await between(b);
     const inviteBounds=await inviteBubble.boundingBox();
     assert(inviteBounds.width<255,'the invitation is a compact bubble, not a full-width banner');
     if(process.env.MP_INLINE_SHOT)await b.screenshot({path:process.env.MP_INLINE_SHOT+'-invite-dark.png'});
     await invite.click();
-    await b.locator('.chat-msgs').getByText('Encryption invite accepted',{exact:true}).waitFor();
+    const state=b.locator('.chat-msgs .dmx-secure-invite').getByText('Accepted',{exact:true});
+    await state.waitFor();await between(b);
+    assert.equal(await sent.getAttribute('datetime'),new Date(sentAt).toISOString());
+    assert.equal(await invite.count(),0);
+    if(process.env.MP_INLINE_SHOT)await b.screenshot({path:process.env.MP_INLINE_SHOT+'-accepted.png'});
     assert.equal(await b.locator('.chat-inputrow').isVisible(),true,'accepting does not turn on the secure composer');
     await back(b);await enable(b);
     for(const p of [a,b]){
@@ -195,6 +231,11 @@ const server=http.createServer(async(req,res)=>{
       assert.equal(await p.locator('.chat-inputrow').isVisible(),false);
       frames.push(p.frameLocator('.dmx-private-frame'));
     }
+    await place(a);
+    await a.locator('.chat-msgs .dmx-secure-invite.is-mine').getByText('Accepted',{exact:true}).waitFor();
+    await between(a);
+    assert.equal(await a.locator('.chat-msgs .dmx-secure-invite time').getAttribute('datetime'),new Date(sentAt).toISOString());
+    if(process.env.MP_INLINE_SHOT)await a.screenshot({path:process.env.MP_INLINE_SHOT+'-sender.png'});
     for(const f of frames)await f.getByLabel('Their full code').waitFor();
     const code=await frames[0].locator('#code').innerText();
     for(const [i,f] of frames.entries()){

@@ -1,6 +1,7 @@
 import {authorized} from '../../../vendor/private-v1/proof.mjs';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
 const error=status=>json({ok:false},status);
+const INVITE_LIFETIME_MS=7*24*60*60*1000;
 const device=u=>'u'+u.numId;
 const identity=u=>Number.isSafeInteger(u?.numId)&&u.numId>=0&&typeof u.username==='string'?device(u)+':'+u.username.toLowerCase():null;
 const pin=k=>k?.kty==='EC'&&k.crv==='P-256'&&[k.x,k.y].every(x=>typeof x==='string'&&/^[\w-]{43}$/.test(x))?JSON.stringify({kty:'EC',crv:'P-256',x:k.x,y:k.y}):null;
@@ -27,7 +28,7 @@ export async function onRequest({request,env}){
   const sql=(query,...args)=>db.prepare(query).bind(...args);
   if(path==='rooms'&&method==='GET'){
     await sql('DELETE FROM rooms WHERE id IN (SELECT id FROM rooms WHERE expires<=? LIMIT 4)',now).run();
-    const rows=await sql('SELECT id,a,b,expires,welcome IS NOT NULL AS ready FROM rooms WHERE (a=? OR b=?) AND expires>? ORDER BY expires DESC LIMIT 100',who,who,now).all();
+    const rows=await sql('SELECT id,a,b,expires,expires-? AS invitedAt,welcome IS NOT NULL AS ready FROM rooms WHERE (a=? OR b=?) AND expires>? ORDER BY expires DESC LIMIT 100',INVITE_LIFETIME_MS,who,who,now).all();
     return json({who,rooms:rows.results});
   }
   const [room,act,eid,extra]=path.split('/');
@@ -43,7 +44,7 @@ export async function onRequest({request,env}){
       if(!t||!t.members.some(m=>identity(m)===who))return error(403);
       const other=identity(t.members.find(m=>identity(m)!==who));
       if(!other||other.split(':')[0]===device(me))return error(403);
-      const result=await sql('INSERT OR IGNORE INTO rooms(id,pair,a,b,offer,pinA,expires) VALUES(?,?,?,?,?,?,?)',room,[who,other].sort().join('|'),who,other,packet,p,now+604800000).run();
+      const result=await sql('INSERT OR IGNORE INTO rooms(id,pair,a,b,offer,pinA,expires) VALUES(?,?,?,?,?,?,?)',room,[who,other].sort().join('|'),who,other,packet,p,now+INVITE_LIFETIME_MS).run();
       return result.meta.changes?json({ok:true},201):error(409);
     }
     const r=await sql('UPDATE rooms SET welcome=?,pinB=? WHERE id=? AND b=? AND welcome IS NULL AND expires>?',packet,p,room,who,now).run();
