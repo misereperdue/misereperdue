@@ -23,3 +23,6 @@ Run `tools/test-pay-sheet.cjs` with fixture Stripe and Worker responses. Cover e
 
 ### Profile DM and Stars 3D
 Run `tools/test-profile-tap-touch.cjs` to open a Globe author’s profile, tap **DM**, and confirm the direct conversation opens rather than the Globe whisper composer. Run `tools/test-stars-images.cjs` with WebGL in both themes to select the chip packs and drag to rotate. At 3× device resolution the mobile viewer should retain the full 3× CSS resolution and original edge detail; pace the idle spin at 30 fps without slowing an active drag, and pause work when offscreen or covered. Browser emulation does not substitute for frame timing on a physical iPhone.
+
+### Checkout order summary, delivery bubbles and touch focus
+Use `tools/test-pay-sheet.cjs` with synthetic Stripe and Worker responses. Check Shop and Bag entry and exit, swiping over a field versus tapping it, promo apply/invalid/remove, receipt-email draft retention, discount/totals and full-width payment methods. Confirm the Shop countdown material on the promo button and separate inset shipping, address and email groups without dividers. Review transparent product images in light and dark. Native iPhone keyboard and wallet still need device verification.

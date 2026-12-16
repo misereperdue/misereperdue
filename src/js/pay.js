@@ -9,7 +9,6 @@
   function tok() { try { return localStorage.getItem("chat_token"); } catch (e) { return null; } }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function money(c) { var n = Math.round(Number(c) || 0) / 100; return "CA$" + (n % 1 ? n.toFixed(2) : String(n)); }
-  function plain(c) { var n = Math.round(Number(c) || 0) / 100; return n % 1 ? n.toFixed(2) : String(n); }
   function haptic(n) { try { window.haptic && window.haptic(n || 12); } catch (e) {} }
   function isDark() {
     var t = document.documentElement.getAttribute("data-theme");
@@ -156,12 +155,11 @@
     }
     return api;
   }
-  /* Keyboard: iOS pans the whole page to a tapped field before the sheet has made room for the keyboard, so the field lands
-     in the wrong place. Focus without the pan, then once the keyboard has settled put the field in view inside the sheet. */
+  /* Leave tap-versus-scroll recognition and focus to the browser. Adjust visibility only after actual focus. */
   function keepFieldInView(api) {
-    var body = api.body, FIELD = "input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea";
+    var body = api.body, FIELD = "input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select,iframe";
     var y0 = window.scrollY, timers = [];
-    function typing() { var a = document.activeElement; return !!a && body.isConnected && body.contains(a) && a !== body; }
+    function typing() { var a = document.activeElement; return !!a && body.isConnected && body.contains(a) && a.matches(FIELD); }
     function scroller(el) { var n = el.parentElement; while (n && n !== document.body) { var o = getComputedStyle(n).overflowY; if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight) return n; n = n.parentElement; } return null; }
     function pin() { if (Math.abs(window.scrollY - y0) > 1) window.scrollTo(0, y0); }
     function fit() {
@@ -180,13 +178,6 @@
     }
     function settle() { timers.forEach(clearTimeout); timers = [40, 200, 420, 750].map(function (ms) { return setTimeout(fit, ms); }); }
     body.addEventListener("touchstart", function () { if (!typing()) y0 = window.scrollY; }, { passive: true });
-    body.addEventListener("touchend", function (e) {
-      var f = e.target.closest && e.target.closest(FIELD);
-      if (!f || f.disabled || document.activeElement === f) return;
-      e.preventDefault();
-      f.focus({ preventScroll: true });
-      settle();
-    }, { passive: false });
     body.addEventListener("focusin", settle);
     body.addEventListener("focusout", function () { setTimeout(function () { if (!typing()) { if (window.MPDock && MPDock.kb) MPDock.kb(); window.dispatchEvent(new Event("resize")); } }, 120); });
     function onVV(e) {
@@ -248,14 +239,6 @@
   }
   /* the flag waves (shop.js's MPWaveFlag, per dc, Dec 8); plain emoji where it can't */
   function setFlag(el, cc, w, h) { if (!el) return; if (window.MPWaveFlag) window.MPWaveFlag(el, cc, w, h); else el.textContent = flagOf(cc); }
-  function addFlag(root, known) {
-    (known ? Promise.resolve(known) : geo()).then(function (cc) {
-      var f = flagOf(cc), el = root && root.querySelector(".pay-sub");
-      if (!f || !el || el.querySelector(".pay-flag")) return;
-      var s = document.createElement("span"); s.className = "pay-flag"; s.setAttribute("role", "img"); s.setAttribute("aria-label", cc); s.textContent = f;
-      el.insertBefore(s, el.firstChild); setFlag(s, cc, 26, 20);
-    });
-  }
   function row(k, v, cls) { return '<div class="pay-row' + (cls ? " " + cls : "") + '"><span>' + k + "</span><span>" + v + "</span></div>"; }
   function returnUrl(kind) { return location.origin + location.pathname + "?paid=" + kind + location.hash; }
   function payError(e) {
@@ -272,7 +255,7 @@
   /* Payment block: Apple Pay / Google Pay first (Express Checkout Element); "or pay with card" opens the card form.
      Where no wallet is available the card form shows straight away. opts.pay(kind, event) returns Promise<bool>. */
   var PAY_HTML =
-    '<div class="pay-wallet"><div class="pay-ece"></div><button class="pay-alt" type="button">or <u>pay with card</u></button></div>' +
+    '<h2 class="pay-section-title pay-payment-title">Payment</h2><div class="pay-wallet"><div class="pay-ece"></div><button class="pay-alt" type="button">or <u>pay with card</u></button></div>' +
     '<div class="pay-cardbox" hidden><div class="pay-pe"></div><button class="btn accent pay-go" type="button">Pay</button></div>' +
     '<p class="pay-err" role="alert"></p>' +
     '<p class="pay-note">' + I.lock + "<span>Secured by Stripe. Misère Perdue never sees your card.</span></p>";
@@ -364,16 +347,31 @@
   }
   function cutImg(name) { return "/img/products/cut/" + name + "-" + (isDark() ? "dark" : "light") + ".webp?v=1"; }
   function starsImg(pack) { return cutImg("stars-" + pack); }
+  function digitalArt(vip, pack) { return vip ? "/img/vip-pass-stage-studio.webp" : starsImg(pack); }
+  function orderItem(name, detail, src, amount, kind) {
+    return '<div class="pay-item">' + (src ? stage(src, "pay-item-art " + (kind || "")) : '<span class="pay-item-art" aria-hidden="true"></span>') +
+      '<div class="pay-item-copy"><b class="pay-kick">' + esc(name) + '</b><p class="pay-sub">' + esc(detail) + '</p></div>' +
+      (amount ? '<span class="pay-item-price">' + amount + '</span>' : '') + '</div>';
+  }
+  function orderOpen(count) {
+    return '<section class="pay-order" aria-labelledby="pay-order-title"><div class="pay-order-head"><h2 id="pay-order-title" class="pay-section-title">Order summary</h2>' +
+      (count ? '<span>' + count + (count === 1 ? ' item' : ' items') + '</span>' : '') + '</div>';
+  }
+  function totalRow(total, label) { return '<div class="pay-row is-total"><span>' + (label || 'Total') + '</span>' + bigNum(total) + '</div>'; }
   function digital(product, pack, onDone, trigger) {
     if(current)return;
     if (!tok()) { window.MPNav && MPNav.show && MPNav.show("journal"); return; }
     var vip = product === "vip";
     var sh = openCheckoutPage(vip ? "VIP" : "Stars",trigger);
     var b = sh.body;
-    /* the product shows straight away; only the price waits on the server */
-    b.innerHTML = '<div class="pay-hero is-glass">' + stage(vip ? "/img/vip-pass-stage.webp" : starsImg(pack), (vip ? "is-vip" : "is-stars") + " is-cut") +
-      '<p class="pay-kick">' + esc(vip ? "VIP" : Number(pack).toLocaleString("en-US") + " Stars") + '</p><span class="pay-big is-wait"><span class="btn-spin"></span></span></div>';
-    var stripe = null, sp = null, gen = 0, seen = {}, holdT = 0, powJ = null;
+    var labelFor = function (p) { return vip ? "VIP" : Number(p).toLocaleString("en-US") + " Stars"; };
+    var detail = vip ? "Membership · renews every 30 days" : "Digital delivery to your account";
+    b.innerHTML = orderOpen(1) + '<div class="pay-hero">' + orderItem(labelFor(pack), detail, digitalArt(vip, pack), '', vip ? 'is-vip-preview' : 'is-stars-preview') +
+      '</div><div class="pay-row is-total"><span>Total</span><span class="pay-big is-wait"><span class="btn-spin"></span></span></div></section>';
+    var stripe = null, sp = null, gen = 0, seen = {}, holdT = 0, powJ = null, emailDraft = savedMail(), quotePending = true;
+    /* Tax follows the buyer's billing country + postal code (IP location is unreliable, e.g. iCloud Private Relay).
+       Remembered on this device; paying waits until it is filled in. */
+    var loc = savedLoc(), code = "", codeErr = "", codeBad = "";
     if (!vip) powersCat();
     /* Stripe's script (after the config) and the server's quote load side by side */
     sp = config().then(function (cfg) {
@@ -384,10 +382,11 @@
       if (b.isConnected) failView(sh, e && e.off ? "Payments are paused right now. Please try again later." : "Couldn't load the payment form. Check your connection and try again.");
     });
 
-    /* Tax follows the buyer's billing country + postal code (IP location is unreliable, e.g. iCloud Private Relay).
-       Remembered on this device; paying waits until it is filled in. */
-    var loc = savedLoc(), code = "", codeErr = "", codeBad = "";
     function start(p) {
+      quotePending = true;
+      var go = b.querySelector(".pay-go"), wallet = b.querySelector(".pay-wallet");
+      if (go) go.disabled = true;
+      if (wallet) { wallet.inert = true; wallet.classList.add("is-off"); }
       var my = ++gen, body = vip ? { product: "vip" } : { product: "stars", pack: p };
       if (locOk(loc)) body.loc = loc;
       if (code) body.code = code;
@@ -403,26 +402,27 @@
       });
     }
     function render(d, p) {
-      var name = vip ? "VIP" : Number(p).toLocaleString("en-US") + " Stars";
-      var sub = vip ? money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "") + " · renews every 30 days"
-                    : money(d.subtotal) + (d.tax ? " + " + money(d.tax) + " tax" : "");
-      /* re-quotes (pack, postal code, code) keep the sheet's height while Stripe's boxes reload: no collapse-and-grow */
+      quotePending = false;
+      var name = labelFor(p), have = locOk(loc);
+      /* Keep the scroll height while Stripe remounts on a quote change. */
       if (b.querySelector(".pay-wallet")) { clearTimeout(holdT); b.style.minHeight = b.offsetHeight + "px"; holdT = setTimeout(function () { b.style.minHeight = ""; }, 1200); }
-      b.innerHTML =
-        '<div class="pay-hero is-glass">' + stage(vip ? "/img/vip-pass-stage.webp" : starsImg(p), (vip ? "is-vip" : "is-stars") + " is-cut") +
-          '<p class="pay-kick">' + esc(name) + "</p>" + bigNum(d.total) + '<p class="pay-sub">' + esc(sub) + "</p></div>" +
-        /* the code box sits right under the price and tax line (dc, Dec 7) */
-        codeHtml(d.code || "", codeErr, d.discount, codeBad) +
+      b.innerHTML = orderOpen(1) +
+        '<div class="pay-hero">' + orderItem(name, detail, digitalArt(vip, p), '', vip ? 'is-vip-preview' : 'is-stars-preview') + '</div>' +
         (vip ? "" : '<div class="pay-packs" role="radiogroup" aria-label="Pack">' + PACKS.map(function (n) {
           return '<button type="button" role="radio" aria-checked="' + (n === p) + '" class="' + (n === p ? "is-on" : "") + '" data-pack="' + n + '">' + n.toLocaleString("en-US") + "</button>";
         }).join("") + "</div>") +
-        (vip ? "" : '<div class="pay-pow" aria-live="polite">' + powHtml(p, powJ) + "</div>") +
-        locHtml(loc) +
-        (vip ? '<p class="pay-fine">Renews automatically at ' + money(d.total) + " every 30 days until you cancel. Cancel anytime from your profile; VIP stays on until the end of the period you paid for.</p>" : "") +
-        PAY_HTML;
-      if (!vip && !powJ) powersCat().then(function (j) { powJ = j; var box = b.querySelector(".pay-pow"); if (box && box.isConnected) { var on = b.querySelector("[data-pack].is-on"); box.innerHTML = powHtml(on ? +on.dataset.pack : p, j); sh.resize(); } });
-      var have = locOk(loc);
-      addFlag(b, have ? loc.country : "");
+        '<div class="pay-totals">' + row("Subtotal", money(d.subtotal)) +
+        (d.discount ? row("Discount", "−" + money(d.discount), "is-discount") : "") +
+        row("Tax", have ? money(d.tax) : '<span class="pay-dim">After billing details</span>') + '</div>' +
+        codeHtml(d.code || "", codeErr, codeBad) +
+        totalRow(d.total, have ? "Total" : "Estimated total") + '</section>' +
+        '<section class="pay-billing" aria-labelledby="pay-billing-title"><h2 id="pay-billing-title" class="pay-section-title">Billing details</h2>' + locHtml(loc, emailDraft) + '</section>' +
+        PAY_HTML +
+        (vip ? '<p class="pay-fine">Renews automatically at ' + money(d.total) + " every 30 days until you cancel. Cancel anytime from your profile; VIP stays on until the end of the period you paid for.</p>" : '') +
+        (vip ? "" : '<details class="pay-pow-more" hidden><summary>What you can unlock with Stars</summary><div class="pay-pow" aria-live="polite">' + powHtml(p, powJ) + '</div></details>');
+      var extra = b.querySelector(".pay-pow-more");
+      if (extra && powJ) extra.hidden = !extra.querySelector(".pay-pow").textContent.trim();
+      if (!vip && !powJ) powersCat().then(function (j) { powJ = j; var box = b.querySelector(".pay-pow"); if (box && box.isConnected) { var on = b.querySelector("[data-pack].is-on"); box.innerHTML = powHtml(on ? +on.dataset.pack : p, j); box.parentElement.hidden = !box.textContent.trim(); sh.resize(); } });
       codeErr = ""; codeBad = "";
       wireCode(b, function (c) { code = c; var big = b.querySelector(".pay-big"); if (big) big.outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>'; start(p); });
       wireLoc(b, loc, function (next) { loc = next; saveLoc(next); var big = b.querySelector(".pay-big"); if (big) big.outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>'; start(p); });
@@ -441,10 +441,14 @@
       var label = vip ? "Subscribe · " + money(d.total) : "Pay " + money(d.total);
       var err = b.querySelector(".pay-err");
       var mailIn = b.querySelector(".pay-mail");
-      if (mailIn) mailIn.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); mailIn.blur(); } });
+      if (mailIn) {
+        mailIn.addEventListener("input", function () { emailDraft = mailIn.value; });
+        mailIn.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); mailIn.blur(); } });
+      }
       var block = payBlock(b, sh, elements, {
         clickOptions: function () { return okMail(mailIn && mailIn.value.trim()) ? {} : { emailRequired: true }; },
         pay: function (kind, ev) {
+          if (quotePending) return Promise.resolve(false);
           err.textContent = "";
           var mail = (mailIn && mailIn.value.trim()) || (ev && ev.billingDetails && ev.billingDetails.email) || "";
           if (!okMail(mail)) {
@@ -464,7 +468,7 @@
             if (out.error) { err.textContent = payError(out.error); block.busy(false); sh.resize(); return false; }
             var st = out.paymentIntent && out.paymentIntent.status;
             if (st === "succeeded" || st === "processing") {
-              doneView(sh, { cut: true, img: vip ? "/img/vip-pass-stage.webp" : starsImg(p), text: (vip ? "Your VIP badge and perks turn on in a moment." : name + " land on your account in a moment.") + " Your receipt is on its way to " + mail + ".", ref: orderRef(out.paymentIntent), total: d.total });
+              doneView(sh, { cut: true, img: digitalArt(vip, p), text: (vip ? "Your VIP badge and perks turn on in a moment." : name + " land on your account in a moment.") + " Your receipt is on its way to " + mail + ".", ref: orderRef(out.paymentIntent), total: d.total });
               onDone && onDone(st);
               return true;
             }
@@ -479,82 +483,35 @@
       sh.resize();
     }
   }
-  /* Promotion code (made in Stripe), per dc, Dec 8: a small "Have a code?" pill that stretches open into a
-     full-width pill with the field and a round Apply button. A code the server accepts morphs that same pill into
-     the coupon, a small navy pill the field's size (eyes | code + ticket | amount | remove): it eases to navy, the
-     contents come into focus, the amount counts up and a few sparks drift out from around the pill. */
-  var TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4.8A1.8 1.8 0 0 1 4.8 3H12l9 9-9 9Z"/><circle cx="7.6" cy="7.6" r="1.4"/></svg>';
-  var TICKET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5V6.8C3 5.8 3.8 5 4.8 5h14.4c1 0 1.8.8 1.8 1.8v1.7a3.5 3.5 0 0 0 0 7v1.7c0 1-.8 1.8-1.8 1.8H4.8c-1 0-1.8-.8-1.8-1.8v-1.7a3.5 3.5 0 0 0 0-7Z"/><path d="M14.5 5.5v2M14.5 11v2M14.5 16.5v2"/></svg>';
-  var codeFresh = "", codeFrom = null;
-  function codeHtml(applied, msg, discount, bad) {
-    if (applied) {
-      var fresh = applied === codeFresh; codeFresh = "";
-      return '<div class="pay-code is-on"><div class="pay-coupon' + (fresh ? " is-new" : "") + '" role="group" aria-label="Code ' + esc(applied) + ' applied' + (discount ? ", " + money(discount) + " off" : "") + '">' +
-        (fresh ? '<span class="pay-cp-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>' : "") +
-        '<span class="pay-cp-ico" aria-hidden="true">' + TICKET + "</span>" +
-        '<div class="pay-cp-main"><b>' + esc(applied) + "</b></div>" +
-        (discount ? '<b class="pay-cp-off" data-off="' + Math.round(discount) + '">−' + money(discount) + "</b>" : "") +
-        '<button type="button" class="pay-code-x" aria-label="Remove code"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>';
-    }
-    return '<div class="pay-code' + (msg ? " is-open is-err" : "") + '"><div class="pay-cpill">' +
-      '<button type="button" class="pay-code-open">' + TAG + "<span>Have a code?</span></button>" +
-      '<input type="text" class="pay-code-in" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Enter code" aria-label="Promo code"' + (msg ? ' aria-invalid="true" value="' + esc(bad || "") + '"' : ' tabindex="-1"') + ">" +
-      '<button type="button" class="pay-code-go" aria-label="Apply code"' + (msg ? "" : ' tabindex="-1"') + '><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div>' +
-      (msg ? '<p class="pay-code-err mp-sr" role="alert">' + esc(msg) + "</p>" : "") + "</div>";
+  function codeHtml(applied, msg, bad) {
+    if (applied) return '<div class="pay-promo is-applied"><p><b>' + esc(applied) + '</b> applied</p><button type="button" class="pay-promo-action" data-promo-remove>Remove</button></div>';
+    return '<div class="pay-promo"><button type="button" class="pay-promo-action pay-promo-toggle mp-cd-box" aria-controls="pay-promo-fields" aria-expanded="' + !!msg + '">Add promo code</button>' +
+      '<div id="pay-promo-fields" class="pay-promo-fields"' + (msg ? '' : ' hidden') + '><input class="pay-f" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="40" aria-label="Promo code" placeholder="Promo code" value="' + esc(bad || '') + '"' +
+      (msg ? ' aria-invalid="true" aria-describedby="pay-promo-error"' : '') + '><button class="pay-promo-action" type="button" data-promo-apply>Apply</button>' +
+      '<p class="pay-promo-error" id="pay-promo-error" role="alert">' + esc(msg || '') + '</p></div></div>';
   }
-  function codeReduced() { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; }
   function wireCode(b, onSet) {
-    var box = b.querySelector(".pay-code");
-    if (!box) return;
-    var x = box.querySelector(".pay-code-x");
-    if (x) {
-      x.onclick = function () { haptic(8); onSet(""); };
-      var cp = box.querySelector(".pay-coupon.is-new"), off = cp && cp.querySelector(".pay-cp-off");
-      if (cp) {
-        haptic(12);
-        /* same size as the field it replaces: it starts in the field's colour and eases to navy */
-        if (codeFrom) { cp.style.setProperty("--cp-from-bg", codeFrom.bg); codeFrom = null; }
-      }
-      if (off && !codeReduced()) {
-        var to = +off.dataset.off || 0, t0 = 0, D = 650, DELAY = 260;
-        off.textContent = "−" + money(0);
-        var step = function (now) {
-          if (!t0) t0 = now;
-          var k = Math.min(1, Math.max(0, (now - t0 - DELAY) / D)), e = 1 - Math.pow(1 - k, 3);
-          off.textContent = "−" + money(Math.round(to * e));
-          if (k < 1 && off.isConnected) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      }
-      return;
-    }
-    var pill = box.querySelector(".pay-cpill"), open = box.querySelector(".pay-code-open"), inp = box.querySelector(".pay-code-in"), go = box.querySelector(".pay-code-go");
-    function morph(fn) {
-      var r0 = pill.getBoundingClientRect(); fn(); var r1 = pill.getBoundingClientRect();
-      if (codeReduced() || !pill.animate || (Math.abs(r0.width - r1.width) < 2 && Math.abs(r0.height - r1.height) < 2)) return;
-      pill.animate([{ width: r0.width + "px", height: r0.height + "px" }, { width: r1.width + "px", height: r1.height + "px" }], { duration: 420, easing: "cubic-bezier(.3,1.2,.4,1)" });
-      [inp, go].forEach(function (el, i) { el.animate && el.animate([{ opacity: 0, transform: "translateX(-6px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 120 + i * 60, easing: "ease-out", fill: "backwards" }); });
-    }
-    open.onclick = function () {
-      haptic(6);
-      morph(function () { box.classList.add("is-open"); });
-      inp.tabIndex = 0; go.tabIndex = 0;
-      inp.focus({ preventScroll: true });
+    var remove = b.querySelector("[data-promo-remove]");
+    if (remove) { remove.onclick = function () { remove.disabled = true; onSet(""); }; return; }
+    var button = b.querySelector(".pay-promo-toggle"), fields = b.querySelector(".pay-promo-fields");
+    if (!button || !fields) return;
+    var input = fields.querySelector("input"), apply = fields.querySelector("button"), error = fields.querySelector(".pay-promo-error");
+    button.onclick = function () {
+      fields.hidden = !fields.hidden;
+      button.setAttribute("aria-expanded", String(!fields.hidden));
+      if (!fields.hidden) input.focus({preventScroll:true});
     };
-    if (box.classList.contains("is-err")) { haptic(20); try { inp.focus({ preventScroll: true }); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
-    if (box.classList.contains("is-err") && pill.animate && !codeReduced()) pill.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 360, easing: "ease-out" });
-    inp.oninput = function () { box.classList.remove("is-err"); inp.removeAttribute("aria-invalid"); var e = box.querySelector(".pay-code-err"); e && e.remove(); };
-    inp.onblur = function () { setTimeout(function () { if (box.isConnected && !inp.value.trim() && document.activeElement !== inp && document.activeElement !== go && !go.classList.contains("is-busy")) { morph(function () { box.classList.remove("is-open", "is-err"); }); inp.tabIndex = -1; go.tabIndex = -1; var e = box.querySelector(".pay-code-err"); e && e.remove(); } }, 120); };
-    function apply() {
-      var c = inp.value.trim().toUpperCase();
-      if (!/^[A-Za-z0-9_-]{2,40}$/.test(c)) { inp.focus(); return; }
-      codeFrom = { bg: getComputedStyle(pill).backgroundColor };
-      haptic(8); codeFresh = c; go.classList.add("is-busy"); go.disabled = true; inp.readOnly = true;
-      go.innerHTML = '<span class="pay-code-spin"></span>';
-      onSet(c);
+    input.oninput = function () { input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); error.textContent = ""; };
+    function commit() {
+      if (apply.disabled) return;
+      var code = input.value.trim().toUpperCase();
+      if (!/^[A-Z0-9_-]{2,40}$/.test(code)) {
+        error.textContent = "Enter a valid promo code."; input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", error.id); return;
+      }
+      apply.disabled = true; input.readOnly = true; apply.textContent = "Applying…"; input.blur(); onSet(code);
     }
-    go.onclick = apply;
-    inp.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); apply(); } };
+    apply.onclick = commit;
+    input.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); commit(); } };
   }
 
   function savedLoc() { try { var v = JSON.parse(localStorage.getItem("mp_taxloc") || "null"); return v && typeof v === "object" ? { country: String(v.country || ""), postal: String(v.postal || "") } : { country: "", postal: "" }; } catch (e) { return { country: "", postal: "" }; } }
@@ -566,12 +523,12 @@
     if (v.country === "US") return /^\d{5}(-\d{4})?$/.test(pc);
     return pc.replace(/[^A-Z0-9]/g, "").length >= 3;
   }
-  function locHtml(v) {
+  function locHtml(v, email) {
     var cc = v.country || "CA";
     return '<div class="pay-locbox"><div class="pay-loc"><label class="pay-loc-c"><span class="pay-loc-flag" aria-hidden="true"></span><select aria-label="Billing country">' +
       COUNTRIES.map(function (c) { return '<option value="' + c + '"' + (c === cc ? " selected" : "") + ">" + esc(countryName(c)) + "</option>"; }).join("") +
       '</select></label><input class="pay-loc-p" type="text" inputmode="text" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="Postal code" aria-label="Billing postal code" value="' + esc(v.postal || "") + '"></div>' +
-      '<input class="pay-loc-p pay-mail" type="email" inputmode="email" autocomplete="email" spellcheck="false" maxlength="200" placeholder="Email for your receipt" aria-label="Email for your receipt" value="' + esc(savedMail()) + '">' +
+      '<input class="pay-loc-p pay-mail" type="email" inputmode="email" autocomplete="email" spellcheck="false" maxlength="200" placeholder="Email for your receipt" aria-label="Email for your receipt" value="' + esc(email) + '">' +
       '<p class="pay-loc-note">Tax is based on your billing postal code. Your receipt goes to this email.</p></div>';
   }
   function wireLoc(b, v, onSet) {
@@ -629,16 +586,24 @@
     }).catch(function () { if (b.isConnected) failView(sh, "Couldn't load the payment form. Check your connection and try again."); });
 
     function prod(it) { return window.MP && MP.PRODUCTS ? MP.PRODUCTS[it.id] : null; }
-    function multi() { var it = st.q0.items; return it.length > 1 || it[0].qty > 1; }
+    function itemsHtml() {
+      var items = st.q0.items;
+      return orderOpen(items.reduce(function (n,it) { return n + it.qty; }, 0)) + '<div class="pay-hero">' +
+        items.map(function (it) {
+          var p = prod(it), mask = p && p.handle === "misery-v_v-sleeping-mask";
+          return orderItem(it.title, [it.size || "One size", it.qty > 1 ? "Qty " + it.qty : "", shipsLabel(p)].filter(Boolean).join(" · "),
+            mask ? "/img/mask-stage-studio.webp" : (p && p.image), money(it.unit * it.qty), mask ? "is-mask-preview" : "");
+        }).join("") + '</div><div class="pay-totals"></div></section>';
+    }
 
     function render() {
       var saved = savedShip(), country = saved.country || "CA";
       var opts = COUNTRIES.map(function (cc) { return '<option value="' + cc + '"' + (cc === country ? " selected" : "") + ">" + esc(countryName(cc)) + "</option>"; }).join("");
       b.innerHTML =
-        '<div class="pay-hero"></div>' +
-        '<div class="pay-details">' +
-          '<button type="button" class="pay-drow" data-k="addr">' + I.pin + '<span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
-          '<div class="pay-ed" data-ed="addr" hidden>' +
+        itemsHtml() +
+        '<h2 class="pay-section-title pay-delivery-title">Delivery &amp; contact</h2><div class="pay-details"><div class="pay-dgroup">' +
+          '<button type="button" class="pay-drow" data-k="addr" aria-controls="pay-address-editor">' + I.pin + '<span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
+          '<div class="pay-ed" id="pay-address-editor" data-ed="addr" hidden>' +
             '<select class="pay-f" name="country" autocomplete="country" aria-label="Country">' + opts + "</select>" +
             '<input class="pay-f" name="name" autocomplete="name" placeholder="Full name" value="' + esc(saved.name || "") + '">' +
             '<input class="pay-f" name="line1" autocomplete="address-line1" placeholder="Address" value="' + esc(saved.line1 || "") + '">' +
@@ -646,15 +611,13 @@
             '<div class="pay-2"><input class="pay-f" name="city" autocomplete="address-level2" placeholder="City" value="' + esc(saved.city || "") + '"><span class="pay-state"></span></div>' +
             '<input class="pay-f" name="postal_code" autocomplete="postal-code" autocapitalize="characters" placeholder="Postal code" value="' + esc(saved.postal_code || "") + '">' +
             '<button type="button" class="btn pay-ed-done">Done</button>' +
-          "</div>" +
-          '<div class="pay-dots"></div>' +
-          '<button type="button" class="pay-drow" data-k="ship">' + I.truck + '<span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
-          '<div class="pay-ed" data-ed="ship" hidden><div class="pay-rates" role="radiogroup" aria-label="Shipping"></div></div>' +
-          '<div class="pay-dots"></div>' +
-          '<button type="button" class="pay-drow" data-k="email">' + I.mail + '<span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
-          '<div class="pay-ed" data-ed="email" hidden><input class="pay-f" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email for your receipt" value="' + esc(saved.email || "") + '"><button type="button" class="btn pay-ed-done">Done</button></div>' +
-        "</div>" +
-        '<div class="pay-totals"></div>' +
+          '</div></div><div class="pay-dgroup" data-delivery="shipping" hidden>' +
+          '<button type="button" class="pay-drow" data-k="ship" aria-controls="pay-shipping-editor">' + I.truck + '<span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
+          '<div class="pay-ed" id="pay-shipping-editor" data-ed="ship" hidden><div class="pay-rates" role="radiogroup" aria-label="Shipping"></div></div>' +
+          '</div><div class="pay-dgroup">' +
+          '<button type="button" class="pay-drow" data-k="email" aria-controls="pay-email-editor">' + I.mail + '<span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
+          '<div class="pay-ed" id="pay-email-editor" data-ed="email" hidden><input class="pay-f" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email for your receipt" value="' + esc(saved.email || "") + '"><button type="button" class="btn pay-ed-done">Done</button></div>' +
+        "</div></div>" +
         PAY_HTML;
       stateField(country, saved.state || "");
       st.elements = st.stripe.elements({ mode: "payment", amount: Math.max(50, st.q0.subtotal), currency: "cad", appearance: appearance() });
@@ -712,40 +675,20 @@
     /* repaint the hero, the details rows and the totals from the latest numbers */
     function paint() {
       if (!b.isConnected) return;
-      var q0 = st.q0, items = q0.items, priced = st.quote != null, total = priced ? st.total : q0.subtotal;
-      var hero = b.querySelector(".pay-hero");
-      if (!multi()) {
-        var it = items[0], p = prod(it);
-        hero.className = "pay-hero is-show";
-        hero.innerHTML = (p && p.image ? stage(p.image, "is-show") : "") +
-          '<div class="pay-show-t"><span><b>' + esc(it.title) + "</b><small>" + esc((it.size ? it.size : "One size") + " · " + shipsLabel(p)) + "</small></span><span class=\"pay-show-p\">" + money(it.unit) + "</span></div>";
-      } else {
-        var n = items.reduce(function (t, x) { return t + x.qty; }, 0);
-        var thumbs = items.slice(0, 3).map(function (x) { var p = prod(x); return '<span class="pay-th">' + (p && p.image ? '<img src="' + esc(p.image) + '" alt="">' : "") + "</span>"; }).join("");
-        var extra = items.length === 1 ? '<span class="pay-th is-n">×' + items[0].qty + "</span>" : items.length > 3 ? '<span class="pay-th is-n">+' + (items.length - 3) + "</span>" : "";
-        var parts = items.map(function (x) { return (x.qty > 1 ? x.qty + " × " : "") + x.title + " " + plain(x.unit * x.qty); });
-        if (priced) { parts.push((st.rateName || "Shipping") + " " + (st.ship ? plain(st.ship) : "free")); parts.push("tax " + plain(st.tax)); }
-        hero.className = "pay-hero is-big";
-        hero.innerHTML = '<div class="pay-thumbs">' + thumbs + extra + "</div>" +
-          '<p class="pay-kick">Your order · ' + n + (n === 1 ? " item" : " items") + "</p>" + bigNum(total) +
-          '<p class="pay-sub">' + esc(parts.join(" · ")) + (priced ? "" : " · plus shipping and tax") + "</p>";
-      }
+      var q0 = st.q0, priced = st.quote != null, total = priced ? st.total : q0.subtotal;
       var a = address(), email = field("email");
       if (complete()) setRow("addr", a.line1 + (a.line2 ? ", " + a.line2 : ""), [a.name, a.city, a.state, a.postal_code].filter(Boolean).join(" · "), "Edit");
       else setRow("addr", "Add your address", "Where should it go?", "Add");
       var rate = st.rates.filter(function (x) { return x.id === st.rate; })[0];
       b.querySelector('.pay-drow[data-k="ship"]').hidden = !rate;
-      b.querySelectorAll(".pay-details .pay-dots")[0].hidden = !rate;
+      b.querySelector('[data-delivery="shipping"]').hidden = !rate;
       if (rate) setRow("ship", rate.name, rate.eta || "", rate.amount ? money(rate.amount) : "Free");
       setRow("email", validEmail(email) ? email : "Add your email", validEmail(email) ? "Your receipt goes here" : "For your receipt and shipping updates", validEmail(email) ? "Edit" : "Add");
       var tot = b.querySelector(".pay-totals");
-      if (!multi()) {
-        tot.hidden = false;
-        tot.innerHTML = row("Subtotal", money(q0.subtotal)) +
-          row("Shipping", priced ? (st.ship ? money(st.ship) : "Free") : '<span class="pay-dim">After address</span>') +
-          row("Tax", priced ? (st.tax ? money(st.tax) : "None") : '<span class="pay-dim">After address</span>') +
-          '<div class="pay-row is-total"><span>Total</span>' + bigNum(total) + "</div>";
-      } else tot.hidden = true;
+      tot.innerHTML = row("Subtotal", money(q0.subtotal)) +
+        row("Shipping", priced ? (st.ship ? money(st.ship) : "Free") : '<span class="pay-dim">After address</span>') +
+        row("Tax", priced ? money(st.tax) : '<span class="pay-dim">After address</span>') +
+        totalRow(total, priced ? "Total" : "Estimated total");
     }
     function rates() {
       var box = b.querySelector(".pay-rates");
