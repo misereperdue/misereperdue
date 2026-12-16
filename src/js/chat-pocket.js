@@ -70,7 +70,7 @@
     span.setAttribute("aria-label",item.name);
     span.title=item.name;
     span.textContent=token(item.id);
-    span.style.backgroundImage='url("'+BASE+'art-'+Math.floor(item.index/16)+'.webp?v=4")';
+    span.style.backgroundImage='url("'+BASE+'art-'+Math.floor(item.index/16)+'.webp?v=5")';
     span.style.backgroundPosition=(cell%4)*100/3+"% "+Math.floor(cell/4)*100/3+"%";
     return span;
   }
@@ -161,7 +161,7 @@
     }
     const focusFont=()=>loadColorFont(input).then(draftMetrics);
     function warmSprites(){
-      for(let i=0;i<4;i++){const img=new Image();img.src=BASE+"art-"+i+".webp?v=4";img.decode?.().catch(()=>{});}
+      for(let i=0;i<4;i++){const img=new Image();img.src=BASE+"art-"+i+".webp?v=5";img.decode?.().catch(()=>{});}
     }
     function flag(text){status.textContent=text;status.hidden=!text;}
     function markCategory(category,glide) {
