@@ -337,16 +337,16 @@
     var count = !left ? "" : buy === left ? "All " + left : buy + " of " + left;
     var star = '<svg viewBox="2.3 2.3 19.4 18.5" aria-hidden="true"><path fill="currentColor" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/></svg>';
     var tick = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-    return '<div class="pay-pow-head"><h2 class="pay-pow-h" id="pay-pow-title">Powers you can buy' + (count ? " <span>· " + count + "</span>" : "") + '</h2><button type="button" class="pay-pow-motion" hidden></button></div>' +
+    return '<div class="pay-pow-head"><h2 class="pay-pow-h" id="pay-pow-title">Powers you can buy' + (count ? " <span>· " + count + "</span>" : "") + '</h2></div>' +
       '<div class="pay-pow-row" tabindex="0" role="group" aria-label="Swipe to browse affordable Powers">' + can.map(function (x) {
         var ico = (window.MPPowerIcon && MPPowerIcon(x.id)) || esc(x.icon || ""), own = !!owned[x.id];
         return '<span class="pay-pow-chip' + (own ? " is-own" : "") + '" data-pw="' + esc(x.id) + '"><span class="pay-pow-ico">' + ico + "</span><b>" + esc(window.MPPowerName ? MPPowerName(x.id, x.name) : x.name) + "</b><small>" +
           (own ? tick + "Owned" : star + Number(x.price).toLocaleString("en-US")) + "</small></span>";
       }).join("") + "</div>";
   }
-  function wirePowersRoll(zone, state) {
-    var track = zone.querySelector(".pay-pow-row"), button = zone.querySelector(".pay-pow-motion");
-    if (!track || !button) return function () {};
+  function wirePowersRoll(zone) {
+    var track = zone.querySelector(".pay-pow-row");
+    if (!track) return function () {};
     var mq = matchMedia("(prefers-reduced-motion: reduce)"), hover = false, resumeAt = 0;
     var visible = true, timer = 0, direction = 1, focused = null, ro, io;
     function edges() {
@@ -366,15 +366,9 @@
     }
     function update() {
       var canMove = !mq.matches && track.scrollWidth > track.clientWidth + 2;
-      button.hidden = !canMove;
-      var label = state.paused ? "Play Powers carousel" : "Pause Powers carousel";
-      if (button.getAttribute("aria-label") !== label) {
-        button.setAttribute("aria-label",label);
-        button.innerHTML = state.paused ? ico('<path d="m9 6 10 6-10 6Z"/>') : ico('<path d="M9 5v14m6-14v14"/>');
-      }
       edges();
       clearTimeout(timer);
-      if (canMove && visible && !state.paused && !document.hidden) timer = setTimeout(advance, 1650);
+      if (canMove && visible && !document.hidden) timer = setTimeout(advance, 1650);
     }
     function advance() {
       if (!zone.isConnected) return stop();
@@ -398,7 +392,6 @@
     track.addEventListener("pointerdown",function () { resumeAt = Date.now() + 8000; },{passive:true});
     track.addEventListener("pointerenter",function (e) { hover = e.pointerType === "mouse"; });
     track.addEventListener("pointerleave",function () { hover = false; });
-    button.onclick = function () { state.paused = !state.paused; update(); };
     if (window.IntersectionObserver) { io = new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; update(); }); io.observe(zone); }
     if (window.ResizeObserver) { ro = new ResizeObserver(update); ro.observe(track); }
     mq.addEventListener?.("change",update);
@@ -433,7 +426,7 @@
     /* Tax follows the buyer's billing country + postal code (IP location is unreliable, e.g. iCloud Private Relay).
        Remembered on this device; paying waits until it is filled in. */
     var loc = savedLoc(), code = "", codeErr = "", codeBad = "";
-    var rollState = {paused:false}, stopRoll = function () {};
+    var stopRoll = function () {};
     sh.onClose = function () { stopRoll(); clearTimeout(holdT); };
     function paintPowers(p) {
       var zone = b.querySelector(".pay-powers-lead");
@@ -442,7 +435,7 @@
       var html = powHtml(p,powJ);
       zone.innerHTML = html;
       zone.hidden = !html;
-      if (html) stopRoll = wirePowersRoll(zone,rollState);
+      if (html) stopRoll = wirePowersRoll(zone);
     }
     if (!vip) powersCat();
     /* Stripe's script (after the config) and the server's quote load side by side */

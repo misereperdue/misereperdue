@@ -13471,7 +13471,7 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .dmx-pill,.dmx-inbox-filters,.dmx-head,.dmx-sheet,.dmx-inbox,.dmx-open-proxy{--dg-a:rgba(255,255,255,.82);--dg-b:rgba(246,248,252,.62);--dg-line:rgba(255,255,255,.8);--dg-edge:rgba(10,18,48,.08);--dg-spec:rgba(255,255,255,.95);--dg-sh:0 14px 44px rgba(10,18,48,.14),0 2px 6px rgba(10,18,48,.06);--dg-fill:rgba(10,18,48,.05);--dg-sep:rgba(10,18,48,.08);--dg-background:linear-gradient(180deg,var(--dg-a),var(--dg-b))}
 .dmx-pill,.dmx-inbox-filters,.dmx-head,.dmx-sheet{background:var(--dg-background);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:.5px solid var(--dg-line);box-shadow:inset 0 1px 0 var(--dg-spec),0 0 0 .5px var(--dg-edge),var(--dg-sh);color:var(--ink)}
 [data-theme="dark"] :is(.dmx-pill,.dmx-inbox-filters,.dmx-head,.dmx-inbox,.dmx-sheet,.dmx-open-proxy){--dg-a:rgba(70,82,128,.5);--dg-b:rgba(26,32,64,.62);--dg-line:rgba(255,255,255,.12);--dg-edge:rgba(0,0,0,.25);--dg-spec:rgba(255,255,255,.18);--dg-sh:0 18px 50px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);--dg-fill:rgba(255,255,255,.08);--dg-sep:rgba(255,255,255,.09)}
-.dmx-pill svg,.dmx-pane svg:where(:not(.mp-profile-bar *)),.dmx-sheet svg,.dmx-open-proxy svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dmx-pill svg,.dmx-pane svg:where(:not(.mp-profile-bar *,.dmx-solo-badge *)),.dmx-sheet svg,.dmx-open-proxy svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .dmx-pane svg.dmx-fill:where(:not(.mp-profile-bar *)),.dmx-open-proxy svg.dmx-fill{fill:currentColor;stroke:none}
 .dmx-pill,.dmx-inbox-filters{gap:2px;padding:3px;border-radius:22px}
 .dmx-pill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:45;display:flex}
@@ -13925,9 +13925,9 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 /* Use the same single line in the live header and the morph. Align the etched boxes with the rendered lowercase name, not its taller line box. */
 .dmx-head-t.dmx-solo-meta{--dmx-solo-line:20px;--s-dmx-solo-gap:calc(var(--s-2) - 2px);display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;gap:var(--s-dmx-solo-gap);block-size:var(--dmx-solo-line);white-space:nowrap}
 .dmx-solo-meta>b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;block-size:var(--dmx-solo-line);line-height:var(--dmx-solo-line)}
-.dmx-solo-badge{display:inline-flex;flex:none;align-items:center;justify-content:center;width:16px;height:16px;line-height:1}
+.dmx-solo-badge{display:inline-flex;position:relative;inset-block-start:1.5px;flex:none;align-items:center;justify-content:center;width:17px;height:17px;line-height:1}
 .dmx-solo-badge[hidden]{display:none}
-.dmx-solo-badge>:is(.chat-badge,.chat-verified,.chat-badge-kitty,.chat-badge-mask){position:static!important;inset:auto!important;transform:none!important;display:grid!important;place-items:center;width:16px!important;height:16px!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;line-height:1}
+.dmx-solo-badge>:is(.chat-badge,.chat-verified,.chat-badge-kitty,.chat-badge-mask){position:static!important;inset:auto!important;transform:none!important;display:grid!important;place-items:center;width:17px!important;height:17px!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;filter:none!important;line-height:1}
 .dmx-solo-badge :is(img,svg){width:100%!important;height:100%!important;object-fit:contain}
 .dmx-solo-badge .chat-badge-every .cbe.cbe{width:15px!important;height:15px!important}
 .dmx-solo-chips{display:inline-flex;flex:none;align-items:center;gap:var(--s-1);block-size:var(--dmx-solo-line);position:relative;inset-block-start:1.5px}
@@ -14314,16 +14314,15 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .pay-billing{display:grid;gap:var(--s-2)}
 .pay-billing .pay-loc-note{display:none}
 .pay-delivery-title,.pay-payment-title{margin-top:var(--s-1)}
+.mp-checkout-page[data-product="stars"] .mp-checkout-scroll>.pay:has(>.pay-powers-lead:not([hidden])){padding-top:var(--s-1)}
 .pay-powers-lead{min-width:0}
-.pay-pow-head{display:flex;align-items:center;justify-content:space-between;min-height:34px;padding-inline:var(--s-1)}
+.pay-pow-head{display:flex;align-items:center;min-height:24px;padding-inline:var(--s-1)}
 .pay-pow-head .pay-pow-h{padding:0}
-.pay-pow-motion{display:grid;place-items:center;min-width:44px;min-height:44px;border:0;background:transparent;color:var(--muted);cursor:pointer}
-.pay-pow-motion svg{width:16px;height:16px}
 .pay-powers-lead .pay-pow-row{--pow-leading:0px;--pow-trailing:0px;position:relative;padding:var(--s-1);scroll-padding-inline:var(--s-1);scroll-snap-type:x proximity;overscroll-behavior-inline:contain;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--pow-leading),#000 calc(100% - var(--pow-trailing)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--pow-leading),#000 calc(100% - var(--pow-trailing)),transparent)}
 .pay-powers-lead .pay-pow-row[data-before]{--pow-leading:12px}
 .pay-powers-lead .pay-pow-row[data-after]{--pow-trailing:16px}
-.pay-powers-lead .pay-pow-chip{min-width:90px;gap:var(--s-1);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--stroke) 65%,transparent);transition:scale var(--d-base) var(--ease),box-shadow var(--d-base) var(--ease);transform-origin:center}
-.pay-powers-lead .pay-pow-chip[data-current]{scale:1.055;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+.pay-powers-lead .pay-pow-chip{min-width:90px;gap:var(--s-1);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--stroke) 65%,transparent);transition:scale var(--d-base) var(--ease),background-color var(--d-base) var(--ease);transform-origin:center}
+.pay-powers-lead .pay-pow-chip[data-current]{scale:1.055;background:var(--wash);box-shadow:none}
 @media(prefers-reduced-motion:reduce){.pay-powers-lead .pay-pow-chip{transition:none}}
 .pay-powers-lead .pay-pow-ico{width:25px;height:25px}
 .pay-powers-lead .pay-pow-chip.is-own :is(.pay-pow-ico,b){opacity:.75}
