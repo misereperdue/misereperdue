@@ -15,7 +15,8 @@ const deviceOf=who=>String(who||'').split(':')[0];
 const textStatus=message=>$('status').textContent=message;
 const token=localStorage.getItem('chat_token');
 const lifecycle=new AbortController();
-const threadId=location.hash.slice(1);
+const inbox=/^inbox\/(invite|accept)\/([a-z0-9-]{6,40})\/([a-f0-9]{32})$/.exec(location.hash.slice(1));
+const threadId=inbox?.[2]||location.hash.slice(1);
 let busy=false, who,device,peer,room,box,verified=false,renderedCursor=-1,lastRefresh=0, initialized=false;
 function auth(){
   if(!token||token!==localStorage.getItem('chat_token')||lifecycle.signal.aborted)throw new Error('account');
@@ -57,7 +58,7 @@ async function run(action){
     busy=false;$('send').querySelector('button').disabled=!verified;$('verify').querySelector('button').disabled=false;
   }
 }
-async function discover(){
+async function discover(inboxOnly=false){
   $('retry').hidden=true;
   if(!initialized){await init();initialized=true;}
   const listing=await call('rooms');
@@ -72,18 +73,17 @@ async function discover(){
   if(!threadList.ok)throw new Error(threadList.status===401?'account':'relay');
   const t=(await threadList.json()).threads?.find(v=>v.id===threadId);
   const members=t?.members?.map(memberIdentity);
-  if(t?.kind!=='dm'||members?.length!==2||!members.includes(who))
+  if(t?.kind!=='dm'||members?.length!==2||!members.includes(who)){
+    if(inboxOnly)throw new Error('thread');
     return unavailable('This beta only supports one-to-one DMs.');
+  }
   peer=members.find(v=>v!==who);
   if(!peer||!numericDevice(deviceOf(peer))||deviceOf(peer)===device)throw new Error('relay');
   const matched=listing.rooms?.find(r=>/^[a-f0-9]{32}$/.test(r.id)&&
     ((r.a===who&&r.b===peer)||(r.b===who&&r.a===peer)));
   lastRefresh=Date.now();
-  if(!matched){
-    room=box=null;lockUI();$('invite').hidden=false;$('accept').hidden=true;
-    $('limits').hidden=false;textStatus('Invite the other person to start an encrypted text conversation.');
-    return;
-  }
+  if(inboxOnly){room=matched||null;box=room?session(room.id,device,relay):null;return;}
+  if(!matched){unavailable('Return to Chats to invite the other person to encrypted mode.');$('retry').hidden=true;return;}
   await open(matched);
 }
 async function open(next){
@@ -91,8 +91,8 @@ async function open(next){
   room=next;box=session(room.id,device,relay);
   $('invite').hidden=true;$('accept').hidden=true;$('limits').hidden=false;
   if(!room.ready){
-    lockUI();$('accept').hidden=room.b!==who;
-    textStatus(room.a===who?'Invitation sent. Ask them to open this DM and tap the lock.':'Accept here, then compare your full device codes.');
+    unavailable(room.a===who?'Invite sent. Return to Chats while you wait.':'Return to Chats to accept the invite.');
+    $('retry').hidden=true;
     return;
   }
   let state;
@@ -110,26 +110,26 @@ async function open(next){
   verified=true;$('verify').hidden=true;$('limits').hidden=true;$('conversation').hidden=false;
   await sync();
 }
-async function invite(){
+async function invite(refresh=true){
   if(!who||!peer||room)return;
   const id=crypto.randomUUID().replaceAll('-',''),dev=new FixtureDevice(identity(device));
   try{
     const packet=encode(dev.key_package()),key=await session(id,device,relay).create(dev);
     await call(id+'/invite',{thread:threadId,key,packet}).catch(e=>{if(e.message!=='conflict')throw e;});
-    await discover();
+    if(refresh)await discover();
   }finally{dev.free();}
 }
-async function accept(){
+async function accept(refresh=true){
   if(!room||room.ready||room.b!==who)return;
   const saved=await box.setup();
-  if(saved){await call(room.id+'/accept',saved);return discover();}
+  if(saved){await call(room.id+'/accept',saved);if(refresh)return discover();return;}
   const {offer}=await call(room.id+'/setup'),dev=new FixtureDevice(identity(device));
   try{
     dev.create_group();
     const [,welcome]=dev.add(decode(offer),identity(deviceOf(room.a)));
     const packet=encode(welcome),key=await box.create(dev,1,packet);
     await call(room.id+'/accept',{key,packet});
-    await discover();
+    if(refresh)await discover();
   }finally{dev.free();}
 }
 async function sync(){
@@ -204,4 +204,17 @@ function start(groupId){
   },6000);
   run(discover);
 }
-start(threadId.startsWith('group/')?threadId.slice(6):null);
+if(inbox){
+  // Reuse the existing authenticated MLS enrollment locally, without
+  // exposing the composer, browser keys or tokens to the inbox page.
+  const reply=ok=>parent.postMessage({type:'mp-private-inbox',nonce:inbox[3],ok},location.origin);
+  if(window.top!==window){
+    addEventListener('pagehide',()=>lifecycle.abort(),{once:true});
+    (async()=>{
+      await discover(true);
+      if(inbox[1]==='invite'&&!room)await invite(false);
+      else if(inbox[1]==='accept'&&room&&!room.ready&&room.b===who)await accept(false);
+      reply(true);
+    })().catch(()=>reply(false));
+  }
+}else start(threadId.startsWith('group/')?threadId.slice(6):null);
