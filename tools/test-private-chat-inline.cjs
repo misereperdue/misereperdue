@@ -4,13 +4,14 @@ const fs=require('node:fs'),http=require('node:http'),assert=require('node:asser
 const groupTrial=!!process.env.MP_GROUP_FIXTURE;
 const mixedTrial=process.env.MP_MIXED_TRIAL==='1';
 const durableTrial=process.env.MP_DURABLE_INVITES==='1';
+const invitesOff=process.env.MP_INVITES_OFF==='1';
 const durableMessages=new Map();
 const realWorker=groupTrial&&process.env.MP_GROUP_REAL_WORKER==='1';
 const fakeOrigin='https://mp-private-preview.pages.dev';
 const people=groupTrial?[{username:'alice',numId:10},{username:'bob',numId:11},{username:'carol',numId:12}]:[{username:'alice',numId:0},{username:'bob',numId:2},{username:'other',numId:3}];
 const direct={threads:[{kind:'dm',id:'abc123',members:people.slice(0,2)},{kind:'group',id:groupTrial?'group-01':'group123',title:'Group test',members:people}]};
 const code=buildSync({stdin:{contents:"import {onRequest} from './functions/api/private/[[path]].js'; export default{fetch(request,env){return onRequest({request,env})}}",resolveDir:process.cwd()},bundle:true,write:false,format:'esm'}).outputFiles[0].text;
-const mf=new Miniflare({modules:true,script:code,compatibilityDate:'2025-01-01',cf:false,d1Databases:['PRIVATE_BETA'],bindings:{...(mixedTrial?{MP_PRIVATE_MIXED_PREVIEW:'1'}:{}),...(durableTrial?{MP_PRIVATE_DURABLE_INVITES:'1'}:{})},
+const mf=new Miniflare({modules:true,script:code,compatibilityDate:'2025-01-01',cf:false,d1Databases:['PRIVATE_BETA'],bindings:{...(mixedTrial?{MP_PRIVATE_MIXED_PREVIEW:'1'}:{}),...(invitesOff?{MP_PRIVATE_DIRECT_INVITES_OFF:'1'}:{}),...(durableTrial?{MP_PRIVATE_DURABLE_INVITES:'1'}:{})},
  outboundService:async req=>{
    const me=people.find(u=>'Bearer '+u.username===req.headers.get('authorization'));
    if(durableTrial&&req.url.endsWith('/api/dms/abc123/messages')&&me?.username==='alice'&&req.method==='POST'){
@@ -21,12 +22,13 @@ const mf=new Miniflare({modules:true,script:code,compatibilityDate:'2025-01-01',
    return Response.json(!me?{}:req.url.endsWith('/me')?{user:me}:direct);
  }});
 let groupWorker;
-const main=`<!doctype html><html data-theme="light" data-private-chat-preview="1" ${mixedTrial?'data-private-mixed-preview="1"':''} ${groupTrial?'data-private-group-preview="1"':''}>
+const main=`<!doctype html><html data-theme="light" data-private-chat-preview="1" ${invitesOff?'data-private-direct-invites-off="1"':''} ${mixedTrial?'data-private-mixed-preview="1"':''} ${groupTrial?'data-private-group-preview="1"':''}>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/css/site.css"><script src="/js/ui-glass.js" defer></script>
 <div id="journal" class="on"><div id="chat"><div class="chat-msgs"><div class="chat-msg" data-dm="abc123" data-ts="946684800000">Ordinary DM history</div></div><div class="chat-inputrow"><form class="chat-inputbar"><textarea placeholder="Ordinary DM"></textarea><button>Send ordinary</button></form></div></div></div>
 <script>
 let people=${JSON.stringify(people)}, data=${JSON.stringify(direct)};
+window.mpHide={toast:text=>{const o=document.createElement('output');o.textContent=text;document.body.append(o);}};
 const me=people.find(u=>u.username===localStorage.getItem('chat_token'));
 window.MPChat={getMe:()=>me,api:(url)=>url==='/api/dms'?Promise.resolve({ok:true,...data}):url.endsWith('/messages')?Promise.resolve({ok:true,thread:data.threads.find(t=>url.includes(t.id)),messages:[]}):Promise.resolve({ok:true})};
 </script><script src="/js/dms.js"></script>`;
@@ -178,6 +180,19 @@ const server=http.createServer(async(req,res)=>{
     return;
   }
 
+  if(invitesOff){
+    await enable(a);
+    await row(a).click();
+    await a.getByText('Encrypted messaging isn’t set up for this chat yet.',{exact:true}).waitFor();
+    assert.equal(await row(a).locator('.dmx-private-row-state:visible').count(),0);
+    assert.equal(await a.locator('.dmx-private-frame').count(),0);
+    assert.equal(await a.locator('.chat-inputrow').isVisible(),false);
+    await inboxLock(a,true).click();await row(a).click();
+    assert.equal(await a.locator('.chat-inputrow').isVisible(),true);
+    assert.equal(await a.getByRole('button',{name:'Accept encrypted invite'}).count(),0);
+    console.log(engine.name(),'direct invite controls absent, regular sending still available only after selecting regular mode');
+    return;
+  }
   if(mixedTrial&&!groupTrial){
     await row(b).click();
     assert.equal(await b.locator('.chat-inputrow').isVisible(),true);

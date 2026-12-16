@@ -195,6 +195,7 @@
     button.classList.toggle("is-on",on&&!spinning);
   }
   var mixedTimeline=null;
+  function privateInvitesOff(){return document.documentElement.dataset.privateDirectInvitesOff==="1";}
   function mixedEnabled(){
     return privateAllowed()&&document.documentElement.dataset.privateMixedPreview==="1";
   }
@@ -365,7 +366,7 @@
       m.stopSizing=function(){cancelAnimationFrame(pending);window.visualViewport?.removeEventListener("resize",resize);window.visualViewport?.removeEventListener("scroll",resize);window.removeEventListener("resize",resize);};
       seat();
     }
-    if(t.kind==="dm"){refreshMixedInvite(m);m.timer=setInterval(function(){if(!document.hidden)refreshMixedInvite(m);},5000);}
+    if(t.kind==="dm"&&!privateInvitesOff()){refreshMixedInvite(m);m.timer=setInterval(function(){if(!document.hidden)refreshMixedInvite(m);},5000);}
   }
   function submitMixedNodes(source,id,entries){
     var m=mixedTimeline;
@@ -519,6 +520,10 @@
         privateInviteRow=null;
         return openThread(id,animate,origin,true);
       }
+      if(privateInvitesOff()){
+        privateInviteRow=null;paintPrivateInviteRow();
+        toast("Encrypted messaging isn’t set up for this chat yet.");return;
+      }
       if((result==="invite"||result==="accept"||result==="deliver")&&prior===result&&origin?.matches("[data-open]")){
         state("checking");
         await privateInviteOperation(id,result==="deliver"?"invite":result);
@@ -529,7 +534,10 @@
       state(result);
       if(result==="pending")toast("Invite sent. They can accept from Chats with encryption on.");
     }catch(_){
-      if(current()){state("retry");toast("Couldn’t check encryption. Tap the chat to try again.");}
+      if(current()){
+        if(!privateInvitesOff())state("retry");
+        toast("Couldn’t check encryption. Tap the chat to try again.");
+      }
     }finally{if(privateGate?.serial===serial)privateGate=null;}
   }
   /* ---------- shell ---------- */

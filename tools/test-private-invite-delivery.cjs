@@ -5,7 +5,7 @@ const script=buildSync({stdin:{contents:"import {onRequest} from './functions/ap
 const users=[{numId:1,username:'alice'},{numId:2,username:'bob'},{numId:3,username:'other'}];
 const thread={id:'abc123',kind:'dm',members:users.slice(0,2)},posted=new Map(),room='1'.repeat(32);
 let failFirst=true,attempts=0, worker;
-const mf=new Miniflare({modules:true,script,compatibilityDate:'2025-01-01',cf:false,d1Databases:['PRIVATE_BETA'],bindings:{MP_PRIVATE_DURABLE_INVITES:'1'},outboundService:async request=>{
+const mf=new Miniflare({modules:true,script,compatibilityDate:'2025-01-01',cf:false,d1Databases:['PRIVATE_BETA'],bindings:{MP_PRIVATE_DURABLE_INVITES:'1',...(process.env.MP_INVITES_OFF?{MP_PRIVATE_DIRECT_INVITES_OFF:'1'}:{})},outboundService:async request=>{
  const user=users.find(u=>'Bearer '+u.username===request.headers.get('authorization'));
  const path=new URL(request.url).pathname;
  if(path==='/api/me')return Response.json({user});
@@ -59,6 +59,23 @@ const call=(path,who='alice',data)=>mf.dispatchFetch('http://localhost/api/priva
   }
   const db=await mf.getD1Database('PRIVATE_BETA');await db.exec(fs.readFileSync('tools/private-build/schema.sql','utf8'));
   const payload={thread:thread.id,key:{kty:'EC',crv:'P-256',x:'a'.repeat(43),y:'b'.repeat(43)},packet:'a'.repeat(48)};
+  if(process.env.MP_INVITES_OFF){
+    for(const [act,who] of [['invite','alice'],['deliver','alice'],['accept','bob']]){
+      assert.equal((await call(room+'/'+act,who,payload)).status,410);
+    }
+    assert.equal(posted.size,0);
+    // A previously accepted conversation still has the same authenticated room and setup.
+    const old='2'.repeat(32);
+    await db.prepare('INSERT INTO rooms(id,pair,a,b,offer,pinA,expires,welcome,pinB) VALUES(?,?,?,?,?,?,?,?,?)')
+      .bind(old,'u1:alice|u2:bob','u1:alice','u2:bob','synthetic-offer','{}',Date.now()+60000,'synthetic-welcome','{}').run();
+    const data=await call('rooms','alice').then(r=>r.json());
+    assert.equal(data.rooms[0].id,old);
+    assert.equal(data.rooms[0].ready,1);
+    assert.equal((await call(old+'/setup','bob')).status,200);
+    assert.equal((await call(old+'/setup','other')).status,403);
+    console.log('New direct invites and acceptance disabled; accepted encrypted room preserved');
+    return;
+  }
   assert.equal((await call(room+'/invite','alice',payload)).status,201);
   assert.equal((await call(room+'/deliver','bob',{thread:thread.id})).status,403);
   assert.equal((await call(room+'/deliver','other',{thread:thread.id})).status,403);

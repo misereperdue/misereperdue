@@ -13,6 +13,7 @@ export function mountGroup(thread,mixed=null){
     $('match').setAttribute('aria-invalid',String(!!message));
   };
   const status=text=>$('status').textContent=text;
+  const manualSetupOff=()=>{try{return parent.document.documentElement.dataset.privateDirectInvitesOff==='1';}catch{return false;}};
   const conceal=()=>{mixed?.ready(false);canSend=false;submit.disabled=true;$('conversation').hidden=true;$('verify').hidden=true;};
   const show=()=>{canSend=!mixed||mixed.canSend();$('conversation').hidden=false;mixed?.ready(true);};
   const fail=message=>{throw Error(message);};
@@ -60,6 +61,7 @@ export function mountGroup(thread,mixed=null){
     state=next;
     $('retry').hidden=true;$('accept').hidden=true;$('invite').hidden=true;
     if(!state.ready)conceal();
+    if(manualSetupOff()&&!state.ready){status('Encrypted messaging isn’t ready for every group member yet.');return;}
     if(!state.enrolled){
       $('invite').hidden=false;$('invite').textContent='Set up this device';
       status('Use one verified browser per person. Group changes pause sending until everyone verifies again.');
@@ -83,6 +85,7 @@ export function mountGroup(thread,mixed=null){
     }
     if(local.fingerprint!==state.code)fail('session');
     if(!local.verified){
+      if(manualSetupOff()){status('Encrypted messaging isn’t set up on this device yet.');return;}
       $('code').textContent=local.fingerprint.toUpperCase().match(/.{4}/g).join(' ');
       $('verify').hidden=false;status('Compare the full code with every member through a trusted channel.');
       return;
