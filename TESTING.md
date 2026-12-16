@@ -34,3 +34,6 @@ Regression checks: `tools/test-pay-sheet.cjs` covers a compact moving Powers rai
 Run `tools/test-chat-keyboard.cjs` in WebKit. With a draft in the focused composer, long-press a visible message, react or tap Reply, and verify that the draft, caret focus and keyboard placement are preserved. Check that a keyboard viewport update keeps the pill anchored. On a physical iPhone, repeat in Safari and from the Home Screen, then swipe down to dismiss the keyboard.
 
 For the iPhone Reply jump, also run `MP_TEST_REC_PAN=1 node tools/test-chat-keyboard.cjs`. This shifts the visible viewport independently of the document and checks that the header and composer stay attached to the visible edges without moving the document or losing focus. On a real iPhone, repeat after opening Reply on an older message, then scroll the conversation with the keyboard still open.
+
+### Globe header touch targets
+Run `tools/test-globe-header-touch.cjs` in mobile WebKit. Check the upper and lower edges of For You, Following, Saved and Search in both themes, that the controls clear the safe area, and that the frosted paint and the gap around Search don't intercept other taps. On a physical iPhone, verify both Safari and the installed Home Screen app around the Dynamic Island.
