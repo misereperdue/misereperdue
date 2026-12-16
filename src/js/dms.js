@@ -161,6 +161,7 @@
     if (el?.classList.contains("dmx-inbox")) savedInbox = el;
   }
   var inboxActions = null, inboxPressTimer = 0, suppressInboxClick = null;
+  var inboxPressDelay = 330;
   function inboxPrefsKey() {
     var user = me();
     return user ? "mp-inbox-actions-v1:" + (user.numId != null ? "id:" + user.numId : "user:" + low(user.username)) : "";
@@ -230,12 +231,16 @@
     });
     function place() {
       var w = dialog.offsetWidth, h = dialog.offsetHeight;
-      dialog.style.left = Math.max(12,Math.min(pos.left+12,window.innerWidth-w-12))+"px";
-      dialog.style.top = Math.max(12,Math.min(pos.bottom+6,window.innerHeight-h-16))+"px";
+      var vv = window.visualViewport, limit = vv ? vv.offsetTop+vv.height : window.innerHeight;
+      var above = pos.bottom+4+h+16 > limit && pos.top-h>16;
+      dialog.classList.toggle("is-above",above);
+      dialog.style.left = Math.max(12,Math.min(pos.left+8,window.innerWidth-w-12))+"px";
+      dialog.style.top = Math.max(12,Math.min(above ? pos.top-h-4 : pos.bottom+4,limit-h-16))+"px";
     }
     dialog.showModal();
     if (!keyboard) dialog.querySelector("button").blur();
     place();
+    dialog.dataset.seated = "";
     return true;
   }
   function mount() {
@@ -261,7 +266,15 @@
     // Open directly on a confirmed stationary tap, not on touchstart: vertical
     // scrolls, swipes, edge-back, long presses and accessibility clicks still work.
     var tap = null, tapTarget = '[data-open],[data-act="room"],[data-act="back"]';
-    function cancelPress() { clearTimeout(inboxPressTimer); inboxPressTimer = 0; }
+    var pressingRow = null;
+    function cancelPress() {
+      clearTimeout(inboxPressTimer); inboxPressTimer = 0;
+      pressingRow?.classList.remove("dmx-is-pressing"); pressingRow = null;
+    }
+    function pressRow(row) {
+      pressingRow = row;
+      pressingRow.classList.add("dmx-is-pressing");
+    }
     function showPress(row, keyboard) {
       cancelPress();
       if (!showInboxActions(row,keyboard)) return false;
@@ -275,7 +288,8 @@
       suppressInboxClick = null;
       cancelPress();
       mousePress = {x:e.clientX,y:e.clientY};
-      inboxPressTimer=setTimeout(function(){ if(mousePress) showPress(row); },475);
+      pressRow(row);
+      inboxPressTimer=setTimeout(function(){ if(mousePress) showPress(row); },inboxPressDelay);
     });
     document.addEventListener("pointermove", function(e) {
       if (mousePress && (Math.abs(e.clientX-mousePress.x)>8 || Math.abs(e.clientY-mousePress.y)>8)) {
@@ -303,10 +317,11 @@
       var node = e.target.closest(tapTarget), point = e.touches[0];
       tap = node && e.touches.length === 1 ? {node:node,id:point.identifier,x:point.clientX,y:point.clientY,at:performance.now()} : null;
       if (tap && node.hasAttribute("data-open")) {
-        inboxTouchUntil=Date.now()+560;
+        inboxTouchUntil=Date.now()+inboxPressDelay+85;
+        pressRow(node);
         inboxPressTimer=setTimeout(function () {
           if (tap?.node === node && showPress(node)) tap = null;
-        },475);
+        },inboxPressDelay);
       }
     }, {passive:true});
     pane.addEventListener("touchmove", function (e) {
