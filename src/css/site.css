@@ -13830,37 +13830,41 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-row-shell:has(>.dmx-inbox-actions-menu[open]){z-index:1}
 .dmx-row-shell:has(>.dmx-inbox-actions-menu[open]) .dmx-row-r{min-width:94px;opacity:0}
 .dmx-inbox-actions-menu{position:absolute;inset:auto;inset-block-start:-10px;inset-inline-end:10px;display:none;gap:var(--s-1);margin:0;padding:0;overflow:visible;border:0;background:none;box-shadow:none;color:var(--ink);isolation:isolate;
- --dmx-hold-shade:rgba(18,29,49,.22);--mp-jigg-metal:#435975;--mp-jigg-deep:#192f52;--mp-jigg-face:#9aafd0;--mp-jigg-face-low:#4c6690}
-:root[data-theme="dark"] .dmx-inbox-actions-menu{--dmx-hold-shade:rgba(3,8,20,.62);--mp-jigg-metal:#e7f3ff;--mp-jigg-deep:#7f9ac8;--mp-jigg-face:#cfddf4;--mp-jigg-face-low:#718cb5}
+ --dmx-hold-shade:rgba(18,29,49,.22)}
+:root[data-theme="dark"] .dmx-inbox-actions-menu{--dmx-hold-shade:rgba(3,8,20,.62)}
 .dmx-inbox-actions-menu[open]{display:flex}
 .dmx-inbox-actions-menu::backdrop{background:transparent}
 .dmx-inbox-actions-menu::before{content:"";position:absolute;inset-block-start:-16px;inset-inline-end:-24px;width:142px;height:76px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at center,var(--dmx-hold-shade),transparent 73%)}
-.dmx-inbox-actions-menu>button[data-choice="remove"]{--mp-jigg-metal:#a8243b;--mp-jigg-deep:#6a182a;--mp-jigg-face:#df7181;--mp-jigg-face-low:#a73547}
-:root[data-theme="dark"] .dmx-inbox-actions-menu>button[data-choice="remove"]{--mp-jigg-metal:#ffd4d9;--mp-jigg-deep:#943749;--mp-jigg-face:#ed8390;--mp-jigg-face-low:#aa4054}
-/* Door uses literal stops unlike the rest of the glass set. Keep the
-   white edge and masks intact; recolor only the four tinted stops. */
-.dmx-inbox-actions-menu [data-choice="remove"] stop[stop-color="#5b5b5e"]{stop-color:var(--mp-jigg-metal)}
-.dmx-inbox-actions-menu [data-choice="remove"] stop[stop-color="#161617"]{stop-color:var(--mp-jigg-deep)}
-.dmx-inbox-actions-menu [data-choice="remove"] stop[stop-color="#e3e3e5"]{stop-color:var(--mp-jigg-face)}
-.dmx-inbox-actions-menu [data-choice="remove"] stop[stop-color="#bbbbc0"]{stop-color:var(--mp-jigg-face-low)}
-
 .dmx-inbox-actions-menu>button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dmx-inbox-actions-menu>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-3)}
-.dmx-inbox-actions-menu svg{width:29px;height:29px;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.48));rotate:-9deg;transition:transform var(--d-fast) var(--ease)}
-.dmx-inbox-actions-menu button+button svg{rotate:8deg}
-.dmx-inbox-actions-menu>button:active svg{transform:scale(.87)}
-@media(hover:hover){.dmx-inbox-actions-menu>button:hover svg{transform:translateY(-2px) scale(1.07)}}
+/* Separate landing and pressed transforms so a quick press can lift the sticker even mid-landing. */
+.dmx-sticker-seat{display:block;width:34px;height:34px;pointer-events:none;transform-origin:50% 84%;--seat-swing:-9deg}
+.dmx-inbox-actions-menu>button+button .dmx-sticker-seat{--seat-swing:10deg}
+.dmx-sticker-seat>img{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 1px rgba(0,0,0,.38));rotate:var(--sticker-tilt);transform-origin:55% 82%;--sticker-tilt:-9deg}
+.dmx-sticker-seat>[data-inbox-icon="unpin"]{--sticker-tilt:7deg}
+.dmx-sticker-seat>[data-inbox-icon="trash"]{--sticker-tilt:-6deg}
+.dmx-sticker-seat>[data-inbox-icon="door"]{--sticker-tilt:11deg}
+.dmx-sticker-seat>img[data-peeking]{filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
 @media(prefers-reduced-motion:no-preference){
   .dmx-inbox-actions-menu[open][data-seated]::before{animation:dmx-inbox-shade-in var(--d-fast) var(--ease) backwards}
   @keyframes dmx-inbox-shade-in{from{opacity:0}to{opacity:1}}
-  .dmx-inbox-actions-menu[open][data-seated] button{animation:dmx-inbox-menu-in var(--d-base) var(--ease) backwards}
-  .dmx-inbox-actions-menu[open][data-seated] button+button{animation-delay:32ms}
-  @keyframes dmx-inbox-menu-in{from{opacity:0;transform:translateY(-9px) scale(.78)}68%{opacity:1;transform:translateY(1px) scale(1.05)}to{opacity:1;transform:none}}
+  .dmx-inbox-actions-menu[open][data-seated] .dmx-sticker-seat{animation:dmx-sticker-seat 305ms linear backwards}
+  .dmx-inbox-actions-menu[open][data-seated]>button+button .dmx-sticker-seat{animation-delay:38ms}
+  @keyframes dmx-sticker-seat{
+    0%{opacity:0;transform:perspective(130px) translateY(-13px) rotate(var(--seat-swing)) rotateX(-44deg) scale(1.13);animation-timing-function:cubic-bezier(.22,.68,.34,1)}
+    22%{opacity:1}
+    58%{transform:perspective(130px) translateY(1px) rotateX(13deg) scale(1.04,.96);animation-timing-function:cubic-bezier(.15,.62,.38,1)}
+    79%{transform:perspective(130px) translateY(-.5px) rotateX(-5deg) scale(.99,1.01)}
+    100%{opacity:1;transform:none}
+  }
+  .dmx-sticker-seat>img{transition:transform 155ms cubic-bezier(.18,.7,.25,1)}
+  @media(hover:hover){.dmx-inbox-actions-menu>button:hover .dmx-sticker-seat>img{transform:translateY(-1px) scale(1.035)}}
+  .dmx-inbox-actions-menu .dmx-sticker-seat>img[data-peeking]{transform:perspective(110px) translateY(-4px) rotateX(-19deg) rotate(4deg) scale(1.14);transition-duration:105ms}
   .dmx-inbox-section-label[data-section-arrival]{animation:dmx-inbox-section-in var(--d-base) var(--ease) backwards}
   .dmx-inbox-section-label[data-section-arrival][data-inbox-section="inbox"]{animation-delay:44ms}
   @keyframes dmx-inbox-section-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 }
-@media(prefers-reduced-motion:reduce){.dmx-inbox .dmx-row.dmx-is-pressing{transform:none}.dmx-inbox-actions-menu svg{transition:none}}
+@media(prefers-reduced-motion:reduce){.dmx-inbox .dmx-row.dmx-is-pressing{transform:none}}
 
 /* Match the filter rail’s gradient on the inbox rows and the traveling DM tile without duplicating its live blur. */
 .dmx-inbox button.dmx-row{box-sizing:border-box;min-width:0;max-width:100%;margin:0;padding:var(--s-2) var(--s-3);min-height:62px;border-radius:var(--r-pill);border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
