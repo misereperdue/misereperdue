@@ -8,6 +8,10 @@ export function mountGroup(thread,mixed=null){
   const validRevision=v=>Number.isSafeInteger(v)&&v>=0;
   const code=v=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v);
   let state=null,box=null,busy=false,canSend=false,rendered=-1,initialized=false,archive=null;
+  const verifyError=message=>{
+    $('verify-error').hidden=!message;$('verify-error').textContent=message;
+    $('match').setAttribute('aria-invalid',String(!!message));
+  };
   const status=text=>$('status').textContent=text;
   const conceal=()=>{mixed?.ready(false);canSend=false;submit.disabled=true;$('conversation').hidden=true;$('verify').hidden=true;};
   const show=()=>{canSend=!mixed||mixed.canSend();$('conversation').hidden=false;mixed?.ready(true);};
@@ -25,9 +29,9 @@ export function mountGroup(thread,mixed=null){
     try{await action();}
     catch(e){
       if(lifecycle.signal.aborted)return;
-      if(e.message==='mismatch')status('The full codes must match. Do not send anything until every device verifies.');
+      if(e.message==='mismatch')verifyError('The full codes must match. Compare again before sending.');
       else if(e.message==='original')status('Open this group on the browser that registered. The beta can’t restore lost device keys.');
-      else if(e.message==='removed'){mixed?.clear();$('messages').replaceChildren();input.value='';state=box=null;status('This account no longer has access to this group.');}
+      else if(e.message==='removed'){mixed?.clear();$('messages').replaceChildren();input.value='';$('verify').reset();verifyError('');state=box=null;status('This account no longer has access to this group.');}
       else status('Encrypted delivery is paused. Nothing was sent as an ordinary DM.');
       conceal();$('retry').hidden=false;
       if(e.message==='mismatch')$('verify').hidden=false;
@@ -49,7 +53,7 @@ export function mountGroup(thread,mixed=null){
        (state&&state.account!==next.account))fail('session');
     if(!state||state.revision!==next.revision){
       conceal();
-      if(state){input.value='';mixed?.clear();} // Do not send an old draft to a changed audience.
+      if(state){input.value='';$('verify').reset();verifyError('');mixed?.clear();} // Do not send an old draft to a changed audience.
       rendered=-1;archive=null;$('messages').replaceChildren();
       box=session(thread,'u'+next.account,request,next.revision);
     }
@@ -120,12 +124,15 @@ export function mountGroup(thread,mixed=null){
   });
   $('retry').onclick=()=>use(refresh);
   $('verify').querySelector('label').textContent='The group’s full code';
+  $('match').placeholder='Enter the group code';
+  $('verify-help').textContent='Compare with every member over a trusted channel, not in this chat.';
+  $('match').addEventListener('input',()=>verifyError(''));
   $('verify').onsubmit=e=>{
     e.preventDefault();
     const expected=$('match').value.replace(/\s/g,'').toLowerCase();
     use(async()=>{
       if(!state||!box||!code(expected)||expected!==(await box.status()).fingerprint)fail('mismatch');
-      await box.confirm(expected);$('match').value='';await refresh();
+      await box.confirm(expected);$('match').value='';verifyError('');await refresh();
     });
   };
   $('send').onsubmit=e=>{
@@ -142,7 +149,7 @@ export function mountGroup(thread,mixed=null){
   addEventListener('pagehide',()=>lifecycle.abort(),{once:true});
   addEventListener('storage',event=>{
     if(event.key!==null&&event.key!=='chat_token')return;
-    mixed?.clear();lifecycle.abort();conceal();$('messages').replaceChildren();input.value='';status('Account changed. Close and reopen encrypted mode.');
+    mixed?.clear();lifecycle.abort();conceal();$('messages').replaceChildren();input.value='';$('verify').reset();verifyError('');status('Account changed. Close and reopen encrypted mode.');
   });
   const timer=setInterval(()=>{if(!document.hidden)use(refresh);},3500);
   lifecycle.signal.addEventListener('abort',()=>clearInterval(timer),{once:true});

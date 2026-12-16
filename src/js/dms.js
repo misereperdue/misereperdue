@@ -247,12 +247,20 @@
       if(state.status==="invite"){if(m.invite){m.invite=null;layoutMixed(m);}return;}
       if(!fromClick&&m.invite?.status===state.status)return;
       var card=document.createElement("article"),box=document.createElement("div"),headline=document.createElement("b"),description=document.createElement("small");
-      card.className="dmx-secure-row dmx-secure-invite"+(state.status==="pending"?" is-mine":"");
-      box.className="dmx-secure-bubble";headline.textContent=state.status==="ready"?"Encryption invite accepted":"Encrypted DM invitation";
-      description.textContent=state.status==="accept"?"Accept to enroll this device for this DM. Your composer stays in regular mode.":state.status==="ready"?"Only messages sent in encrypted mode are encrypted.":"Waiting for the other person to accept.";
-      box.append(headline,description);
+      card.className="dmx-secure-row dmx-secure-invite"+(state.mine?" is-mine":"");
+      var author=state.mine?me():thread(m.id)?.members?.find(function(member){return privateMember(member)===state.sender;});
+      if(author){
+        var avatar=document.createElement("img");avatar.className="dmx-invite-avatar";
+        avatar.alt="";avatar.src=avUrl(author);avatar.decoding="async";card.append(avatar);
+      }
+      box.className="chat-bubble dmx-invite-bubble";
+      headline.textContent=state.status==="ready"?"Encryption invite accepted":"Encrypted chat invite";
+      description.textContent=state.status==="pending"?"Awaiting acceptance":"";
+      box.append(headline);
+      if(description.textContent)box.append(description);
       if(state.status==="accept"){
-        var button=document.createElement("button");button.type="button";button.className="mp-cd-box";button.textContent="Accept encrypted invite";
+        var button=document.createElement("button");button.type="button";
+        button.textContent="Accept";button.setAttribute("aria-label","Accept encrypted invite");
         button.onclick=async function(){
           if(button.disabled||!mixedCurrent(m))return;
           button.disabled=true;
@@ -323,6 +331,12 @@
     var m=mixedTimeline;
     if(m&&source===m.frame.contentWindow&&id===m.id&&mixedCurrent(m))m.frame.classList.toggle("dmx-mixed-frame-ready",!!ready);
   }
+  function mixedVerificationLayout(source,id,height){
+    var m=mixedTimeline;
+    if(!m||source!==m.frame.contentWindow||id!==m.id||m.frame.hidden||!mixedCurrent(m))return;
+    if(Number.isFinite(height)&&height>0)m.frame.style.setProperty("--dmx-verify-height",Math.min(360,Math.ceil(height))+"px");
+    else m.frame.style.removeProperty("--dmx-verify-height");
+  }
   function paintPrivateFrame(){
     var id=S.cur,t=id&&thread(id);
     var on=!!(id && privateSelected() && !revoked.has(id) && S.mode==="dms");
@@ -372,7 +386,7 @@
         return (r.a===who&&r.b===peer)||(r.a===peer&&r.b===who);
       });
       var status=!room?"invite":room.ready===true||room.ready===1?"ready":room.b===who?"accept":"pending";
-      return detail?{status:status,ts:room?.expires?room.expires-604800000:0}:status;
+      return detail?{status:status,ts:room?.expires?room.expires-604800000:0,mine:room?.a===who,sender:room?.a}:status;
     }finally{clearTimeout(timer);}
   }
   function privateInviteOperation(id,action){
@@ -1728,7 +1742,7 @@
   });
   window.addEventListener("scroll",function(){if(S.cur)markRead(S.cur);},{passive:true});
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { submitMixedNodes:submitMixedNodes, mixedComposerReady:mixedComposerReady, isEncryptionMode:function(id){return S.mode==="dms"&&S.cur===id&&privateSelected();}, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { submitMixedNodes:submitMixedNodes, mixedComposerReady:mixedComposerReady, mixedVerificationLayout:mixedVerificationLayout, isEncryptionMode:function(id){return S.mode==="dms"&&S.cur===id&&privateSelected();}, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
     if (!mount()) return;

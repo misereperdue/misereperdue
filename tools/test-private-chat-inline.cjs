@@ -83,6 +83,7 @@ const server=http.createServer(async(req,res)=>{
       body:Buffer.from(await res.arrayBuffer())});
    });
    await p.goto(realWorker?fakeOrigin:origin);
+   await p.evaluate(theme=>document.documentElement.dataset.theme=theme,i?'dark':'light');
   }
   const [a,b,o]=pages;
   const inboxLock=(p,on)=>p.locator('.dmx-inbox-h').getByRole('button',{name:on?'Turn off encrypted mode':'Turn on encrypted mode'});
@@ -177,7 +178,14 @@ const server=http.createServer(async(req,res)=>{
     await row(a).click();await row(a).getByText('Invite user',{exact:true}).waitFor();
     await row(a).click();await row(a).getByText('Invite sent',{exact:true}).waitFor();
     const invite=b.locator('.chat-msgs').getByRole('button',{name:'Accept encrypted invite'});
-    await invite.waitFor({timeout:8000});await invite.click();
+    await invite.waitFor({timeout:8000});
+    const inviteBubble=b.locator('.chat-msgs .dmx-secure-invite .chat-bubble');
+    await inviteBubble.waitFor({timeout:1500});
+    assert(await inviteBubble.getByRole('button',{name:'Accept encrypted invite'}).isVisible());
+    const inviteBounds=await inviteBubble.boundingBox();
+    assert(inviteBounds.width<255,'the invitation is a compact bubble, not a full-width banner');
+    if(process.env.MP_INLINE_SHOT)await b.screenshot({path:process.env.MP_INLINE_SHOT+'-invite-dark.png'});
+    await invite.click();
     await b.locator('.chat-msgs').getByText('Encryption invite accepted',{exact:true}).waitFor();
     assert.equal(await b.locator('.chat-inputrow').isVisible(),true,'accepting does not turn on the secure composer');
     await back(b);await enable(b);
@@ -189,11 +197,25 @@ const server=http.createServer(async(req,res)=>{
     }
     for(const f of frames)await f.getByLabel('Their full code').waitFor();
     const code=await frames[0].locator('#code').innerText();
-    for(const f of frames){
+    for(const [i,f] of frames.entries()){
       assert.equal(await f.locator('#code').innerText(),code);
-      await f.getByLabel('Their full code').fill(code);
+      await f.getByText('Your device code',{exact:true}).waitFor();
+      assert.equal(await f.getByRole('heading',{name:'Compare device codes'}).isVisible(),false);
+      const verifyBar=f.getByLabel('Their full code'), codeBox=await f.locator('#code').boundingBox();
+      const barBox=await verifyBar.boundingBox(), frameBox=await [a,b][i].locator('.dmx-private-frame').boundingBox();
+      assert(codeBox.y+codeBox.height<barBox.y,'the code is above the verification input');
+      assert(frameBox.height<220 && barBox.y+barBox.height<=780,'the dock stays compact and in the viewport');
+      if(process.env.MP_INLINE_SHOT)await [a,b][i].screenshot({path:process.env.MP_INLINE_SHOT+'-verify-'+i+'.png'});
+      assert.equal(await f.getByLabel('Encrypted message').isVisible(),false);
+      await verifyBar.fill('0'.repeat(64));
+      await f.getByRole('button',{name:'Verify and enable sending'}).click();
+      await f.getByText(/codes don’t match/).waitFor();
+      assert.equal(await f.getByLabel('Encrypted message').isVisible(),false);
+      assert(!payloads.some(data=>data.includes('0'.repeat(64))));
+      await verifyBar.fill(code);
       await f.getByRole('button',{name:'Verify and enable sending'}).click();
       await f.locator('#send').getByText('Encrypted',{exact:true}).waitFor();
+      assert(!payloads.some(data=>data.includes(code.replace(/\s/g,'').toLowerCase())));
     }
     const secret='mixed fixture encrypted hello';
     const field=await frames[0].getByLabel('Encrypted message').boundingBox();
