@@ -56,7 +56,7 @@ const fixtures=[
    assert.equal(await globe.evaluate(el=>getComputedStyle(el).getPropertyValue('--mp-jigg-metal').trim()),theme==='dark'?'#304969':'#263c57');
    const all=p.locator('.dmx-inbox-filters [data-filter="all"] [data-glass="globe"]');
    assert.equal(await all.evaluate(el=>getComputedStyle(el).getPropertyValue('--mp-jigg-metal').trim()),theme==='dark'?'#263e67':'#9aadc6','selected palette unchanged');
-   const hold=async (move=false)=>group.evaluate(async (row,move)=>{
+   const hold=async (move=false,target=group)=>target.evaluate(async (row,move)=>{
     function event(type,x,end){
      const point={identifier:1,target:row,clientX:x,clientY:250};
      const e=new Event(type,{bubbles:true,cancelable:true});
@@ -88,6 +88,41 @@ const fixtures=[
    assert.equal(await menu.locator('img,svg').count(),0,'stickers are no longer shown');
    assert.deepEqual(await menu.getByRole('button').allTextContents(),['Pin','Leave group']);
    await menu.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{}))));
+   const avatar=await solo.locator('.dmx-av').first().evaluate(img=>{
+    const rect=img.getBoundingClientRect(), hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+    return [img.draggable,getComputedStyle(img).pointerEvents,getComputedStyle(img).getPropertyValue('-webkit-touch-callout')||'none',!!hit?.closest('button[data-open]')];
+   });
+   assert.deepEqual(avatar,[false,'none','none',true],'decorative avatar cannot trigger the native image hold');
+   const replacement=await hold(false,solo);
+   assert.equal(replacement.shown,true);
+   await p.getByRole('dialog',{name:'Chat actions for solo',exact:true}).waitFor();
+   assert.equal(await menu.count(),1,'holding a different row transfers the menu');
+   assert.equal(await menu.getByRole('button',{name:'Delete',exact:true}).count(),1);
+   assert.equal(await p.evaluate(()=>MPDM.target()),null);
+   await menu.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{}))));
+   await solo.click();
+   const closing=await menu.evaluate(el=>{
+    const a=el.getAnimations().find(x=>x.effect.getKeyframes().some(k=>k.height==='0px'));
+    if(!a)return false;
+    const from=el.offsetHeight;a.pause();a.currentTime=a.effect.getTiming().duration*.48;
+    const mid=el.offsetHeight;a.finish();
+    return el.inert&&mid>0&&mid<from;
+   });
+   assert.equal(closing,true,'tapping the held chat stows its menu progressively');
+   await menu.waitFor({state:'hidden'});
+   assert.equal(await p.evaluate(()=>MPDM.target()),null,'outside tap closes the menu without opening the chat');
+   await hold();
+   await menu.waitFor();
+   await menu.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{}))));
+   const alignedDuringHold=await menu.evaluate(el=>{
+    const row=el.parentElement.querySelector('[data-open]'), puck=el.querySelector('.dmx-action-puck');
+    row.classList.add('dmx-is-pressing');
+    const x=row.getBoundingClientRect().left, px=puck.getBoundingClientRect().left;
+    const isFlat=getComputedStyle(row).transform==='none';
+    row.classList.remove('dmx-is-pressing');
+    return isFlat&&Math.abs(x-px)<1;
+   });
+   assert.equal(alignedDuringHold,true,'pills stay flush with the held bubble even before the finger lifts');
    const placement=await menu.evaluate(el=>{
     const row=el.parentElement.querySelector('[data-open]').getBoundingClientRect();
     const buttons=[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect());

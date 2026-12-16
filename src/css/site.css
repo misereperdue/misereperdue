@@ -13823,13 +13823,21 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox .dmx-new svg{width:15px;height:15px}
 .dmx-inbox-rows{--s-dmx-cloud-gap:calc(var(--s-2) + 1px);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-dmx-cloud-gap)}
 .dmx-inbox [data-open]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Inbox faces are decorative; let the row own the hold instead of iOS image drag/callout. */
+.dmx-av{-webkit-user-drag:none;-webkit-touch-callout:none}
+.dmx-inbox [data-open] .dmx-av{pointer-events:none}
 .dmx-inbox-section-label{margin:0;padding-inline:var(--s-3);color:var(--muted);font:650 var(--t-caption)/1.2 var(--font);letter-spacing:.13em;text-shadow:0 -1px color-mix(in srgb,var(--bg) 72%,transparent),0 1px color-mix(in srgb,var(--ink) 13%,transparent)}
 .dmx-inbox-rows>.dmx-row-shell+.dmx-inbox-section-label{margin-block-start:var(--s-1)}
 .dmx-inbox .dmx-row.dmx-is-pressing{transform:scale(.982)}
 .dmx-row-shell{position:relative;min-width:0}
+/* Keep the pressed row on the same left rail as its actions until they close. */
+.dmx-inbox .dmx-row-shell:has(>.dmx-inbox-actions-menu[open])>.dmx-row{
+  transform:none;scale:none;transition-property:background-color
+}
 /* The action row is in-flow so the next chat makes room instead of being covered. */
 .dmx-inbox-actions-menu{position:static;box-sizing:border-box;display:none;width:100%;max-width:none;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--ink)}
 .dmx-inbox-actions-menu[open]{display:grid;grid-template-rows:1fr}
+.dmx-inbox-actions-menu[data-closing]{overflow:hidden}
 .dmx-inbox-actions-menu::backdrop{background:transparent}
 .dmx-actions-tray{display:flex;gap:var(--s-2);align-items:center;min-height:0;overflow:hidden}
 .dmx-actions-tray>button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;border-radius:var(--r-pill);background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -13840,13 +13848,13 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-actions-tray>button:active .dmx-action-puck{filter:brightness(.87)}
 @media(hover:hover){.dmx-actions-tray>button:hover .dmx-action-puck{filter:brightness(1.15)}}
 @media(prefers-reduced-motion:no-preference){
-  .dmx-inbox-actions-menu[open][data-revealed]{animation:dmx-actions-reveal 230ms cubic-bezier(.22,.7,.26,1) backwards}
-  .dmx-inbox-actions-menu[open][data-revealed] button{animation:dmx-action-in 195ms var(--ease) backwards}
-  .dmx-inbox-actions-menu[open][data-revealed] button+button{animation-delay:29ms}
+  .dmx-inbox-actions-menu[open][data-revealed]:not([data-closing]){animation:dmx-actions-reveal 230ms cubic-bezier(.22,.7,.26,1) backwards}
+  .dmx-inbox-actions-menu[open][data-revealed]:not([data-closing]) button{animation:dmx-action-in 195ms var(--ease) backwards}
+  .dmx-inbox-actions-menu[open][data-revealed]:not([data-closing]) button+button{animation-delay:29ms}
   .dmx-action-puck{transition:transform var(--d-fast) var(--ease)}
   .dmx-actions-tray>button:active .dmx-action-puck{transform:scale(.96)}
   @keyframes dmx-actions-reveal{from{grid-template-rows:0fr}to{grid-template-rows:1fr}}
-  @keyframes dmx-action-in{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes dmx-action-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
   .dmx-inbox-section-label[data-section-arrival]{animation:dmx-inbox-section-in var(--d-base) var(--ease) backwards}
   .dmx-inbox-section-label[data-section-arrival][data-inbox-section="inbox"]{animation-delay:44ms}
   @keyframes dmx-inbox-section-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
