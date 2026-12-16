@@ -153,6 +153,23 @@ for(const thread of threads){
       if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-group-online.png')});
       await p.emulateMedia({reducedMotion:'reduce'});
     }
+    await open(parent.id);await reply.tap();await tray.waitFor();
+    assert.equal(await text.evaluate(el=>document.activeElement===el),false,'iOS DM Reply does not programmatically focus the field');
+    assert.equal(await p.evaluate(()=>MPDM.target()),t.id,'Reply leaves the current conversation open');
+    await p.waitForFunction(()=>{
+     const tray=document.querySelector('.chat-reply-tray');
+     const rows=Array.from(document.querySelectorAll('.chat-msg[data-dm] .chat-bubble'));
+     const latest=rows.filter(node=>node.getClientRects().length).at(-1);
+     return latest?.getBoundingClientRect().bottom <= tray.getBoundingClientRect().top;
+    });
+    await text.tap();
+    assert.equal(await text.evaluate(el=>document.activeElement===el),true,'tap the message bar to type');
+    await text.fill(t.kind==='dm'?'Solo quote':'Group quote');
+    await p.getByRole('button',{name:'Send',exact:true}).click();
+    await row('sent-'+(2+i)).locator('.chat-reply-quote').waitFor();
+    assert.equal(sends[1+i].path,'/api/dms/'+t.id+'/messages');
+    assert.equal(sends[1+i].body.replyTo,parent.id);
+    if(process.env.MP_REPLY_SHOT && t.kind==='group' && theme==='light')await p.screenshot({path:process.env.MP_REPLY_SHOT});
     const history=await p.evaluate(id=>{
       const root=document.scrollingElement;
       window.scrollTo({top:Math.max(0,root.scrollHeight-root.clientHeight-180),behavior:'instant'});
@@ -176,25 +193,6 @@ for(const thread of threads){
     assert.ok(near>=26&&near<=55,'fixture is slightly off the live edge: '+near);
     await tray.waitFor();
     assert.ok(after<=2,'the reply must make room above the keyboard even if the chat was slightly off the live edge: '+after);
-    await tray.getByRole('button',{name:'Cancel reply'}).click();await tray.waitFor({state:'hidden'});
-    await open(parent.id);await reply.tap();await tray.waitFor();
-    assert.equal(await text.evaluate(el=>document.activeElement===el),false,'iOS DM Reply does not programmatically focus the field');
-    assert.equal(await p.evaluate(()=>MPDM.target()),t.id,'Reply leaves the current conversation open');
-    await p.waitForFunction(()=>{
-     const tray=document.querySelector('.chat-reply-tray');
-     const rows=Array.from(document.querySelectorAll('.chat-msg[data-dm] .chat-bubble'));
-     const latest=rows.filter(node=>node.getClientRects().length).at(-1);
-     return latest?.getBoundingClientRect().bottom <= tray.getBoundingClientRect().top;
-    });
-    await text.tap();
-    assert.equal(await text.evaluate(el=>document.activeElement===el),true,'tap the message bar to type');
-    await text.fill(t.kind==='dm'?'Solo quote':'Group quote');
-    await p.getByRole('button',{name:'Send',exact:true}).click();
-    await row('sent-'+(2+i)).locator('.chat-reply-quote').waitFor();
-    assert.equal(sends[1+i].path,'/api/dms/'+t.id+'/messages');
-    assert.equal(sends[1+i].body.replyTo,parent.id);
-    if(process.env.MP_REPLY_SHOT && t.kind==='group' && theme==='light')await p.screenshot({path:process.env.MP_REPLY_SHOT});
-    await open(parent.id);await reply.click();await tray.waitFor();
     await p.locator('.dmx-head [data-act="back"]').first().evaluate(b=>b.click());
     await tray.waitFor({state:'hidden'});
    }
