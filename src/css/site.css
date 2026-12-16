@@ -2519,7 +2519,7 @@ html {
   gap: 8px;
   align-items: center;
   position: fixed;
-  bottom: 18px;
+  bottom: var(--chat-composer-rest,18px);
   left: 0;
   right: 0;
   margin: 0 auto;
@@ -6416,7 +6416,7 @@ html.rc-lock body {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-:is(.chat-msg,.dmx-secure-invite) {
+:is(.chat-msg,.dmx-secure-row) {
   --chat-bubble-night-sheen: linear-gradient(
     160deg,
     rgba(255, 255, 255, 0.16) 0%,
@@ -6424,7 +6424,7 @@ html.rc-lock body {
     rgba(255, 255, 255, 0.02) 100%
   );
 }
-:is(.chat-msg:not(.mine),.dmx-secure-invite) :is(.chat-bubble,.chat-photo-card) {
+:is(.chat-msg:not(.mine),.dmx-secure-invite,.dmx-secure-row:not(.is-mine)) :is(.chat-bubble,.chat-photo-card,.dmx-secure-bubble) {
   background-color: rgba(70, 78, 108, 0.46);
   background-image: var(--chat-bubble-night-sheen);
   color: #fff;
@@ -6437,7 +6437,7 @@ html.rc-lock body {
     0 4px 14px rgba(0, 0, 0, 0.22);
   box-shadow: var(--chat-bubble-glass-shadow);
 }
-.chat-msg.mine :is(.chat-bubble,.chat-photo-card) {
+:is(.chat-msg.mine,.dmx-secure-row.is-mine:not(.dmx-secure-invite)) :is(.chat-bubble,.chat-photo-card,.dmx-secure-bubble) {
   background-color: rgba(169, 215, 245, 0.74);
   background-image: linear-gradient(
     160deg,
@@ -6455,7 +6455,7 @@ html.rc-lock body {
     0 4px 14px rgba(0, 0, 0, 0.24);
   box-shadow: var(--chat-bubble-glass-shadow);
 }
-[data-theme="light"] :is(.chat-msg:not(.mine),.dmx-secure-invite) :is(.chat-bubble,.chat-photo-card) {
+[data-theme="light"] :is(.chat-msg:not(.mine),.dmx-secure-invite,.dmx-secure-row:not(.is-mine)) :is(.chat-bubble,.chat-photo-card,.dmx-secure-bubble) {
   background-color: rgba(226, 229, 238, 0.62);
   background-image: linear-gradient(
     160deg,
@@ -6473,7 +6473,7 @@ html.rc-lock body {
     0 4px 14px rgba(13, 25, 70, 0.1);
   box-shadow: var(--chat-bubble-glass-shadow);
 }
-[data-theme="light"] .chat-msg.mine :is(.chat-bubble,.chat-photo-card) {
+[data-theme="light"] :is(.chat-msg.mine,.dmx-secure-row.is-mine:not(.dmx-secure-invite)) :is(.chat-bubble,.chat-photo-card,.dmx-secure-bubble) {
   background-color: rgba(150, 202, 238, 0.5);
   background-image: linear-gradient(
     160deg,
@@ -14392,15 +14392,15 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
    isolated encrypted frame is composing; the ordinary timeline stays visible. */
 #chat[data-dmx-private][data-dmx-mixed] .chat-msgs{display:flex!important}
 #chat[data-dmx-mixed-view] .chat-msgs{--dmx-mixed-reserve:calc(var(--dmx-mixed-gap,152px) + var(--tray-h,0px) + var(--pm-h,0px));padding-bottom:var(--dmx-mixed-reserve)!important}
-#chat>.dmx-pane>.dmx-mixed-frame{inset:auto 0 calc(8px + env(safe-area-inset-bottom,0px) + var(--kb-shift,0px));margin:auto;width:min(100%,520px);height:var(--dmx-verify-height,min(390px,52dvh));z-index:50;background:transparent}
-#chat>.dmx-pane>.dmx-mixed-frame-ready{height:72px}
+#chat>.dmx-pane>.dmx-mixed-frame{inset:auto 0 calc(var(--chat-composer-rest,18px) + var(--dmx-encrypted-keyboard,0px));margin:auto;width:min(520px,calc(100% - 32px));height:var(--dmx-verify-height,48px);z-index:50;background:transparent}
 #chat>.dmx-pane>.dmx-mixed-frame[hidden]{display:none!important}
 .dmx-secure-row{display:flex;justify-content:flex-start;min-width:0}
 .dmx-secure-row.is-mine{justify-content:flex-end}
-.dmx-secure-bubble{max-width:min(320px,88%);padding:var(--s-2) var(--s-3);border-radius:var(--r-3);background:var(--fill);color:var(--ink);overflow-wrap:anywhere}
-.dmx-secure-row.is-mine .dmx-secure-bubble{background:color-mix(in srgb,var(--accent) 14%,var(--fill))}
+.dmx-secure-bubble{max-width:min(320px,88%);padding:var(--s-2) var(--s-3);border-radius:var(--r-3);border-end-start-radius:var(--r-1);overflow-wrap:anywhere}
+.dmx-secure-row.is-mine .dmx-secure-bubble{border-end-start-radius:var(--r-3);border-end-end-radius:var(--r-1)}
 .dmx-secure-bubble p{margin:0;white-space:pre-wrap}
-.dmx-secure-bubble small{display:block;color:var(--muted);font-size:var(--t-caption)}
+.dmx-secure-bubble small{display:flex;align-items:center;justify-content:flex-start;gap:var(--s-1);margin-top:var(--s-1);color:inherit;opacity:.8;font-size:var(--t-caption)}
+.dmx-encrypted-marker svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dmx-secure-invite{align-items:flex-end;gap:var(--s-2)}
 .dmx-secure-invite.is-mine{flex-direction:row-reverse;justify-content:flex-start}
 .dmx-invite-avatar{width:var(--s-6);height:var(--s-6);border-radius:50%;object-fit:cover;flex:none}

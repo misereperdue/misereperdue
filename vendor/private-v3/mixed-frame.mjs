@@ -11,14 +11,18 @@ export function bridgeMixed(thread,mode) {
   document.getElementById('messages').hidden=true;
   document.getElementById('encrypted-composer-mode').hidden=!compose;
   document.getElementById('send').hidden=!compose;
+  const html=document.documentElement, loading=document.getElementById('prepare-dock');
   if(compose){
-    const verify=document.getElementById('verify');
-    const seat=()=>parent.MPDM?.mixedVerificationLayout?.(window,thread,verify.hidden?0:verify.getBoundingClientRect().height+2);
-    const size=new ResizeObserver(seat);size.observe(verify);
+    html.dataset.privatePreparing='1';
+    loading.hidden=false;
+    const main=document.querySelector('main');
+    const seat=()=>parent.MPDM?.mixedVerificationLayout?.(window,thread,main.getBoundingClientRect().height);
+    const size=new ResizeObserver(seat);size.observe(main);
     addEventListener('pagehide',()=>size.disconnect(),{once:true});
   }
   return {
     compose,
+    loaded(){delete html.dataset.privatePreparing;loading.hidden=true;},
     canSend:()=>compose&&parent.MPDM?.isEncryptionMode(thread)===true,
     ready:value=>parent.MPDM?.mixedComposerReady(window,thread,!!value),
     clear:()=>parent.MPDM?.submitMixedNodes(window,thread,[]),
@@ -29,7 +33,8 @@ export function bridgeMixed(thread,mode) {
         node.className='dmx-secure-row'+(row.mine?' is-mine':'');
         bubble.className='dmx-secure-bubble';
         body.dir='auto';body.textContent=utf8.decode(row.body);
-        marker.textContent='Encrypted';
+        marker.className='dmx-encrypted-marker';
+        marker.innerHTML='<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" data-ph="skip"><rect x="5.5" y="10.5" width="13" height="10" rx="3"/><path d="M8.5 10.5v-3a3.5 3.5 0 1 1 7 0v3"/></svg>Encrypted';
         bubble.append(body,marker);node.append(bubble);
         return {node,ts:row.ts||0,author:row.author};
       });

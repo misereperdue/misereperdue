@@ -2,7 +2,7 @@
 // transport and its DOM never see this composition or its decoded history.
 import init,{FixtureDevice} from './mp_openmls_fixture.js';
 import {session} from '../private-v2/session.mjs?v=3';
-import {bridgeMixed} from '../private-v3/mixed-frame.mjs?v=2';
+import {bridgeMixed} from '../private-v3/mixed-frame.mjs?v=3';
 const $=id=>document.getElementById(id);
 const bytes=value=>new TextEncoder().encode(value);
 const asText=new TextDecoder('utf-8',{fatal:true});
@@ -187,7 +187,7 @@ function start(groupId){
   addEventListener('storage',event=>{
     if(event.key===null||event.key==='chat_token'){mixed?.clear();lifecycle.abort();$('messages').replaceChildren();$('send').reset();$('verify').reset();verifyError('');unavailable('Account changed. Close and reopen encrypted mode.');$('retry').hidden=true;}
   });
-  if(groupId){import('../private-v2/group-chat.mjs?v=4').then(m=>m.mountGroup(groupId,mixed),()=>unavailable('The group beta could not load.'));return;}
+  if(groupId){import('../private-v2/group-chat.mjs?v=5').then(m=>m.mountGroup(groupId,mixed),()=>{unavailable('The group beta could not load.');mixed?.loaded();});return;}
   $('invite').onclick=()=>run(invite);
   $('accept').onclick=()=>run(accept);
   $('retry').onclick=()=>run(discover);
@@ -216,7 +216,7 @@ function start(groupId){
     if(!verified||Date.now()-lastRefresh>45e3)run(discover);
     else run(sync);
   },6000);
-  run(discover);
+  run(discover).finally(()=>mixed?.loaded());
 }
 if(inbox){
   // Reuse the existing authenticated MLS enrollment locally, without

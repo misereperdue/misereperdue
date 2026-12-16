@@ -15,7 +15,7 @@ const mf=new Miniflare({modules:true,script:code,compatibilityDate:'2025-01-01',
  }});
 let groupWorker;
 const main=`<!doctype html><html data-theme="light" data-private-chat-preview="1" ${mixedTrial?'data-private-mixed-preview="1"':''} ${groupTrial?'data-private-group-preview="1"':''}>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/css/site.css">
 <div id="journal" class="on"><div id="chat"><div class="chat-msgs"><div class="chat-msg" data-dm="abc123" data-ts="946684800000">Ordinary DM history</div></div><div class="chat-inputrow"><form><textarea placeholder="Ordinary DM"></textarea><button>Send ordinary</button></form></div></div></div>
 <script>
@@ -174,6 +174,7 @@ const server=http.createServer(async(req,res)=>{
   if(mixedTrial&&!groupTrial){
     await row(b).click();
     assert.equal(await b.locator('.chat-inputrow').isVisible(),true);
+    const restBottom=await b.locator('.chat-inputrow').evaluate(el=>el.getBoundingClientRect().bottom);
     await enable(a);
     await row(a).click();await row(a).getByText('Invite user',{exact:true}).waitFor();
     await row(a).click();await row(a).getByText('Invite sent',{exact:true}).waitFor();
@@ -225,12 +226,25 @@ const server=http.createServer(async(req,res)=>{
     if(process.env.MP_INLINE_SHOT)await b.screenshot({path:process.env.MP_INLINE_SHOT+'-accepted.png'});
     assert.equal(await b.locator('.chat-inputrow').isVisible(),true,'accepting does not turn on the secure composer');
     await back(b);await enable(b);
+    let releaseCheck, checking=false;
+    const hold=new Promise(resolve=>releaseCheck=resolve);
+    await b.route('**/api/private/rooms',async route=>{
+      if(route.request().frame().url().includes('#mixed/compose/')){checking=true;await hold;}
+      await route.continue();
+    });
     for(const p of [a,b]){
       await row(p).click();await p.locator('.dmx-private-frame').waitFor();
       await p.getByText('Ordinary DM history',{exact:true}).waitFor({state:'visible'});
       assert.equal(await p.locator('.chat-inputrow').isVisible(),false);
       frames.push(p.frameLocator('.dmx-private-frame'));
     }
+    const deadline=Date.now()+10000;
+    while(!checking&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,50));
+    assert(checking,'the secure device check is in progress');
+    await frames[1].locator('#prepare-dock').waitFor({timeout:1500});
+    assert.equal(await frames[1].getByRole('heading',{name:/Encrypted mode/}).isVisible(),false,'the old encryption sheet must not flash during checks');
+    assert.equal(await b.locator('.chat-inputrow').isVisible(),false);
+    releaseCheck();
     await place(a);
     await a.locator('.chat-msgs .dmx-secure-invite.is-mine').getByText('Accepted',{exact:true}).waitFor();
     await between(a);
@@ -240,12 +254,16 @@ const server=http.createServer(async(req,res)=>{
     const code=await frames[0].locator('#code').innerText();
     for(const [i,f] of frames.entries()){
       assert.equal(await f.locator('#code').innerText(),code);
-      await f.getByText('Your device code',{exact:true}).waitFor();
+      await f.getByText('Your code',{exact:true}).waitFor();
       assert.equal(await f.getByRole('heading',{name:'Compare device codes'}).isVisible(),false);
       const verifyBar=f.getByLabel('Their full code'), codeBox=await f.locator('#code').boundingBox();
       const barBox=await verifyBar.boundingBox(), frameBox=await [a,b][i].locator('.dmx-private-frame').boundingBox();
       assert(codeBox.y+codeBox.height<barBox.y,'the code is above the verification input');
-      assert(frameBox.height<220 && barBox.y+barBox.height<=780,'the dock stays compact and in the viewport');
+      const native=p=>p.locator('#verify-bar').boundingBox();
+      const verifyBox=await native(f);
+      assert(frameBox.height<155,'the verification strip and composer fit in a compact dock');
+      assert(Math.abs(verifyBox.y+verifyBox.height-restBottom)<=2,'verification cannot raise the message bar');
+      assert(barBox.y+barBox.height<=780,'verification is in the viewport');
       if(process.env.MP_INLINE_SHOT)await [a,b][i].screenshot({path:process.env.MP_INLINE_SHOT+'-verify-'+i+'.png'});
       assert.equal(await f.getByLabel('Encrypted message').isVisible(),false);
       await verifyBar.fill('0'.repeat(64));
@@ -258,7 +276,7 @@ const server=http.createServer(async(req,res)=>{
       await f.locator('#send').getByText('Encrypted',{exact:true}).waitFor();
       assert(!payloads.some(data=>data.includes(code.replace(/\s/g,'').toLowerCase())));
     }
-    const secret='mixed fixture encrypted hello';
+    const secret='Meet you after the show?';
     const field=await frames[0].getByLabel('Encrypted message').boundingBox();
     assert(field.y+field.height<=780,'encrypted composer remains in the viewport');
     await frames[0].getByLabel('Encrypted message').fill(secret);
@@ -271,6 +289,24 @@ const server=http.createServer(async(req,res)=>{
       assert(order.indexOf('Ordinary DM history')<order.indexOf(secret));
     }
     assert(!payloads.some(data=>data.includes(secret)));
+    if(process.env.MP_INLINE_SHOT){
+      await frames[1].getByLabel('Encrypted message').fill('Yeah. I’ll text you when I’m outside.');
+      await frames[1].getByRole('button',{name:'Send',exact:true}).click();
+      await b.getByText('Yeah. I’ll text you when I’m outside.',{exact:true}).waitFor();
+      await b.evaluate(()=>{
+        const list=document.querySelector('.chat-msgs');
+        for(const node of list.querySelectorAll('.chat-msg')){
+          const old=node.textContent, label={'Ordinary DM history':'Are you still coming tonight?', 'Before invite':'Yeah, just heading out.', 'After invite':'Perfect. See you in a bit.'}[old];
+          if(!label)continue;
+          const bubble=document.createElement('div');bubble.className='chat-bubble';bubble.textContent=label;
+          if(old==='Before invite')node.classList.add('mine');
+          node.replaceChildren(bubble);
+        }
+      });
+      await frames[1].getByLabel('Encrypted message').fill('See you soon');
+      await b.waitForTimeout(260);
+      await b.screenshot({path:process.env.MP_INLINE_SHOT+'-full.png'});
+    }
     await back(b);await inboxLock(b,true).click();await row(b).click();
     await b.getByText(secret,{exact:true}).waitFor();
     assert.equal(await b.locator('.chat-inputrow').isVisible(),true);
