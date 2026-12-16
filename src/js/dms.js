@@ -157,7 +157,7 @@
      passes decrypted text to this ordinary DM module or the chat Worker. */
   var privateFrame=null, privateThread=null, privateChoice=new Map();
   function privateAllowed(){return document.documentElement.dataset.privateChatPreview==="1";}
-  function privateSupported(t){return !!(t && t.kind==="dm" && t.members?.length===2);}
+  function privateSupported(t){return !!(t && ((t.kind==="dm" && t.members?.length===2)||(t.kind==="group" && document.documentElement.dataset.privateGroupPreview==="1" && t.members?.length>=2)));}
   function privateKey(id){
     var u=me();
     return Number.isSafeInteger(u?.numId) && u.numId>=0 && /^[a-z0-9-]{6,40}$/.test(id||"") ? "mp-chat-private:"+u.numId+":"+id : "";
@@ -185,7 +185,7 @@
       button.setAttribute("aria-pressed",String(on));
       button.setAttribute("aria-disabled",String(!privateSupported(t)));
       button.classList.toggle("is-on",on);
-      button.setAttribute("aria-label",t?.kind==="group"?"Group encryption unavailable in beta":on?"Turn off encrypted mode":"Turn on encrypted mode");
+      button.setAttribute("aria-label",!privateSupported(t)?"Group encryption unavailable in beta":on?"Turn off encrypted mode":"Turn on encrypted mode");
     });
     if(!on || !chat?.closest("#journal.on")){clearPrivateFrame();return;}
     if(privateThread===key&&privateFrame?.isConnected)return;
@@ -194,7 +194,7 @@
     chat.dataset.dmxPrivate="1";
     var frame=document.createElement("iframe");
     frame.className="dmx-private-frame";frame.title="Encrypted chat beta";frame.referrerPolicy="same-origin";
-    frame.src="/chat-private-frame#"+encodeURIComponent(id);
+    frame.src="/chat-private-frame#"+(t.kind==="group"?"group/":"")+encodeURIComponent(id);
     var host=chat.querySelector(".dmx-pane")||chat;
     host.append(frame);privateFrame=frame;privateThread=key;
   }

@@ -7,7 +7,7 @@ const {deepEqual}=require('node:assert/strict');
 (async()=>{
  const server=createServer((req,res)=>{
   if(req.url==='/')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><title>MLS group fixture</title>');
-  if(!/^\/vendor\/private-v1\/[\w.-]+$/.test(req.url)&&req.url!=='/tools/private-build/group-roster.mjs')return res.writeHead(404).end();
+  if(!/^\/vendor\/private-v1\/[\w.-]+$/.test(req.url)&&req.url!=='/vendor/private-v2/group-roster.mjs')return res.writeHead(404).end();
   try{
    const body=readFileSync('.'+req.url);
    res.writeHead(200,{'content-type':req.url.endsWith('.wasm')?'application/wasm':'text/javascript'}).end(body);
@@ -22,7 +22,7 @@ const {deepEqual}=require('node:assert/strict');
   await page.goto('http://127.0.0.1:'+server.address().port);
   const result=await page.evaluate(async()=>{
    const {default:init,FixtureDevice:D}=await import('/vendor/private-v1/mp_openmls_fixture.js');
-   const {verifyGroupRoster}=await import('/tools/private-build/group-roster.mjs');
+   const {verifyGroupRoster}=await import('/vendor/private-v2/group-roster.mjs');
    await init();
    const utf8=new TextEncoder(), str=new TextDecoder(), enc=x=>utf8.encode(x);
    const ids=['101','102','103','104'].map(enc);

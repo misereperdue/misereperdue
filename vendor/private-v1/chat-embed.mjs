@@ -1,7 +1,7 @@
 // Chat integration of the existing, two-device OpenMLS beta. Plain DM
 // transport and its DOM never see this composition or its decoded history.
 import init,{FixtureDevice} from './mp_openmls_fixture.js';
-import {session} from './client.mjs';
+import {session} from '../private-v2/session.mjs';
 const $=id=>document.getElementById(id);
 const bytes=value=>new TextEncoder().encode(value);
 const asText=new TextDecoder('utf-8',{fatal:true});
@@ -162,8 +162,8 @@ async function sync(){
   $('retry').hidden=true;
   textStatus('End-to-end encrypted · text only. Ordinary DMs are separate.');
 }
-function start(){
-  if(window.top===window||!/^[a-z0-9-]{6,40}$/.test(threadId)){
+function start(groupId){
+  if(window.top===window||!/^[a-z0-9-]{6,40}$/.test(groupId||threadId)){
     unavailable('Open encrypted mode from a direct message.');$('retry').hidden=true;return;
   }
   try{
@@ -176,6 +176,7 @@ function start(){
   addEventListener('storage',event=>{
     if(event.key===null||event.key==='chat_token'){lifecycle.abort();$('messages').replaceChildren();$('send').reset();unavailable('Account changed. Close and reopen encrypted mode.');$('retry').hidden=true;}
   });
+  if(groupId){import('../private-v2/group-chat.mjs').then(m=>m.mountGroup(groupId),()=>unavailable('The group beta could not load.'));return;}
   $('invite').onclick=()=>run(invite);
   $('accept').onclick=()=>run(accept);
   $('retry').onclick=()=>run(discover);
@@ -203,4 +204,4 @@ function start(){
   },6000);
   run(discover);
 }
-start();
+start(threadId.startsWith('group/')?threadId.slice(6):null);

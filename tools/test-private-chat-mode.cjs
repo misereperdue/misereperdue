@@ -33,3 +33,20 @@ test('the frame and WASM policy are unavailable on production and open only to a
   assert.match(ok.headers.get('Content-Security-Policy'),/wasm-unsafe-eval.*frame-ancestors 'self'/);
   assert.doesNotMatch(read('_headers'),/wasm-unsafe-eval/);
 });
+
+test('group relay is inert in production and forwards the signed request unchanged in gated preview', async()=>{
+  const {onRequest}=await import('../functions/api/private-group/[[path]].js');
+  const events=[];
+  const env={MP_PRIVATE_CHAT_PREVIEW:'1',MP_PRIVATE_GROUP_PREVIEW:'1',PRIVATE_GROUP_PREVIEW_WORKER:{fetch(req){
+    events.push(req);
+    return new Response(null,{status:204});
+  }}};
+  const path='/api/private-group/group-01/state';
+  assert.equal((await onRequest({request:new Request('https://misereperdue.com'+path),env})).status,404);
+  const request=new Request('https://sample.pages.dev'+path);
+  assert.equal((await onRequest({request,env:{...env,MP_PRIVATE_GROUP_PREVIEW:'0'}})).status,404);
+  assert.equal((await onRequest({request:new Request(request,{headers:{origin:'https://other.test'}}),env})).status,403);
+  assert.equal(events.length,0);
+  assert.equal((await onRequest({request,env})).status,204);
+  assert.deepEqual(events,[request]);
+});

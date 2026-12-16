@@ -32,6 +32,7 @@ export async function onRequest({ request, next, env }) {
   // Enable only on an explicitly configured Pages preview with a dedicated
   // beta binding. Production is not changed by deploying this draft.
   const preview = env.MP_PRIVATE_CHAT_PREVIEW === "1" && !!env.PRIVATE_BETA && url.hostname.endsWith(".pages.dev");
+  const groupPreview = preview && env.MP_PRIVATE_GROUP_PREVIEW === "1" && !!env.PRIVATE_GROUP_PREVIEW_WORKER;
   if (path === "/chat-private-frame" || path === "/chat-private-frame.html") {
     const destination=request.headers.get("sec-fetch-dest");
     if(!preview || request.method!=="GET" || (destination && destination!=="iframe"))return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
@@ -57,7 +58,7 @@ export async function onRequest({ request, next, env }) {
     : await next();
   const type = res.headers.get("content-type") || "";
   if (!type.includes("text/html")) return res;
-  if(preview && (path==="/" || human))res=new HTMLRewriter().on("html",{element(el){el.setAttribute("data-private-chat-preview","1");}}).transform(res);
+  if(preview && (path==="/" || human))res=new HTMLRewriter().on("html",{element(el){el.setAttribute("data-private-chat-preview","1");if(groupPreview)el.setAttribute("data-private-group-preview","1");}}).transform(res);
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const nonce = btoa(String.fromCharCode(...bytes));
   const headers = new Headers(res.headers);
