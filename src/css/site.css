@@ -13815,8 +13815,8 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox-h{height:52px;justify-content:space-between;padding:0 4px}
 .dmx-inbox-h h2{margin:0;font:700 28px/1.1 var(--font);letter-spacing:-.04em;color:var(--ink)}
 .dmx-inbox-title{display:flex;align-items:center;gap:var(--s-2);min-width:0}
-.dmx-inbox-actions{display:flex;gap:8px}
-.dmx-inbox .dmx-new{position:relative;height:32px;min-height:32px;padding:0 12px;border:0;border-radius:var(--r-pill);background:#f8fbff;color:#0a1230;font-size:13px;box-shadow:0 3px 12px rgba(130,175,230,.18)}
+.dmx-inbox-actions{--dmx-action-height:32px;display:flex;align-items:center;gap:8px}
+.dmx-inbox .dmx-new{position:relative;height:var(--dmx-action-height);min-height:var(--dmx-action-height);padding:0 12px;border:0;border-radius:var(--r-pill);background:#f8fbff;color:#0a1230;font-size:13px;box-shadow:0 3px 12px rgba(130,175,230,.18)}
 .dmx-inbox .dmx-new::after{content:"";position:absolute;inset:-6px 0}
 .dmx-inbox .dmx-new svg{width:15px;height:15px}
 .dmx-inbox-rows{--s-dmx-cloud-gap:calc(var(--s-2) + 1px);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-dmx-cloud-gap)}
@@ -14365,9 +14365,9 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 /* Isolated, opt-in DM encryption beta. The regular composer stays out of
    the paint and focus tree while the lock is on. No public chat is affected. */
 /* Reuse the Shop countdown's inset material with circular and pill footprints. */
-.dmx-inbox-title .dmx-private-toggle{inline-size:44px;block-size:44px;display:grid;place-items:center;position:relative;flex:none;border:0;border-radius:var(--r-pill);color:var(--ink);background:transparent;cursor:pointer;padding:0;transition:inline-size var(--d-base) var(--ease)}
-.dmx-inbox-title .dmx-private-toggle.is-on{inline-size:112px}
-.dmx-inbox-title .dmx-private-material{position:absolute;display:grid;grid-template-areas:"stack";place-items:center;inset:7px;min-width:0;padding:0;border-radius:inherit}
+.dmx-inbox-actions .dmx-private-toggle{inline-size:44px;block-size:44px;display:grid;place-items:center;position:relative;flex:none;border:0;border-radius:var(--r-pill);color:var(--ink);background:transparent;cursor:pointer;padding:0;transition:inline-size var(--d-base) var(--ease)}
+.dmx-inbox-actions .dmx-private-toggle.is-on{inline-size:136px}
+.dmx-inbox-actions .dmx-private-material{position:absolute;display:grid;grid-template-areas:"stack";grid-template-columns:minmax(0,1fr);place-items:center;inset:calc((44px - var(--dmx-action-height)) / 2);min-width:0;padding:0;border-radius:inherit;overflow:hidden}
 .dmx-private-material>*{grid-area:stack}
 .dmx-private-material svg{inline-size:16px;block-size:16px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-width:1.7}
 .dmx-private-label{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-1);font:650 12px/1 var(--font);white-space:nowrap;opacity:0;transform:translateX(-4px);transition:opacity var(--d-fast) ease,transform var(--d-base) var(--ease)}
@@ -14375,13 +14375,15 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .dmx-private-spin{display:none;inline-size:14px;block-size:14px;border-radius:50%;border:1.5px solid color-mix(in srgb,currentColor 20%,transparent);border-block-start-color:currentColor;animation:dmx-lock-spin .7s linear infinite}
 @keyframes dmx-lock-spin{to{transform:rotate(360deg)}}
 .dmx-private-toggle.is-loading .dmx-private-spin{display:block}
-.dmx-private-toggle:is(.is-loading,.is-on) .dmx-private-material svg{visibility:hidden}
-.dmx-private-toggle.is-on .dmx-private-label{opacity:1;transform:none;transition-delay:calc(var(--d-fast) / 2)}
+.dmx-private-toggle.is-loading .dmx-private-material svg{visibility:hidden}
+.dmx-private-toggle.is-on .dmx-private-material{grid-template-areas:"lock label";grid-template-columns:auto auto;justify-content:center;column-gap:var(--s-1)}
+.dmx-private-toggle.is-on .dmx-private-material svg{grid-area:lock}
+.dmx-private-toggle.is-on .dmx-private-label{grid-area:label;opacity:1;transform:none;transition-delay:calc(var(--d-fast) / 2)}
 .dmx-private-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .dmx-private-row-state{position:absolute;inset-inline-end:var(--s-3);opacity:0;visibility:hidden;transform:translateX(7px) scale(.94);flex:none;min-block-size:30px;align-items:center;border-radius:var(--r-pill);white-space:nowrap;font:650 12px/1 var(--font);transition:transform var(--d-base) var(--ease),opacity var(--d-fast) ease,visibility var(--d-fast)}
 .dmx-row[data-private-invite] .dmx-private-row-state{position:relative;inset-inline-end:auto;opacity:1;visibility:visible;transform:none}
 .dmx-row[data-private-invite] :is(.dmx-row-r,.dmx-row-m small){display:none}
-@media(prefers-reduced-motion:reduce){.dmx-private-toggle,.dmx-private-label,.dmx-private-row-state{transition:none}.dmx-private-spin{animation:none}}
+@media(prefers-reduced-motion:reduce){.dmx-inbox-actions .dmx-private-toggle,.dmx-private-label,.dmx-private-row-state{transition:none}.dmx-private-spin{animation:none}}
 #chat[data-dmx-private] :is(.chat-msgs,.chat-inputrow,.chat-attach,.chat-typing){display:none!important}
 #chat>.dmx-pane>.dmx-private-frame{position:fixed;z-index:41;inset:calc(env(safe-area-inset-top,0px) + 58px) 0 auto;display:block;width:100%;height:calc(100dvh - env(safe-area-inset-top,0px) - 58px);border:0;background:var(--bg)}
 .dmx-private-unavailable{box-sizing:border-box;padding:var(--s-5);text-align:center;color:var(--muted)}
