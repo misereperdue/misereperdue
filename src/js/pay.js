@@ -348,22 +348,34 @@
     var track = zone.querySelector(".pay-pow-row"), button = zone.querySelector(".pay-pow-motion");
     if (!track || !button) return function () {};
     var mq = matchMedia("(prefers-reduced-motion: reduce)"), hover = false, resumeAt = 0;
-    var visible = true, timer = 0, ro, io;
+    var visible = true, timer = 0, direction = 1, ro, io;
+    function edges() {
+      var max = Math.max(0, track.scrollWidth - track.clientWidth);
+      track.toggleAttribute("data-before", track.scrollLeft > 5);
+      track.toggleAttribute("data-after", track.scrollLeft < max - 5);
+    }
     function update() {
       var canMove = !mq.matches && track.scrollWidth > track.clientWidth + 2;
       button.hidden = !canMove;
-      button.setAttribute("aria-label", state.paused ? "Play Powers carousel" : "Pause Powers carousel");
-      button.innerHTML = state.paused ? ico('<path d="m9 6 10 6-10 6Z"/>') : ico('<path d="M9 5v14m6-14v14"/>');
+      var label = state.paused ? "Play Powers carousel" : "Pause Powers carousel";
+      if (button.getAttribute("aria-label") !== label) {
+        button.setAttribute("aria-label",label);
+        button.innerHTML = state.paused ? ico('<path d="m9 6 10 6-10 6Z"/>') : ico('<path d="M9 5v14m6-14v14"/>');
+      }
+      edges();
       clearTimeout(timer);
-      if (canMove && visible && !state.paused && !document.hidden) timer = setTimeout(advance, 3600);
+      if (canMove && visible && !state.paused && !document.hidden) timer = setTimeout(advance, 1650);
     }
     function advance() {
       if (!zone.isConnected) return stop();
       if (!hover && document.activeElement !== track && Date.now() >= resumeAt) {
-        var max = track.scrollWidth - track.clientWidth;
-        var next = Array.from(track.children).map(function (node) { return node.offsetLeft; })
-          .find(function (left) { return left > track.scrollLeft + 6; });
-        track.scrollTo({left:track.scrollLeft >= max - 4 || next == null ? 0 : Math.min(max, next), behavior:"smooth"});
+        var max = track.scrollWidth - track.clientWidth, at = track.scrollLeft;
+        var stops = Array.from(track.children).map(function (node) { return Math.min(max, node.offsetLeft); });
+        if (at >= max - 6) direction = -1;
+        else if (at <= 6) direction = 1;
+        var next = direction > 0 ? stops.find(function (left) { return left > at + 6; })
+          : stops.reverse().find(function (left) { return left < at - 6; });
+        if (next != null) track.scrollTo({left:next, behavior:"smooth"});
       }
       update();
     }
@@ -372,6 +384,7 @@
       mq.removeEventListener?.("change",update);
       document.removeEventListener("visibilitychange",update);
     }
+    track.addEventListener("scroll",edges,{passive:true});
     track.addEventListener("pointerdown",function () { resumeAt = Date.now() + 8000; },{passive:true});
     track.addEventListener("pointerenter",function (e) { hover = e.pointerType === "mouse"; });
     track.addEventListener("pointerleave",function () { hover = false; });

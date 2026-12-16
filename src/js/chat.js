@@ -10282,11 +10282,6 @@
     (window.MPChat.badgeHTML = M),
     (window.MPChat.avatarNode = J),
     (window.MPChat.badgeFor = P),
-    (window.MPChat.nameBadgeHTML = function (user) {
-      if (!user) return "";
-      var gem = Object.keys(GEM).find(function (id) { return Array.isArray(user.powersOn) && user.powersOn.includes(id); });
-      return gem ? mpCharm(gem) : P(user);
-    }),
     (window.MPChat.pwApply = function (el, user, look) { try { mpPwApply(el, user, look); } catch (e) {} }),
     /* Globe composer (#462): the chat GIF picker and music search, reused */
     (window.MPChat.gifPicker = function (box, close, onPick) { box.innerHTML = mpGifForm(); mpGifWire(box, close, onPick); }),
