@@ -4966,6 +4966,39 @@
     p.classList.add("is-out");
     setTimeout(function () { p.parentNode && p.remove(); }, 240);
   }
+  // Capture the picker’s conversation before search/preview animations. Never infer
+  // Globe when the original DM disappears, changes, or loses access.
+  function mpShareTarget() {
+    var dm = window.MPDM?.target(), isDM = window.MPDM?.state?.mode === "dms" || c?.classList.contains("dmx-on");
+    if (!d || !s?.username || !c?.closest("#journal.on")) return null;
+    if (isDM || dm) return /^[a-z0-9-]{6,40}$/.test(dm || "") && !window.MPDM?.isRevoked?.(dm)
+      ? {token:d, user:s.username, dm:dm} : null;
+    return {token:d, user:s.username, to:mpPM.to || null};
+  }
+  function mpSendPickedShare(target, text, cid) {
+    var current = mpShareTarget();
+    if (!target || !current || current.token !== target.token || current.user !== target.user ||
+        current.dm !== target.dm || current.to !== target.to)
+      return Promise.reject(new Error("This chat changed. Reopen the picker to send."));
+    var endpoint = target.dm ? "/api/dms/" + encodeURIComponent(target.dm) + "/messages" : "/api/send";
+    return E(endpoint, {method:"POST",token:target.token,body:{text:text,cid:cid,to:target.to || void 0}})
+      .then(function (r) {
+        if (!r?.ok || (target.dm && !r.message)) throw new Error(r?.error || "Couldn’t send. Try again.");
+        if (d !== target.token || s?.username !== target.user || (target.dm && window.MPDM?.isRevoked?.(target.dm))) return false;
+        if (r.message) {
+          var msg = r.message;
+          if (target.dm) {
+            msg = Object.assign({}, msg, {threadId:target.dm});
+            document.dispatchEvent(new CustomEvent("mp-dm", {detail:{t:"dm_msg",threadId:target.dm,m:msg}}));
+          }
+          Fe(msg);
+        }
+        if (typeof r.points === "number") te(r.points);
+        var active = mpShareTarget();
+        if (active && active.dm === target.dm && active.to === target.to) Ne(true);
+        return true;
+      });
+  }
   function mpGpMountSettled(t, m) {
     var row = m.row;
     var existing = row.querySelector(".chat-gp-prev");
@@ -5006,15 +5039,12 @@
       if (ev) { ev.preventDefault(); ev.stopPropagation(); }
       if (mpGpBusy || !mpGpDraft) return;
       if (mpGpDraft.kind === "music") {
-        var songDraft = mpGpDraft, songPublic = !mpPM.to;
+        var songDraft = mpGpDraft;
         mpGpBusy = true; snd.disabled = true; row.classList.add("is-gp-sending");
         if (!songDraft.cid) songDraft.cid = "music-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,8);
-        E("/api/send", {method:"POST",body:{text:songDraft.url,cid:songDraft.cid,to:mpPM.to || void 0}}).then(function(response){
-          if (!response || !response.ok) throw new Error(response && response.error || "Couldn’t send. Try again.");
-          if (response.message) Fe(response.message);
-          if (typeof response.points === "number") te(response.points);
-          songPublic && mpListenFromSong(songDraft.url);
-          Ne(true); if (mpGpDraft === songDraft) mpGpClearPreview();
+        mpSendPickedShare(songDraft.target, songDraft.url, songDraft.cid).then(function(sent){
+          if (sent && !songDraft.target.dm && !songDraft.target.to) mpListenFromSong(songDraft.url);
+          if (mpGpDraft === songDraft) mpGpClearPreview();
         }).catch(function(error){if(mpGpDraft!==songDraft)return;mpGpBusy=false;snd.disabled=false;row.classList.remove("is-gp-sending");mpToast(error.message);});
         return;
       }
@@ -5085,7 +5115,7 @@
     mpGpClearPreview({ instant: !0 });
     mpGpDraft = {
       id: t.id,
-      kind:t.kind, url:t.url, artist:t.artist, song:t.song, cid:t.cid,
+      kind:t.kind, url:t.url, artist:t.artist, song:t.song, cid:t.cid, target:t.target,
       title: t.title || "",
       author: t.author || "",
       authorAvatar: t.authorAvatar,
@@ -5267,6 +5297,7 @@
   }
   window.mpScrollLockState = function () { return mpLock ? { y: mpLock.y, end: mpLock.end } : null; };
   function mpMorph(m, kind, close) {
+    var shareTarget = mpShareTarget();
     m._launchMotion?.cancel();
     mpGpClearPreview();
     var r0 = m.getBoundingClientRect(), row = m.parentNode, red = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -5305,8 +5336,8 @@
       [].forEach.call(m.children, function (c) { c.animate([{ opacity:0, transform:"translateY(6px)" }, { opacity:1, transform:"none" }], { duration:320, delay:70, fill:"backwards", easing:ease }); });
     }
     function afterOpen(fn) { red ? fn() : setTimeout(fn, 40); }
-    if (kind === "music") { m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Share music"); afterOpen(function () { if (m.isConnected && m.classList.contains("chat-pbig-music")) mpMusicWire(m, close); }); }
-    else if (kind !== "fm") afterOpen(function () { if (!m.isConnected || !m.classList.contains("chat-pbig")) return; kind === "gif" ? mpGifWire(m, close) : mpGpWire(m, close); });
+    if (kind === "music") { m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Share music"); afterOpen(function () { if (m.isConnected && m.classList.contains("chat-pbig-music")) mpMusicWire(m, close, shareTarget); }); }
+    else if (kind !== "fm") afterOpen(function () { if (!m.isConnected || !m.classList.contains("chat-pbig")) return; kind === "gif" ? mpGifWire(m, close, null, shareTarget) : mpGpWire(m, close); });
   }
   /* per dc (t646u): GIFs from KLIPY (Tenor's API shut down Jun 30 2026; GIPHY production keys cost money).
      KLIPY's app key is a client key by design and its terms want searches and media to go browser -> KLIPY, so the
@@ -5354,7 +5385,7 @@
     return '<label class="chat-gif-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 17L21 21"/><path d="M19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19C15.4183 19 19 15.4183 19 11Z"/></svg><input class="chat-gif-q" type="search" maxlength="80" placeholder="Search GIFs" aria-label="Search GIFs" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false"></label>' +
       '<p class="chat-gif-status" role="status" aria-live="polite" hidden></p><div class="chat-gif-grid" aria-label="GIFs"></div>';
   }
-  function mpGifWire(m, close, onPick) {
+  function mpGifWire(m, close, onPick, shareTarget) {
     var q = m.querySelector(".chat-gif-q"), st = m.querySelector(".chat-gif-status"), grid = m.querySelector(".chat-gif-grid");
     if (!q || !grid) return;
     var cols = [0, 1].map(function () { var c = document.createElement("div"); c.className = "chat-gif-col"; grid.appendChild(c); return c; });
@@ -5418,11 +5449,7 @@
       /* Globe (#462) picks a GIF for a post instead of sending it to chat */
       if (onPick) { onPick(text); close(); return; }
       var cid = "gif-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
-      E("/api/send", { method: "POST", body: { text: text, cid: cid, to: mpPM.to || void 0 } }).then(function (r) {
-        if (!r || !r.ok) throw new Error((r && r.error) || "Couldn\u2019t send. Try again.");
-        if (r.message) Fe(r.message);
-        if (typeof r.points === "number") te(r.points);
-        Ne(!0);
+      mpSendPickedShare(shareTarget, text, cid).then(function () {
         close();
       }).catch(function (e) { sending = !1; b.classList.remove("is-sending"); mpToast((e && e.message) || "Couldn\u2019t send. Try again."); });
     }
@@ -5458,7 +5485,7 @@
       localStorage.setItem(mpMusicRecentKey(), JSON.stringify(list.slice(0, 10)));
     } catch (e) {}
   }
-  function mpMusicWire(menu, close) {
+  function mpMusicWire(menu, close, shareTarget) {
     var input = menu.querySelector(".chat-music-q"), list = menu.querySelector(".chat-music-results"), status = menu.querySelector(".chat-music-status"),
       timer = null, controller = null, epoch = 0, dead = false, branding = null, brandIO = null, brandRun = function () {};
     function mountBrand() {
@@ -5554,7 +5581,7 @@
           mpMusicRemember(ref, result);
           mpMusicRecentAdd(track);
           close();
-          mpGpShowPreview({id:ref.key,kind:"music",url:ref.url,title:result.title,artist:result.artist,thumb:result.art,song:result},from);
+          mpGpShowPreview({id:ref.key,kind:"music",url:ref.url,title:result.title,artist:result.artist,thumb:result.art,song:result,target:shareTarget},from);
         });
         item.appendChild(button); list.appendChild(item);
       });

@@ -11,7 +11,7 @@
   var SKIP = "input,textarea,select,[contenteditable]:not([contenteditable=false]),canvas,video,audio,iframe,[role=slider],.chat-bubble-media,.chat-photo-card,.chat-photo-stacked,.chat-avatar-click,.chat-reply-quote,.chat-mention,.chat-msg a,.chat-msg button,.no-swipe,[data-noswipe],[data-social-stack],.mp-notice-picker,.gl-nav,[role=tablist],.dash-tabs,.chat-tabs,.dmx-head,.dmx-room-nav,.carousel,.fd-car-deck,.fd-v-strip,.vip-3d,.vipc,.fd-rbar,.chat-inputrow,.chat-plus-menu";
   var MODAL = "dialog[open],[aria-modal=true]:not([hidden]),.sheet.open,.sheet.on,.modal.open,.modal.on,#mp-dock.is-profile-bar,.fm-scrim,.chat-zoom,.chat-react-layer";
   var EASE = "cubic-bezier(.22,.72,.24,1)";
-  var active = null, swiping = false, frame = 0, watchdog = 0, effects = [];
+  var active = null, swiping = false, frame = 0, watchdog = 0, effects = [], turning = null;
   if (standalone) document.documentElement.classList.add("mp-page-swipe");
 
   function edge(x) { return x <= 18 || x >= document.documentElement.clientWidth - 18; }
@@ -126,6 +126,65 @@
     var duration = velocity > .7 ? 255 : 300;
     movers(p).forEach(function (el) { animate(el,from,.82,duration,"cubic-bezier(.16,.70,.24,1)"); });
   }
+  function foldTransform(turn) {
+    return "perspective(1000px) rotateY(" + (-turn) + "deg)";
+  }
+  function restoreFold(st) {
+    var fold = st?.fold;
+    if (!fold) return;
+    fold.el.style.transform = fold.transform;
+    fold.el.style.transformOrigin = fold.origin;
+  }
+  function foldAt(st) {
+    return Math.min(53, Math.max(0, st.dx) / st.width * 99);
+  }
+  function prepareFold(st) {
+    var el = conversation()?.querySelector(".chat-msgs");
+    if (!el?.animate) return;
+    // The timeline can be taller than the screen. Hinge around the visible
+    // midpoint, not the center of its history. Never transform the fixed bars.
+    var top = el.getBoundingClientRect().top;
+    var v = window.visualViewport;
+    st.width = document.documentElement.clientWidth;
+    st.fold = {el:el,transform:el.style.transform,origin:el.style.transformOrigin,
+      hinge:"100% " + ((v?.offsetTop || 0) + (v?.height || innerHeight) / 2 - top) + "px"};
+    el.style.transformOrigin = st.fold.hinge;
+  }
+  function settleFold(st, commit) {
+    var f = st.fold, anim, timer, motion, stopped = false;
+    function done(finish) {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(timer);
+      var i = effects.indexOf(anim); if (i >= 0) effects.splice(i,1);
+      if (turning === motion) turning = null;
+      try {
+        if (finish && panel() === st.p && key(st.p) === st.pageKey) {
+          window.MPDM.backFromSwipe();
+        }
+      } finally {
+        anim.onfinish = anim.oncancel = null;
+        anim.cancel();
+      }
+    }
+    try {
+      anim = f.el.animate([
+        {transform:foldTransform(foldAt(st)), transformOrigin:f.hinge, opacity:1},
+        {transform:foldTransform(commit ? 77 : 0), transformOrigin:f.hinge, opacity:commit ? 0 : 1}
+      ], {duration:commit ? 158 : 220, easing:EASE, fill:"both"});
+    } catch (_) {
+      restoreFold(st);
+      if (commit) window.MPDM.backFromSwipe();
+      return;
+    }
+    restoreFold(st);
+    anim.id = commit ? "dm-page-turn-out" : "dm-page-turn-settle";
+    anim.onfinish = function () { done(commit); };
+    anim.oncancel = function () { done(false); };
+    if (commit) turning = motion = {width:st.width, finish:done};
+    else effects.push(anim);
+    timer = setTimeout(function () { done(commit); }, commit ? 198 : 265);
+  }
   function clearEffects() { effects.splice(0).forEach(function (a) { a.cancel(); }); }
   function detach(st) {
     clearTimeout(watchdog);
@@ -139,10 +198,11 @@
     if (st && st.movers) st.movers.forEach(function (m) { m.el.style.translate = m.original; });
   }
   function abandon() {
-    detach(active); clearDrag(active); active = null; clearEffects();
+    detach(active); clearDrag(active); restoreFold(active); active = null; turning?.finish(false); clearEffects();
   }
   function settle(st) {
     clearDrag(st);
+    if (st?.fold) { if (RM.matches) restoreFold(st); else settleFold(st, false); return; }
     if (!st || RM.matches || !st.movers) return;
     st.movers.forEach(function (m) { animate(m.el, st.x, 1, 220); });
   }
@@ -154,10 +214,13 @@
   }
   function paint(st) {
     frame = 0;
-    if (active !== st || !st.movers || RM.matches) return;
+    if (active !== st || RM.matches) return;
+    if (st.fold) { st.fold.el.style.transform = foldTransform(foldAt(st)); return; }
+    if (!st.movers) return;
     st.movers.forEach(function (m) { m.el.style.translate = st.x + "px 0"; });
   }
   document.addEventListener("touchstart", function (e) {
+    if (turning) return;
     if (active) { abandon(); return; }
     var chatBack = !!conversation();
     if (e.defaultPrevented || e.touches.length !== 1 || blocked(chatBack)) return;
@@ -194,7 +257,8 @@
       st.locked = true;
       st.canNext = !!destination(st, 1);
       st.canPrev = !!destination(st, -1);
-      if (!RM.matches) st.movers = movers(st.p).map(function (el) { return {el:el,original:el.style.translate}; });
+      if (dx > 0 && st.canPrev && (st.detail === "room" || st.detail === "dm") && !RM.matches) prepareFold(st);
+      if (!st.fold && !RM.matches) st.movers = movers(st.p).map(function (el) { return {el:el,original:el.style.translate}; });
     }
     if (e.cancelable) e.preventDefault();
     var now = performance.now();
@@ -220,6 +284,12 @@
     if (!st.locked || !target || panel() !== st.p || key(st.p) !== st.pageKey || (Math.abs(st.dx) < threshold && !(Math.abs(st.dx) >= 32 && flick))) { settle(st); return; }
     if ((st.backOnly && !target.back) || blocked(target.back && (st.detail==="room" || st.detail==="dm"))) { settle(st); return; }
     clearDrag(st); clearEffects();
+    if (target.back && (st.detail === "room" || st.detail === "dm") && window.MPDM?.backFromSwipe) {
+      if (st.fold && !RM.matches) settleFold(st,true);
+      else { restoreFold(st); window.MPDM.backFromSwipe(); }
+      return;
+    }
+    restoreFold(st);
     swiping = true;
     try {
       if (target.back) {
@@ -259,6 +329,7 @@
   // product and Chats Back buttons own their more specific transitions.
   var historyFrame = 0;
   function reverseFrom(before, onlyIfChanged) {
+    if (turning) turning.finish(false);
     if (!before || RM.matches || before.id === "product" || historyFrame) return;
     if (active) abandon();
     var oldFeed = before.id === "forum" && before.querySelector("#feed-root > .fd");
@@ -279,6 +350,9 @@
     if (back) reverseFrom(panel(),true);
   },true);
   document.addEventListener("visibilitychange",function () { if (document.hidden) abandon(); });
-  window.addEventListener("hashchange",function () { if (active) abandon(); });
-  window.addEventListener("resize",abandon);
+  window.addEventListener("hashchange",function () { if (active || turning) abandon(); });
+  window.addEventListener("resize",function () {
+    var width = turning?.width || active?.width;
+    if (!width || width !== document.documentElement.clientWidth) abandon();
+  });
 })();
