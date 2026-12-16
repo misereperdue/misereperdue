@@ -135,11 +135,12 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-open]'))events.
   await p.evaluate(()=>real());
   const normal=await p.evaluate(()=>{
    const k=visibleFlight.flight.effect.getKeyframes();
-   return {first:k[0].opacity,last:k.at(-1).opacity,identity:visibleFlight.identity||'',from:visibleFlight.affected,duration:visibleFlight.flight.effect.getTiming().duration};
+   return {first:k[0].opacity,last:k.at(-1).opacity,identity:visibleFlight.identity||'',from:visibleFlight.affected,solidThrough:k.filter(f=>Number(f.opacity)===1).at(-1).offset,duration:visibleFlight.flight.effect.getTiming().duration};
   });
   assert.ok(+normal.first>=.75 && +normal.last===0,'the source capsule must be visible and hand off to the pill: '+JSON.stringify(normal));
   assert.match(normal.identity,/friend/i,'the tapped conversation name travels with the capsule');
-  assert.ok(normal.duration>=285);
+  assert.ok(normal.duration>=320);
+  assert.ok(normal.solidThrough>=.8,'the moving capsule stays solid until it is nearly seated');
   await p.getByText('hello',{exact:true}).waitFor({timeout:2000});
   assert.ok(await p.evaluate(()=>events.indexOf('flight finished')>=0 && events.indexOf('flight finished')<events.indexOf('history painted')),'history rendering must not interrupt the visible morph');
   assert.equal(await p.locator('.dmx-open-proxy').count(),0);

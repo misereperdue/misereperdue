@@ -538,13 +538,17 @@
     var rect = row.getBoundingClientRect();
     if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= innerHeight) return null;
     var skin = getComputedStyle(row), label = row.querySelector(".dmx-row-m b");
-    var identity = null, face = row.querySelector("img.dmx-av");
+    var identity = null;
     if (label?.textContent) {
       var style = getComputedStyle(label);
-      identity={text:label.textContent,rect:label.getBoundingClientRect(),font:style.font,letterSpacing:style.letterSpacing,color:style.color};
+      identity={text:label.textContent,rect:label.getBoundingClientRect(),font:style.font,fontSize:parseFloat(style.fontSize),letterSpacing:style.letterSpacing,color:style.color};
     }
-    return {rect:rect,identity:identity,background:skin.backgroundColor,gradient:skin.backgroundImage,
-      avatar:face?.complete && face.naturalWidth ? {src:face.currentSrc || face.src,rect:face.getBoundingClientRect()} : null,
+    var avatars = Array.from(row.querySelectorAll(".dmx-preview-avatar")).filter(function (img) {
+      return img.complete && img.naturalWidth;
+    }).slice(0,3).map(function (img) {
+      return {user:img.dataset.u,src:img.currentSrc || img.src,rect:img.getBoundingClientRect()};
+    });
+    return {rect:rect,identity:identity,background:skin.backgroundColor,gradient:skin.backgroundImage,avatars:avatars,
       radius:Math.min(rect.height/2,parseFloat(skin.borderTopLeftRadius)||0)};
   }
   function morphChatTile(snapshot, head) {
@@ -552,7 +556,8 @@
     var from = snapshot.rect, to = head.getBoundingClientRect();
     if (!to.width || !to.height) return null;
     var title = head.querySelector(".dmx-head-t b"), targetTitle = title?.getBoundingClientRect();
-    var targetFace = head.querySelector("img.dmx-av")?.getBoundingClientRect();
+    var targetSize = title && parseFloat(getComputedStyle(title).fontSize);
+    var targetFaces = head.querySelectorAll(".dmx-head-avatars img.dmx-av");
     var surface = getComputedStyle(head).getPropertyValue("--chat-frost-hi").trim() || "var(--fill)";
     var layer = document.createElement("div"), shell = document.createElement("div");
     layer.setAttribute("aria-hidden","true");
@@ -564,12 +569,12 @@
         transformOrigin:"0 0"},extra);
       layer.append(node);
     }
-    // A single lightweight surface, name and (if loaded) avatar. No old
+    // A single lightweight surface, name and matching loaded avatars. No old
     // preview message, duplicate controls, canvas, blur, or animated layout.
     var ink = snapshot.background;
     place(shell,from,{background:ink && ink!=="transparent" && ink!=="rgba(0, 0, 0, 0)" ? ink : surface,
       backgroundImage:snapshot.gradient,borderRadius:snapshot.radius+"px",boxShadow:"inset 0 0 0 1px var(--hairline)"});
-    var label, face;
+    var label, faces=[];
     if (snapshot.identity && targetTitle?.height) {
       label=document.createElement("div");
       label.className="dmx-open-identity";
@@ -577,14 +582,21 @@
       place(label,snapshot.identity.rect,{font:snapshot.identity.font,letterSpacing:snapshot.identity.letterSpacing,
         color:snapshot.identity.color,whiteSpace:"nowrap",textOverflow:"ellipsis",overflow:"hidden"});
     }
-    if (snapshot.avatar && targetFace?.width) {
-      face=document.createElement("img"); face.src=snapshot.avatar.src; face.alt=""; face.draggable=false;
-      place(face,snapshot.avatar.rect,{borderRadius:"50%",objectFit:"cover"});
-    }
+    // A group stack can start and end in a different order. Never morph
+    // one person's inbox avatar into somebody else's place in the pill.
+    snapshot.avatars.forEach(function (avatar) {
+      var dest=Array.from(targetFaces).find(function (img) { return img.dataset.u===avatar.user; });
+      var bounds=dest?.getBoundingClientRect();
+      if(!bounds?.width || !avatar.rect.width)return;
+      var img=document.createElement("img"); img.src=avatar.src; img.alt=""; img.draggable=false;
+      place(img,avatar.rect,{borderRadius:"50%",objectFit:"cover"});
+      faces.push({node:img,from:avatar.rect,to:bounds});
+    });
     document.body.append(layer);
     var effects=[], motion, early, watchdog, stopped=false, resolve;
     var settled=new Promise(function(done){resolve=done;});
-    var duration=320,easing="cubic-bezier(.24,.62,.33,1)";
+    var duration=352, seat=.81, landed=.985;
+    var curve="cubic-bezier(.24,.12,.27,1)", blend="cubic-bezier(.3,0,.7,1)";
     function stop() {
       if(stopped)return;
       stopped=true;
@@ -595,21 +607,27 @@
       resolve();
     }
     function travel(node,a,b,sx,sy) {
+      function pose(p) {
+        return "translate3d("+((b.left-a.left)*p)+"px,"+((b.top-a.top)*p)+"px,0) scale("+(1+(sx-1)*p)+","+(1+(sy-1)*p)+")";
+      }
       var anim=node.animate([
-        {transform:"translate3d(0,0,0) scale(1,1)",opacity:1,offset:0},
-        {opacity:1,offset:.66},
-        {transform:"translate3d("+(b.left-a.left)+"px,"+(b.top-a.top)+"px,0) scale("+sx+","+sy+")",opacity:0,offset:1}
-      ],{duration:duration,easing:easing,fill:"both"});
+        {transform:pose(0),opacity:1,offset:0,easing:curve},
+        {transform:pose(landed),opacity:1,offset:seat,easing:blend},
+        {transform:pose(1),opacity:0,offset:1}
+      ],{duration:duration,fill:"both"});
       effects.push(anim);
       return anim;
     }
     try {
       motion=travel(shell,from,to,to.width/from.width,to.height/from.height);
       motion.id="dm-chat-tile-morph";
-      if(label)travel(label,snapshot.identity.rect,targetTitle,1,1);
-      if(face)travel(face,snapshot.avatar.rect,targetFace,targetFace.width/snapshot.avatar.rect.width,targetFace.height/snapshot.avatar.rect.height);
-      var reveal=head.animate([{opacity:0,offset:0},{opacity:0,offset:.66},{opacity:1,offset:1}],
-        {duration:duration,easing:easing,fill:"both"});
+      if(label) {
+        var scale=targetSize/snapshot.identity.fontSize || 1;
+        travel(label,snapshot.identity.rect,targetTitle,scale,scale);
+      }
+      faces.forEach(function (f) { travel(f.node,f.from,f.to,f.to.width/f.from.width,f.to.height/f.from.height); });
+      var reveal=head.animate([{opacity:0,offset:0},{opacity:0,offset:seat,easing:blend},{opacity:1,offset:1}],
+        {duration:duration,fill:"both"});
       reveal.id="dm-chat-pill-handoff"; effects.push(reveal);
     } catch (_) { stop();return null; }
     chatMotions.add(stop);
@@ -679,7 +697,7 @@
     try {
       nodes.forEach(function(node,i){
         if(!node?.animate)return;
-        var frames = i === 0 ? [{translate:x+"px 0",opacity:1},{translate:(x+12)+"px 0",opacity:.18}] : [{opacity:1},{opacity:.28}];
+        var frames = i === 0 ? [{translate:x+"px 0",opacity:1},{translate:(x+12)+"px 0",opacity:.62}] : [{opacity:1},{opacity:.64}];
         var a = node.animate(frames,{duration:168,easing:"cubic-bezier(.32,.52,.4,1)",fill:"both"});
         a.id = i===0 ? "dm-swipe-release" : "dm-swipe-release-chrome";
         animations.push(a);
@@ -687,8 +705,7 @@
     } catch (_) { cancel(); return false; }
     swipeBackPending = true;
     chatMotions.add(cancel);
-    animations[0].onfinish = function(){end(true);};
-    animations[0].oncancel = cancel;
+    animations[0].finished.then(function(){end(true);},cancel);
     timer = setTimeout(function(){end(true);},216);
     return true;
   }
@@ -727,30 +744,45 @@
     S.cur = null;
     paintFilter();
     var reused = !!savedInbox;
-    if (reused) { if (savedInbox.parentNode !== pane) pane.replaceChildren(savedInbox); savedInbox = null; paintGlobePresence(); mountInboxWink(); }
+    if (reused) {
+      if (savedInbox.parentNode !== pane) pane.replaceChildren(savedInbox);
+      savedInbox = null;
+      if (!fromSwipe) { paintGlobePresence(); mountInboxWink(); }
+    }
     if (!returning || !reused) renderInbox();
     window.scrollTo({top:inboxScroll,left:0,behavior:"instant"});
+    var deferRefresh = false;
     if (returning) {
       // Both paths use the real inbox at its original scroll position.
-      var glide = enterChrome(pane.querySelector(".dmx-inbox"),-24,0,fromSwipe ? 324 : 236,fromSwipe ? .68 : .56,
+      var glide = enterChrome(pane.querySelector(".dmx-inbox"),-24,0,fromSwipe ? 324 : 236,fromSwipe ? .86 : .56,
         "dm-chat-return",fromSwipe ? "cubic-bezier(.22,.61,.36,1)" : "cubic-bezier(.22,.58,.3,1)");
       if (reused) {
         var returnEpoch = threadEpoch;
         function refresh() {
           if (inboxReturnMotion === glide) inboxReturnMotion = null;
-          if (S.mode === "dms" && !S.cur && threadEpoch === returnEpoch) { renderInbox(); mountInboxGlobe(); }
+          if (S.mode !== "dms" || S.cur || threadEpoch !== returnEpoch) return;
+          renderInbox(); mountInboxGlobe();
+          if (fromSwipe) refreshInboxIfStale();
         }
         // Don't rebuild the inbox underneath its final frames.
         if (fromSwipe && glide) {
           inboxReturnMotion = glide;
-          glide.finished.then(refresh,refresh);
-        } else setTimeout(refresh,245);
+          function afterPaint() { nextChatPaint().then(refresh); }
+          glide.finished.then(afterPaint,afterPaint);
+          deferRefresh = true;
+        } else {
+          if (fromSwipe) { paintGlobePresence(); mountInboxWink(); }
+          setTimeout(refresh,245);
+        }
       }
       var from = returnFocus;
       if (from && (from.matches("[data-open]") || from.matches(".dmx-globe-row")) &&
           from.isConnected && from.dataset.keyboardOpen === "1") from.focus({preventScroll:true});
       returnFocus = null;
     }
+    if (!deferRefresh) refreshInboxIfStale();
+  }
+  function refreshInboxIfStale() {
     // The socket keeps a recently fetched inbox current; don't refetch on each Back.
     if (!inboxReady || loadError || Date.now() - inboxSyncedAt > 10000) load();
   }
@@ -943,7 +975,7 @@
   document.addEventListener("mp-pull-refresh-ready", registerInboxPull);
   registerInboxPull();
   function renderInbox() {
-    if (!pane || !me() || inboxReturnMotion?.playState === "running") return;
+    if (!pane || !me() || inboxReturnMotion) return;
     // A live preview update must not remove Safari's touch target mid-tap.
     if (Date.now() < inboxTouchUntil) {
       clearTimeout(inboxTouchRefresh);

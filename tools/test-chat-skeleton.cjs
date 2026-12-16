@@ -174,7 +174,7 @@ async function run(browser, theme, reduce){
         endpoint,inert:proxy?.closest('[inert]')?.inert??false, delay:anim?.effect.getTiming().delay??0};
     });
     assert.deepEqual([entry.active,entry.fixed,entry.pill,entry.flight,entry.list,entry.delay],
-      reduce?[true,true,0,0,0,0]:[true,true,320,320,256,0],'the real chat opens immediately and the pill gets one morph');
+      reduce?[true,true,0,0,0,0]:[true,true,352,352,256,0],'the real chat opens immediately and the pill gets one morph');
     if(!reduce){
       assert.match(entry.source.name,/Friends/,'the tapped conversation name travels');
       assert.equal(entry.source.start,1,'the row is visible before it starts moving');
