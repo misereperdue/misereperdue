@@ -90,9 +90,19 @@ const server=http.createServer(async(req,res)=>{
     await inboxLock(p,false).click();
     await p.locator('.dmx-private-toggle.is-loading').waitFor({timeout:3000});
     await p.locator('.dmx-private-toggle.is-on .dmx-private-label').waitFor({timeout:4000});
-    assert.equal(await p.locator('.dmx-private-toggle').getByText('Beta',{exact:true}).isVisible(),true);
+    const name=p.locator('.dmx-private-toggle.is-on .dmx-private-label');
+    assert.equal((await name.innerText()).replace(/\s+/g,' ').trim(),'Encrypted BETA');
+    assert.equal(await name.locator('.mp-cd-box').innerText(),'BETA');
+    const [pill,next]=await Promise.all([name.boundingBox(),p.getByRole('button',{name:'New message'}).boundingBox()]);
+    assert(pill.x+pill.width<next.x,'the compact badge does not crowd New');
   };
   const row=(p,id='abc123')=>p.locator('[data-open="'+id+'"]');
+  async function assertInviteAligned(p){
+    const dm=row(p);
+    const [name,action]=await Promise.all([dm.locator('.dmx-row-m b').boundingBox(),dm.locator('.dmx-private-row-state').boundingBox()]);
+    assert(Math.abs(name.y+name.height/2-action.y-action.height/2)<=1,'username and invite action share a centerline');
+    assert(name.x+name.width<action.x,'username and invite action do not overlap');
+  }
 
   if(process.env.MP_INBOX_LOCK_ONLY){
     for(const [n,p] of pages.entries()){
@@ -109,6 +119,7 @@ const server=http.createServer(async(req,res)=>{
     }
     await row(a).click();
     await row(a).getByText('Invite user',{exact:true}).waitFor({timeout:4000});
+    await assertInviteAligned(a);
     assert.equal(await a.evaluate(()=>MPDM.target()),null,'the list should stay open before acceptance');
     assert.equal(await a.locator('.dmx-private-frame').count(),0);
     await a.locator('[data-open="group123"]').click();
@@ -180,6 +191,7 @@ const server=http.createServer(async(req,res)=>{
   for(const p of [a,b])await enable(p);
   await row(a).click();
   await row(a).getByText('Invite user',{exact:true}).waitFor();
+  await assertInviteAligned(a);
   assert.equal(await a.evaluate(()=>MPDM.target()),null);
   assert.equal(await a.locator('.dmx-private-frame').count(),0);
   if(process.env.MP_INVITE_SHOT)await a.screenshot({path:process.env.MP_INVITE_SHOT});
@@ -191,6 +203,8 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await a.locator('.dmx-private-frame').count(),0);
   await row(b).click();
   await row(b).getByText('Accept invite',{exact:true}).waitFor();
+  await assertInviteAligned(b);
+  if(process.env.MP_INVITE_SHOT)await b.screenshot({path:process.env.MP_INVITE_SHOT.replace(/\.png$/,'-dark.png')});
   assert.equal(await b.evaluate(()=>MPDM.target()),null);
   assert.equal(await b.locator('.dmx-private-frame').count(),0);
   await row(b).click();

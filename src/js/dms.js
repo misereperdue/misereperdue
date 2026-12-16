@@ -222,7 +222,7 @@
   function privateInboxControl(){
     if(!privateAllowed()||!privateAccount())return "";
     return '<button type="button" class="dmx-private-toggle" data-act="private-beta" aria-pressed="false" aria-label="Turn on encrypted mode">'+
-      '<span class="mp-cd-box dmx-private-material" aria-hidden="true"><svg viewBox="0 0 24 24" data-ph="skip"><rect x="5.5" y="10.5" width="13" height="10" rx="3"/><path d="M8.5 10.5v-3a3.5 3.5 0 1 1 7 0v3M12 14.5v2"/></svg><i class="dmx-private-spin"></i><span class="dmx-private-label">Encryption on <small>Beta</small></span></span></button>';
+      '<span class="mp-cd-box dmx-private-material" aria-hidden="true"><svg viewBox="0 0 24 24" data-ph="skip"><rect x="5.5" y="10.5" width="13" height="10" rx="3"/><path d="M8.5 10.5v-3a3.5 3.5 0 1 1 7 0v3M12 14.5v2"/></svg><i class="dmx-private-spin"></i><span class="dmx-private-label">Encrypted <small class="mp-cd-box">BETA</small></span></span></button>';
   }
   function privateMember(user){
     return Number.isSafeInteger(user?.numId)&&user.numId>=0&&typeof user.username==="string" ?
