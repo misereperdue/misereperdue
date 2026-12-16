@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS invite_delivery(room TEXT PRIMARY KEY REFERENCES rooms(id) ON DELETE CASCADE, thread TEXT NOT NULL, queued_at INTEGER NOT NULL, lease_until INTEGER NOT NULL DEFAULT 0, message_id TEXT, sent_at INTEGER);

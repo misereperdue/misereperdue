@@ -198,11 +198,17 @@
   function mixedEnabled(){
     return privateAllowed()&&document.documentElement.dataset.privateMixedPreview==="1";
   }
+  function clearInviteMessage(row){
+    if(!row)return;
+    row.classList.remove("dmx-durable-invite");
+    row.querySelector(":scope > .dmx-secure-invite")?.remove();
+  }
   function removeMixedTimeline(){
     if(!mixedTimeline)return;
     var prev=mixedTimeline;mixedTimeline=null;
     clearInterval(prev.timer);prev.observer?.disconnect();prev.sizeObserver?.disconnect();prev.stopSizing?.();
     prev.list.style.removeProperty("--dmx-mixed-gap");
+    clearInviteMessage(prev.durableRow);
     prev.list.querySelectorAll(".dmx-secure-row").forEach(function(node){node.remove();});
   }
   function clearPrivateFrame(){
@@ -222,12 +228,21 @@
     // Ordinary history is rendered in batches. Do not pin an old invite
     // to the start of the visible slice when its earlier messages are unloaded.
     var stamp=m.invite?.ts,first=Number(plain[0]?.dataset.ts||0);
-    var showInvite=stamp>0&&(first>0||m.historyReady)&&
+    var showInvite=!m.invite?.messageId&&stamp>0&&(first>0||m.historyReady)&&
       !(stamp<first&&C().dmHasUnrenderedHistoryBefore?.(m.id,stamp));
     var entries=m.rows.concat(showInvite?[m.invite]:[]).sort(function(a,b){return a.ts-b.ts||a.order-b.order;});
     var bottom=document.scrollingElement,keep=bottom.scrollHeight-bottom.scrollTop-innerHeight<120;
     m.observer.disconnect();
+    var mark=m.invite?.messageId?plain.find(function(node){
+      return node.dataset.id===m.invite.messageId&&low(node.dataset.user)===m.invite.author;
+    }):null;
+    if(m.durableRow!==mark){clearInviteMessage(m.durableRow);m.durableRow=mark;}
+    if(mark){
+      mark.classList.add("dmx-durable-invite");
+      if(m.invite.node.parentNode!==mark)mark.append(m.invite.node);
+    }
     var keepNodes=new Set(entries.map(function(x){return x.node;}));
+    if(mark)keepNodes.add(m.invite.node);
     list.querySelectorAll(".dmx-secure-row").forEach(function(node){if(!keepNodes.has(node))node.remove();});
     var cursor=0;
     var plan=entries.map(function(item){
@@ -250,8 +265,8 @@
     try{
       var state=await privateDirectStatus(m.id,localStorage.getItem("chat_token"),true);
       if(!mixedCurrent(m))return;
-      if(state.status==="invite"||!state.ts){if(m.invite){m.invite=null;layoutMixed(m);}return;}
-      if(!fromClick&&m.invite?.room===state.room&&m.invite?.status===state.status&&m.invite?.ts===state.ts)return;
+      if(state.status==="invite"||state.deliveryPending||!state.ts){if(m.invite){m.invite=null;layoutMixed(m);}return;}
+      if(!fromClick&&m.invite?.room===state.room&&m.invite?.status===state.status&&m.invite?.ts===state.ts&&m.invite?.messageId===state.messageId)return;
       var card=m.invite?.room===state.room?m.invite.node:document.createElement("article");
       var box=document.createElement("div"), icon=document.createElement("span"), body=document.createElement("span");
       var headline=document.createElement("b"),details=document.createElement("span"),stamp=document.createElement("time");
@@ -299,7 +314,7 @@
         oldBox.replaceWith(box);
         if(focus){box.tabIndex=-1;box.focus({preventScroll:true});}
       }else{if(avatar)card.append(avatar);card.append(box);}
-      m.invite={room:state.room,node:card,ts:state.ts,order:-1,status:state.status};layoutMixed(m);
+      m.invite={room:state.room,node:card,ts:state.ts,order:-1,status:state.status,messageId:state.messageId,author:low(author?.username)};layoutMixed(m);
     }catch(_){/* A beta lookup never blocks ordinary chat. */}
     finally{m.checking=false;if(m.recheck){m.recheck=false;refreshMixedInvite(m,true);}}
   }
@@ -413,11 +428,11 @@
       var room=list.rooms.find(function(r){
         return (r.a===who&&r.b===peer)||(r.a===peer&&r.b===who);
       });
-      var status=!room?"invite":room.ready===true||room.ready===1?"ready":room.b===who?"accept":"pending";
+      var status=!room?"invite":room.deliveryPending&&room.a===who?"deliver":room.ready===true||room.ready===1?"ready":room.b===who?"accept":"pending";
       if(!detail)return status;
       var stamp=room?.invitedAt??(Number(room?.expires)-604800000);
       var ts=Number.isSafeInteger(stamp)&&stamp>0&&stamp<8640000000000000?stamp:0;
-      return {status:status,room:room?.id,ts:ts,mine:room?.a===who,sender:room?.a};
+      return {status:status,room:room?.id,ts:ts,mine:room?.a===who,sender:room?.a,messageId:room?.inviteMessageId,deliveryPending:room?.deliveryPending===true};
     }finally{clearTimeout(timer);}
   }
   function privateInviteOperation(id,action){
@@ -439,7 +454,7 @@
       document.body.append(frame);
     });
   }
-  var PRIVATE_ROW_LABELS={checking:"Checking…",invite:"Invite user",accept:"Accept invite",pending:"Invite sent",ready:"Open encrypted DM",retry:"Try again"};
+  var PRIVATE_ROW_LABELS={checking:"Checking…",invite:"Invite user",accept:"Accept invite",pending:"Invite sent",deliver:"Retry invite",ready:"Open encrypted DM",retry:"Try again"};
   function paintPrivateInviteRow(){
     pane?.querySelectorAll(".dmx-inbox-rows [data-open]").forEach(function(row){
       var selected=privateSelected()&&privateInviteRow?.id===row.dataset.open;
@@ -476,8 +491,8 @@
         privateInviteRow=null;
         return openThread(id,animate,origin,true);
       }
-      if((result==="invite"||result==="accept")&&prior===result&&origin?.matches("[data-open]")){
-        await privateInviteOperation(id,result);
+      if((result==="invite"||result==="accept"||result==="deliver")&&prior===result&&origin?.matches("[data-open]")){
+        await privateInviteOperation(id,result==="deliver"?"invite":result);
         if(!current())return;
         result=await privateDirectStatus(id,token);
         if(!current())return;
