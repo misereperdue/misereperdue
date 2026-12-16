@@ -1,7 +1,8 @@
 // Chat integration of the existing, two-device OpenMLS beta. Plain DM
 // transport and its DOM never see this composition or its decoded history.
 import init,{FixtureDevice} from './mp_openmls_fixture.js';
-import {session} from '../private-v2/session.mjs?v=2';
+import {session} from '../private-v2/session.mjs?v=3';
+import {bridgeMixed} from '../private-v3/mixed-frame.mjs';
 const $=id=>document.getElementById(id);
 const bytes=value=>new TextEncoder().encode(value);
 const asText=new TextDecoder('utf-8',{fatal:true});
@@ -16,7 +17,9 @@ const textStatus=message=>$('status').textContent=message;
 const token=localStorage.getItem('chat_token');
 const lifecycle=new AbortController();
 const inbox=/^inbox\/(invite|accept)\/([a-z0-9-]{6,40})\/([a-f0-9]{32})$/.exec(location.hash.slice(1));
-const threadId=inbox?.[2]||location.hash.slice(1);
+const mixedRoute=/^mixed\/(read|compose)\/(direct|group)\/([a-z0-9-]{6,40})$/.exec(location.hash.slice(1));
+const threadId=inbox?.[2]||mixedRoute?.[3]||location.hash.slice(1);
+const mixed=mixedRoute?bridgeMixed(threadId,mixedRoute[1]):null;
 let busy=false, who,device,peer,room,box,verified=false,renderedCursor=-1,lastRefresh=0, initialized=false;
 function auth(){
   if(!token||token!==localStorage.getItem('chat_token')||lifecycle.signal.aborted)throw new Error('account');
@@ -36,9 +39,9 @@ async function call(route,data){
   if(!response.ok)throw new Error(response.status===401?'account':response.status===409?'conflict':'relay');
   return response.json();
 }
-function lockUI(){verified=false;$('conversation').hidden=true;$('verify').hidden=true;}
+function lockUI(){mixed?.ready(false);verified=false;$('conversation').hidden=true;$('verify').hidden=true;}
 function unavailable(message){
-  lockUI();$('invite').hidden=true;$('accept').hidden=true;
+  mixed?.clear();lockUI();$('invite').hidden=true;$('accept').hidden=true;
   $('retry').hidden=false;textStatus(message);
 }
 async function run(action){
@@ -60,7 +63,7 @@ async function run(action){
 }
 async function discover(inboxOnly=false){
   $('retry').hidden=true;
-  if(!initialized){await init();initialized=true;}
+  if(!initialized&&(!mixed||mixed.compose||inboxOnly)){await init();initialized=true;}
   const listing=await call('rooms');
   const account=listing.who, currentDevice=deviceOf(account);
   if(!numericDevice(currentDevice))throw new Error('account');
@@ -84,6 +87,8 @@ async function discover(inboxOnly=false){
   lastRefresh=Date.now();
   if(inboxOnly){room=matched||null;box=room?session(room.id,device,relay):null;return;}
   if(!matched){unavailable('Return to Chats to invite the other person to encrypted mode.');$('retry').hidden=true;return;}
+  if(mixed&&!mixed.compose&&!matched.ready)return;
+  if(!initialized){await init();initialized=true;}
   await open(matched);
 }
 async function open(next){
@@ -135,18 +140,19 @@ async function accept(refresh=true){
 async function sync(){
   if(!verified||!room||!box)return;
   const state=await box.status();if(!state.verified)throw new Error('device');
-  if(state.pending){
+  if(state.pending&&(!mixed||mixed.canSend())){
     try{await box.flush();}
     catch{
       await box.receive({reconcile:true});
       if((await box.status()).pending)await box.flush();
     }
   }
-  await box.receive();
+  await box.receive(mixed&&!mixed.compose?{reconcile:true}:undefined);
   const cursor=(await box.status()).cursor;
   if(cursor!==renderedCursor){
     const rows=await box.history(),fragment=document.createDocumentFragment();
-    for(const row of rows){
+    if(mixed){mixed.publish(rows);renderedCursor=cursor;}
+    else for(const row of rows){
       // The only source of an encrypted indicator is locally decrypted MLS
       // history. Relay labels and plaintext DM metadata are never trusted.
       const item=document.createElement('article'),body=document.createElement('p'),marker=document.createElement('small');
@@ -156,11 +162,11 @@ async function sync(){
     }
     const log=$('messages');
     const bottom=document.scrollingElement,stay=bottom.scrollHeight-bottom.scrollTop-bottom.clientHeight<60 || renderedCursor<0;
-    log.replaceChildren(fragment);renderedCursor=cursor;
-    if(stay)bottom.scrollTop=bottom.scrollHeight;
+    if(!mixed){log.replaceChildren(fragment);renderedCursor=cursor;if(stay)bottom.scrollTop=bottom.scrollHeight;}
   }
   $('retry').hidden=true;
-  textStatus('End-to-end encrypted · text only. Ordinary DMs are separate.');
+  mixed?.ready(true);
+  textStatus(mixed?'End-to-end encrypted · text only.':'End-to-end encrypted · text only. Ordinary DMs are separate.');
 }
 function start(groupId){
   if(window.top===window||!/^[a-z0-9-]{6,40}$/.test(groupId||threadId)){
@@ -174,9 +180,9 @@ function start(groupId){
   }catch(_){}
   addEventListener('pagehide',()=>lifecycle.abort(),{once:true});
   addEventListener('storage',event=>{
-    if(event.key===null||event.key==='chat_token'){lifecycle.abort();$('messages').replaceChildren();$('send').reset();unavailable('Account changed. Close and reopen encrypted mode.');$('retry').hidden=true;}
+    if(event.key===null||event.key==='chat_token'){mixed?.clear();lifecycle.abort();$('messages').replaceChildren();$('send').reset();unavailable('Account changed. Close and reopen encrypted mode.');$('retry').hidden=true;}
   });
-  if(groupId){import('../private-v2/group-chat.mjs?v=2').then(m=>m.mountGroup(groupId),()=>unavailable('The group beta could not load.'));return;}
+  if(groupId){import('../private-v2/group-chat.mjs?v=3').then(m=>m.mountGroup(groupId,mixed),()=>unavailable('The group beta could not load.'));return;}
   $('invite').onclick=()=>run(invite);
   $('accept').onclick=()=>run(accept);
   $('retry').onclick=()=>run(discover);
@@ -189,8 +195,9 @@ function start(groupId){
   $('send').onsubmit=e=>{
     e.preventDefault();
     const input=e.currentTarget.querySelector('textarea'),message=input.value.trim();
-    if(!verified||!message||!room||!box)return;
+    if(!verified||!message||!room||!box||(mixed&&!mixed.canSend()))return;
     run(async()=>{
+      if(mixed&&!mixed.canSend())return;
       await box.queue(bytes(message));
       if(input.value.trim()===message)input.value='';
       textStatus('Encrypted and queued on this device…');
@@ -198,7 +205,8 @@ function start(groupId){
     });
   };
   setInterval(()=>{
-    if(document.hidden||busy||!room)return;
+    if(document.hidden||busy)return;
+    if(!room){if(mixed&&!mixed.compose)run(discover);return;}
     if(!verified||Date.now()-lastRefresh>45e3)run(discover);
     else run(sync);
   },6000);
@@ -217,4 +225,4 @@ if(inbox){
       reply(true);
     })().catch(()=>reply(false));
   }
-}else start(threadId.startsWith('group/')?threadId.slice(6):null);
+}else if(!mixedRoute||mixed)start(mixedRoute?.[2]==='group'?threadId:threadId.startsWith('group/')?threadId.slice(6):null);

@@ -24,3 +24,12 @@ button:disabled{opacity:.5;cursor:default}
 #messages p{white-space:pre-wrap}
 #messages small{display:block;margin-top:4px;color:var(--muted);font-size:11px}
 #send{position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-top:4px;background:var(--bg)}
+/* Inline preview: this frame owns only the encrypted composer and setup. */
+[data-mixed-private] body{background:transparent}
+[data-mixed-private] main{padding:0 4px;gap:0}
+[data-mixed-private] #notice{padding:12px}
+[data-mixed-private] #notice:has(+ #conversation:not([hidden])){display:none}
+[data-mixed-private] #send{position:static;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:5px 8px;background:var(--fill);border-radius:22px}
+[data-mixed-private] #send textarea{min-height:38px;padding:5px 8px;resize:none}
+[data-mixed-private] #send button{min-height:38px}
+#encrypted-composer-mode{grid-column:1/-1;color:var(--accent);font-size:11px;font-weight:700;padding-inline-start:8px}

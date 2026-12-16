@@ -14385,3 +14385,19 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 #chat[data-dmx-private] :is(.chat-msgs,.chat-inputrow,.chat-attach,.chat-typing){display:none!important}
 #chat>.dmx-pane>.dmx-private-frame{position:fixed;z-index:41;inset:calc(env(safe-area-inset-top,0px) + 58px) 0 auto;display:block;width:100%;height:calc(100dvh - env(safe-area-inset-top,0px) - 58px);border:0;background:var(--bg)}
 .dmx-private-unavailable{box-sizing:border-box;padding:var(--s-5);text-align:center;color:var(--muted)}
+
+/* Mixed DM preview. The ordinary composer is still unavailable while the
+   isolated encrypted frame is composing; the ordinary timeline stays visible. */
+#chat[data-dmx-private][data-dmx-mixed] .chat-msgs{display:flex!important}
+#chat[data-dmx-mixed-view] .chat-msgs{--dmx-mixed-reserve:calc(var(--dmx-mixed-gap,152px) + var(--tray-h,0px) + var(--pm-h,0px));padding-bottom:var(--dmx-mixed-reserve)!important}
+#chat>.dmx-pane>.dmx-mixed-frame{inset:auto 0 calc(8px + env(safe-area-inset-bottom,0px) + var(--kb-shift,0px));margin:auto;width:min(100%,520px);height:min(390px,52dvh);z-index:50;background:transparent}
+#chat>.dmx-pane>.dmx-mixed-frame-ready{height:72px}
+#chat>.dmx-pane>.dmx-mixed-frame[hidden]{display:none!important}
+.dmx-secure-row{display:flex;justify-content:flex-start;min-width:0}
+.dmx-secure-row.is-mine{justify-content:flex-end}
+.dmx-secure-bubble{max-width:min(320px,88%);padding:var(--s-2) var(--s-3);border-radius:var(--r-3);background:var(--fill);color:var(--ink);overflow-wrap:anywhere}
+.dmx-secure-row.is-mine .dmx-secure-bubble{background:color-mix(in srgb,var(--accent) 14%,var(--fill))}
+.dmx-secure-bubble p{margin:0;white-space:pre-wrap}
+.dmx-secure-bubble small{display:block;color:var(--muted);font-size:var(--t-caption)}
+.dmx-secure-invite .dmx-secure-bubble>button{margin-top:var(--s-2);min-height:44px;color:var(--ink);cursor:pointer;scroll-margin-block-end:calc(100px + var(--kb-shift,0px))}
+.dmx-secure-author{display:block;color:var(--muted);font-size:var(--t-caption)}

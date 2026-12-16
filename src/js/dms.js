@@ -194,13 +194,141 @@
     button.classList.toggle("is-loading",spinning);
     button.classList.toggle("is-on",on&&!spinning);
   }
+  var mixedTimeline=null;
+  function mixedEnabled(){
+    return privateAllowed()&&document.documentElement.dataset.privateMixedPreview==="1";
+  }
+  function removeMixedTimeline(){
+    if(!mixedTimeline)return;
+    var prev=mixedTimeline;mixedTimeline=null;
+    clearInterval(prev.timer);prev.observer?.disconnect();prev.sizeObserver?.disconnect();prev.stopSizing?.();
+    prev.list.style.removeProperty("--dmx-mixed-gap");
+    prev.list.querySelectorAll(".dmx-secure-row").forEach(function(node){node.remove();});
+  }
   function clearPrivateFrame(){
+    removeMixedTimeline();
     privateFrame?.remove();privateFrame=null;privateThread=null;
     chat?.removeAttribute("data-dmx-private");
+    chat?.removeAttribute("data-dmx-mixed");
+    chat?.removeAttribute("data-dmx-mixed-view");
+  }
+  function mixedCurrent(m){
+    return mixedTimeline===m&&m.list.isConnected&&S.cur===m.id&&S.mode==="dms"&&privateAccount()===m.account&&!revoked.has(m.id);
+  }
+  function layoutMixed(m){
+    if(!mixedCurrent(m))return;
+    var list=m.list;
+    var plain=Array.from(list.children).filter(function(n){return n.classList.contains("chat-msg")&&n.dataset.dm===m.id&&!n.classList.contains("chat-typing-msg");});
+    var entries=m.rows.concat(m.invite?[m.invite]:[]).sort(function(a,b){return a.ts-b.ts||a.order-b.order;});
+    var bottom=document.scrollingElement,keep=bottom.scrollHeight-bottom.scrollTop-innerHeight<120;
+    m.observer.disconnect();
+    var keepNodes=new Set(entries.map(function(x){return x.node;}));
+    list.querySelectorAll(".dmx-secure-row").forEach(function(node){if(!keepNodes.has(node))node.remove();});
+    var cursor=0;
+    var plan=entries.map(function(item){
+      while(cursor<plain.length&&Number(plain[cursor].dataset.ts||0)<=item.ts)cursor++;
+      item.node.dataset.dm=m.id;
+      return {node:item.node,anchor:plain[cursor]||null};
+    });
+    for(var i=plan.length-1;i>=0;i--){
+      var item=plan[i], next=plan[i+1];
+      var before=next&&next.anchor===item.anchor?next.node:item.anchor;
+      if(item.node.parentNode!==list||item.node.nextSibling!==before)list.insertBefore(item.node,before);
+    }
+    m.observer.observe(list,{childList:true});
+    if(keep&&entries.length)bottom.scrollTop=bottom.scrollHeight;
+  }
+  async function refreshMixedInvite(m,fromClick){
+    if(!mixedCurrent(m)||m.checking||m.kind!=="dm")return;
+    m.checking=true;
+    try{
+      var state=await privateDirectStatus(m.id,localStorage.getItem("chat_token"),true);
+      if(!mixedCurrent(m))return;
+      if(state.status==="invite"){if(m.invite){m.invite=null;layoutMixed(m);}return;}
+      if(!fromClick&&m.invite?.status===state.status)return;
+      var card=document.createElement("article"),box=document.createElement("div"),headline=document.createElement("b"),description=document.createElement("small");
+      card.className="dmx-secure-row dmx-secure-invite"+(state.status==="pending"?" is-mine":"");
+      box.className="dmx-secure-bubble";headline.textContent=state.status==="ready"?"Encryption invite accepted":"Encrypted DM invitation";
+      description.textContent=state.status==="accept"?"Accept to enroll this device for this DM. Your composer stays in regular mode.":state.status==="ready"?"Only messages sent in encrypted mode are encrypted.":"Waiting for the other person to accept.";
+      box.append(headline,description);
+      if(state.status==="accept"){
+        var button=document.createElement("button");button.type="button";button.className="mp-cd-box";button.textContent="Accept encrypted invite";
+        button.onclick=async function(){
+          if(button.disabled||!mixedCurrent(m))return;
+          button.disabled=true;
+          try{
+            await privateInviteOperation(m.id,"accept");
+            if(mixedCurrent(m))await refreshMixedInvite(m,true);
+          }catch(_){if(mixedCurrent(m))toast("Couldn’t accept the encrypted invite. Try again.");}
+          finally{button.disabled=false;}
+        };box.append(button);
+      }
+      card.append(box);m.invite={node:card,ts:state.ts||0,order:-1,status:state.status};layoutMixed(m);
+    }catch(_){/* A beta lookup never blocks ordinary chat. */}
+    finally{m.checking=false;}
+  }
+  function openMixedTimeline(id,t,compose){
+    var list=chat?.querySelector(".chat-msgs");
+    if(!list||!privateSupported(t)){if(compose)chat?.setAttribute("data-dmx-private","1");return;}
+    var key=privateAccount()+":"+id+":mixed:"+compose;
+    if(privateThread===key&&privateFrame?.isConnected)return;
+    clearPrivateFrame();
+    chat.setAttribute("data-dmx-mixed-view","1");
+    var frame=document.createElement("iframe");
+    frame.className="dmx-private-frame dmx-mixed-frame";frame.title="Encrypted composer";frame.referrerPolicy="same-origin";
+    frame.hidden=!compose;frame.src="/chat-private-frame#mixed/"+(compose?"compose":"read")+"/"+(t.kind==="group"?"group":"direct")+"/"+encodeURIComponent(id);
+    if(compose){
+      if(document.activeElement?.closest(".chat-inputrow"))document.activeElement.blur();
+      chat.setAttribute("data-dmx-private","1");chat.setAttribute("data-dmx-mixed","1");
+    }
+    var m={id:id,account:privateAccount(),kind:t.kind,list:list,frame:frame,rows:[],invite:null,checking:false,timer:0,observer:null};
+    m.observer=new MutationObserver(function(){layoutMixed(m);});
+    mixedTimeline=m;privateFrame=frame;privateThread=key;
+    (chat.querySelector(".dmx-pane")||chat).append(frame);
+    var dock=compose?frame:chat.querySelector(".chat-inputrow");
+    if(dock){
+      var seat=function(){
+        if(!mixedCurrent(m))return;
+        var rect=dock.getBoundingClientRect();
+        // The stock bar can grow with multiline input. Its actual footprint
+        // keeps newly arriving invite actions above it and still tappable.
+        if(rect.height>0)list.style.setProperty("--dmx-mixed-gap",Math.max(100,Math.ceil(innerHeight-rect.top+14))+"px");
+      };
+      if(window.ResizeObserver){m.sizeObserver=new ResizeObserver(seat);m.sizeObserver.observe(dock);}
+      var pending=0;
+      var resize=function(){cancelAnimationFrame(pending);pending=requestAnimationFrame(seat);};
+      window.visualViewport?.addEventListener("resize",resize);
+      window.addEventListener("resize",resize);
+      m.stopSizing=function(){cancelAnimationFrame(pending);window.visualViewport?.removeEventListener("resize",resize);window.removeEventListener("resize",resize);};
+      seat();
+    }
+    if(t.kind==="dm"){refreshMixedInvite(m);m.timer=setInterval(function(){if(!document.hidden)refreshMixedInvite(m);},5000);}
+  }
+  function submitMixedNodes(source,id,entries){
+    var m=mixedTimeline;
+    if(!m||source!==m.frame.contentWindow||id!==m.id||!mixedCurrent(m)||!Array.isArray(entries))return false;
+    m.rows=entries.filter(function(row){return row?.node?.classList?.contains("dmx-secure-row");}).map(function(row,i){
+      if(m.kind==="group"&&!row.node.classList.contains("is-mine")&&Number.isSafeInteger(row.author)){
+        var user=thread(id)?.members?.find(function(member){return member.numId===row.author;});
+        if(user?.username){
+          var name=document.createElement("b");name.className="dmx-secure-author";name.textContent=user.username;
+          row.node.firstElementChild?.prepend(name);
+        }
+      }
+      return {node:row.node,ts:Number.isFinite(row.ts)?row.ts:0,order:i};
+    });
+    layoutMixed(m);return true;
+  }
+  function mixedComposerReady(source,id,ready){
+    var m=mixedTimeline;
+    if(m&&source===m.frame.contentWindow&&id===m.id&&mixedCurrent(m))m.frame.classList.toggle("dmx-mixed-frame-ready",!!ready);
   }
   function paintPrivateFrame(){
     var id=S.cur,t=id&&thread(id);
     var on=!!(id && privateSelected() && !revoked.has(id) && S.mode==="dms");
+    if(mixedEnabled()&&id&&S.mode==="dms"&&!revoked.has(id)&&chat?.closest("#journal.on")){
+      if(privateSupported(t)){openMixedTimeline(id,t,on);return;}
+    }
     if(!on || !chat?.closest("#journal.on")){clearPrivateFrame();return;}
     var support=privateSupported(t),key=privateAccount()+":"+id+":"+(support?"frame":t?"unavailable":"loading");
     if(privateThread===key&&privateFrame?.isConnected)return;
@@ -228,7 +356,7 @@
     return Number.isSafeInteger(user?.numId)&&user.numId>=0&&typeof user.username==="string" ?
       "u"+user.numId+":"+low(user.username) : "";
   }
-  async function privateDirectStatus(id,token){
+  async function privateDirectStatus(id,token,detail){
     var t=thread(id), who=privateMember(me());
     var members=t?.members?.map(privateMember);
     if(t?.kind!=="dm"||members?.length!==2||!who||!members.includes(who))throw Error("Thread not ready");
@@ -243,7 +371,8 @@
       var room=list.rooms.find(function(r){
         return (r.a===who&&r.b===peer)||(r.a===peer&&r.b===who);
       });
-      return !room?"invite":room.ready===true||room.ready===1?"ready":room.b===who?"accept":"pending";
+      var status=!room?"invite":room.ready===true||room.ready===1?"ready":room.b===who?"accept":"pending";
+      return detail?{status:status,ts:room?.expires?room.expires-604800000:0}:status;
     }finally{clearTimeout(timer);}
   }
   function privateInviteOperation(id,action){
@@ -401,7 +530,7 @@
   function paintFilter() {
     if (!filt) return;
     var id = S.mode === "dms" && S.cur ? String(S.cur).replace(/[^a-z0-9-]/g, "") : "";
-    var rules = id ? '#chat.dmx-on .chat-msgs>:not(.chat-msg[data-dm="' + id + '"],.dmx-history-skeleton){display:none!important}' : "#chat .chat-msgs>.chat-msg[data-dm]{display:none!important}";
+    var rules = id ? '#chat.dmx-on .chat-msgs>:not(.chat-msg[data-dm="' + id + '"],.dmx-secure-row[data-dm="' + id + '"],.dmx-history-skeleton){display:none!important}' : "#chat .chat-msgs>:is(.chat-msg,.dmx-secure-row)[data-dm]{display:none!important}";
     if(filt.textContent!==rules)filt.textContent=rules;
     chat && chat.classList.toggle("dmx-thread", !!id);
     var viewKey = S.mode + ":" + id;
@@ -416,6 +545,7 @@
     if (!pill) return;
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
+      clearPrivateFrame();
       stopInboxWink();
       presence=null;presenceRequest=null;presenceAt=0;clearTimeout(presenceTimer);presenceTimer=0;globeMute=undefined;globeMuteRequest=null;mutePending.clear();
       clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;cancelChatMotion();loading=null;loadError=false;
@@ -1598,12 +1728,12 @@
   });
   window.addEventListener("scroll",function(){if(S.cur)markRead(S.cur);},{passive:true});
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { isEncryptionMode:function(id){return S.mode==="dms"&&S.cur===id&&privateSelected();}, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { submitMixedNodes:submitMixedNodes, mixedComposerReady:mixedComposerReady, isEncryptionMode:function(id){return S.mode==="dms"&&S.cur===id&&privateSelected();}, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
     if (!mount()) return;
-    if(privateAllowed())paintPrivateFrame();
     paintPill();
+    if(privateAllowed())paintPrivateFrame();
     if (me() && S.mode === "dms" && !S.cur) {
       renderInbox();
       load();

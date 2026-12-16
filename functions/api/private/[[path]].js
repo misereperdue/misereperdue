@@ -23,6 +23,7 @@ export async function onRequest({request,env}){
   const me=(await account('me')).user,who=identity(me);
   if(!who||me.banned)return error(401);
   const now=Date.now(),path=url.pathname.slice('/api/private/'.length);
+  const timed=env.MP_PRIVATE_MIXED_PREVIEW==='1'||(url.hostname==='misereperdue.com'&&env.MP_PRIVATE_CHAT_BETA==='1'&&env.MP_PRIVATE_MIXED_BETA==='1'), stamp=timed?',sent_at':'';
   const sql=(query,...args)=>db.prepare(query).bind(...args);
   if(path==='rooms'&&method==='GET'){
     await sql('DELETE FROM rooms WHERE id IN (SELECT id FROM rooms WHERE expires<=? LIMIT 4)',now).run();
@@ -59,21 +60,21 @@ export async function onRequest({request,env}){
   const after=Number(url.searchParams.get('after')||0);
   if(!Number.isSafeInteger(after)||after<0)return error(400);
   if(method==='GET'&&act==='envelopes'&&!eid){
-    const rows=await sql('SELECT seq,device,kind,data FROM frames WHERE room=? AND seq>? ORDER BY seq LIMIT 12',room,after).all();
-    return json({generation:1,envelopes:rows.results.map(r=>({sequence:r.seq,generation:1,device:r.device,update:r.kind==='updates',ciphertext:b64(r.data)}))});
+    const rows=await sql(`SELECT seq,device,kind,data${stamp} FROM frames WHERE room=? AND seq>? ORDER BY seq LIMIT 12`,room,after).all();
+    return json({generation:1,envelopes:rows.results.map(r=>({sequence:r.seq,generation:1,device:r.device,update:r.kind==='updates',ciphertext:b64(r.data),...(r.sent_at?{ts:r.sent_at}:{})}))});
   }
   if(method!=='PUT'||!['updates','envelopes'].includes(act)||!/^[a-f0-9]{32}$/.test(eid))return error(404);
   const data=body;
   if(data.length<32||data.length>16384||data[0]||data[1]!==1||data[2]||data[3]!==2)return error(400);
   const hash=b64(await crypto.subtle.digest('SHA-256',body));
   // Compare and append in one statement. An acknowledged retry cannot advance the chain twice.
-  const written=await sql(`INSERT OR IGNORE INTO frames(room,seq,device,eid,kind,data,file,digest)
-    SELECT ?,last+1,?,?,?,?,?,? FROM
+  const written=await sql(`INSERT OR IGNORE INTO frames(room,seq,device,eid,kind,data,file,digest${stamp})
+    SELECT ?,last+1,?,?,?,?,?,?${timed?',?':''} FROM
     (SELECT COALESCE(MAX(seq),0) last,COALESCE(MAX(CASE WHEN kind='updates' THEN seq END),0) refreshed,
      COALESCE(SUM(length(data)+COALESCE(length(file),0)),0) total FROM frames WHERE room=?)
     WHERE last<500 AND total+?<=8388608 AND ? BETWEEN refreshed AND last AND (?!='updates' OR last=?)`,
-    room,actor,eid,act,data.buffer,null,hash,room,body.length,after,act,after).run();
-  const saved=await sql('SELECT seq,kind,digest FROM frames WHERE room=? AND device=? AND eid=?',room,actor,eid).first();
-  return saved?.digest===hash&&saved.kind===act?json({sequence:saved.seq},written.meta.changes?201:200):error(409);
+    room,actor,eid,act,data.buffer,null,hash,...(timed?[now]:[]),room,body.length,after,act,after).run();
+  const saved=await sql(`SELECT seq,kind,digest${stamp} FROM frames WHERE room=? AND device=? AND eid=?`,room,actor,eid).first();
+  return saved?.digest===hash&&saved.kind===act?json({sequence:saved.seq,...(saved.sent_at?{ts:saved.sent_at}:{})},written.meta.changes?201:200):error(409);
  }catch{return error(503);}
 }
