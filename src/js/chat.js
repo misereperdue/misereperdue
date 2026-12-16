@@ -7067,6 +7067,10 @@
   function nt() {
     var e = Le();
     if (e) {
+      // Don't let a typing row push the next arrival off the live edge.
+      var root = document.scrollingElement || document.documentElement;
+      var pinned = !window.__chatBatchLoading && c.closest("#journal.on") && !c.classList.contains("dmx-on") && Te() && Se();
+      var oldHeight = pinned ? root.scrollHeight : 0;
       e.querySelectorAll(".chat-typing-msg").forEach(function (e) {
         e.remove();
       });
@@ -7091,6 +7095,8 @@
             n.appendChild(i),
             e.appendChild(n));
         });
+      if (pinned && root.scrollHeight !== oldHeight) Ae(true);
+      else qe();
     }
   }
   var at = 0;

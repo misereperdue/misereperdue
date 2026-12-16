@@ -37,3 +37,6 @@ For the iPhone Reply jump, also run `MP_TEST_REC_PAN=1 node tools/test-chat-keyb
 
 ### Globe header touch targets
 Run `tools/test-globe-header-touch.cjs` in mobile WebKit. Check the upper and lower edges of For You, Following, Saved and Search in both themes, that the controls clear the safe area, and that the frosted paint and the gap around Search don't intercept other taps. On a physical iPhone, verify both Safari and the installed Home Screen app around the Dynamic Island.
+
+### Incoming messages and scrollback
+Run `tools/test-chat-incoming-edge.cjs` in mobile WebKit. It checks that catch-up batches and socket messages keep the latest bubble clear of the composer in DMs and Globe chat, including during a typing indicator. Scroll back while a snapshot is in flight and check the conversation doesn't jump when the new messages arrive.
