@@ -2927,7 +2927,6 @@
       if(!s?.username||!d||composerLane==="inbox"||(dmT&&!/^[a-z0-9-]{6,40}$/.test(dmT)))return;
       // Private mode uses its own verified MLS composer. Never route its
       // content through the ordinary websocket, upload, or HTTP paths.
-      if(dmT&&window.MPDM?.isEncryptionMode?.(dmT))return;
       if (H.some(function (e) { return e.uploading; })) return;
       if (e || h) {
         var replyTo = !to && mpChatReplyEnabled && mpReplyDraft;
@@ -10315,11 +10314,6 @@
     (window.MPChat.api = E),
     (window.MPChat.dmIngest = function (id, list, snapshot) {
       mpIngestDM(id,list,snapshot);
-    }),
-    (window.MPChat.dmHasUnrenderedHistoryBefore = function (id, timestamp) {
-      var pending=mpDMOlderHistory.get(id);
-      if(pending)for(var message of pending.values())if(message.ts<=timestamp)return true;
-      return false;
     }),
     (window.MPChat.dmForget = function (id) {
       mpDMOlderHistory.delete(id);

@@ -8,7 +8,7 @@
 | Misère FM | Tune in to the station and use player controls | Playback and its isolation from other UI |
 | Owner dashboard | Review site activity and manage owner-only controls | Access boundaries and data integrity |
 
-Do not market DMs as end-to-end encrypted until independently verified. Do not reintroduce voice calling, voice transcription, or icon sounds without approval. Verify precise feature behavior in the relevant repo and update this inventory when it changes.
+Chats do not have an end-to-end encryption mode. Do not reintroduce voice calling, voice transcription, or icon sounds without approval. Verify precise feature behavior in the relevant repo and update this inventory when it changes.
 
 The Shop VIP pass uses a solid landscape model. Signed-in identity and the ID-derived decorative barcode render locally; active subscriptions show the verified paid-through date on the back. Guest images and share metadata always show sample ID #248, never account data.
 
