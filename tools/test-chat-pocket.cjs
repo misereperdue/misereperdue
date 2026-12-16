@@ -9,6 +9,18 @@ const emojiCases=[
  {id:'long-text',text:'An ordinary long message should still be collapsible. '.repeat(7)},
  {id:'short-mixed',text:'New drop '+emojiShort.slice(0,emojiShort.indexOf(':mp_runtz:'))+' tonight'},
 ];
+const emojiSizes=[
+ {id:'single-native',text:'👍🏽',large:true},
+ {id:'pair-native',text:'🇨🇦 👨‍👩‍👧‍👦',large:true},
+ {id:'single-custom',text:':mp_g_wagon:',large:true},
+ {id:'pair-custom',text:' :mp_g_wagon: :mp_ap_swatch: ',large:true},
+ {id:'pair-combined',text:'❤️ :mp_g_wagon:',large:true},
+ {id:'three-custom',text:':mp_g_wagon: :mp_scale: :mp_ap_swatch:'},
+ {id:'three-native',text:'🔥💯🙂'},
+ {id:'caption-text',text:'1 ❤️ :mp_g_wagon:'},
+ {id:'unknown-token',text:'🔥 :mp_not_a_real_emoji:'},
+ {id:'caption-link',text:'🔥 https://example.com/deal'},
+];
 const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true};
 (async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch() : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  const installed=!!process.env.MP_STANDALONE;
@@ -54,7 +66,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
   if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
   else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
-  else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[...Array.from({length:process.env.MP_LONG_HISTORY?38:0},(_,i)=>({id:'old-'+i,text:'Earlier message '+i,user:i%2?'other':'tester',ts:Date.now()-(40-i)*60000})),...(process.env.MP_EP_CLAMP?emojiCases.map((msg,i)=>({...msg,user:'tester',ts:Date.now()-8000+i*1000})):[]),{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
+  else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[...Array.from({length:process.env.MP_LONG_HISTORY?38:0},(_,i)=>({id:'old-'+i,text:'Earlier message '+i,user:i%2?'other':'tester',ts:Date.now()-(40-i)*60000})),...(process.env.MP_EP_CLAMP?emojiCases.map((msg,i)=>({...msg,user:'tester',ts:Date.now()-8000+i*1000})):[]),...(process.env.MP_EP_SIZE?emojiSizes.map((msg,i)=>({...msg,user:i%2?'other':'tester',ts:Date.now()-12500+i*1000})):[]),{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
   else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
 
@@ -95,10 +107,43 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await chats('all');
 
  const dm=p.locator('[data-open="test-dm"]');
- if(process.env.MP_EP_CLAMP&&!process.env.MP_EP_COLD_CLAMP)await p.locator('#mp-emoji-pocket [data-emoji]').first().waitFor({state:'attached'});
+ if((process.env.MP_EP_CLAMP||process.env.MP_EP_SIZE)&&!process.env.MP_EP_COLD_CLAMP)await p.locator('#mp-emoji-pocket [data-emoji]').first().waitFor({state:'attached'});
  await dm.tap();
  await p.locator('#chat.dmx-thread [data-id="dm-1"]').waitFor();
  await p.waitForFunction(()=>!document.querySelector('.dmx-history-skeleton,.dmx-open-proxy'));
+ if(process.env.MP_EP_SIZE){
+   const message=id=>p.locator('#chat.dmx-thread [data-id="'+id+'"] .chat-text');
+   if(process.env.MP_EP_COLD_CLAMP){
+     assert.equal(await message('single-custom').textContent(),':mp_g_wagon:');
+     assert.equal(await message('single-native').evaluate(e=>e.classList.contains('mp-ep-only')),true,'native sizing is independent of the catalogue');
+     releaseCatalog();
+   }
+   await message('pair-custom').locator('.mp-ep-art').first().waitFor({state:'attached'});
+   await p.waitForFunction(()=>!!document.querySelector('[data-id="pair-custom"] .chat-text[data-clamped]'));
+   const sizes={};
+   for(const {id,large=false} of emojiSizes){
+     const style=await message(id).evaluate(text=>{
+       const art=text.querySelector('.mp-ep-art');
+       return {font:parseFloat(getComputedStyle(text).fontSize),art:art?parseFloat(getComputedStyle(art).width):null,expanded:text.classList.contains('mp-ep-only'),overflows:!!text.parentElement.querySelector('.chat-more')};
+     });
+     assert.equal(style.expanded,large,id+' should '+(large?'enlarge':'stay normal'));
+     assert.equal(style.overflows,false,id+' needs no See more');
+     if(large)assert.ok(style.font>=30,id+' should be visibly larger');
+     sizes[id]=style;
+   }
+   assert.equal(sizes['three-custom'].art,sizes['caption-text'].art,'three custom emojis must use ordinary inline scale');
+   assert.ok(sizes['single-custom'].art>sizes['three-custom'].art,'short custom art must be visibly larger');
+   assert.equal(sizes['three-native'].font,sizes['caption-text'].font,'longer emoji rows use normal text size');
+   if(process.env.MP_EMOJI_SHOTS){
+     for(const id of ['single-custom','pair-custom','pair-native','three-custom','caption-text']){
+       await p.locator('[data-id="'+id+'"] .chat-bubble').screenshot({path:'/tmp/mp-large-'+(process.env.MP_THEME||'default')+'-'+id+'.png'});
+     }
+   }
+   assert.deepEqual(errors,[]);
+   console.log('PASS: only one or two emoji enlarge, in native, custom and combined bubbles');
+   await browser.close();
+   return;
+ }
  if(process.env.MP_EP_CLAMP){
    const message=id=>p.locator('#chat.dmx-thread [data-id="'+id+'"]');
    const short=message('short-emojis'),long=message('long-emojis'),plain=message('long-text'),mixed=message('short-mixed');

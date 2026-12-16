@@ -60,3 +60,5 @@ For picker motion regressions, quickly reverse a close and verify that no old fi
 With `MP_EP_KEYBOARD=1`, test the picker against a panned visual viewport. Opening lifts the transcript visually without changing the document scroll position, scroll range, header, or composer. The picker must not request document smooth scrolling. With `MP_LONG_HISTORY=1`, opening and closing while reading older messages must preserve that position. Recheck the actual keyboard with the app installed on a physical iPhone.
 
 With `MP_EP_CLAMP=1`, verify short custom-emoji and mixed messages do not show See more, while genuinely clipped icon runs and long plain text do. Repeat with `MP_EP_COLD_CLAMP=1` to hold the catalogue until after DM history arrives.
+
+With `MP_EP_SIZE=1`, verify only messages containing one or two emoji enlarge, including mixed native/custom pairs and native flags, skin tones and families. Compare with three emoji, text captions, unknown custom tokens and links. Repeat with the catalogue delayed.
