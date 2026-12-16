@@ -1,0 +1,131 @@
+// Full-site fixture: ordinary member, local mocked endpoints, no production writes.
+const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
+const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com';
+const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.mp4':'video/mp4','.avif':'image/avif','.woff':'font/woff'};
+const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true};
+(async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch() : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+ const installed=!!process.env.MP_STANDALONE;
+ const c=await browser.newContext({viewport:{width:installed?375:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true,serviceWorkers:'block'});const errors=[],reacts=[],packets=[];
+ await c.addInitScript(installed=>{
+ window.__backMotions=[];
+ window.__inboxSync=[];
+ const now=Date.now, fetcher=window.fetch;
+ Date.now=()=>now()+(window.__staleInbox||0);
+ window.fetch=function(url,...args){
+   if(window.__staleInbox && String(url).endsWith('/api/dms')){
+     const inbound=window.__backMotions.find(x=>x.a.id==='dm-chat-return');
+     window.__inboxSync.push({at:performance.now(),inbound:inbound?.at??null});
+   }
+   return fetcher.call(this,url,...args);
+ };
+ const animate=Element.prototype.animate;
+ Element.prototype.animate=function(...args){
+   const a=animate.apply(this,args);
+   if(this.matches('#chat .chat-msgs,#chat .dmx-inbox'))window.__backMotions.push({a,at:performance.now(),node:this,staged:this.inert,chatActive:!!document.querySelector('#chat:is(.dmx-room,.dmx-thread)')});
+   return a;
+ };
+if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
+ await c.routeWebSocket(/api\.misereperdue\.com/,s=>{s.onMessage(raw=>{try{const packet=JSON.parse(raw);if(packet.t==='send')packets.push(packet);}catch{}});setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there',ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{}})),40);});
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
+  if(u.pathname==='/api/send' || /\/api\/dms\/[^/]+\/messages$/.test(u.pathname)&&r.request().method()==='POST'){const q=r.request().postDataJSON();packets.push({...q,dm:u.pathname.startsWith('/api/dms')?'test-dm':null});return r.fulfill({json:{ok:true,message:{...q,id:'posted',user:'tester',ts:Date.now()}},headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});}
+  if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
+  if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
+  else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
+  else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
+  else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
+  return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
+
+ const p=await c.newPage();p.setDefaultTimeout(14000);p.on('pageerror',e=>errors.push(e.message));const cdp=webkit?null:await c.newCDPSession(p);
+ let touchX=0,touchY=0;
+ const touch=(type,x,y)=>cdp?cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]}):p.evaluate(([type,x,y])=>{
+  const event=new Event(type.toLowerCase(),{bubbles:true,cancelable:true});
+  const changed=[{clientX:x,clientY:y,identifier:0}];
+  Object.defineProperties(event,{touches:{value:type==='touchEnd'?[]:changed},changedTouches:{value:changed}});
+  if(type==='touchStart')window.__mpTestTouchTarget=document.elementFromPoint(x,y);
+  window.__mpTestTouchTarget.dispatchEvent(event);
+ },[type,touchX=x??touchX,touchY=y??touchY]);
+
+ const active=()=>p.locator('main.page > .panel.on').getAttribute('id');
+ async function swipe(x,y,dx,dy){
+  await touch('touchStart',x,y);
+  for(let i=1;i<=7;i++)await touch('touchMove',x+dx*i/7,y+dy*i/7);
+  await touch('touchEnd');
+  const motion = await p.evaluate(()=>{
+   const animates=e=>e.getAnimations().some(a=>a.effect.getKeyframes().some(f=>f.translate));
+   return {content:[...document.querySelectorAll('main.page > .panel.on :is(.fd-pull-body,.dmx-inbox-rows)')].some(animates),tabs:[...document.querySelectorAll('.dmx-inbox-filters,.fd-tabs')].some(animates)};
+  });
+  await p.waitForTimeout(400);
+  return motion;
+ }
+ async function chats(expected) {
+  assert.equal(await active(),'journal');
+  assert.equal(await p.locator('.dmx-inbox-filters [aria-pressed=true]').getAttribute('data-filter'),expected);
+ }
+ async function globe(expected) {
+  assert.equal(await active(),'forum');
+  assert.equal(await p.locator('.fd-tabs').getAttribute('data-active'),expected);
+ }
+ await p.goto(ORIGIN+'/#journal');await p.evaluate(theme=>{if(theme)document.documentElement.dataset.theme=theme;},process.env.MP_THEME);await p.locator('.dmx-inbox-filters').waitFor();
+ await p.locator('html.mp-show-splash,html.mp-loading').waitFor({state:'detached'});
+ await p.waitForFunction(()=>!document.elementFromPoint(200,435)?.closest('#mp-splash'));
+ assert.equal(await p.evaluate(()=>!!navigator.standalone),installed);
+ await chats('all');
+
+ const dm=p.locator('[data-open="test-dm"]');
+ await dm.tap();
+ await p.locator('#chat.dmx-thread [data-id="dm-1"]').waitFor();
+ await p.waitForFunction(()=>!document.querySelector('.dmx-history-skeleton,.dmx-open-proxy'));
+ const toggle=p.getByRole('button',{name:'Custom emoji'});
+ const bar=p.locator('#chat .chat-inputrow');
+ const field=bar.locator('textarea');
+ const panel=p.locator('#mp-emoji-pocket');
+ const row=p.locator('[data-id="dm-1"]');
+ const b=await bar.boundingBox(), m=await row.boundingBox();
+ await field.fill('see you tonight ');
+ await toggle.tap();
+ await panel.waitFor({state:'visible'});
+ const tiles=panel.locator('[data-emoji]');
+ await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-grid button').length===61);
+ await p.waitForTimeout(330);
+ const b1=await bar.boundingBox(), m1=await row.boundingBox();
+ assert.ok(Math.abs(b1.y-b.y)<2,'picker leaves composer position unchanged');
+ assert.ok(m.y-m1.y>=100,'latest bubble made room for the tray: '+JSON.stringify([m.y,m1.y]));
+ const trayBox=await panel.boundingBox();
+ assert.ok(m1.y+m1.height<=trayBox.y-4,'last bubble fully clears the tray: '+JSON.stringify([m1,trayBox]));
+ assert.equal(await panel.getByRole('button',{name:/incense/i}).count(),0);
+ assert.equal(await panel.getByRole('button',{name:'Garage'}).locator('.mp-cd-box').count(),1,'category reuses checkout material');
+ await panel.getByRole('button',{name:'Garage',exact:true}).click();
+ assert.equal(await tiles.count(),6);
+ await panel.getByRole('button',{name:'Search emoji'}).click();
+ const search=panel.getByRole('searchbox');
+ await search.fill('s 680');
+ assert.equal(await tiles.count(),1);
+ assert.equal(await tiles.first().getAttribute('title'),'Black and silver Maybach S680');
+ await search.fill('monogram belt');
+ assert.equal(await tiles.first().getAttribute('title'),'Louis Vuitton belt');
+ await search.fill('black heart');
+ await panel.getByRole('button',{name:'Black flaming heart'}).click();
+ assert.equal(await field.evaluate(e=>window.MPChatEmoji.encode(e.value).replace(/\u00a0/g," ")),'see you tonight :mp_black_heart:');
+ assert.equal(await field.evaluate(e=>document.activeElement===e),true,'tap returns to message field');
+ console.log('Native bitmap font:',await field.evaluate(e=>e.classList.contains('mp-ep-font')));
+ if(process.env.MP_EMOJI_SHOTS) {
+   await search.fill('');
+   await panel.getByRole('button',{name:'Search emoji'}).click();
+   await panel.getByRole('button',{name:'All',exact:true}).click();
+   await p.screenshot({path:'/tmp/mp-pocket-'+process.env.MP_THEME+'.png',animations:'disabled'});
+ }
+ await toggle.tap();
+ await panel.waitFor({state:'hidden'});
+ await p.waitForTimeout(250);
+ const restored=await row.boundingBox();
+ assert.ok(Math.abs(restored.y-m.y)<3,'closing restored the message position');
+ assert.equal(await field.evaluate(e=>window.MPChatEmoji.encode(e.value).replace(/\u00a0/g," ")),'see you tonight :mp_black_heart:');
+ await bar.getByRole('button',{name:'Send',exact:true}).click();
+ const bubble=p.locator('.chat-bubble').filter({has:p.getByRole('img',{name:'Black flaming heart',exact:true})});
+ await bubble.waitFor();
+ assert.ok((await bubble.innerText()).includes('see you tonight'));
+ assert.ok(packets.some(q=>q.text.replace(/\u00a0/g,' ')==='see you tonight :mp_black_heart:' && q.dm==='test-dm'),'emoji serializes normally, keeps DM route: '+JSON.stringify(packets));
+ assert.deepEqual(errors,[]);
+ console.log('61 v61 emoji, category pills, brand and alias search, lift/restore, inline DM send');
+ await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});
