@@ -23,6 +23,7 @@ async function context(browser, extraInit, arg) {
     const u = new URL(r.request().url()), H = { 'access-control-allow-origin': '*' };
     if (u.origin === ORIGIN) {
       const f = path.join(ROOT, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname));
+      if(u.pathname.endsWith('.glb') && fs.existsSync(f)) return r.fulfill({path:f,contentType:'model/gltf-binary'});
       if (u.pathname === '/data/catalog.json' && arg?.cart?.some(line=>line.id===SAMPLE)) {
         const data = JSON.parse(fs.readFileSync(f,'utf8'));
         const mask = data.products.find(item=>item.id===MASK);
@@ -66,9 +67,18 @@ async function context(browser, extraInit, arg) {
   return c;
 }
 const sheet = (p) => p.locator('.mp-checkout-page .pay');
+async function model(p, kind) {
+  const art=sheet(p).locator('[data-checkout-model="'+kind+'"]');
+  const box=await art.boundingBox();
+  assert.ok(box && Math.abs(box.width-88)<1 && Math.abs(box.height-72)<1,'original checkout footprint');
+  if(process.env.MP_ASSERT_3D) {
+    await art.locator('canvas').waitFor({state:'visible',timeout:18000});
+    await p.waitForFunction(k=>document.querySelector('[data-checkout-model="'+k+'"]')?.hasAttribute('data-checkout-model-ready'),kind);
+  }
+}
 
 (async () => {
-  const browser = await pw.chromium.launch({ executablePath: process.env.MP_CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+  const browser = await pw.chromium.launch({ executablePath: process.env.MP_CHROMIUM_PATH || undefined, args: ['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader'] });
 
   const shot = async (p, name) => { await p.waitForTimeout(450); await p.screenshot({ path: OUT + '/' + name + '.png' }); };
   const ready = (p) => p.waitForFunction(() => window.MPShop && window.MP && MP.PRODUCTS && Object.keys(MP.PRODUCTS).length > 2, null, { timeout: 20000 });
@@ -106,7 +116,7 @@ const sheet = (p) => p.locator('.mp-checkout-page .pay');
     el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,cancelable:true,touches:[],changedTouches:[end]}));
   });
   assert.equal(await postal.evaluate(el=>el===document.activeElement),false,'scroll starting over an input must not focus it');
-  await postal.tap();assert.equal(await postal.evaluate(el=>el===document.activeElement),true,'a deliberate tap still focuses the input');
+  await postal.tap();await p.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Billing postal code',null,{timeout:1500});
   await postal.blur();
   const starsIntent = calls.find((x) => x.path === '/api/stripe/intent');
   assert.equal(starsIntent.auth, 'Bearer test-only'); assert.equal(starsIntent.body.product, 'stars'); assert.deepEqual(starsIntent.body.loc,{country:'CA',postal:'M5H 1A1'});
@@ -115,11 +125,12 @@ const sheet = (p) => p.locator('.mp-checkout-page .pay');
   assert.equal(await sheet(p).locator('.pay-packs [aria-checked="true"]').count(), 1);
   assert.equal(await p.evaluate(() => window.__el.appearance.variables.fontSizeBase), '16px');
   assert.equal(await p.evaluate(() => window.__pk), 'pk_live_test');
-  await sheet(p).locator('[data-pack="1100"]').click();
+  await sheet(p).locator('.pay-packs [data-pack="1100"]').click();
   if (pack0 !== 1100) await p.waitForFunction(() => window.__el && window.__el.clientSecret === 'pi_s_secret_1100');
   await sheet(p).locator('.pay-totals .pay-row', { hasText: 'CA$1.30' }).waitFor();
   assert.equal(await big(sheet(p).locator('.pay-big')), 'CA$11.29');
   assert.match(await sheet(p).locator('.pay-kick').innerText(), /^1,100 Stars$/i);
+  await model(p,'stars');
   await shot(p, 'stars');
   const summary=sheet(p).getByRole('region',{name:'Order summary'});
   const promoBox=summary.getByRole('button',{name:'Add promo code'});
@@ -173,7 +184,7 @@ const sheet = (p) => p.locator('.mp-checkout-page .pay');
   assert.equal(await big(summary.locator('.pay-big')),'CA$10.16','discount changes the authoritative fixture total');
   await summary.getByRole('button',{name:'Remove',exact:true}).click();
   await summary.getByRole('button',{name:'Add promo code'}).waitFor();
-  await sheet(p).locator('[data-pack="2400"]').click();
+  await sheet(p).locator('.pay-packs [data-pack="2400"]').click();
   await p.waitForFunction(() => window.__el.clientSecret === 'pi_s_secret_2400');
   await sheet(p).locator('.pay-totals .pay-row', { hasText: 'CA$19.99' }).waitFor();
   assert.equal(calls.filter((x) => x.path === '/api/stripe/intent').at(-1).body.pack, 2400);
@@ -205,8 +216,10 @@ const sheet = (p) => p.locator('.mp-checkout-page .pay');
   await p.locator('#vip-buy').click();
   await sheet(p).locator('.fake-ece').waitFor({ timeout: 10000 });
   assert.equal(await big(sheet(p).locator('.pay-big')), 'CA$5.64');
-  assert.match(await sheet(p).locator('.pay-sub').innerText(), /renews every 30 days/);
-  assert.match(await sheet(p).locator('.pay-fine').innerText(), /every 30 days/);
+  assert.equal(await sheet(p).locator('.pay-sub').innerText(), 'Membership');
+  assert.match(await sheet(p).locator('.pay-vip-renewal').innerText(), /every 30 days/);
+  assert.equal(await sheet(p).locator('.pay-vip-perks li').count(),4);
+  await model(p,'vip');
   assert.equal(await sheet(p).locator('.pay-packs').count(), 0);
   assert.equal(await p.evaluate(() => window.__expressCheckout.buttonTheme.applePay), 'white', 'white Apple Pay on the dark sheet');
   await shot(p, 'vip');
@@ -244,9 +257,10 @@ const sheet = (p) => p.locator('.mp-checkout-page .pay');
   assert.equal(await sheet(p).locator('.pay-details .pay-dgroup').filter({has:p.locator('[data-k="addr"]')}).locator('[name="line1"]').isVisible(),true);
   assert.equal(await sheet(p).locator('.pay-item img').getAttribute('src'),'/img/mask-stage-studio.webp');
   assert.equal(await sheet(p).locator('.pay-item-art').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','transparent Mask cutout has no tile fill');
-  assert.match(await text(sheet(p).locator('.pay-item')), /V_V Mask One size · ships September 2027 CA\$160/);
+  assert.match(await text(sheet(p).locator('.pay-item')), /V_V Mask One size CA\$160/);
   assert.match(await text(sheet(p).locator('.pay-totals')), /Shipping After address/);
   assert.equal(await sheet(p).locator('.pay-wallet').evaluate((n) => n.classList.contains('is-off')), true, 'wallet waits for a price');
+  await model(p,'mask');
   await shot(p, 'clothing-address');
   await sheet(p).locator('[name="name"]').fill('Ana B');
   await sheet(p).locator('[name="line1"]').fill('1 King St W');

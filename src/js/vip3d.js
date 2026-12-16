@@ -176,17 +176,18 @@ var MPVip3D=(function(){
    let renderer,scene,card,env,unsubscribe,resize,intersection,frame=0,dead=false,dropHooks=()=>{};
    const placeholder=host.querySelector("img")||host.appendChild(document.createElement("img"));
    if(!placeholder.getAttribute("src"))placeholder.src="/img/vip-pass-stage-studio.webp"; placeholder.alt="VIP Member Pass";placeholder.draggable=false;placeholder.dataset.vipStill="";
+   const mini=host.hasAttribute("data-checkout-model");
    const cancel=new AbortController(),reduce=matchMedia("(prefers-reduced-motion: reduce)");
    let draw=()=>{};
    let onScreen=true,lastFrame=0;
-   const paused=()=>!onScreen||document.hidden||document.documentElement.classList.contains("mp-pay-open");
+   const paused=()=>!onScreen||document.hidden||(!mini&&document.documentElement.classList.contains("mp-pay-open"));
    function kick(){if(!dead&&!paused()&&!frame)frame=requestAnimationFrame(draw);}
    function dispose(){
      if(dead)return;dead=true;cancel.abort();if(frame)cancelAnimationFrame(frame);
      unsubscribe?.();resize?.disconnect();intersection?.disconnect();dropHooks();
      const used=new Set();
      card?.traverse(o=>{o.geometry?.dispose();if(o.material)used.add(o.material);});used.forEach(m=>{m.roughnessMap?.dispose();m.dispose();});
-     env?.dispose();renderer?.dispose();renderer?.domElement.remove();
+     env?.dispose();renderer?.dispose();if(mini)renderer?.forceContextLoss();renderer?.domElement.remove();
    }
    Promise.all([
       import("/vendor/three-0.160.0/build/three.module.min.js"),
@@ -220,19 +221,19 @@ var MPVip3D=(function(){
       draw=()=>{
         frame=0;if(dead||paused()){lastFrame=0;return;}
         const now=performance.now(),dt=lastFrame?Math.min(32,now-lastFrame):16.7;lastFrame=now;
-        if(!drag&&!reduce.matches){
+        if(!drag&&!reduce.matches&&!mini){
           const resume=Math.max(0,Math.min(1,(now-resumeAt)/650));
           ry+=(speed+.0038*resume)*dt/16.7;
           lightPhase=(lightPhase+dt*.00082*resume)%(2*Math.PI);
           speed*=Math.pow(.85,dt/16.7);if(Math.abs(speed)<.0004)speed=0;
         }
         card.rotation.set(rx,ry,0);aimLights(lightPhase+ry*.34);renderer.render(scene,camera);
-        if(first){first=false;renderer.domElement.style.visibility="";placeholder.remove();host.setAttribute("data-vip-ready","");host.dispatchEvent(new Event("mp-vip-ready"));window.dispatchEvent(new Event("mp-3d-ready"));}
-        if(!drag&&!reduce.matches)kick();
+        if(first){first=false;renderer.domElement.style.visibility="";if(mini)host.setAttribute("data-checkout-model-ready","");else placeholder.remove();host.setAttribute("data-vip-ready","");host.dispatchEvent(new Event("mp-vip-ready"));window.dispatchEvent(new Event("mp-3d-ready"));}
+        if(!drag&&!reduce.matches&&!mini)kick();
       };
       unsubscribe=window.MPVipIdentity.mountAnchors(T,card,{...options,blenderYUp:true,invalidate:kick});
       const canvas=renderer.domElement;
-      canvas.addEventListener("webglcontextlost",()=>{dispose();host.removeAttribute("data-vip-ready");host.dispatchEvent(new Event("mp-vip-ready"));if(!placeholder.isConnected)host.appendChild(placeholder);},{signal:cancel.signal});
+      canvas.addEventListener("webglcontextlost",()=>{dispose();host.removeAttribute("data-checkout-model-ready");host.removeAttribute("data-vip-ready");host.dispatchEvent(new Event("mp-vip-ready"));if(!placeholder.isConnected)host.appendChild(placeholder);},{signal:cancel.signal});
       canvas.addEventListener("pointerdown",e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};speed=0;try{canvas.setPointerCapture(e.pointerId);}catch(_){}},{signal:cancel.signal});
       canvas.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;ry+=dx*.012;rx=T.MathUtils.clamp(rx+dy*.007,-1.45,1.45);speed=T.MathUtils.clamp(dx*.009,-.07,.07);drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};kick();},{signal:cancel.signal});
       function finish(e){

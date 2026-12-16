@@ -2,18 +2,19 @@ var MPMask3D = (function () {
   "use strict";
   return {
     mount: function (e) {
+      var mini=e.hasAttribute("data-checkout-model");
       var t = !1,
         a = 0,
         r = null,
         n = null,
         loop = null, envTarget = null, io = null, inView = true;
-      function sheetOpen() { return !inView || document.hidden || document.documentElement.classList.contains("mp-pay-open"); }
+      function sheetOpen() { return !inView || document.hidden || (!mini && document.documentElement.classList.contains("mp-pay-open")); }
       var painted = false, still = e.querySelector("[data-mask-still]");
       function noteReady() {
         if (painted) return;
         painted = true;
         n.domElement.style.visibility = "";
-        if(still)still.remove();
+        if(mini)e.setAttribute("data-checkout-model-ready","");else if(still)still.remove();
         try { window.dispatchEvent(new Event("mp-3d-ready")); } catch (_) {}
       }
       function kickLoop() {
@@ -26,6 +27,7 @@ var MPMask3D = (function () {
       window.addEventListener("mp-pay-open", kickLoop);
       document.addEventListener("visibilitychange", kickLoop);
       function o() {
+        if(mini){e.removeAttribute("data-checkout-model-ready");n?.domElement.remove();return;}
         t || (e.innerHTML = '<img src="/img/mask-stage-studio.webp" alt="V_V Mask">');
       }
       return (
@@ -66,6 +68,7 @@ var MPMask3D = (function () {
                     // Fit the full rotation sphere plus the vertical idle motion.
                     if (radius) o = (radius + .035) * 1.035 / Math.sin(Math.atan(r * Math.min(1, d.aspect)));
                     (d.position.set(0, 0, o), d.updateProjectionMatrix());
+                    if(mini)kickLoop();
                   }
                   (h(), window.ResizeObserver && (r = new ResizeObserver(h)).observe(e));
                   var f = new i.DirectionalLight(0xfff0e4, u ? 2.1 : 1.9);
@@ -595,6 +598,7 @@ var MPMask3D = (function () {
                           ($e = e.clientY),
                           (et = t),
                           (tt = t));
+                        if(mini)kickLoop();
                       }
                     }),
                     at.addEventListener("pointerup", rt),
@@ -602,19 +606,20 @@ var MPMask3D = (function () {
                   var nt = new i.Clock();
                   function ot() {
                     loop = ot;
+                    a=0;
                     if (t) return;
                     if (sheetOpen()) { a = 0; return; }
-                    a = requestAnimationFrame(ot);
+                    if(!mini)a = requestAnimationFrame(ot);
                     if (1) {
                       var e = nt.getElapsedTime();
-                      if (!Ke)
+                      if (!Ke&&!mini)
                         ((Ne += Je),
                           (Je *= 0.955),
                           (_e += qe = 0.9 * (qe + 0.045 * (We - _e))),
                           performance.now() - tt > 2600 && Math.abs(Je) < 0.002 && (Ne += 0.0035));
                       (R.rotation.set(_e, Ne, 0),
-                        (R.position.y = 0.035 * Math.sin(1.15 * e)),
-                        (R.rotation.z = 0.008 * Math.sin(0.7 * e)),
+                        (R.position.y = mini?0:0.035 * Math.sin(1.15 * e)),
+                        (R.rotation.z = mini?0:0.008 * Math.sin(0.7 * e)),
                         n.render(p, d),
                         noteReady());
                     }
@@ -630,6 +635,7 @@ var MPMask3D = (function () {
                   });
                   h();
                   textures.onLoad=function(){if(t)return;if(failedTextures){o();return;}ot();};
+                  if(mini)at.addEventListener("webglcontextlost",function(){if(!t)o();},{once:true});
                 })(i[0], i[1].RoomEnvironment, i[2].mergeVertices);
               } catch (e) {
                 o();
@@ -646,6 +652,7 @@ var MPMask3D = (function () {
           if (r && r.disconnect(), n)
             try {
               n.dispose();
+              if (mini)n.forceContextLoss();
             } catch (e) {}
           e.innerHTML = "";
         }
