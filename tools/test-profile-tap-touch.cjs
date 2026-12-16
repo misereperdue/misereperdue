@@ -5,6 +5,7 @@ const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('fs'),path=
 const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com',OUT=process.env.MP_TEST_ARTIFACTS||'/tmp/mp-profile-tap-touch';fs.mkdirSync(OUT,{recursive:true});
 const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.mp4':'video/mp4'};
 const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true,bio:'Hello there',createdAt:Date.now()-9e9};
+other.powersOn=['heart'];
 const dm={id:'swipe-dm',kind:'dm',members:[me,other],lastTs:0};
 const th={id:'t1',title:'Hello',pinned:false,content:'<p>x</p>',author:'other',createdAt:Date.now()-9e4,lastActivity:Date.now()-3e3,category:'general',tags:[],excerpt:'x',replies:[]};
 (async()=>{const KIND=process.env.MP_BROWSER||'webkit';const browser=await pw[KIND].launch(KIND==='chromium'?{executablePath:process.env.MP_CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']}:{});
@@ -22,6 +23,7 @@ for(const theme of ['dark','light']){
   if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'}});
   if(u.pathname.startsWith('/api/avatarimg/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};
   if(u.pathname==='/api/dms')d=r.request().method()==='POST'?{ok:true,thread:dm}:{ok:true,threads:[dm]};
+  else if(u.pathname==='/api/online')d={ok:true,users:[other,me,{username:'sample3'},{username:'sample4'}]};
   else if(u.pathname==='/api/dms/swipe-dm/messages')d={ok:true,thread:dm,messages:[]};
   else if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'hello from the feed',media:[],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:u.pathname.endsWith('/tester')?me:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};else if(u.pathname==='/api/forum/categories')d={ok:true,categories:[{id:'general',name:'General'}]};else if(u.pathname==='/api/forum/threads')d={ok:true,threads:[th,{...th,id:'t2',title:'Two'}]};else if(u.pathname.startsWith('/api/forum/thread/'))d={ok:true,thread:th,replies:[]};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
@@ -43,6 +45,12 @@ for(const theme of ['dark','light']){
  },{dy,dx});
  await p.goto(ORIGIN+'/#journal');
  await p.locator('.dmx-globe-row').click();
+ const globeFaces=p.locator('.dmx-room-faces .dmx-room-avatar');
+ await globeFaces.nth(2).waitFor();
+ assert.equal(await p.locator('.dmx-room-extra').innerText(),'+1');
+ const faceRects=await globeFaces.evaluateAll(nodes=>nodes.map(e=>[e.getBoundingClientRect().x,e.getBoundingClientRect().right]));
+ assert.ok(faceRects[1][0]<faceRects[0][1]&&faceRects[2][0]<faceRects[1][1]);
+ await p.locator('.dmx-room-nav').screenshot({path:`${OUT}/globe-stack-${theme}.png`});
  const own=p.locator('#chat .chat-msg[data-user=tester] .chat-avatar-wrap').first();
  await own.waitFor();assert.equal(await own.getAttribute('role'),null);
  await tap(own);
@@ -61,6 +69,9 @@ for(const theme of ['dark','light']){
  await tap(p.locator('.dmx-room-back'));
  await tap(p.locator('[data-open="swipe-dm"]'));
  const dmAvatar=p.locator('.dmx-head-avatar[data-user=other]');
+ const badge=p.locator('.dmx-solo-meta > b + .dmx-solo-badge');
+ await badge.getByRole('img',{name:'Sacred heart charm'}).waitFor();
+ await p.locator('.dmx-solo-head').screenshot({path:`${OUT}/solo-badge-${theme}.png`});
  assert.equal(await p.locator('.dmx-head-avatar[data-user=tester]').count(),0);
  await tap(dmAvatar);await head.waitFor();
  assert.equal(await root.getAttribute('data-dismiss-direction'),'up');

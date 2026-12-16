@@ -98,13 +98,13 @@
     page.className="mp-checkout-page";
     page.setAttribute("aria-labelledby",headingId);
     page.dataset.product=title.toLowerCase();
-    page.innerHTML='<header class="mp-checkout-head"><button type="button" aria-label="Back">'+back+'</button><h1 id="'+headingId+'" tabindex="-1">Checkout</h1><span aria-hidden="true"></span></header><div class="pay"></div>';
+    page.innerHTML='<header class="mp-checkout-head"><button type="button" aria-label="Back">'+back+'</button><h1 id="'+headingId+'" tabindex="-1">Checkout</h1><span aria-hidden="true"></span></header><div class="mp-checkout-scroll"><div class="pay"></div></div>';
     var body=page.querySelector(".pay"), heading=page.querySelector("h1"), button=page.querySelector("button");
     document.body.appendChild(page);
     held.forEach(function(entry){entry[0].inert=true;});
     document.documentElement.classList.add("mp-pay-open","mp-pay-page-open");
     window.dispatchEvent(new Event("mp-pay-open"));
-    var api={body:body, close:close, resize:fitViewport};
+    var api={body:body, close:close, resize:fitViewport, onClose:null};
     current=api;
     var detachKeyboard=keepFieldInView(api);
     function fitViewport() {
@@ -116,7 +116,7 @@
       window.removeEventListener("popstate",pop);window.removeEventListener("hashchange",pop);window.removeEventListener("resize",fitViewport);
       if(window.visualViewport){visualViewport.removeEventListener("resize",fitViewport);visualViewport.removeEventListener("scroll",fitViewport);}
       document.removeEventListener("keydown",key,true);
-      detachKeyboard();page.remove();
+      detachKeyboard();if(api.onClose)api.onClose();page.remove();
       held.forEach(function(e){e[0].inert=e[1];});
       document.documentElement.classList.remove("mp-pay-open","mp-pay-page-open");
       window.dispatchEvent(new Event("mp-pay-open"));
@@ -150,7 +150,6 @@
       var source=previousFocus?.getBoundingClientRect?.(),lift=source?Math.max(8,Math.min(22,source.top*.065)):14;
       var easing="cubic-bezier(.22,.75,.18,1)";
       // The surface is opaque from the first frame; only the contents travel.
-      page.querySelector(".mp-checkout-head").animate([{opacity:.45,transform:"translateY("+Math.round(lift*.55)+"px)"},{opacity:1,transform:"none"}],{duration:220,easing:easing});
       body.animate([{opacity:.35,transform:"translateY("+Math.round(lift)+"px)"},{opacity:1,transform:"none"}],{duration:270,easing:easing});
     }
     return api;
@@ -338,12 +337,51 @@
     var count = !left ? "" : buy === left ? "All " + left : buy + " of " + left;
     var star = '<svg viewBox="2.3 2.3 19.4 18.5" aria-hidden="true"><path fill="currentColor" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/></svg>';
     var tick = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-    return '<p class="pay-pow-h">Enough to purchase these powers' + (count ? "<span>" + count + "</span>" : "") + "</p>" +
-      '<div class="pay-pow-row">' + can.map(function (x) {
+    return '<div class="pay-pow-head"><h2 class="pay-pow-h" id="pay-pow-title">Powers you can buy' + (count ? " <span>· " + count + "</span>" : "") + '</h2><button type="button" class="pay-pow-motion" hidden></button></div>' +
+      '<div class="pay-pow-row" tabindex="0" role="group" aria-label="Swipe to browse affordable Powers">' + can.map(function (x) {
         var ico = (window.MPPowerIcon && MPPowerIcon(x.id)) || esc(x.icon || ""), own = !!owned[x.id];
         return '<span class="pay-pow-chip' + (own ? " is-own" : "") + '" data-pw="' + esc(x.id) + '"><span class="pay-pow-ico">' + ico + "</span><b>" + esc(window.MPPowerName ? MPPowerName(x.id, x.name) : x.name) + "</b><small>" +
           (own ? tick + "Owned" : star + Number(x.price).toLocaleString("en-US")) + "</small></span>";
       }).join("") + "</div>";
+  }
+  function wirePowersRoll(zone, state) {
+    var track = zone.querySelector(".pay-pow-row"), button = zone.querySelector(".pay-pow-motion");
+    if (!track || !button) return function () {};
+    var mq = matchMedia("(prefers-reduced-motion: reduce)"), hover = false, resumeAt = 0;
+    var visible = true, timer = 0, ro, io;
+    function update() {
+      var canMove = !mq.matches && track.scrollWidth > track.clientWidth + 2;
+      button.hidden = !canMove;
+      button.setAttribute("aria-label", state.paused ? "Play Powers carousel" : "Pause Powers carousel");
+      button.innerHTML = state.paused ? ico('<path d="m9 6 10 6-10 6Z"/>') : ico('<path d="M9 5v14m6-14v14"/>');
+      clearTimeout(timer);
+      if (canMove && visible && !state.paused && !document.hidden) timer = setTimeout(advance, 3600);
+    }
+    function advance() {
+      if (!zone.isConnected) return stop();
+      if (!hover && document.activeElement !== track && Date.now() >= resumeAt) {
+        var max = track.scrollWidth - track.clientWidth;
+        var next = Array.from(track.children).map(function (node) { return node.offsetLeft; })
+          .find(function (left) { return left > track.scrollLeft + 6; });
+        track.scrollTo({left:track.scrollLeft >= max - 4 || next == null ? 0 : Math.min(max, next), behavior:"smooth"});
+      }
+      update();
+    }
+    function stop() {
+      clearTimeout(timer); if (io) io.disconnect(); if (ro) ro.disconnect();
+      mq.removeEventListener?.("change",update);
+      document.removeEventListener("visibilitychange",update);
+    }
+    track.addEventListener("pointerdown",function () { resumeAt = Date.now() + 8000; },{passive:true});
+    track.addEventListener("pointerenter",function (e) { hover = e.pointerType === "mouse"; });
+    track.addEventListener("pointerleave",function () { hover = false; });
+    button.onclick = function () { state.paused = !state.paused; update(); };
+    if (window.IntersectionObserver) { io = new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; update(); }); io.observe(zone); }
+    if (window.ResizeObserver) { ro = new ResizeObserver(update); ro.observe(track); }
+    mq.addEventListener?.("change",update);
+    document.addEventListener("visibilitychange",update);
+    update();
+    return stop;
   }
   function cutImg(name) { return "/img/products/cut/" + name + "-" + (isDark() ? "dark" : "light") + ".webp?v=1"; }
   function starsImg(pack) { return cutImg("stars-" + pack); }
@@ -372,6 +410,17 @@
     /* Tax follows the buyer's billing country + postal code (IP location is unreliable, e.g. iCloud Private Relay).
        Remembered on this device; paying waits until it is filled in. */
     var loc = savedLoc(), code = "", codeErr = "", codeBad = "";
+    var rollState = {paused:false}, stopRoll = function () {};
+    sh.onClose = function () { stopRoll(); clearTimeout(holdT); };
+    function paintPowers(p) {
+      var zone = b.querySelector(".pay-powers-lead");
+      if (!zone) return;
+      stopRoll();
+      var html = powHtml(p,powJ);
+      zone.innerHTML = html;
+      zone.hidden = !html;
+      if (html) stopRoll = wirePowersRoll(zone,rollState);
+    }
     if (!vip) powersCat();
     /* Stripe's script (after the config) and the server's quote load side by side */
     sp = config().then(function (cfg) {
@@ -397,16 +446,17 @@
         var r = all[0];
         if (my !== gen || !b.isConnected) return;
         if (r.status === 400 && r.j && r.j.promo === "invalid") { codeErr = "That code isn't valid"; codeBad = code; code = ""; return start(p); }
-        if (r.status !== 200 || !r.j.clientSecret) return failView(sh, r.status === 401 ? "Sign in, then try again." : r.j.error);
+        if (r.status !== 200 || !r.j.clientSecret) { stopRoll(); return failView(sh, r.status === 401 ? "Sign in, then try again." : r.j.error); }
         render(r.j, p);
       });
     }
     function render(d, p) {
       quotePending = false;
+      stopRoll();
       var name = labelFor(p), have = locOk(loc);
       /* Keep the scroll height while Stripe remounts on a quote change. */
       if (b.querySelector(".pay-wallet")) { clearTimeout(holdT); b.style.minHeight = b.offsetHeight + "px"; holdT = setTimeout(function () { b.style.minHeight = ""; }, 1200); }
-      b.innerHTML = orderOpen(1) +
+      b.innerHTML = (vip ? "" : '<section class="pay-powers-lead" aria-labelledby="pay-pow-title" hidden></section>') + orderOpen(1) +
         '<div class="pay-hero">' + orderItem(name, detail, digitalArt(vip, p), '', vip ? 'is-vip-preview' : 'is-stars-preview') + '</div>' +
         (vip ? "" : '<div class="pay-packs" role="radiogroup" aria-label="Pack">' + PACKS.map(function (n) {
           return '<button type="button" role="radio" aria-checked="' + (n === p) + '" class="' + (n === p ? "is-on" : "") + '" data-pack="' + n + '">' + n.toLocaleString("en-US") + "</button>";
@@ -418,11 +468,20 @@
         totalRow(d.total, have ? "Total" : "Estimated total") + '</section>' +
         '<section class="pay-billing" aria-labelledby="pay-billing-title"><h2 id="pay-billing-title" class="pay-section-title">Billing details</h2>' + locHtml(loc, emailDraft) + '</section>' +
         PAY_HTML +
-        (vip ? '<p class="pay-fine">Renews automatically at ' + money(d.total) + " every 30 days until you cancel. Cancel anytime from your profile; VIP stays on until the end of the period you paid for.</p>" : '') +
-        (vip ? "" : '<details class="pay-pow-more" hidden><summary>What you can unlock with Stars</summary><div class="pay-pow" aria-live="polite">' + powHtml(p, powJ) + '</div></details>');
-      var extra = b.querySelector(".pay-pow-more");
-      if (extra && powJ) extra.hidden = !extra.querySelector(".pay-pow").textContent.trim();
-      if (!vip && !powJ) powersCat().then(function (j) { powJ = j; var box = b.querySelector(".pay-pow"); if (box && box.isConnected) { var on = b.querySelector("[data-pack].is-on"); box.innerHTML = powHtml(on ? +on.dataset.pack : p, j); box.parentElement.hidden = !box.textContent.trim(); sh.resize(); } });
+        (vip ? '<p class="pay-fine">Renews automatically at ' + money(d.total) + " every 30 days until you cancel. Cancel anytime from your profile; VIP stays on until the end of the period you paid for.</p>" : '');
+      if (!vip) {
+        if (powJ) paintPowers(p);
+        else {
+          var zone = b.querySelector(".pay-powers-lead");
+          powersCat().then(function (j) {
+            powJ = j;
+            if (zone && zone.isConnected) {
+              var selected = b.querySelector("[data-pack].is-on");
+              paintPowers(selected ? +selected.dataset.pack : p);
+            }
+          });
+        }
+      }
       codeErr = ""; codeBad = "";
       wireCode(b, function (c) { code = c; var big = b.querySelector(".pay-big"); if (big) big.outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>'; start(p); });
       wireLoc(b, loc, function (next) { loc = next; saveLoc(next); var big = b.querySelector(".pay-big"); if (big) big.outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>'; start(p); });
@@ -432,7 +491,7 @@
           if (n === p) return;
           haptic(8);
           b.querySelectorAll("[data-pack]").forEach(function (x) { x.classList.toggle("is-on", x === el); x.setAttribute("aria-checked", x === el); });
-          var pw = b.querySelector(".pay-pow"); if (pw && powJ) pw.innerHTML = powHtml(n, powJ);
+          if (powJ) paintPowers(n);
           b.querySelector(".pay-big").outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>';
           start(n);
         };
@@ -485,7 +544,7 @@
   }
   function codeHtml(applied, msg, bad) {
     if (applied) return '<div class="pay-promo is-applied"><p><b>' + esc(applied) + '</b> applied</p><button type="button" class="pay-promo-action" data-promo-remove>Remove</button></div>';
-    return '<div class="pay-promo"><button type="button" class="pay-promo-action pay-promo-toggle mp-cd-box" aria-controls="pay-promo-fields" aria-expanded="' + !!msg + '">Add promo code</button>' +
+    return '<div class="pay-promo"><button type="button" class="pay-promo-action pay-promo-toggle" aria-controls="pay-promo-fields" aria-expanded="' + !!msg + '"><span class="mp-cd-box">Add promo code</span></button>' +
       '<div id="pay-promo-fields" class="pay-promo-fields"' + (msg ? '' : ' hidden') + '><input class="pay-f" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="40" aria-label="Promo code" placeholder="Promo code" value="' + esc(bad || '') + '"' +
       (msg ? ' aria-invalid="true" aria-describedby="pay-promo-error"' : '') + '><button class="pay-promo-action" type="button" data-promo-apply>Apply</button>' +
       '<p class="pay-promo-error" id="pay-promo-error" role="alert">' + esc(msg || '') + '</p></div></div>';

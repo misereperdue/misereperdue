@@ -674,7 +674,7 @@
       var key=JSON.stringify([shown.map(function(m){return [m.username,avUrl(m)];}),extra]);
       if(room._dmxPresenceKey!==key){
         room._dmxPresenceKey=key;
-        room.innerHTML='<span class="dmx-room-faces" aria-hidden="true">'+shown.map(function(m){return av(m,22);}).join("")+'</span>'+
+        room.innerHTML='<span class="dmx-room-faces" aria-hidden="true">'+shown.map(function(m){return av(m,22,"dmx-room-avatar");}).join("")+'</span>'+
           (extra>0?'<span class="dmx-room-extra" aria-hidden="true">+'+extra+'</span>':"")+
           '<i class="dmx-presence-dot'+(visible.length?' is-live':'')+'" aria-hidden="true"></i>';
         room.setAttribute("role","img");
@@ -941,6 +941,28 @@
     }).catch(function(){if(initial&&current()){clearChatSkeleton();toast("Couldn’t load messages yet. Retrying…");}}).finally(function(){if(historyRequest===req)historyRequest=null;});
     historyRequest=req;return req.promise;
   }
+  var soloBadges = new Map();
+  function readSoloBadge(peer, threadId) {
+    var name = low(peer && peer.username);
+    if (!name || !C().nameBadgeHTML) return "";
+    var entry = soloBadges.get(name);
+    if (entry?.pending || (entry && Date.now() < entry.until)) return entry.html;
+    var html = entry?.html || C().nameBadgeHTML(peer);
+    entry = {html:html,pending:true,until:0};
+    soloBadges.set(name,entry);
+    if (soloBadges.size > 80) soloBadges.delete(soloBadges.keys().next().value);
+    api("/api/user/"+encodeURIComponent(name)).then(function (r) {
+      if (!r?.ok || low(r.user?.username) !== name) throw Error();
+      entry.html = C().nameBadgeHTML(r.user);
+      entry.until = Date.now()+90e3;
+    }).catch(function () { entry.until = Date.now()+30e3; }).finally(function () {
+      entry.pending = false;
+      // Update only the current single-peer header, never a thread that has since replaced it.
+      var t = thread(S.cur);
+      if (S.cur === threadId && t?.kind !== "group" && low(others(t||{}).at(0)?.username) === name) renderHead(true);
+    });
+    return html;
+  }
   function renderHead(skipFilter) {
     var t = thread(S.cur), h = pane && pane.querySelector(".dmx-head-row");
     if (!t || !h) return;
@@ -951,10 +973,11 @@
     var online=presence||peers.every(function(m){return typeof m.online==="boolean";})
       ? peers.filter(function(m){return presence?presence.has(low(m.username)):m.online===true&&m.status!=="invisible";}).length : null;
     var groupStats=memberText+(online!==null?", "+online+" online":"");
+    var nameBadge = !g && readSoloBadge(o1,t.id);
     var heading=g?'<span class="dmx-head-t"><b>'+esc(title(t))+'</b><small class="dmx-group-counts" aria-label="'+groupStats+'">'+
       '<span class="dmx-count-members" aria-hidden="true">'+(window.MPGlassIcon?.('people')||I.group)+members+'</span>'+
       (online!==null?'<span class="dmx-count-online" aria-hidden="true"><i class="dmx-presence-dot'+(online>0?' is-live':'')+'"></i>'+online+'</span>':"")+'</small></span>':
-      '<span class="dmx-head-t dmx-solo-meta"><b>'+esc(title(t))+'</b><span class="dmx-solo-chips">'+
+      '<span class="dmx-head-t dmx-solo-meta"><b>'+esc(title(t))+'</b><span class="dmx-solo-badge" hidden></span><span class="dmx-solo-chips">'+
         (o1?.numId!=null?'<small class="mp-cd-box dmx-solo-chip dmx-solo-id" aria-label="User ID '+esc(o1.numId)+'">#'+esc(o1.numId)+'</small>':"")+
         '<span class="mp-cd-box dmx-solo-chip dmx-solo-status" role="img" aria-label="'+label+'" title="'+label+'"><i class="dmx-presence-dot'+(person?' is-live':'')+'" data-status="'+esc(status)+'" aria-hidden="true"></i></span></span></span>';
     var key=t.id+":"+headAvatars(t)+":"+heading+":"+g+":"+open;
@@ -968,6 +991,12 @@
         (g?'<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options" aria-expanded="'+open+'">'+I.down+'</button>':"")+
         notifyBell(t.id,t.notificationsMuted);
       if(old===focus)h.querySelector(".dmx-notify")?.focus({preventScroll:true});
+    }
+    var badge = h.querySelector(".dmx-solo-badge");
+    if (badge && badge._markup !== nameBadge) {
+      badge._markup = nameBadge;
+      badge.innerHTML = nameBadge || "";
+      badge.hidden = !nameBadge;
     }
     paintNotifyBell(h.querySelector(".dmx-notify"),t.id,t.notificationsMuted);
     var hd = pane.querySelector(".dmx-head.open");
