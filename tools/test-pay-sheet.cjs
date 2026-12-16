@@ -108,7 +108,7 @@ const sheet = (p) => p.locator('.mp-checkout-page .pay');
   await postal.tap();assert.equal(await postal.evaluate(el=>el===document.activeElement),true,'a deliberate tap still focuses the input');
   await postal.blur();
   const starsIntent = calls.find((x) => x.path === '/api/stripe/intent');
-  assert.equal(starsIntent.auth, 'Bearer test-only'); assert.equal(starsIntent.body.product, 'stars');
+  assert.equal(starsIntent.auth, 'Bearer test-only'); assert.equal(starsIntent.body.product, 'stars'); assert.deepEqual(starsIntent.body.loc,{country:'CA',postal:'M5H 1A1'});
   const pack0 = starsIntent.body.pack;
   assert.match(await text(sheet(p).locator('.pay-hero')), /Stars/i);
   assert.equal(await sheet(p).locator('.pay-packs [aria-checked="true"]').count(), 1);

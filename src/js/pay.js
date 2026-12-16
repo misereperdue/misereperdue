@@ -368,7 +368,10 @@
     var detail = vip ? "Membership · renews every 30 days" : "Digital delivery to your account";
     b.innerHTML = orderOpen(1) + '<div class="pay-hero">' + orderItem(labelFor(pack), detail, digitalArt(vip, pack), '', vip ? 'is-vip-preview' : 'is-stars-preview') +
       '</div><div class="pay-row is-total"><span>Total</span><span class="pay-big is-wait"><span class="btn-spin"></span></span></div></section>';
-    var stripe = null, sp = null, gen = 0, seen = {}, holdT = 0, powJ = null, emailDraft = savedMail();
+    var stripe = null, sp = null, gen = 0, seen = {}, holdT = 0, powJ = null, emailDraft = savedMail(), quotePending = true;
+    /* Tax follows the buyer's billing country + postal code (IP location is unreliable, e.g. iCloud Private Relay).
+       Remembered on this device; paying waits until it is filled in. */
+    var loc = savedLoc(), code = "", codeErr = "", codeBad = "";
     if (!vip) powersCat();
     /* Stripe's script (after the config) and the server's quote load side by side */
     sp = config().then(function (cfg) {
@@ -379,10 +382,11 @@
       if (b.isConnected) failView(sh, e && e.off ? "Payments are paused right now. Please try again later." : "Couldn't load the payment form. Check your connection and try again.");
     });
 
-    /* Tax follows the buyer's billing country + postal code (IP location is unreliable, e.g. iCloud Private Relay).
-       Remembered on this device; paying waits until it is filled in. */
-    var loc = savedLoc(), code = "", codeErr = "", codeBad = "";
     function start(p) {
+      quotePending = true;
+      var go = b.querySelector(".pay-go"), wallet = b.querySelector(".pay-wallet");
+      if (go) go.disabled = true;
+      if (wallet) { wallet.inert = true; wallet.classList.add("is-off"); }
       var my = ++gen, body = vip ? { product: "vip" } : { product: "stars", pack: p };
       if (locOk(loc)) body.loc = loc;
       if (code) body.code = code;
@@ -398,6 +402,7 @@
       });
     }
     function render(d, p) {
+      quotePending = false;
       var name = labelFor(p), have = locOk(loc);
       /* Keep the scroll height while Stripe remounts on a quote change. */
       if (b.querySelector(".pay-wallet")) { clearTimeout(holdT); b.style.minHeight = b.offsetHeight + "px"; holdT = setTimeout(function () { b.style.minHeight = ""; }, 1200); }
@@ -443,6 +448,7 @@
       var block = payBlock(b, sh, elements, {
         clickOptions: function () { return okMail(mailIn && mailIn.value.trim()) ? {} : { emailRequired: true }; },
         pay: function (kind, ev) {
+          if (quotePending) return Promise.resolve(false);
           err.textContent = "";
           var mail = (mailIn && mailIn.value.trim()) || (ev && ev.billingDetails && ev.billingDetails.email) || "";
           if (!okMail(mail)) {
