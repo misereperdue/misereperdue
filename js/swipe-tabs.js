@@ -226,6 +226,10 @@
     var flick = performance.now() - st.at < 95 && Math.abs(st.velocity) > .44 && Math.sign(st.velocity) === Math.sign(st.dx);
     if (!st.locked || !target || panel() !== st.p || key(st.p) !== st.pageKey || (Math.abs(st.dx) < threshold && !(Math.abs(st.dx) >= 32 && flick))) { settle(st); return; }
     if ((st.backOnly && !target.back) || blocked(target.back && (st.detail==="room" || st.detail==="dm"))) { settle(st); return; }
+    if (target.back && (st.detail === "room" || st.detail === "dm") && !RM.matches && window.MPDM?.finishSwipeBack?.()) {
+      clearDrag(st); clearEffects();
+      return;
+    }
     clearDrag(st); clearEffects();
     swiping = true;
     try {

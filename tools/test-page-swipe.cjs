@@ -6,7 +6,15 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
 (async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch() : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  const installed=!!process.env.MP_STANDALONE;
  const c=await browser.newContext({viewport:{width:installed?375:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true,serviceWorkers:'block'});const errors=[],reacts=[];
- await c.addInitScript(installed=>{ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
+ await c.addInitScript(installed=>{
+ window.__backMotions=[];
+ const animate=Element.prototype.animate;
+ Element.prototype.animate=function(...args){
+   const a=animate.apply(this,args);
+   if(this.matches('#chat .chat-msgs,#chat .dmx-inbox'))window.__backMotions.push({a,at:performance.now()});
+   return a;
+ };
+if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
  await c.routeWebSocket(/api\.misereperdue\.com/,s=>{setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there',ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{}})),40);});
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
@@ -113,6 +121,22 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  await p.locator('#chat > .dmx-pane > .dmx-inbox .dmx-inbox-filters').waitFor({state:'visible'});
  await chats('all');
  assert.equal(await p.locator('.dmx-back-under').count(),0,'only the live inbox remains after release');
+ const release=await p.evaluate(()=>{
+   const out=window.__backMotions.find(x=>x.a.id==='dm-swipe-release');
+   const inbound=window.__backMotions.find(x=>x.a.id==='dm-chat-return');
+   if(!out || !inbound)return {out:!!out,inbound:!!inbound};
+   const f=out.a.effect.getKeyframes();
+   return {out:true,inbound:true,duration:out.a.effect.getTiming().duration,
+     elapsed:inbound.at-out.at,inDuration:inbound.a.effect.getTiming().duration,
+     from:parseFloat(f[0].translate),to:parseFloat(f.at(-1).translate)};
+ });
+ if(!reduce){
+   assert.ok(release.out && release.inbound,'release must animate both sides of the handoff: '+JSON.stringify(release));
+   assert.ok(release.elapsed>=release.duration-24,'the inbox starts only after the chat finishes: '+JSON.stringify(release));
+   assert.ok(release.from>24 && release.to>release.from && release.to-release.from<=18,'release continues the existing drag without a page slide');
+   assert.ok(release.inDuration>=300,'the inbox has enough time to settle visibly');
+ }else assert.deepEqual(release,{out:false,inbound:false});
+
  await p.waitForTimeout(380);
  assert.equal(await p.locator('#chat .chat-msgs').evaluate(el=>el.style.translate),'','drag styles are removed after Back');
  // A canceled swipe settles without leaving the conversation.
