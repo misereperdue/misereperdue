@@ -7772,6 +7772,7 @@
       Et().then(function (subscription) { if (!pushChanged) { setPush(!!subscription); if (subscription) loadPushChoices(); } });
       pushToggle.addEventListener("click", async function () {
         if (pushBusy) return;
+        var token = d, account = mpPushAccount(), generation = mpPushGeneration;
         var on = !pushOn;
         pushChanged = true; pushBusy = true;
         pushStatus.textContent = ""; pushToggle.setAttribute("aria-busy","true");
@@ -7784,9 +7785,10 @@
           }
           if (await Notification.requestPermission() !== "granted") throw new Error("Allow notifications in device settings.");
           var registration = await navigator.serviceWorker.ready;
-          var subscription = await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:xt(Ct)});
-          var result = await E("/api/push/subscribe",{method:"POST",body:{subscription:subscription.toJSON()}});
-          if (!result?.ok) throw new Error(result?.error || "Couldn’t save push settings.");
+          if (!account || token !== d || account !== mpPushAccount() || generation !== mpPushGeneration) return;
+          var subscription = await registration.pushManager.getSubscription() ||
+            await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:xt(Ct)});
+          if (!await mpPushRegister(subscription, account, token, generation, true)) return;
           loadPushChoices();
         } catch (error) {
           setPush(!on); if (pushOn) loadPushChoices(); pushStatus.textContent = error?.message || "Couldn’t update push settings.";
@@ -9838,37 +9840,68 @@
           })
       : Promise.resolve(null);
   }
-  function kt(tok) {
-    // tok given (sign-out): only this device's subscription is removed on the
-    // server, using the captured token. No tok: the notifications toggle (all subs).
-    // serviceWorker.ready never settles without a registered SW, so sign-out
-    // waits at most 1.5 s for it (then /api/logout still runs).
-    var sub =
-      tok !== void 0
-        ? Promise.race([
-            Et(),
-            new Promise(function (t) {
-              setTimeout(function () {
-                t(null);
-              }, 1500);
-            }),
-          ])
-        : Et();
-    return sub.then(function (e) {
-      var t = Promise.resolve(),
-        ep = e && e.endpoint;
-      if (tok !== void 0 && !ep) return null;
-      return (
-        e && (t = e.unsubscribe()),
-        t
-          .catch(function () {})
-          .then(function () {
-            return tok !== void 0
-              ? E("/api/push/unsubscribe", { method: "POST", body: { endpoint: ep }, token: tok })
-              : E("/api/push/unsubscribe", { method: "POST", body: {} });
-          })
-      );
+  function mpPushAccount() {
+    return s && (s.numId != null ? "id:" + s.numId : s.username ? "user:" + s.username.toLowerCase() : null);
+  }
+  var mpPushDeviceKey = "mp-push-device-v1", mpPushRepair = null, mpPushSynced = null, mpPushGeneration = 0;
+  function mpPushDeviceAccount() {
+    try { return localStorage.getItem(mpPushDeviceKey); } catch (e) { return null; }
+  }
+  function mpPushSetDeviceAccount(account) {
+    try {
+      if (account) localStorage.setItem(mpPushDeviceKey, account);
+      else localStorage.removeItem(mpPushDeviceKey);
+    } catch (e) {}
+  }
+  function mpPushStandalone() {
+    return !!navigator.standalone || !!window.matchMedia?.("(display-mode: standalone)").matches;
+  }
+  async function mpPushRegister(subscription, account, token, generation, optedIn) {
+    if (!token || d !== token || mpPushAccount() !== account || generation !== mpPushGeneration) return false;
+    if (!optedIn && mpPushDeviceAccount() !== account) return false;
+    const result = await E("/api/push/subscribe", {
+      method: "POST", body: {subscription: subscription.toJSON()}, token
     });
+    if (!result?.ok) throw new Error(result?.error || "Couldn’t save push settings.");
+    if (d !== token || mpPushAccount() !== account || generation !== mpPushGeneration) return false;
+    if (optedIn) mpPushSetDeviceAccount(account);
+    mpPushSynced = { token, endpoint: subscription.endpoint };
+    return true;
+  }
+  function mpPushReconcile() {
+    const account = mpPushAccount(), token = d, generation = mpPushGeneration;
+    if (!token || !account || mpPushDeviceAccount() !== account || !mpPushStandalone()
+        || window.Notification?.permission !== "granted" || mpPushRepair) return;
+    // Re-register only an existing subscription associated with an explicit opt-in
+    // on this device. Never prompt, create a new subscription, or claim a legacy
+    // browser subscription that might belong to a different account.
+    mpPushRepair = Et().then(function (sub) {
+      if (!sub || mpPushSynced?.token === token && mpPushSynced.endpoint === sub.endpoint) return;
+      return mpPushRegister(sub, account, token, generation, false);
+    }).catch(function () {}).finally(function () { mpPushRepair = null; });
+  }
+  document.addEventListener("mp-auth", mpPushReconcile);
+  window.addEventListener("online", mpPushReconcile);
+  window.addEventListener("pageshow", mpPushReconcile);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") mpPushReconcile();
+  });
+  function kt(tok) {
+    ++mpPushGeneration;
+    mpPushSynced = null;
+    mpPushSetDeviceAccount(null);
+    var token = tok !== void 0 ? tok : d;
+    // Service worker readiness can remain pending; neither sign-out nor a
+    // settings change may remove every subscription because this device lacks one.
+    return Promise.race([Et(), new Promise(function (resolve) { setTimeout(resolve, 1500, null); })])
+      .then(async function (sub) {
+        if (!sub?.endpoint || !token) return;
+        // Wait for any in-flight automatic registration before removing this
+        // endpoint so it cannot resurrect after the user switched push off.
+        if (mpPushRepair) await mpPushRepair;
+        await sub.unsubscribe();
+        await E("/api/push/unsubscribe", { method: "POST", body: { endpoint: sub.endpoint }, token });
+      });
   }
   // Home-screen app only: one soft ask for push after sign-in (subscriptions are
   // per account: /api/push/subscribe needs the bearer token). Never in Safari tabs,
@@ -9934,7 +9967,7 @@
       }),
         card.querySelector(".mp-push-ask-yes").addEventListener("click", function () {
           // requestPermission must run synchronously inside the tap (iOS requires a gesture).
-          var ask;
+          var ask, token = d, account = mpPushAccount(), generation = mpPushGeneration;
           try {
             ask = Notification.requestPermission();
           } catch (e) {
@@ -9947,12 +9980,13 @@
                 return navigator.serviceWorker.ready;
               })
               .then(function (r) {
+                if (!account || token !== d || account !== mpPushAccount() || generation !== mpPushGeneration) return null;
                 return r.pushManager.getSubscription().then(function (sub) {
                   return sub || r.pushManager.subscribe({ userVisibleOnly: !0, applicationServerKey: xt(Ct) });
                 });
               })
               .then(function (sub) {
-                return E("/api/push/subscribe", { method: "POST", body: { subscription: sub.toJSON() } });
+                return sub && mpPushRegister(sub, account, token, generation, true);
               })
               .catch(function () {}));
         }));
