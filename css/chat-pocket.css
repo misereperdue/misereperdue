@@ -20,12 +20,12 @@ html.mp-bnav #chat>.chat-msgs{padding-bottom:calc(var(--chat-base-clear,112px) +
 .mp-ep-search svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .mp-ep-query{width:100%;box-sizing:border-box;margin:1px 0 4px;padding:8px 10px;min-height:36px;border:0;border-radius:var(--r-2);background:var(--fill);color:var(--ink);font:500 16px/1 var(--font)}
 .mp-ep-grid{display:flex;position:relative;align-items:stretch;height:88px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
-.mp-ep-section{display:grid;flex:none;min-width:100%;width:max-content;grid-template-rows:repeat(2,44px);grid-auto-flow:column;grid-auto-columns:var(--ep-cell,44px)}
-.mp-ep-empty{grid-row:1/-1;grid-column:1/span 5;align-self:center;color:var(--muted);font-size:12px;margin:0 8px}
+.mp-ep-section{display:grid;flex:none;width:max-content;grid-template-rows:repeat(2,44px);grid-auto-flow:column;grid-auto-columns:var(--ep-cell,44px)}
+.mp-ep-empty{grid-row:1/-1;grid-column:1/span 2;align-self:center;color:var(--muted);font-size:12px;margin:0 8px}
 .mp-ep-grid button{display:grid;place-items:center;border-radius:var(--r-2);min-width:0;min-height:44px}
 .mp-ep-grid button:active,.mp-ep-search[aria-expanded=true]{background:var(--fill)}
-.mp-ep-art{display:inline-block;width:1.42em;height:1.42em;vertical-align:-.27em;background-size:400% 400%;background-repeat:no-repeat;overflow:hidden;text-indent:-9999px;white-space:nowrap}
-.mp-ep-grid .mp-ep-art{width:31px;height:31px}
+.mp-ep-art{display:inline-block;width:1.52em;height:1.52em;vertical-align:-.29em;background-size:400% 400%;background-repeat:no-repeat;overflow:hidden;text-indent:-9999px;white-space:nowrap}
+.mp-ep-grid .mp-ep-art{width:36px;height:36px}
 .chat-bubble.mp-ep-only .mp-ep-art{width:1.85em;height:1.85em}
 .mp-ep-status{font-size:12px;text-align:center;margin:6px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.mp-ep-cats button,.mp-ep-cats .mp-cd-box{transition:none}}

@@ -32,31 +32,67 @@ fb.setupPost()
 sbix = newTable("sbix")
 strike = Strike(ppem=36, resolution=72)
 atlases = [Image.new("RGBA", (size*cols, size*cols)) for _ in range((len(rows)+per-1)//per)]
+# v61 optics: the belt in particular contained transparent outliers around
+# the real art. Measure the substantial ink, while keeping a soft margin so
+# shadows, stems and fine details are not cut off.
+def optical_crop(art):
+    a = art.getchannel("A")
+    support = a.point(lambda v: 255 if v >= 48 else 0)
+    core = support.getbbox() or art.getbbox()
+    ink = a.crop(core)
+    l,t,r,b = core
+    def bounds(projection):
+        weights=list(projection.getdata())
+        limit=sum(weights)*.003
+        low=0
+        while low<len(weights)-1 and limit>weights[low]:
+            limit-=weights[low]
+            low+=1
+        limit=sum(weights)*.003
+        high=len(weights)
+        while high>low+1 and limit>weights[high-1]:
+            high-=1
+            limit-=weights[high]
+        return low,high
+    x,X=bounds(ink.resize((ink.width,1),Image.Resampling.BOX))
+    y,Y=bounds(ink.resize((1,ink.height),Image.Resampling.BOX))
+    margin=max(2,round(max(ink.size)*.016))
+    return art.crop((max(0,l+x-margin),max(0,t+y-margin),min(art.width,l+X+margin),min(art.height,t+Y+margin)))
+
+def center_of_ink(piece):
+    a=piece.getchannel("A").point(lambda v: 0 if v<32 else v)
+    def center(projection, extent):
+        bins=list(projection.getdata())
+        return sum((i+.5)*v for i,v in enumerate(bins))/sum(bins) if sum(bins) else extent*.5
+    return center(a.resize((a.width,1),Image.Resampling.BOX),a.width),center(a.resize((1,a.height),Image.Resampling.BOX),a.height)
+
 with ZipFile(sys.argv[1]) as z:
     assert set(z.namelist()) == {r[0] + ".png" for r in rows}, "wrong version of emoji pack"
     for i, (file, label, category, aliases) in enumerate(rows):
         art=Image.open(io.BytesIO(z.read(file+".png"))).convert("RGBA")
-        # Use the original art, trimming only transparent margins.
-        crop=art.crop(art.getbbox())
-        # Sparser silhouettes need more visual weight than round, full
-        # silhouettes at the same em size (caps, vehicles and thin bands).
+        crop=optical_crop(art)
         density=ImageStat.Stat(crop.getchannel("A")).mean[0]/255
         ratio=min(crop.size)/max(crop.size)
-        lift=max(0,min(6,round(7*(.78-density)+8*(.72-ratio))))
-        for dim in (size,54):
+        # Keep proportions. Give lighter/thinner art slightly more room
+        # than already-heavy circles like the tennis ball.
+        lift=max(0,min(7,round(7*(.84-density)+8*(.75-ratio))))
+        tune={"LV-Belt":4,"Yankees":2,"Blue-Jays":2,"AP-Swatch":2,"Chanel-Ball":-2}.get(file,0)
+        for dim in (size,60):
             piece=crop.copy()
-            target=(size-5+min(4,lift)) if dim==size else 46+lift
+            target=min(55,52+lift//2+tune//2) if dim==size else min(57,48+lift+tune)
             piece.thumbnail((target,target),Image.Resampling.LANCZOS)
-            # Preserve line height and set real character advance from the
-            # painted width rather than adding empty space beside narrow art.
+            cx,cy=center_of_ink(piece)
             if dim!=size:
-                span=max(43,piece.width+3)
+                span=max(45,piece.width+4)
                 fb.font["hmtx"].metrics[ne[i+1]]=(round(span*1000/36),0)
                 tile=Image.new("RGBA",(span,piece.height))
-                tile.alpha_composite(piece,((span-piece.width)//2,0))
+                tile.alpha_composite(piece,(max(0,min(span-piece.width,round(span*.5-cx))),0))
+                # The optical middle (not the PNG canvas) meets the
+                # native emoji center just above the text baseline.
+                baseline=round(13-(piece.height-cy))
             else:
                 tile=Image.new("RGBA",(dim,dim))
-                tile.alpha_composite(piece,((dim-piece.width)//2,(dim-piece.height)//2))
+                tile.alpha_composite(piece,(max(0,min(dim-piece.width,round(dim*.5-cx))),max(0,min(dim-piece.height,round(dim*.5-cy)))))
             if dim==size:
                 entry=i%per
                 atlases[i//per].alpha_composite(tile,((entry%cols)*size,(entry//cols)*size))
@@ -64,7 +100,7 @@ with ZipFile(sys.argv[1]) as z:
                 bits=io.BytesIO()
                 tile.save(bits, "PNG", optimize=True)
                 g=ne[i+1]
-                strike.glyphs[g]=Glyph(glyphName=g,originOffsetX=0,originOffsetY=round(13-piece.height/2),graphicType="png ",imageData=bits.getvalue())
+                strike.glyphs[g]=Glyph(glyphName=g,originOffsetX=0,originOffsetY=baseline,graphicType="png ",imageData=bits.getvalue())
 sbix.strikes={36:strike}
 fb.font["sbix"]=sbix
 fb.font.flavor="woff"
