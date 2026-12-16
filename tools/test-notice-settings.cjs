@@ -52,7 +52,7 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
   const p=await c.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(e.message));
   await p.goto(origin+'/#journal');
   await p.waitForFunction(()=>window.MPChat?.getMe()?.username==='fixture');
-  const title=p.getByRole('heading',{name:'Chats',exact:true});
+  const title=p.getByRole('heading',{name:'Chats',exact:true,level:2});
   await title.waitFor();
   assert.equal(await title.textContent(),'Chats');
   assert.equal(await title.locator('img,svg').count(),0);

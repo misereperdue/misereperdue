@@ -868,8 +868,9 @@
         + (time ? '<small class="dmx-recent-time">' + I.recent + '<span>' + ago(time) + '</span></small>' : '') + (n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span></button>';
     }
     var pins = filtered.filter(t=>prefs.pins.has(t.id));
-    var rows = (pins.length ? '<h3 class="dmx-inbox-pinned">PINNED</h3>' + pins.map(row).join("") : "") +
-      filtered.filter(t=>!prefs.pins.has(t.id)).map(row).join("");
+    var chats = filtered.filter(t=>!prefs.pins.has(t.id));
+    var rows = (pins.length ? '<h3 class="dmx-inbox-section-label">PINNED</h3>' + pins.map(row).join("") : "") +
+      (chats.length ? '<h3 class="dmx-inbox-section-label">Chats</h3>' + chats.map(row).join("") : "");
     var list = pane.querySelector(".dmx-inbox-rows");
     if (!list) {
       var filters = [["all","All",I.globe],["dms","DMs",I.msg],["groups","Groups",I.group]].map(function (item) {
