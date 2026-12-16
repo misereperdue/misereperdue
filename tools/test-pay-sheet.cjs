@@ -42,7 +42,11 @@ async function context(browser, extraInit, arg) {
     else if (u.pathname === '/api/messages') d = { ok: true, messages: [], badges: {} };
     else if (u.pathname === '/api/vip') d = { ok: true, vip: false, status: null, checkoutProvider: 'stripe' };
     else if (u.pathname === '/api/stripe/config') d = { ok: true, enabled: true, publishableKey: 'pk_live_test', currency: 'cad' };
-    else if (u.pathname === '/api/stripe/intent' && body && body.product === 'stars') { const sub = { 500: 499, 1100: 999, 2400: 1999, 6500: 4999 }[body.pack] || 999, tax = Math.round(sub * 0.13); d = { ok: true, clientSecret: 'pi_s_secret_' + body.pack, subtotal: sub, tax, total: sub + tax, product: 'stars_' + body.pack }; }
+    else if (u.pathname === '/api/stripe/intent' && body && body.product === 'stars') {
+      const sub = { 500: 499, 1100: 999, 2400: 1999, 6500: 4999 }[body.pack] || 999;
+      if(body.code&&body.code!=='DEMO'){status=400;d={promo:'invalid'};}
+      else {const disc=body.code?100:0,tax=Math.round((sub-disc)*.13); d={ok:true,clientSecret:'pi_s_secret_'+body.pack,subtotal:sub,tax,total:sub-disc+tax,discount:disc,code:body.code,product:'stars_'+body.pack};}
+    }
     else if (u.pathname === '/api/stripe/intent' && body && body.product === 'vip') d = { ok: true, clientSecret: 'pi_v_secret', subtotal: 499, tax: 65, total: 564, product: 'vip' };
     else if (u.pathname === '/api/stripe/intent' && body && body.quote) d = { ok: true, clientSecret: 'pi_c_secret', total: 19662 };
     else if (u.pathname === '/api/stripe/quote') {
@@ -91,6 +95,18 @@ const sheet = (p) => p.locator('.mp-checkout-page .pay');
   await p.locator('#stars-buy').click();await sheet(p).locator('.fake-ece').waitFor();
   await p.goBack();await page.waitFor({state:'detached'});
   await p.locator('#stars-buy').click();await sheet(p).locator('.fake-ece').waitFor();
+  const postal=sheet(p).getByRole('textbox',{name:'Billing postal code'});
+  await postal.evaluate(el=>{
+    const {left,top}=el.getBoundingClientRect();
+    const touch=(y)=>new Touch({target:el,identifier:1,clientX:left+10,clientY:y});
+    const start=touch(top+10), end=touch(top-90);
+    el.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,cancelable:true,touches:[start],changedTouches:[start]}));
+    el.dispatchEvent(new TouchEvent('touchmove',{bubbles:true,cancelable:true,touches:[end],changedTouches:[end]}));
+    el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,cancelable:true,touches:[],changedTouches:[end]}));
+  });
+  assert.equal(await postal.evaluate(el=>el===document.activeElement),false,'scroll starting over an input must not focus it');
+  await postal.tap();assert.equal(await postal.evaluate(el=>el===document.activeElement),true,'a deliberate tap still focuses the input');
+  await postal.blur();
   const starsIntent = calls.find((x) => x.path === '/api/stripe/intent');
   assert.equal(starsIntent.auth, 'Bearer test-only'); assert.equal(starsIntent.body.product, 'stars');
   const pack0 = starsIntent.body.pack;
@@ -100,13 +116,27 @@ const sheet = (p) => p.locator('.mp-checkout-page .pay');
   assert.equal(await p.evaluate(() => window.__pk), 'pk_live_test');
   await sheet(p).locator('[data-pack="1100"]').click();
   if (pack0 !== 1100) await p.waitForFunction(() => window.__el && window.__el.clientSecret === 'pi_s_secret_1100');
-  await sheet(p).locator('.pay-sub', { hasText: 'CA$9.99 + CA$1.30 tax' }).waitFor();
+  await sheet(p).locator('.pay-totals .pay-row', { hasText: 'CA$1.30' }).waitFor();
   assert.equal(await big(sheet(p).locator('.pay-big')), 'CA$11.29');
   assert.match(await sheet(p).locator('.pay-kick').innerText(), /^1,100 Stars$/i);
   await shot(p, 'stars');
+  const summary=sheet(p).getByRole('region',{name:'Order summary'});
+  const email=sheet(p).getByRole('textbox',{name:'Email for your receipt'});
+  await email.fill('draft@example.com');
+  await summary.getByRole('button',{name:'Add promo code'}).click();
+  let promo=summary.getByRole('textbox',{name:'Promo code'});
+  await promo.fill('NOPE');await summary.getByRole('button',{name:'Apply',exact:true}).click();
+  await summary.getByRole('alert').filter({hasText:"That code isn't valid"}).waitFor();
+  assert.equal(await promo.evaluate(e=>e===document.activeElement),false,'failed requote never summons keyboard');
+  assert.equal(await email.inputValue(),'draft@example.com','unsaved receipt email survives requote');
+  await promo.fill('demo');await summary.getByRole('button',{name:'Apply',exact:true}).click();
+  await summary.locator('.is-discount').filter({hasText:'−CA$1'}).waitFor();
+  assert.equal(await big(summary.locator('.pay-big')),'CA$10.16','discount changes the authoritative fixture total');
+  await summary.getByRole('button',{name:'Remove',exact:true}).click();
+  await summary.getByRole('button',{name:'Add promo code'}).waitFor();
   await sheet(p).locator('[data-pack="2400"]').click();
   await p.waitForFunction(() => window.__el.clientSecret === 'pi_s_secret_2400');
-  await sheet(p).locator('.pay-sub', { hasText: 'CA$19.99' }).waitFor();
+  await sheet(p).locator('.pay-totals .pay-row', { hasText: 'CA$19.99' }).waitFor();
   assert.equal(calls.filter((x) => x.path === '/api/stripe/intent').at(-1).body.pack, 2400);
   // card + other methods show straight away under the wallet button (per dc, Dec 3); "or pay with card" stays hidden
   assert.equal(await sheet(p).locator('.pay-cardbox').isVisible(), true, 'card form shows straight away');
@@ -169,8 +199,9 @@ const sheet = (p) => p.locator('.mp-checkout-page .pay');
   await openBag(p);
   await sheet(p).locator('[name="line1"]').waitFor({ state: 'visible', timeout: 10000 });
   assert.equal((await p.locator('.mp-checkout-head h1').innerText()).trim(), 'Checkout');
-  assert.equal(await sheet(p).locator('.pay-hero.is-show').count(), 1, 'one item gets the Showcase look');
-  assert.match(await text(sheet(p).locator('.pay-show-t')), /V_V Mask One size · ships September 2027 CA\$160/);
+  assert.equal(await sheet(p).locator('.pay-hero .pay-item').count(), 1);
+  assert.equal(await sheet(p).locator('.pay-item img').getAttribute('src'),'/img/mask-stage-studio.webp');
+  assert.match(await text(sheet(p).locator('.pay-item')), /V_V Mask One size · ships September 2027 CA\$160/);
   assert.match(await text(sheet(p).locator('.pay-totals')), /Shipping After address/);
   assert.equal(await sheet(p).locator('.pay-wallet').evaluate((n) => n.classList.contains('is-off')), true, 'wallet waits for a price');
   await shot(p, 'clothing-address');
@@ -224,12 +255,12 @@ const sheet = (p) => p.locator('.mp-checkout-page .pay');
   p = await c.newPage(); p.on('pageerror', (e) => errors.push(String(e)));
   await openBag(p);
   await sheet(p).locator('.pay-wallet:not(.is-off)').waitFor({ timeout: 10000 });
-  assert.equal(await sheet(p).locator('.pay-hero.is-big').count(), 1, 'several items get the Big number look');
-  assert.equal(await sheet(p).locator('.pay-totals').isVisible(), false);
-  assert.equal(await sheet(p).locator('.pay-th img').count(), 2);
-  assert.match(await sheet(p).locator('.pay-kick').innerText(), /3 ITEMS/i);
-  assert.equal(await big(sheet(p).locator('.pay-big')), 'CA$271.20');
-  assert.match(await sheet(p).locator('.pay-hero .pay-sub').innerText(), /V_V Mask 160 · 2 × Sample Shirt 80 · Free Standard free · tax 31\.20/);
+  assert.equal(await sheet(p).locator('.pay-hero .pay-item').count(),2,'both products get their own line');
+  assert.equal(await sheet(p).locator('.pay-totals').isVisible(),true);
+  assert.equal(await sheet(p).locator('.pay-item img').count(),2);
+  assert.match(await sheet(p).locator('.pay-order-head').innerText(),/3 items/i);
+  assert.equal(await big(sheet(p).locator('.pay-big')),'CA$271.20');
+  assert.match(await text(sheet(p).locator('.pay-hero')), /V_V Mask.*Sample Shirt.*Qty 2/);
   assert.equal(await sheet(p).locator('[name="line1"]').isVisible(), false, 'saved address: no editor');
   await shot(p, 'multi');
   await p.evaluate(() => { window.__walletEmail = 'ana@example.com'; });
