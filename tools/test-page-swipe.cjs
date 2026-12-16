@@ -21,7 +21,7 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  const animate=Element.prototype.animate;
  Element.prototype.animate=function(...args){
    const a=animate.apply(this,args);
-   if(this.matches('#chat .chat-msgs,#chat .dmx-inbox'))window.__backMotions.push({a,at:performance.now()});
+   if(this.matches('#chat .chat-msgs,#chat .dmx-inbox'))window.__backMotions.push({a,at:performance.now(),node:this,staged:this.inert,chatActive:!!document.querySelector('#chat:is(.dmx-room,.dmx-thread)')});
    return a;
  };
 if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
@@ -129,7 +129,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  }
  await p.evaluate(()=>window.__staleInbox=15000);
  await touch('touchEnd');
- await p.locator('#chat > .dmx-pane > .dmx-inbox .dmx-inbox-filters').waitFor({state:'visible'});
+ await p.locator('#chat.dmx-on:not(.dmx-thread) > .dmx-pane > .dmx-inbox:not([inert]) .dmx-inbox-filters').waitFor({state:'visible'});
  await chats('all');
  assert.equal(await p.locator('.dmx-back-under').count(),0,'only the live inbox remains after release');
  const release=await p.evaluate(()=>{
@@ -139,15 +139,17 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    const f=out.a.effect.getKeyframes();
    return {out:true,inbound:true,duration:out.a.effect.getTiming().duration,
      elapsed:inbound.at-out.at,inDuration:inbound.a.effect.getTiming().duration,
-     outOpacity:Number(f.at(-1).opacity),inOpacity:Number(inbound.a.effect.getKeyframes()[0].opacity),
+     staged:inbound.staged&&inbound.chatActive, sameNode:inbound.node===document.querySelector('#chat .dmx-inbox'),
+     overlap:inbound.at+inbound.a.effect.getTiming().delay<out.at+out.a.effect.getTiming().duration-65,
+     finalOpacity:Number(inbound.a.effect.getKeyframes().at(-1).opacity),
      from:parseFloat(f[0].translate),to:parseFloat(f.at(-1).translate)};
  });
  if(!reduce){
    assert.ok(release.out && release.inbound,'release must animate both sides of the handoff: '+JSON.stringify(release));
-   assert.ok(release.elapsed>=release.duration-24,'the inbox starts only after the chat finishes: '+JSON.stringify(release));
+   assert.ok(release.staged && release.overlap,'the inbox must begin presenting before chat disappears: '+JSON.stringify(release));
+   assert.ok(release.sameNode && release.finalOpacity===1,'the same inbox becomes interactive at its settled pose: '+JSON.stringify(release));
    assert.ok(release.from>24 && release.to>release.from && release.to-release.from<=18,'release continues the existing drag without a page slide');
    assert.ok(release.inDuration>=300,'the inbox has enough time to settle visibly');
-   assert.ok(release.outOpacity>=.55 && release.inOpacity>=.84,'there is no near-blank frame at release: '+JSON.stringify(release));
    await p.waitForFunction(()=>window.__inboxSync.length>0);
    const sync=await p.evaluate(()=>window.__inboxSync[0]);
    assert.ok(sync.inbound && sync.at-sync.inbound>=release.inDuration-16,'stale inbox sync waits until return settles: '+JSON.stringify(sync));
@@ -180,7 +182,10 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    await p.locator('[data-open="test-dm"]').tap();
    await p.locator('#chat.dmx-thread [data-id="dm-1"]').waitFor();
    await p.waitForTimeout(380);
+   await p.evaluate(()=>{window.__backMotions=[];});
    await swipe(6,410,105,8);await chats('all');
+   assert.equal(await p.evaluate(()=>document.querySelector('#chat .dmx-inbox').inert),false);
+   if(!reduce)assert.ok(await p.evaluate(()=>window.__backMotions.some(x=>x.a.id==='dm-chat-return' && x.staged && x.chatActive)),'the installed edge uses the same continuous release in a DM');
  }
  await p.goto(ORIGIN+'/#globe/tag/test');
  await p.locator('html.mp-show-splash,html.mp-loading').waitFor({state:'detached'});
