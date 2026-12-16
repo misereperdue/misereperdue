@@ -2121,6 +2121,7 @@
     return a;
   }
   function renderPost(id, focus, replyId) {
+    document.dispatchEvent(new Event("mp-post-view-change"));
     S.view = "post"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
     closeFeedDirectory();
     root.innerHTML = "";
