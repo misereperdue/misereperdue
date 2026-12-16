@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the fixed v61 WebP atlases and native-input bitmap font from Emojis-61-v3.zip.
+"""Build the fixed v61 WebP atlases and native-input bitmap font from an ordered source ZIP plus optional appended PNGs.
 Requires Pillow and fontTools. The TSV order is a wire-format invariant.
 """
 import io
@@ -17,7 +17,7 @@ from fontTools.ttLib.tables.sbixStrike import Strike
 
 base = Path(__file__).resolve().parent.parent / "emoji/misere/v61"
 rows = [line.split("|") for line in (base / "catalog.tsv").read_text().splitlines()]
-assert len(rows) == 61
+assert 61 <= len(rows) <= 64, "v61 still uses four sprite sheets"
 size, cols, per = 112, 4, 16
 ne = [".notdef"] + ["pocket" + str(i) for i in range(len(rows))]
 fb = FontBuilder(1000, isTTF=True)
@@ -67,9 +67,12 @@ def center_of_ink(piece):
     return center(a.resize((a.width,1),Image.Resampling.BOX),a.width),center(a.resize((1,a.height),Image.Resampling.BOX),a.height)
 
 with ZipFile(sys.argv[1]) as z:
-    assert set(z.namelist()) == {r[0] + ".png" for r in rows}, "wrong version of emoji pack"
+    extra = {Path(path).name: Path(path) for path in sys.argv[2:]}
+    entries = {r[0] + ".png" for r in rows}
+    assert set(z.namelist()).isdisjoint(extra) and (set(z.namelist()) | set(extra)) == entries, "wrong version of emoji pack"
     for i, (file, label, category, aliases) in enumerate(rows):
-        art=Image.open(io.BytesIO(z.read(file+".png"))).convert("RGBA")
+        name=file+".png"
+        art=Image.open(extra[name] if name in extra else io.BytesIO(z.read(name))).convert("RGBA")
         crop=optical_crop(art)
         density=ImageStat.Stat(crop.getchannel("A")).mean[0]/255
         ratio=min(crop.size)/max(crop.size)

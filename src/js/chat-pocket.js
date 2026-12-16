@@ -24,7 +24,7 @@
   const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   function catalog() {
     if (ready) return ready;
-    ready=fetch(BASE+"catalog.json").then(r=>{
+    ready=fetch(BASE+"catalog.json?v=62").then(r=>{
       if(!r.ok)throw Error("emoji catalog");
       return r.json();
     }).then(data=>{
@@ -42,7 +42,7 @@
   function loadColorFont(input) {
     if(fontState)return fontState.then(active=>{if(active)input.classList.add("mp-ep-font");return active;});
     if(!window.FontFace||!document.fonts)return Promise.resolve(false);
-    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=5") format("woff")');
+    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=6") format("woff")');
     fontState=face.load().then(f=>{
       document.fonts.add(f);
       // Some desktop engines load the outline table but ignore sbix. A color
@@ -63,6 +63,7 @@
     });
     return fontState;
   }
+  const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(i===3?"6":"5");
   function art(item) {
     const span=document.createElement("span"), cell=item.index%16;
     span.className="mp-ep-art";
@@ -70,7 +71,7 @@
     span.setAttribute("aria-label",item.name);
     span.title=item.name;
     span.textContent=token(item.id);
-    span.style.backgroundImage='url("'+BASE+'art-'+Math.floor(item.index/16)+'.webp?v=5")';
+    span.style.backgroundImage='url("'+atlasUrl(Math.floor(item.index/16))+'")';
     span.style.backgroundPosition=(cell%4)*100/3+"% "+Math.floor(cell/4)*100/3+"%";
     return span;
   }
@@ -161,7 +162,7 @@
     }
     const focusFont=()=>loadColorFont(input).then(draftMetrics);
     function warmSprites(){
-      for(let i=0;i<4;i++){const img=new Image();img.src=BASE+"art-"+i+".webp?v=5";img.decode?.().catch(()=>{});}
+      for(let i=0;i<4;i++){const img=new Image();img.src=atlasUrl(i);img.decode?.().catch(()=>{});}
     }
     function flag(text){status.textContent=text;status.hidden=!text;}
     function markCategory(category,glide) {
