@@ -84,10 +84,43 @@ const server=http.createServer(async(req,res)=>{
    await p.goto(realWorker?fakeOrigin:origin);
   }
   const [a,b,o]=pages;
+  const inboxLock=(p,on)=>p.locator('.dmx-inbox-h').getByRole('button',{name:on?'Turn off encrypted mode':'Turn on encrypted mode'});
+  const back=p=>p.getByRole('button',{name:'Back to Chats'}).click();
+  if(process.env.MP_INBOX_LOCK_ONLY){
+    for(const [n,p] of pages.entries()){
+      await p.evaluate(n=>document.documentElement.dataset.theme=n?'dark':'light',n);
+      const lock=inboxLock(p,false);
+      await lock.waitFor({timeout:3000});
+      const [h,l,newButton]=await Promise.all([p.getByRole('heading',{name:'Chats',exact:true}).boundingBox(),lock.boundingBox(),p.getByRole('button',{name:'New message'}).boundingBox()]);
+      assert(l.x>=h.x+h.width&&l.x+l.width<newButton.x);
+      assert(l.width>=44&&l.height>=44,'inbox lock has a comfortable tap target');
+      assert(Math.abs((h.y+h.height/2)-(l.y+l.height/2))<=1);
+      await lock.click();
+      assert.equal(await inboxLock(p,true).getAttribute('aria-pressed'),'true');
+      if(process.env.MP_INBOX_LOCK_SHOT&&n<2)await p.screenshot({path:process.env.MP_INBOX_LOCK_SHOT+'-'+n+'.png'});
+    }
+    await a.locator('[data-open="abc123"]').click();
+    assert.equal(await a.locator('.dmx-head .dmx-private-toggle').count(),0);
+    assert.equal(await a.evaluate(()=>MPDM.isEncryptionMode('abc123')),true);
+    assert.equal(await a.locator('.chat-inputrow').isVisible(),false);
+    await back(a);
+    await a.locator('[data-open="group123"]').click();
+    assert.equal(await a.evaluate(()=>MPDM.isEncryptionMode('group123')),true);
+    assert.equal(await a.locator('.chat-inputrow').isVisible(),false,'an unsupported encrypted conversation cannot send ordinary messages');
+    await back(a);await inboxLock(a,true).click();
+    await a.locator('[data-open="abc123"]').click();
+    assert.equal(await a.locator('.chat-inputrow').isVisible(),true);
+    await a.evaluate(()=>{sessionStorage.removeItem('mp-chat-private-mode:0');sessionStorage.setItem('mp-chat-private:0:abc123','1');});
+    await a.reload();
+    assert.equal(await inboxLock(a,true).getAttribute('aria-pressed'),'true','a previously armed DM is not silently downgraded');
+    console.log(engine.name(),'inbox lock alignment, tap target, cross-thread mode, fail-closed, legacy state');
+    return;
+  }
+
   if(groupTrial){
    for(const p of pages){
+    await inboxLock(p,false).click();
     await p.locator('[data-open="group-01"]').click();
-    await p.getByRole('button',{name:'Turn on encrypted mode'}).click();
     assert.equal(await p.locator('.chat-inputrow').isVisible(),false);
     assert.equal(await p.evaluate(()=>MPDM.isEncryptionMode('group-01')),true);
     frames.push(p.frameLocator('.dmx-private-frame'));
@@ -140,7 +173,9 @@ const server=http.createServer(async(req,res)=>{
   for(const p of [a,b]){
     await p.locator('[data-open="abc123"]').click();
     assert.equal(await p.locator('.chat-msgs').isVisible(),true,'ordinary history is visible before opting in');
-    await p.getByRole('button',{name:'Turn on encrypted mode'}).click();
+    await back(p);
+    await inboxLock(p,false).click();
+    await p.locator('[data-open="abc123"]').click();
     assert.equal(await p.locator('.chat-inputrow').isVisible(),false,'plain composer is hidden immediately');
     assert.equal(await p.evaluate(()=>MPDM.isEncryptionMode('abc123')),true);
     frames.push(p.frameLocator('.dmx-private-frame'));
@@ -149,8 +184,8 @@ const server=http.createServer(async(req,res)=>{
   await aa.getByRole('button',{name:'Invite to encrypted chat'}).click();
   await aa.getByText(/Invitation sent/).waitFor();
   // Reopening does not change the account or add a participant by itself.
-  await b.getByRole('button',{name:'Turn off encrypted mode'}).click();
-  await b.getByRole('button',{name:'Turn on encrypted mode'}).click();
+  await back(b);
+  await b.locator('[data-open="abc123"]').click();
   await bb.getByRole('button',{name:'Accept on this device'}).click();
   await bb.getByLabel('Their full code').waitFor();
   await aa.getByLabel('Their full code').waitFor();
@@ -172,13 +207,15 @@ const server=http.createServer(async(req,res)=>{
   assert(!payloads.some(data=>data.includes(secret)));
   assert(routes.filter(x=>x.includes('/envelopes/')).length>=1);
   assert.equal((await db.prepare('SELECT COUNT(*) n FROM frames').first()).n,1);
-  await a.getByRole('button',{name:'Turn off encrypted mode'}).click();
+  await back(a);await inboxLock(a,true).click();
+  await a.locator('[data-open="abc123"]').click();
   assert.equal(await a.locator('.dmx-private-frame').count(),0);
   assert.equal(await a.locator('.chat-inputrow').isVisible(),true);
-  await a.getByRole('button',{name:'Turn on encrypted mode'}).click();
+  await back(a);await inboxLock(a,false).click();
+  await a.locator('[data-open="abc123"]').click();
   await aa.getByText(secret,{exact:true}).waitFor();
   await o.locator('[data-open="group123"]').click();
-  assert.equal(await o.getByRole('button',{name:'Group encryption unavailable in beta'}).getAttribute('aria-disabled'),'true');
+  assert.equal(await o.locator('.dmx-private-toggle').count(),0);
   assert.equal(await o.evaluate(()=>MPDM.isEncryptionMode('group123')),false);
   assert.equal(await o.locator('.dmx-private-frame').count(),0);
   const room=(await db.prepare('SELECT id FROM rooms').first()).id;
