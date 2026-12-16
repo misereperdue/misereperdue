@@ -1398,7 +1398,7 @@ var MPShop = (function () {
   /* VIP terms: a flat CA$4.99 every 30 days (Stripe). */
   function vipTerms() {
     return '<div class="vip-terms"><div class="price product-service-price">' + cad(4.99) +
-      '</div><span class="vt-when" hidden>Every 30 days · Renews automatically · Cancel anytime</span></div>';
+      '</div><span class="vt-when" hidden>Renews automatically every 30 days - Cancel anytime</span></div>';
   }
   var vipCardState = new WeakMap();
   function vipAction(p, i) {
