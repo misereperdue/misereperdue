@@ -1,7 +1,7 @@
 // Chat integration of the existing, two-device OpenMLS beta. Plain DM
 // transport and its DOM never see this composition or its decoded history.
 import init,{FixtureDevice} from './mp_openmls_fixture.js';
-import {session} from '../private-v2/session.mjs';
+import {session} from '../private-v2/session.mjs?v=2';
 const $=id=>document.getElementById(id);
 const bytes=value=>new TextEncoder().encode(value);
 const asText=new TextDecoder('utf-8',{fatal:true});
@@ -176,7 +176,7 @@ function start(groupId){
   addEventListener('storage',event=>{
     if(event.key===null||event.key==='chat_token'){lifecycle.abort();$('messages').replaceChildren();$('send').reset();unavailable('Account changed. Close and reopen encrypted mode.');$('retry').hidden=true;}
   });
-  if(groupId){import('../private-v2/group-chat.mjs').then(m=>m.mountGroup(groupId),()=>unavailable('The group beta could not load.'));return;}
+  if(groupId){import('../private-v2/group-chat.mjs?v=2').then(m=>m.mountGroup(groupId),()=>unavailable('The group beta could not load.'));return;}
   $('invite').onclick=()=>run(invite);
   $('accept').onclick=()=>run(accept);
   $('retry').onclick=()=>run(discover);

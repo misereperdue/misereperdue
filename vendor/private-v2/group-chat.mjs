@@ -1,5 +1,5 @@
 import init,{FixtureDevice} from '../private-v1/mp_openmls_fixture.js';
-import {session,localGroupArchive} from './session.mjs';
+import {session,localGroupArchive} from './session.mjs?v=2';
 
 export function mountGroup(thread){
   const $=id=>document.getElementById(id), lifecycle=new AbortController();
