@@ -6,7 +6,7 @@ const iconBundle=fs.readFileSync(path.join(root,'js/ui-icon-fx.js'),'utf8');
 assert.doesNotMatch(iconBundle,/AudioContext|createOscillator|\.wav|\.mp3|mp-icon-sounds/,'no icon audio engine or toggle ships');
 const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:true,signature:'<p>Existing signature</p>'};
 (async()=>{
- const engine=process.env.MP_BROWSER||'chromium'; const browser=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox']}:{ });
+ const engine=process.env.MP_BROWSER||'chromium'; const browser=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox']}:{executablePath:process.env.MP_WEBKIT_PATH});
  try{
  for(const theme of ['light','dark'])for(const installed of [false,true]){
   const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:installed&&theme==='dark'?375:320,height:812},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
@@ -117,6 +117,7 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    assert.equal(await push.locator('i').evaluate(e=>getComputedStyle(e).transform),'matrix(1, 0, 0, 1, 18, 0)');
    assert((await notices.locator('.mp-notice-row strong').boundingBox()).height<25,'Push label fits on one line at iPhone width');
    await tiles.waitFor();
+   assert.equal(await tiles.locator('button').first().evaluate(e=>getComputedStyle(e).animationName),'none','reduced motion skips the tile animation');
    const labels=['Chat','Globe','Purchases','Gifts','fm'];
    assert.deepEqual(await tiles.getByRole('button').allTextContents(),labels);
    const chat=tiles.getByRole('button',{name:'Chat',exact:true});
@@ -184,6 +185,27 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-browser.png')});
   }
   assert.equal(await notices.locator('.mp-notice-row').count(),1);
+  if(installed){
+   await p.emulateMedia({reducedMotion:'no-preference'});
+   await p.evaluate(()=>{
+    window.pushTileStarts=[];
+    document.addEventListener('animationstart',e=>{
+     if(e.animationName==='mp-push-tile-in')window.pushTileStarts.push(e.target.dataset.pushCategory);
+    });
+    window.fixturePushPermission='granted';
+   });
+   await push.click();
+   await tiles.waitFor();
+   await p.waitForFunction(()=>window.pushTileStarts.length===5,undefined,{timeout:1500});
+   assert.deepEqual(await p.evaluate(()=>window.pushTileStarts),['chat','globe','purchases','gifts','fm']);
+   assert.deepEqual(await tiles.locator('button').evaluateAll(els=>els.map(el=>getComputedStyle(el).animationDelay)),
+    ['0s','0s','0.035s','0.035s','0.07s']);
+   await tiles.getByRole('button',{name:'Chat',exact:true}).click();
+   await tiles.getByRole('button',{name:'Chat',exact:true,pressed:true}).waitFor();
+   assert.equal(await p.evaluate(()=>window.pushTileStarts.length),5,'editing a category does not replay the reveal');
+   await push.click();
+   await tiles.waitFor({state:'hidden'});
+  }
   if(installed&&theme==='light'){
    await p.emulateMedia({reducedMotion:'no-preference'});
    await p.evaluate(()=>{
