@@ -3190,7 +3190,13 @@
     function setComposerReply(id) {
       const target = mpChatReplyTarget(id, composerLane.startsWith("dm:") ? composerLane.slice(3) : null);
       const parent = (composerLane==="globe" || composerLane.startsWith("dm:")) ? target : null;
-      const pin = !!parent !== !!mpReplyDraft && Te() && Se();
+      const changingHeight = !!parent !== !!mpReplyDraft;
+      const root = document.scrollingElement || document.documentElement;
+      // At the newest message, iOS can leave a little distance between the
+      // displayed conversation and the document bottom. Give that position
+      // enough room for the quote, without pulling someone out of history.
+      const pin = changingHeight && Te() && (Se() || (parent &&
+        root.scrollHeight - root.clientHeight - root.scrollTop <= 64));
       mpReplyDraft = parent ? id : null; replyTray.hidden = !parent;
       if(parent){
         replyTray.querySelector("strong").textContent = "Replying to " + (mpName(parent.user) || "@"+parent.user);
@@ -3199,6 +3205,7 @@
         replyTray.querySelector("strong").textContent = replyTray.querySelector("small").textContent = "";
       }
       if(pin) Ae(true);
+      else if(changingHeight) qe();
     }
     document.addEventListener("mp-chat-compose-reply",function(ev) {
       if(!a.isConnected||!mpChatReplyEnabled)return;
@@ -3847,6 +3854,8 @@
     }
     var list = Le();
     if (!list || list.getAttribute("aria-busy") === "true") return;
+    var reply = t?.querySelector(".chat-reply-tray:not([hidden])");
+    if (reply) a = Math.min(a, reply.getBoundingClientRect().top);
     var d = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 200;
     var boxes = Array.from(fadeCandidates(list), function(row) { return [row,row.getBoundingClientRect()]; });
     for (var o = 0; o < boxes.length; o++) {
@@ -3860,6 +3869,7 @@
       else if (!d) {
         s > a - 48 && (u = Math.max(0, (a - s) / 48));
       }
+      if (reply && i.bottom > a) u = Math.min(u, Math.max(0, (a - i.top) / Math.max(1, i.height)));
       writeChatFade(row, i.height ? Math.min(l,u) : 0);
     }
   }

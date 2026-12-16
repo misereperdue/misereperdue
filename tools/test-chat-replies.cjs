@@ -8,6 +8,11 @@ const threads=[{id:'solo-room',kind:'dm',members:[me,other]},{id:'group-room',ki
 const now=Date.now();
 const item=(id,threadId)=>({id,user:'riley',text:'Original '+id,ts:now-4000,threadId});
 const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','solo-room')], 'group-room':[item('group-origin','group-room')] };
+for(const thread of threads){
+ const list=messages[thread.id];
+ for(let i=0;i<28;i++)list.push({...item(thread.id+'-history-'+i,thread.id),text:'Earlier message in the conversation '+i,ts:now-(32-i)*60000});
+ list.sort((a,b)=>b.ts-a.ts);
+}
 (async()=>{
  const browser=await (process.env.MP_ENGINE==='webkit'?webkit.launch({executablePath:process.env.MP_WEBKIT_PATH}):chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox']}));
  try{
@@ -165,7 +170,29 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
     assert.equal(sends[1+i].path,'/api/dms/'+t.id+'/messages');
     assert.equal(sends[1+i].body.replyTo,parent.id);
     if(process.env.MP_REPLY_SHOT && t.kind==='group' && theme==='light')await p.screenshot({path:process.env.MP_REPLY_SHOT});
-    await open(parent.id);await reply.click();await tray.waitFor();
+    const history=await p.evaluate(id=>{
+      const root=document.scrollingElement;
+      window.scrollTo({top:Math.max(0,root.scrollHeight-root.clientHeight-180),behavior:'instant'});
+      const top=root.scrollTop;
+      document.dispatchEvent(new CustomEvent('mp-chat-compose-reply',{detail:id}));
+      return Math.abs(top-root.scrollTop);
+    },parent.id);
+    await tray.waitFor();
+    assert.ok(history<=2,'reading older messages is not interrupted');
+    await tray.getByRole('button',{name:'Cancel reply'}).click();await tray.waitFor({state:'hidden'});
+    // Read both edges in the same user action so pending fixture warm-up frames
+    // cannot move the viewport between the near-latest setup and the click.
+    const {near,after}=await p.evaluate(id=>{
+      const root=document.scrollingElement;
+      const distance=()=>root.scrollHeight-root.clientHeight-root.scrollTop;
+      window.scrollTo({top:root.scrollHeight-root.clientHeight-42,behavior:'instant'});
+      const near=distance();
+      document.dispatchEvent(new CustomEvent('mp-chat-compose-reply',{detail:id}));
+      return {near,after:distance()};
+    },parent.id);
+    assert.ok(near>=26&&near<=55,'fixture is slightly off the live edge: '+near);
+    await tray.waitFor();
+    assert.ok(after<=2,'the reply must make room above the keyboard even if the chat was slightly off the live edge: '+after);
     await p.locator('.dmx-head [data-act="back"]').first().evaluate(b=>b.click());
     await tray.waitFor({state:'hidden'});
    }
