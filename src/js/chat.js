@@ -2663,9 +2663,12 @@
       var reply = document.createElement("button");
       reply.type = "button"; reply.className = "chat-react-reply";
       reply.setAttribute("aria-label", "Reply"); reply.innerHTML = mpReplyIcon;
-      reply.addEventListener("click",function () {
+      reply.addEventListener("pointerdown",function (event) {
+        if (c.querySelector(".chat-inputbar textarea") === document.activeElement && event.button === 0) event.preventDefault();
+      });
+      reply.addEventListener("click",function (event) {
         xe();
-        document.dispatchEvent(new CustomEvent("mp-chat-compose-reply",{detail:id}));
+        document.dispatchEvent(new CustomEvent("mp-chat-compose-reply",{detail:{id,focus:event.isTrusted}}));
       });
       picker.appendChild(reply);
     }
@@ -2927,7 +2930,7 @@
       // During iOS dismissal, scrolling the root while WebKit is still panning
       // can pin the app at the keyboard's old position. Settle the scroll first.
       if (pinned && !shift && iosAccessory && dockHold) dockPin = true;
-      else if (pinned) window.scrollTo(0, document.documentElement.scrollHeight);
+      else if (pinned && !replyFocusTimer) window.scrollTo(0, document.documentElement.scrollHeight);
       window.MPDock && MPDock.kb && MPDock.kb();
     }
     /* wait until the keyboard edge reads the same twice in a row (about 120 ms) before moving anything */
@@ -2937,9 +2940,14 @@
           r = 0;
           var w = kbWant();
           clearTimeout(KB.t);
-          if (w === KB.shift) { KB.last = w; return; }
+          var settlingReply = replyFocusTimer && vv && replyFocusHeight - vv.height > 90;
+          if (w === KB.shift && !settlingReply) { KB.last = w; return; }
           KB.last = w;
-          KB.t = setTimeout(function () { if (kbWant() === w) kbApply(w, !0); else i(); }, 120);
+          KB.t = setTimeout(function () {
+            if (kbWant() !== w) { i(); return; }
+            kbApply(w, !settlingReply);
+            if (settlingReply) restoreReplyInput();
+          }, 120);
         }));
     }
     function l() {
@@ -3025,7 +3033,32 @@
     var keyboardCloseTimer=0, keepKeyboardUntil=0, lastSendPointer=-Infinity;
     var vv = window.visualViewport, dockSettleTimer = 0, dockHold = false, dockPin = false, dockClosingAt = 0, dockRestSamples = 0, chatPanel = a.closest("#journal");
     var iosAccessory = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    var html = document.documentElement;
+    var html = document.documentElement, replyFocusTimer = 0, replyFocusHeight = 0;
+    function restoreReplyInput() {
+      clearTimeout(replyFocusTimer);
+      replyFocusTimer = replyFocusHeight = 0;
+      if (a.hasAttribute("data-reply-focus-parked")) {
+        a.removeAttribute("data-reply-focus-parked");
+        a.style.removeProperty("--reply-focus-top");
+      }
+    }
+    function focusReplyInput() {
+      if (document.activeElement === a || a.disabled) return;
+      if (iosAccessory && vv && vv.scale === 1) {
+        // Focus the real textarea during the click so iOS opens its keyboard.
+        // Temporarily move the field (not the bar or transcript) above the area
+        // the keyboard will occupy, so native reveal does not pan the page first.
+        var move = a.getBoundingClientRect().top - (vvTop(vv) + Math.min(164, vv.height * .24));
+        if (move > 0) {
+          replyFocusHeight = vv.height;
+          a.style.setProperty("--reply-focus-top", -Math.ceil(move) + "px");
+          a.setAttribute("data-reply-focus-parked","");
+          replyFocusTimer = setTimeout(restoreReplyInput, 640); // Hardware keyboard or no viewport event.
+        }
+      }
+      a.focus({preventScroll:true});
+      if (document.activeElement !== a) restoreReplyInput();
+    }
     function composerVisible() {
       return a.isConnected && (!chatPanel || chatPanel.classList.contains("on")) &&
         !(c.classList.contains("dmx-on") && !c.classList.contains("dmx-thread"));
@@ -3115,7 +3148,7 @@
     rememberKeyboardFrame();
     a.addEventListener("focus", keyboardFrame);
     a.addEventListener("blur", function () {
-      KB.seen = 0; clearTimeout(KB.t); cancelKeyboardClose(); kbApply(0, !0); settleChatDock();
+      restoreReplyInput(); KB.seen = 0; clearTimeout(KB.t); cancelKeyboardClose(); kbApply(0, !0); settleChatDock();
     });
     if (mpComposerViewport) mpComposerViewport.abort();
     mpComposerViewport = new AbortController();
@@ -3129,6 +3162,7 @@
     composerVisibilityObserver.observe(c, {attributes:true,attributeFilter:["class"]});
     kbWatch.signal.addEventListener("abort", function () {
       composerVisibilityObserver.disconnect();
+      restoreReplyInput();
       clearTimeout(dockSettleTimer);
       clearTimeout(KB.t);
       cancelKeyboardClose();
@@ -3209,11 +3243,9 @@
     }
     document.addEventListener("mp-chat-compose-reply",function(ev) {
       if(!a.isConnected||!mpChatReplyEnabled)return;
-      switchComposerLane(); setComposerReply(ev.detail);
-      // iOS can pan the whole page when the menu opens the native keyboard
-      // in the same gesture that removes its overlay and lays out the reply tray.
-      // Stage the quote first; the user's next tap opens the keyboard in-place.
-      if(mpReplyDraft && !iosAccessory) a.focus({preventScroll:true});
+      var detail = ev.detail;
+      switchComposerLane(); setComposerReply(typeof detail === "string" ? detail : detail?.id);
+      if(mpReplyDraft && detail?.focus) focusReplyInput();
     },{signal:mpComposerViewport.signal});
     window.addEventListener("mp-hidden-change",()=>{if(mpReplyDraft)setComposerReply(mpReplyDraft);},{signal:mpComposerViewport.signal});
     a.addEventListener("keydown",function(ev){
