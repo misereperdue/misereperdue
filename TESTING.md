@@ -42,7 +42,7 @@ Run `tools/test-globe-header-touch.cjs` in mobile WebKit. Check the upper and lo
 Run `tools/test-chat-incoming-edge.cjs` in mobile WebKit. It checks that catch-up batches and socket messages keep the latest bubble clear of the composer in DMs and Globe chat, including during a typing indicator. Scroll back while a snapshot is in flight and check the conversation doesn't jump when the new messages arrive.
 
 ### Swipe out of a chat and share music
-Run `tools/test-page-swipe.cjs` with WebKit in browser and simulated Home Screen modes, in both themes and with reduced motion. Swipe right on a message to verify the brief timeline drag with fixed chat controls, retreat to cancel, and check the inbox glides in only after release. Verify the installed edge, tap Back, vertical scroll and carousels still behave independently. Real iOS edge gesture timing and frame pacing need a physical device.
+Run `tools/test-page-swipe.cjs` with WebKit in browser and simulated Home Screen modes, in both themes and with reduced motion. Swipe right on a message to verify the brief timeline drag with fixed chat controls, retreat to cancel, and check the timeline finishes its short release fade before the inbox eases in. Verify the final inbox frames are not interrupted by a redraw. Verify the installed edge, tap Back, vertical scroll and carousels still behave independently. Real iOS edge gesture timing and frame pacing need a physical device.
 
 Run `tools/test-listen-from-chat.cjs` with synthetic responses. Share music in Globe, a solo DM and a group, and assert that only public shares use the public send route and Listening status. Check that a private share whose conversation changed before Send does not leave the client.
 

@@ -531,6 +531,7 @@
     }
     chatMotions.add(stop);
     motion.onfinish = motion.oncancel = stop;
+    return motion;
   }
   function captureChatTile(row) {
     if (!row?.isConnected || !row.matches(".dmx-row") || !canMoveChat()) return null;
@@ -610,14 +611,47 @@
   window.addEventListener("resize",function () {
     if (chatMotionWidth !== innerWidth) { chatMotionWidth = innerWidth; cancelChatMotion(); }
   });
-  function backToInbox() {
-    // Commit the real inbox on release; don't mount a second copy or make
-    // Back wait for the old timeline to finish animating.
+  var swipeBackPending = false, inboxReturnMotion = null;
+  function finishSwipeBack() {
+    if (swipeBackPending) return true;
+    var list = chat?.querySelector(".chat-msgs");
+    if (!canMoveChat() || !list?.animate || (S.mode !== "room" && !S.cur)) return false;
+    var epoch = threadEpoch, animations = [], timer, ended = false;
+    // Carry the last painted drag a few pixels further and fade it out. The
+    // header and composer only fade: no full-screen travel or rotation.
+    var x = Math.max(0, parseFloat(list.style.translate) || 0);
+    var nodes = [list, chat.querySelector(".chat-inputrow"), S.cur ? pane.querySelector(".dmx-head") : chat.querySelector(".dmx-room-nav")];
+    function end(commit) {
+      if (ended) return;
+      ended = true; swipeBackPending = false;
+      clearTimeout(timer);
+      chatMotions.delete(cancel);
+      animations.forEach(function(a){a.onfinish = a.oncancel = null; a.cancel();});
+      if (commit && !document.hidden && threadEpoch === epoch && chat.closest("#journal.on")) backToInbox(true);
+    }
+    function cancel(){end(false);}
+    try {
+      nodes.forEach(function(node,i){
+        if(!node?.animate)return;
+        var frames = i === 0 ? [{translate:x+"px 0",opacity:1},{translate:(x+12)+"px 0",opacity:.18}] : [{opacity:1},{opacity:.28}];
+        var a = node.animate(frames,{duration:168,easing:"cubic-bezier(.32,.52,.4,1)",fill:"both"});
+        a.id = i===0 ? "dm-swipe-release" : "dm-swipe-release-chrome";
+        animations.push(a);
+      });
+    } catch (_) { cancel(); return false; }
+    swipeBackPending = true;
+    chatMotions.add(cancel);
+    animations[0].onfinish = function(){end(true);};
+    animations[0].oncancel = cancel;
+    timer = setTimeout(function(){end(true);},216);
+    return true;
+  }
+  function backToInbox(fromSwipe) {
     var active = document.activeElement;
     if (active?.closest(".chat-inputrow")) active.blur();
-    setMode("dms");
+    setMode("dms", null, null, fromSwipe === true);
   }
-  function setMode(m, id, origin) {
+  function setMode(m, id, origin, fromSwipe) {
     if (!mount()) return;
     paintPill();
     var wasRoom = S.mode === "room", previous = S.cur, tile = m === "room" ? captureChatTile(origin) : null;
@@ -648,20 +682,24 @@
     paintFilter();
     var reused = !!savedInbox;
     if (reused) { if (savedInbox.parentNode !== pane) pane.replaceChildren(savedInbox); savedInbox = null; paintGlobePresence(); mountInboxWink(); }
-    if (returning && reused) {
-      // Paint the parked inbox before doing nonessential preview/canvas work.
-      var returnEpoch = threadEpoch;
-      setTimeout(function () {
-        if (S.mode === "dms" && !S.cur && threadEpoch === returnEpoch) { renderInbox(); mountInboxGlobe(); }
-      }, 245);
-    } else {
-      renderInbox();
-    }
+    if (!returning || !reused) renderInbox();
     window.scrollTo({top:inboxScroll,left:0,behavior:"instant"});
     if (returning) {
-      // The route changes on release; let the real inbox glide to rest
-      // without extending the tap response or animating the fixed dock.
-      enterChrome(pane.querySelector(".dmx-inbox"),-24,0,236,.56,"dm-chat-return","cubic-bezier(.22,.58,.3,1)");
+      // Both paths use the real inbox at its original scroll position.
+      var glide = enterChrome(pane.querySelector(".dmx-inbox"),-24,0,fromSwipe ? 324 : 236,fromSwipe ? .68 : .56,
+        "dm-chat-return",fromSwipe ? "cubic-bezier(.22,.61,.36,1)" : "cubic-bezier(.22,.58,.3,1)");
+      if (reused) {
+        var returnEpoch = threadEpoch;
+        function refresh() {
+          if (inboxReturnMotion === glide) inboxReturnMotion = null;
+          if (S.mode === "dms" && !S.cur && threadEpoch === returnEpoch) { renderInbox(); mountInboxGlobe(); }
+        }
+        // Don't rebuild the inbox underneath its final frames.
+        if (fromSwipe && glide) {
+          inboxReturnMotion = glide;
+          glide.finished.then(refresh,refresh);
+        } else setTimeout(refresh,245);
+      }
       var from = returnFocus;
       if (from && (from.matches("[data-open]") || from.matches(".dmx-globe-row")) &&
           from.isConnected && from.dataset.keyboardOpen === "1") from.focus({preventScroll:true});
@@ -859,7 +897,7 @@
   document.addEventListener("mp-pull-refresh-ready", registerInboxPull);
   registerInboxPull();
   function renderInbox() {
-    if (!pane || !me()) return;
+    if (!pane || !me() || inboxReturnMotion?.playState === "running") return;
     // A live preview update must not remove Safari's touch target mid-tap.
     if (Date.now() < inboxTouchUntil) {
       clearTimeout(inboxTouchRefresh);
@@ -1640,7 +1678,7 @@
     if(S.cur){scheduleLivePaint();recheckRead();}
   });
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { finishSwipeBack:finishSwipeBack, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
     closeInboxActions();
