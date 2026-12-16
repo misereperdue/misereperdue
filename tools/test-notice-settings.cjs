@@ -198,8 +198,9 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    await tiles.waitFor();
    await p.waitForFunction(()=>window.pushTileStarts.length===5,undefined,{timeout:1500});
    assert.deepEqual(await p.evaluate(()=>window.pushTileStarts),['chat','globe','purchases','gifts','fm']);
+   assert.equal(await tiles.locator('button').first().evaluate(el=>getComputedStyle(el).animationDuration),'0.42s');
    assert.deepEqual(await tiles.locator('button').evaluateAll(els=>els.map(el=>getComputedStyle(el).animationDelay)),
-    ['0s','0s','0.035s','0.035s','0.07s']);
+    ['0s','0s','0.065s','0.065s','0.13s']);
    await tiles.getByRole('button',{name:'Chat',exact:true}).click();
    await tiles.getByRole('button',{name:'Chat',exact:true,pressed:true}).waitFor();
    assert.equal(await p.evaluate(()=>window.pushTileStarts.length),5,'editing a category does not replay the reveal');

@@ -1,0 +1,104 @@
+// Exercise the real inbox with mock participants and no real writes.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const pw=require('playwright');
+const origin='https://misereperdue.com',root=path.join(__dirname,'..');
+const types={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2'};
+const me={username:'fixture',numId:1,member:true,hasRecovery:true};
+const peer={username:'solo',numId:2,member:true}, other={username:'peer',numId:3,member:true};
+const now=Date.now();
+const fixtures=[
+ {id:'solo-1',kind:'dm',members:[me,peer],lastTs:now-1000,last:{text:'Hi!',user:'solo',ts:now-1000}},
+ {id:'group-1',kind:'group',title:'Weekend',members:[me,peer,other],lastTs:now-2000,membersV:1}
+];
+(async()=>{
+ const engine=process.env.MP_BROWSER||'chromium';
+ const browser=await pw[engine].launch(engine==='webkit'?{executablePath:process.env.MP_WEBKIT_PATH}:{executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox']});
+ try{
+  for(const theme of ['dark','light']){
+   const c=await browser.newContext({...pw.devices['iPhone 13'],viewport:{width:375,height:812},colorScheme:theme,serviceWorkers:'block'});
+   const leaves=[],openErrors=[];
+   let threads=fixtures.slice();
+   await c.addInitScript(theme=>{
+    localStorage.setItem('mp_theme',theme);localStorage.setItem('chat_token','fixture');
+    sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');
+    Object.defineProperty(navigator,'standalone',{value:true});
+    class Socket{constructor(){this.readyState=1;}send(){}close(){}addEventListener(){}}
+    Socket.OPEN=1;window.WebSocket=Socket;
+   },theme);
+   await c.route('**/*',r=>{
+    const u=new URL(r.request().url());
+    if(u.origin===origin){
+     const f=path.join(root,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));
+     return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f,contentType:types[path.extname(f)]||'application/octet-stream'}):r.fulfill({status:404,body:''});
+    }
+    if(u.hostname!=='api.misereperdue.com')return r.abort();
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'};
+    if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
+    if(u.pathname.endsWith('/leave')){
+     leaves.push(u.pathname);
+     threads=threads.filter(t=>t.id!=='group-1');
+    }
+    return r.fulfill({json:{ok:true,user:me,threads,thread:threads.find(t=>u.pathname.includes('/'+t.id+'/')),ticket:'test',messages:[],posts:[],notifications:[],unread:0},headers});
+   });
+   const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>openErrors.push(e.message));
+   await p.goto(origin+'/#journal',{waitUntil:'domcontentloaded'});
+   const solo=p.locator('[data-open="solo-1"]'), group=p.locator('[data-open="group-1"]'), menu=p.getByRole('dialog',{name:/Chat actions for/});
+   const pinned=p.getByRole('heading',{name:'PINNED',exact:true});
+   await solo.waitFor();
+   await p.waitForFunction(()=>!!document.querySelector('#mp-dock [data-view="forum"] [data-glass="globe"]'));
+   const globe=p.locator('#mp-dock [data-view="forum"] [data-glass="globe"]');
+   assert.equal(await globe.evaluate(el=>getComputedStyle(el).getPropertyValue('--mp-jigg-metal').trim()),theme==='dark'?'#304969':'#263c57');
+   const all=p.locator('.dmx-inbox-filters [data-filter="all"] [data-glass="globe"]');
+   assert.equal(await all.evaluate(el=>getComputedStyle(el).getPropertyValue('--mp-jigg-metal').trim()),theme==='dark'?'#263e67':'#9aadc6','selected palette unchanged');
+   await group.evaluate(async row=>{
+    function event(type,x,end){
+     const point=new Touch({identifier:1,target:row,clientX:x,clientY:250});
+     row.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches:end?[]:[point],changedTouches:[point]}));
+    }
+    event('touchstart',50,false); event('touchmove',80,false);
+    await new Promise(r=>setTimeout(r,500));event('touchend',80,true);
+   });
+   assert.equal(await menu.count(),0,'swipe does not open menu');
+   await group.evaluate(async row=>{
+    const touch=new Touch({identifier:1,target:row,clientX:50,clientY:250});
+    row.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,cancelable:true,touches:[touch],changedTouches:[touch]}));
+    await new Promise(r=>setTimeout(r,510));
+    row.dispatchEvent(new TouchEvent('touchend',{bubbles:true,cancelable:true,touches:[],changedTouches:[touch]}));
+   });
+   await menu.waitFor();
+   assert.equal(await p.evaluate(()=>MPDM.target()),null,'hold does not enter thread');
+   assert.equal(await menu.getByRole('button',{name:'Delete',exact:true}).count(),0);
+   assert.ok(await menu.getByRole('button',{name:'Leave group',exact:true}).isVisible());
+   if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-hold-menu.png')});
+   await menu.getByRole('button',{name:'Pin',exact:true}).click();
+   await pinned.waitFor();
+   assert.equal(await p.locator('.dmx-inbox-rows [data-open]').first().getAttribute('data-open'),'group-1');
+   if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-pinned.png')});
+   await p.reload({waitUntil:'domcontentloaded'});await pinned.waitFor();
+   assert.equal(await p.locator('.dmx-inbox-rows [data-open]').first().getAttribute('data-open'),'group-1');
+   await p.getByRole('button',{name:'DMs',exact:true}).filter({visible:true}).last().click();
+   await pinned.waitFor({state:'hidden'});
+   await solo.focus();await solo.press('Shift+F10');await menu.waitFor();
+   assert.equal(await menu.getByRole('button',{name:'Leave group',exact:true}).count(),0);
+   await menu.getByRole('button',{name:'Delete',exact:true}).click();
+   await menu.getByText('Remove from this inbox?',{exact:false}).waitFor();
+   await menu.getByRole('button',{name:'Delete from inbox',exact:true}).click();
+   await solo.waitFor({state:'hidden'});
+   assert.deepEqual(leaves,[]);
+   await p.reload({waitUntil:'domcontentloaded'});await group.waitFor();
+   assert.equal(await solo.count(),0,'deleted row stays out of inbox after reload');
+   await p.evaluate(ts=>document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_msg',threadId:'solo-1',m:{id:'fresh',text:'New',ts,user:'solo'}}})),now+1000);
+   await solo.waitFor();assert.match(await solo.textContent(),/New/);
+   await group.focus();await group.press('Shift+F10');await menu.waitFor();
+   await menu.getByRole('button',{name:'Unpin',exact:true}).click();
+   await pinned.waitFor({state:'hidden'});
+   await group.focus();await group.press('Shift+F10');await menu.waitFor();
+   await menu.getByRole('button',{name:'Leave group',exact:true}).click();
+   await group.waitFor({state:'hidden'});
+   assert.deepEqual(leaves,['/api/dms/group-1/leave']);
+   assert.deepEqual(openErrors,[]);
+   await c.close();
+  }
+  console.log(engine+': both themes, selected Globe preserved, hold and swipe separation, pin persistence, inbox delete, new message return, and group leave');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
