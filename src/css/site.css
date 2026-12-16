@@ -14321,7 +14321,7 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .pay-powers-lead .pay-pow-row{--pow-leading:0px;--pow-trailing:0px;position:relative;padding:var(--s-1);scroll-padding-inline:var(--s-1);scroll-snap-type:x proximity;overscroll-behavior-inline:contain;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--pow-leading),#000 calc(100% - var(--pow-trailing)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--pow-leading),#000 calc(100% - var(--pow-trailing)),transparent)}
 .pay-powers-lead .pay-pow-row[data-before]{--pow-leading:12px}
 .pay-powers-lead .pay-pow-row[data-after]{--pow-trailing:16px}
-.pay-powers-lead .pay-pow-chip{min-width:90px;gap:var(--s-1);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--stroke) 65%,transparent);transition:scale var(--d-base) var(--ease),background-color var(--d-base) var(--ease);transform-origin:center}
+.pay-powers-lead .pay-pow-chip{min-width:90px;gap:var(--s-1);transition:scale var(--d-base) var(--ease),background-color var(--d-base) var(--ease);transform-origin:center}
 .pay-powers-lead .pay-pow-chip[data-current]{scale:1.055;background:var(--wash);box-shadow:none}
 @media(prefers-reduced-motion:reduce){.pay-powers-lead .pay-pow-chip{transition:none}}
 .pay-powers-lead .pay-pow-ico{width:25px;height:25px}
