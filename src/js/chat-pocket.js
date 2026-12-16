@@ -29,7 +29,7 @@
   function loadColorFont(input) {
     if(fontState)return fontState.then(active=>{if(active)input.classList.add("mp-ep-font");return active;});
     if(!window.FontFace||!document.fonts)return Promise.resolve(false);
-    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff") format("woff")');
+    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=2") format("woff")');
     fontState=face.load().then(f=>{
       document.fonts.add(f);
       // Some desktop engines load the outline table but ignore sbix. A color
@@ -57,7 +57,7 @@
     span.setAttribute("aria-label",item.name);
     span.title=item.name;
     span.textContent=token(item.id);
-    span.style.backgroundImage='url("'+BASE+'art-'+Math.floor(item.index/16)+'.webp")';
+    span.style.backgroundImage='url("'+BASE+'art-'+Math.floor(item.index/16)+'.webp?v=2")';
     span.style.backgroundPosition=(cell%4)*100/3+"% "+Math.floor(cell/4)*100/3+"%";
     return span;
   }
@@ -118,6 +118,8 @@
     const button=document.createElement("button");button.type="button";button.className="mp-ep-trigger";button.innerHTML=icon;
     button.setAttribute("aria-label","Custom emoji");button.setAttribute("aria-expanded","false");button.setAttribute("aria-controls","mp-emoji-pocket");
     const panel=document.createElement("section");panel.className="mp-ep-panel";panel.id="mp-emoji-pocket";panel.hidden=true;panel.setAttribute("aria-label","Custom emoji picker");
+    // The page-level keyboard dismiss recognizer must not claim taps or pans inside the pocket.
+    button.dataset.noswipe="";panel.dataset.noswipe="";
     panel.innerHTML='<div class="mp-ep-top"><div class="mp-ep-cats" aria-label="Emoji categories"></div><button class="mp-ep-search" type="button" aria-label="Search emoji" aria-expanded="false">'+searchIcon+'</button></div><input type="search" class="mp-ep-query" placeholder="Search all emoji" aria-label="Search all emoji" autocomplete="off" autocorrect="off" hidden><div class="mp-ep-grid" aria-label="Emoji results"></div><p class="mp-ep-status" role="status" hidden></p>';
     send.before(button);row.append(panel);
     const cats=panel.querySelector(".mp-ep-cats"), search=panel.querySelector(".mp-ep-search"), query=panel.querySelector(".mp-ep-query"), grid=panel.querySelector(".mp-ep-grid"), status=panel.querySelector(".mp-ep-status");
@@ -139,7 +141,7 @@
         b.title=item.name;b.setAttribute("aria-label",item.name);b.append(art(item));results.append(b);
       }
       grid.replaceChildren(results);
-      grid.scrollTop=0;
+      grid.scrollLeft=0;
       flag(subset.length?"":cut.length?"No emoji found":cat==="Recents"?"No recent emoji yet":"No emoji here");
     }
     function reserve(amount,animate) {
@@ -206,14 +208,45 @@
       if(cat==="Recents")render();
     }
     row.querySelector(".chat-plus")?.addEventListener("click",()=>set(false),{...events,capture:true});
-    button.addEventListener("pointerdown",e=>{if(document.activeElement===input)e.preventDefault();},events);
-    button.addEventListener("click",()=>{
+    function preserveFocus(e) {
+      if((document.activeElement===input||document.activeElement===query) &&
+        (e.button==null||e.button===0)&&e.cancelable)e.preventDefault();
+    }
+    function togglePocket() {
       if(!reduced()&&button.firstElementChild.animate)button.firstElementChild.animate(
         [{transform:"rotate(0deg) scale(1)"},{transform:"rotate(-18deg) scale(1.23)",offset:.43},{transform:"rotate(0deg) scale(1)"}],
         {duration:310,easing:"cubic-bezier(.24,.7,.29,1)"});
       set(!opened);
+    }
+    let touch, lastHandledTouch=-Infinity;
+    // Keep iOS focus through the native touch sequence itself. Preventing
+    // pointerdown alone still leaves WebKit's touch-generated focus action.
+    button.addEventListener("touchstart",e=>{
+      touch=null;
+      const focused=document.activeElement,t=e.changedTouches[0];
+      if(e.touches.length!==1||!t||!e.cancelable||(focused!==input&&focused!==query))return;
+      touch={id:t.identifier,x:t.clientX,y:t.clientY,at:performance.now(),focused};
+      e.preventDefault();
+    },{...events,passive:false});
+    button.addEventListener("touchcancel",()=>{touch=null;},events);
+    button.addEventListener("touchend",e=>{
+      const expected=touch;touch=null;
+      if(!expected||e.touches.length||!e.cancelable)return;
+      const t=Array.from(e.changedTouches).find(t=>t.identifier===expected.id);
+      if(!t||performance.now()-expected.at>600||Math.hypot(t.clientX-expected.x,t.clientY-expected.y)>12)return;
+      e.preventDefault();
+      lastHandledTouch=performance.now();
+      if(expected.focused===input&&document.activeElement!==input&&!input.disabled)input.focus({preventScroll:true});
+      togglePocket();
+    },{...events,passive:false});
+    for(const type of ["pointerdown","mousedown"]){
+      button.addEventListener(type,preserveFocus,events);
+      panel.addEventListener(type,e=>{if(e.target.closest("button")&&!e.target.closest(".mp-ep-search"))preserveFocus(e);},events);
+    }
+    button.addEventListener("click",e=>{
+      if(e.detail&&performance.now()-lastHandledTouch<500)return;
+      togglePocket();
     },events);
-    panel.addEventListener("pointerdown",e=>{if(e.target.closest("button")&&(document.activeElement===input||document.activeElement===query)&&!e.target.closest(".mp-ep-search"))e.preventDefault();},events);
     panel.addEventListener("click",e=>{
       const b=e.target.closest("button"); if(!b)return;
       if(b===search){
