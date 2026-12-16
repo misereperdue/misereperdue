@@ -198,27 +198,29 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
    const motion=await notices.evaluate(async el=>{
     const panel=el.closest('.mp-profile-bar').parentElement;
     const content=el.querySelector('.mp-settings-content'), summary=el.querySelector('summary');
-    function heightTracks(){
-     return [panel,el].flatMap(node=>node.getAnimations()).flatMap(a=>a.effect.getKeyframes()).filter(k=>'height' in k);
-    }
+    const frame=()=>new Promise(r=>requestAnimationFrame(r));
+    const tracks=node=>node.getAnimations().filter(a=>a.effect.getKeyframes().some(k=>'height' in k));
+    const height=()=>el.offsetHeight;
+    function at(f){const a=tracks(el)[0];a.pause();a.currentTime=a.effect.getTiming().duration*f;return height();}
+    async function finish(){tracks(el)[0].finish();await frame();await frame();}
+    const collapsed=height();
     summary.click();
-    const opening=content.getAnimations()[0], opened=el.open;
-    const openDuration=opening.effect.getTiming().duration;
-    await new Promise(resolve=>opening.addEventListener('finish',resolve,{once:true}));
+    const opened=el.open, openStart=height(), openMid=at(.4);
+    await finish();
+    const openFull=height();
     summary.click();
-    const close=content.getAnimations()[0], closing=el.open&&el.classList.contains('is-closing');
-    const exitDuration=close.effect.getTiming().duration;
-    const tracks=heightTracks().length;
+    const closing=el.open&&el.classList.contains('is-closing')&&content.inert;
+    const closeMid=at(.4), outerTracks=tracks(panel).length;
     summary.click();
     const reopened=el.open&&!el.classList.contains('is-closing')&&!content.inert;
-    const again=content.getAnimations()[0];
-    await new Promise(resolve=>again.addEventListener('finish',resolve,{once:true}));
+    await finish();
     summary.click();
-    const exit=content.getAnimations()[0];
-    await new Promise(resolve=>exit.addEventListener('finish',resolve,{once:true}));
-    return {opened,openDuration,closing,exitDuration,reopened,closed:!el.open,heightTracks:tracks+heightTracks().length};
+    await finish();
+    return {opened,closing,reopened,closed:!el.open,collapsed,openStart,openMid,openFull,closeMid,outerTracks};
    });
-   assert.deepEqual(motion,{opened:true,openDuration:250,closing:true,exitDuration:150,reopened:true,closed:true,heightTracks:0});
+   assert.ok(motion.opened&&motion.closing&&motion.reopened&&motion.closed,JSON.stringify(motion));
+   assert.ok(Math.abs(motion.openStart-motion.collapsed)<4&&motion.openMid>motion.collapsed&&motion.openMid<motion.openFull,JSON.stringify(motion));
+   assert.ok(motion.closeMid>motion.collapsed&&motion.closeMid<motion.openFull&&motion.outerTracks===0,JSON.stringify(motion));
    await p.emulateMedia({reducedMotion:'reduce'});
    await noticeHeading.click();
   }
