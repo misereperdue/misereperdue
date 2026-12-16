@@ -33,6 +33,7 @@ var MPStars3D = (function () {
   return {
     tierFor: tierFor,
     mount: function (el) {
+      var mini=el.hasAttribute("data-checkout-model");
       var dead = false,
         raf = 0,
         ro = null,
@@ -42,11 +43,12 @@ var MPStars3D = (function () {
         onScreen = true,
         renderer = null,
         loop = null;
-      function sheetOpen() { return document.documentElement.classList.contains("mp-pay-open"); }
+      function sheetOpen() { return !mini && document.documentElement.classList.contains("mp-pay-open"); }
       var painted = false;
       function noteReady() {
         if (painted) return;
         painted = true;
+        if(mini)el.setAttribute("data-checkout-model-ready","");
         try { window.dispatchEvent(new Event("mp-3d-ready")); } catch (_) {}
       }
       function kickLoop() {
@@ -59,6 +61,7 @@ var MPStars3D = (function () {
       window.addEventListener("mp-pay-open", kickLoop);
       document.addEventListener("visibilitychange", kickLoop);
       function fallback() {
+        if(mini){el.removeAttribute("data-checkout-model-ready");renderer?.domElement.remove();return;}
         if (!dead) el.innerHTML = '<img src="' + fallbackSrc(el) + '" alt="Stars">';
       }
 
@@ -80,7 +83,7 @@ var MPStars3D = (function () {
       function build(THREE, RoomEnvironment, BGU) {
         var light = isLight(), lit = !1; // per dc: the coin keeps its dark-mode look in light mode too (only the backdrop follows the theme)
         var still = el.hasAttribute("data-still"); // single frame, used by tools/stars/render-stills.cjs
-        var reduce = still || !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+        var reduce = mini || still || !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
         var dpr = Math.max(1, window.devicePixelRatio || 1);
         try {
           // premultipliedAlpha off so the clear colour below can be the page colour while staying fully transparent
@@ -369,6 +372,7 @@ var MPStars3D = (function () {
           lt = 0,
           lastTouch = performance.now(),
           canvas = renderer.domElement;
+        if(mini)canvas.addEventListener("webglcontextlost",function(){if(!dead)fallback();},{once:true});
         function up() {
           if (dragging) {
             dragging = false;
