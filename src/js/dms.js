@@ -1081,12 +1081,16 @@
       if (!hadRows && !j.messages?.length) historySeen.add(id);
       else historySeen.delete(id);
       noteUnreadSnapshot({id:id,lastTs:snapshotTs});
-      var keepLatest = initial && hadRows && C().isNearLatest?.();
+      // Sample when the response arrives, not when the request starts: the
+      // reader can scroll during catch-up, and batch ingestion doesn't pin.
+      var root = document.scrollingElement || document.documentElement;
+      var keepLatest = (!initial || hadRows) && threadVisible(id) && C().isNearLatest?.();
+      var oldHeight = keepLatest ? root.scrollHeight : 0;
       if(C().dmIngest)C().dmIngest(id,j.messages||[],true);
       mergeReceipts(id,j.seen);paintReceipts(id);
       if(initial || (prev?.membersV||0)!==(j.thread.membersV||0) || prev?.notificationsMuted!==j.thread.notificationsMuted)renderHead();
       if(initial && chatSkeleton) finishChatSkeleton();
-      else if(keepLatest) C().scrollToLatest?.(true);
+      else if(keepLatest && (initial || root.scrollHeight !== oldHeight)) C().scrollToLatest?.(true);
       paintPill();
       markRead(id);
     }).catch(function(){if(initial&&current()){clearChatSkeleton();toast("Couldn’t load messages yet. Retrying…");}}).finally(function(){if(historyRequest===req)historyRequest=null;});
