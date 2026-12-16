@@ -113,7 +113,27 @@ const server=http.createServer(async(req,res)=>{
       assert(l.x>=h.x+h.width&&l.x+l.width<newButton.x);
       assert(l.width>=44&&l.height>=44,'inbox lock has a comfortable tap target');
       assert(Math.abs((h.y+h.height/2)-(l.y+l.height/2))<=1);
+      const material=lock.locator('.dmx-private-material');
+      const icon=material.locator('svg');
+      const contrast = async () => p.locator('.dmx-private-toggle').evaluate(el => {
+        const swatch=document.createElement('i');
+        swatch.style.color='var(--ink)';
+        el.append(swatch);
+        const color=getComputedStyle(swatch).color;
+        swatch.remove();
+        return color;
+      });
+      assert((await material.boundingBox()).width<=30,'off material is visibly compact');
+      assert.equal(await icon.evaluate(el=>getComputedStyle(el).stroke),await contrast(),'lock stroke uses theme ink');
       await enable(p);
+      const on=inboxLock(p,true), active=on.locator('.dmx-private-material');
+      await p.waitForFunction(()=>document.querySelector('.dmx-private-toggle.is-on').getBoundingClientRect().width>=110);
+      const activeBox=await active.boundingBox(), label=active.locator('.dmx-private-label');
+      assert(activeBox.width<=100&&activeBox.height<=30,'active material is visibly compact');
+      assert((await on.boundingBox()).height>=44);
+      const labelBox=await label.boundingBox();
+      assert(labelBox.x>=activeBox.x&&labelBox.x+labelBox.width<=activeBox.x+activeBox.width,'label and BETA fit the pill');
+      assert.equal(await label.evaluate(el=>getComputedStyle(el).color),await contrast(),'active label uses theme ink');
       assert.equal(await inboxLock(p,true).getAttribute('aria-pressed'),'true');
       if(process.env.MP_INBOX_LOCK_SHOT&&n<2)await p.screenshot({path:process.env.MP_INBOX_LOCK_SHOT+'-'+n+'.png'});
     }
