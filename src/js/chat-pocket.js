@@ -85,6 +85,14 @@
       if(num>=1&&num<=3&&!el.querySelector("img,video,a,iframe"))el.classList.add("mp-ep-only");
     }
   }
+  function prepareMessage(text) {
+    if(!text.textContent.includes(":mp_"))return;
+    const bubble=text.closest(".chat-bubble");
+    if(!bubble)return;
+    if(items.length){decorate(bubble);return;}
+    // On a cold start, measure the bubble once the actual glyphs are in place.
+    return catalog().then(data=>{if(data&&text.isConnected)decorate(bubble);});
+  }
   function observe(chat) {
     function scan(node){
       const e=node?.nodeType===1?node:node?.parentElement;
@@ -353,5 +361,5 @@
       set(false,true);cancelAnimationFrame(tabFrame);scope.abort();observer?.disconnect();resize?.disconnect();button.remove();panel.remove();
     }};
   }
-  window.MPChatEmoji={encode,mount,close:()=>control?.close()};
+  window.MPChatEmoji={encode,mount,prepareMessage,close:()=>control?.close()};
 })();

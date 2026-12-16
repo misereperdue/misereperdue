@@ -6730,14 +6730,22 @@
     if (row) mpClampBatch([row]);
   }
   function mpClampBatch(rows) {
-    var pending = [];
+    var pending = [], deferred = [];
     rows.forEach(function (row) {
       row.querySelectorAll(".chat-text:not([data-clamped])").forEach(function (text) {
         text.dataset.clamped = "1";
-        text.classList.add("clamped");
-        pending.push(text);
+        var ready = window.MPChatEmoji?.prepareMessage?.(text);
+        if (ready) deferred.push(ready.then(function () { return text; }));
+        else pending.push(text);
       });
     });
+    mpMeasureClamp(pending);
+    if (deferred.length) Promise.all(deferred).then(function (texts) {
+      mpMeasureClamp(texts.filter(function (text) { return text.isConnected; }));
+    });
+  }
+  function mpMeasureClamp(pending) {
+    pending.forEach(function (text) { text.classList.add("clamped"); });
     // One layout for a history batch, not a forced layout between every bubble.
     var overflow = pending.map(function (text) { return text.scrollHeight > text.clientHeight + 4; });
     pending.forEach(function (text, i) {
