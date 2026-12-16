@@ -14367,7 +14367,10 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .pay-promo-action:not(.mp-cd-box){background:transparent;border-radius:var(--r-2)}
 .pay-promo-action.pay-promo-toggle{padding:0;font-size:var(--t-small)}
 .pay-promo-toggle .mp-cd-box{align-items:center;min-height:28px;padding:2px var(--s-2)}
-.pay-promo-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-1) var(--s-2);margin-top:var(--s-2)}
+.pay-promo-toggle[aria-expanded="true"]{color:var(--danger)}
+.pay-order>.pay-promo:has(>.pay-promo-toggle[aria-expanded="true"]){margin-block:calc(-1 * var(--s-1))}
+.pay-order:has(>.pay-promo>.pay-promo-toggle[aria-expanded="true"])>.pay-row.is-total{padding-top:var(--s-1)}
+.pay-promo-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-1) var(--s-2)}
 .pay-order .pay-promo-fields .pay-f{background:var(--bg);text-transform:uppercase}
 .pay-promo-fields .pay-f::placeholder{text-transform:none}
 .pay-promo-fields .pay-promo-error{grid-column:1/-1;color:var(--danger)}

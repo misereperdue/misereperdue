@@ -86,13 +86,66 @@ async function model(p, kind) {
 }
 
 (async () => {
-  const browser = await pw.chromium.launch({ executablePath: process.env.MP_CHROMIUM_PATH || undefined, args: ['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader'] });
+  const browser = process.env.MP_WEBKIT_PATH ? await pw.webkit.launch({executablePath:process.env.MP_WEBKIT_PATH}) : await pw.chromium.launch({ executablePath: process.env.MP_CHROMIUM_PATH || undefined, args: ['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader'] });
 
   const shot = async (p, name) => { await p.waitForTimeout(450); await p.screenshot({ path: OUT + '/' + name + '.png' }); };
   const ready = (p) => p.waitForFunction(() => window.MPShop && window.MP && MP.PRODUCTS && Object.keys(MP.PRODUCTS).length > 2, null, { timeout: 20000 });
   const big = async (l) => (await l.textContent()).trim();
   const text = async (l) => (await l.innerText()).replace(/\s+/g, ' ').trim();
   const errors = [];
+
+  if (process.env.MP_TEST_VIP_COPY) {
+    try {
+      for (const theme of ['dark','light']) {
+        const c=await context(browser);
+        const page=await c.newPage();
+        page.on('pageerror', e=>errors.push(e.message));
+        await page.goto(ORIGIN+'/#shop');
+        await ready(page);
+        await page.evaluate(({id,theme})=>{
+          document.documentElement.dataset.theme=theme;
+          MPShop.openProduct(id);
+        },{id:VIP,theme});
+        const term=page.locator('#product .vt-when');
+        await term.waitFor();
+        assert.equal(await term.textContent(),'Renews automatically every 30 days - Cancel anytime');
+        assert.equal(await page.locator('#product').getByText(/VIP only Misery Globe discussions/).count(),0);
+        await page.locator('#vip-buy').click();
+        const checkout=sheet(page);
+        await checkout.locator('.fake-ece').waitFor();
+        const perks=checkout.locator('.pay-vip-perks li');
+        assert.deepEqual(await perks.locator('b').allTextContents(),['Early access to releases','VIP badge in Globe and Chat','Personalized VIP pass','Larger video uploads']);
+        const details=await perks.locator('small').allTextContents();
+        assert.equal(details[0],'Shop select releases before everybody else');
+        assert.ok(details.every(x=>!x.trimEnd().endsWith('.')));
+        assert.ok(await perks.nth(2).locator('img').evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
+        const toggle=checkout.locator('.pay-promo-toggle'), field=checkout.getByRole('textbox',{name:'Promo code',exact:true});
+        assert.equal(await toggle.textContent(),'Add promo code');
+        await toggle.click();await field.waitFor();
+        assert.equal(await toggle.textContent(),'Cancel');
+        assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+        assert.notEqual(await field.evaluate(el=>document.activeElement===el),true,'no keyboard focus on disclosure');
+        const red=await toggle.evaluate(el=>getComputedStyle(el).color.match(/\d+/g).map(Number));
+        assert.ok(red[0]>red[1]*1.22&&red[0]>red[2]*1.12,'Cancel is visibly red');
+        const gap=await field.evaluate(el=>el.getBoundingClientRect().top-el.closest('.pay-promo').querySelector('.mp-cd-box').getBoundingClientRect().bottom);
+        assert.ok(gap>=0&&gap<=10,'compact spacing beneath Cancel: '+gap);
+        await field.click();assert.equal(await field.evaluate(el=>document.activeElement===el),true);
+        await field.fill('draft');
+        await toggle.click();
+        await field.waitFor({state:'hidden'});
+        assert.equal(await toggle.textContent(),'Add promo code');
+        assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+        await toggle.click();assert.equal(await field.inputValue(),'');
+        assert.notEqual(await field.evaluate(el=>document.activeElement===el),true);
+        assert.equal(await page.evaluate(()=>!!window.__confirm),false,'never submits payment');
+        await shot(page,'vip-copy-'+theme);
+        assert.deepEqual(errors,[]);
+        await c.close();
+        console.log('VIP terms, perks, checkout promo disclosure and keyboard: '+theme);
+      }
+    } finally { await browser.close(); }
+    return;
+  }
 
   // ---- Stars: Night glass, pack picker, card path, a decline then It's yours ----
   let c = await context(browser), p = await c.newPage();

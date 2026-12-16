@@ -643,7 +643,7 @@
   }
   function codeHtml(applied, msg, bad) {
     if (applied) return '<div class="pay-promo is-applied"><p><b>' + esc(applied) + '</b> applied</p><button type="button" class="pay-promo-action" data-promo-remove>Remove</button></div>';
-    return '<div class="pay-promo"><button type="button" class="pay-promo-action pay-promo-toggle" aria-controls="pay-promo-fields" aria-expanded="' + !!msg + '"><span class="mp-cd-box">Add promo code</span></button>' +
+    return '<div class="pay-promo"><button type="button" class="pay-promo-action pay-promo-toggle" aria-controls="pay-promo-fields" aria-expanded="' + !!msg + '"><span class="mp-cd-box">' + (msg ? 'Cancel' : 'Add promo code') + '</span></button>' +
       '<div id="pay-promo-fields" class="pay-promo-fields"' + (msg ? '' : ' hidden') + '><input class="pay-f" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="40" aria-label="Promo code" placeholder="Promo code" value="' + esc(bad || '') + '"' +
       (msg ? ' aria-invalid="true" aria-describedby="pay-promo-error"' : '') + '><button class="pay-promo-action" type="button" data-promo-apply>Apply</button>' +
       '<p class="pay-promo-error" id="pay-promo-error" role="alert">' + esc(msg || '') + '</p></div></div>';
@@ -654,12 +654,20 @@
     var button = b.querySelector(".pay-promo-toggle"), fields = b.querySelector(".pay-promo-fields");
     if (!button || !fields) return;
     var input = fields.querySelector("input"), apply = fields.querySelector("button"), error = fields.querySelector(".pay-promo-error");
+    var label = button.querySelector(".mp-cd-box");
+    function clearCodeError() { input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); error.textContent = ""; }
     button.onclick = function () {
-      fields.hidden = !fields.hidden;
-      button.setAttribute("aria-expanded", String(!fields.hidden));
-      if (!fields.hidden) input.focus({preventScroll:true});
+      var opening = fields.hidden;
+      if (!opening) {
+        if (document.activeElement === input) input.blur();
+        input.value = "";
+        clearCodeError();
+      }
+      fields.hidden = !opening;
+      button.setAttribute("aria-expanded", String(opening));
+      label.textContent = opening ? "Cancel" : "Add promo code";
     };
-    input.oninput = function () { input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); error.textContent = ""; };
+    input.oninput = clearCodeError;
     function commit() {
       if (apply.disabled) return;
       var code = input.value.trim().toUpperCase();
@@ -708,7 +716,7 @@
   }
 
   function vipPerksHtml() {
-    return '<section class="pay-vip-perks" aria-labelledby="pay-vip-perks-title"><h2 id="pay-vip-perks-title" class="pay-section-title">Perks</h2><div class="pay-vip-perks-card"><ul><li><img class="pay-perk-icon" src="/img/checkout/cart.svg" width="28" height="28" alt=""><span><b>Early access to drops</b><small>Shop select releases before the public.</small></span></li><li><img class="pay-perk-icon" src="/img/checkout/diamond.svg" width="28" height="28" alt=""><span><b>VIP badge in Globe and Chat</b><small>Show your membership next to your name.</small></span></li><li><img class="pay-perk-icon" src="/img/checkout/globe.svg" width="28" height="28" alt=""><span><b>VIP-only Globe boards</b><small>Member-only discussions.</small></span></li><li><img class="pay-perk-icon" src="/img/checkout/upload.svg" width="28" height="28" alt=""><span><b>Larger video uploads</b><small>Post Globe videos up to 20 MB.</small></span></li></ul><div class="pay-vip-renewal"><strong>Renewal</strong><p>Renews automatically every 30 days. Cancel anytime from your profile and keep VIP through the end of your paid period.</p></div></div></section>';
+    return '<section class="pay-vip-perks" aria-labelledby="pay-vip-perks-title"><h2 id="pay-vip-perks-title" class="pay-section-title">Perks</h2><div class="pay-vip-perks-card"><ul><li><img class="pay-perk-icon" src="/img/checkout/cart.svg" width="28" height="28" alt=""><span><b>Early access to releases</b><small>Shop select releases before everybody else</small></span></li><li><img class="pay-perk-icon" src="/img/checkout/diamond.svg" width="28" height="28" alt=""><span><b>VIP badge in Globe and Chat</b><small>Show your membership next to your name</small></span></li><li><img class="pay-perk-icon" src="/img/checkout/member-pass.svg" width="28" height="28" alt=""><span><b>Personalized VIP pass</b><small>See your handle and member number on your digital pass</small></span></li><li><img class="pay-perk-icon" src="/img/checkout/upload.svg" width="28" height="28" alt=""><span><b>Larger video uploads</b><small>Post Globe videos up to 20 MB</small></span></li></ul><div class="pay-vip-renewal"><strong>Renewal</strong><p>Renews automatically every 30 days. Cancel anytime from your profile and keep VIP through the end of your paid period.</p></div></div></section>';
   }
 
   /* ---- clothing: "Showcase" for one item, "Big number" for several ---- */
