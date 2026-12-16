@@ -4,7 +4,7 @@
 // Cache-first for static assets, network-first for HTML (so updates land fast).
 
 /* P-H1: CACHE derives from a single version constant matching the sw.js ?v= in index.html */
-var SW_VERSION = 1162;
+var SW_VERSION = 1163;
 var CACHE = "mp-shell-v" + SW_VERSION;
 // Emoji images (/emoji/<set>/<key>.svg, Twemoji, see js/emoji.js) live in
 // their own cache: filled on first use (never precached: ~4,000 files), kept
@@ -21,9 +21,9 @@ var SHELL = [
   "/js/emoji.js?v=2",
   "/js/boot-head.js?v=4",
   "/js/beacon.js?v=1",
-  "/js/app.js?v=45",
+  "/js/app.js?v=46",
   "/js/pull-refresh.js?v=15",
-  "/js/feed.js?v=96",
+  "/js/feed.js?v=97",
   "/js/dock.js?v=67",
   "/js/skeleton-cascade.js?v=1",
   "/js/swipe-tabs.js?v=14",
@@ -203,7 +203,7 @@ function mpNotifSender(d) {
   var who = d.from && String(d.from).toLowerCase() !== "misery" ? d.from : "";
   if (!who) return d.type === "milestone" ? "Milestone" : null;
   if (d.type === "whisper" || d.kind === "whisper") return who + " - Whisper";
-  if (d.kind === "chat" || (d.type === "reaction" && !d.threadId)) return who + " - Chat";
+  if (d.kind === "chat" || (d.type === "reaction" && !d.threadId)) return who + " - 🌍 Chat";
   if (d.type === "follow" || d.type === "gift") return who;
   if (d.threadId || d.type === "reply" || d.type === "mention" || d.type === "like" || d.type === "repost" || d.type === "quote") return who + " - Globe";
   return who;
@@ -229,14 +229,14 @@ function mpNotifBody(n) {
   if (n.type === "quote") return preview || "Quoted your post";
   if (n.type === "follow") return "Followed you";
   if (n.type === "gift") {
-    if (n.kind === "stars" || n.n != null) return "Gifted you " + (n.n || 0) + (n.n === 1 ? " star" : " stars");
-    return "Gifted you " + (name || "a gift");
+    if (n.kind === "stars" || n.n != null) return "Gifted you " + (n.n || 0) + (n.n === 1 ? " star" : " stars") + "!";
+    return "Gifted you " + (name || "a gift") + "!";
   }
   if (n.type === "purchase") return n.kind === "stars" ? (n.n || 0) + ((n.n === 1) ? " star added" : " stars added") : (name || "Your power") + " is yours";
-  if (n.type === "power") return "You got " + (name || "a power");
+  if (n.type === "power") return "You got " + (name || "a power") + "!";
   if (n.type === "vip") return "You're VIP now";
   if (n.type === "fm" || n.type === "live" || n.kind === "fm-live") return "misery fm is live";
-  if (n.type === "badge") return name ? "You got the " + name + " badge" : "You got a new badge";
+  if (n.type === "badge") return name ? "You got the " + name + " badge!" : "You got a new badge!";
   if (n.body) return n.body;
   if (preview) return preview;
   if (n.text) return n.text;
@@ -261,6 +261,14 @@ function mpUsefulPayload(data) {
 // stack grouped under the app instead of every push replacing the last
 // (the old shared tag "mp" collapsed everything to one).
 var shownPushIds = new Set();
+async function mpDisplayAlert(title, options) {
+  options.data.globeChat = / - (?:🌍 )?Chat$| - Whisper$/.test(title) && !/[?&]dm=/.test(options.data.url);
+  await self.registration.showNotification(title, options);
+  try {
+    const pages = await clients.matchAll({type:"window", includeUncontrolled:true});
+    for (const page of pages) if (page.visibilityState === "visible") page.postMessage({type:"mp-alert-shown"});
+  } catch (_) {}
+}
 async function mpShowFromLatest(d) {
   try {
     if ("setAppBadge" in navigator && d && typeof d.unread === "number") {
@@ -290,7 +298,7 @@ async function mpShowFromLatest(d) {
   // (first line) — the only line we control besides the body.
   var sender = mpNotifSender(d);
   try {
-    await self.registration.showNotification(sender || "Misery", notifOpts);
+    await mpDisplayAlert(sender || "Misery", notifOpts);
   } catch (error) {
     if (nid) shownPushIds.delete(nid);
     throw error;
@@ -344,7 +352,7 @@ self.addEventListener("push", function (e) {
   // Same title rule as the bare path: sender first, never a blank "Misery" title
   // when the payload named the person.
   var sender = mpNotifSender(data) || (data.notification && data.notification.title && data.notification.title !== "Misery" ? data.notification.title : null);
-  e.waitUntil(self.registration.showNotification(sender || "Misery", options));
+  e.waitUntil(mpDisplayAlert(sender || "Misery", options));
 });
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();

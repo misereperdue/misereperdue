@@ -608,26 +608,51 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
   if (!installed || !("serviceWorker" in navigator)) return;
   var sw = navigator.serviceWorker, pending = false, again = false;
   function visible() { return document.visibilityState === "visible"; }
-  function dismiss() {
+  var clearAll = false;
+  function matches(notice) {
+    var data = notice.data || {};
+    if (!data.url) return false;
+    var target = new URL(data.url, location.origin);
+    if (target.origin !== location.origin) return false;
+    if (document.querySelector("#forum.on"))
+      return /^#globe\/p\d+$/.test(location.hash) && target.hash === location.hash;
+    var state = window.MPDM?.state;
+    if (!state || !document.querySelector("#journal.on")) return false;
+    if (state.mode === "dms") return !!state.cur && target.searchParams.get("dm") === state.cur;
+    return state.mode === "room" && !target.searchParams.has("dm") && (data.globeChat || target.searchParams.has("whisper") ||
+      / - (?:🌍 )?Chat$| - Whisper$/.test(notice.title || ""));
+  }
+  function current() { requestDismiss(false); }
+  function dismiss() { requestDismiss(true); }
+  function requestDismiss(all) {
     if (!visible()) return;
+    clearAll = clearAll || all;
     if (pending) { again = true; return; }
     pending = true;
+    var everything = clearAll;
+    clearAll = false;
     Promise.resolve().then(function () { return sw.getRegistration?.(); }).then(function (registration) {
       if (!visible() || !registration?.active || typeof registration.getNotifications !== "function") return;
       return registration.getNotifications().then(function (notifications) {
         if (!visible()) return;
         notifications.forEach(function (notice) {
-          try { notice.close(); } catch (_) {} // An OS-dismissed item may already be gone.
+          try { if (everything || matches(notice)) notice.close(); } catch (_) {}
         });
       });
     }).catch(function () {}).finally(function () {
       pending = false;
-      if (again) { again = false; dismiss(); }
+      if (again) { again = false; current(); }
     });
   }
+  document.addEventListener("mp-chat-view-change", current);
+  document.addEventListener("mp-post-view-change", current);
+  window.addEventListener("hashchange", current);
+  sw.addEventListener("message", function (e) {
+    if (e.data?.type === "mp-alert-shown") current();
+  });
   document.addEventListener("visibilitychange", dismiss);
   window.addEventListener("pageshow", dismiss);
-  window.addEventListener("focus", dismiss);
+  window.addEventListener("focus", current);
   sw.addEventListener("controllerchange", dismiss);
   // The first visit can precede service-worker registration. Don't block boot.
   sw.ready.then(dismiss).catch(function () {});

@@ -13,7 +13,8 @@ function launch(installed, visibilityState="visible") {
   fixture.reg=reg;
   sw.getRegistration=()=>Promise.resolve(fixture.registered ? reg : undefined);
   sw.ready = new Promise(resolve=>{fixture.activate=()=>{fixture.registered=true;resolve(reg);};});
-  vm.runInNewContext(body,{document,window,navigator:{standalone:installed,serviceWorker:sw}});
+  const location = fixture.location = {origin:"https://misereperdue.com",hash:""};
+  vm.runInNewContext(body,{document,window,URL,location,navigator:{standalone:installed,serviceWorker:sw}});
   return fixture;
 }
 (async()=>{
@@ -27,6 +28,16 @@ function launch(installed, visibilityState="visible") {
   a.document.visibilityState="visible";
   a.document.dispatchEvent(new Event("visibilitychange")); await tick();
   assert.equal(a.closes.at(-1),"resume");
+  a.window.MPDM={state:{mode:"dms",cur:"abc"}};
+  a.document.querySelector=s=>s==="#journal.on";
+  a.reg.getNotifications=async()=>["/?dm=abc#journal","/?dm=xyz#journal","/#globe/p1","/#globe/p12","/#journal"].map(url=>({data:{url,globeChat:url==="/#journal"},close(){a.closes.push(url)}}));
+  a.document.dispatchEvent(new Event("mp-chat-view-change")); await tick();
+  assert.deepEqual(a.closes.slice(3),["/?dm=abc#journal"]);
+  a.window.MPDM.state.mode="room";
+  a.sw.dispatchEvent(Object.assign(new Event("message"),{data:{type:"mp-alert-shown"}})); await tick();
+  a.document.querySelector=s=>s==="#forum.on"; a.location.hash="#globe/p1";
+  a.document.dispatchEvent(new Event("mp-post-view-change")); await tick();
+  assert.deepEqual(a.closes.splice(3),["/?dm=abc#journal","/#journal","/#globe/p1"]);
   let resolveListing;
   a.reg.getNotifications=()=>new Promise(resolve=>{resolveListing=resolve;});
   a.window.dispatchEvent(new Event("pageshow")); await tick();
