@@ -28,6 +28,9 @@ async function appPage(request, env, next) {
 
 export async function onRequest({ request, next, env }) {
   const path = new URL(request.url).pathname.replace(/\/$/, "") || "/";
+  if (/^\/private(?:\.html)?\/*$/.test(path)) {
+    return new Response(null, {status:410,headers:{"Cache-Control":"no-store"}});
+  }
   // home.html is the plain home page for search engines; it only exists at /, never as /home
   if (path === "/home") return Response.redirect(new URL("/", request.url).toString(), 301);
   const bot = BOTS.test(request.headers.get("user-agent") || "");
@@ -40,14 +43,6 @@ export async function onRequest({ request, next, env }) {
     : await next();
   const type = res.headers.get("content-type") || "";
   if (!type.includes("text/html")) return res;
-  if (/^\/private(?:\.html)?\/?$/.test(path)) {
-    const headers = new Headers(res.headers);
-    headers.set("Content-Security-Policy", "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self' https://api.misereperdue.com; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
-    headers.set("Cache-Control", "private, no-store");
-    headers.set("Referrer-Policy","no-referrer");
-    headers.set("X-Robots-Tag","noindex, nofollow");
-    return new Response(res.body, {status:res.status,headers});
-  }
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const nonce = btoa(String.fromCharCode(...bytes));
   const headers = new Headers(res.headers);

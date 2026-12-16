@@ -1,6 +1,6 @@
 # Private chat beta
 
-Adapted from the OpenMLS browser and transport experiments in misery-worker PR 204. Pages serves /private with a dedicated PRIVATE_BETA D1 binding initialized using schema.sql. Keep previews isolated from production data. To disable the relay remove the binding and redeploy. No existing DM data is migrated.
+Adapted from the OpenMLS browser and transport experiments in misery-worker PR 204. The standalone page was retired after #926. The local browser harness preserves the test UI for Chat integration. The relay uses a dedicated PRIVATE_BETA D1 binding initialized using schema.sql. Keep previews isolated from production data. To disable the relay remove the binding and redeploy. No existing DM data is migrated.
 
 Build from this directory using the pinned Rust toolchain and wasm-bindgen-cli 0.2.126.
 
