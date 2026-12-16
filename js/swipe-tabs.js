@@ -11,7 +11,7 @@
   var SKIP = "input,textarea,select,[contenteditable]:not([contenteditable=false]),canvas,video,audio,iframe,[role=slider],.chat-bubble-media,.chat-photo-card,.chat-photo-stacked,.chat-avatar-click,.chat-reply-quote,.chat-mention,.chat-msg a,.chat-msg button,.no-swipe,[data-noswipe],[data-social-stack],.mp-notice-picker,.gl-nav,[role=tablist],.dash-tabs,.chat-tabs,.dmx-head,.dmx-room-nav,.carousel,.fd-car-deck,.fd-v-strip,.vip-3d,.vipc,.fd-rbar,.chat-inputrow,.chat-plus-menu";
   var MODAL = "dialog[open],[aria-modal=true]:not([hidden]),.sheet.open,.sheet.on,.modal.open,.modal.on,#mp-dock.is-profile-bar,.fm-scrim,.chat-zoom,.chat-react-layer";
   var EASE = "cubic-bezier(.22,.72,.24,1)";
-  var active = null, swiping = false, frame = 0, watchdog = 0, effects = [], turning = null;
+  var active = null, swiping = false, frame = 0, watchdog = 0, effects = [];
   if (standalone) document.documentElement.classList.add("mp-page-swipe");
 
   function edge(x) { return x <= 18 || x >= document.documentElement.clientWidth - 18; }
@@ -126,21 +126,6 @@
     var duration = velocity > .7 ? 255 : 300;
     movers(p).forEach(function (el) { animate(el,from,.82,duration,"cubic-bezier(.16,.70,.24,1)"); });
   }
-  function slideX(st) {
-    return Math.max(0, Math.min(st.slide.width, st.dx));
-  }
-  function settleChatSlide(st, commit) {
-    var slide=st.slide, stopped=false, flight;
-    function done(finish) {
-      if(stopped)return;
-      stopped=true;
-      if(turning===flight)turning=null;
-      slide.destroy();
-      if(finish && panel()===st.p && key(st.p)===st.pageKey)window.MPDM.backFromSwipe();
-    }
-    turning=flight={width:slide.width,finish:done};
-    slide.settle(slideX(st),commit,done);
-  }
   function clearEffects() { effects.splice(0).forEach(function (a) { a.cancel(); }); }
   function detach(st) {
     clearTimeout(watchdog);
@@ -155,11 +140,10 @@
     if (st && st.movers) st.movers.forEach(function (m) { m.el.style.translate = m.original; });
   }
   function abandon() {
-    detach(active); clearDrag(active); active?.slide?.destroy(); active = null; turning?.finish(false); clearEffects();
+    detach(active); clearDrag(active); active = null; clearEffects();
   }
   function settle(st) {
     clearDrag(st);
-    if (st?.slide) { if (RM.matches) st.slide.destroy(); else settleChatSlide(st,false); return; }
     if (!st || RM.matches || !st.movers) return;
     st.movers.forEach(function (m) { animate(m.el, st.x, 1, 220); });
   }
@@ -173,12 +157,10 @@
     frame = 0;
     if (active !== st || RM.matches) return;
     if (key(st.p) !== st.pageKey) { cancel(); return; }
-    if (st.slide) { st.slide.paint(slideX(st)); return; }
     if (!st.movers) return;
     st.movers.forEach(function (m) { m.el.style.translate = st.x + "px 0"; });
   }
   document.addEventListener("touchstart", function (e) {
-    if (turning) return;
     if (active) { abandon(); return; }
     if (e.defaultPrevented || e.touches.length !== 1) return;
     var t = e.touches[0], el = e.target;
@@ -219,11 +201,7 @@
       if (!RM.matches) st.releaseMotion = window.MPMotion?.hold();
       st.canNext = !!destination(st, 1);
       st.canPrev = !!destination(st, -1);
-      if (dx > 0 && st.canPrev && (st.detail === "room" || st.detail === "dm") && !RM.matches) {
-        st.slide=window.MPDM?.beginBackSlide?.();
-        if(st.slide)st.width=st.slide.width;
-      }
-      if (!st.slide && !RM.matches) st.movers = movers(st.p).map(function (el) { return {el:el,original:el.style.translate}; });
+      if (!RM.matches) st.movers = movers(st.p).map(function (el) { return {el:el,original:el.style.translate}; });
     }
     if (e.cancelable) e.preventDefault();
     var now = performance.now();
@@ -249,12 +227,6 @@
     if (!st.locked || !target || panel() !== st.p || key(st.p) !== st.pageKey || (Math.abs(st.dx) < threshold && !(Math.abs(st.dx) >= 32 && flick))) { settle(st); return; }
     if ((st.backOnly && !target.back) || blocked(target.back && (st.detail==="room" || st.detail==="dm"))) { settle(st); return; }
     clearDrag(st); clearEffects();
-    if (target.back && (st.detail === "room" || st.detail === "dm") && window.MPDM?.backFromSwipe) {
-      if (st.slide && !RM.matches) settleChatSlide(st,true);
-      else { st.slide?.destroy(); backOne(st.p,st.detail); }
-      return;
-    }
-    st.slide?.destroy();
     swiping = true;
     try {
       if (target.back) {
@@ -294,7 +266,6 @@
   // product and Chats Back buttons own their more specific transitions.
   var historyFrame = 0;
   function reverseFrom(before, onlyIfChanged) {
-    if (turning) turning.finish(false);
     if (!before || RM.matches || before.id === "product" || historyFrame) return;
     if (active) abandon();
     var oldFeed = before.id === "forum" && before.querySelector("#feed-root > .fd");
@@ -315,9 +286,6 @@
     if (back) reverseFrom(panel(),true);
   },true);
   document.addEventListener("visibilitychange",function () { if (document.hidden) abandon(); });
-  window.addEventListener("hashchange",function () { if (active || turning) abandon(); });
-  window.addEventListener("resize",function () {
-    var width = turning?.width || active?.width;
-    if (!width || width !== document.documentElement.clientWidth) abandon();
-  });
+  window.addEventListener("hashchange",function () { if (active) abandon(); });
+  window.addEventListener("resize",abandon);
 })();
