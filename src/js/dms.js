@@ -75,7 +75,7 @@
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'
   };
   function avUrl(m) { return m && m.hasAvatarImg ? API + "/api/avatarimg/" + encodeURIComponent(m.username) + "?v=" + (parseInt(m.avatarV, 10) || 0) : "img/default-avatar.jpg"; }
-  function av(m, size, extra) { return '<img class="dmx-av' + (extra ? " " + extra : "") + '" data-u="' + esc(low(m.username)) + '" alt="" src="' + esc(avUrl(m)) + '" style="width:' + size + "px;height:" + size + 'px" decoding="async"' + (extra === "dmx-preview-avatar" ? ' loading="lazy"' : "") + ">"; }
+  function av(m, size, extra) { return '<img class="dmx-av' + (extra ? " " + extra : "") + '" draggable="false" data-u="' + esc(low(m.username)) + '" alt="" src="' + esc(avUrl(m)) + '" style="width:' + size + "px;height:" + size + 'px" decoding="async"' + (extra === "dmx-preview-avatar" ? ' loading="lazy"' : "") + ">"; }
   function others(t) { var u = low((me() || {}).username); return (t.members || []).filter(function (m) { return low(m.username) !== u; }); }
   function title(t) { if (t.title) return t.title; var o = others(t).map(function (m) { return m.username; }); if (!o.length) return "just you"; if (o.length === 1) return o[0]; return o.slice(0, -1).join(", ") + " & " + o[o.length - 1]; }
   function headAvatars(t) {
@@ -183,9 +183,24 @@
     } catch (_) { toast("Couldn’t save this inbox change."); return false; }
   }
   function closeInboxActions() { if (inboxActions?.open) inboxActions.close(); }
+  function dismissInboxActions(dialog) {
+    if (dialog !== inboxActions || !dialog?.open || "closing" in dialog.dataset) return;
+    var height = dialog.getBoundingClientRect().height;
+    if (height < 2 || !dialog.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return dialog.close();
+    dialog.dataset.closing = "";
+    dialog.inert = true;
+    var motion = dialog.animate([{height:height+"px",opacity:1},{height:"0px",opacity:0}],
+      {duration:165,easing:"cubic-bezier(.4,0,.45,1)",fill:"both"});
+    function finish() { if (dialog.open) dialog.close(); }
+    var deadline = setTimeout(finish,225);
+    motion.onfinish = finish;
+    dialog.addEventListener("close",function(){clearTimeout(deadline);motion.cancel();},{once:true});
+  }
   function showInboxActions(row, keyboard) {
     var t = thread(row.dataset.open), key = inboxPrefsKey(), inbox = pane?.querySelector(".dmx-inbox");
-    if (!key || !t || !row.isConnected || !inbox?.contains(row) || S.cur || S.mode !== "dms" || inboxActions) return false;
+    if (!key || !t || !row.isConnected || !inbox?.contains(row) || S.cur || S.mode !== "dms") return false;
+    if (inboxActions?.open && inboxActions.dataset.threadId === t.id && !("closing" in inboxActions.dataset)) return true;
+    closeInboxActions();
     var prefs = inboxPrefs(key), group = t.kind === "group", pinned = prefs.pins.has(t.id), dialog = document.createElement("dialog");
     var carrier = row.closest(".dmx-row-shell");
     if (!carrier) return false;
@@ -198,23 +213,30 @@
     inboxActions = dialog;
     carrier.appendChild(dialog);
     function dismissTap(e){
-      if (!dialog.contains(e.target) && e.target.closest?.("[data-open]")?.dataset.open !== t.id) dialog.close();
+      if (inboxActions !== dialog || dialog.contains(e.target)) return;
+      var hit = e.target.closest?.("[data-open]");
+      if (hit && suppressInboxClick?.id === hit.dataset.open && performance.now() < suppressInboxClick.until && e.detail !== 0) return;
+      if (inbox.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); }
+      dismissInboxActions(dialog);
     }
     function dismissKey(e){
-      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); dialog.close(); }
+      if (inboxActions === dialog && e.key === "Escape") {
+        e.preventDefault(); e.stopImmediatePropagation(); dismissInboxActions(dialog);
+      }
     }
     dialog.addEventListener("close", function () {
       document.removeEventListener("click",dismissTap,true);
       document.removeEventListener("keydown",dismissKey,true);
-      if (inboxActions === dialog) inboxActions = null;
+      var wasCurrent = inboxActions === dialog;
+      if (wasCurrent) inboxActions = null;
       dialog.remove();
-      if (keyboard && !S.cur && !document.activeElement?.closest(".dmx-inbox")) {
+      if (keyboard && wasCurrent && !S.cur && !document.activeElement?.closest(".dmx-inbox")) {
         (pane?.querySelector('[data-open="' + CSS.escape(t.id) + '"]') || pane?.querySelector(".dmx-new"))?.focus({preventScroll:true});
       }
     });
     dialog.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-choice]");
-      if (!b) { if (e.target === dialog) dialog.close(); return; }
+      if (!b) return dismissInboxActions(dialog);
       var current = thread(t.id);
       if (!current || key !== inboxPrefsKey()) return dialog.close();
       if (b.dataset.choice === "pin") {
@@ -300,7 +322,7 @@
       var row = e.target.closest("button[data-open]");
       if (!row || S.cur) return;
       e.preventDefault();
-      if (inboxActions || showPress(row)) tap = null;
+      if (showPress(row)) tap = null;
     });
     pane.addEventListener("keydown", function (e) {
       var row = e.target.closest("button[data-open]");
@@ -343,6 +365,7 @@
       if (!accepted || node.disabled) return;
       e.preventDefault(); // Suppress the delayed click; don't open twice.
       if (node.dataset.act === "back") return backToInbox();
+      if (inboxActions?.open) return dismissInboxActions(inboxActions);
       inboxScroll = window.scrollY;
       var id = node.getAttribute("data-open");
       if (id) { returnFocus=node; node.dataset.keyboardOpen="0"; openThread(id,true,node); } else setMode("room",null,node);
