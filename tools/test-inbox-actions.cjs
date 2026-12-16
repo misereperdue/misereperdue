@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const pw=require('playwright');
 const origin='https://misereperdue.com',root=path.join(__dirname,'..');
-const types={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2'};
+const types={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
 const me={username:'fixture',numId:1,member:true,hasRecovery:true};
 const peer={username:'solo',numId:2,member:true}, other={username:'peer',numId:3,member:true};
 const now=Date.now();
@@ -68,7 +68,7 @@ const fixtures=[
     if(move)event('touchmove',80,false);
     await new Promise(r=>setTimeout(r,390));
     const d=document.querySelector('.dmx-inbox-actions-menu[open]');
-    const motion=d?getComputedStyle(d.querySelector('button')).animationName:null;
+    const motion=d?getComputedStyle(d.querySelector('button > span')||d.querySelector('button')).animationName:null;
     const origin=d?getComputedStyle(d).transformOrigin:null;
     event('touchend',move?80:50,true);
     return {feedback,shown:!!d,motion,origin};
@@ -79,7 +79,7 @@ const fixtures=[
    const held=await hold();
    assert.equal(held.feedback,true,'press feedback is immediate');
    assert.equal(held.shown,true,'menu shows before the former 475ms threshold');
-   assert.equal(held.motion,'dmx-inbox-menu-in');
+   assert.equal(held.motion,'dmx-sticker-seat','sticker has an edge-first landing animation');
    assert.notEqual(held.origin,null);
    await menu.waitFor();
    assert.equal(await p.evaluate(()=>MPDM.target()),null,'hold does not enter thread');
@@ -91,17 +91,35 @@ const fixtures=[
    assert.ok(bare);
    const treatment=await menu.evaluate(el=>{
     const local=getComputedStyle(el,'::before');
-    const leave=getComputedStyle(el.querySelector('[data-choice="remove"]'));
-    const pin=getComputedStyle(el.querySelector('[data-choice="pin"]'));
-    return {backdrop:getComputedStyle(el,'::backdrop').backgroundColor,gradient:local.backgroundImage,width:local.width,pointer:local.pointerEvents,
-     door:getComputedStyle(el.querySelector('[data-choice="remove"] stop[stop-color="#e3e3e5"]')).stopColor,pin:pin.getPropertyValue('--mp-jigg-face').trim()};
+    return {backdrop:getComputedStyle(el,'::backdrop').backgroundColor,gradient:local.backgroundImage,width:local.width,pointer:local.pointerEvents};
    });
    assert.equal(treatment.backdrop,'rgba(0, 0, 0, 0)');
    assert.match(treatment.gradient,/radial-gradient/);
    assert.equal(treatment.width,'142px');
    assert.equal(treatment.pointer,'none');
-   assert.equal(treatment.door,theme==='dark'?'rgb(237, 131, 144)':'rgb(223, 113, 129)');
-   assert.equal(treatment.pin,theme==='dark'?'#cfddf4':'#9aafd0');
+   const stickerAssets=await menu.locator('img[data-inbox-icon]').evaluateAll(async images=>Promise.all(images.map(async img=>{
+    await img.decode();
+    return [img.dataset.inboxIcon,img.naturalWidth,img.alt,getComputedStyle(img).rotate];
+   })));
+   assert.deepEqual(stickerAssets,[['pin',128,'','-9deg'],['door',128,'','11deg']]);
+   const pinButton=menu.getByRole('button',{name:'Pin',exact:true});
+   const pinSticker=pinButton.locator('img');
+   const pinBox=await pinButton.boundingBox();
+   assert.equal(pinBox.width,44);
+   const still=await pinSticker.evaluate(el=>getComputedStyle(el).transform);
+   await p.mouse.move(pinBox.x+22,pinBox.y+22);
+   await p.mouse.down();
+   await p.waitForFunction(()=>document.querySelector('[data-inbox-icon="pin"]')?.dataset.peeking!==undefined);
+   await p.waitForFunction(start=>getComputedStyle(document.querySelector('[data-inbox-icon="pin"]')).transform!==start,still);
+   const pressed=await pinSticker.evaluate(el=>getComputedStyle(el).transform);
+   if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+"-peek.png")});
+   assert.notEqual(pressed,still,'only the pressed sticker lifts');
+   assert.equal(await menu.getByRole('button',{name:'Leave group'}).locator('img').evaluate(el=>el.dataset.peeking),undefined);
+   await pinButton.dispatchEvent('pointercancel');
+   await p.waitForFunction(()=>!document.querySelector('[data-inbox-icon="pin"]')?.hasAttribute('data-peeking'));
+   await p.mouse.move(5,5);await p.mouse.up();
+   await menu.waitFor({state:"hidden"});
+   await group.focus();await group.press("Shift+F10");await menu.waitFor();
    const anchored=await menu.evaluate(async dialog=>{
     const shell=dialog.parentNode, row=shell.querySelector('[data-open]');
     const spacer=document.createElement('div');
@@ -113,7 +131,7 @@ const fixtures=[
     const after=offsets(), actual=scrollY-start;
     scrollTo({top:start,behavior:'instant'});spacer.remove();
     return {actual,same:Math.abs((after[0]-before[0])-(after[1]-before[1]))<1,delta:after[1]-after[0],
-      sticker:!!dialog.querySelector('feMorphology'),parent:shell.className};
+      sticker:!!dialog.querySelector('img[data-inbox-icon]'),parent:shell.className};
    });
    assert.ok(anchored.actual>50,JSON.stringify(anchored));
    assert.ok(anchored.same,JSON.stringify(anchored));
@@ -121,7 +139,7 @@ const fixtures=[
    assert.equal(anchored.parent,'dmx-row-shell');
    assert.ok(anchored.sticker);
    await p.evaluate(ts=>document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_msg',threadId:'group-1',m:{id:'group-live-update',text:'Live preview',ts,user:'peer'}}})),now-1500);
-   await p.locator('[data-open="group-1"]').getByText('Live preview',{exact:false}).waitFor();
+   await p.locator('[data-open="group-1"]').getByText('Live preview',{exact:false}).waitFor({state:'attached'});
    assert.ok(await menu.evaluate(el=>el.parentElement.querySelector('[data-open]').dataset.open==='group-1'),'menu survives a live row refresh');
    await p.evaluate(()=>document.body.click());
    await menu.waitFor({state:'hidden'});
@@ -157,13 +175,13 @@ const fixtures=[
    await solo.waitFor();assert.match(await solo.textContent(),/New/);
    await group.focus();await group.press('Shift+F10');await menu.waitFor();
    const unpin=menu.getByRole('button',{name:'Unpin',exact:true});
-   assert.ok(await unpin.locator('[data-inbox-icon="unpin"] [stroke-width="1.65"]').count());
+   assert.equal(await unpin.locator('img[data-inbox-icon="unpin"]').evaluate(async el=>{await el.decode();return getComputedStyle(el).rotate;}),'7deg');
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-unpin.png')});
    await unpin.click();
    await pinned.waitFor({state:'hidden'});
    await p.emulateMedia({reducedMotion:'reduce'});
    await group.focus();await group.press('Shift+F10');await menu.waitFor();
-   assert.equal(await menu.evaluate(el=>getComputedStyle(el.querySelector('button')).animationName),'none');
+   assert.equal(await menu.evaluate(el=>getComputedStyle(el.querySelector('button > span')).animationName),'none');
    await menu.getByRole('button',{name:'Leave group',exact:true}).click();
    await group.waitFor({state:'hidden'});
    assert.deepEqual(leaves,['/api/dms/group-1/leave']);
