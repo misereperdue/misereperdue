@@ -2,6 +2,7 @@
 const {Miniflare}=require('miniflare'),{buildSync}=require('esbuild'),{chromium,webkit}=require('playwright');
 const fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
 const groupTrial=!!process.env.MP_GROUP_FIXTURE;
+const duoTrial=process.env.MP_DIRECT_AUTO_TRIAL==='1';
 const mixedTrial=process.env.MP_MIXED_TRIAL==='1';
 const durableTrial=process.env.MP_DURABLE_INVITES==='1';
 const invitesOff=process.env.MP_INVITES_OFF==='1';
@@ -22,7 +23,7 @@ const mf=new Miniflare({modules:true,script:code,compatibilityDate:'2025-01-01',
    return Response.json(!me?{}:req.url.endsWith('/me')?{user:me}:direct);
  }});
 let groupWorker;
-const main=`<!doctype html><html data-theme="light" data-private-chat-preview="1" ${invitesOff?'data-private-direct-invites-off="1"':''} ${mixedTrial?'data-private-mixed-preview="1"':''} ${groupTrial?'data-private-group-preview="1"':''}>
+const main=`<!doctype html><html data-theme="light" data-private-chat-preview="1" ${duoTrial?'data-private-direct-auto="1"':''} ${invitesOff?'data-private-direct-invites-off="1"':''} ${mixedTrial?'data-private-mixed-preview="1"':''} ${groupTrial?'data-private-group-preview="1"':''}>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/css/site.css"><script src="/js/ui-glass.js" defer></script>
 <div id="journal" class="on"><div id="chat"><div class="chat-msgs"><div class="chat-msg" data-dm="abc123" data-ts="946684800000">Ordinary DM history</div></div><div class="chat-inputrow"><form class="chat-inputbar"><textarea placeholder="Ordinary DM"></textarea><button>Send ordinary</button></form></div></div></div>
@@ -63,7 +64,7 @@ const server=http.createServer(async(req,res)=>{
    const modules=[...['worker.js','fm-emoji.js','stripe.js'].map(path=>({type:'ESModule',path,contents:fs.readFileSync(require('node:path').join(root,'../..',path),'utf8')})),
     ...deps.map(dep=>({...dep,path:'experiments/e2ee-transport/'+dep.path}))];
    groupWorker=new Miniflare({modules:[{type:'ESModule',path:'index.mjs',contents:chatRoomFixtureEntry},...modules],
-    compatibilityDate:'2026-08-06',bindings:{MP_PRIVATE_GROUP_PREVIEW:'1'},durableObjects:{CHAT_ROOM:{className:'FixtureChatRoom',useSQLite:true}}});
+    compatibilityDate:'2026-08-06',bindings:{MP_PRIVATE_GROUP_PREVIEW:'1',...(duoTrial?{MP_PRIVATE_DIRECT_AUTO_PREVIEW:'1'}:{})},durableObjects:{CHAT_ROOM:{className:'FixtureChatRoom',useSQLite:true}}});
   }else groupWorker=new Miniflare({modules:[{type:'ESModule',path:'index.mjs',contents:fixtureEntry},...deps],
    compatibilityDate:'2026-08-06',durableObjects:{CHAT:{className:'Chat',useSQLite:true}}});
   await groupWorker.dispatchFetch((realWorker?fakeOrigin:'http://localhost')+'/fixture');
@@ -377,6 +378,31 @@ const server=http.createServer(async(req,res)=>{
     if(process.env.MP_INLINE_SHOT)await a.screenshot({path:process.env.MP_INLINE_SHOT});
     console.log(engine.name(),'one mixed timeline, regular invite acceptance, mode-specific composer, decrypted markers, encrypted payload');
     return;
+  }
+  if(duoTrial){
+   await enable(a);await row(a).click();
+   const fa=a.frameLocator('.dmx-private-frame');
+   await fa.getByText(/Waiting for 1 more/).waitFor();
+   assert.equal(await fa.getByLabel('Encrypted message').isVisible(),false);
+   assert.equal(await fa.getByLabel('The group’s full code').isVisible(),false);
+   assert.equal(await a.locator('.chat-inputrow').isVisible(),false);
+   await row(b).click();
+   await fa.getByLabel('Encrypted message').waitFor({timeout:20000});
+   assert.equal(await b.locator('.chat-inputrow').isVisible(),true);
+   const secret='duo-auto payload';
+   await fa.getByLabel('Encrypted message').fill(secret);
+   await fa.getByRole('button',{name:'Send',exact:true}).click();
+   for(const p of [a,b]){
+    const bubble=p.locator('.dmx-secure-bubble').filter({hasText:secret});
+    await bubble.waitFor({timeout:12000});
+    assert.equal((await bubble.locator('small').textContent()).trim(),'Encrypted');
+   }
+   assert(!payloads.some(data=>data.includes(secret)));
+   const access=await o.evaluate(async()=> (await fetch('/api/private-group/abc123/state',{headers:{authorization:'Bearer carol'}})).status);
+   assert.equal(access,403);
+   assert.deepEqual(errors,[]);
+   console.log(engine.name(),'automatic two-party MLS, regular-mode receiver, no manual codes, ciphertext only');
+   return;
   }
   if(groupTrial){
    for(const p of pages){

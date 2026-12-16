@@ -172,6 +172,16 @@ export function session(thread,device,request,groupRevision=null){
       if(code!==await fingerprint(mls))fail('Group code or roster changed');
       await persist(row,mls,{});
     }),
+    // Controlled TOFU path: validate the exact local MLS roster before pinning
+    // the authenticated directory. No code from the relay alone can approve it.
+    groupConfirmDirectory:(directory,commitPins)=>use(async(row,mls)=>{
+      if(!group||typeof commitPins!=='function')fail('Not a verified group session');
+      verifyGroupRoster(mls.roster(),pins(directory));
+      const expected=await fingerprint(mls);
+      await commitPins();
+      if(!row.verified)await persist(row,mls,{verified:expected});
+      else if(row.verified!==expected)fail('Group code or roster changed');
+    }),
     groupAcknowledge:()=>use(async(row,mls)=>{
       await verified(row,mls);
       return groupPut(row,'ack',{code:row.verified});

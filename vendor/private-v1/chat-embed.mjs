@@ -1,7 +1,7 @@
 // Chat integration of the existing, two-device OpenMLS beta. Plain DM
 // transport and its DOM never see this composition or its decoded history.
 import init,{FixtureDevice} from './mp_openmls_fixture.js';
-import {session} from '../private-v2/session.mjs?v=3';
+import {session} from '../private-v2/session.mjs?v=4';
 import {bridgeMixed} from '../private-v3/mixed-frame.mjs?v=4';
 const $=id=>document.getElementById(id);
 const bytes=value=>new TextEncoder().encode(value);
@@ -25,7 +25,7 @@ function invitesDisabled(){
 const token=localStorage.getItem('chat_token');
 const lifecycle=new AbortController();
 const inbox=/^inbox\/(invite|accept)\/([a-z0-9-]{6,40})\/([a-f0-9]{32})$/.exec(location.hash.slice(1));
-const mixedRoute=/^mixed\/(read|compose)\/(direct|group)\/([a-z0-9-]{6,40})$/.exec(location.hash.slice(1));
+const mixedRoute=/^mixed\/(read|compose)\/(direct|group|duo)\/([a-z0-9-]{6,40})$/.exec(location.hash.slice(1));
 const threadId=inbox?.[2]||mixedRoute?.[3]||location.hash.slice(1);
 const mixed=mixedRoute?bridgeMixed(threadId,mixedRoute[1]):null;
 let busy=false, who,device,peer,room,box,verified=false,renderedCursor=-1,lastRefresh=0, initialized=false;
@@ -178,7 +178,7 @@ async function sync(){
   mixed?.ready(true);
   textStatus(mixed?'End-to-end encrypted · text only.':'End-to-end encrypted · text only. Ordinary DMs are separate.');
 }
-function start(groupId){
+function start(groupId,duo=false){
   if(window.top===window||!/^[a-z0-9-]{6,40}$/.test(groupId||threadId)){
     unavailable('Open encrypted mode from a direct message.');$('retry').hidden=true;return;
   }
@@ -192,7 +192,7 @@ function start(groupId){
   addEventListener('storage',event=>{
     if(event.key===null||event.key==='chat_token'){mixed?.clear();lifecycle.abort();$('messages').replaceChildren();$('send').reset();$('verify').reset();verifyError('');unavailable('Account changed. Close and reopen encrypted mode.');$('retry').hidden=true;}
   });
-  if(groupId){import('../private-v2/group-chat.mjs?v=6').then(m=>m.mountGroup(groupId,mixed),()=>{unavailable('The group beta could not load.');mixed?.loaded();});return;}
+  if(groupId){import('../private-v2/group-chat.mjs?v=7').then(m=>m.mountGroup(groupId,mixed,duo),()=>{unavailable('The group beta could not load.');mixed?.loaded();});return;}
   $('invite').onclick=()=>run(invite);
   $('accept').onclick=()=>run(accept);
   $('retry').onclick=()=>run(discover);
@@ -240,4 +240,4 @@ if(inbox){
       reply(true);
     })().catch(()=>reply(false));
   }
-}else if(!mixedRoute||mixed)start(mixedRoute?.[2]==='group'?threadId:threadId.startsWith('group/')?threadId.slice(6):null);
+}else if(!mixedRoute||mixed)start(['group','duo'].includes(mixedRoute?.[2])?threadId:threadId.startsWith('group/')?threadId.slice(6):null,mixedRoute?.[2]==='duo');

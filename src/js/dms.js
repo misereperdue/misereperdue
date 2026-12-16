@@ -194,7 +194,24 @@
     button.classList.toggle("is-loading",spinning);
     button.classList.toggle("is-on",on&&!spinning);
   }
-  var mixedTimeline=null;
+  var mixedTimeline=null, privateLane=null;
+  function autoDirectPreview(){return document.documentElement.dataset.privateDirectAuto==="1";}
+  function openPrivateLane(id,t,on){
+    if(!autoDirectPreview()||t.kind!=="dm"){openMixedTimeline(id,t,on);return;}
+    var account=privateAccount(),token=localStorage.getItem("chat_token");
+    if(privateLane?.id===id&&privateLane.account===account&&privateLane.token===token){
+      if(privateLane.settled)openMixedTimeline(id,t,on,privateLane.duo);
+      return;
+    }
+    if(on)chat.setAttribute("data-dmx-private","1");
+    var lane=privateLane={id:id,account:account,token:token,settled:false,duo:false};
+    privateDirectStatus(id,token).then(function(status){
+      if(privateLane!==lane||id!==S.cur||account!==privateAccount()||token!==localStorage.getItem("chat_token"))return;
+      lane.duo=status!=="ready";lane.settled=true;
+      paintPrivateFrame();
+    }).catch(function(){if(privateLane===lane)privateLane=null;});
+  }
+
   function privateInvitesOff(){return document.documentElement.dataset.privateDirectInvitesOff==="1";}
   function mixedEnabled(){
     return privateAllowed()&&document.documentElement.dataset.privateMixedPreview==="1";
@@ -319,16 +336,16 @@
     }catch(_){/* A beta lookup never blocks ordinary chat. */}
     finally{m.checking=false;if(m.recheck){m.recheck=false;refreshMixedInvite(m,true);}}
   }
-  function openMixedTimeline(id,t,compose){
+  function openMixedTimeline(id,t,compose,duo){
     var list=chat?.querySelector(".chat-msgs");
     if(!list||!privateSupported(t)){if(compose)chat?.setAttribute("data-dmx-private","1");return;}
-    var key=privateAccount()+":"+id+":mixed:"+compose;
+    var key=privateAccount()+":"+id+":mixed:"+compose+":"+!!duo;
     if(privateThread===key&&privateFrame?.isConnected)return;
     clearPrivateFrame();
     chat.setAttribute("data-dmx-mixed-view","1");
     var frame=document.createElement("iframe");
     frame.className="dmx-private-frame dmx-mixed-frame";frame.title="Encrypted composer";frame.referrerPolicy="same-origin";
-    frame.hidden=!compose;frame.src="/chat-private-frame#mixed/"+(compose?"compose":"read")+"/"+(t.kind==="group"?"group":"direct")+"/"+encodeURIComponent(id);
+    frame.hidden=!compose;frame.src="/chat-private-frame#mixed/"+(compose?"compose":"read")+"/"+(duo?"duo":t.kind==="group"?"group":"direct")+"/"+encodeURIComponent(id);
     if(compose){
       if(document.activeElement?.closest(".chat-inputrow"))document.activeElement.blur();
       chat.setAttribute("data-dmx-private","1");chat.setAttribute("data-dmx-mixed","1");
@@ -397,7 +414,7 @@
     var id=S.cur,t=id&&thread(id);
     var on=!!(id && privateSelected() && !revoked.has(id) && S.mode==="dms");
     if(mixedEnabled()&&id&&S.mode==="dms"&&!revoked.has(id)&&chat?.closest("#journal.on")){
-      if(privateSupported(t)){openMixedTimeline(id,t,on);return;}
+      if(privateSupported(t)){openPrivateLane(id,t,on);return;}
     }
     if(!on || !chat?.closest("#journal.on")){clearPrivateFrame();return;}
     var support=privateSupported(t),key=privateAccount()+":"+id+":"+(support?"frame":t?"unavailable":"loading");
@@ -1236,7 +1253,7 @@
 
   /* ---------- thread ---------- */
   function openThread(id, animate, origin, encryptedReady) {
-    if(!encryptedReady&&privateSelected()&&thread(id)?.kind!=="group"){
+    if(!encryptedReady&&!autoDirectPreview()&&privateSelected()&&thread(id)?.kind!=="group"){
       if(S.cur)setMode("dms");
       return gatePrivateDirect(id,animate,origin);
     }
@@ -1412,7 +1429,7 @@
   }
   function paintReceipts(id) {
     var t = thread(id);
-    if (S.cur !== id || !t || t.kind !== "group") return;
+    if (S.cur !== id || !t || (t.kind !== "dm" && t.kind !== "group")) return;
     var mine = low((me() || {}).username), known = S.reads[id] || {};
     var rows = dmRows(id).filter(function(row) { return low(row.dataset.user) === mine; });
     var readers = new Map();
@@ -1458,11 +1475,16 @@
     readTimers.set(id, setTimeout(function() {
       readTimers.delete(id);
       if (!owner || low((me() || {}).username) !== owner || !threadVisible(id)) return;
-      var composer=chat&&chat.querySelector(".chat-inputrow"), floor=Math.min(window.innerHeight,composer ? composer.getBoundingClientRect().top : window.innerHeight);
+      var viewport=window.visualViewport, top=viewport?.offsetTop||0, floor=Math.min(window.innerHeight,top+(viewport?.height||window.innerHeight));
+      // In mixed mode the normal composer has display:none; its top is zero.
+      // Bound receipts by the composer that actually obscures the timeline.
+      var composer=chat?.hasAttribute("data-dmx-mixed")?privateFrame:chat?.querySelector(".chat-inputrow");
+      var dock=composer?.getBoundingClientRect();
+      if(dock?.height>0)floor=Math.min(floor,dock.top);
       var rows=dmRows(id), row;
       for (var i=rows.length-1;i>=0;i--) {
         var rect=rows[i].getBoundingClientRect();
-        if (rect.bottom>0&&rect.top<floor&&rect.height>0) {row=rows[i];break;}
+        if (rect.bottom>top&&rect.top<floor&&rect.height>0) {row=rows[i];break;}
       }
       var sent=S.readSent[id];
       if(!row||(sent&&sent.ts>=Number(row.dataset.ts)))return;
@@ -1784,7 +1806,7 @@
     }
     else if (d.t === "dm_read" && d.user && d.threadId) {
       var t = thread(d.threadId);
-      if (t && t.kind === "group" && others(t).some(function(member) { return low(member.username) === low(d.user); })) {
+      if (t && (t.kind === "dm" || t.kind === "group") && others(t).some(function(member) { return low(member.username) === low(d.user); })) {
         mergeReceipts(d.threadId, { [low(d.user)]: d.seenThrough });
         if (S.cur === d.threadId) scheduleLivePaint();
       }

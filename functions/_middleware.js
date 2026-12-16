@@ -60,7 +60,7 @@ export async function onRequest({ request, next, env }) {
     : await next();
   const type = res.headers.get("content-type") || "";
   if (!type.includes("text/html")) return res;
-  if((preview||productionBeta) && (path==="/" || human))res=new HTMLRewriter().on("html",{element(el){el.setAttribute("data-private-chat-preview","1");if(env.MP_PRIVATE_DIRECT_INVITES_OFF==="1")el.setAttribute("data-private-direct-invites-off","1");if(groupPreview||groupBeta)el.setAttribute("data-private-group-preview","1");if((preview&&env.MP_PRIVATE_MIXED_PREVIEW==="1")||(productionBeta&&env.MP_PRIVATE_MIXED_BETA==="1"))el.setAttribute("data-private-mixed-preview","1");}}).transform(res);
+  if((preview||productionBeta) && (path==="/" || human))res=new HTMLRewriter().on("html",{element(el){el.setAttribute("data-private-chat-preview","1");if(env.MP_PRIVATE_DIRECT_INVITES_OFF==="1")el.setAttribute("data-private-direct-invites-off","1");if(groupPreview||groupBeta)el.setAttribute("data-private-group-preview","1");if((preview&&groupPreview&&env.MP_PRIVATE_GROUP_AUTO_PREVIEW==="1")||(productionBeta&&groupBeta&&env.MP_PRIVATE_GROUP_AUTO_BETA==="1"))el.setAttribute("data-private-group-auto","1");if((preview&&groupPreview&&env.MP_PRIVATE_DIRECT_AUTO_PREVIEW==="1")||(productionBeta&&groupBeta&&env.MP_PRIVATE_DIRECT_AUTO_BETA==="1"))el.setAttribute("data-private-direct-auto","1");if((preview&&env.MP_PRIVATE_MIXED_PREVIEW==="1")||(productionBeta&&env.MP_PRIVATE_MIXED_BETA==="1"))el.setAttribute("data-private-mixed-preview","1");}}).transform(res);
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const nonce = btoa(String.fromCharCode(...bytes));
   const headers = new Headers(res.headers);
