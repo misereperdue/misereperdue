@@ -132,24 +132,36 @@
     var fsvg=function(d){return '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="'+d+'"/></svg>';};
     var icons={Profile:fsvg('M12 12.2a4.6 4.6 0 1 0 0-9.2 4.6 4.6 0 0 0 0 9.2ZM3.8 20.3c0-4 3.7-6.6 8.2-6.6s8.2 2.6 8.2 6.6c0 .6-.5 1-1 1H4.8c-.6 0-1-.4-1-1Z'),Notifications:fsvg('M12 2.4a6.6 6.6 0 0 0-6.6 6.6v4L3.6 16a1.1 1.1 0 0 0 1 1.7h14.8a1.1 1.1 0 0 0 1-1.7L18.6 13V9A6.6 6.6 0 0 0 12 2.4ZM9.2 19.2h5.6a2.8 2.8 0 0 1-5.6 0Z'),Account:fsvg('M7.6 10V7.6a4.4 4.4 0 0 1 8.8 0V10h.6a2.2 2.2 0 0 1 2.2 2.2v7A2.2 2.2 0 0 1 17 21.4H7a2.2 2.2 0 0 1-2.2-2.2v-7A2.2 2.2 0 0 1 7 10Zm2.2 0h4.4V7.6a2.2 2.2 0 0 0-4.4 0Z'),VIP:fsvg('M2.8 8.3a.8.8 0 0 1 1.3-.7l3.8 3.2 3.4-6.2a.8.8 0 0 1 1.4 0l3.4 6.2 3.8-3.2a.8.8 0 0 1 1.3.7l-1.6 10.4a1.6 1.6 0 0 1-1.6 1.4H6a1.6 1.6 0 0 1-1.6-1.4Z'),Listening:fsvg('M19.6 3.4v12.1a3.1 3.1 0 1 1-2.1-2.9V7.6l-7 1.4v8.6a3.1 3.1 0 1 1-2.1-2.9V6.4a1 1 0 0 1 .8-1l9.2-1.9a1 1 0 0 1 1.2 1Z')};
     var glass={Profile:'person',Notifications:'bell',Account:'lock',VIP:'star',Listening:'music-note-2'};
-    // Animate descendants at their real size; never tween the settings panel
-    // or an accordion's height. Delay the single close layout until the exit.
+    // Reveal the settings card itself so nearby rows travel with it, instead
+    // of reserving its full height on tap and collapsing it on a later frame.
     function toggleSection(e,d,c){
-      if(reduced()||!c.animate)return;
+      var instant=reduced()||!d.animate, active=d._motion;
+      if(instant&&!active)return; // Native disclosure for Reduce Motion.
       e.preventDefault();
-      var opening=!d.open||d.classList.contains('is-closing'), opacity=opening&&!d.open?0:1, translate=opening?'translateY(-9px)':'none';
-      if(d._motion){var current=getComputedStyle(c);opacity=current.opacity;translate=current.transform;d._motion.cancel();}
+      var summary=d.querySelector('summary'), opening=!d.open||d.classList.contains('is-closing');
+      var from=d.offsetHeight;
+      if(active){clearTimeout(d._motionTimer);active.cancel();}
+      if(!opening&&c.contains(document.activeElement))summary.focus({preventScroll:true});
+      function finish(){
+        clearTimeout(d._motionTimer);d._motion=null;d._motionTimer=0;
+        d.open=opening;d.classList.remove('is-closing');c.inert=false;
+      }
+      if(instant){finish();return;}
       d.classList.toggle('is-closing',!opening);c.inert=!opening;
       if(opening)d.open=true;
-      var motion=d._motion=c.animate([
-        {opacity:opacity,transform:translate},
-        {opacity:opening?1:0,transform:opening?'none':'translateY(-7px)'}
-      ],{duration:opening?250:150,easing:opening?MP_EASE:'ease-in',fill:'both'});
-      motion.onfinish=function(){
+      var to=opening?d.offsetHeight:summary.offsetHeight;
+      if(Math.abs(to-from)<2){finish();return;}
+      var duration=opening?Math.min(235,165+Math.abs(to-from)/5):Math.min(185,125+Math.abs(to-from)/6);
+      var motion=d._motion=d.animate([{height:from+'px'},{height:to+'px'}],{
+        duration:duration,easing:opening?'cubic-bezier(.22,.74,.28,1)':'cubic-bezier(.38,0,.42,1)',fill:'both'
+      });
+      function settle(){
         if(d._motion!==motion)return;
-        if(!opening)d.open=false;
-        d.classList.remove('is-closing');c.inert=false;motion.cancel();d._motion=null;
-      };
+        finish();motion.cancel();
+      }
+      motion.onfinish=settle;
+      // WebKit may defer finish delivery if the section leaves the viewport.
+      d._motionTimer=setTimeout(settle,duration+48);
     }
     function group(name){if(groups[name])return groups[name];var d=el('details','mp-settings-group'),summary=el('summary'),text=el('span'),content=el('div','mp-settings-content');d.dataset.settings=name;d.open=name==='Profile';text.appendChild(el('strong','',name));if(hints[name])text.appendChild(el('small','',hints[name]));var ic=el('i','mp-set-ic');ic.setAttribute('aria-hidden','true');ic.innerHTML=window.MPGlassIcon?.(glass[name]||glass.Profile)||icons[name]||icons.Profile;summary.appendChild(ic);summary.appendChild(text);summary.insertAdjacentHTML('beforeend',svg('M7 10c2 0 4 4 5 4s3-4 5-4'));summary.addEventListener('click',function(e){toggleSection(e,d,content);});d.appendChild(summary);d.appendChild(content);sheet.appendChild(d);groups[name]=content;return content;}
     nodes.forEach(function(node){
@@ -395,11 +407,13 @@
       if(reveal){var progress=animation.effect.getComputedTiming().progress||0;return reveal.from+(reveal.to-reveal.from)*progress;}
       return bar.getBoundingClientRect().height;
     }
-    function size(animate){
+    function size(animate,fromContent){
       if(closed)return;
       var available=room(bar);
       var natural=baseHeight;if(phase!=='compact'){var scroll=root.querySelector('.mp-profile-bar-scroll'),content=scroll.firstElementChild,cs=getComputedStyle(scroll),ms=content?getComputedStyle(content):null;if(content)contentSize={w:content.offsetWidth,h:content.offsetHeight};natural=root.querySelector('.mp-profile-bar-head').offsetHeight+(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0)+(content?content.offsetHeight+(parseFloat(ms.marginTop)||0)+(parseFloat(ms.marginBottom)||0):0);}
       var height=phase==='compact'?baseHeight:Math.min(available,phase==='edit'||phase==='page'?640:560,natural);
+      // While the settings viewport is filled, changes below it only scroll.
+      if(fromContent&&phase==='edit'&&bar.style.height===height+'px')return;
       if(reveal&&phase==='full'&&height===reveal.to)return;
       var continuingChatReveal=chatClip&&!!reveal;
       var before=pendingFrom||visibleHeight();pendingFrom=0;
@@ -524,7 +538,7 @@
       if(!fast&&options.anchor.isConnected)options.anchor.focus&&options.anchor.focus({preventScroll:true});
     };
     var observer=new MutationObserver(function(){if(!bar.isConnected)options.close(true);});observer.observe(document.body,{childList:true,subtree:true});
-    if(window.ResizeObserver)contentObserver=new ResizeObserver(function(){var content=root.querySelector('.mp-profile-bar-scroll>*');if(content&&(Math.abs(content.offsetWidth-contentSize.w)>.5||Math.abs(content.offsetHeight-contentSize.h)>.5))size(phase!=='edit');});
+    if(window.ResizeObserver)contentObserver=new ResizeObserver(function(){var content=root.querySelector('.mp-profile-bar-scroll>*');if(content&&(Math.abs(content.offsetWidth-contentSize.w)>.5||Math.abs(content.offsetHeight-contentSize.h)>.5))size(phase!=='edit',true);});
     // Defer the outside listener so the opening avatar tap is never treated as dismissal.
     setTimeout(function(){if(!closed)document.addEventListener('pointerdown',outside,true);},0);
     document.addEventListener('mp-topbar-claim',onClaim);
