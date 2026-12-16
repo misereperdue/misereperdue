@@ -114,6 +114,15 @@ const fixtures=[
    await hold();
    await menu.waitFor();
    await menu.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{}))));
+   const alignedDuringHold=await menu.evaluate(el=>{
+    const row=el.parentElement.querySelector('[data-open]'), puck=el.querySelector('.dmx-action-puck');
+    row.classList.add('dmx-is-pressing');
+    const x=row.getBoundingClientRect().left, px=puck.getBoundingClientRect().left;
+    const isFlat=getComputedStyle(row).transform==='none';
+    row.classList.remove('dmx-is-pressing');
+    return isFlat&&Math.abs(x-px)<1;
+   });
+   assert.equal(alignedDuringHold,true,'pills stay flush with the held bubble even before the finger lifts');
    const placement=await menu.evaluate(el=>{
     const row=el.parentElement.querySelector('[data-open]').getBoundingClientRect();
     const buttons=[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect());
