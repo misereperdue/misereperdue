@@ -29,3 +29,6 @@ Use `tools/test-pay-sheet.cjs` with synthetic Stripe and Worker responses. Check
 
 ### Stars checkout carousel and chat info pills
 Regression checks: `tools/test-pay-sheet.cjs` covers a compact moving Powers rail above the order, its borderless active tile and absence of a play/pause control, the stable header during vertical scrolling, and the smaller etched promo control. `tools/test-profile-tap-touch.cjs` checks the inline primary badge, original gold VIP facets, and stacked Globe presence while preserving up-swipe dismissal and DM routing. `tools/test-chat-mini-link-and-powers.cjs` checks that the legacy icon updater leaves all 16 Everypower stars in place and that reduced motion stays static.
+
+### Reply and reactions with the keyboard open
+Run `tools/test-chat-keyboard.cjs` in WebKit. With a draft in the focused composer, long-press a visible message, react or tap Reply, and verify that the draft, caret focus and keyboard placement are preserved. Check that a keyboard viewport update keeps the pill anchored. On a physical iPhone, repeat in Safari and from the Home Screen, then swipe down to dismiss the keyboard.
