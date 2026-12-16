@@ -24,6 +24,12 @@ const emojiSizes=[
 const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true};
 (async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch() : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  const installed=!!process.env.MP_STANDALONE;
+ const wrapFixture=process.env.MP_CHAT_WRAP?[
+  {id:'wrapped',text:'I can try that later but troubleshooting needs time',user:'tester'},
+  {id:'other-wrap',text:'Let me know when the synchronization can start',user:'other'},
+  {id:'wrapped-long',text:'A long ordinary chat message should still have a working See more button. '.repeat(6),user:'tester'},
+  {id:'link-wrap',text:'A quick look at something worth sharing https://example.com/hello',user:'other'},
+ ]:[];
  let releaseCatalog;
  const catalogGate=new Promise(resolve=>{releaseCatalog=resolve;});
  const c=await browser.newContext({viewport:{width:installed?375:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true,serviceWorkers:'block',userAgent:process.env.MP_EP_KEYBOARD?'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1':undefined});const errors=[],reacts=[],packets=[];
@@ -66,7 +72,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
   if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
   else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
-  else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[...Array.from({length:process.env.MP_LONG_HISTORY?38:0},(_,i)=>({id:'old-'+i,text:'Earlier message '+i,user:i%2?'other':'tester',ts:Date.now()-(40-i)*60000})),...(process.env.MP_EP_CLAMP?emojiCases.map((msg,i)=>({...msg,user:'tester',ts:Date.now()-8000+i*1000})):[]),...(process.env.MP_EP_SIZE?emojiSizes.map((msg,i)=>({...msg,user:i%2?'other':'tester',ts:Date.now()-12500+i*1000})):[]),{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
+  else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[...Array.from({length:process.env.MP_LONG_HISTORY?38:0},(_,i)=>({id:'old-'+i,text:'Earlier message '+i,user:i%2?'other':'tester',ts:Date.now()-(40-i)*60000})),...(process.env.MP_EP_CLAMP?emojiCases.map((msg,i)=>({...msg,user:'tester',ts:Date.now()-8000+i*1000})):[]),...(process.env.MP_EP_SIZE?emojiSizes.map((msg,i)=>({...msg,user:i%2?'other':'tester',ts:Date.now()-12500+i*1000})):[]),...wrapFixture.map((m,i)=>({...m,ts:Date.now()-16000+i*1000})),{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
   else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
 
@@ -111,6 +117,38 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await dm.tap();
  await p.locator('#chat.dmx-thread [data-id="dm-1"]').waitFor();
  await p.waitForFunction(()=>!document.querySelector('.dmx-history-skeleton,.dmx-open-proxy'));
+ if(process.env.MP_CHAT_WRAP){
+   const measure=id=>p.locator(`[data-id="${id}"] .chat-text`).evaluate(text=>{
+     const range=document.createRange();range.selectNodeContents(text);
+     const lines=[...range.getClientRects()].filter(r=>r.width>0).map(r=>Math.round(r.width*100)/100);
+     return {width:text.getBoundingClientRect().width,lines,gap:text.getBoundingClientRect().width-Math.max(...lines)};
+   });
+   for(const id of ['wrapped','other-wrap']){
+     const m=await measure(id);
+     console.log(id,m);
+     assert.equal(m.lines.length,2,'message stays wrapped on two lines');
+     assert.ok(m.gap<=3,id+' hugs its longest rendered line');
+     if(process.env.MP_EMOJI_SHOTS)await p.locator(`[data-id="${id}"] .chat-bubble`).screenshot({path:`/tmp/mp-wrap-${process.env.MP_THEME}-${id}.png`});
+   }
+   assert.equal(await p.locator('[data-id="wrapped-long"] .chat-more').textContent(),'See more');
+   assert.equal(await p.locator('[data-id="link-wrap"] .chat-embed').count(),1);
+   const prior=await p.locator('[data-id="wrapped"] .chat-text').getAttribute('data-chat-fit');
+   await p.setViewportSize({width:320,height:680});
+   await p.waitForFunction(width=>{
+     const text=document.querySelector('[data-id="wrapped"] .chat-text');
+     return text.dataset.chatFit!==width;
+   },prior);
+   const narrow=await measure('wrapped');
+   assert.ok(narrow.gap<=6,'resizing recalculates the fitted width');
+   const narrowWidth=await p.locator('[data-id="wrapped"] .chat-text').getAttribute('data-chat-fit');
+   await p.setViewportSize({width:540,height:844});
+   await p.waitForFunction(width=>document.querySelector('[data-id="wrapped"] .chat-text').dataset.chatFit!==width,narrowWidth);
+   assert.ok((await measure('wrapped')).gap<=6,'wider layout can grow naturally again');
+   assert.deepEqual(errors,[]);
+   console.log('PASS: fitted wrapped bubbles and responsive reflow');
+   await browser.close();
+   return;
+ }
  if(process.env.MP_EP_SIZE){
    const message=id=>p.locator('#chat.dmx-thread [data-id="'+id+'"] .chat-text');
    if(process.env.MP_EP_COLD_CLAMP){

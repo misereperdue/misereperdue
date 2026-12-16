@@ -62,3 +62,5 @@ With `MP_EP_KEYBOARD=1`, test the picker against a panned visual viewport. Openi
 With `MP_EP_CLAMP=1`, verify short custom-emoji and mixed messages do not show See more, while genuinely clipped icon runs and long plain text do. Repeat with `MP_EP_COLD_CLAMP=1` to hold the catalogue until after DM history arrives.
 
 With `MP_EP_SIZE=1`, verify only messages containing one or two emoji enlarge, including mixed native/custom pairs and native flags, skin tones and families. Compare with three emoji, text captions, unknown custom tokens and links. Repeat with the catalogue delayed.
+
+With `MP_CHAT_WRAP=1`, verify short text-only bubbles tighten to the widest rendered line without adding a line or splitting a word. Confirm portrait-to-wide reflow, both conversation sides, and unchanged link cards and See more.
