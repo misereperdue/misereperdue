@@ -944,16 +944,16 @@
   var soloBadges = new Map();
   function readSoloBadge(peer, threadId) {
     var name = low(peer && peer.username);
-    if (!name || !C().nameBadgeHTML) return "";
+    if (!name || !C().badgeFor) return "";
     var entry = soloBadges.get(name);
     if (entry?.pending || (entry && Date.now() < entry.until)) return entry.html;
-    var html = entry?.html || C().nameBadgeHTML(peer);
+    var html = entry ? entry.html : C().badgeFor(peer);
     entry = {html:html,pending:true,until:0};
     soloBadges.set(name,entry);
     if (soloBadges.size > 80) soloBadges.delete(soloBadges.keys().next().value);
     api("/api/user/"+encodeURIComponent(name)).then(function (r) {
       if (!r?.ok || low(r.user?.username) !== name) throw Error();
-      entry.html = C().nameBadgeHTML(r.user);
+      entry.html = C().badgeFor(r.user);
       entry.until = Date.now()+90e3;
     }).catch(function () { entry.until = Date.now()+30e3; }).finally(function () {
       entry.pending = false;
@@ -996,6 +996,7 @@
     if (badge && badge._markup !== nameBadge) {
       badge._markup = nameBadge;
       badge.innerHTML = nameBadge || "";
+      badge.querySelectorAll("svg").forEach(function (svg) { svg.setAttribute("data-ph","skip"); });
       badge.hidden = !nameBadge;
     }
     paintNotifyBell(h.querySelector(".dmx-notify"),t.id,t.notificationsMuted);

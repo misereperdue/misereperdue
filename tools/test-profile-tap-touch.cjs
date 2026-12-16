@@ -25,7 +25,7 @@ for(const theme of ['dark','light']){
   if(u.pathname==='/api/dms')d=r.request().method()==='POST'?{ok:true,thread:dm}:{ok:true,threads:[dm]};
   else if(u.pathname==='/api/online')d={ok:true,users:[other,me,{username:'sample3'},{username:'sample4'}]};
   else if(u.pathname==='/api/dms/swipe-dm/messages')d={ok:true,thread:dm,messages:[]};
-  else if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'hello from the feed',media:[],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:u.pathname.endsWith('/tester')?me:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};else if(u.pathname==='/api/forum/categories')d={ok:true,categories:[{id:'general',name:'General'}]};else if(u.pathname==='/api/forum/threads')d={ok:true,threads:[th,{...th,id:'t2',title:'Two'}]};else if(u.pathname.startsWith('/api/forum/thread/'))d={ok:true,thread:th,replies:[]};
+  else if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'hello from the feed',media:[],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:u.pathname.endsWith('/tester')?me:{...other,activeBadge:theme==='dark'?'verified':'kitty',verified:true}};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};else if(u.pathname==='/api/forum/categories')d={ok:true,categories:[{id:'general',name:'General'}]};else if(u.pathname==='/api/forum/threads')d={ok:true,threads:[th,{...th,id:'t2',title:'Two'}]};else if(u.pathname.startsWith('/api/forum/thread/'))d={ok:true,thread:th,replies:[]};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
  const tap=el=>el.tap();
@@ -70,7 +70,11 @@ for(const theme of ['dark','light']){
  await tap(p.locator('[data-open="swipe-dm"]'));
  const dmAvatar=p.locator('.dmx-head-avatar[data-user=other]');
  const badge=p.locator('.dmx-solo-meta > b + .dmx-solo-badge');
- await badge.getByRole('img',{name:'Sacred heart charm'}).waitFor();
+ const seal=badge.locator(theme==='dark'?'.chat-verified':'.chat-badge-kitty');
+ await seal.waitFor({timeout:5000});
+ assert.equal(await badge.locator('.mp-charm').count(),0,'an equipped charm does not replace the primary badge');
+ assert.equal(await seal.evaluate(el=>getComputedStyle(el).position),'static');
+ assert.equal(await p.evaluate(()=>MPChat.badgeFor({username:'other',activeBadge:null,verified:true,powersOn:['heart']})),'','explicit no-primary selection stays empty');
  await p.locator('.dmx-solo-head').screenshot({path:`${OUT}/solo-badge-${theme}.png`});
  assert.equal(await p.locator('.dmx-head-avatar[data-user=tester]').count(),0);
  await tap(dmAvatar);await head.waitFor();
