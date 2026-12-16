@@ -82,11 +82,29 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  const row=p.locator('[data-id="dm-1"]');
  const b=await bar.boundingBox(), m=await row.boundingBox();
  await field.fill('see you tonight ');
+ await field.focus();
+ await toggle.evaluate(btn=>{
+   window.__pocketTap=[];
+   for(const type of ['touchstart','touchend']){
+     btn.addEventListener(type,e=>window.__pocketTap.push([type,e.defaultPrevented]),{once:true,passive:true});
+   }
+ });
  await toggle.tap();
+ const consumed=await p.evaluate(()=>window.__pocketTap);
+ assert.deepEqual(consumed,[['touchstart',true],['touchend',true]],'focused touch activation consumes the native focus-changing tap');
+ assert.equal(await field.evaluate(e=>document.activeElement===e),true,'sparkle keeps the message field focused');
  await panel.waitFor({state:'visible'});
  const tiles=panel.locator('[data-emoji]');
  await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-grid button').length===61);
  await p.waitForTimeout(330);
+ const scroll=await panel.locator('.mp-ep-grid').evaluate(el=>{
+   const css=getComputedStyle(el);el.scrollLeft=240;
+   const out={x:el.scrollWidth>el.clientWidth,y:el.scrollHeight>el.clientHeight,
+     scrolled:el.scrollLeft>0,axis:css.touchAction};
+   el.scrollLeft=0;return out;
+ });
+ assert.deepEqual(scroll,{x:true,y:false,scrolled:true,axis:'pan-x'},'the two-row picker scrolls horizontally only');
+ assert.equal(await panel.getByRole('button',{name:'Audemars Piguet Swatch concept'}).locator('.mp-ep-art').evaluate(e=>e.style.backgroundImage.includes('v=2')),true,'picker uses the updated Swatch atlas, bypassing the previous cache');
  const b1=await bar.boundingBox(), m1=await row.boundingBox();
  assert.ok(Math.abs(b1.y-b.y)<2,'picker leaves composer position unchanged');
  assert.ok(m.y-m1.y>=100,'latest bubble made room for the tray: '+JSON.stringify([m.y,m1.y]));
@@ -112,10 +130,11 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    await search.fill('');
    await panel.getByRole('button',{name:'Search emoji'}).click();
    await panel.getByRole('button',{name:'All',exact:true}).click();
-   await p.screenshot({path:'/tmp/mp-pocket-'+process.env.MP_THEME+'.png',animations:'disabled'});
+   await p.screenshot({path:'/tmp/mp-pocket-fix-'+process.env.MP_THEME+'.png',animations:'disabled'});
  }
  await toggle.tap();
  await panel.waitFor({state:'hidden'});
+ assert.equal(await field.evaluate(e=>document.activeElement===e),true,'closing also keeps the draft focused');
  await p.waitForTimeout(250);
  const restored=await row.boundingBox();
  assert.ok(Math.abs(restored.y-m.y)<3,'closing restored the message position');
