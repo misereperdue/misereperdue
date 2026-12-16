@@ -10359,9 +10359,15 @@ html.mp-kbd .mp-profile-control:focus-visible,html.mp-kbd .mp-profile-summary-op
 .mp-settings-group>summary strong{font-size:var(--t-small);line-height:1.25;font-weight:600}
 .mp-settings-group>summary small,.mp-settings-hint{font-size:var(--t-micro);line-height:1.4;color:var(--muted)}
 .mp-settings-hint{margin:0}
-.mp-settings-group>summary>svg{width:16px;height:16px;flex:none;transition:transform 250ms ease}
-.mp-settings-group[open]:not(.is-shut)>summary>svg{transform:rotate(180deg)}
+.mp-settings-group>summary>svg{width:16px;height:16px;flex:none;transition:transform var(--d-fast) var(--ease)}
+.mp-settings-group[open]>summary>svg{transform:rotate(180deg)}
 .mp-settings-content{padding:0 12px 12px;display:flex;flex-direction:column;gap:12px}
+@media(prefers-reduced-motion:no-preference){
+  .mp-settings-group[open]>.mp-settings-content{animation:mp-settings-content-in var(--d-fast) var(--ease)}
+  @keyframes mp-settings-content-in{from{opacity:.2;transform:translateY(-4px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){.mp-settings-group>summary>svg{transition:none}}
+
 .mp-profile-bar .mp-settings-content .chat-field{margin:0;gap:4px}
 .mp-profile-bar .mp-settings-content input:not([type=file]),.mp-profile-bar .mp-settings-content textarea{padding:8px 12px;border-radius:var(--r-2);min-width:0;box-sizing:border-box;width:100%;font-size:16px!important}
 .mp-profile-bar .mp-settings-content .chat-pw-title{margin:0}
@@ -13235,9 +13241,9 @@ html body .mp-profile-bar .mp-settings-group>summary:active>svg{background:color
 .mp-profile-bar .mp-settings-group[data-settings="VIP"]{--set-ac:#9a7420}
 html[data-theme="dark"] body .mp-profile-bar .mp-settings-group{--set-hi:color-mix(in srgb,var(--set-ac) 45%,#fff)}
 /* One flat tint per card, with a cooler active section. */
-html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut){background:var(--set-flat-open)}
-html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary strong{color:var(--ink)}
-html body .mp-profile-bar .mp-settings-group[open]:not(.is-shut)>summary>svg{background:var(--set-flat-action);color:var(--ink)}
+html body .mp-profile-bar .mp-settings-group[open]{background:var(--set-flat-open)}
+html body .mp-profile-bar .mp-settings-group[open]>summary strong{color:var(--ink)}
+html body .mp-profile-bar .mp-settings-group[open]>summary>svg{background:var(--set-flat-action);color:var(--ink)}
 html body .mp-profile-bar .mp-settings-content{gap:12px;padding:4px 16px 16px}
 html body .mp-profile-bar .mp-settings-content .chat-field>span,html body .mp-profile-bar .mp-settings-content .chat-pw-title{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 html body .mp-profile-bar .mp-settings-content input:not([type=file]):not([type=checkbox]):not([type=radio]),html body .mp-profile-bar .mp-settings-content textarea{padding:12px 16px;border:0;border-radius:var(--r-2);background:var(--set-solid);box-shadow:none;color:var(--ink)}
