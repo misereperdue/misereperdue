@@ -31,6 +31,8 @@ if(reply){
 if(mode==='ios26'){await p.setViewportSize({width:393,height:407});await p.evaluate(()=>window.__kb(407,355));}
 else {await p.evaluate(()=>window.__kb(480,0));}
 await p.waitForTimeout(850);
+const skyLayers=()=>p.evaluate(()=>Array.from(document.querySelectorAll('.hero-rain,.hero-fade'),e=>getComputedStyle(e).visibility));
+assert.deepEqual(await skyLayers(),['hidden','hidden'],'keyboard sky uses one continuous gradient');
 if(whileTyping){
  const input=p.locator('.chat-inputbar textarea');
  const bubble=p.locator('.chat-msg[data-id="reply-keyboard-fixture"] .chat-bubble');
@@ -106,7 +108,12 @@ if((mode==='classic'&&reply)||process.env.MP_TEST_REC_PAN){
  }
 }
 assert.equal(await p.locator('.chat-inputbar textarea').getAttribute('data-reply-focus-parked'),null,'field is restored after the viewport settles');
-const r=await read();await b.close();return r;}
+const r=await read();
+await p.evaluate(()=>{document.activeElement.blur();window.__kb(852,0)});
+await p.setViewportSize({width:393,height:852});
+await p.waitForFunction(()=>getComputedStyle(document.querySelector('.hero-rain')).visibility==='visible',null,{timeout:4000});
+assert.deepEqual(await skyLayers(),['visible','visible'],'restore weather after dismissal');
+await b.close();return r;}
 (async()=>{
  if(process.env.MP_TEST_REC_PAN){await run('classic',true);console.log('keyboard pan regression: ok');return;}
  if(process.env.MP_TEST_PICKER_ONLY){await run('ios26',false,true);await run('classic',false,true);console.log('keyboard-open reaction picker: ok');return;}

@@ -14444,3 +14444,13 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .pay-item-art[data-checkout-model-ready] canvas{visibility:visible}
 .pay-item-art[data-checkout-model] [data-checkout-poster]{visibility:hidden}
 .pay-item-art[data-checkout-model-failed] [data-checkout-poster]{visibility:visible}
+
+/* Keep the light chat sky and its fade in one paint during iOS keyboard
+   resizing. A separately composited rain canvas can outlive its fade. */
+html.mp-bnav[data-theme="light"]:is(.mp-kb,.mp-chat-keyboard-transit) body.home:has(#journal.on #chat:is(.dmx-room,.dmx-thread)) > .hero {
+  height: calc(env(safe-area-inset-top, 0px) + 130px) !important;
+  background: linear-gradient(to bottom, #b7c3d3, #cdd6e2 52%, var(--bg) 98%);
+}
+html.mp-bnav[data-theme="light"]:is(.mp-kb,.mp-chat-keyboard-transit) body.home:has(#journal.on #chat:is(.dmx-room,.dmx-thread)) > .hero > :is(.hero-rain,.hero-fade) {
+  visibility: hidden;
+}
