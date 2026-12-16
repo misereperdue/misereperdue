@@ -83,7 +83,7 @@ with ZipFile(sys.argv[1]) as z:
             piece.thumbnail((target,target),Image.Resampling.LANCZOS)
             cx,cy=center_of_ink(piece)
             if dim!=size:
-                span=max(45,piece.width+4)
+                span=max(49,piece.width+9)
                 fb.font["hmtx"].metrics[ne[i+1]]=(round(span*1000/36),0)
                 tile=Image.new("RGBA",(span,piece.height))
                 tile.alpha_composite(piece,(max(0,min(span-piece.width,round(span*.5-cx))),0))
