@@ -109,7 +109,7 @@ const server=http.createServer(async(req,res)=>{
     }
     await row(a).click();
     await row(a).getByText('Invite user',{exact:true}).waitFor({timeout:4000});
-    assert.equal(await a.locator('.dmx-head').count(),0,'the list should stay open before acceptance');
+    assert.equal(await a.evaluate(()=>MPDM.target()),null,'the list should stay open before acceptance');
     assert.equal(await a.locator('.dmx-private-frame').count(),0);
     await a.locator('[data-open="group123"]').click();
     assert.equal(await a.evaluate(()=>MPDM.isEncryptionMode('group123')),true);
