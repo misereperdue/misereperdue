@@ -156,7 +156,7 @@
   /* The OpenMLS beta owns a separate composer and history. Its UI never
      passes decrypted text to this ordinary DM module or the chat Worker. */
   var privateFrame=null, privateThread=null, privateChoice=new Map();
-  var privateSpinnerUntil=0, privateSpinnerTimer=0, privateInviteSerial=0, privateInviteRow=null;
+  var privateSpinnerUntil=0, privateSpinnerTimer=0, privateInviteSerial=0, privateInviteRow=null, privateGate=null, privateWarm=null;
   function privateAllowed(){return document.documentElement.dataset.privateChatPreview==="1";}
   function privateSupported(t){return !!(t && ((t.kind==="dm" && t.members?.length===2)||(t.kind==="group" && document.documentElement.dataset.privateGroupPreview==="1" && t.members?.length>=2)));}
   function privateAccount(){
@@ -347,10 +347,22 @@
       };
       if(window.ResizeObserver){m.sizeObserver=new ResizeObserver(seat);m.sizeObserver.observe(dock);}
       var pending=0;
-      var resize=function(){cancelAnimationFrame(pending);pending=requestAnimationFrame(seat);};
+      var resize=function(){cancelAnimationFrame(pending);pending=requestAnimationFrame(function(){
+        if(compose&&mixedCurrent(m)){
+          var vv=window.visualViewport, covered=0;
+          if(vv&&vv.scale===1&&document.activeElement===frame&&innerHeight-vv.height>100){
+            var top=Math.max(0,Math.min(vv.offsetTop||0,innerHeight-vv.height));
+            covered=Math.max(0,innerHeight-(vv.height+top));
+          }
+          if(covered)frame.style.setProperty("--dmx-encrypted-keyboard",Math.round(covered)+"px");
+          else frame.style.removeProperty("--dmx-encrypted-keyboard");
+        }
+        seat();
+      });};
       window.visualViewport?.addEventListener("resize",resize);
+      window.visualViewport?.addEventListener("scroll",resize);
       window.addEventListener("resize",resize);
-      m.stopSizing=function(){cancelAnimationFrame(pending);window.visualViewport?.removeEventListener("resize",resize);window.removeEventListener("resize",resize);};
+      m.stopSizing=function(){cancelAnimationFrame(pending);window.visualViewport?.removeEventListener("resize",resize);window.visualViewport?.removeEventListener("scroll",resize);window.removeEventListener("resize",resize);};
       seat();
     }
     if(t.kind==="dm"){refreshMixedInvite(m);m.timer=setInterval(function(){if(!document.hidden)refreshMixedInvite(m);},5000);}
@@ -413,27 +425,44 @@
     return Number.isSafeInteger(user?.numId)&&user.numId>=0&&typeof user.username==="string" ?
       "u"+user.numId+":"+low(user.username) : "";
   }
-  async function privateDirectStatus(id,token,detail){
-    var t=thread(id), who=privateMember(me());
-    var members=t?.members?.map(privateMember);
-    if(t?.kind!=="dm"||members?.length!==2||!who||!members.includes(who))throw Error("Thread not ready");
-    var peer=members.find(function (m){return m&&m!==who;});
-    if(!peer||!token)throw Error("Account not ready");
+  async function privateRooms(token){
     var signal=new AbortController(), timer=setTimeout(function(){signal.abort();},7000);
     try{
+      if(!token)throw Error("Account not ready");
       var response=await fetch("/api/private/rooms",{headers:{Authorization:"Bearer "+token},credentials:"omit",redirect:"error",cache:"no-store",signal:signal.signal});
       if(!response.ok)throw Error("Encryption not available");
       var list=await response.json();
-      if(list.who!==who||!Array.isArray(list.rooms))throw Error("Account changed");
-      var room=list.rooms.find(function(r){
-        return (r.a===who&&r.b===peer)||(r.a===peer&&r.b===who);
-      });
+      if(!Array.isArray(list.rooms))throw Error("Encryption not available");
+      return list;
+    }finally{clearTimeout(timer);}
+  }
+  function warmPrivateRooms(){
+    var token=localStorage.getItem("chat_token"),who=privateMember(me());
+    if(!token||!who)return;
+    var warm={token:token,who:who,at:Date.now(),list:null};
+    privateWarm=warm;
+    privateRooms(token).then(function(list){if(privateWarm===warm&&list.who===who)warm.list=list;}).catch(function(){});
+  }
+  async function privateDirectStatus(id,token,detail,allowWarm){
+    var t=thread(id), who=privateMember(me());
+    var members=t?.members?.map(privateMember);
+    if(t?.kind!=="dm"||members?.length!==2||!who||!members.includes(who))throw Error("Thread not ready");
+    var peer=members.find(function(m){return m&&m!==who;});
+    if(!peer||!token)throw Error("Account not ready");
+    function match(list){return list?.rooms.find(function(r){return (r.a===who&&r.b===peer)||(r.a===peer&&r.b===who);});}
+    var warm=privateWarm,room=allowWarm&&warm?.token===token&&warm.who===who&&Date.now()-warm.at<15000&&match(warm.list);
+    // A cached yes can open the shell at once; the isolated frame still
+    // authenticates the room and device before it enables the send action.
+    if(!(room?.expires>Date.now()&&(room.ready===true||room.ready===1))){
+      var list=await privateRooms(token);
+      if(list.who!==who||localStorage.getItem("chat_token")!==token)throw Error("Account changed");
+      room=match(list);
+    }
       var status=!room?"invite":room.deliveryPending&&room.a===who?"deliver":room.ready===true||room.ready===1?"ready":room.b===who?"accept":"pending";
       if(!detail)return status;
       var stamp=room?.invitedAt??(Number(room?.expires)-604800000);
       var ts=Number.isSafeInteger(stamp)&&stamp>0&&stamp<8640000000000000?stamp:0;
       return {status:status,room:room?.id,ts:ts,mine:room?.a===who,sender:room?.a,messageId:room?.inviteMessageId,deliveryPending:room?.deliveryPending===true};
-    }finally{clearTimeout(timer);}
   }
   function privateInviteOperation(id,action){
     return new Promise(function(resolve,reject){
@@ -476,22 +505,22 @@
   async function gatePrivateDirect(id,animate,origin){
     var account=privateAccount(),token=localStorage.getItem("chat_token");
     var prior=privateInviteRow?.id===id?privateInviteRow.state:"";
-    if(prior==="checking")return;
-    var serial=++privateInviteSerial;
+    if(privateGate?.id===id&&privateGate.serial===privateInviteSerial)return;
+    var serial=++privateInviteSerial;privateGate={id:id,serial:serial};
     function current(){return serial===privateInviteSerial&&privateAccount()===account&&localStorage.getItem("chat_token")===token&&privateSelected()&&S.mode==="dms"&&!S.cur;}
     function state(value){privateInviteRow={id:id,state:value};paintPrivateInviteRow();}
-    state("checking");
     try{
       if(!thread(id))await load();
       if(!current())return;
       if(thread(id)?.kind==="group"){privateInviteRow=null;return openThread(id,animate,origin,true);}
-      var result=await privateDirectStatus(id,token);
+      var result=await privateDirectStatus(id,token,false,true);
       if(!current())return;
       if(result==="ready"){
         privateInviteRow=null;
         return openThread(id,animate,origin,true);
       }
       if((result==="invite"||result==="accept"||result==="deliver")&&prior===result&&origin?.matches("[data-open]")){
+        state("checking");
         await privateInviteOperation(id,result==="deliver"?"invite":result);
         if(!current())return;
         result=await privateDirectStatus(id,token);
@@ -501,7 +530,7 @@
       if(result==="pending")toast("Invite sent. They can accept from Chats with encryption on.");
     }catch(_){
       if(current()){state("retry");toast("Couldn’t check encryption. Tap the chat to try again.");}
-    }
+    }finally{if(privateGate?.serial===serial)privateGate=null;}
   }
   /* ---------- shell ---------- */
   var inboxTouchUntil = 0, inboxTouchRefresh = 0;
@@ -605,7 +634,7 @@
     if (!pill) return;
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
-      clearPrivateFrame();
+      clearPrivateFrame();privateWarm=null;
       stopInboxWink();
       presence=null;presenceRequest=null;presenceAt=0;clearTimeout(presenceTimer);presenceTimer=0;globeMute=undefined;globeMuteRequest=null;mutePending.clear();
       clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;cancelChatMotion();loading=null;loadError=false;
@@ -1490,6 +1519,7 @@
       ++privateInviteSerial;privateInviteRow=null;
       setPrivateChoice(turnOn);
       paintPrivateToggle(b);paintPrivateInviteRow();
+      if(turnOn)warmPrivateRooms();else privateWarm=null;
       if(turnOn)privateSpinnerTimer=setTimeout(function(){paintPrivateToggle(pane?.querySelector(".dmx-private-toggle"));},920);
       return;
     }

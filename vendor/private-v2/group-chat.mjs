@@ -153,5 +153,5 @@ export function mountGroup(thread,mixed=null){
   });
   const timer=setInterval(()=>{if(!document.hidden)use(refresh);},3500);
   lifecycle.signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
-  use(refresh);
+  use(refresh).finally(()=>mixed?.loaded());
 }
