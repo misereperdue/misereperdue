@@ -8,6 +8,11 @@ const threads=[{id:'solo-room',kind:'dm',members:[me,other]},{id:'group-room',ki
 const now=Date.now();
 const item=(id,threadId)=>({id,user:'riley',text:'Original '+id,ts:now-4000,threadId});
 const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','solo-room')], 'group-room':[item('group-origin','group-room')] };
+for(const thread of threads){
+ const list=messages[thread.id];
+ for(let i=0;i<28;i++)list.push({...item(thread.id+'-history-'+i,thread.id),text:'Earlier message in the conversation '+i,ts:now-(32-i)*60000});
+ list.sort((a,b)=>b.ts-a.ts);
+}
 (async()=>{
  const browser=await (process.env.MP_ENGINE==='webkit'?webkit.launch({executablePath:process.env.MP_WEBKIT_PATH}):chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH,args:['--no-sandbox']}));
  try{
@@ -148,6 +153,33 @@ const globe=item('globe-origin'), messages={ 'solo-room':[item('solo-origin','so
       if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-group-online.png')});
       await p.emulateMedia({reducedMotion:'reduce'});
     }
+    const historyY=await p.evaluate(async ()=>{
+      const root=document.scrollingElement;
+      window.scrollTo({top:Math.max(0,root.scrollHeight-root.clientHeight-180),behavior:'instant'});
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      return root.scrollTop;
+    });
+    await p.evaluate(id=>document.dispatchEvent(new CustomEvent('mp-chat-compose-reply',{detail:id})),parent.id);
+    await tray.waitFor();
+    assert.ok(Math.abs(await p.evaluate(()=>document.scrollingElement.scrollTop)-historyY)<=2,'reading older messages is not interrupted');
+    await tray.getByRole('button',{name:'Cancel reply'}).click();await tray.waitFor({state:'hidden'});
+    // Simulate the Home Screen app resting just shy of the actual page end.
+    // The latest bubble is still at the composer, but the old 12px pin check misses it.
+    const near=await p.evaluate(async ()=>{
+      const root=document.scrollingElement;
+      window.scrollTo({top:root.scrollHeight-root.clientHeight-42,behavior:'instant'});
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      return root.scrollHeight-root.clientHeight-root.scrollTop;
+    });
+    assert.ok(near>=26&&near<=55,'fixture is slightly off the live edge: '+near);
+    await p.evaluate(id=>document.dispatchEvent(new CustomEvent('mp-chat-compose-reply',{detail:id})),parent.id);
+    await tray.waitFor();
+    const after=await p.evaluate(()=>{
+      const root=document.scrollingElement;
+      return root.scrollHeight-root.clientHeight-root.scrollTop;
+    });
+    assert.ok(after<=2,'the reply must make room above the keyboard even if the chat was slightly off the live edge: '+after);
+    await tray.getByRole('button',{name:'Cancel reply'}).click();await tray.waitFor({state:'hidden'});
     await open(parent.id);await reply.tap();await tray.waitFor();
     assert.equal(await text.evaluate(el=>document.activeElement===el),false,'iOS DM Reply does not programmatically focus the field');
     assert.equal(await p.evaluate(()=>MPDM.target()),t.id,'Reply leaves the current conversation open');
