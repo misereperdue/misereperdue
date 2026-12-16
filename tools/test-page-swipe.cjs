@@ -172,7 +172,21 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await list.count(),1,'a retreating/canceled swipe stays in the DM');
  assert.equal(await p.locator('.dmx-back-under').count(),0,'canceled preview is removed');
  assert.equal(await list.evaluate(el=>el.style.translate),'','settling removes inline travel');
+ await p.evaluate(()=>{window.__backMotions=[];});
  await p.locator('.dmx-head [data-act=back]').tap();
+ await p.locator('#chat.dmx-on:not(.dmx-thread) > .dmx-pane > .dmx-inbox:not([inert])').waitFor();
+ const tapped=await p.evaluate(()=>{
+   const out=window.__backMotions.filter(x=>x.a.id==='dm-swipe-release');
+   const incoming=window.__backMotions.filter(x=>x.a.id==='dm-chat-return');
+   if(!out.length||!incoming.length)return null;
+   return {count:out.length+incoming.length,duration:out[0].a.effect.getTiming().duration,
+     glide:incoming[0].a.effect.getTiming().duration,initialDrag:parseFloat(out[0].a.effect.getKeyframes()[0].translate),
+     staged:incoming[0].staged&&incoming[0].chatActive,
+     sameInbox:incoming[0].node===document.querySelector('#chat .dmx-inbox')};
+ });
+ if(reduce)assert.equal(tapped,null);
+ else assert.deepEqual(tapped,{count:2,duration:release.duration,glide:release.inDuration,initialDrag:0,staged:true,sameInbox:true},
+   'tap Back runs the same release and handoff exactly once without finger drag');
  await chats('all');
  if(installed){
    await p.locator('.dmx-globe-row').tap();
