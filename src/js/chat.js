@@ -1659,6 +1659,7 @@
     if(!others){line?.remove();return;}
     const readers=namedOthers.slice(-3), remaining=Math.max(0,others-readers.length);
     const label="Seen by "+(readers.length?readers.map(r=>"@"+r.name).join(", ")+(remaining?" and "+remaining+" more":""):others+(others===1?" person":" people"));
+    const follow = !line && Se();
     if(!line){line=document.createElement("small");line.className="chat-seen dmx-receipt-faces";line.setAttribute("role","img");(row.querySelector(".chat-msg-main")||row).append(line);}
     if(line.getAttribute("aria-label")===label&&line.dataset.pictureIds===JSON.stringify(readers))return;
     line.setAttribute("aria-label",label);line.title=label;line.dataset.pictureIds=JSON.stringify(readers);
@@ -1673,6 +1674,7 @@
       line.append(face);
     });
     if(remaining){const more=document.createElement("span");more.className="dmx-receipt-count";more.setAttribute("aria-hidden","true");more.textContent="+"+remaining;line.append(more);}
+    if(follow) Ae(true);
   }
   function mpGroupNow(el) { var l = el && el.parentNode; l && l.classList && l.classList.contains("chat-msgs") && mpGroupMsgs(l); }
   (function () {
@@ -3264,9 +3266,7 @@
       sendBtn.addEventListener("pointerdown",keepFocus);
       sendBtn.addEventListener("mousedown",keepFocus);
     }
-    Et().then(function (e) {
-      if (e) E("/api/push/subscribe", { method: "POST", body: { subscription: e.toJSON() } }).catch(function () {});
-    });
+    mpPushReconcile();
     /* Composer tray (per dc): thumbnails of every picked photo/video with a
        remove (x) each and an upload spinner; send works with photos only. */
     var H = [],
@@ -7916,7 +7916,15 @@
       }
       setPush(false);
       pushRow.appendChild(pushToggle); o.appendChild(pushChoices); o.appendChild(pushStatus);
-      Et().then(function (subscription) { if (!pushChanged) { setPush(!!subscription); if (subscription) loadPushChoices(); } });
+      Et().then(function (subscription) {
+        if (pushChanged) return;
+        var linked = subscription && mpPushDeviceAccount() === mpPushAccount() &&
+          window.Notification?.permission === "granted";
+        setPush(!!linked);
+        if (linked) loadPushChoices();
+        else if (window.Notification?.permission === "granted")
+          pushStatus.textContent = "Turn on Push to connect this iPhone to your account.";
+      });
       pushToggle.addEventListener("click", async function () {
         if (pushBusy) return;
         var token = d, account = mpPushAccount(), generation = mpPushGeneration;
@@ -10012,20 +10020,37 @@
     if (!result?.ok) throw new Error(result?.error || "Couldn’t save push settings.");
     if (d !== token || mpPushAccount() !== account || generation !== mpPushGeneration) return false;
     if (optedIn) mpPushSetDeviceAccount(account);
-    mpPushSynced = { token, endpoint: subscription.endpoint };
+    mpPushSynced = { token, endpoint: subscription.endpoint, at: Date.now() };
     return true;
   }
-  function mpPushReconcile() {
-    const account = mpPushAccount(), token = d, generation = mpPushGeneration;
-    if (!token || !account || mpPushDeviceAccount() !== account || !mpPushStandalone()
-        || window.Notification?.permission !== "granted" || mpPushRepair) return;
-    // Re-register only an existing subscription associated with an explicit opt-in
-    // on this device. Never prompt, create a new subscription, or claim a legacy
-    // browser subscription that might belong to a different account.
-    mpPushRepair = Et().then(function (sub) {
-      if (!sub || mpPushSynced?.token === token && mpPushSynced.endpoint === sub.endpoint) return;
-      return mpPushRegister(sub, account, token, generation, false);
-    }).catch(function () {}).finally(function () { mpPushRepair = null; });
+  var pushRetryTimer=0;
+  function mpPushReconcile(event, attempt=0) {
+    const account=mpPushAccount(), token=d, generation=mpPushGeneration;
+    function eligible(){
+      return token && token===d && account && account===mpPushAccount() &&
+        generation===mpPushGeneration && mpPushDeviceAccount()===account &&
+        mpPushStandalone() && window.Notification?.permission==="granted" &&
+        navigator.serviceWorker && !document.hidden;
+    }
+    if(!eligible() || mpPushRepair)return;
+    clearTimeout(pushRetryTimer);
+    mpPushRepair=(async function(){
+      const manager=(await navigator.serviceWorker.ready).pushManager;
+      let sub=await manager.getSubscription();
+      const restored=!sub;
+      if(!eligible())return;
+      // Restore a lost iOS subscription only for the account that explicitly
+      // opted in on this installation. Never request permission on resume.
+      if(!sub) sub=await manager.subscribe({userVisibleOnly:true,applicationServerKey:xt(Ct)});
+      if(!eligible())return;
+      if(!restored && mpPushSynced?.token===token && mpPushSynced.endpoint===sub.endpoint &&
+          Date.now()-mpPushSynced.at<300000)return;
+      await mpPushRegister(sub,account,token,generation,false);
+    })().catch(function(){
+      if(eligible() && attempt<3)pushRetryTimer=setTimeout(function(){
+        if(eligible())mpPushReconcile(null,attempt+1);
+      },2000*Math.pow(3,attempt));
+    }).finally(function(){mpPushRepair=null;});
   }
   document.addEventListener("mp-auth", mpPushReconcile);
   window.addEventListener("online", mpPushReconcile);

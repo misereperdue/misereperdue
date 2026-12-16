@@ -69,6 +69,10 @@ async function run(browser, url, colorScheme) {
     await pin();
     const prior=await bounds('dm-21');
     assert.ok(prior.end<=2,'fixture starts at the end: '+JSON.stringify(prior));
+    await send({t:'dm_read',threadId:'long-test',user:other.username,seenThrough:history[21].ts});
+    await row('dm-21').locator('.dmx-receipt').waitFor({state:'attached',timeout:5000});
+    await flush();
+    assert.ok((await bounds('dm-21')).end<=2,'receipt height keeps the live edge');
     messages.push(sample('dm-caught-up'));
     await p.evaluate(()=>window.dispatchEvent(new Event('online')));
     await row('dm-caught-up').waitFor({state:'attached'});
