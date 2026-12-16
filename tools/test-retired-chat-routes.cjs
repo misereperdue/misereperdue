@@ -10,5 +10,8 @@ const assert=require('node:assert/strict'), fs=require('node:fs');
   assert(!/isEncryptionMode|dmx-secure-row|privateInviteOperation|mixedVerificationLayout|chat-private-frame/.test(fs.readFileSync(asset,'utf8')),asset);
  }
  assert(!fs.existsSync('vendor/private-v1'));
+ const exclusions=JSON.parse(fs.readFileSync('_routes.json','utf8')).exclude;
+ assert(!exclusions.includes('/vendor/*'),'retired asset URLs must reach the route that refuses them');
+ assert(exclusions.includes('/vendor/three-0.160.0/*')&&exclusions.includes('/vendor/tiptap-2.11.5/*'),'live modules continue to bypass middleware');
  console.log('Retired chat mode routes closed, assets and controls removed');
 })().catch(e=>{console.error(e);process.exitCode=1});
