@@ -84,7 +84,11 @@ var MPShop = (function () {
       ? "light" === t
       : !(!window.matchMedia || !matchMedia("(prefers-color-scheme: light)").matches);
   }
-  function vipProductPhoto(tile) { return 'img/vip-member-pass-' + (r() ? 'light' : 'navy') + (tile ? '-tile' : '') + '.jpg'; }
+  function vipProductPhoto(tile) {
+    var light = r();
+    if (tile && !light) return '/img/vip-pass-stage-studio.webp';
+    return 'img/vip-member-pass-' + (light ? 'light' : 'navy') + (tile ? '-tile' : '') + '.jpg';
+  }
   function c(t) {
     return a(t) && r() ? o : n(t) ? [vipProductPhoto()] : starsPack(t) ? [starsImg()] : (t.images || []).filter(Boolean);
   }
