@@ -11,3 +11,7 @@
 Do not market DMs as end-to-end encrypted until independently verified. Do not reintroduce voice calling, voice transcription, or icon sounds without approval. Verify precise feature behavior in the relevant repo and update this inventory when it changes.
 
 The Shop VIP pass uses a solid landscape model. Signed-in identity and the ID-derived decorative barcode render locally; active subscriptions show the verified paid-through date on the back. Guest images and share metadata always show sample ID #248, never account data.
+
+### Checkout previews
+
+The VIP pass, Stars pack, and V_V Mask use compact instances of their Shop 3D models in the order summary. Checkout renders on demand, with transparent artwork if WebGL is unavailable. Delivery edits and the shipping choice stay in the same card.

@@ -105,6 +105,8 @@
     document.documentElement.classList.add("mp-pay-open","mp-pay-page-open");
     window.dispatchEvent(new Event("mp-pay-open"));
     var api={body:body, close:close, resize:fitViewport, onClose:null};
+    var models=checkoutModels(body);
+    api.refreshModels=models.refresh;api.stopModels=models.stop;
     current=api;
     var detachKeyboard=keepFieldInView(api);
     function fitViewport() {
@@ -116,7 +118,7 @@
       window.removeEventListener("popstate",pop);window.removeEventListener("hashchange",pop);window.removeEventListener("resize",fitViewport);
       if(window.visualViewport){visualViewport.removeEventListener("resize",fitViewport);visualViewport.removeEventListener("scroll",fitViewport);}
       document.removeEventListener("keydown",key,true);
-      detachKeyboard();if(api.onClose)api.onClose();page.remove();
+      detachKeyboard();api.stopModels();if(api.onClose)api.onClose();page.remove();
       held.forEach(function(e){e[0].inert=e[1];});
       document.documentElement.classList.remove("mp-pay-open","mp-pay-page-open");
       window.dispatchEvent(new Event("mp-pay-open"));
@@ -195,12 +197,14 @@
   }
   function loading(b) { b.innerHTML = '<div class="pay-wait"><span class="btn-spin"></span><span>Getting checkout ready…</span></div>'; }
   function failView(sh, msg) {
+    sh.stopModels();
     sh.body.innerHTML = '<div class="pay-done is-fail"><p class="pay-done-h">Checkout isn’t available</p><p class="pay-done-s">' + esc(msg || "Please try again in a moment.") + '</p><button class="btn pay-close" type="button">Close</button></div>';
     sh.body.querySelector(".pay-close").onclick = function () { sh.close(); };
     sh.resize();
   }
   /* "It's yours." (design 6): the product settles into a glowing ring and a check lands on it. */
   function doneView(sh, o) {
+    sh.stopModels();
     haptic(30);
     sh.body.innerHTML = '<div class="pay-yours">' +
       '<div class="pay-ring">' + (o.img ? stage(o.img, "pay-ring-img" + (o.cut ? " is-cut" : "")) : "") + '<span class="pay-ok">' + I.check + "</span></div>" +
@@ -402,8 +406,60 @@
   function cutImg(name) { return "/img/products/cut/" + name + "-" + (isDark() ? "dark" : "light") + ".webp?v=1"; }
   function starsImg(pack) { return cutImg("stars-" + pack); }
   function digitalArt(vip, pack) { return vip ? "/img/vip-pass-stage-studio.webp" : starsImg(pack); }
-  function orderItem(name, detail, src, amount, kind) {
-    return '<div class="pay-item">' + (src ? stage(src, "pay-item-art " + (kind || "")) : '<span class="pay-item-art" aria-hidden="true"></span>') +
+  // The existing Shop models render in the original thumbnail footprint. Wait
+  // for visible checkout content; WebGL never blocks quotes or payment controls.
+  function checkoutModels(body) {
+    var active={}, dead=false;
+    var specs={vip:["MPVip3D","vip3d.js?v=19"],mask:["MPMask3D","mask3d.js?v=10"],stars:["MPStars3D","stars3d.js?v=21"]};
+    function enqueue(entry, spec) {
+      function load() {
+        window.clearTimeout(entry.timer);entry.observer?.disconnect();
+        if (dead || !entry.el.isConnected) return;
+        function mount() { if (!dead && entry.el.isConnected && window[spec[0]]) entry.dispose=window[spec[0]].mount(entry.el); }
+        if (window[spec[0]]) { mount(); return; }
+        var script=document.querySelector('script[data-lazy3d="'+spec[0]+'"]');
+        if (!script) {
+          script=document.createElement("script");script.async=true;script.src="/js/"+spec[1];
+          script.dataset.lazy3d=spec[0];
+          script.addEventListener("error",function(){script.remove();},{once:true});
+          document.head.appendChild(script);
+        }
+        entry.abort=new AbortController();
+        script.addEventListener("load",mount,{once:true,signal:entry.abort.signal});
+      }
+      function queue() { if (!entry.timer) entry.timer=setTimeout(load,140); }
+      if(window.IntersectionObserver){
+        entry.observer=new IntersectionObserver(function(items){if(items.some(function(e){return e.isIntersecting;}))queue();});
+        entry.observer.observe(entry.el);
+      } else queue();
+    }
+    function refresh() {
+      body.querySelectorAll("[data-checkout-model]").forEach(function(el){
+        var kind=el.dataset.checkoutModel, spec=specs[kind], entry=active[kind];
+        if(!spec || entry?.el===el) return;
+        if(entry){
+          if(entry.el.isConnected) return; // only one live model per product
+          if(el.dataset.pack) {
+            entry.el.dataset.pack=el.dataset.pack;
+            var still=entry.el.querySelector("img"), next=el.querySelector("img");
+            if(still && next) still.src=next.src;
+          }
+          el.replaceWith(entry.el);
+        } else {
+          active[kind]={el:el};
+          enqueue(active[kind],spec);
+        }
+      });
+    }
+    function stop(){dead=true;Object.values(active).forEach(function(e){clearTimeout(e.timer);e.observer?.disconnect();e.abort?.abort();e.dispose?.();});active={};}
+    return {refresh:refresh,stop:stop};
+  }
+  function orderItem(name, detail, src, amount, kind, pack) {
+    var model={"is-vip-preview":"vip","is-mask-preview":"mask","is-stars-preview":"stars"}[kind];
+    var art=src ? stage(src,"pay-item-art " + (kind || "")) : '<span class="pay-item-art" aria-hidden="true"></span>';
+    if(model) art=art.replace(/^<span /,'<span aria-hidden="true" data-checkout-model="'+model+'"' +
+      (model==="stars"?' data-pack="'+Number(pack)+'"':'')+' ').replace('<img ','<img data-checkout-poster '+(model==="mask"?'data-mask-still ':''));
+    return '<div class="pay-item">' + art +
       '<div class="pay-item-copy"><b class="pay-kick">' + esc(name) + '</b><p class="pay-sub">' + esc(detail) + '</p></div>' +
       (amount ? '<span class="pay-item-price">' + amount + '</span>' : '') + '</div>';
   }
@@ -419,8 +475,8 @@
     var sh = openCheckoutPage(vip ? "VIP" : "Stars",trigger);
     var b = sh.body;
     var labelFor = function (p) { return vip ? "VIP" : Number(p).toLocaleString("en-US") + " Stars"; };
-    var detail = vip ? "Membership · renews every 30 days" : "Digital delivery to your account";
-    b.innerHTML = orderOpen(1) + '<div class="pay-hero">' + orderItem(labelFor(pack), detail, digitalArt(vip, pack), '', vip ? 'is-vip-preview' : 'is-stars-preview') +
+    var detail = vip ? "Membership" : "Digital delivery to your account";
+    b.innerHTML = orderOpen(1) + '<div class="pay-hero">' + orderItem(labelFor(pack), detail, digitalArt(vip, pack), '', vip ? 'is-vip-preview' : 'is-stars-preview', pack) +
       '</div><div class="pay-row is-total"><span>Total</span><span class="pay-big is-wait"><span class="btn-spin"></span></span></div></section>';
     var stripe = null, sp = null, gen = 0, seen = {}, holdT = 0, powJ = null, emailDraft = savedMail(), quotePending = true;
     /* Tax follows the buyer's billing country + postal code (IP location is unreliable, e.g. iCloud Private Relay).
@@ -473,7 +529,7 @@
       /* Keep the scroll height while Stripe remounts on a quote change. */
       if (b.querySelector(".pay-wallet")) { clearTimeout(holdT); b.style.minHeight = b.offsetHeight + "px"; holdT = setTimeout(function () { b.style.minHeight = ""; }, 1200); }
       b.innerHTML = (vip ? "" : '<section class="pay-powers-lead" aria-labelledby="pay-pow-title" hidden></section>') + orderOpen(1) +
-        '<div class="pay-hero">' + orderItem(name, detail, digitalArt(vip, p), '', vip ? 'is-vip-preview' : 'is-stars-preview') + '</div>' +
+        '<div class="pay-hero">' + orderItem(name, detail, digitalArt(vip, p), '', vip ? 'is-vip-preview' : 'is-stars-preview', p) + '</div>' +
         (vip ? "" : '<div class="pay-packs" role="radiogroup" aria-label="Pack">' + PACKS.map(function (n) {
           return '<button type="button" role="radio" aria-checked="' + (n === p) + '" class="' + (n === p ? "is-on" : "") + '" data-pack="' + n + '">' + n.toLocaleString("en-US") + "</button>";
         }).join("") + "</div>") +
@@ -482,9 +538,10 @@
         row("Tax", have ? money(d.tax) : '<span class="pay-dim">After billing details</span>') + '</div>' +
         codeHtml(d.code || "", codeErr, codeBad) +
         totalRow(d.total, have ? "Total" : "Estimated total") + '</section>' +
+        (vip ? vipPerksHtml() : "") +
         '<section class="pay-billing" aria-labelledby="pay-billing-title"><h2 id="pay-billing-title" class="pay-section-title">Billing details</h2>' + locHtml(loc, emailDraft) + '</section>' +
-        PAY_HTML +
-        (vip ? '<p class="pay-fine">Renews automatically at ' + money(d.total) + " every 30 days until you cancel. Cancel anytime from your profile; VIP stays on until the end of the period you paid for.</p>" : '');
+        PAY_HTML;
+      sh.refreshModels();
       if (!vip) {
         if (powJ) paintPowers(p);
         else {
@@ -492,7 +549,7 @@
           powersCat().then(function (j) {
             powJ = j;
             if (zone && zone.isConnected) {
-              var selected = b.querySelector("[data-pack].is-on");
+              var selected = b.querySelector(".pay-packs [data-pack].is-on");
               paintPowers(selected ? +selected.dataset.pack : p);
             }
           });
@@ -501,12 +558,12 @@
       codeErr = ""; codeBad = "";
       wireCode(b, function (c) { code = c; var big = b.querySelector(".pay-big"); if (big) big.outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>'; start(p); });
       wireLoc(b, loc, function (next) { loc = next; saveLoc(next); var big = b.querySelector(".pay-big"); if (big) big.outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>'; start(p); });
-      b.querySelectorAll("[data-pack]").forEach(function (el) {
+      b.querySelectorAll(".pay-packs [data-pack]").forEach(function (el) {
         el.onclick = function () {
           var n = +el.dataset.pack;
           if (n === p) return;
           haptic(8);
-          b.querySelectorAll("[data-pack]").forEach(function (x) { x.classList.toggle("is-on", x === el); x.setAttribute("aria-checked", x === el); });
+          b.querySelectorAll(".pay-packs [data-pack]").forEach(function (x) { x.classList.toggle("is-on", x === el); x.setAttribute("aria-checked", x === el); });
           if (powJ) paintPowers(n);
           b.querySelector(".pay-big").outerHTML = '<span class="pay-big is-wait"><span class="btn-spin"></span></span>';
           start(n);
@@ -624,6 +681,10 @@
     inp.onblur = function () { check(true); };
   }
 
+  function vipPerksHtml() {
+    return '<section class="pay-vip-perks" aria-labelledby="pay-vip-perks-title"><h2 id="pay-vip-perks-title" class="pay-section-title">Perks</h2><div class="pay-vip-perks-card"><ul><li><img class="pay-perk-icon" src="/img/checkout/cart.svg" width="28" height="28" alt=""><span><b>Early access to drops</b><small>Shop select releases before the public.</small></span></li><li><img class="pay-perk-icon" src="/img/checkout/diamond.svg" width="28" height="28" alt=""><span><b>VIP badge in Globe and Chat</b><small>Show your membership next to your name.</small></span></li><li><img class="pay-perk-icon" src="/img/checkout/globe.svg" width="28" height="28" alt=""><span><b>VIP-only Globe boards</b><small>Member-only discussions.</small></span></li><li><img class="pay-perk-icon" src="/img/checkout/upload.svg" width="28" height="28" alt=""><span><b>Larger video uploads</b><small>Post Globe videos up to 20 MB.</small></span></li></ul><div class="pay-vip-renewal"><strong>Renewal</strong><p>Renews automatically every 30 days. Cancel anytime from your profile and keep VIP through the end of your paid period.</p></div></div></section>';
+  }
+
   /* ---- clothing: "Showcase" for one item, "Big number" for several ---- */
   var COUNTRIES = ["CA", "US", "AU", "AT", "BE", "BR", "CH", "DE", "DK", "ES", "FI", "FR", "GB", "HK", "IE", "IT", "JP", "KR", "MX", "NL", "NO", "NZ", "PT", "SE", "SG"];
   var PROVINCES = { AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick", NL: "Newfoundland and Labrador", NS: "Nova Scotia", NT: "Northwest Territories", NU: "Nunavut", ON: "Ontario", PE: "Prince Edward Island", QC: "Quebec", SK: "Saskatchewan", YT: "Yukon" };
@@ -666,7 +727,7 @@
       return orderOpen(items.reduce(function (n,it) { return n + it.qty; }, 0)) + '<div class="pay-hero">' +
         items.map(function (it) {
           var p = prod(it), mask = p && p.handle === "misery-v_v-sleeping-mask";
-          return orderItem(it.title, [it.size || "One size", it.qty > 1 ? "Qty " + it.qty : "", shipsLabel(p)].filter(Boolean).join(" · "),
+          return orderItem(it.title, [it.size || "One size", it.qty > 1 ? "Qty " + it.qty : ""].filter(Boolean).join(" · "),
             mask ? "/img/mask-stage-studio.webp" : (p && p.image), money(it.unit * it.qty), mask ? "is-mask-preview" : "");
         }).join("") + '</div><div class="pay-totals"></div></section>';
     }
@@ -677,7 +738,7 @@
       b.innerHTML =
         itemsHtml() +
         '<h2 class="pay-section-title pay-delivery-title">Delivery &amp; contact</h2><div class="pay-details"><div class="pay-dgroup">' +
-          '<button type="button" class="pay-drow" data-k="addr" aria-controls="pay-address-editor">' + I.pin + '<span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
+          '<button type="button" class="pay-drow" data-k="addr" aria-controls="pay-address-editor"><img class="pay-drow-icon" src="/img/checkout/pin.svg" width="24" height="24" alt=""><span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
           '<div class="pay-ed" id="pay-address-editor" data-ed="addr" hidden>' +
             '<select class="pay-f" name="country" autocomplete="country" aria-label="Country">' + opts + "</select>" +
             '<input class="pay-f" name="name" autocomplete="name" placeholder="Full name" value="' + esc(saved.name || "") + '">' +
@@ -685,15 +746,16 @@
             '<input class="pay-f" name="line2" autocomplete="address-line2" placeholder="Apartment, suite (optional)" value="' + esc(saved.line2 || "") + '">' +
             '<div class="pay-2"><input class="pay-f" name="city" autocomplete="address-level2" placeholder="City" value="' + esc(saved.city || "") + '"><span class="pay-state"></span></div>' +
             '<input class="pay-f" name="postal_code" autocomplete="postal-code" autocapitalize="characters" placeholder="Postal code" value="' + esc(saved.postal_code || "") + '">' +
-            '<button type="button" class="btn pay-ed-done">Done</button>' +
+            '<button type="button" class="pay-ed-done"><span class="mp-cd-box"><span class="pay-done-label">Done</span></span></button>' +
           '</div></div><div class="pay-dgroup" data-delivery="shipping" hidden>' +
-          '<button type="button" class="pay-drow" data-k="ship" aria-controls="pay-shipping-editor">' + I.truck + '<span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
+          '<button type="button" class="pay-drow" data-k="ship" aria-controls="pay-shipping-editor"><img class="pay-drow-icon" src="/img/checkout/scooter.svg" width="24" height="24" alt=""><span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
           '<div class="pay-ed" id="pay-shipping-editor" data-ed="ship" hidden><div class="pay-rates" role="radiogroup" aria-label="Shipping"></div></div>' +
           '</div><div class="pay-dgroup">' +
-          '<button type="button" class="pay-drow" data-k="email" aria-controls="pay-email-editor">' + I.mail + '<span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
-          '<div class="pay-ed" id="pay-email-editor" data-ed="email" hidden><input class="pay-f" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email for your receipt" value="' + esc(saved.email || "") + '"><button type="button" class="btn pay-ed-done">Done</button></div>' +
+          '<button type="button" class="pay-drow" data-k="email" aria-controls="pay-email-editor"><img class="pay-drow-icon" src="/img/checkout/mail.svg" width="24" height="24" alt=""><span class="pay-drow-t"><b></b><small></small></span><em></em></button>' +
+          '<div class="pay-ed" id="pay-email-editor" data-ed="email" hidden><input class="pay-f" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email for your receipt" value="' + esc(saved.email || "") + '"><button type="button" class="pay-ed-done"><span class="mp-cd-box"><span class="pay-done-label">Done</span></span></button></div>' +
         "</div></div>" +
         PAY_HTML;
+      sh.refreshModels();
       stateField(country, saved.state || "");
       st.elements = st.stripe.elements({ mode: "payment", amount: Math.max(50, st.q0.subtotal), currency: "cad", appearance: appearance() });
       st.block = payBlock(b, sh, st.elements, {
@@ -736,7 +798,7 @@
     function toggle(k) {
       st.open = st.open === k ? null : k;
       b.querySelectorAll(".pay-ed").forEach(function (ed) { ed.hidden = ed.dataset.ed !== st.open; });
-      b.querySelectorAll(".pay-drow").forEach(function (r) { r.classList.toggle("is-open", r.dataset.k === st.open); r.setAttribute("aria-expanded", r.dataset.k === st.open); });
+      b.querySelectorAll(".pay-drow").forEach(function (r) { r.setAttribute("aria-expanded", r.dataset.k === st.open); });
       if (st.open === "email") { var el = b.querySelector('[name="email"]'); el && el.focus({ preventScroll: true }); }
       sh.resize();
     }
@@ -768,7 +830,7 @@
     function rates() {
       var box = b.querySelector(".pay-rates");
       box.innerHTML = st.rates.map(function (r) {
-        return '<button type="button" class="pay-rate' + (r.id === st.rate ? " is-on" : "") + '" role="radio" aria-checked="' + (r.id === st.rate) + '" data-rate="' + esc(r.id) + '"><span class="pay-dot" aria-hidden="true"></span><span class="pay-rate-t"><b>' + esc(r.name) + "</b>" + (r.eta ? "<small>" + esc(r.eta) + "</small>" : "") + "</span><span>" + (r.amount ? money(r.amount) : "Free") + "</span></button>";
+        return '<button type="button" class="pay-rate' + (r.id === st.rate ? " is-on" : "") + '" role="radio" aria-checked="' + (r.id === st.rate) + '" data-rate="' + esc(r.id) + '"><span class="pay-rate-check" aria-hidden="true"></span><span class="pay-rate-t"><b>' + esc(r.name) + "</b>" + (r.eta ? "<small>" + esc(r.eta) + "</small>" : "") + '</span><span class="pay-rate-cost">' + (r.amount ? money(r.amount) : "Free") + "</span></button>";
       }).join("");
       box.querySelectorAll("[data-rate]").forEach(function (el) {
         el.onclick = function () { if (st.rate === el.dataset.rate) return toggle(null); haptic(8); st.rate = el.dataset.rate; toggle(null); requote(); };
