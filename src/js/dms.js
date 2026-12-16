@@ -140,7 +140,7 @@
       paintGlobePresence();if(S.cur&&thread(S.cur))renderHead(true);
     }).catch(function(){}).finally(function(){if(presenceRequest===req)presenceRequest=null;});
   }
-  function unread() { return S.threads.reduce(function (a, t) { return a + (t.unread || 0); }, 0); }
+  function unread() { var hidden = inboxPrefs(inboxPrefsKey()).removed; return S.threads.reduce(function (a, t) { return a + (isRemovedFromInbox(t, hidden) ? 0 : t.unread || 0); }, 0); }
   function thread(id) { return S.threads.filter(function (t) { return t.id === id; })[0] || null; }
   function staleMembership(t) {
     return (revoked.has(t.id) && Number.isSafeInteger(t.membersV) && t.membersV <= revoked.get(t.id)) ||
@@ -159,6 +159,84 @@
   function saveInbox() {
     var el = pane && pane.firstElementChild;
     if (el?.classList.contains("dmx-inbox")) savedInbox = el;
+  }
+  var inboxActions = null, inboxPressTimer = 0, suppressInboxClick = null;
+  function inboxPrefsKey() {
+    var user = me();
+    return user ? "mp-inbox-actions-v1:" + (user.numId != null ? "id:" + user.numId : "user:" + low(user.username)) : "";
+  }
+  function inboxPrefs(key) {
+    try {
+      var saved = JSON.parse(localStorage.getItem(key) || "{}");
+      return {pins:Array.isArray(saved.pins) ? new Set(saved.pins) : new Set(), removed:new Map(Array.isArray(saved.removed) ? saved.removed : [])};
+    } catch (_) { return {pins:new Set(), removed:new Map()}; }
+  }
+  function isRemovedFromInbox(t, removed) {
+    return removed.has(t.id) && (Number(t.lastTs || t.last?.ts) || 0) <= removed.get(t.id);
+  }
+  function saveInboxPrefs(key, prefs) {
+    if (!key || key !== inboxPrefsKey()) return false;
+    try {
+      localStorage.setItem(key,JSON.stringify({pins:[...prefs.pins], removed:[...prefs.removed].slice(-200)}));
+      return true;
+    } catch (_) { toast("Couldn’t save this inbox change."); return false; }
+  }
+  function closeInboxActions() { if (inboxActions?.open) inboxActions.close(); }
+  function showInboxActions(row, keyboard) {
+    var t = thread(row.dataset.open), key = inboxPrefsKey(), inbox = pane?.querySelector(".dmx-inbox");
+    if (!key || !t || !row.isConnected || !inbox?.contains(row) || S.cur || S.mode !== "dms" || inboxActions) return false;
+    var prefs = inboxPrefs(key), group = t.kind === "group", pinned = prefs.pins.has(t.id), dialog = document.createElement("dialog");
+    var pos = row.getBoundingClientRect();
+    var pinIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8m-7 0v6l-3 4v1h12v-1l-3-4V4m-3 11v5"/></svg>';
+    var removeIcon = group ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5m6-11 4 4-4 4m-7-4h11"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13m-6 4v5m2-5v5"/></svg>';
+    dialog.className = "dmx-inbox-actions-menu";
+    dialog.setAttribute("aria-label", "Chat actions for " + title(t));
+    dialog.innerHTML = '<button type="button" data-choice="pin">' + pinIcon + '<span>' + (pinned ? "Unpin" : "Pin") + '</span></button>'
+      + '<button type="button" data-choice="remove">' + removeIcon + '<span>' + (group ? "Leave group" : "Delete") + '</span></button>'
+      + '<p class="dmx-inbox-delete-note" hidden>Remove from this inbox? Your chat history stays.</p>';
+    inboxActions = dialog;
+    document.body.appendChild(dialog);
+    dialog.addEventListener("close", function () {
+      if (inboxActions === dialog) inboxActions = null;
+      dialog.remove();
+      if (keyboard && !S.cur && !document.activeElement?.closest(".dmx-inbox")) {
+        (pane?.querySelector('[data-open="' + CSS.escape(t.id) + '"]') || pane?.querySelector(".dmx-new"))?.focus({preventScroll:true});
+      }
+    });
+    dialog.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-choice]");
+      if (!b) { if (e.target === dialog) dialog.close(); return; }
+      var current = thread(t.id);
+      if (!current || key !== inboxPrefsKey()) return dialog.close();
+      if (b.dataset.choice === "pin") {
+        if (prefs.pins.has(t.id)) prefs.pins.delete(t.id); else prefs.pins.add(t.id);
+      } else if (group) {
+        dialog.close();
+        return leaveGroup(current,b);
+      } else if (!b.dataset.confirm) {
+        b.dataset.confirm = "1";
+        b.querySelector("span").textContent = "Delete from inbox";
+        dialog.querySelector(".dmx-inbox-delete-note").hidden = false;
+        place();
+        return;
+      } else {
+        prefs.pins.delete(t.id);
+        prefs.removed.set(t.id,Number(current.lastTs || current.last?.ts) || 0);
+      }
+      if (!saveInboxPrefs(key,prefs)) return;
+      dialog.close();
+      renderInbox();
+      paintPill();
+    });
+    function place() {
+      var w = dialog.offsetWidth, h = dialog.offsetHeight;
+      dialog.style.left = Math.max(12,Math.min(pos.left+12,window.innerWidth-w-12))+"px";
+      dialog.style.top = Math.max(12,Math.min(pos.bottom+6,window.innerHeight-h-16))+"px";
+    }
+    dialog.showModal();
+    if (!keyboard) dialog.querySelector("button").blur();
+    place();
+    return true;
   }
   function mount() {
     chat = document.getElementById("chat");
@@ -183,21 +261,70 @@
     // Open directly on a confirmed stationary tap, not on touchstart: vertical
     // scrolls, swipes, edge-back, long presses and accessibility clicks still work.
     var tap = null, tapTarget = '[data-open],[data-act="room"],[data-act="back"]';
+    function cancelPress() { clearTimeout(inboxPressTimer); inboxPressTimer = 0; }
+    function showPress(row, keyboard) {
+      cancelPress();
+      if (!showInboxActions(row,keyboard)) return false;
+      suppressInboxClick = {id:row.dataset.open,until:performance.now()+850};
+      return true;
+    }
+    var mousePress = null;
+    pane.addEventListener("pointerdown", function (e) {
+      var row = e.target.closest("button[data-open]");
+      if (e.pointerType !== "mouse" || e.button !== 0 || !row) return;
+      suppressInboxClick = null;
+      cancelPress();
+      mousePress = {x:e.clientX,y:e.clientY};
+      inboxPressTimer=setTimeout(function(){ if(mousePress) showPress(row); },475);
+    });
+    document.addEventListener("pointermove", function(e) {
+      if (mousePress && (Math.abs(e.clientX-mousePress.x)>8 || Math.abs(e.clientY-mousePress.y)>8)) {
+        mousePress=null; cancelPress();
+      }
+    },{passive:true});
+    ["pointerup","pointercancel"].forEach(function(type){document.addEventListener(type,function(){
+      if (mousePress) {mousePress=null; cancelPress();}
+    }, {passive:true});});
+    pane.addEventListener("contextmenu", function (e) {
+      var row = e.target.closest("button[data-open]");
+      if (!row || S.cur) return;
+      e.preventDefault();
+      if (inboxActions || showPress(row)) tap = null;
+    });
+    pane.addEventListener("keydown", function (e) {
+      var row = e.target.closest("button[data-open]");
+      if (row && (e.key === "ContextMenu" || e.shiftKey && e.key === "F10")) {
+        e.preventDefault(); showPress(row,true);
+      }
+    });
     pane.addEventListener("touchstart", function (e) {
+      cancelPress();
+      suppressInboxClick = null;
       var node = e.target.closest(tapTarget), point = e.touches[0];
       tap = node && e.touches.length === 1 ? {node:node,id:point.identifier,x:point.clientX,y:point.clientY,at:performance.now()} : null;
-      if (tap && node.hasAttribute("data-open")) inboxTouchUntil=Date.now()+500;
+      if (tap && node.hasAttribute("data-open")) {
+        inboxTouchUntil=Date.now()+560;
+        inboxPressTimer=setTimeout(function () {
+          if (tap?.node === node && showPress(node)) tap = null;
+        },475);
+      }
     }, {passive:true});
     pane.addEventListener("touchmove", function (e) {
-      if (tap && (e.touches.length !== 1 || movedFromTap(e.touches[0]))) { tap = null; inboxTouchUntil=0; }
+      if (tap && (e.touches.length !== 1 || movedFromTap(e.touches[0]))) {cancelPress(); tap = null; inboxTouchUntil=0; }
     }, {passive:true});
-    pane.addEventListener("touchcancel", function () {tap = null; inboxTouchUntil=0;}, {passive:true});
+    pane.addEventListener("touchcancel", function () {cancelPress(); tap = null; inboxTouchUntil=0;}, {passive:true});
     function movedFromTap(point) {
       return !point || point.identifier !== tap.id || Math.abs(point.clientX-tap.x)>8 || Math.abs(point.clientY-tap.y)>8;
     }
     pane.addEventListener("touchend", function (e) {
+      cancelPress();
+      if (suppressInboxClick && e.target.closest("[data-open]")?.dataset.open === suppressInboxClick.id) {
+        tap = null; inboxTouchUntil=0;
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
       var accepted = tap && e.cancelable && !e.defaultPrevented && !e.touches.length &&
-        !movedFromTap(e.changedTouches[0]) && tap.node.isConnected && performance.now()-tap.at<480 &&
+        !movedFromTap(e.changedTouches[0]) && tap.node.isConnected && performance.now()-tap.at<475 &&
         e.target.closest(tapTarget) === tap.node;
       var node = tap?.node;
       tap = null; inboxTouchUntil=0;
@@ -461,7 +588,7 @@
     var returning = wasRoom || !!previous;
     cancelChatMotion();
     clearChatSkeleton();
-    closeDrop(); threadEpoch++;
+    closeDrop(); closeInboxActions(); threadEpoch++;
     S.mode = m === "dms" ? "dms" : "room";
     chat.classList.toggle("dmx-on", S.mode === "dms");
     if (S.mode === "room") {
@@ -706,8 +833,12 @@
     var active = document.activeElement;
     var key = pane.contains(active) ? active.getAttribute("data-open") || active.getAttribute("data-filter") || active.getAttribute("data-act") : null;
     var owner = low(me().username);
-    var filtered = S.threads.filter(function (t) { return inboxFilter === "all" || (inboxFilter === "groups" ? t.kind === "group" : t.kind !== "group"); });
-    var rows = filtered.map(function (t) {
+    var prefs = inboxPrefs(inboxPrefsKey());
+    var filtered = S.threads.filter(function (t) {
+      return !isRemovedFromInbox(t, prefs.removed) &&
+        (inboxFilter === "all" || (inboxFilter === "groups" ? t.kind === "group" : t.kind !== "group"));
+    });
+    function row(t) {
       var faces = others(t), group = t.kind === "group";
       var last = t.last, sender = last && last.user;
       var prefix = sender && low(sender) === owner ? "You: " : sender && group ? sender + ": " : "";
@@ -716,10 +847,13 @@
       var members = group ? [...faces, ...(t.members || []).filter(function (m) { return low(m.username) === owner; })] : [], first = members.slice(0,3);
       var icon = group ? '<span class="dmx-group-orb">' + (inboxGroupFaces(first, 24, false) || I.group) + '</span>' : av(faces[0] || { username: "?" }, 44, "dmx-preview-avatar");
       var otherFaces = inboxGroupFaces(members.slice(3), 17, true);
-      return '<button type="button" class="dmx-row' + (n ? ' unread' : '') + '" data-open="' + esc(t.id) + '">' + icon
+      return '<button type="button" class="dmx-row' + (n ? ' unread' : '') + '" aria-haspopup="dialog" aria-keyshortcuts="Shift+F10" data-open="' + esc(t.id) + '">' + icon
         + '<span class="dmx-row-m"><b>' + esc(title(t)) + '</b><small>' + esc(prefix) + previewText(snippet) + '</small>' + otherFaces + '</span><span class="dmx-row-r">'
         + (time ? '<small class="dmx-recent-time">' + I.recent + '<span>' + ago(time) + '</span></small>' : '') + (n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span></button>';
-    }).join("");
+    }
+    var pins = filtered.filter(t=>prefs.pins.has(t.id));
+    var rows = (pins.length ? '<h3 class="dmx-inbox-pinned">PINNED</h3>' + pins.map(row).join("") : "") +
+      filtered.filter(t=>!prefs.pins.has(t.id)).map(row).join("");
     var list = pane.querySelector(".dmx-inbox-rows");
     if (!list) {
       var filters = [["all","All",I.globe],["dms","DMs",I.msg],["groups","Groups",I.group]].map(function (item) {
@@ -838,6 +972,8 @@
       if(low((me()||{}).username)!==owner||(current&&!current()))return false;
       if (!j || !j.ok) { toast((j && j.error) || "Couldn't start that DM"); return false; }
       upsert(j.thread);
+      var key = inboxPrefsKey(), prefs = inboxPrefs(key);
+      if (prefs.removed.delete(j.thread.id)) saveInboxPrefs(key, prefs);
       setMode("dms", j.thread.id);
       return true;
     }).catch(function () { toast("Couldn't start that DM"); return false; });
@@ -1112,6 +1248,7 @@
   }
   function onPaneClick(e) {
     var o = e.target.closest("[data-open]");
+    if (o && suppressInboxClick?.id === o.dataset.open && performance.now() < suppressInboxClick.until && e.detail !== 0) return;
     if (o && !S.cur) { inboxScroll = window.scrollY; returnFocus=o; o.dataset.keyboardOpen=String(e.detail===0?1:0); return openThread(o.getAttribute("data-open"), true, o); }
     var filter = e.target.closest("[data-filter]");
     if (filter) { inboxFilter = filter.dataset.filter; renderInbox(); return; }
@@ -1362,6 +1499,8 @@
     api("/api/dms/"+encodeURIComponent(t.id)+"/leave",{}).then(function(j){
       if(low((me()||{}).username)!==owner)return;
       if(!j||!j.ok)return toast((j&&j.error)||"Couldn’t leave the group");
+      var key=inboxPrefsKey(), prefs=inboxPrefs(key);
+      if (prefs.pins.delete(t.id)) saveInboxPrefs(key,prefs);
       forgetGroup(t.id,revoked.get(t.id)??((t.membersV||0)+1));
     }).catch(function(){if(low((me()||{}).username)===owner)toast("Couldn’t leave the group");}).finally(function(){if(b.isConnected)b.disabled=false;});
   }
@@ -1423,6 +1562,7 @@
   window.MPDM = { dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
+    closeInboxActions();
     if (!mount()) return;
     paintPill();
     if (me() && S.mode === "dms" && !S.cur) {
