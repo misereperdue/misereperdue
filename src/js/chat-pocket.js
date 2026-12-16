@@ -4,6 +4,20 @@
   const BASE="/emoji/misere/v61/", START=0xe100, LIMIT=500;
   const tokenRE=/:mp_([a-z0-9_]{1,36}):/g;
   const icon='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 1.8c.8 4.2 2.4 5.9 6.6 6.7-4.2.8-5.8 2.5-6.6 6.7-.8-4.2-2.5-5.9-6.7-6.7 4.2-.8 5.9-2.5 6.7-6.7zm7 9.9c.4 2.1 1.2 2.9 3.4 3.3-2.2.4-3 1.2-3.4 3.4-.4-2.2-1.2-3-3.3-3.4 2.1-.4 2.9-1.2 3.3-3.3z"/></svg>';
+  // RGI sequences count as a single emoji, including flags, skin tones and families.
+  let emojiMessage, graphemes;
+  try{emojiMessage=new RegExp("^(?:\\s*\\p{RGI_Emoji}){1,2}\\s*$","v");}
+  catch(_){if(typeof Intl.Segmenter==="function")graphemes=new Intl.Segmenter(undefined,{granularity:"grapheme"});}
+  const emojiCluster=/^(?:\p{Emoji_Presentation}|\p{Emoji}\ufe0f|[#*0-9]\ufe0f?\u20e3)/u;
+  function fitsBigEmoji(content) {
+    if(emojiMessage)return emojiMessage.test(content);
+    let count=0;
+    for(const piece of graphemes?graphemes.segment(content):content){
+      const glyph=piece.segment??piece;
+      if(glyph.trim()&&(!emojiCluster.test(glyph)||++count>2))return false;
+    }
+    return count>0;
+  }
   const token=id=>":mp_"+id+":";
   let items=[], ids=new Map(), ready, fontState, colorFont=false, control;
   const pocketDuration=280, pocketEase="cubic-bezier(.24,.68,.25,1)";
@@ -80,18 +94,22 @@
       }
       if(prev) t.replaceWith(fragment,str.slice(prev));
     }
-    if(el.classList.contains("chat-bubble")&&!el.textContent.replace(tokenRE,"").trim()){
-      const num=el.querySelectorAll(".mp-ep-art").length;
-      if(num>=1&&num<=3&&!el.querySelector("img,video,a,iframe"))el.classList.add("mp-ep-only");
-    }
+  }
+  function sizeMessage(text,bubble) {
+    if(bubble.matches(".chat-bubble-media")||bubble.querySelector(".chat-media,.chat-photo-card,.chat-embed"))return;
+    // A recognised custom token occupies one slot even when mixed with native emoji.
+    const plain=text.textContent.replace(tokenRE,(token,id)=>ids.has(id)?" 😀 ":token);
+    text.classList.toggle("mp-ep-only",fitsBigEmoji(plain));
   }
   function prepareMessage(text) {
-    if(!text.textContent.includes(":mp_"))return;
     const bubble=text.closest(".chat-bubble");
     if(!bubble)return;
-    if(items.length){decorate(bubble);return;}
+    if(!text.textContent.includes(":mp_")){sizeMessage(text,bubble);return;}
+    if(items.length){decorate(bubble);sizeMessage(text,bubble);return;}
     // On a cold start, measure the bubble once the actual glyphs are in place.
-    return catalog().then(data=>{if(data&&text.isConnected)decorate(bubble);});
+    return catalog().then(data=>{
+      if(data&&text.isConnected){decorate(bubble);sizeMessage(text,bubble);}
+    });
   }
   function observe(chat) {
     function scan(node){

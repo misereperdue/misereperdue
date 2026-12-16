@@ -24,6 +24,7 @@
 .mp-ep-grid button:active{background:var(--fill)}
 .mp-ep-art{display:inline-block;width:1.52em;height:1.52em;vertical-align:-.29em;background-size:400% 400%;background-repeat:no-repeat;overflow:hidden;text-indent:-9999px;white-space:nowrap}
 .mp-ep-grid .mp-ep-art{width:36px;height:36px}
-.chat-bubble.mp-ep-only .mp-ep-art{width:1.85em;height:1.85em}
+.chat-bubble>.chat-text.mp-ep-only{font-size:32px;line-height:1.2}
+.chat-text.mp-ep-only>.mp-ep-art{width:1.0625em;height:1.0625em;vertical-align:-.2em}
 .mp-ep-status{position:absolute;inset:50% 10px auto;font-size:12px;text-align:center;margin:0;color:var(--muted);pointer-events:none}
 @media(prefers-reduced-motion:reduce){.mp-ep-cats button,.mp-ep-cats .mp-cd-box{transition:none}}
