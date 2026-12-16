@@ -14403,6 +14403,8 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .dmx-secure-bubble small{display:block;color:var(--muted);font-size:var(--t-caption)}
 .dmx-secure-invite{align-items:flex-end;gap:var(--s-2)}
 .dmx-secure-invite.is-mine{flex-direction:row-reverse;justify-content:flex-start}
+.chat-msg.dmx-durable-invite{max-width:100%;width:100%;margin-inline:0;display:block}
+.chat-msg.dmx-durable-invite > :not(.dmx-secure-invite){display:none!important}
 .dmx-invite-avatar{width:var(--s-6);height:var(--s-6);border-radius:50%;object-fit:cover;flex:none}
 .dmx-invite-bubble{display:flex;align-items:center;gap:var(--s-2);width:max-content;max-width:calc(100% - var(--s-6) - var(--s-2));padding:var(--s-1) var(--s-2);border-radius:var(--r-3);font-size:var(--t-small)}
 .dmx-secure-invite:not(.is-mine) .dmx-invite-bubble{border-end-start-radius:var(--r-1)}

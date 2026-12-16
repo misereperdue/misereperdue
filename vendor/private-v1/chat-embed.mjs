@@ -226,7 +226,10 @@ if(inbox){
     addEventListener('pagehide',()=>lifecycle.abort(),{once:true});
     (async()=>{
       await discover(true);
-      if(inbox[1]==='invite'&&!room)await invite(false);
+      if(inbox[1]==='invite'){
+        if(!room){await invite(false);await discover(true);}
+        if(room?.deliveryPending&&room.a===who)await call(room.id+'/deliver',{thread:threadId});
+      }
       else if(inbox[1]==='accept'&&room&&!room.ready&&room.b===who)await accept(false);
       reply(true);
     })().catch(()=>reply(false));

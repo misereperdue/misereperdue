@@ -3,14 +3,21 @@ const {Miniflare}=require('miniflare'),{buildSync}=require('esbuild'),{chromium,
 const fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
 const groupTrial=!!process.env.MP_GROUP_FIXTURE;
 const mixedTrial=process.env.MP_MIXED_TRIAL==='1';
+const durableTrial=process.env.MP_DURABLE_INVITES==='1';
+const durableMessages=new Map();
 const realWorker=groupTrial&&process.env.MP_GROUP_REAL_WORKER==='1';
 const fakeOrigin='https://mp-private-preview.pages.dev';
 const people=groupTrial?[{username:'alice',numId:10},{username:'bob',numId:11},{username:'carol',numId:12}]:[{username:'alice',numId:0},{username:'bob',numId:2},{username:'other',numId:3}];
 const direct={threads:[{kind:'dm',id:'abc123',members:people.slice(0,2)},{kind:'group',id:groupTrial?'group-01':'group123',title:'Group test',members:people}]};
 const code=buildSync({stdin:{contents:"import {onRequest} from './functions/api/private/[[path]].js'; export default{fetch(request,env){return onRequest({request,env})}}",resolveDir:process.cwd()},bundle:true,write:false,format:'esm'}).outputFiles[0].text;
-const mf=new Miniflare({modules:true,script:code,compatibilityDate:'2025-01-01',cf:false,d1Databases:['PRIVATE_BETA'],bindings:mixedTrial?{MP_PRIVATE_MIXED_PREVIEW:'1'}:{},
+const mf=new Miniflare({modules:true,script:code,compatibilityDate:'2025-01-01',cf:false,d1Databases:['PRIVATE_BETA'],bindings:{...(mixedTrial?{MP_PRIVATE_MIXED_PREVIEW:'1'}:{}),...(durableTrial?{MP_PRIVATE_DURABLE_INVITES:'1'}:{})},
  outboundService:async req=>{
    const me=people.find(u=>'Bearer '+u.username===req.headers.get('authorization'));
+   if(durableTrial&&req.url.endsWith('/api/dms/abc123/messages')&&me?.username==='alice'&&req.method==='POST'){
+     const {text,cid}=await req.json();
+     if(!durableMessages.has(cid))durableMessages.set(cid,{id:'journal-test-invite',user:'alice',threadId:'abc123',ts:Date.now(),text,cid});
+     return Response.json({ok:true,message:durableMessages.get(cid)});
+   }
    return Response.json(!me?{}:req.url.endsWith('/me')?{user:me}:direct);
  }});
 let groupWorker;
@@ -177,6 +184,28 @@ const server=http.createServer(async(req,res)=>{
     await enable(a);
     await row(a).click();await row(a).getByText('Invite user',{exact:true}).waitFor();
     await row(a).click();await row(a).getByText('Invite sent',{exact:true}).waitFor();
+    if(durableTrial){
+      assert.equal(durableMessages.size,1,'sending produced a canonical ordinary DM');
+      const delivered=[...durableMessages.values()][0];
+      assert.equal(await b.locator('.dmx-secure-invite').count(),0,'no separate invitation card while its DM is not loaded');
+      // The fixture’s boundary stands in for normal DM socket/history insertion.
+      await b.evaluate(message=>{
+        const row=document.createElement('div');
+        row.className='chat-msg';row.dataset.dm=message.threadId;row.dataset.id=message.id;
+        row.dataset.ts=String(message.ts);row.dataset.user=message.user;row.textContent=message.text;
+        document.querySelector('.chat-msgs').append(row);
+      },delivered);
+      const message=b.locator('.chat-msg[data-id="journal-test-invite"]');
+      const accept=message.getByRole('button',{name:'Accept encrypted invite'});
+      await accept.waitFor();await accept.click();
+      await message.getByText('Accepted',{exact:true}).waitFor();
+      assert.equal(await b.locator('.dmx-secure-invite').count(),1);
+      assert.equal(await message.locator('time').getAttribute('datetime'),new Date(delivered.ts).toISOString());
+      assert.equal(durableMessages.size,1,'accepting updates the existing message and sends no duplicate');
+      assert.deepEqual(errors,[]);
+      console.log(engine.name(),'invite is rendered on the actual DM row; accept stays in place');
+      return;
+    }
     const invite=b.locator('.chat-msgs').getByRole('button',{name:'Accept encrypted invite'});
     const stored=await db.prepare('SELECT expires FROM rooms WHERE a=? AND b=?').bind('u0:alice','u2:bob').first();
     const sentAt=stored.expires-604800000;
