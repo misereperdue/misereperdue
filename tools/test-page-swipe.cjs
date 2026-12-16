@@ -6,7 +6,11 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
 (async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch() : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  const installed=!!process.env.MP_STANDALONE;
  const c=await browser.newContext({viewport:{width:installed?375:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true,serviceWorkers:'block'});const errors=[],reacts=[];
- await c.addInitScript(installed=>{if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
+ await c.addInitScript(installed=>{window.__turns=[];
+ const animate=Element.prototype.animate;
+ Element.prototype.animate=function(frames,options){const a=animate.call(this,frames,options);
+   if(Array.isArray(frames)&&frames.some(f=>typeof f.transform==='string'&&f.transform.includes('rotateY'))) window.__turns.push({a,frames,selector:String(this.className)});return a;};
+ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
  await c.routeWebSocket(/api\.misereperdue\.com/,s=>{setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there',ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{}})),40);});
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
@@ -16,7 +20,7 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
   else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
 
- const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));const cdp=webkit?null:await c.newCDPSession(p);
+ const p=await c.newPage();p.setDefaultTimeout(14000);p.on('pageerror',e=>errors.push(e.message));const cdp=webkit?null:await c.newCDPSession(p);
  let touchX=0,touchY=0;
  const touch=(type,x,y)=>cdp?cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]}):p.evaluate(([type,x,y])=>{
   const event=new Event(type.toLowerCase(),{bubbles:true,cancelable:true});
@@ -46,7 +50,7 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
   assert.equal(await active(),'forum');
   assert.equal(await p.locator('.fd-tabs').getAttribute('data-active'),expected);
  }
- await p.goto(ORIGIN+'/#journal');await p.locator('.dmx-inbox-filters').waitFor();
+ await p.goto(ORIGIN+'/#journal');await p.evaluate(theme=>{if(theme)document.documentElement.dataset.theme=theme;},process.env.MP_THEME);await p.locator('.dmx-inbox-filters').waitFor();
  await p.locator('html.mp-show-splash,html.mp-loading').waitFor({state:'detached'});
  await p.waitForFunction(()=>!document.elementFromPoint(200,435)?.closest('#mp-splash'));
  assert.equal(await p.evaluate(()=>!!navigator.standalone),installed);
@@ -69,10 +73,46 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  await p.locator('#chat.dmx-room').waitFor();
  const message=p.locator('#chat.dmx-room .chat-bubble:not(.chat-bubble-media)').first();
  await message.waitFor();
+ await p.waitForFunction(()=>!document.querySelector('.dmx-history-skeleton') &&
+   !document.querySelector('#chat .chat-msgs')?.getAnimations().some(a=>a.id==='dm-chat-timeline'));
  const bubble=await message.boundingBox();
  const startX=Math.max(24,Math.min(285,bubble.x+bubble.width*.22)),startY=bubble.y+bubble.height*.5;
  assert.equal(await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y)?.closest('.chat-bubble'),[startX,startY]),true,'swipe starts on real message text');
- await swipe(startX,startY,83,6);await chats('all');
+ const chrome=()=>p.evaluate(()=>['.dmx-room-nav','.chat-inputrow'].map(s=>{
+   const r=document.querySelector('#chat '+s).getBoundingClientRect();return [r.left,r.top,r.width,r.height];
+ }));
+ const beforeTurn=await chrome();
+ await touch('touchStart',startX,startY);
+ for(let i=1;i<=6;i++)await touch('touchMove',startX+83*i/6,startY+6*i/6);
+ const reduce=!!process.env.MP_REDUCE;
+ if(!reduce){
+   // The fold reacts to the finger before release, without moving the two fixed bars.
+   await p.waitForFunction(()=>document.querySelector('#chat .chat-msgs').style.transform.includes('rotateY'),null,{timeout:2000});
+   assert.deepEqual(await chrome(),beforeTurn,'the header and composer stay anchored during the drag');
+   await p.screenshot({path:OUT+'/fold-'+(process.env.MP_THEME||'default')+'.png',animations:'allow'});
+ }
+ await touch('touchEnd');
+ if(!reduce)await p.waitForFunction(()=>window.__turns.some(t=>t.selector.includes('chat-msgs')));
+ await p.locator('.dmx-inbox-filters').waitFor({state:'visible'});
+ await chats('all');
+ assert.equal(await p.evaluate(()=>window.__turns.some(t=>String(t.selector).includes('dmx-inbox'))),!reduce);
+ await p.waitForTimeout(380);
+ assert.equal(await p.locator('#chat .chat-msgs').evaluate(el=>el.style.transform),'','fold styles are removed after Back');
+ // A canceled fold settles without leaving the conversation.
+ await p.locator('[data-open="test-dm"]').tap();
+ const list=p.locator('#chat.dmx-thread .chat-msgs');
+ await list.locator('[data-id="dm-1"]').waitFor();
+ await p.waitForTimeout(400);
+ await touch('touchStart',35,420);
+ await touch('touchMove',70,420);
+ if(!reduce)await p.waitForFunction(()=>document.querySelector('#chat .chat-msgs').style.transform.includes('rotateY'),null,{timeout:2000});
+ await touch('touchMove',47,420);
+ await touch('touchEnd');
+ await p.waitForTimeout(280);
+ assert.equal(await list.count(),1,'a retreating/canceled swipe stays in the DM');
+ assert.equal(await list.evaluate(el=>el.style.transform),'','settling removes inline fold');
+ await p.locator('.dmx-head [data-act=back]').tap();
+ await chats('all');
  if(installed){
    await p.locator('.dmx-globe-row').tap();
    await p.locator('#chat.dmx-room').waitFor();
