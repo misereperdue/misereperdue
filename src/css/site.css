@@ -14359,3 +14359,13 @@ html.mp-pay-page-open,html.mp-pay-page-open body{overflow:hidden}
 .pay-item-art[data-checkout-model-ready] canvas{visibility:visible}
 .pay-item-art[data-checkout-model] [data-checkout-poster]{visibility:hidden}
 .pay-item-art[data-checkout-model-failed] [data-checkout-poster]{visibility:visible}
+
+
+/* Isolated, opt-in DM encryption preview. The regular composer stays out of
+   the paint and focus tree while the lock is on. No public chat is affected. */
+.dmx-head-row .dmx-ib.dmx-private-toggle{width:30px;height:36px;display:grid;place-items:center;flex:none;border-radius:50%;color:var(--muted);background:transparent;cursor:pointer}
+.dmx-head-row .dmx-ib.dmx-private-toggle.is-on{color:var(--accent);background:var(--fill)}
+.dmx-solo-head .dmx-head-id:has(.dmx-private-toggle) .dmx-solo-meta{flex:0 1 auto}
+.dmx-private-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#chat[data-dmx-private] :is(.chat-msgs,.chat-inputrow,.chat-attach,.chat-typing){display:none!important}
+#chat>.dmx-pane>.dmx-private-frame{position:fixed;z-index:41;inset:calc(env(safe-area-inset-top,0px) + 58px) 0 auto;display:block;width:100%;height:calc(100dvh - env(safe-area-inset-top,0px) - 58px);border:0;background:var(--bg)}
