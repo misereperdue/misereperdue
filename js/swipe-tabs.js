@@ -190,6 +190,7 @@
     clearTimeout(watchdog);
     if (frame) cancelAnimationFrame(frame); frame = 0;
     if (!st) return;
+    st.releaseMotion?.();
     st.target.removeEventListener("touchmove", move);
     st.target.removeEventListener("touchend", end);
     st.target.removeEventListener("touchcancel", cancel);
@@ -215,6 +216,7 @@
   function paint(st) {
     frame = 0;
     if (active !== st || RM.matches) return;
+    if (key(st.p) !== st.pageKey) { cancel(); return; }
     if (st.fold) { st.fold.el.style.transform = foldTransform(foldAt(st)); return; }
     if (!st.movers) return;
     st.movers.forEach(function (m) { m.el.style.translate = st.x + "px 0"; });
@@ -222,20 +224,21 @@
   document.addEventListener("touchstart", function (e) {
     if (turning) return;
     if (active) { abandon(); return; }
-    var chatBack = !!conversation();
-    if (e.defaultPrevented || e.touches.length !== 1 || blocked(chatBack)) return;
+    if (e.defaultPrevented || e.touches.length !== 1) return;
     var t = e.touches[0], el = e.target;
     if (!page.contains(el) && el !== document.body && el !== document.documentElement) return;
+    var p = panel(); if (!p) return;
+    var detail = subpage(p), chatBack = detail === "room" || detail === "dm";
+    if (blocked(chatBack)) return;
     var fromEdge = standalone && chatBack && t.clientX <= 18;
     if (!el.closest || (!fromEdge && (edge(t.clientX) || el.closest(SKIP) || hScroll(el)))) return;
     if (fromEdge && el.closest(".chat-inputrow,input,textarea,[contenteditable=true]")) return;
-    var p = panel(); if (!p) return;
     var current = route(p), list = tabs(current), i = list.findIndex(function (b) { return b.dataset.view === current; });
     if (i < 0) return;
     if (fromEdge && e.cancelable) e.preventDefault();
     clearEffects();
     var now = performance.now();
-    active = { backOnly:fromEdge || (chatBack && document.documentElement.classList.contains("mp-kb")),p:p,pageKey:key(p),detail:subpage(p),list:list,i:i,target:el,id:t.identifier,start:t.clientX,y:t.clientY,last:t.clientX,at:now,velocity:0,dx:0,x:0,locked:false,movers:null };
+    active = { backOnly:fromEdge || (chatBack && document.documentElement.classList.contains("mp-kb")),p:p,hash:location.hash,pageKey:key(p),detail:detail,list:list,i:i,target:el,id:t.identifier,start:t.clientX,y:t.clientY,last:t.clientX,at:now,velocity:0,dx:0,x:0,locked:false,movers:null };
     // The touched node can still receive the end of the gesture if a feed
     // refresh removes it from the page before the finger lifts.
     el.addEventListener("touchmove",move,{passive:false});
@@ -248,13 +251,16 @@
     if (!st || e._mpPageMove) return;
     e._mpPageMove = true;
     var t = e.touches[0];
-    if (e.touches.length !== 1 || t.identifier !== st.id || panel() !== st.p || key(st.p) !== st.pageKey) { cancel(); return; }
+    // The live route is checked once per animation frame and again on release.
+    // Don't walk the panel and tab DOM for every coalesced finger sample.
+    if (e.touches.length !== 1 || t.identifier !== st.id || !st.p.classList.contains("on") || location.hash !== st.hash) { cancel(); return; }
     var dx = t.clientX - st.start, dy = t.clientY - st.y;
     if (!st.locked) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       if (Math.abs(dx) < Math.abs(dy) * 1.45) { cancel(); return; }
       if (st.backOnly && dx < 0) {cancel();return;}
       st.locked = true;
+      if (!RM.matches) st.releaseMotion = window.MPMotion?.hold();
       st.canNext = !!destination(st, 1);
       st.canPrev = !!destination(st, -1);
       if (dx > 0 && st.canPrev && (st.detail === "room" || st.detail === "dm") && !RM.matches) prepareFold(st);

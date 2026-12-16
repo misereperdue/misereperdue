@@ -17,10 +17,11 @@ var MPShop = (function () {
     e = null;
   // Lazy 3D: the viewer script (and three.js inside it) loads only when a
   // product with a 3D stage is opened. Returns a cleanup fn like mount().
-  function lazy3d(name, src, el, options) {
+  function lazy3d(name, src, el, options, intro) {
     var dead = !1, inner = null;
     function go() {
-      if (!dead && window[name]) inner = window[name].mount(el, options);
+      function mount() { if (!dead && window[name] && (!intro || el.closest("#product.on"))) inner = window[name].mount(el, options); }
+      if (intro) intro.then(mount); else mount();
     }
     if (window[name]) go();
     else {
@@ -476,7 +477,7 @@ var MPShop = (function () {
     var raf = 0,
       visible = true,
       running = true,
-      frame = 0,
+      frame = 0, lastDraw = -Infinity,
       colour = "",
       W = 0,
       H = 0,
@@ -516,6 +517,13 @@ var MPShop = (function () {
     }
     function draw(now) {
       if (!cv.isConnected) return stop();
+      // Preserve appearance and angular velocity. Reuse the previous bitmap
+      // between frames while a gesture/menu owns the render budget.
+      if (window.MPMotion?.busy() && now - lastDraw < 32 && !sizeDirty) {
+        raf = running && visible && !document.hidden && !rm?.matches ? requestAnimationFrame(draw) : 0;
+        return;
+      }
+      lastDraw = now;
       if (frame++ % 60 === 0) colour = getComputedStyle(cv).color;
       size();
       if (W < 8 || H < 8) {
@@ -659,11 +667,14 @@ var MPShop = (function () {
   function wfLoop(now) {
     wfRaf = 0;
     var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, any = !1;
+    var priority = window.MPMotion?.busy();
     wfAll = wfAll.filter(function (cv) { return cv.isConnected; });
     wfAll.forEach(function (cv) {
-      if (!cv._wfImg || cv._wfVis === false || !cv.getClientRects().length) return;
+      if (!cv._wfImg || cv._wfVis === false || (!wfIO && !cv.getClientRects().length)) return;
       if (still && cv._wfDone) return;
-      wfDraw(cv, now, still); cv._wfDone = !0; any = !0;
+      any = !0;
+      if (priority && cv._wfDone && now - cv._wfLast < 32) return;
+      wfDraw(cv, now, still); cv._wfDone = !0; cv._wfLast = now;
     });
     if (!still && any && !document.hidden) wfRaf = requestAnimationFrame(wfLoop);
   }
@@ -940,11 +951,12 @@ var MPShop = (function () {
     }
     if(!motions.length)return;
     openingCleanup=cleanup;
-    Promise.allSettled(motions.map(function(motion){return motion.finished;})).then(cleanup);
+    var settled=Promise.allSettled(motions.map(function(motion){return motion.finished;})).then(cleanup);
     window.addEventListener("resize",cleanup,{once:true});
     window.addEventListener("pagehide",cleanup,{once:true});
     watch=new MutationObserver(function(){if(!panel.classList.contains("on"))cleanup();});
     watch.observe(panel,{attributes:true,attributeFilter:["class"]});
+    return settled;
   }
   function w(o, tile, keyboard) {
     if(openingCleanup)openingCleanup();
@@ -957,6 +969,9 @@ var MPShop = (function () {
         s = c(i),
         p = document.getElementById("product-view"),
         f = null;
+      // Module downloads can overlap the entrance, but renderer allocation and
+      // shader compilation must wait until the existing keyframes settle.
+      var finishIntro, intro=new Promise(function(resolve){finishIntro=resolve;});
       var sk = starsPack(i) && i.sizes && i.sizes.length ? starsSizes(i) : null;
       (n(i) &&
         i.sizes &&
@@ -1018,7 +1033,7 @@ var MPShop = (function () {
           : a(i)
             ? '<div class="vip-3d mask-3d"><div class="vip-3d-stage"><img data-mask-still src="/img/mask-stage-studio.webp" alt="V_V Mask" draggable="false"></div>' + h
             : sk
-              ? '<div class="vip-3d stars-3d"><div class="vip-3d-stage" data-pack="' + l(sk[0]) + '"></div>' + h
+              ? '<div class="vip-3d stars-3d"><div class="vip-3d-stage" data-pack="' + l(sk[0]) + '"><img data-stars-still style="position:absolute;inset:0;pointer-events:none" src="' + l(starsImg(sk[0])) + '" alt="Stars" decoding="async" draggable="false"></div>' + h
             : (function (t, e) {
                 var n = (t && t.length ? t : []).filter(Boolean);
                 if (!n.length)
@@ -1145,7 +1160,7 @@ var MPShop = (function () {
       var pe = p.querySelector(".price");
       sk && pe && (pe.textContent = cad(i.priceBySize[y]));
       function starsArt() {
-        var im = sk && p.querySelector(".carousel-track img"),
+        var im = sk && p.querySelector("[data-stars-still]"),
           st = sk && p.querySelector(".stars-3d .vip-3d-stage");
         im && (im.src = starsImg(y));
         st && st.setAttribute("data-pack", y);
@@ -1212,14 +1227,14 @@ var MPShop = (function () {
               M.addEventListener("mp-vip-card-state", notify);
               return function () { M.removeEventListener("mp-vip-card-state", notify); };
             }
-          });
+          }, intro);
           refreshVipHint();
         }
       }
       if (a(i)) {
         var x = p.querySelector(".vip-3d-stage"),
           L = p.querySelector(".vip-3d-hint");
-        if (x && ((e = lazy3d("MPMask3D", "js/mask3d.js?v=11", x)), L)) {
+        if (x && ((e = lazy3d("MPMask3D", "js/mask3d.js?v=11", x, null, intro)), L)) {
           var T = 0,
             z = function () {
               (T && clearTimeout(T),
@@ -1237,7 +1252,7 @@ var MPShop = (function () {
       if (sk) {
         var sx = p.querySelector(".stars-3d .vip-3d-stage"),
           sh = p.querySelector(".stars-3d .vip-3d-hint");
-        if (sx && ((t = lazy3d("MPStars3D", "js/stars3d.js?v=22", sx)), sh)) {
+        if (sx && ((t = lazy3d("MPStars3D", "js/stars3d.js?v=23", sx, null, intro)), sh)) {
           var sT = 0,
             sz = function () {
               (sT && clearTimeout(sT),
@@ -1271,7 +1286,8 @@ var MPShop = (function () {
         });
       }
       window.MPNav && MPNav.showProduct(o);
-      revealProduct(p,origin,o);
+      var introMotion=revealProduct(p,origin,o);
+      if(finishIntro) Promise.resolve(introMotion).then(finishIntro);
       if(keyboard){var title=p.querySelector("h1");if(title){title.tabIndex=-1;title.focus({preventScroll:true});}}
     } else
       m().then(function () {

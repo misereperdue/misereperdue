@@ -48,6 +48,7 @@ var MPStars3D = (function () {
       function noteReady() {
         if (painted) return;
         painted = true;
+        el.querySelector("[data-stars-still]")?.remove();
         if(mini){el.setAttribute("data-checkout-model-ready","");el.dispatchEvent(new Event("mp-checkout-model-ready"));}
         try { window.dispatchEvent(new Event("mp-3d-ready")); } catch (_) {}
       }
