@@ -2183,6 +2183,7 @@
       t.addEventListener("click", function () {
         var n,
           a = "register" === (e = t.getAttribute("data-tab"));
+        l.maxLength = a ? 14 : 16;
         (A && (A.hidden = !a), a && tsEnsure(A),
           c.querySelectorAll(".chat-tabs button").forEach(function (e) {
             e.classList.toggle("on", e === t);
@@ -2220,7 +2221,7 @@
     function q() {
       var t = l.value.trim(),
         n = u.value;
-      if ((C(""), "register" !== e || /^[a-zA-Z0-9_]{3,16}$/.test(t) || "l" === t.toLowerCase()))
+      if ((C(""), "register" !== e || /^[a-zA-Z0-9_]{3,14}$/.test(t) || "l" === t.toLowerCase()))
         if (t)
           if (!n || n.length < 8) C("Password must be at least 8 characters.");
           else {
@@ -2262,7 +2263,7 @@
                 }));
           }
         else C("Enter your username.");
-      else C("Username must be 3–16 characters: letters, numbers, _");
+      else C("Username must be 3–14 characters: letters, numbers, _");
     }
     (I &&
       I.addEventListener("click", function () {
@@ -7521,7 +7522,7 @@
     unBox.className = "mp-un-box";
     var y = document.createElement("input");
     ((y.type = "text"),
-      (y.maxLength = 16),
+      (y.maxLength = 14),
       (y.autocapitalize = "none"),
       (y.autocomplete = "off"),
       (y.spellcheck = !1),
@@ -7559,13 +7560,14 @@
       }
     };
     var unWhy = function (v) {
+      if (v.length > 14) return "At most 14 characters";
       if (v.length < 3) return "At least 3 characters";
       if (/[^a-zA-Z0-9_]/.test(v)) return "Only letters, numbers and _";
       return "";
     };
     var unCheck = function () {
       var v = y.value.trim(), seq = ++unSeq;
-      unCount.textContent = v.length + "/16";
+      unCount.textContent = v.length + "/14";
       clearTimeout(unT);
       if (v.toLowerCase() === s.username.toLowerCase()) return unSet(v === s.username ? "same" : "available", v === s.username ? "Your current name" : "Change the capitals (free)");
       var why = unWhy(v);
@@ -7580,7 +7582,7 @@
             if (typeof r.points === "number") s.points = r.points;
             if (r.state === "taken") unSet("taken", "@" + esc(mpName(v)) + " is taken", !0);
             else if (r.state === "reserved") unSet("taken", "That name is reserved", !1, "Reserved");
-            else if (r.state === "invalid") unSet("invalid", "3–16 letters, numbers or _", !1, "a–z 0–9 _");
+            else if (r.state === "invalid") unSet("invalid", "3–14 letters, numbers or _", !1, "a–z 0–9 _");
             else if (r.state === "same") unSet("same", "This is your name");
             else unSet("available", "@" + esc(mpName(v)) + " is available", !0);
           })

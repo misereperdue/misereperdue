@@ -584,7 +584,7 @@
     var rr = el("div", "dz-line");
     rr.appendChild(el("span", "dz-line-l", "Name"));
     var rn = el("input", "dz-in");
-    rn.value = nm(u.username); rn.autocapitalize = "none"; rn.autocomplete = "off"; rn.spellcheck = !1; rn.setAttribute("aria-label", "New username");
+    rn.maxLength = 14; rn.value = nm(u.username); rn.autocapitalize = "none"; rn.autocomplete = "off"; rn.spellcheck = !1; rn.setAttribute("aria-label", "New username");
     rn.addEventListener("input", function () { var v = rn.value.toLowerCase(); v !== rn.value && (rn.value = v); });
     rr.append(rn, btn("Rename", "", function (e) {
       var v = nm(rn.value.trim());
