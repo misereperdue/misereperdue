@@ -472,6 +472,7 @@
         skeletonExit = setTimeout(function(){if(chatSkeleton === shell) clearChatSkeleton();}, 148);
       } else clearChatSkeleton();
       C().refreshMessageFades?.();
+      if (S.cur) markRead(S.cur);
     }
     anchorFrame = requestAnimationFrame(verifyAnchor);
     // If WebKit suspends animation frames during a viewport transition,
@@ -1203,38 +1204,52 @@
   }
   document.addEventListener("mp-chat-older-dm",function(e){if(e.detail===S.cur)paintReceipts(e.detail);});
   function threadVisible(id){var page=document.getElementById("journal");return !document.hidden&&S.mode==="dms"&&S.cur===id&&page&&page.classList.contains("on");}
-  function markRead(id) {
+  // Walk the active timeline newest-first, skipping pending local bubbles.
+  // Stop at the last acknowledged row instead of sorting history on every scroll.
+  function visibleReadRow(id, through) {
+    var list = chat?.querySelector(".chat-msgs");
+    if (!list || list.getAttribute("aria-busy") === "true") return;
+    var vv=window.visualViewport, top=vv?.offsetTop||0;
+    var floor=Math.min(innerHeight,top+(vv?.height||innerHeight));
+    var header=pane?.querySelector(".dmx-head")?.getBoundingClientRect();
+    var dock=chat.querySelector(".chat-inputrow")?.getBoundingClientRect();
+    if(header?.height)top=Math.max(top,header.bottom);
+    if(dock?.height)floor=Math.min(floor,dock.top);
+    for (var row=list.lastElementChild; row; row=row.previousElementSibling) {
+      if(row.dataset.dm!==id || !row.dataset.id || row.dataset.id.startsWith("opt-") || !(+row.dataset.ts>0))continue;
+      if(+row.dataset.ts<=through)return;
+      var bubble=row.querySelector(".chat-bubble")||row;
+      var box=bubble.getBoundingClientRect();
+      if(!box.height||!box.width)continue;
+      if(box.bottom<=top)return;
+      if(Math.min(box.bottom,floor)-Math.max(box.top,top)>=Math.min(12,box.height))return row;
+    }
+  }
+  function markRead(id, attempt=0) {
     if(!threadVisible(id))return;
     if (readTimers.has(id)) return;
     var owner = low((me() || {}).username);
     readTimers.set(id, setTimeout(function() {
       readTimers.delete(id);
       if (!owner || low((me() || {}).username) !== owner || !threadVisible(id)) return;
-      var viewport=window.visualViewport, top=viewport?.offsetTop||0, floor=Math.min(window.innerHeight,top+(viewport?.height||window.innerHeight));
-      var composer=chat?.querySelector(".chat-inputrow");
-      var dock=composer?.getBoundingClientRect();
-      if(dock?.height>0)floor=Math.min(floor,dock.top);
-      var rows=dmRows(id), row;
-      for (var i=rows.length-1;i>=0;i--) {
-        var rect=rows[i].getBoundingClientRect();
-        if (rect.bottom>top&&rect.top<floor&&rect.height>0) {row=rows[i];break;}
-      }
-      var sent=S.readSent[id];
-      if(!row||(sent&&sent.ts>=Number(row.dataset.ts)))return;
+      var row=visibleReadRow(id,S.readSent[id]?.ts||0);
+      if(!row)return;
       var messageId = row.dataset.id, t = thread(id), prev = t && t.unread || 0;
       S.readSent[id] = {id:messageId,ts:Number(row.dataset.ts)};
-      if (prev) { t.unread = 0; versions[id] = ++revision; }
-      paintPill();
+      // A partial read must not dismiss later, offscreen messages.
+      var cleared = prev && Number(row.dataset.ts) >= (t.lastTs || 0);
+      if (cleared) { t.unread = 0; versions[id] = ++revision; paintPill(); }
       api("/api/dms/" + encodeURIComponent(id) + "/read", { messageId: messageId }).then(function(j) {
         if (!j || !j.ok) throw Error("unread");
       }).catch(function() {
         if (low((me() || {}).username) !== owner || S.readSent[id]?.id !== messageId) return;
         delete S.readSent[id];
         var current = thread(id);
-        if (current && prev) { current.unread = Math.max(prev, current.unread || 0); versions[id] = ++revision; }
+        if (current && cleared) { current.unread = Math.max(prev, current.unread || 0); versions[id] = ++revision; }
         paintPill();
+        if (attempt<3 && threadVisible(id)) markRead(id,attempt+1);
       });
-    }, 180));
+    }, attempt ? 350 * Math.pow(2,attempt-1) : 95));
   }
 
   // Merge socket bursts into one paint. Resolve the visible conversation
@@ -1256,8 +1271,8 @@
     if(m.id){delivered.add(m.id);if(delivered.size>512)delivered.delete(delivered.values().next().value);}
     var t = thread(id), mine = low(m.user) === low((me() || {}).username);
     if (t && (m.ts || 0) >= (t.lastTs || 0)) { t.last = { user: m.user, text: m.text || (m.media ? "sent a photo" : ""), ts: m.ts }; t.lastTs = m.ts; }
-    if (threadVisible(id)) { if (!mine) markRead(id); }
-    else if (t && !mine && (m.ts || 0) > (unreadSnapshot.get(id) || 0)) { t.unread = (t.unread || 0) + 1; }
+    if (threadVisible(id) && !mine) markRead(id);
+    if (t && !mine && (m.ts || 0) > (unreadSnapshot.get(id) || 0)) { t.unread = (t.unread || 0) + 1; }
     if (t) upsert(t);
     scheduleLivePaint();
   }
@@ -1539,7 +1554,7 @@
     else if (d.t === "dm_removed" && Number.isSafeInteger(d.membersV)) { forgetGroup(d.threadId,d.membersV,d.left?"":"You were removed from this group"); }
     else if (d.t === "dm_thread" && d.thread && !staleMembership(d.thread)) { noteUnreadSnapshot(d.thread); upsert(keepNewerPreview(d.thread,thread(d.thread.id))); paintPill(); S.mode === "dms" && !S.cur && renderInbox(); if (S.cur === d.thread.id) { renderHead(); paintReceipts(d.thread.id); } }
   });
-  function catchUpDM(){if(S.cur)syncThread(S.cur,false);}
+  function catchUpDM(){if(S.cur){markRead(S.cur);syncThread(S.cur,false);}}
   document.addEventListener("mp-live-connected", function () {
     mount();load();catchUpDM();
     refreshPresence(true);if(S.mode==="room")updateGlobeMute();
@@ -1572,7 +1587,18 @@
   document.addEventListener("mp-chat-history-ready",function(){
     if (S.mode === "room" && chatSkeleton) finishChatSkeleton();
   });
-  window.addEventListener("scroll",function(){if(S.cur)markRead(S.cur);},{passive:true});
+  function recheckRead(){if(S.cur)markRead(S.cur);}
+  window.addEventListener("scroll",recheckRead,{passive:true});
+  window.addEventListener("resize",recheckRead);
+  window.visualViewport?.addEventListener("resize",recheckRead);
+  window.visualViewport?.addEventListener("scroll",recheckRead,{passive:true});
+  document.addEventListener("visibilitychange",recheckRead);
+  document.addEventListener("mp-chat-row-confirmed",function(event){
+    if (S.cur && event.detail===S.cur) scheduleLivePaint();
+  });
+  document.addEventListener("mp-chat-reply-removed",function(){
+    if(S.cur){scheduleLivePaint();recheckRead();}
+  });
   document.addEventListener("mp-dismiss-menu",closeDrop);
   window.MPDM = { dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
