@@ -48,3 +48,6 @@ Run `tools/test-listen-from-chat.cjs` with synthetic responses. Share music in G
 
 ### Frame pacing during navigation
 Run `tools/test-page-swipe.cjs` in WebKit for light, dark simulated Home Screen, and reduced motion. The touch-burst check sends 18 samples in one frame and verifies chat route scans don't scale with sample count. Keep the interactive fold, canceled swipe, and fixed controls intact. Run `tools/test-product-open-motion.cjs` for the gallery and VIP entrance, and repeat with `MP_GATE_ONLY=1` to verify a cached model mounts only after the existing transition, not before the page is active. Check `tools/test-settings-menu-motion.cjs` for nested menus. Use a physical iPhone to assess frame pacing; headless WebKit checks behavior and timing contracts, not the device frame rate.
+
+### Stacked chat swipe-back
+In `tools/test-page-swipe.cjs`, assert that the live conversation, info pill and composer share the horizontal offset, that the real inbox is already visible but inert underneath, and that a completed swipe puts that same inbox back in its normal position. Check cancellation, simulated Home Screen edge gestures, and Reduce Motion. Tap Back and gestures outside open chat are not changed.

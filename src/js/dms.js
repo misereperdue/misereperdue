@@ -155,10 +155,14 @@
 
   /* ---------- shell ---------- */
   var inboxTouchUntil = 0, inboxTouchRefresh = 0;
-  var filt = null, inboxFilter = "all", inboxScroll = 0, inboxReady = false, savedInbox = null;
+  var filt = null, inboxFilter = "all", inboxScroll = 0, inboxReady = false, savedInbox = null, savedInboxBox = null, exitSlide = null;
   function saveInbox() {
     var el = pane && pane.firstElementChild;
-    if (el?.classList.contains("dmx-inbox")) savedInbox = el;
+    if (el?.classList.contains("dmx-inbox")) {
+      var r = el.getBoundingClientRect();
+      savedInbox = el;
+      savedInboxBox = r.width ? {top:r.top,left:r.left,width:r.width,viewport:document.documentElement.clientWidth} : null;
+    }
   }
   var inboxActions = null, inboxPressTimer = 0, suppressInboxClick = null;
   var inboxPressDelay = 330;
@@ -502,6 +506,7 @@
   function cancelChatMotion() {
     chatMotions.forEach(function (stop) { stop(); });
     chatMotions.clear();
+    exitSlide?.destroy();
   }
   function canMoveChat() {
     return !!chat?.closest("#journal.on") && !document.hidden &&
@@ -610,24 +615,75 @@
   window.addEventListener("resize",function () {
     if (chatMotionWidth !== innerWidth) { chatMotionWidth = innerWidth; cancelChatMotion(); }
   });
-  function revealTurnedInbox(inbox) {
-    if (!inbox?.animate || !canMoveChat()) return;
-    var duration = 214, r = inbox.getBoundingClientRect();
-    var origin = "0% " + (innerHeight / 2 - r.top) + "px";
-    var motion = inbox.animate([
-      {transform:"perspective(1000px) rotateY(-11deg)",transformOrigin:origin,opacity:.68},
-      {transform:"perspective(1000px) rotateY(0deg)",transformOrigin:origin,opacity:1}
-    ], {duration:duration,easing:"cubic-bezier(.22,.72,.24,1)",fill:"backwards"});
-    motion.id = "dm-page-turn-in";
-    chatMotions.add(stop);
-    var timer = setTimeout(stop,duration + 48);
-    function stop() {
-      clearTimeout(timer);
-      chatMotions.delete(stop);
-      motion.onfinish = motion.oncancel = null;
-      motion.cancel();
+  // Move the live timeline and its own chrome without transforming their
+  // parent: a transform on #chat would rebase Safari's fixed composer.
+  function beginBackSlide() {
+    if (!canMoveChat() || !savedInbox || !savedInboxBox) return null;
+    cancelChatMotion();
+    var width = document.documentElement.clientWidth, box = savedInboxBox;
+    var bars = chat.querySelectorAll(":scope > .chat-msgs,:scope > .chat-inputrow,:scope > .dmx-room-nav,:scope > .dmx-pane > .dmx-head");
+    var view = document.createElement("div"), mask = document.createElement("div"), content = document.createElement("div");
+    view.className = "dmx-back-under";
+    view.setAttribute("aria-hidden","true");
+    view.inert = true;
+    // This reveals only the exposed left sliver. The actual conversation
+    // covers the rest; its backdrop and the system safe area stay untouched.
+    view.style.cssText = "position:fixed;inset:env(safe-area-inset-top,0px) 0 0;z-index:35;overflow:hidden;pointer-events:none;";
+    mask.style.cssText = "position:absolute;inset:0;overflow:hidden;background:linear-gradient(var(--bg-2),var(--bg) 116px);box-shadow:3px 0 16px rgba(0,0,0,.17);";
+    var w=Math.min(box.width,width), left=box.left+(width-box.viewport)/2;
+    content.style.cssText = "position:absolute;top:calc(" + box.top + "px - env(safe-area-inset-top,0px));left:" + left + "px;width:" + w + "px;";
+    content.append(savedInbox);
+    mask.append(content);view.append(mask);chat.append(view);
+    var elements = Array.from(bars).filter(function(el){return el.getClientRects().length;}).map(function (el) {
+      var own={el:el,original:el.style.translate,transition:el.style.transition,travel:function(x){return x;}};
+      // The info pill has a translate transition for profile dismissals.
+      // Don't let it lag behind every direct finger update.
+      if(el.classList.contains("dmx-head"))el.style.transition="none";
+      return own;
+    });
+    elements.push({el:mask,original:"",travel:function(x){return x-width;}});
+    elements.push({el:content,original:"",travel:function(x){return width-x-(width-x)*.17;}});
+    var slide, anims=[], timer, notify, stopped=false;
+    function tween(n,x){return n.travel(x)+"px 0";}
+    function paint(x) {
+      if(stopped)return;
+      elements.forEach(function(n){n.el.style.translate=tween(n,x);});
     }
-    motion.onfinish = motion.oncancel = stop;
+    function destroy() {
+      if(stopped)return;
+      stopped=true;
+      clearTimeout(timer);
+      if(exitSlide===slide)exitSlide=null;
+      anims.forEach(function(a){a.onfinish=a.oncancel=null;a.cancel();});
+      elements.forEach(function(n){
+        n.el.style.translate=n.original;
+        if(n.transition!=null)n.el.style.transition=n.transition;
+      });
+      view.remove(); // savedInbox remains parked on cancel; never clone it.
+      notify?.(false);
+    }
+    function settle(x, commit, done) {
+      if(stopped){done(false);return;}
+      notify=done;
+      var end=commit?width:0;
+      var duration=commit ? 265+Math.round((width-x)/width*45) : 235;
+      try {
+        elements.forEach(function(n){
+          var a=n.el.animate([{translate:tween(n,x)},{translate:tween(n,end)}],
+            {duration:duration,easing:"cubic-bezier(.18,.72,.25,1)",fill:"both"});
+          a.id=commit?"dm-page-slide-out":"dm-page-slide-settle";
+          anims.push(a);
+        });
+      } catch (_) { done(commit);return; }
+      var lead=anims[anims.length-2];
+      lead.onfinish=function(){done(commit);};
+      lead.oncancel=function(){done(false);};
+      timer=setTimeout(function(){done(commit);},duration+48);
+    }
+    slide={width:width,paint:paint,settle:settle,destroy:destroy};
+    exitSlide=slide;
+    paint(0);
+    return slide;
   }
   function backToInbox(fromSwipe) {
     // Restore the actual parked inbox and its scroll; never clone chat content.
@@ -643,11 +699,12 @@
     cancelChatMotion();
     clearChatSkeleton();
     closeDrop(); closeInboxActions(); threadEpoch++;
+    if (m === "room") saveInbox();
     S.mode = m === "dms" ? "dms" : "room";
     chat.classList.toggle("dmx-on", S.mode === "dms");
     if (S.mode === "room") {
       stopInboxWink();
-      S.cur = null; markGlobeRead(); saveInbox(); pane.replaceChildren(); paintFilter(); paintPill();
+      S.cur = null; markGlobeRead(); pane.replaceChildren(); paintFilter(); paintPill();
       document.dispatchEvent(new Event("mp-chat-open-room"));
       var list = chat.querySelector(".chat-msgs");
       enterConversation(chat.querySelector(".dmx-room-nav"), list, tile);
@@ -677,8 +734,7 @@
     }
     window.scrollTo({top:inboxScroll,left:0,behavior:"instant"});
     if (returning) {
-      if (fromSwipe) revealTurnedInbox(pane.querySelector(".dmx-inbox"));
-      else enterChrome(pane.querySelector(".dmx-inbox"),-24,0,236,.56,"dm-chat-return","cubic-bezier(.22,.58,.3,1)");
+      if (!fromSwipe) enterChrome(pane.querySelector(".dmx-inbox"),-24,0,236,.56,"dm-chat-return","cubic-bezier(.22,.58,.3,1)");
       var from = returnFocus;
       if (from && (from.matches("[data-open]") || from.matches(".dmx-globe-row")) &&
           from.isConnected && from.dataset.keyboardOpen === "1") from.focus({preventScroll:true});
@@ -1657,7 +1713,7 @@
     if(S.cur){scheduleLivePaint();recheckRead();}
   });
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { backFromSwipe:function(){backToInbox(true);}, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { beginBackSlide:beginBackSlide, backFromSwipe:function(){backToInbox(true);}, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
     closeInboxActions();

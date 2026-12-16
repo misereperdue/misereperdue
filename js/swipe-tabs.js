@@ -126,64 +126,20 @@
     var duration = velocity > .7 ? 255 : 300;
     movers(p).forEach(function (el) { animate(el,from,.82,duration,"cubic-bezier(.16,.70,.24,1)"); });
   }
-  function foldTransform(turn) {
-    return "perspective(1000px) rotateY(" + (-turn) + "deg)";
+  function slideX(st) {
+    return Math.max(0, Math.min(st.slide.width, st.dx));
   }
-  function restoreFold(st) {
-    var fold = st?.fold;
-    if (!fold) return;
-    fold.el.style.transform = fold.transform;
-    fold.el.style.transformOrigin = fold.origin;
-  }
-  function foldAt(st) {
-    return Math.min(53, Math.max(0, st.dx) / st.width * 99);
-  }
-  function prepareFold(st) {
-    var el = conversation()?.querySelector(".chat-msgs");
-    if (!el?.animate) return;
-    // The timeline can be taller than the screen. Hinge around the visible
-    // midpoint, not the center of its history. Never transform the fixed bars.
-    var top = el.getBoundingClientRect().top;
-    var v = window.visualViewport;
-    st.width = document.documentElement.clientWidth;
-    st.fold = {el:el,transform:el.style.transform,origin:el.style.transformOrigin,
-      hinge:"100% " + ((v?.offsetTop || 0) + (v?.height || innerHeight) / 2 - top) + "px"};
-    el.style.transformOrigin = st.fold.hinge;
-  }
-  function settleFold(st, commit) {
-    var f = st.fold, anim, timer, motion, stopped = false;
+  function settleChatSlide(st, commit) {
+    var slide=st.slide, stopped=false, flight;
     function done(finish) {
-      if (stopped) return;
-      stopped = true;
-      clearTimeout(timer);
-      var i = effects.indexOf(anim); if (i >= 0) effects.splice(i,1);
-      if (turning === motion) turning = null;
-      try {
-        if (finish && panel() === st.p && key(st.p) === st.pageKey) {
-          window.MPDM.backFromSwipe();
-        }
-      } finally {
-        anim.onfinish = anim.oncancel = null;
-        anim.cancel();
-      }
+      if(stopped)return;
+      stopped=true;
+      if(turning===flight)turning=null;
+      slide.destroy();
+      if(finish && panel()===st.p && key(st.p)===st.pageKey)window.MPDM.backFromSwipe();
     }
-    try {
-      anim = f.el.animate([
-        {transform:foldTransform(foldAt(st)), transformOrigin:f.hinge, opacity:1},
-        {transform:foldTransform(commit ? 77 : 0), transformOrigin:f.hinge, opacity:commit ? 0 : 1}
-      ], {duration:commit ? 158 : 220, easing:EASE, fill:"both"});
-    } catch (_) {
-      restoreFold(st);
-      if (commit) window.MPDM.backFromSwipe();
-      return;
-    }
-    restoreFold(st);
-    anim.id = commit ? "dm-page-turn-out" : "dm-page-turn-settle";
-    anim.onfinish = function () { done(commit); };
-    anim.oncancel = function () { done(false); };
-    if (commit) turning = motion = {width:st.width, finish:done};
-    else effects.push(anim);
-    timer = setTimeout(function () { done(commit); }, commit ? 198 : 265);
+    turning=flight={width:slide.width,finish:done};
+    slide.settle(slideX(st),commit,done);
   }
   function clearEffects() { effects.splice(0).forEach(function (a) { a.cancel(); }); }
   function detach(st) {
@@ -199,11 +155,11 @@
     if (st && st.movers) st.movers.forEach(function (m) { m.el.style.translate = m.original; });
   }
   function abandon() {
-    detach(active); clearDrag(active); restoreFold(active); active = null; turning?.finish(false); clearEffects();
+    detach(active); clearDrag(active); active?.slide?.destroy(); active = null; turning?.finish(false); clearEffects();
   }
   function settle(st) {
     clearDrag(st);
-    if (st?.fold) { if (RM.matches) restoreFold(st); else settleFold(st, false); return; }
+    if (st?.slide) { if (RM.matches) st.slide.destroy(); else settleChatSlide(st,false); return; }
     if (!st || RM.matches || !st.movers) return;
     st.movers.forEach(function (m) { animate(m.el, st.x, 1, 220); });
   }
@@ -217,7 +173,7 @@
     frame = 0;
     if (active !== st || RM.matches) return;
     if (key(st.p) !== st.pageKey) { cancel(); return; }
-    if (st.fold) { st.fold.el.style.transform = foldTransform(foldAt(st)); return; }
+    if (st.slide) { st.slide.paint(slideX(st)); return; }
     if (!st.movers) return;
     st.movers.forEach(function (m) { m.el.style.translate = st.x + "px 0"; });
   }
@@ -263,8 +219,11 @@
       if (!RM.matches) st.releaseMotion = window.MPMotion?.hold();
       st.canNext = !!destination(st, 1);
       st.canPrev = !!destination(st, -1);
-      if (dx > 0 && st.canPrev && (st.detail === "room" || st.detail === "dm") && !RM.matches) prepareFold(st);
-      if (!st.fold && !RM.matches) st.movers = movers(st.p).map(function (el) { return {el:el,original:el.style.translate}; });
+      if (dx > 0 && st.canPrev && (st.detail === "room" || st.detail === "dm") && !RM.matches) {
+        st.slide=window.MPDM?.beginBackSlide?.();
+        if(st.slide)st.width=st.slide.width;
+      }
+      if (!st.slide && !RM.matches) st.movers = movers(st.p).map(function (el) { return {el:el,original:el.style.translate}; });
     }
     if (e.cancelable) e.preventDefault();
     var now = performance.now();
@@ -291,11 +250,11 @@
     if ((st.backOnly && !target.back) || blocked(target.back && (st.detail==="room" || st.detail==="dm"))) { settle(st); return; }
     clearDrag(st); clearEffects();
     if (target.back && (st.detail === "room" || st.detail === "dm") && window.MPDM?.backFromSwipe) {
-      if (st.fold && !RM.matches) settleFold(st,true);
-      else { restoreFold(st); window.MPDM.backFromSwipe(); }
+      if (st.slide && !RM.matches) settleChatSlide(st,true);
+      else { st.slide?.destroy(); backOne(st.p,st.detail); }
       return;
     }
-    restoreFold(st);
+    st.slide?.destroy();
     swiping = true;
     try {
       if (target.back) {

@@ -9,7 +9,7 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  await c.addInitScript(installed=>{window.__turns=[];
  const animate=Element.prototype.animate;
  Element.prototype.animate=function(frames,options){const a=animate.call(this,frames,options);
-   if(Array.isArray(frames)&&frames.some(f=>typeof f.transform==='string'&&f.transform.includes('rotateY'))) window.__turns.push({a,frames,selector:String(this.className)});return a;};
+   if(Array.isArray(frames)&&frames.some(f=>typeof f.transform==='string'&&f.transform.includes('rotateY') || typeof f.translate==='string')) window.__turns.push({a,frames,selector:String(this.className)});return a;};
  if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
  await c.routeWebSocket(/api\.misereperdue\.com/,s=>{setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there',ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{}})),40);});
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
@@ -69,6 +69,7 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  await swipe(300,430,-155,0);await globe('following');
  await swipe(300,430,-155,0);await globe('saved');
  await swipe(300,430,-155,0);await chats('all');
+ await p.evaluate(()=>window.__fixtureInbox=document.querySelector('#chat .dmx-inbox'));
  await p.locator('.dmx-globe-row').tap();
  await p.locator('#chat.dmx-room').waitFor();
  const message=p.locator('#chat.dmx-room .chat-bubble:not(.chat-bubble-media)').first();
@@ -86,9 +87,17 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  for(let i=1;i<=6;i++)await touch('touchMove',startX+83*i/6,startY+6*i/6);
  const reduce=!!process.env.MP_REDUCE;
  if(!reduce){
-   // The fold reacts to the finger before release, without moving the two fixed bars.
-   await p.waitForFunction(()=>document.querySelector('#chat .chat-msgs').style.transform.includes('rotateY'),null,{timeout:2000});
-   assert.deepEqual(await chrome(),beforeTurn,'the header and composer stay anchored during the drag');
+   // Both actual screens are visible: header and composer move with the
+   // conversation, while the inert real inbox is already underneath.
+   await p.waitForFunction(()=>document.querySelector('.dmx-back-under .dmx-inbox') &&
+     parseFloat(document.querySelector('#chat .chat-msgs').style.translate)>50,null,{timeout:2000});
+   const afterTurn=await chrome();
+   for(let i=0;i<afterTurn.length;i++){
+     assert.ok(afterTurn[i][0]-beforeTurn[i][0]>50,'the whole conversation tracks the finger: '+JSON.stringify({beforeTurn,afterTurn}));
+     assert.equal(afterTurn[i][1],beforeTurn[i][1],'the two bars never jump vertically');
+   }
+   assert.equal(await p.locator('.dmx-back-under').evaluate(e=>e.inert),true,'inbox cannot be tapped behind the moving chat');
+   assert.equal(await p.evaluate(()=>document.querySelector('.dmx-back-under .dmx-inbox')===window.__fixtureInbox),true,'the reveal uses the parked inbox, not cloned data');
  }
  if(!reduce && webkit) {
    // Safari can deliver several touch samples before a paint. The gesture may
@@ -114,12 +123,13 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
    assert.equal(samples.priority,true,'interactive swipes get foreground motion priority before release');
  }
  await touch('touchEnd');
- if(!reduce)await p.waitForFunction(()=>window.__turns.some(t=>t.a.id==='dm-page-turn-out'));
- await p.locator('.dmx-inbox-filters').waitFor({state:'visible'});
+ if(!reduce)await p.waitForFunction(()=>window.__turns.some(t=>t.a.id==='dm-page-slide-out'));
+ await p.locator('#chat > .dmx-pane > .dmx-inbox .dmx-inbox-filters').waitFor({state:'visible'});
  await chats('all');
- assert.equal(await p.evaluate(()=>window.__turns.some(t=>t.a.id==='dm-page-turn-in')),!reduce);
+ assert.equal(await p.locator('.dmx-back-under').count(),0,'only the live inbox remains after release');
+ assert.equal(await p.evaluate(()=>document.querySelector('#chat .dmx-inbox')===window.__fixtureInbox),true);
  await p.waitForTimeout(380);
- assert.equal(await p.locator('#chat .chat-msgs').evaluate(el=>el.style.transform),'','fold styles are removed after Back');
+ assert.equal(await p.locator('#chat .chat-msgs').evaluate(el=>el.style.translate),'','slide styles are removed after Back');
  // A canceled fold settles without leaving the conversation.
  await p.locator('[data-open="test-dm"]').tap();
  const list=p.locator('#chat.dmx-thread .chat-msgs');
@@ -127,12 +137,13 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  await p.waitForTimeout(400);
  await touch('touchStart',35,420);
  await touch('touchMove',70,420);
- if(!reduce)await p.waitForFunction(()=>document.querySelector('#chat .chat-msgs').style.transform.includes('rotateY'),null,{timeout:2000});
+ if(!reduce)await p.waitForFunction(()=>parseFloat(document.querySelector('#chat .chat-msgs').style.translate)>20,null,{timeout:2000});
  await touch('touchMove',47,420);
  await touch('touchEnd');
  await p.waitForTimeout(280);
  assert.equal(await list.count(),1,'a retreating/canceled swipe stays in the DM');
- assert.equal(await list.evaluate(el=>el.style.transform),'','settling removes inline fold');
+ assert.equal(await p.locator('.dmx-back-under').count(),0,'canceled preview is removed');
+ assert.equal(await list.evaluate(el=>el.style.translate),'','settling removes inline travel');
  await p.locator('.dmx-head [data-act=back]').tap();
  await chats('all');
  if(installed){
