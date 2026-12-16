@@ -90,7 +90,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-open]'))events.
   assert.equal(first.ghost,'0','a stalled effect at the source never leaves a floating tile');
   await p.locator('.dmx-open-proxy').waitFor({state:'detached',timeout:850});
   assert.equal(await p.locator('.dmx-pane > .dmx-head').evaluate(e=>getComputedStyle(e).opacity),'1');
-  assert.ok(await p.locator('.dmx-history-skeleton').count(),'history remains pending while the real header is already visible');
+  await p.locator('.dmx-history-skeleton').waitFor({state:'visible'});
+  assert.equal(await p.locator('.chat-msgs').getAttribute('aria-busy'),'true','history is masked while the real header stays interactive');
   await p.evaluate(()=>real());
   await p.getByText('hello',{exact:true}).waitFor({timeout:30000});
   const result=await p.evaluate(()=>({requests,events,target:MPDM.target(),distance:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight-scrollY,busy:document.querySelector('.chat-msgs').getAttribute('aria-busy')}));
@@ -100,7 +101,10 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-open]'))events.
   assert.ok(result.events.includes('touchend'),JSON.stringify(result.events));
   assert.ok(!result.events.includes('click'),JSON.stringify(result.events));
   assert.ok(result.events.indexOf('placeholder frame')>=0,JSON.stringify(result.events));
-  assert.ok(result.events.indexOf('placeholder frame')<result.events.indexOf('history painted'),JSON.stringify(result.events));
+  // WPE may suppress every RAF while WAAPI is frozen. In that case the
+  // watchdog may lay out history, but the skeleton was already visible and
+  // the history must stay masked until it anchors (asserted below).
+  if(engine!=='webkit')assert.ok(result.events.indexOf('placeholder frame')<result.events.indexOf('history painted'),JSON.stringify(result.events));
   assert.equal(result.distance,0,JSON.stringify(result));
   assert.ok(result.events.filter(e=>e==='masked scroll').length>=2,JSON.stringify(result.events));
   assert.ok(!result.events.includes('visible scroll'),JSON.stringify(result.events));
