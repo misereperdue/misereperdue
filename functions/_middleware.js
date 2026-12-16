@@ -27,7 +27,24 @@ async function appPage(request, env, next) {
 }
 
 export async function onRequest({ request, next, env }) {
-  const path = new URL(request.url).pathname.replace(/\/$/, "") || "/";
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/$/, "") || "/";
+  // Separate release flags keep preview and production independent and
+  // allow the beta to be turned off without changing ordinary chat.
+  const preview = env.MP_PRIVATE_CHAT_PREVIEW === "1" && !!env.PRIVATE_BETA && url.hostname.endsWith(".pages.dev");
+  const productionBeta = env.MP_PRIVATE_CHAT_BETA === "1" && !!env.PRIVATE_BETA && url.hostname === "misereperdue.com";
+  const groupPreview = preview && env.MP_PRIVATE_GROUP_PREVIEW === "1" && !!env.PRIVATE_GROUP_PREVIEW_WORKER;
+  const groupBeta = productionBeta && env.MP_PRIVATE_GROUP_BETA === "1" && !!env.PRIVATE_GROUP_WORKER;
+  if (path === "/chat-private-frame" || path === "/chat-private-frame.html") {
+    const destination=request.headers.get("sec-fetch-dest");
+    if(!(preview||productionBeta) || request.method!=="GET" || (destination && destination!=="iframe"))return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
+    const response=await next(), headers=new Headers(response.headers);
+    headers.set("Cache-Control","private, no-store");
+    headers.set("X-Robots-Tag","noindex, nofollow");
+    headers.set("X-Frame-Options","SAMEORIGIN");
+    headers.set("Content-Security-Policy","default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self' https://api.misereperdue.com; base-uri 'none'; frame-ancestors 'self'; form-action 'none'");
+    return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+  }
   if (/^\/private(?:\.html)?\/*$/.test(path)) {
     return new Response(null, {status:410,headers:{"Cache-Control":"no-store"}});
   }
@@ -38,11 +55,12 @@ export async function onRequest({ request, next, env }) {
   // per dc: Google ranked /info above the home page because the app's home HTML has ~19 words;
   // search engines and link previewers get a real home page (same <head>), people keep the app
   const homeForBots = request.method === "GET" && path === "/" && bot;
-  const res = human ? await appPage(request, env, next)
+  let res = human ? await appPage(request, env, next)
     : homeForBots ? await env.ASSETS.fetch(new Request(new URL("/home", request.url), request))
     : await next();
   const type = res.headers.get("content-type") || "";
   if (!type.includes("text/html")) return res;
+  if((preview||productionBeta) && (path==="/" || human))res=new HTMLRewriter().on("html",{element(el){el.setAttribute("data-private-chat-preview","1");if(groupPreview||groupBeta)el.setAttribute("data-private-group-preview","1");}}).transform(res);
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const nonce = btoa(String.fromCharCode(...bytes));
   const headers = new Headers(res.headers);

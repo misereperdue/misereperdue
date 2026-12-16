@@ -1,0 +1,26 @@
+:root{color-scheme:light;--bg:#fff;--ink:#1c1c1e;--muted:#636366;--fill:#f4f4f6;--accent:#112542;--on:#fff;--out:#e6f0f9;--font:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+[data-theme=dark]{color-scheme:dark;--bg:#070f29;--ink:#f5f5f7;--muted:#b7bdd0;--fill:#17213a;--accent:#acd7f5;--on:#081027;--out:#273b5a}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.42 var(--font)}
+main{width:min(100%,620px);margin:auto;min-height:100dvh;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+[hidden]{display:none!important}
+h1,h2,p{margin:0} h1{font-size:17px} h2{font-size:15px}
+h1 span{font-size:11px;color:var(--muted);padding-inline-start:4px}
+#notice{display:grid;gap:8px;background:var(--fill);padding:12px;border-radius:16px}
+#status,#limits,#verify p{color:var(--muted);font-size:13px}
+#verify{display:grid;gap:8px}
+code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:8px;padding:8px;font-size:13px}
+input,textarea,button{font:inherit;color:inherit}
+input,textarea{min-width:0;min-height:44px;border:0;background:var(--fill);border-radius:12px;padding:10px;font-size:16px}
+input{background:var(--bg)}
+textarea{resize:vertical}
+button{justify-self:start;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:var(--accent);color:var(--on);cursor:pointer;font-weight:650}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#conversation{display:flex;flex-direction:column;flex:1;gap:8px}
+#messages{flex:1;display:flex;flex-direction:column;gap:8px;padding:4px 0}
+#messages article{max-width:min(86%,420px);padding:8px 12px;border-radius:16px;background:var(--fill);align-self:flex-start;overflow-wrap:anywhere}
+#messages article.mine{align-self:flex-end;background:var(--out)}
+#messages p{white-space:pre-wrap}
+#messages small{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+#send{position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-top:4px;background:var(--bg)}

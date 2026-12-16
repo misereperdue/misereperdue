@@ -2925,6 +2925,9 @@
       var e = a.value.trim(), dmT = composerLane.startsWith("dm:") ? composerLane.slice(3) : null,
         to = composerLane.startsWith("whisper:") ? composerLane.slice(8) : null;
       if(!s?.username||!d||composerLane==="inbox"||(dmT&&!/^[a-z0-9-]{6,40}$/.test(dmT)))return;
+      // Private mode uses its own verified MLS composer. Never route its
+      // content through the ordinary websocket, upload, or HTTP paths.
+      if(dmT&&window.MPDM?.isEncryptionMode?.(dmT))return;
       if (H.some(function (e) { return e.uploading; })) return;
       if (e || h) {
         var replyTo = !to && mpChatReplyEnabled && mpReplyDraft;

@@ -153,6 +153,56 @@
   function noteUnreadSnapshot(t) { unreadSnapshot.set(t.id, Math.max(unreadSnapshot.get(t.id) || 0, t.lastTs || 0)); }
   function upsert(t) { if(staleMembership(t))return false;revoked.delete(t.id);versions[t.id]=++revision; var i = S.threads.findIndex(function (x) { return x.id === t.id; }); i >= 0 ? (S.threads[i] = t) : S.threads.unshift(t); S.threads.sort(function (a, b) { return (b.lastTs || 0) - (a.lastTs || 0); }); return true; }
 
+  /* The OpenMLS beta owns a separate composer and history. Its UI never
+     passes decrypted text to this ordinary DM module or the chat Worker. */
+  var privateFrame=null, privateThread=null, privateChoice=new Map();
+  function privateAllowed(){return document.documentElement.dataset.privateChatPreview==="1";}
+  function privateSupported(t){return !!(t && ((t.kind==="dm" && t.members?.length===2)||(t.kind==="group" && document.documentElement.dataset.privateGroupPreview==="1" && t.members?.length>=2)));}
+  function privateKey(id){
+    var u=me();
+    return Number.isSafeInteger(u?.numId) && u.numId>=0 && /^[a-z0-9-]{6,40}$/.test(id||"") ? "mp-chat-private:"+u.numId+":"+id : "";
+  }
+  function privateSelected(id){
+    var key=privateKey(id);
+    if(!privateAllowed()||!key)return false;
+    if(privateChoice.has(key))return privateChoice.get(key);
+    try{return sessionStorage.getItem(key)==="1";}catch(_){return false;}
+  }
+  function setPrivateChoice(id,on){
+    var key=privateKey(id);if(!key)return;
+    if(privateChoice.size>=100)privateChoice.delete(privateChoice.keys().next().value);
+    privateChoice.set(key,on);
+    try{if(on)sessionStorage.setItem(key,"1");else sessionStorage.removeItem(key);}catch(_){}
+  }
+  function clearPrivateFrame(){
+    privateFrame?.remove();privateFrame=null;privateThread=null;
+    chat?.removeAttribute("data-dmx-private");
+  }
+  function paintPrivateFrame(){
+    var id=S.cur,t=id&&thread(id),key=privateKey(id),
+        on=!!(key && privateSelected(id) && privateSupported(t) && !revoked.has(id) && S.mode==="dms");
+    chat?.querySelectorAll('[data-act="private-beta"]').forEach(function(button){
+      button.setAttribute("aria-pressed",String(on));
+      button.setAttribute("aria-disabled",String(!privateSupported(t)));
+      button.classList.toggle("is-on",on);
+      button.setAttribute("aria-label",!privateSupported(t)?"Group encryption unavailable in beta":on?"Turn off encrypted mode":"Turn on encrypted mode");
+    });
+    if(!on || !chat?.closest("#journal.on")){clearPrivateFrame();return;}
+    if(privateThread===key&&privateFrame?.isConnected)return;
+    clearPrivateFrame();
+    if(document.activeElement?.closest(".chat-inputrow"))document.activeElement.blur();
+    chat.dataset.dmxPrivate="1";
+    var frame=document.createElement("iframe");
+    frame.className="dmx-private-frame";frame.title="Encrypted chat beta";frame.referrerPolicy="same-origin";
+    frame.src="/chat-private-frame#"+(t.kind==="group"?"group/":"")+encodeURIComponent(id);
+    var host=chat.querySelector(".dmx-pane")||chat;
+    host.append(frame);privateFrame=frame;privateThread=key;
+  }
+  function privateControl(t) {
+    if(!privateAllowed()||!privateKey(t?.id))return "";
+    return '<button type="button" class="dmx-ib dmx-private-toggle" data-act="private-beta" aria-pressed="false" aria-label="Turn on encrypted mode">'+
+      '<svg viewBox="0 0 24 24" aria-hidden="true" data-ph="skip"><rect x="5.5" y="10.5" width="13" height="10" rx="3"/><path d="M8.5 10.5v-3a3.5 3.5 0 1 1 7 0v3M12 14.5v2"/></svg></button>';
+  }
   /* ---------- shell ---------- */
   var inboxTouchUntil = 0, inboxTouchRefresh = 0;
   var filt = null, inboxFilter = "all", inboxScroll = 0, inboxReady = false, savedInbox = null;
@@ -163,7 +213,7 @@
   function mount() {
     chat = document.getElementById("chat");
     if (!chat) return !!pill;
-    var page=chat.closest('#journal');if(page&&page!==observedPage){if(pageObserver)pageObserver.disconnect();observedPage=page;pageObserver=new MutationObserver(function(){if(S.cur&&threadVisible(S.cur))syncThread(S.cur,false);else queueWarmThread();});pageObserver.observe(page,{attributes:true,attributeFilter:['class']});}
+    var page=chat.closest('#journal');if(page&&page!==observedPage){if(pageObserver)pageObserver.disconnect();observedPage=page;pageObserver=new MutationObserver(function(){if(privateAllowed())paintPrivateFrame();if(S.cur&&threadVisible(S.cur))syncThread(S.cur,false);else queueWarmThread();});pageObserver.observe(page,{attributes:true,attributeFilter:['class']});}
     if (pill) { heal(); return true; }
     pill = document.createElement("div");
     pill.className = "dmx-pill";
@@ -456,6 +506,7 @@
   }
   function setMode(m, id, origin) {
     if (!mount()) return;
+    if(privateFrame)clearPrivateFrame();
     paintPill();
     var wasRoom = S.mode === "room", previous = S.cur, tile = m === "room" ? captureChatTile(origin) : null;
     var returning = wasRoom || !!previous;
@@ -846,6 +897,7 @@
   /* ---------- thread ---------- */
   function openThread(id, animate, origin) {
     var tile = animate === false ? null : captureChatTile(origin);
+    if(privateFrame)clearPrivateFrame();
     cancelChatMotion();
     clearChatSkeleton();
     closeDrop();
@@ -976,9 +1028,9 @@
       h._dmxHeadKey=key;
       h.innerHTML='<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">'+I.back+'</button>'+headAvatars(t)+
         (g?'<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group: '+esc(title(t))+', '+groupStats+'" aria-expanded="'+open+'">':'<span class="dmx-head-id">')+
-        heading+(g?'</button>':'</span>')+
+        heading+(g?'</button>':privateControl(t)+'</span>')+
         (g?'<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options" aria-expanded="'+open+'">'+I.down+'</button>':"")+
-        notifyBell(t.id,t.notificationsMuted);
+        (g?privateControl(t):'')+notifyBell(t.id,t.notificationsMuted);
       if(!g){
         seatSoloName(h.querySelector(".dmx-solo-name"));
         seatSoloName(h.querySelector(".dmx-solo-number"));
@@ -993,6 +1045,7 @@
       badge.hidden = !nameBadge;
     }
     paintNotifyBell(h.querySelector(".dmx-notify"),t.id,t.notificationsMuted);
+    if(privateAllowed())paintPrivateFrame();
     var hd = pane.querySelector(".dmx-head.open");
     hd && renderDrop(t);
     if (!skipFilter) paintFilter();
@@ -1121,6 +1174,12 @@
     if (a === "back") return backToInbox();
     if (a === "profile" && t && b.dataset.user) return C().openUserSheet?.(b.dataset.user, b);
     if (a === "edit" && t) return toggleDrop(t);
+    if (a === "private-beta" && t && privateAllowed()) {
+      if(!privateSupported(t))return toast("Group encryption isn’t available in this beta");
+      setPrivateChoice(t.id,!privateSelected(t.id));
+      paintPrivateFrame();
+      return;
+    }
     if (a === "notifications" && t && !b.disabled) return toggleNotifications(t);
     if (a === "remove-open" && t?.canRemoveMembers) {
       var roster=b.closest(".dmx-mems");
@@ -1417,10 +1476,11 @@
   });
   window.addEventListener("scroll",function(){if(S.cur)markRead(S.cur);},{passive:true});
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { isEncryptionMode:function(id){return S.mode==="dms"&&S.cur===id&&privateSelected(id);}, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
     if (!mount()) return;
+    if(privateAllowed())paintPrivateFrame();
     paintPill();
     if (me() && S.mode === "dms" && !S.cur) {
       renderInbox();
