@@ -186,6 +186,36 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true,hasPassword:tr
   }
   assert.equal(await notices.locator('.mp-notice-row').count(),1);
   if(installed){
+   const accordion=await notices.evaluate(async el=>{
+    const content=el.querySelector('.mp-settings-content'), summary=el.querySelector('summary');
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    summary.click();await frame();
+    const reduced=getComputedStyle(content).animationName;
+    return {reduced,closed:!el.open};
+   });
+   assert.deepEqual(accordion,{reduced:'none',closed:true});
+   await p.emulateMedia({reducedMotion:'no-preference'});
+   const motion=await notices.evaluate(async el=>{
+    const panel=el.closest('.mp-profile-bar').parentElement;
+    const content=el.querySelector('.mp-settings-content'), summary=el.querySelector('summary');
+    function heightTracks(){
+     return [panel,el].flatMap(node=>node.getAnimations()).flatMap(a=>a.effect.getKeyframes()).filter(k=>'height' in k);
+    }
+    summary.click();
+    const animation=getComputedStyle(content).animationName;
+    const duration=getComputedStyle(content).animationDuration;
+    const atOpen=el.open;
+    const tracks=heightTracks().length;
+    summary.click();
+    const atClose=!el.open;
+    summary.click();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    return {animation,duration,atOpen,atClose,atReopen:el.open,heightTracks:tracks+heightTracks().length};
+   });
+   assert.deepEqual(motion,{animation:'mp-settings-content-in',duration:'0.15s',atOpen:true,atClose:true,atReopen:true,heightTracks:0});
+   await p.emulateMedia({reducedMotion:'reduce'});
+  }
+  if(installed){
    await p.emulateMedia({reducedMotion:'no-preference'});
    await p.evaluate(()=>{
     window.pushTileStarts=[];
