@@ -59,7 +59,10 @@ export function session(thread,device,request,groupRevision=null){
   function pins(directory){
     return directory.map(({account,mls})=>({identity:deviceIdentity('u'+account),key:unpack(mls)}));
   }
+  const receiptTime=ts=>Number.isSafeInteger(ts)&&ts>0?ts:0;
+  const numericAuthor=id=>/^u\d+$/.test(id||'')?Number(id.slice(1)):null;
   const localAAD=(sequence,mine)=>enc.encode(JSON.stringify(['history',slot,sequence,!!mine]));
+  const orderAAD=(sequence,mine)=>enc.encode(JSON.stringify(['history-order-v1',slot,sequence,!!mine]));
   const fingerprint=mls=>digest(enc.encode(JSON.stringify([...(group?['mp-group-roster-v1',thread,groupRevision]:['mp-roster-v1',thread]),...JSON.parse(new TextDecoder().decode(mls.roster()))])));
   async function verified(row,mls){
     if(!row.verified||row.verified!==await fingerprint(mls))fail('Verify conversation devices first');
@@ -99,7 +102,7 @@ export function session(thread,device,request,groupRevision=null){
     try{
       row.state=await crypto.subtle.encrypt({name:'AES-GCM',iv:row.iv,additionalData:await aad(slot,row)},row.wrap,bytes);
       const history=[];
-      for(const {sequence,body,file,mine=false} of messages){
+      for(const {sequence,body,file,mine=false,ts=0,author=null} of messages){
         const clear=new Uint8Array(4+body.length+(file?.length||0));
         new DataView(clear.buffer).setUint32(0,body.length);
         clear.set(body,4);
@@ -107,7 +110,16 @@ export function session(thread,device,request,groupRevision=null){
         const iv=random(12);
         try{
           const sealed=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:localAAD(sequence,mine)},row.wrap,clear);
-          history.push({sequence,iv,sealed,mine});
+          const record={sequence,iv,sealed,mine};
+          // Keep the body AAD and payload format compatible with rollback.
+          // Authenticate the new ordering metadata separately.
+          if(ts||author!=null){
+            const orderIv=random(12);
+            const data=await crypto.subtle.encrypt({name:'AES-GCM',iv:orderIv,additionalData:orderAAD(sequence,mine)},
+              row.wrap,enc.encode(JSON.stringify([ts,author])));
+            record.order={iv:orderIv,data};
+          }
+          history.push(record);
         }finally{clear.fill(0);}
       }
       await transaction(slot,row,history);
@@ -222,7 +234,7 @@ export function session(thread,device,request,groupRevision=null){
       const {id,frame}=row.pending;
       const response=group?null:await request(await signedRequest(base+row.pending.route+'/'+id+'?after='+row.cursor,device,row.signer,'PUT',frame,row.generation));
       if(!group&&![200,201].includes(response.status))fail('Encrypted delivery blocked');
-      const {sequence}=group?await groupPut(row,'send',{id,ciphertext:pack(frame)}):await response.json();
+      const {sequence,ts}=group?await groupPut(row,'send',{id,ciphertext:pack(frame)}):await response.json();
       if(!Number.isSafeInteger(sequence)||sequence<1)fail('Invalid acknowledgement');
       if(sequence<=row.cursor||row.sent[sequence])fail('Conflicting acknowledgement');
       const header=row.pending.route==='bundles'?frame.subarray(4,4+new DataView(frame.buffer).getUint32(0)):frame;
@@ -236,7 +248,7 @@ export function session(thread,device,request,groupRevision=null){
       const payload=await recover(row);
       try{
         const body=payload.slice(payload[0]===1?45:1);
-        await persist(row,mls,{pending:null,sent:{...row.sent,[sequence]:await digest(header)}},[{sequence,body,mine:true}]);
+        await persist(row,mls,{pending:null,sent:{...row.sent,[sequence]:await digest(header)}},[{sequence,body,mine:true,ts:receiptTime(ts),author:numericAuthor(device)}]);
       }finally{payload.fill(0);}
       return sequence;
     }),
@@ -253,11 +265,16 @@ export function session(thread,device,request,groupRevision=null){
           r.onerror=()=>reject(r.error);
         });
         const result=[];
-        for(const {sequence,iv,sealed,mine} of entries){
+        for(const {sequence,iv,sealed,mine,order} of entries){
           const clear=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:localAAD(sequence,mine)},row.wrap,sealed));
           try{
             const end=4+new DataView(clear.buffer).getUint32(0);
-            result.push({sequence,mine,body:clear.slice(4,end),file:end<clear.length?clear.slice(end):undefined});
+            let ts=0,author=null;
+            if(order){
+              const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:order.iv,additionalData:orderAAD(sequence,mine)},row.wrap,order.data);
+              [ts,author]=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decoded));
+            }
+            result.push({sequence,mine,ts,author,body:clear.slice(4,end),file:end<clear.length?clear.slice(end):undefined});
           }finally{clear.fill(0);}
         }
         return result;
@@ -298,14 +315,14 @@ export function session(thread,device,request,groupRevision=null){
         const payload=mls.open_from(frame,
           enc.encode('mp-device-v1:'+event.device));
         try{
-          if(payload[0]===0){messages.push({sequence:cursor,body:payload.slice(1)});continue;}
+          if(payload[0]===0){messages.push({sequence:cursor,body:payload.slice(1),ts:receiptTime(event.ts),author:numericAuthor(event.device)});continue;}
           if(payload[0]!==1||payload.length<=45)fail('Unknown encrypted content');
           const file=await request(await signedRequest(base+'attachments/'+cursor,device,row.signer));
           if(!file.ok)fail('Attachment unavailable');
           const key=await crypto.subtle.importKey('raw',payload.subarray(1,33),'AES-GCM',false,['decrypt']);
           const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:payload.subarray(33,45),
             additionalData:enc.encode('mp-attachment-v1/'+thread)},key,await file.arrayBuffer());
-          messages.push({sequence:cursor,body:payload.slice(45),file:new Uint8Array(clear)});
+          messages.push({sequence:cursor,body:payload.slice(45),ts:receiptTime(event.ts),author:numericAuthor(event.device),file:new Uint8Array(clear)});
         }finally{payload.fill(0);}
       }
       let pending=row.pending;

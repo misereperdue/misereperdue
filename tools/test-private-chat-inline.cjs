@@ -2,21 +2,22 @@
 const {Miniflare}=require('miniflare'),{buildSync}=require('esbuild'),{chromium,webkit}=require('playwright');
 const fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
 const groupTrial=!!process.env.MP_GROUP_FIXTURE;
+const mixedTrial=process.env.MP_MIXED_TRIAL==='1';
 const realWorker=groupTrial&&process.env.MP_GROUP_REAL_WORKER==='1';
 const fakeOrigin='https://mp-private-preview.pages.dev';
 const people=groupTrial?[{username:'alice',numId:10},{username:'bob',numId:11},{username:'carol',numId:12}]:[{username:'alice',numId:0},{username:'bob',numId:2},{username:'other',numId:3}];
 const direct={threads:[{kind:'dm',id:'abc123',members:people.slice(0,2)},{kind:'group',id:groupTrial?'group-01':'group123',title:'Group test',members:people}]};
 const code=buildSync({stdin:{contents:"import {onRequest} from './functions/api/private/[[path]].js'; export default{fetch(request,env){return onRequest({request,env})}}",resolveDir:process.cwd()},bundle:true,write:false,format:'esm'}).outputFiles[0].text;
-const mf=new Miniflare({modules:true,script:code,compatibilityDate:'2025-01-01',cf:false,d1Databases:['PRIVATE_BETA'],
+const mf=new Miniflare({modules:true,script:code,compatibilityDate:'2025-01-01',cf:false,d1Databases:['PRIVATE_BETA'],bindings:mixedTrial?{MP_PRIVATE_MIXED_PREVIEW:'1'}:{},
  outboundService:async req=>{
    const me=people.find(u=>'Bearer '+u.username===req.headers.get('authorization'));
    return Response.json(!me?{}:req.url.endsWith('/me')?{user:me}:direct);
  }});
 let groupWorker;
-const main=`<!doctype html><html data-theme="light" data-private-chat-preview="1" ${groupTrial?'data-private-group-preview="1"':''}>
+const main=`<!doctype html><html data-theme="light" data-private-chat-preview="1" ${mixedTrial?'data-private-mixed-preview="1"':''} ${groupTrial?'data-private-group-preview="1"':''}>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/css/site.css">
-<div id="journal" class="on"><div id="chat"><div class="chat-msgs"><p>Ordinary DM history</p></div><div class="chat-inputrow"><form><textarea placeholder="Ordinary DM"></textarea><button>Send ordinary</button></form></div></div></div>
+<div id="journal" class="on"><div id="chat"><div class="chat-msgs"><div class="chat-msg" data-dm="abc123" data-ts="946684800000">Ordinary DM history</div></div><div class="chat-inputrow"><form><textarea placeholder="Ordinary DM"></textarea><button>Send ordinary</button></form></div></div></div>
 <script>
 let people=${JSON.stringify(people)}, data=${JSON.stringify(direct)};
 const me=people.find(u=>u.username===localStorage.getItem('chat_token'));
@@ -37,7 +38,7 @@ const server=http.createServer(async(req,res)=>{
   if(/avatarimg|default-avatar/.test(key)){res.writeHead(200,{'content-type':'image/svg+xml'});res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#152338"/><circle cx="16" cy="13" r="5" fill="#bbd6ea"/><path d="M6 28a10 10 0 0 1 20 0" fill="#bbd6ea"/></svg>');return;}
   if(key==='/'){res.writeHead(200,{'Content-Type':'text/html'});res.end(main);return;}
   const path=key==='/chat-private-frame'?'chat-private-frame.html':key.slice(1);
-  if(!/^(chat-private-frame\.html|js\/dms\.js|css\/site\.css|vendor\/private-v[12]\/[\w.-]+)$/.test(path)){res.writeHead(404);res.end();return;}
+  if(!/^(chat-private-frame\.html|js\/dms\.js|css\/site\.css|vendor\/private-v[123]\/[\w.-]+)$/.test(path)){res.writeHead(404);res.end();return;}
   if(path==='chat-private-frame.html')res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self' https://api.misereperdue.com; base-uri 'none'; frame-ancestors 'self'; form-action 'none'");
   res.setHeader('Content-Type',path.endsWith('html')?'text/html':path.endsWith('.wasm')?'application/wasm':path.endsWith('css')?'text/css':'text/javascript');
   res.end(fs.readFileSync(path));
@@ -155,6 +156,65 @@ const server=http.createServer(async(req,res)=>{
     return;
   }
 
+  if(mixedTrial&&!groupTrial){
+    await row(b).click();
+    assert.equal(await b.locator('.chat-inputrow').isVisible(),true);
+    await enable(a);
+    await row(a).click();await row(a).getByText('Invite user',{exact:true}).waitFor();
+    await row(a).click();await row(a).getByText('Invite sent',{exact:true}).waitFor();
+    const invite=b.locator('.chat-msgs').getByRole('button',{name:'Accept encrypted invite'});
+    await invite.waitFor({timeout:8000});await invite.click();
+    await b.locator('.chat-msgs').getByText('Encryption invite accepted',{exact:true}).waitFor();
+    assert.equal(await b.locator('.chat-inputrow').isVisible(),true,'accepting does not turn on the secure composer');
+    await back(b);await enable(b);
+    for(const p of [a,b]){
+      await row(p).click();await p.locator('.dmx-private-frame').waitFor();
+      await p.getByText('Ordinary DM history',{exact:true}).waitFor({state:'visible'});
+      assert.equal(await p.locator('.chat-inputrow').isVisible(),false);
+      frames.push(p.frameLocator('.dmx-private-frame'));
+    }
+    for(const f of frames)await f.getByLabel('Their full code').waitFor();
+    const code=await frames[0].locator('#code').innerText();
+    for(const f of frames){
+      assert.equal(await f.locator('#code').innerText(),code);
+      await f.getByLabel('Their full code').fill(code);
+      await f.getByRole('button',{name:'Verify and enable sending'}).click();
+      await f.locator('#send').getByText('Encrypted',{exact:true}).waitFor();
+    }
+    const secret='mixed fixture encrypted hello';
+    const field=await frames[0].getByLabel('Encrypted message').boundingBox();
+    assert(field.y+field.height<=780,'encrypted composer remains in the viewport');
+    await frames[0].getByLabel('Encrypted message').fill(secret);
+    await frames[0].getByRole('button',{name:'Send',exact:true}).click();
+    for(const p of [a,b]){
+      const bubble=p.locator('.chat-msgs .dmx-secure-row').filter({hasText:secret});
+      await bubble.waitFor();assert.equal(await bubble.locator('small').innerText(),'Encrypted');
+      await p.getByText('Ordinary DM history',{exact:true}).waitFor({state:'visible'});
+      const order=await p.locator('.chat-msgs').innerText();
+      assert(order.indexOf('Ordinary DM history')<order.indexOf(secret));
+    }
+    assert(!payloads.some(data=>data.includes(secret)));
+    await back(b);await inboxLock(b,true).click();await row(b).click();
+    await b.getByText(secret,{exact:true}).waitFor();
+    assert.equal(await b.locator('.chat-inputrow').isVisible(),true);
+    // Simulate a new independent ordinary WebSocket delivery while the reader is mounted.
+    await b.evaluate(()=>{
+      const normal=document.createElement('div');
+      normal.className='chat-msg';normal.dataset.dm='abc123';normal.dataset.ts=String(Date.now()+3000);
+      normal.textContent='Ordinary newest message';document.querySelector('.chat-msgs').append(normal);
+    });
+    await b.waitForFunction(secret=>{
+      const text=document.querySelector('.chat-msgs').innerText;
+      return text.indexOf(secret)<text.indexOf('Ordinary newest message');
+    },secret);
+    assert.equal(await b.locator('.chat-msg').getByText('Encrypted',{exact:true}).count(),0);
+    await back(b);
+    assert.equal(await b.locator('.chat-msgs .dmx-secure-row').count(),0,'no decrypted DOM retained outside the thread');
+    assert.deepEqual(errors,[]);
+    if(process.env.MP_INLINE_SHOT)await a.screenshot({path:process.env.MP_INLINE_SHOT});
+    console.log(engine.name(),'one mixed timeline, regular invite acceptance, mode-specific composer, decrypted markers, encrypted payload');
+    return;
+  }
   if(groupTrial){
    for(const p of pages){
     await inboxLock(p,false).click();
@@ -184,7 +244,8 @@ const server=http.createServer(async(req,res)=>{
     await frames[0].getByLabel('Encrypted message').fill(text);
     await frames[0].getByRole('button',{name:'Send',exact:true}).click();
     for(const f of members){
-     const bubble=f.locator('#messages article').filter({hasText:text});
+     const source=mixedTrial?pages[frames.indexOf(f)].locator('.chat-msgs .dmx-secure-row'):f.locator('#messages article');
+     const bubble=source.filter({hasText:text});
      await bubble.waitFor();
      assert.equal(await bubble.locator('small').innerText(),'Encrypted');
     }
@@ -200,8 +261,8 @@ const server=http.createServer(async(req,res)=>{
    await frames[0].getByRole('button',{name:'Prepare encrypted group'}).click();
    assert.notEqual(await verify(frames.slice(0,2)),before);
    await sendText('isolated group renewed secret',frames.slice(0,2));
-   for(const frame of frames.slice(0,2))await frame.getByText('isolated group mlstest message',{exact:true}).waitFor({timeout:3000});
-   assert.equal(await frames[2].getByText('isolated group renewed secret').count(),0);
+   for(const [i,frame] of frames.slice(0,2).entries())await (mixedTrial?pages[i]:frame).getByText('isolated group mlstest message',{exact:true}).waitFor({timeout:3000});
+   assert.equal(await (mixedTrial?pages[2]:frames[2]).getByText('isolated group renewed secret').count(),0);
    assert.deepEqual(errors,[]);
    if(process.env.MP_INLINE_SHOT)await pages[0].screenshot({path:process.env.MP_INLINE_SHOT});
    console.log(engine.name(),realWorker?'actual authenticated Worker:':'test relay:','group toggle, three verified devices, ciphertext only, immediate removal, fresh keys and encrypted indicator');

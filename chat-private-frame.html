@@ -4,8 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Encrypted chat beta</title>
-<link rel="stylesheet" href="/vendor/private-v1/chat-embed.css">
-<script type="module" src="/vendor/private-v1/chat-embed.mjs?v=3"></script>
+<link rel="stylesheet" href="/vendor/private-v1/chat-embed.css?v=2">
+<script type="module" src="/vendor/private-v1/chat-embed.mjs?v=4"></script>
 <body>
 <main>
   <section id="notice" aria-labelledby="title">
@@ -27,6 +27,7 @@
   <section id="conversation" hidden aria-label="Encrypted conversation">
     <div id="messages" role="log" aria-live="polite"></div>
     <form id="send">
+      <span id="encrypted-composer-mode" hidden>Encrypted</span>
       <textarea rows="1" aria-label="Encrypted message" maxlength="500" placeholder="Encrypted message" autocomplete="off" required></textarea>
       <button>Send</button>
     </form>
