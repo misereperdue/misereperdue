@@ -13741,14 +13741,29 @@ html.mp-bnav #mp-dock .mp-avatar-crop{padding-block-end:max(8px,calc(env(safe-ar
 .dmx-group-edit :is(input,button):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
 
-/* Stable Globe tab rail: one connected bar, three fixed slots, one moving selection. */
-.gl-nav{left:0;right:0;margin-inline:auto;transform:none}
+/* Stable Globe tab rail: one connected bar, three fixed slots, one moving selection.
+   Frost is painted on the controls rather than sampling the moving sky below. Decorative
+   space, including the gap next to Search, does not take taps from the feed. */
+.gl-nav{left:0;right:0;margin-inline:auto;transform:none;height:46px;pointer-events:none}
+.gl-nav :is(.fd-tabs,.gl-search){
+  height:100%;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--dg-a) 79%,var(--bg)),color-mix(in srgb,var(--dg-b) 73%,var(--bg)));
+  box-shadow:inset 0 1px 0 var(--dg-spec),0 0 0 .5px var(--dg-edge),0 4px 14px rgb(8 19 53/.13)
+}
+.gl-nav .fd-tabs{width:calc(100% - 52px)}
+.gl-nav .gl-search{box-sizing:border-box;width:46px}
+.gl-nav :is(.fd-tab,.gl-toggle,input,.gl-results){pointer-events:auto}
+.gl-nav .gl-toggle{width:45px;height:44px;border-radius:inherit}
+html body .gl-nav .fd-tab{height:44px;scale:1;transform:none}
+.gl-nav .gl-toggle:active{scale:1;opacity:.76}
+@media(prefers-reduced-motion:no-preference){.gl-nav .fd-tab:active .fd-tab-c{transform:scale(.97)}}
 /* The page body already includes the iPhone safe area. Reserve only the rail here. */
 .fd.fd-tabview{padding-top:48px}
 .fd-pull-body{display:flex;flex-direction:column;min-width:0}
 .gl-nav .fd-tabs{
   --fd-slot-inset:3px;--fd-slot-gap:2px;
-  padding:var(--fd-slot-inset);gap:var(--fd-slot-gap);
+  padding:0 var(--fd-slot-inset);gap:var(--fd-slot-gap);
   transition:opacity 150ms ease
 }
 html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-inline:2px}
