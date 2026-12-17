@@ -27,10 +27,10 @@
   const css = document.createElement("style");
   css.textContent = `
     html body #shop-grid .st-install[open] { padding-block: 0 5px; }
-    html body #shop-grid .st-install[open] .a2hs { min-height: 70px; padding-block: 5px; gap: 12px; }
-    .st-install[open] .a2hs-ico { width: 60px; height: 60px; flex: 0 0 60px; }
-    .st-install[open] .a2hs-ico img { display: block; width: 60px; height: 60px; border-radius: 13px;
-      clip-path: path("M30 0C43 0 50 0 55 5C60 10 60 17 60 30C60 43 60 50 55 55C50 60 43 60 30 60C17 60 10 60 5 55C0 50 0 43 0 30C0 17 0 10 5 5C10 0 17 0 30 0Z"); }
+    html body #shop-grid .st-install[open] .a2hs { min-height: 44px; padding-block: 5px; gap: 9px; }
+    .st-install[open] .a2hs-ico { width: 32px; height: 32px; flex: 0 0 32px; }
+    .st-install[open] .a2hs-ico img { display: block; width: 32px; height: 32px; border-radius: 7px;
+      clip-path: path("M16 0C22.93 0 26.67 0 29.33 2.67C32 5.33 32 9.07 32 16C32 22.93 32 26.67 29.33 29.33C26.67 32 22.93 32 16 32C9.07 32 5.33 32 2.67 29.33C0 26.67 0 22.93 0 16C0 9.07 0 5.33 2.67 2.67C5.33 0 9.07 0 16 0Z"); }
     .st-guide { padding-top: 0; }
     .st-guide-art { height: 116px; justify-items: center; transition: height 220ms cubic-bezier(.24,.72,.27,1); }
     .st-guide-art[data-step="1"] { height: 62px; }
