@@ -19,7 +19,7 @@
   const visuals = visualDescriptions.map((alt, index) => {
     const img = new Image();
     img.className = "st-safari-visual";
-    img.src = "/img/install-guide-test/" + document.documentElement.dataset.theme + "-" + (index + 1) + ".webp";
+    img.src = "/img/install-guide-test/" + document.documentElement.dataset.theme + "-" + (index + 1) + ".svg";
     img.alt = alt;
     img.draggable = false;
     return img;
