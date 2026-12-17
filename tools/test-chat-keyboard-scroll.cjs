@@ -59,7 +59,14 @@ async function run(browser, url, colorScheme) {
        get height(){return shrink||real.height},get width(){return real.width},get offsetTop(){return pan},offsetLeft:0,scale:1,
        addEventListener:(...args)=>ev.addEventListener(...args),removeEventListener:(...args)=>ev.removeEventListener(...args)
       })});
-      window.fixtureKeyboard=(height,offset=0)=>{shrink=height;pan=offset;ev.dispatchEvent(new Event('resize'));};
+      const bounds=Element.prototype.getBoundingClientRect;
+      let fixedOffset=0;
+      Element.prototype.getBoundingClientRect=function(){
+        const r=bounds.call(this);
+        return fixedOffset&&this.matches('.dmx-pane>.dmx-head,.dmx-room-nav,.chat-inputrow,[data-chat-fixed-origin],.chat-msgs[data-chat-inner-scroll]') ?
+          new DOMRect(r.x,r.y+fixedOffset,r.width,r.height) : r;
+      };
+      window.fixtureKeyboard=(height,offset=0,origin=0)=>{shrink=height;pan=offset;fixedOffset=origin;ev.dispatchEvent(new Event('resize'));};
     },colorScheme);
     await p.goto(url+'/#chat',{waitUntil:'domcontentloaded'});
     const row=id=>p.locator('[data-id="'+id+'"]');
@@ -81,8 +88,14 @@ async function run(browser, url, colorScheme) {
     await p.waitForTimeout(330);
     await pin();
     const input=p.getByRole('textbox',{name:'Message',exact:true});
-    await input.fill('hold this draft');
     const log=p.locator('#chat>.chat-msgs');
+    await input.evaluate(e=>e.addEventListener('focus',()=>{window.focusParkedOnTap=e.hasAttribute('data-direct-focus-parked');},{once:true}));
+    await input.tap();
+    assert.equal(await p.evaluate(()=>focusParkedOnTap),true,'the empty tap parks the same input before native focus reveal');
+    assert.ok(await p.evaluate(()=>MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs')),
+      'focus prepares the transcript before the first native viewport event');
+    assert.equal(await input.evaluate(el=>document.activeElement===el),true,'the same textarea keeps native focus');
+    await input.fill('hold this draft');
     const keyboardFrames=(frames)=>p.evaluate(async frames=>{
       const result=[];
       for(const frame of frames){
@@ -91,7 +104,8 @@ async function run(browser, url, colorScheme) {
         await new Promise(done=>requestAnimationFrame(done));
         result.push({height:visualViewport.height,clock:Math.round(performance.now()),sinceEvent:Math.round(performance.now()-requestedAt),
           history:MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'),
-          header:(()=>{const el=document.querySelector('#chat.dmx-thread>.dmx-pane>.dmx-head,#chat.dmx-room>.dmx-room-nav');return el?getComputedStyle(el).visibility:null;})(),
+          header:(()=>{const el=document.querySelector('#chat.dmx-thread>.dmx-pane>.dmx-head,#chat.dmx-room>.dmx-room-nav');return el?{visibility:getComputedStyle(el).visibility,top:el.getBoundingClientRect().top}:null;})(),
+          retracting:document.querySelector('#chat').classList.contains('is-keyboard-retracting'),
           bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom,
           doc:scrollY,
           focused:document.activeElement.matches('#journal .chat-inputbar textarea')
@@ -250,9 +264,10 @@ async function run(browser, url, colorScheme) {
     await flush();
     const topBar=p.locator('#chat>.dmx-pane>.dmx-head');
     const visibility=()=>topBar.evaluate(el=>getComputedStyle(el).visibility);
-    assert.equal(await visibility(),'hidden','blur masks the header before WebKit moves it through the transcript');
+    const restingTop=await topBar.evaluate(el=>el.getBoundingClientRect().top);
+    assert.equal(await visibility(),'visible','blur preserves the header at the top instead of flashing it away');
     let closing=await keyboardFrame(475);
-    assert.ok(closing.history && closing.doc===closeStart.doc && Math.abs(closing.bar-closeStart.bar)<=1,
+    assert.ok(closing.retracting && closing.history && closing.doc===closeStart.doc && Math.abs(closing.bar-closeStart.bar)<=1,
       'focus release must not hand off the scroll surface while the keyboard is still visible');
     const partial=await p.evaluate(async ()=>{
       fixtureKeyboard(540);
@@ -277,7 +292,7 @@ async function run(browser, url, colorScheme) {
     assert.ok(queued.kept && Math.abs(queued.bar-594)<=3,
       'the idle fallback cannot jump the composer while a viewport paint is queued: '+JSON.stringify(queued));
     const closingHeights=[615,700,765,810];
-    const closingFrames=await keyboardFrames([...closingHeights,[0,38],0]);
+    const closingFrames=await keyboardFrames([...closingHeights,[0,38,38],0]);
     for(const [i,closing] of closingFrames.slice(0,-2).entries()){
       const height=closingHeights[i];
       assert.ok(closing.history && closing.doc===closeStart.doc && Math.abs(closing.bar-(height-6))<=3,
@@ -286,8 +301,10 @@ async function run(browser, url, colorScheme) {
     const stalePan=closingFrames.at(-2);
     assert.ok(stalePan.history && stalePan.doc===closeStart.doc,
       'full height does not end the handoff while WebKit still reports vertical pan');
-    assert.equal(stalePan.header,'hidden','a stale nonzero viewport offset keeps the jumping bar masked');
-    assert.equal(closingFrames.at(-1).header,'visible','the resting viewport restores the header without waiting for dock settling');
+    assert.ok(stalePan.retracting && stalePan.header.visibility==='visible' && Math.abs(stalePan.header.top-restingTop)<=2,
+      'a false full-height offset never drags the header through the messages: '+JSON.stringify(stalePan));
+    assert.ok(!closingFrames.at(-1).retracting && closingFrames.at(-1).header.visibility==='visible',
+      'the same transition finishes as the visual viewport reaches rest');
     assert.equal(await p.evaluate(()=>MPChat.scrollRoot()===document.scrollingElement),true,
       'after Done the original document scroller is restored');
     assert.equal(await input.inputValue(),'First line\nSecond line\nThird line\nFourth line\nFifth line');
@@ -310,7 +327,8 @@ async function run(browser, url, colorScheme) {
     assert.ok(await input.evaluate(el=>document.activeElement===el));
     const nativeDoneHeights=[550,680,770,810];
     const nativeStart=await keyboardFrame(nativeDoneHeights[0]);
-    assert.equal(await visibility(),'hidden','native Done hides the header before WebKit blurs the editor');
+    assert.ok(nativeStart.retracting && nativeStart.header.visibility==='visible',
+      'native Done enters the same visible retraction transition before blur');
     const nativeDoneFrames=[nativeStart,...await keyboardFrames(nativeDoneHeights.slice(1))];
     for(const [i,frame] of nativeDoneFrames.entries()){
       const height=nativeDoneHeights[i];

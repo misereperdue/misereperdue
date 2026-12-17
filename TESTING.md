@@ -41,7 +41,7 @@ Run `node tools/test-chat-keyboard-scroll.cjs` in WebKit and Chromium (`MP_ENGIN
 
 The composer leaves 6px to the reported iOS accessory edge in both layout models (`MP_TEST_CHAT_ACCESSORY=1 node tools/test-chat-keyboard.cjs`). Dark chat keeps its native navy beneath the composer without an outer shadow band. The iOS accessory itself remains system-rendered.
 
-The Chat info pill must stay out of sight during an unstable iOS dismissal, including when native Done changes viewport height before blur. It fades back only after height and offset recover. Cancel the fade on rapid reopen; reduced motion restores it without a fade. The composer and transcript still follow native geometry independently.
+Prepare the transcript before the keyboard’s first viewport event. A short iOS tap on the empty real textarea parks it during the native focus reveal; existing text, long presses, and active caret placement stay native. Both Done-first and blur-first dismissal use the same visible header transition. Simulate a stale vertical offset and a displaced fixed layer at full height: header and composer must stay aligned while the viewport settles. Rapid reopening cancels the outgoing state; Reduce Motion keeps the header fully visible.
 
 ### Globe header touch targets
 Run `tools/test-globe-header-touch.cjs` in mobile WebKit. Check the upper and lower edges of For You, Following, Saved and Search in both themes, that the controls clear the safe area, and that the frosted paint and the gap around Search don't intercept other taps. On a physical iPhone, verify both Safari and the installed Home Screen app around the Dynamic Island.

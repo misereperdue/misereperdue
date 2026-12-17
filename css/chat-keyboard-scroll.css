@@ -17,9 +17,20 @@ html.mp-chat-inner-scroll #journal.on #chat.mp-ep-glide>.chat-msgs[data-chat-inn
   html.mp-chat-inner-scroll #journal.on #chat.mp-ep-glide>.chat-msgs[data-chat-inner-scroll]{transition:none!important}
 }
 
-/* Safari can move the fixed info pill through the transcript while dismissing
-   its keyboard. Mask the unstable position without touching layout or input. */
-#journal.on #chat.is-keyboard-closing-head:is(.dmx-thread,.dmx-room) :is(.dmx-pane > .dmx-head,.dmx-room-nav):not(.is-profile-bar){visibility:hidden;pointer-events:none}
+/* Both native dismissal paths use the same soft settle. Keep the real
+   header visible, with its position driven by the corrected native viewport. */
+#journal.on #chat:is(.dmx-thread,.dmx-room) :is(.dmx-pane > .dmx-head,.dmx-room-nav):not(.is-profile-bar){
+  transition:opacity 160ms var(--ease)
+}
+#journal.on #chat.is-keyboard-retracting:is(.dmx-thread,.dmx-room) :is(.dmx-pane > .dmx-head,.dmx-room-nav):not(.is-profile-bar){opacity:.9}
+@media(prefers-reduced-motion:reduce){
+  #journal.on #chat:is(.dmx-thread,.dmx-room) :is(.dmx-pane > .dmx-head,.dmx-room-nav):not(.is-profile-bar){transition:none;opacity:1}
+}
+/* While iOS focuses the parked empty field, keep its visual hint in place. */
+#chat .mp-at-field[data-chat-focus-placeholder]::after{
+  content:attr(data-chat-focus-placeholder);position:absolute;inset-inline:0;top:50%;translate:0 -50%;
+  color:var(--muted);font:inherit;font-size:17px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none
+}
 
 /* Keep the same navy under the composer and around the native accessory.
    The glass keeps its inner rim, but no dark shadow falls into the gap. */
