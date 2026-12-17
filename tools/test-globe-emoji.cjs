@@ -126,6 +126,12 @@ const server=http.createServer((req,res)=>{
    assert.equal(await panel.getByRole('button',{name:'Recents',exact:true}).locator('svg[data-category-icon="recents"]').count(),1);
    assert.equal(await panel.locator('[data-category="All"],[data-section="All"]').count(),0);
 
+   await panel.locator('[data-section="Style"] [data-emoji]').first().waitFor({state:"attached"});
+   assert.deepEqual(await panel.locator('[data-section="Style"] [data-emoji]').evaluateAll(nodes=>nodes.slice(0,5).map(n=>n.dataset.emoji)),
+      ['lv_belt','chanel_belt','fendi_belt','ferragamo_belt','gucci_belt'],'Globe posts and replies share the grouped emoji order');
+   assert.deepEqual(await panel.locator('[data-section="Recents"] [data-emoji]').evaluateAll(nodes=>nodes.map(n=>n.dataset.emoji)),
+      ['cn','yorkdale'],'Recents still reflects the most recently used order');
+
    await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.fd-compose .mp-ep-cats [aria-pressed="true"] .mp-cd-box')).scale)>1.04);
    assert.equal(await panel.locator('.mp-ep-cats button[data-category="Vehicles"] .mp-cd-box').evaluate(el=>getComputedStyle(el).scale),"none");
    const bounce=await panel.locator('.mp-ep-cats [aria-pressed="true"] .mp-cd-box').evaluate(e=>getComputedStyle(e).transitionTimingFunction);

@@ -114,3 +114,8 @@ existing attachment layouts and limits. The paired Worker test writes a
 Before releasing, test Add media, paste, removing a pending upload, and
 sending a mixed batch on iPhone. Pause uploads before the shared allowance is
 exhausted; never delete previously sent media to stay in budget.
+
+Emoji-picker grouping: run `node --test tools/test-emoji-picker-order.cjs`.
+Chat and Globe share the grouped display order inside each category. Recents
+does not use that order. Do not reorder the v61 catalog, which maps sent
+tokens and typed glyph indexes to the original icon art.
