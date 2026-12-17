@@ -130,12 +130,17 @@ async function run(browser, url, colorScheme) {
     }
     const result=await p.locator('.dmx-head [data-act="back"]').evaluate(e=>{
       e.click();const now=document.querySelector('#chat>.dmx-pane>.dmx-inbox');
-      return{route:MPDM.target(),inbox:!!now,ghost:!!document.querySelector('.dmx-return-preview')};
+      const exit=document.querySelector('#chat .chat-msgs')?.getAnimations().find(a=>a.id==='dm-swipe-release');
+      return{route:MPDM.target(),inbox:!!now,inert:!!now?.inert,ghost:!!document.querySelector('.dmx-return-preview'),duration:exit?.effect.getTiming().duration};
     });
     if(!baseline) {
-      assert.deepEqual(result,{route:null,inbox:true,ghost:false},'Back commits immediately, with no overlapping inbox');
-      const inbox=p.locator('#chat>.dmx-pane>.dmx-inbox');
+      assert.equal(result.route,thread.id,'the outgoing chat stays active for the Back animation');
+      assert.equal(result.ghost,false,'Back uses real UI, not a duplicate inbox preview');
+      assert.equal(result.inbox,result.inert,'a staged inbox is not interactive');
+      assert.equal(result.duration,result.inbox?340:168,'Back uses the appropriate staged or keyboard-safe handoff');
+      const inbox=p.locator('#chat.dmx-on:not(.dmx-thread)>.dmx-pane>.dmx-inbox:not([inert])');
       await inbox.waitFor();
+      assert.equal(await p.evaluate(()=>MPDM.target()),null,'Back settles in the inbox');
       await button.tap();
       await p.getByText('Fixture message 139',{exact:true}).waitFor();
       assert.equal(await p.locator('.chat-inputrow textarea').inputValue(),'remember this draft');

@@ -472,6 +472,7 @@
         v.style.transition = "opacity 250ms ease, background-color 280ms ease"; v.style.backgroundColor = ""; info.style.opacity = "";
       }
       v.addEventListener("touchstart", function (e) {
+        if (axis === "y") back();
         axis = "x";
         if (e.touches.length !== 1 || (e.target.closest && e.target.closest(".fd-v-info,.fd-v-x"))) return;
         sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); axis = ""; dy = 0;
@@ -504,7 +505,10 @@
         } else back();
       }
       v.addEventListener("touchend", end);
-      v.addEventListener("touchcancel", end);
+      v.addEventListener("touchcancel", function () {
+        if (axis === "y") back();
+        axis = "x"; dy = 0;
+      });
     })();
   }
   /* a 64-bit difference hash of a photo (9x8 greys, each pixel brighter than its right neighbour?): the same picture

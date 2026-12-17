@@ -71,6 +71,7 @@ async function run(browser, theme, reduce){
     });
     assert.ok(globeAligned,'Globe photo shares left sender gutter');
     await p.locator('.dmx-room-back').evaluate(el=>el.click());
+    await p.waitForFunction(()=>MPDM.state.mode==='dms'&&!MPDM.target()&&document.querySelector('.dmx-inbox:not([inert]) [data-open="solo-msgs"]'));
     await p.locator('[data-open="solo-msgs"]').evaluate(el=>el.click());
     gates.get('solo-msgs').release();
     const dmPhoto=p.locator('.chat-photo-card img[src*="fixturedmimage"]');

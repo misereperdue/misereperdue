@@ -282,6 +282,18 @@
     filt.id = "dmx-filter";
     document.head.appendChild(filt);
     paintFilter();
+    // Let the focused editor and existing overlays handle Escape first.
+    // Otherwise use exactly the same return path as the chat Back button.
+    window.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || e.repeat ||
+          !chat.closest("#journal.on") || (S.mode !== "room" && !S.cur)) return;
+      var focus = document.activeElement;
+      if ((focus && focus !== document.body && !chat.contains(focus)) ||
+          focus?.closest("input,textarea,select,[contenteditable]:not([contenteditable=false])") ||
+          document.querySelector(".mp-profile-bar,.chat-sheet-backdrop,.chat-plus-menu.is-in,.dmx-scrim,[aria-modal=true]:not([hidden])")) return;
+      e.preventDefault();
+      requestBack();
+    });
     pill.addEventListener("click", function (e) { var b = e.target.closest("button[data-m]"); b && setMode(b.getAttribute("data-m")); });
     ["click", "contextmenu", "touchstart", "pointerdown", "dblclick"].forEach(function (ev) { pane.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: ev === "touchstart" }); });
     pane.addEventListener("click", onPaneClick);
@@ -676,9 +688,15 @@
   // not cancel an active transition; these are offsets on the real controls.
   var chatMotionWidth = innerWidth;
   window.addEventListener("resize",function () {
-    if (chatMotionWidth !== innerWidth) { chatMotionWidth = innerWidth; cancelChatMotion(); }
+    if (chatMotionWidth !== innerWidth) {
+      chatMotionWidth = innerWidth;
+      // A requested Back is already committed, even if the old animation
+      // geometry stops being valid after rotation or a window resize.
+      if (finishPendingBack) finishPendingBack();
+      else cancelChatMotion();
+    }
   });
-  var chatBackPending = false, inboxReturnMotion = null;
+  var chatBackPending = false, finishPendingBack = null, inboxReturnMotion = null;
   function stageInboxReturn() {
     var box=savedInbox, frame=savedInboxFrame;
     if(!box || box.isConnected || !frame || frame.viewport!==innerWidth ||
@@ -711,7 +729,7 @@
     var nodes = [list, chat.querySelector(".chat-inputrow"), S.cur ? pane.querySelector(".dmx-head") : chat.querySelector(".dmx-room-nav")];
     function end(commit) {
       if (ended) return;
-      ended = true; chatBackPending = false;
+      ended = true; chatBackPending = false; finishPendingBack = null;
       clearTimeout(timer);
       chatMotions.delete(cancel);
       commit=commit && !document.hidden && threadEpoch===epoch && chat.closest("#journal.on");
@@ -748,6 +766,7 @@
       }
     } catch (_) { cancel(); return false; }
     chatBackPending = true;
+    finishPendingBack = function(){end(true);};
     chatMotions.add(cancel);
     (glide || animations[0]).finished.then(function(){end(true);},cancel);
     timer = setTimeout(function(){end(true);},duration+56);
@@ -915,9 +934,10 @@
     if (!g.key) return;
     try { localStorage.setItem(g.key, JSON.stringify({seen:g.seen,latest:g.latest,seenAt:g.seenAt ? [...g.seenAt] : null,pending:[...g.pending]})); } catch (e) {}
   }
-  function markGlobeRead() {
+  function markGlobeRead(through) {
     var g = globeState();
-    if (g.latest <= g.seen && !g.pending.size) return;
+    if (!globeVisible() || (g.latest <= g.seen && !g.pending.size)) return false;
+    if ((through || C().visiblePublicTail?.() || 0) < g.latest) return false;
     var ids = g.latest === g.seen && g.seenAt ? [...g.seenAt] : [];
     g.pending.forEach(function(ts,id) { if (ts === g.latest) ids.push(id); });
     g.seen = g.latest;
@@ -925,8 +945,10 @@
     g.pending.clear();
     saveGlobeState(g);
     paintGlobePresence();
+    return true;
   }
-  function globeVisible() { return !document.hidden && S.mode === "room" && observedPage?.classList.contains("on"); }
+  document.addEventListener("mp-globe-tail-visible",function(event){markGlobeRead(event.detail);});
+  function globeVisible() { return !document.hidden && !chatBackPending && S.mode === "room" && observedPage?.classList.contains("on"); }
   document.addEventListener("mp-globe-activity", function(event) {
     var g=globeState(), entries=event.detail?.entries, history=event.detail?.history;
     if (!g.key || !Array.isArray(entries) || !entries.length) return;
@@ -939,8 +961,12 @@
       saveGlobeState(g);
     }
     if (!noteGlobeEntries(g,entries)) return;
-    if (globeVisible()) markGlobeRead();
-    else { saveGlobeState(g); paintGlobePresence(); }
+    // This notification is emitted before inserting the new row. A tail
+    // from the same timestamp may still be on screen; only the post-layout
+    // visibility event is allowed to acknowledge the fresh IDs.
+    saveGlobeState(g);
+    paintGlobePresence();
+    if (globeVisible()) C().refreshPublicSeen?.();
   });
   window.addEventListener("storage", function (event) {
     var g = globeState();
@@ -1259,14 +1285,12 @@
       noteUnreadSnapshot({id:id,lastTs:snapshotTs});
       // Sample when the response arrives, not when the request starts: the
       // reader can scroll during catch-up, and batch ingestion doesn't pin.
-      var root = C().scrollRoot?.() || document.scrollingElement || document.documentElement;
-      var keepLatest = (!initial || hadRows) && threadVisible(id) && C().isNearLatest?.();
-      var oldHeight = keepLatest ? root.scrollHeight : 0;
+      var reading = (!initial || hadRows) && captureReadingPosition(id);
       if(C().dmIngest)C().dmIngest(id,j.messages||[],true);
-      mergeReceipts(id,j.seen);paintReceipts(id);
+      mergeReceipts(id,j.seen);paintReceipts(id, false);
       if(initial || (prev?.membersV||0)!==(j.thread.membersV||0) || prev?.notificationsMuted!==j.thread.notificationsMuted)renderHead();
       if(initial && chatSkeleton) finishChatSkeleton();
-      else if(keepLatest && (initial || root.scrollHeight !== oldHeight)) C().scrollToLatest?.(true);
+      else restoreReadingPosition(id, reading);
       paintPill();
       markRead(id);
     }).catch(function(){if(initial&&current()){clearChatSkeleton();toast("Couldn’t load messages yet. Retrying…");}}).finally(function(){if(historyRequest===req)historyRequest=null;});
@@ -1375,15 +1399,20 @@
       if (Number.isFinite(at) && at > (known[low(name)] || 0)) known[low(name)] = at;
     });
   }
-  function paintReceipts(id) {
+  function captureReadingPosition(id) {
+    if (!threadVisible(id)) return;
+    return C().captureTranscriptPosition?.();
+  }
+  function restoreReadingPosition(id, reading) {
+    if (reading && threadVisible(id)) C().restoreTranscriptPosition?.(reading);
+  }
+  function paintReceipts(id, preserve = true) {
     var t = thread(id);
     if (S.cur !== id || !t || (t.kind !== "dm" && t.kind !== "group")) return;
     var mine = low((me() || {}).username), known = S.reads[id] || {};
     var rows = dmRows(id).filter(function(row) { return low(row.dataset.user) === mine; });
     var readers = new Map();
-    var follow = threadVisible(id) && C().isNearLatest?.();
-    var root = C().scrollRoot?.() || document.scrollingElement || document.documentElement;
-    var height = follow ? root.scrollHeight : 0;
+    var reading = preserve && captureReadingPosition(id);
     others(t).forEach(function(member) {
       var at = known[low(member.username)] || 0;
       for (var i = rows.length - 1; i >= 0 && at > 0; i--) {
@@ -1416,21 +1445,25 @@
         shown.map(function(member) { return av(member, 13); }).join("") +
         (extra ? '<span class="dmx-receipt-count">+' + extra + '</span>' : "") + '</span>';
     });
-    if (follow && root.scrollHeight !== height) C().scrollToLatest?.(true);
+    restoreReadingPosition(id, reading);
   }
-  document.addEventListener("mp-chat-older-dm",function(e){if(e.detail===S.cur)paintReceipts(e.detail);});
-  function threadVisible(id){var page=document.getElementById("journal");return !document.hidden&&S.mode==="dms"&&S.cur===id&&page&&page.classList.contains("on");}
+  document.addEventListener("mp-chat-older-dm",function(e){if(e.detail===S.cur)paintReceipts(e.detail, false);});
+  function threadVisible(id){var page=document.getElementById("journal");return !document.hidden&&!chatBackPending&&S.mode==="dms"&&S.cur===id&&page&&page.classList.contains("on");}
   // Walk the active timeline newest-first, skipping pending local bubbles.
   // Stop at the last acknowledged row instead of sorting history on every scroll.
   function visibleReadRow(id, through) {
     var list = chat?.querySelector(".chat-msgs");
     if (!list || list.getAttribute("aria-busy") === "true") return;
-    var vv=window.visualViewport, top=vv?.offsetTop||0;
-    var floor=Math.min(innerHeight,top+(vv?.height||innerHeight));
-    var header=pane?.querySelector(".dmx-head")?.getBoundingClientRect();
-    var dock=chat.querySelector(".chat-inputrow")?.getBoundingClientRect();
-    if(header?.height)top=Math.max(top,header.bottom);
-    if(dock?.height)floor=Math.min(floor,dock.top);
+    var view=C().transcriptVisibility?.();
+    if (!view) {
+      var vv=window.visualViewport, vtop=vv?.offsetTop||0;
+      view={
+        top:Math.max(vtop,pane?.querySelector(".dmx-head")?.getBoundingClientRect().bottom||0),
+        bottom:Math.min(vtop+(vv?.height||innerHeight),chat.querySelector(".chat-inputrow")?.getBoundingClientRect().top??innerHeight)
+      };
+    }
+    var top=view.top, floor=view.bottom;
+    if (floor <= top) return;
     for (var row=list.lastElementChild; row; row=row.previousElementSibling) {
       if(row.dataset.dm!==id || !row.dataset.id || row.dataset.id.startsWith("opt-") || !(+row.dataset.ts>0))continue;
       if(+row.dataset.ts<=through)return;
