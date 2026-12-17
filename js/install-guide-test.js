@@ -29,7 +29,8 @@
     html body #shop-grid .st-install[open] { padding-block: 0 5px; }
     html body #shop-grid .st-install[open] .a2hs { min-height: 70px; padding-block: 5px; gap: 12px; }
     .st-install[open] .a2hs-ico { width: 60px; height: 60px; flex: 0 0 60px; }
-    .st-install[open] .a2hs-ico img { display: block; width: 60px; height: 60px; border-radius: 13px; }
+    .st-install[open] .a2hs-ico img { display: block; width: 60px; height: 60px; border-radius: 13px;
+      clip-path: path("M30 0C43 0 50 0 55 5C60 10 60 17 60 30C60 43 60 50 55 55C50 60 43 60 30 60C17 60 10 60 5 55C0 50 0 43 0 30C0 17 0 10 5 5C10 0 17 0 30 0Z"); }
     .st-guide { padding-top: 0; }
     .st-guide-art { height: 116px; justify-items: center; transition: height 220ms cubic-bezier(.24,.72,.27,1); }
     .st-guide-art[data-step="1"] { height: 62px; }
