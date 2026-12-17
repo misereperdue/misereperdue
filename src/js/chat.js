@@ -3186,6 +3186,7 @@
        phase on viewport events (not after a debounce that can miss a quick open/close).
        Release stale focus only after the viewport is full again, never while typing. */
     var keyboardCloseTimer=0, keyboardDismiss=0, keyboardOpening=0, keepKeyboardUntil=0, lastSendPointer=-Infinity;
+    var pendingChatPlus=null;
     function ownsKeyboardMotion() {
       return iosAccessory && vv?.scale === 1 && composerVisible() && c.matches(".dmx-thread,.dmx-room");
     }
@@ -3253,6 +3254,18 @@
         settleChatDock();
       }
       qe();
+      if (pendingChatPlus) {
+        var attachmentMenu = pendingChatPlus;
+        // Release the transcript and restore its anchor before the menu
+        // captures the document's resting scroll position.
+        requestAnimationFrame(function () {
+          if (pendingChatPlus !== attachmentMenu) return;
+          pendingChatPlus = null;
+          if (restore && ownsKeyboardMotion() && !composerFocused() && !mpKeyboardHistory &&
+              attachmentMenu.lane === getComposerLane() && keyboardGap() <= 8 &&
+              Math.abs(fixedOrigin.getBoundingClientRect().top) <= 2) attachmentMenu.open();
+        });
+      }
     }
     var vv = window.visualViewport, dockSettleTimer = 0, dockHold = false, dockPin = false, dockClosingAt = 0, dockRestSamples = 0, chatPanel = a.closest("#journal");
     var iosAccessory = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -3357,7 +3370,7 @@
       }, dockClosingAt && performance.now() - dockClosingAt > 100 ? 90 : 180);
     }
     function releaseHiddenComposer() {
-      if (!composerVisible()) { cancelKeyboardOpening(); keyboardTopBar(false); }
+      if (!composerVisible()) { pendingChatPlus=null; cancelKeyboardOpening(); keyboardTopBar(false); }
       if (!composerVisible() && document.activeElement === a) {
         keepKeyboardUntil = 0;
         lastSendPointer = -Infinity;
@@ -3442,6 +3455,7 @@
     }
     rememberKeyboardFrame();
     a.addEventListener("focus", function () {
+      pendingChatPlus=null;
       topBarKeyboardPeak=topBarKeyboardGap=0;
       keyboardTopBar(false);
       clearTimeout(keyboardDismiss); keyboardDismiss = 0;
@@ -3488,6 +3502,7 @@
     if (chatPanel) composerVisibilityObserver.observe(chatPanel, {attributes:true,attributeFilter:["class"]});
     composerVisibilityObserver.observe(c, {attributes:true,attributeFilter:["class"]});
     kbWatch.signal.addEventListener("abort", function () {
+      pendingChatPlus=null;
       composerVisibilityObserver.disconnect();
       keyboardResize && keyboardResize.disconnect();
       mpKeyboardScrollClose(false);
@@ -3605,6 +3620,7 @@
       if (!a.isConnected) return;
       var to = getComposerLane();
       if (to === composerLane) return;
+      pendingChatPlus=null;
       var replyId = mpReplyDraft;
       if (replyId) setComposerReply(null, true);
       document.dispatchEvent(new Event("mp-chat-composer-leaving"));
@@ -4000,10 +4016,30 @@
       switchComposerLane();
       queueChatMedia(files, composerEpoch);
     });
-    (g && f && (
-      g &&
+    (g && f && (function () {
+        g.addEventListener("pointerdown",function (ev) {
+          if (ownsKeyboardMotion() && mpKeyboardHistory && composerFocused()) ev.preventDefault();
+        },{signal:kbWatch.signal});
+        document.addEventListener("pointerdown",function (ev) {
+          if (pendingChatPlus && !g.contains(ev.target)) pendingChatPlus=null;
+        },{capture:true,signal:kbWatch.signal});
+        document.addEventListener("keydown",function (ev) {
+          if (ev.key === "Escape") pendingChatPlus=null;
+        },{capture:true,signal:kbWatch.signal});
         g.addEventListener("click", function (ev) {
           ev.stopPropagation();
+          if (pendingChatPlus) { pendingChatPlus=null; return; }
+          if (ownsKeyboardMotion() && mpKeyboardHistory) {
+            // Native dismissal finishes before the menu takes its own
+            // scroll lock, which must never capture a moving viewport.
+            pendingChatPlus={lane:getComposerLane(),open:openPlus};
+            if (composerFocused()) a.blur();
+            return;
+          }
+          openPlus();
+        });
+        function openPlus() {
+          if (!composerVisible() || !g.isConnected) return;
           mpGpClearPreview();
           var row = g.parentNode, m = row.querySelector(".chat-plus-menu");
           function close() {
@@ -4076,7 +4112,8 @@
             });
           }
           document.addEventListener("pointerdown", out, !0); document.addEventListener("keydown", esc, !0); window.addEventListener("hashchange", close);
-        })),
+        }
+      })(),
       window.__olderScrollWired ||
         ((window.__olderScrollWired = !0),
         window.addEventListener(
