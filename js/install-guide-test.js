@@ -19,6 +19,11 @@
     indicator.append(button);
     return button;
   });
+  const marks = document.createElement("span");
+  marks.className = "st-indicator-marks";
+  marks.setAttribute("aria-hidden","true");
+  steps.forEach(()=>marks.append(document.createElement("i")));
+  indicator.append(marks);
   summary.after(indicator);
   pager.remove();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -37,20 +42,23 @@
   });
   const css = document.createElement("style");
   css.textContent = `
-    html body #shop-grid .st-install[open] { position: relative; padding-block: 0 5px; }
-    html body #shop-grid .st-install[open] .a2hs { min-height: 44px; padding-block: 5px; padding-inline-end: 86px; gap: 9px; }
+    html body #shop-grid .st-install[open] { position: relative; margin-top: 0; padding-block: 3px 9px; }
+    html body #shop-grid .st-install[open] .a2hs { min-height: 44px; padding-block: 5px; padding-inline-end: 70px; gap: 9px; }
     .st-install[open] .a2hs-ico { width: 32px; height: 32px; flex: 0 0 32px; }
     .st-install[open] .a2hs-ico img { display: block; width: 32px; height: 32px; border-radius: 7px;
       clip-path: path("M16 0C22.93 0 26.67 0 29.33 2.67C32 5.33 32 9.07 32 16C32 22.93 32 26.67 29.33 29.33C26.67 32 22.93 32 16 32C9.07 32 5.33 32 2.67 29.33C0 26.67 0 22.93 0 16C0 9.07 0 5.33 2.67 2.67C5.33 0 9.07 0 16 0Z"); }
-    .st-guide { padding-top: 0; }
-    .st-guide-indicator { position: absolute; inset-block-start: 0; inset-inline-end: 13px; height: 44px; display: flex; align-items: center; z-index: 1; }
+    .st-guide { padding-top: 5px; }
+    .st-guide-indicator { position: absolute; inset-block-start: 3px; inset-inline-end: 5px; height: 44px; display: flex; align-items: center; z-index: 1; }
     .st-install:not([open]) .st-guide-indicator { display: none; }
-    .st-guide-indicator button { appearance: none; width: 26px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
-    .st-guide-indicator button::after { content: ""; width: 5px; height: 5px; border-radius: 999px; background: currentColor; opacity: .38; }
-    .st-guide-indicator button[aria-current="step"]::after { width: 14px; opacity: 1; }
+    .st-guide-indicator button { appearance: none; width: 24px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+    .st-indicator-marks { position: absolute; top: 50%; left: 50%; width: max-content; display: flex; align-items: center; gap: 6px; transform: translate(-50%,-50%); pointer-events: none; color: var(--ink); }
+    .st-guide-indicator[data-page="1"] .st-indicator-marks { margin-left: -2px; }
+    .st-guide-indicator[data-page="3"] .st-indicator-marks { margin-left: 2px; }
+    .st-indicator-marks i { display: block; width: 5px; height: 5px; border-radius: 999px; background: currentColor; opacity: .38; }
+    .st-indicator-marks .on { width: 14px; opacity: 1; }
     .st-guide-indicator button:focus-visible { outline: 1px solid currentColor; outline-offset: -5px; border-radius: 8px; }
     .st-guide-art { height: 116px; justify-items: center; transition: height 220ms cubic-bezier(.24,.72,.27,1); }
-    .st-guide-art[data-step="1"] { height: 62px; }
+    .st-guide-art[data-step="1"] { height: 53px; }
     .st-safari-visual { display: block; max-width: min(100%, 310px); max-height: 128px; width: auto; height: auto; pointer-events: none; }
     .st-guide-art .st-safari-visual { align-self: center; margin-block: -7px; }
     @media (prefers-reduced-motion: reduce) { .st-guide-art { transition: none; } }
@@ -67,7 +75,9 @@
     card.querySelector(".st-guide-copy").textContent = copy;
     art.dataset.step = String(page + 1);
     art.replaceChildren(visuals[page]);
+    indicator.dataset.page = String(page + 1);
     dots.forEach((dot,index)=>{
+      marks.children[index].classList.toggle("on",index===page);
       if(index===page)dot.setAttribute("aria-current","step");
       else dot.removeAttribute("aria-current");
     });
