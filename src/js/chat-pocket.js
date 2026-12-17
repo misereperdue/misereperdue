@@ -5,35 +5,39 @@
   const tokenRE=/:mp_([a-z0-9_]{1,36}):/g;
   let nextPickerId=0, globeControl, globeObserver;
   const globeMounts=new Map();
-  // The keyboard face uses transparent cutouts rather than hard-coded background colors.
+  // Cutouts keep the miserable face readable in every composer tint.
   function face(id) {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="'+id+'"><rect width="24" height="24" fill="white"/><g class="mp-ep-eyes" fill="black"><ellipse cx="8.32" cy="9.22" rx="1.38" ry="1.57"/><ellipse cx="15.68" cy="9.22" rx="1.38" ry="1.57"/></g><path class="mp-ep-happy-eyes" d="M6.35 10C7.3 7.1 9.36 7.1 10.3 10 M13.7 10C14.64 7.1 16.7 7.1 17.65 10" fill="none" stroke="black" stroke-width="1.45" stroke-linecap="round"/><path class="mp-ep-mouth" fill="black"/><path class="mp-ep-teeth" fill="none" stroke="white" stroke-width="1.1" stroke-linecap="round" d="M5.55 14.55Q12 16.95 18.45 14.55"/></mask></defs><circle cx="12" cy="12" r="11.65" fill="currentColor" mask="url(#'+id+')"/></svg>';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="'+id+'"><rect width="24" height="24" fill="white"/><path d="M5.8 7.5 9.9 5.6 M14.1 5.6l4.1 1.9" fill="none" stroke="black" stroke-width="1.4" stroke-linecap="round"/><g class="mp-ep-gloom-eyes" fill="black"><ellipse cx="8" cy="10.4" rx="1.25" ry="1.55"/><ellipse cx="16" cy="10.4" rx="1.25" ry="1.55"/></g><path class="mp-ep-cry-eyes" d="m6.2 9.5 3.6 1.85-3.4 1.15 m11.4-3-3.6 1.85 3.4 1.15" fill="none" stroke="black" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/><path class="mp-ep-cheek-tears" d="M6.1 13.5c-.5.8-1.05 1.3-1.05 1.9a1.05 1.05 0 0 0 2.1 0c0-.6-.55-1.1-1.05-1.9Zm11.8 0c-.5.8-1.05 1.3-1.05 1.9a1.05 1.05 0 0 0 2.1 0c0-.6-.55-1.1-1.05-1.9Z" fill="black"/><path class="mp-ep-mouth" fill="black" stroke="black" stroke-width=".9" stroke-linejoin="round"/></mask></defs><circle cx="12" cy="12" r="11.65" fill="currentColor" mask="url(#'+id+')"/></svg>';
   }
-  const smileMouth=[4.1,13,7.7,14.2,16.3,14.2,19.9,13,19.9,16.4,16.35,20.15,12,20.15,7.65,20.15,4.1,16.4,4.1,13,4.1,13,4.1,13,4.1,13];
-  const excitedMouth=[3.7,12.75,7.7,12.8,16.3,12.8,20.3,12.75,20.3,17.2,16.45,21.1,12,21.1,7.55,21.1,3.7,17.2,3.7,12.75,3.7,12.75,3.7,12.75,3.7,12.75];
-  function mouthPath(a){return "M"+a.slice(0,2).join(" ")+"C"+a.slice(2,8).join(" ")+"C"+a.slice(8,14).join(" ")+"C"+a.slice(14,20).join(" ")+"C"+a.slice(20,26).join(" ")+"Z";}
+  const frown=[7.9,16.7,9.8,13.7,14.2,13.7,16.1,16.7,14,15.7,10,15.7,7.9,16.7];
+  const sob=[8.8,17.7,9.2,13.5,14.8,13.5,15.2,17.7,14.8,20.1,9.2,20.1,8.8,17.7];
   function paintFace(button,x){
-    button.querySelector(".mp-ep-mouth").setAttribute("d",mouthPath(smileMouth.map((v,i)=>v+(excitedMouth[i]-v)*x)));
-    button.querySelector(".mp-ep-teeth").style.opacity=1;
-    button.querySelector(".mp-ep-teeth").setAttribute("d","M5.55 "+(14.55-x*.28)+"Q12 "+(16.95-x*1.75)+" 18.45 "+(14.55-x*.28));
-    button.querySelector(".mp-ep-eyes").style.opacity=1-x;
-    button.querySelector(".mp-ep-happy-eyes").style.opacity=x;
+    const a=frown.map((v,i)=>v+(sob[i]-v)*x);
+    button.querySelector(".mp-ep-mouth").setAttribute("d","M"+a.slice(0,2).join(" ")+"C"+a.slice(2,8).join(" ")+"C"+a.slice(8,14).join(" ")+"Z");
+    button.querySelector(".mp-ep-gloom-eyes").style.opacity=1-x;
+    button.querySelector(".mp-ep-cry-eyes").style.opacity=x;
+    button.querySelector(".mp-ep-cheek-tears").style.opacity=x;
   }
-  const confettiVectors=[[-17,-12,-64],[-7,-19,52],[6,-20,109],[16,-13,-96],[19,2,87],[10,12,76],[-12,11,-106],[-19,1,45]];
-  function confetti(button){
-    button.querySelector(".mp-ep-confetti")?.remove();
-    const spray=document.createElement("span");spray.className="mp-ep-confetti";spray.setAttribute("aria-hidden","true");
-    button.append(spray);
-    const particles=confettiVectors.map(([x,y,angle],i)=>{
-      const fleck=document.createElement("i");spray.append(fleck);
-      return fleck.animate([
-        {transform:"translate(0,0) scale(.35)",opacity:0},
-        {transform:"translate("+x*.56+"px,"+y*.63+"px) rotate("+angle*.35+"deg) scale(1)",opacity:1,offset:.23},
-        {transform:"translate("+x+"px,"+y+"px) rotate("+angle+"deg) scale(.72)",opacity:.85,offset:.67},
-        {transform:"translate("+x*1.12+"px,"+(y+6)+"px) rotate("+angle*1.35+"deg) scale(.45)",opacity:0}
-      ],{duration:460+i%3*35,delay:i%2*14,easing:"cubic-bezier(.19,.64,.35,1)",fill:"both"}).finished;
+  function clearTears(button) {
+    const layer=button.querySelector(".mp-ep-tears");
+    if(!layer)return;
+    for(const animation of layer.getAnimations({subtree:true}))animation.cancel();
+    layer.remove();
+  }
+  function shedTears(button) {
+    clearTears(button);
+    const layer=document.createElement("span");layer.className="mp-ep-tears";layer.setAttribute("aria-hidden","true");
+    button.append(layer);
+    const drops=Array.from({length:6},(_,i)=>{
+      const side=i%2?1:-1, drop=document.createElement("i");layer.append(drop);
+      return drop.animate([
+        {transform:`translate(${side*4}px,1px) scale(.42)`,opacity:0},
+        {transform:`translate(${side*6}px,7px) scale(.85)`,opacity:.95,offset:.24},
+        {transform:`translate(${side*9}px,15px) scale(.88)`,opacity:.8,offset:.65},
+        {transform:`translate(${side*10}px,22px) scale(.62)`,opacity:0}
+      ],{duration:490+i%2*24,delay:70+Math.floor(i/2)*105+i%2*32,easing:"cubic-bezier(.34,.14,.66,1)",fill:"both"}).finished;
     });
-    Promise.allSettled(particles).then(()=>spray.remove());
+    Promise.allSettled(drops).then(()=>layer.remove());
   }
   // RGI sequences count as a single emoji, including flags, skin tones and families.
   let emojiMessage, graphemes;
@@ -55,7 +59,7 @@
   const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   function catalog() {
     if (ready) return ready;
-    ready=fetch(BASE+"catalog.json?v=78").then(r=>{
+    ready=fetch(BASE+"catalog.json?v=79").then(r=>{
       if(!r.ok)throw Error("emoji catalog");
       return r.json();
     }).then(data=>{
@@ -190,19 +194,43 @@
     const panel=document.createElement("section");panel.className="mp-ep-panel";panel.id=globe?"mp-globe-pocket-"+id:"mp-emoji-pocket";panel.hidden=true;panel.setAttribute("aria-label","Custom emoji picker");
     button.setAttribute("aria-controls",panel.id);
     button.dataset.noswipe="";panel.dataset.noswipe="";
-    panel.innerHTML='<div class="mp-ep-cats" aria-label="Emoji categories"></div><div class="mp-ep-grid" aria-label="Emoji collection"></div><p class="mp-ep-status" role="status" hidden></p>';
+    panel.innerHTML='<div class="mp-ep-cats" role="group" aria-label="Emoji categories"></div><div class="mp-ep-grid" aria-label="Emoji collection"></div><p class="mp-ep-status" role="status" hidden></p>';
     if(globe){globe.addButton(button);globe.toolbar.before(panel);}
     else{send.before(button);row.append(panel);}
     const cats=panel.querySelector(".mp-ep-cats"), grid=panel.querySelector(".mp-ep-grid"), status=panel.querySelector(".mp-ep-status");
-    const categories=["Recents","All","Style","Jewelry","Garage","Toronto & Sport","Objects","Drinks","Expressions","Lifestyle"];
-    for(const category of categories){
-      const b=document.createElement("button");b.type="button";b.dataset.category=category;b.setAttribute("aria-pressed",String(category==="Recents"));
-      const label=document.createElement("span");label.className="mp-cd-box";label.textContent=category;b.append(label);cats.append(b);
+    const categoryIcons=[
+      ["Recents"],["All"],
+      ["Vehicles","g_wagon","🚙"],["Style","birkin","👜"],["Jewelry","royal_oak","⌚"],
+      ["City & Sport","cn","🏙️"],["Objects","mavic","🛠️"],["Expressions","black_heart","🖤"],
+      ["Drink","fiji","💧"],["Lifestyles","bic","🔥"]
+    ];
+    const categories=categoryIcons.map(([category])=>category);
+    const categoryArt=[];
+    for(const [category,emoji,fallback] of categoryIcons){
+      const b=document.createElement("button");b.type="button";b.dataset.category=category;
+      b.setAttribute("aria-label",category);b.title=category;
+      b.setAttribute("aria-pressed",String(category==="Recents"));
+      const label=document.createElement("span");label.className="mp-cd-box";label.setAttribute("aria-hidden","true");
+      if(emoji){ label.textContent=fallback; categoryArt.push([label,emoji]); }
+      else label.innerHTML=category==="Recents"
+        ? '<svg viewBox="0 0 20 20" data-category-icon="recents" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6.1V10l2.5 1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        : '<svg viewBox="0 0 20 20" data-category-icon="all" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><rect x="3.2" y="3.2" width="5" height="5" rx="1.2"/><rect x="11.8" y="3.2" width="5" height="5" rx="1.2"/><rect x="3.2" y="11.8" width="5" height="5" rx="1.2"/><rect x="11.8" y="11.8" width="5" height="5" rx="1.2"/></svg>';
+      b.append(label);cats.append(b);
+    }
+    function paintCategoryArt() {
+      // Use the same sprite art as the picker, without adding another accessible name.
+      for(const [label,emoji] of categoryArt){
+        const item=ids.get(emoji);
+        if(!item||label.firstElementChild?.dataset.categoryEmoji===emoji)continue;
+        const icon=art(item);
+        icon.textContent="";icon.removeAttribute("role");icon.removeAttribute("aria-label");icon.removeAttribute("title");
+        icon.dataset.categoryEmoji=emoji;label.replaceChildren(icon);
+      }
     }
     let recents=readRecents(), cat="Recents", opened=false, faceFrame=0, faceValue=0;
     let sequence=0, motion, observer, resize, settleTimer, tabFrame=0, needsRecents=false;
     let seeking=null;
-    function smile(on,quiet){
+    function animateExpression(on,quiet){
       cancelAnimationFrame(faceFrame);
       const from=faceValue,to=on?1:0, start=performance.now();
       if(quiet||reduced()){faceValue=to;paintFace(button,to);return;}
@@ -265,6 +293,7 @@
       grid.style.setProperty("--ep-cell",Math.max(44,grid.clientWidth/cols)+"px");
     }
     function render() {
+      paintCategoryArt();
       sizeCells();
       // Adjacent categories are pre-laid in the same native horizontal rail.
       // The finger and momentum cross the seam without a DOM swap.
@@ -318,7 +347,8 @@
       // composer shell. Finish that handoff before independently resizing the shelf.
       const interruptPost=globe?.post&&!on&&globe.isMorphing?.();
       opened=on;
-      smile(on,quiet);
+      animateExpression(on,quiet);
+      if(!on)clearTears(button);
       if(globe&&on){
         if(globeControl&&globeControl!==handle)globeControl.close();
         globeControl=handle;
@@ -396,13 +426,9 @@
         (e.button==null||e.button===0)&&e.cancelable)e.preventDefault();
     }
     function togglePocket() {
-      if(!reduced()&&button.firstElementChild.animate){
-        button.firstElementChild.animate(
-          [{transform:"scale(1)"},{transform:"scale(.88)",offset:.18},{transform:"scale(1.19)",offset:.54},{transform:"scale(1)"}],
-          {duration:310,easing:"cubic-bezier(.24,.7,.29,1)"});
-        confetti(button);
-      }
-      set(!opened);
+      const on=!opened;
+      set(on);
+      if(on&&!reduced()&&button.firstElementChild.animate)shedTears(button);
     }
     let touch, lastHandledTouch=-Infinity;
     // Keep iOS focus through the native touch sequence itself. Preventing

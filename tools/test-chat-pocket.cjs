@@ -351,11 +351,12 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    }
  });
  await toggle.tap();
- const particles=toggle.locator(".mp-ep-confetti i");
+ const tears=toggle.locator(".mp-ep-tears i");
  if(!process.env.MP_REDUCE){
-   assert.equal(await particles.count(),8);
-   assert.deepEqual(await particles.evaluateAll(els=>[...new Set(els.map(el=>getComputedStyle(el).backgroundColor))]),["rgb(255, 255, 255)"],"Chats confetti is white");
- }
+   assert.equal(await tears.count(),6,'opening starts a downward tear sequence');
+   assert.deepEqual(await tears.evaluateAll(els=>[...new Set(els.map(el=>getComputedStyle(el).backgroundColor))]),["rgb(255, 255, 255)"],"tears match the Chats face");
+ }else assert.equal(await tears.count(),0,'reduced motion uses the static crying face');
+ assert.equal(await toggle.locator('.mp-ep-confetti').count(),0);
  const smooth=await p.evaluate(()=>window.__epScrollCalls.filter(args=>args[0]?.behavior==='smooth').length);
  assert.equal(smooth,0,'the picker must not ask iOS to scroll the page under the open keyboard');
  const motionTargets=await p.evaluate(()=>window.__backMotions.filter(x=>x.node.matches('#chat>.chat-msgs')).length);
@@ -365,8 +366,13 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await field.evaluate(e=>document.activeElement===e),true,'sparkle keeps the message field focused');
  await panel.waitFor({state:'visible'});
  assert.equal(await panel.locator('.mp-ep-search,input[type=search]').count(),0,'the category strip is the only way to browse');
- assert.equal(await panel.locator('.mp-ep-cats button').first().innerText(),'Recents');
+ const categoryNames=['Recents','All','Vehicles','Style','Jewelry','City & Sport','Objects','Expressions','Drink','Lifestyles'];
+ assert.deepEqual(await panel.locator('.mp-ep-cats button').evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),categoryNames);
+ assert.equal(await panel.locator('.mp-ep-cats button').first().locator('svg[data-category-icon="recents"]').count(),1);
+ assert.equal(await panel.locator('.mp-ep-cats button').first().innerText(),'','Recents is visually a clock, not text');
  await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section="All"] button').length>=62);
+ assert.equal(await panel.locator('.mp-ep-cats [data-category-emoji]').count(),8);
+ assert.equal(await panel.locator('.mp-ep-cats [data-category="Vehicles"] .mp-ep-art').getAttribute('data-category-emoji'),'g_wagon');
  assert.equal(await panel.locator('.mp-ep-section[data-section="All"] button').count(),82,'the latest six append without replacing existing emoji');
  const recentsTab=panel.getByRole('button',{name:'Recents',exact:true});
  const recentsSection=panel.locator('[data-section="Recents"]');
@@ -409,7 +415,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await p.waitForTimeout(260);
  await p.waitForFunction(()=>document.querySelector("#chat .chat-inputbar textarea").clientHeight===36);
  const widths=await panel.locator('.mp-ep-grid').evaluate(el=>{
-   const g=el.querySelector('[data-section="Garage"]'), n=g.nextElementSibling;
+   const g=el.querySelector('[data-section="Vehicles"]'), n=g.nextElementSibling;
    return {span:n.offsetLeft-g.offsetLeft, cells:Math.ceil(g.children.length/2)*g.firstElementChild.offsetWidth, art:g.querySelector('.mp-ep-art').offsetWidth};
  });
  assert.ok(Math.abs(widths.span-widths.cells)<8,'short categories use only their artwork columns, not a blank page: '+JSON.stringify(widths));
@@ -430,29 +436,29 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  const trayBox=await panel.boundingBox();
  assert.ok(m1.y+m1.height<=trayBox.y-4,'last bubble fully clears the tray: '+JSON.stringify([m1,trayBox]));
  assert.equal(await panel.getByRole('button',{name:/incense/i}).count(),0);
- assert.equal(await panel.getByRole('button',{name:'Garage'}).locator('.mp-cd-box').count(),1,'category reuses checkout material');
- const garage=panel.getByRole('button',{name:'Garage',exact:true});
+ assert.equal(await panel.getByRole('button',{name:'Vehicles'}).locator('.mp-cd-box').count(),1,'category reuses checkout material');
+ const garage=panel.getByRole('button',{name:'Vehicles',exact:true});
  await garage.click();
- const garageTiles=panel.locator('.mp-ep-section[data-section="Garage"] [data-emoji]');
+ const garageTiles=panel.locator('.mp-ep-section[data-section="Vehicles"] [data-emoji]');
  assert.equal(await garageTiles.count(),16);
  const keyTypes=['maybach_key','bmw_key','porsche_key','range_rover_key','rolls_royce_key','bentley_key'];
  for(const k of keyTypes)assert.equal(await garageTiles.filter({has:p.locator('.mp-ep-art')}).evaluateAll((items,id)=>items.filter(e=>e.dataset.emoji===id).length,k),1);
  assert.equal(await p.evaluate(()=>window.MPChatEmoji.encode(String.fromCharCode(0xe14c,0xe14d,0xe14e,0xe14f,0xe150,0xe151))),
    ':mp_maybach_key::mp_bmw_key::mp_porsche_key::mp_range_rover_key::mp_rolls_royce_key::mp_bentley_key:');
  const savedBeforeKey=await field.inputValue();
- await panel.locator('[data-section="Garage"] [data-emoji="bentley_key"]').click();
+ await panel.locator('[data-section="Vehicles"] [data-emoji="bentley_key"]').click();
  assert.ok((await field.evaluate(e=>window.MPChatEmoji.encode(e.value))).includes(':mp_bentley_key:'),'the sixth key inserts from the new sprite');
  await field.fill(savedBeforeKey);
- const sport=panel.getByRole('button',{name:'Toronto & Sport',exact:true});
- assert.equal(await panel.locator('[data-section="Toronto & Sport"]').getByRole('button',{name:'Yorkdale Mall',exact:true}).count(),1,'Yorkdale belongs to Toronto & Sport');
+ const sport=panel.getByRole('button',{name:'City & Sport',exact:true});
+ assert.equal(await panel.locator('[data-section="City & Sport"]').getByRole('button',{name:'Yorkdale Mall',exact:true}).count(),1,'Yorkdale belongs to City & Sport');
  await p.waitForTimeout(580);
  await panel.locator('.mp-ep-grid').evaluate(el=>{
-   const next=el.querySelector('[data-section="Toronto & Sport"]');
+   const next=el.querySelector('[data-section="Vehicles"]').nextElementSibling;
    el.scrollLeft+=next.getBoundingClientRect().left-el.getBoundingClientRect().left;
  });
- await p.waitForFunction(()=>document.querySelector('.mp-ep-cats [aria-pressed="true"]')?.dataset.category==='Toronto & Sport');
- assert.equal(await sport.getAttribute('aria-pressed'),'true','swiping past the end follows into the next category');
- assert.equal(await p.evaluate(()=>document.querySelector('[data-section="Toronto & Sport"] .mp-ep-art')
+ await p.waitForFunction(()=>document.querySelector('.mp-ep-cats [aria-pressed="true"]')?.dataset.category==='Style');
+ assert.equal(await panel.getByRole('button',{name:'Style',exact:true}).getAttribute('aria-pressed'),'true','swiping past Vehicles highlights Style');
+ assert.equal(await p.evaluate(()=>document.querySelector('[data-section="City & Sport"] .mp-ep-art')
    .getAnimations().length),0,'crossing a category seam never animates or scales the artwork');
  // Dismiss, reverse the animation, and finish at the same dock position.
  await toggle.tap();
@@ -480,13 +486,13 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    grid.querySelector('[data-section="All"]').getBoundingClientRect().left>=grid.getBoundingClientRect().right-1
  ),'All tiles do not spill into the Recents viewport');
  if(process.env.MP_EP_RECENT_SHOTS)await panel.screenshot({path:'/tmp/recents-filled-'+process.env.MP_THEME+'.png'});
- const cruiser=panel.locator('[data-section="Garage"]').getByRole('button',{name:'Toronto Police cruiser',exact:true});
- assert.equal(await cruiser.count(),1,'the cruiser belongs to Garage');
+ const cruiser=panel.locator('[data-section="Vehicles"]').getByRole('button',{name:'Toronto Police cruiser',exact:true});
+ assert.equal(await cruiser.count(),1,'the cruiser belongs to Vehicles');
  await field.fill('see you tonight ');
  await garage.click();
  await cruiser.click();
  await sport.click();
- await panel.locator('[data-section="Toronto & Sport"]').getByRole('button',{name:'Yorkdale Mall',exact:true}).click();
+ await panel.locator('[data-section="City & Sport"]').getByRole('button',{name:'Yorkdale Mall',exact:true}).click();
  const draft=await field.inputValue();
  if(await field.evaluate(e=>e.classList.contains('mp-ep-font'))){
    assert.ok(draft.includes(String.fromCharCode(0xe13d,0xe14b)),'new bitmap glyphs are appended, never reindexed');

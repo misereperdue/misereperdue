@@ -69,7 +69,7 @@ const server=http.createServer((req,res)=>{
     assert.ok(Math.abs(parseFloat(result.card[0].ends)-result.height)<1,"no height jump after the focus morph");
    }
    const mouth=trigger.locator(".mp-ep-mouth");
-   await trigger.locator(".mp-ep-teeth").evaluate(el=>{if(Number(el.style.opacity)<.95)throw Error("Closed face must be smiling");});
+   assert.equal(await trigger.locator(".mp-ep-gloom-eyes").evaluate(el=>Number(el.style.opacity)),1,"closed face is gloomy");
    const normal=await mouth.getAttribute("d");
    assert.ok(normal&&!normal.includes("NaN"));
    const media=page.getByRole("button",{name:reply?"Add a photo or video":"Add photos or videos",exact:true});
@@ -90,13 +90,19 @@ const server=http.createServer((req,res)=>{
    await trigger.click();
    const panel=page.locator(".fd-compose .mp-ep-panel");await panel.waitFor();
    assert.equal(await panel.locator('button[data-category="Recents"]').getAttribute("aria-pressed"),"true");
+   assert.deepEqual(await panel.locator('.mp-ep-cats button').evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),
+     ['Recents','All','Vehicles','Style','Jewelry','City & Sport','Objects','Expressions','Drink','Lifestyles']);
+   assert.equal(await panel.locator('.mp-ep-cats [data-category-emoji]').count(),8);
+   assert.equal(await panel.getByRole('button',{name:'Recents',exact:true}).locator('svg[data-category-icon="recents"]').count(),1);
+
    await page.waitForFunction(prev=>document.querySelector(".mp-ep-mouth")?.getAttribute("d")!==prev,normal);
-   const bits=trigger.locator(".mp-ep-confetti i");
-   assert.equal(await bits.count(),reduced?0:8,"tap throws one bounded burst unless reduced motion is enabled");
+   const bits=trigger.locator(".mp-ep-tears i");
+   assert.equal(await bits.count(),reduced?0:6,"opening has six falling tears unless reduced motion is enabled");
    if(process.env.MP_FACE_SHOTS){await page.waitForTimeout(105);await page.screenshot({path:"/tmp/mp-face-"+theme+"-"+reply+"-pop.png"});}
-   if(!reduced)assert.equal(await bits.evaluateAll(els=>[...new Set(els.map(e=>getComputedStyle(e).backgroundColor))].join()),await media.locator("svg").evaluate(el=>getComputedStyle(el).color),"Globe confetti matches its gray media tint");
-   await trigger.locator(".mp-ep-confetti").waitFor({state:"detached"});
-   assert.equal(await trigger.locator(".mp-ep-happy-eyes").evaluate(e=>Number(e.style.opacity)),1);
+   if(!reduced)assert.ok(await bits.first().evaluate(el=>el.getAnimations()[0].effect.getKeyframes().at(-1).transform.includes("22px")),"tears travel downward");
+   if(!reduced)assert.equal(await bits.evaluateAll(els=>[...new Set(els.map(e=>getComputedStyle(e).backgroundColor))].join()),await media.locator("svg").evaluate(el=>getComputedStyle(el).color),"Globe tears match its gray media tint");
+   await trigger.locator(".mp-ep-tears").waitFor({state:"detached"});
+   assert.equal(await trigger.locator(".mp-ep-cry-eyes").evaluate(e=>Number(e.style.opacity)),1);
    assert.equal(await trigger.getAttribute("aria-expanded"),"true");
    assert.equal(await trigger.locator("svg").evaluate(el=>getComputedStyle(el).color),await media.locator("svg").evaluate(el=>getComputedStyle(el).color),"expanded picker keeps the media tint");
    const grid=panel.locator(".mp-ep-grid");assert.ok(parseFloat(await grid.evaluate(e=>getComputedStyle(e).borderRadius))>0);

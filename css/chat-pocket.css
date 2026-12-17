@@ -10,19 +10,22 @@
 .mp-ep-trigger svg{width:17px;height:17px;fill:currentColor;position:relative;z-index:1}
 [data-theme="light"] #chat .mp-ep-trigger{color:#000}
 #chat .mp-ep-trigger svg{translate:2px 0}
-.mp-ep-confetti{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:2}
-.mp-ep-confetti i{position:absolute;left:-1.5px;top:-2px;width:3px;height:5px;border-radius:1px;background:currentColor}
-.mp-ep-confetti i:nth-child(3n){border-radius:50%;height:3px}
-#chat .mp-ep-confetti{color:#fff}
-.fd-compose .mp-ep-confetti{color:var(--fd-soft,currentColor)}
-[data-theme="light"] #chat .mp-ep-confetti i{box-shadow:0 0 0 .5px rgb(0 0 0 / .2)}
+/* Tear drops start at the eyes and fall under the button, never taking focus. */
+.mp-ep-tears{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:2}
+.mp-ep-tears i{position:absolute;top:0;left:-1.5px;width:3px;height:5px;border-radius:52% 52% 65% 65% / 72% 72% 42% 42%;background:currentColor}
+#chat .mp-ep-tears{translate:2px 0}
+.fd-compose .mp-ep-tears{color:var(--fd-soft,currentColor)}
+[data-theme="light"] #chat .mp-ep-tears i{box-shadow:0 0 0 .5px rgb(0 0 0 / .2)}
+@media(prefers-reduced-motion:reduce){.mp-ep-tears{display:none}}
 .mp-ep-panel{position:absolute;inset:auto 0 calc(100% + 9px);z-index:2;box-sizing:border-box;padding:5px 7px 7px;border:0;border-radius:var(--r-4);background-color:color-mix(in srgb,var(--bg) 96%,var(--ink));background-image:var(--lg-sheen);box-shadow:var(--lg-shadow),inset 0 1px 0 var(--nv-rim,rgba(255,255,255,.16));color:var(--ink);font-family:var(--font)}
 .mp-ep-panel [hidden],.mp-ep-panel[hidden]{display:none!important}
 .mp-ep-cats{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;min-width:0;overscroll-behavior-x:contain}
 .mp-ep-cats::-webkit-scrollbar,.mp-ep-grid::-webkit-scrollbar{display:none}
 .mp-ep-cats button,.mp-ep-grid button{background:none;border:0;color:var(--ink);cursor:pointer;padding:0;text-decoration:none}
-.mp-ep-cats button{flex:none;min-height:40px;font:650 12px/1 var(--font);color:var(--muted);transition:color 180ms ease;outline-offset:-3px;padding:0 1px}
-.mp-ep-cats .mp-cd-box{transition:background-color 180ms ease;min-height:28px;min-width:0;padding:2px var(--s-2);align-items:center;white-space:nowrap;line-height:1}
+.mp-ep-cats button{display:grid;place-items:center;flex:0 0 38px;min-height:40px;font:17px/1 var(--font);color:var(--muted);transition:color 180ms ease;outline-offset:-3px}
+.mp-ep-cats .mp-cd-box{transition:background-color 180ms ease;height:28px;width:36px;min-width:0;padding:0;align-items:center;line-height:1}
+.mp-ep-cats .mp-cd-box > :is(svg,.mp-ep-art){display:block;width:21px;height:21px;flex:none;pointer-events:none}
+.mp-ep-cats .mp-cd-box > svg{width:19px;height:19px}
 .mp-ep-cats button[aria-pressed=true]{color:var(--ink)}
 .mp-ep-cats button[aria-pressed=true] .mp-cd-box{background:color-mix(in srgb,var(--ink) 13%,transparent)}
 .mp-ep-grid{display:flex;position:relative;align-items:stretch;height:96px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
@@ -50,9 +53,9 @@
 .fd-compose .mp-ep-grid{order:0;height:102px;padding-block:5px;border-radius:var(--r-3);background:color-mix(in srgb,var(--ink) 5%,transparent);box-sizing:border-box}
 .fd-compose .mp-ep-section{grid-template-rows:repeat(2,44px)}
 .fd-compose .mp-ep-grid .mp-ep-art{width:35px;height:35px}
-.fd-compose .mp-ep-cats{order:1;gap:6px;margin:0;mask-image:linear-gradient(90deg,#000 calc(100% - 12px),transparent)}
-.fd-compose .mp-ep-cats button{min-height:36px;font-size:11px;font-weight:650;padding:0}
-.fd-compose .mp-ep-cats .mp-cd-box{height:auto;min-height:26px;padding:0 10px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:none}
+.fd-compose .mp-ep-cats{order:1;gap:6px;margin:0}
+.fd-compose .mp-ep-cats button{min-height:36px}
+.fd-compose .mp-ep-cats .mp-cd-box{height:28px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:none}
 .fd-compose .mp-ep-cats button[aria-pressed=true] .mp-cd-box{background:color-mix(in srgb,var(--ink) 14%,transparent)}
 .fd-compose .mp-ep-status{order:2}
 /* Use the media tools' actual box and tint. The filled circle needs a
