@@ -72,3 +72,5 @@ The picker always opens at Recents, including on a fresh account with no recent 
 The 74-v3 chat-history source pack adds 13 assets to the already-live 62, keeping the separately shipped cruiser. Verify 75 tiles, both sides of the fifth-atlas boundary, frozen prior glyphs, and mixed older/new picks serializing in the same DM.
 
 The 75-image chat-history source pack updates the Cuban chain and Diamond grillz in place, so earlier messages use the new art at the same IDs. Yorkdale is appended at U+E14B; verify 76 total, both existing tokens still resolve, and a mixed cruiser/Yorkdale message stays in its DM.
+
+With `MP_EP_INLINE=1`, verify CN Tower, Rogers Centre and Yorkdale share a baseline with native emoji; narrow sprites advance by their visible width rather than a square while keeping their displayed size. Atlas pixels and picker spacing do not change. Check the native composer’s narrow glyphs and text line spacing as well.

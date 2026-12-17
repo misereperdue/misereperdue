@@ -72,7 +72,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
   if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
   else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
-  else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[...Array.from({length:process.env.MP_LONG_HISTORY?38:0},(_,i)=>({id:'old-'+i,text:'Earlier message '+i,user:i%2?'other':'tester',ts:Date.now()-(40-i)*60000})),...(process.env.MP_EP_CLAMP?emojiCases.map((msg,i)=>({...msg,user:'tester',ts:Date.now()-8000+i*1000})):[]),...(process.env.MP_EP_SIZE?emojiSizes.map((msg,i)=>({...msg,user:i%2?'other':'tester',ts:Date.now()-12500+i*1000})):[]),...wrapFixture.map((m,i)=>({...m,ts:Date.now()-16000+i*1000})),{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
+  else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[...Array.from({length:process.env.MP_LONG_HISTORY?38:0},(_,i)=>({id:'old-'+i,text:'Earlier message '+i,user:i%2?'other':'tester',ts:Date.now()-(40-i)*60000})),...(process.env.MP_EP_CLAMP?emojiCases.map((msg,i)=>({...msg,user:'tester',ts:Date.now()-8000+i*1000})):[]),...(process.env.MP_EP_SIZE?emojiSizes.map((msg,i)=>({...msg,user:i%2?'other':'tester',ts:Date.now()-12500+i*1000})):[]),...wrapFixture.map((m,i)=>({...m,ts:Date.now()-16000+i*1000})),...(process.env.MP_EP_INLINE?[{id:'inline-emojis',text:'🎾:mp_cn::mp_rogers::mp_yorkdale: :mp_scale::mp_bic::mp_candle:',user:'tester',ts:Date.now()-1000}]:[]),{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
   else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
 
@@ -117,6 +117,25 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await dm.tap();
  await p.locator('#chat.dmx-thread [data-id="dm-1"]').waitFor();
  await p.waitForFunction(()=>!document.querySelector('.dmx-history-skeleton,.dmx-open-proxy'));
+ if(process.env.MP_EP_INLINE){
+   const text=p.locator('[data-id="inline-emojis"] .chat-text');
+   await text.locator('.mp-ep-art').last().waitFor();
+   const nodes=await text.locator('.mp-ep-art').evaluateAll(arts=>arts.map(a=>{
+     const bounds=a.getBoundingClientRect(),sprite=getComputedStyle(a,'::after');
+     return {id:a.getAttribute('aria-label'),left:bounds.left,y:bounds.top,w:bounds.width,h:bounds.height,sprite:sprite.width};
+   }));
+   assert.equal(nodes.length,6);
+   assert.ok(nodes[0].w<nodes[1].w*.45,'the narrow CN Tower does not occupy an oversized square');
+   assert.ok(nodes[4].w<nodes[3].w*.7,'the slim lighter does not add excess blank space');
+   assert.equal(nodes[0].y,nodes[1].y,'Toronto landmarks use the same visual line');
+   assert.equal(nodes[0].y,nodes[2].y,'Yorkdale shares the same visual line');
+   assert.equal(nodes[0].sprite,nodes[1].sprite,'shorter advances never shrink the artwork');
+   assert.ok(Math.abs(nodes[0].left+nodes[0].w-nodes[1].left)<1,'adjacent tokens stay directly next to each other');
+   if(process.env.MP_EMOJI_SHOTS)await text.locator('..').screenshot({path:'/tmp/mp-inline-'+process.env.MP_THEME+'.png'});
+   assert.deepEqual(errors,[]);
+   console.log('PASS: inline emoji widths, visual line and uninterrupted mixed run');
+   await browser.close();return;
+ }
  if(process.env.MP_CHAT_WRAP){
    const measure=id=>p.locator(`[data-id="${id}"] .chat-text`).evaluate(text=>{
      const range=document.createRange();range.selectNodeContents(text);
