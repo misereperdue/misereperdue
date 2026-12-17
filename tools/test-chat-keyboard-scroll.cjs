@@ -101,8 +101,11 @@ async function run(browser, url, colorScheme) {
       for(const frame of frames){
         const requestedAt=performance.now();
         fixtureKeyboard(...(Array.isArray(frame)?frame:[frame]));
+        // Capture the transition start at the event; a headless WebKit
+        // paint can be delayed past the shorter-keyboard recovery timer.
+        const retractStarted=document.querySelector('#chat').classList.contains('is-keyboard-retracting');
         await new Promise(done=>requestAnimationFrame(done));
-        result.push({height:visualViewport.height,clock:Math.round(performance.now()),sinceEvent:Math.round(performance.now()-requestedAt),
+        result.push({height:visualViewport.height,clock:Math.round(performance.now()),sinceEvent:Math.round(performance.now()-requestedAt),retractStarted,
           history:MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'),
           header:(()=>{const el=document.querySelector('#chat.dmx-thread>.dmx-pane>.dmx-head,#chat.dmx-room>.dmx-room-nav');return el?{visibility:getComputedStyle(el).visibility,top:el.getBoundingClientRect().top}:null;})(),
           retracting:document.querySelector('#chat').classList.contains('is-keyboard-retracting'),
@@ -327,7 +330,7 @@ async function run(browser, url, colorScheme) {
     assert.ok(await input.evaluate(el=>document.activeElement===el));
     const nativeDoneHeights=[550,680,770,810];
     const nativeStart=await keyboardFrame(nativeDoneHeights[0]);
-    assert.ok(nativeStart.retracting && nativeStart.header.visibility==='visible',
+    assert.ok(nativeStart.retractStarted && nativeStart.header.visibility==='visible',
       'native Done enters the same visible retraction transition before blur');
     const nativeDoneFrames=[nativeStart,...await keyboardFrames(nativeDoneHeights.slice(1))];
     for(const [i,frame] of nativeDoneFrames.entries()){
