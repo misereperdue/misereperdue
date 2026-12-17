@@ -80,3 +80,5 @@ With `MP_EP_INLINE=1`, verify CN Tower, Rogers Centre and Yorkdale share a basel
 Globe custom emoji: run `node tools/test-globe-emoji.cjs` with Playwright installed (optionally `MP_ENGINE=webkit`). The offline fixture checks post and reply pickers, missing @/# tools, caret focus, shared Recents, inline rendering with mentions/tags, wire length limits, and failed-send draft restoration in light and dark. The Chats picker is covered separately by `tools/test-chat-pocket.cjs`.
 
 Globe post morph regression: the collapsed-to-emoji tap must fully measure the open picker in the card’s single height animation; focus must move the toolbar without staggered delays. The Globe fixture checks both paths, interruption, and reduced motion.
+
+Car key extension: Garage and All include Maybach, BMW, Porsche, Range Rover, Rolls-Royce, and Bentley at U+E14C–U+E151. The Chats fixture checks all six named entries and mappings, and inserts Bentley from the sixth atlas. Preserve all previous IDs, glyph positions, and art when extending the pack.
