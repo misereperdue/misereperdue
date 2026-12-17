@@ -21,3 +21,7 @@ Globe’s post and reply composers share the custom emoji catalog and Recents wi
 Chat drafts preview photos and videos in a bottom-left stack above the composer. Each keeps its original proportions. Swipe or use the arrow keys to browse; the small × removes just the active attachment. Drafts and the selected attachment follow their conversation.
 
 Globe posts and replies both have media, custom emoji, and GIF controls. Music is post-only. New polls are no longer offered in the composer, but previously published polls remain available.
+
+### Custom emoji pack
+
+Chat and both Globe composers offer the 105 assets in `Emojis-105.zip`, grouped by type within the existing tabs. Emoji IDs and font slots are stable: the 33 Division cruiser keeps its existing slot, and retired emoji can still render in message history but are not offered in categories or Recents.
