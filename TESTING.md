@@ -105,3 +105,12 @@ Globe toolbar: the shared composer fixture verifies the selected category grows 
 Run `tools/test-globe-song-sheet.cjs` in mobile WebKit and Chromium. The sheet fits an empty or short list, shows up to four songs before scrolling, and grows or shrinks as search, loading and errors replace recents. With the simulated keyboard open, confirm the sheet stays within the visual viewport.
 
 Run `tools/test-vip-product-motion.cjs` with WebGL in Chromium: the Shop VIP card holds its opening pose for the same idle delay as Stars and Mask, eases to its default pitch after a drag and then resumes spinning. Reduce Motion disables automatic rotation without disabling drag. The checkout preview keeps its independent rotation behavior.
+
+### Large media draft (do not deploy without Worker and storage guard)
+Run `node --test tools/test-media-200mb.cjs`. Chat and Globe add up original
+attachment bytes, including pending draft uploads, before sending. Keep the
+existing attachment layouts and limits. The paired Worker test writes a
+200,000,000-byte synthetic file in local R2 and verifies byte-range playback.
+Before releasing, test Add media, paste, removing a pending upload, and
+sending a mixed batch on iPhone. Pause uploads before the shared allowance is
+exhausted; never delete previously sent media to stay in budget.

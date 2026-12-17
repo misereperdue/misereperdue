@@ -545,17 +545,6 @@
       return { data: c.toDataURL("image/jpeg", 0.85), hash: hash };
     });
   }
-  /* videos go up as they are, within the upload limit (20 MB for VIP, 8 MB otherwise) */
-  function readVideo(file) {
-    return new Promise(function (res, rej) {
-      var u = me(), mb = u && (u.member || u.owner) ? 20 : 8;
-      if (file.size > mb * 1024 * 1024) return rej(new Error("Videos can be up to " + mb + " MB" + (mb < 20 ? " (20 MB with VIP)" : "")));
-      var fr = new FileReader();
-      fr.onerror = function () { rej(new Error("Couldn't read that video")); };
-      fr.onload = function () { res(String(fr.result || "")); };
-      fr.readAsDataURL(file);
-    });
-  }
   function upload(dataUrl, kind, ph) {
     var body = { dataUrl: dataUrl, kind: kind || "image" };
     ph && (body.ph = ph);
@@ -1374,21 +1363,38 @@
     f.addEventListener("focusout", function () { setTimeout(refresh, 150); });
     pick.addEventListener("click", function () { file.click(); });
     file.addEventListener("change", function () {
-      [].slice.call(file.files || []).slice(0, maxPh - photos.length).forEach(function (fl) {
-        var ph = { id: null, pending: true, el: el("div", "fd-c-th is-busy") };
+      var files = Array.from(file.files || []);
+      var uploads = window.MPChat?.media;
+      if (uploads && !uploads.fits(files,photos)) {
+        toast(uploads.notice);
+        file.value = "";
+        return;
+      }
+      files.slice(0, maxPh - photos.length).forEach(function (fl) {
+        var ph = { id: null, pending: true, uploadBytes: fl.size, el: el("div", "fd-c-th is-busy") };
         var x = btn("fd-c-th-x", I.close, "Remove photo");
-        x.addEventListener("click", function () { photos = photos.filter(function (q) { return q !== ph; }); ph.el.remove(); refresh(); });
+        x.addEventListener("click", function () { photos = photos.filter(function (q) { return q !== ph; }); if(ph.url)URL.revokeObjectURL(ph.url); ph.el.remove(); refresh(); });
         ph.el.appendChild(x); thumbs.appendChild(ph.el); photos.push(ph); refresh();
         var vid = /^video\//.test(fl.type || "");
         /* the thumbnail shows at once from the file itself, while it's compressed and sent */
         if (!vid && window.URL && URL.createObjectURL) { ph.url = URL.createObjectURL(fl); ph.el.style.backgroundImage = "url(" + ph.url + ")"; }
-        (vid ? readVideo(fl).then(function (d) {
-          var pv = el("video", "fd-c-th-v"); pv.muted = true; pv.playsInline = true; pv.setAttribute("playsinline", ""); pv.preload = "metadata"; pv.src = URL.createObjectURL(fl) + "#t=0.1";
+        if (vid) {
+          var pv = el("video", "fd-c-th-v"); pv.muted = true; pv.playsInline = true; pv.setAttribute("playsinline", ""); pv.preload = "metadata";
+          ph.url=URL.createObjectURL(fl); pv.src=ph.url+"#t=0.1";
           ph.el.insertBefore(pv, x); ph.el.classList.add("is-vid");
-          return upload(d, "video");
-        }) : readPhoto(fl).then(function (d) { return upload(d.data, "image", d.hash); })).then(function (id) {
+        }
+        var active = function () { return photos.includes(ph) && f.isConnected; };
+        var sending = vid ? (uploads ? uploads.upload(fl,active).then(function(d){return d.id;}) :
+          Promise.reject(new Error("Reload to upload videos."))) :
+          readPhoto(fl).then(function (d) { if(active())return upload(d.data, "image", d.hash); });
+        sending.then(function (id) {
+          if (!active()) return;
           ph.id = id; ph.pending = false; ph.el.classList.remove("is-busy"); refresh();
-        }).catch(function (e) { toast(e && e.message ? e.message : "Upload failed"); photos = photos.filter(function (q) { return q !== ph; }); ph.el.remove(); refresh(); });
+        }).catch(function (e) {
+          if (!active()) return;
+          toast(e && e.message ? e.message : "Upload failed"); if(ph.url)URL.revokeObjectURL(ph.url);
+          photos = photos.filter(function (q) { return q !== ph; }); ph.el.remove(); refresh();
+        });
       });
       file.value = "";
     });

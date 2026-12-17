@@ -244,8 +244,10 @@
       var did = i();
       did && (a["X-Device-Id"] = did);
     } catch (e) {}
+    const binaryMedia = n.media && n.body instanceof Blob;
+    if (binaryMedia) a["Content-Type"] = "application/octet-stream";
     var r = null,
-      o = { method: n.method || "GET", headers: a, body: n.body ? JSON.stringify(n.body) : void 0 };
+      o = { method: n.method || "GET", headers: a, body: binaryMedia ? n.body : n.body ? JSON.stringify(n.body) : void 0 };
     if (n.priority === "low") o.priority = "low";
     try {
       if(n.signal){o.signal=n.signal;}
@@ -256,7 +258,7 @@
             try {
               i.abort();
             } catch (e) {}
-          }, 2e4)));
+          }, n.media ? 120000 : 2e4)));
       }
     } catch (e) {}
     function c() {
@@ -279,6 +281,43 @@
         throw (c(), !n.quiet && e && !e.status && Mt(!0), e);
       },
     );
+  }
+  const MEDIA_SEND_BYTES = 200_000_000;
+  const MEDIA_SEND_NOTICE = "Photos and videos can total up to 200 MB per send.";
+  function mediaFits(files, existing) {
+    const used = existing.reduce((n,file)=>n+(file.uploadBytes||0),0);
+    return files.reduce((n,file)=>n+(file?.size||0),used)<=MEDIA_SEND_BYTES;
+  }
+  async function sendBlobMedia(file, isActive, token) {
+    let id;
+    const request = async (path,body) => {
+      const res=await E("/api/media/upload"+path,{method:"POST",media:true,token,body,quiet:true});
+      if(!res?.ok)throw new Error(res?.error||"Media upload failed.");
+      return res;
+    };
+    function active() {
+      if(isActive && !isActive())throw new Error("Upload canceled.");
+    }
+    try {
+      active();
+      const start=await request("",{bytes:file.size,mime:file.type});
+      id=start.id;
+      const size=start.partBytes;
+      if(!/^[a-z0-9]{4,64}$/i.test(id||"")||!Number.isSafeInteger(size)||size<1||size>16*1024*1024)
+        throw new Error("Unexpected upload response.");
+      const parts=[];
+      for(let at=0,n=1;at<file.size;at+=size,n++){
+        active();
+        const p=await request("/"+id+"/"+n,file.slice(at,Math.min(file.size,at+size)));
+        if(p.partNumber!==n || !p.etag)throw new Error("Upload part was not confirmed.");
+        parts.push({partNumber:n,etag:p.etag});
+      }
+      active();
+      return await request("/"+id+"/complete",{parts});
+    } catch(error) {
+      if(/^[a-z0-9]{4,64}$/i.test(id||""))request("/"+id+"/abort",{}).catch(()=>{});
+      throw error;
+    }
   }
   function k(e, t) {
     t = t || {};
@@ -3905,15 +3944,15 @@
     // The native picker and paste share the same draft and upload pipeline.
     function queueChatMedia(files, epoch) {
       if (epoch !== composerEpoch || !composerVisible() || !d || !s?.username) return;
-      var token = d, username = s.username, maxMB = s.member || s.owner ? 20 : 8;
+      var token = d, username = s.username;
       var room = Math.max(0, 10 - H.length), entries = [], error = "";
+      if (!mediaFits(files,H)) return y(MEDIA_SEND_NOTICE);
       for (var file of files.slice(0, room)) {
         if (!file) continue;
         var type = String(file.type || ""), isVideo = type.startsWith("video/");
         if (!isVideo && !type.startsWith("image/")) { error = "This type of file is not supported."; continue; }
-        if (file.size > 1024 * maxMB * 1024) { error = "That file is too big (" + maxMB + " MB max)."; continue; }
         var entry = {key: ++hSeq, uploading: true, kind: isVideo ? "video" : "image",
-          preview: URL.createObjectURL(file)};
+          uploadBytes: file.size, preview: URL.createObjectURL(file)};
         H.push(entry);
         entries.push([entry, file]);
       }
@@ -3927,36 +3966,24 @@
             token === d && s?.username === username && H.includes(entry);
         }
         function failed(message) { if (active()) y(message, entry); }
+        function uploaded(res,size) {
+          if (!active()) return;
+          if (!res?.ok) return failed(res?.error || "Couldn't upload.");
+          entry.uploading = false; entry.id = res.id; entry.kind = res.kind || entry.kind;
+          if (!entry.size && size) entry.size = size;
+          mpCachePhotoSize(entry.id, mpValidPhotoSize([res.width, res.height]) ? [res.width, res.height] : size);
+          b();
+        }
         function upload(dataUrl, size) {
           if (!active()) return;
           E("/api/media", {method: "POST", body: {dataUrl: dataUrl, kind: entry.kind, filename: ""}})
-            .then(function (res) {
-              if (!active()) return;
-              if (!res?.ok) return failed(res?.error || "Couldn't upload.");
-              entry.uploading = false; entry.id = res.id; entry.kind = res.kind || entry.kind;
-              if (!entry.size && size) entry.size = size;
-              mpCachePhotoSize(entry.id, mpValidPhotoSize([res.width, res.height]) ? [res.width, res.height] : size);
-              b();
-            }).catch(function () { failed("Couldn't reach the chat server."); });
+            .then(function (res) { uploaded(res,size); }).catch(function () { failed("Couldn't reach the chat server."); });
         }
-        function readDataUrl(size) {
-          if (!active()) return;
-          var reader = new FileReader();
-          reader.onload = function () { upload(reader.result, size); };
-          reader.onerror = function () { failed("Couldn't read that file."); };
-          reader.readAsDataURL(file);
-        }
-        if (entry.kind === "video") return readDataUrl();
-        if (file.type === "image/gif") {
-          var header = new FileReader();
-          header.onload = function () {
-            var bytes = new Uint8Array(header.result);
-            if (bytes.length < 10 || String.fromCharCode.apply(null, bytes.slice(0, 4)) !== "GIF8")
-              return failed("That file isn't a real GIF.");
-            readDataUrl([bytes[6] + bytes[7] * 256, bytes[8] + bytes[9] * 256]);
-          };
-          header.onerror = function () { failed("Couldn't read that file."); };
-          return header.readAsArrayBuffer(file.slice(0, 10));
+        if (entry.kind === "video" || file.type === "image/gif") {
+          sendBlobMedia(file,active,token).then(function (res) {
+            uploaded(res, mpValidPhotoSize([res.width,res.height]) ? [res.width,res.height] : null);
+          }).catch(function (e) { failed(e?.message || "Couldn't upload."); });
+          return;
         }
         var img = new Image();
         img.onload = function () {
@@ -11229,6 +11256,7 @@
       return s;
     }),
     (window.MPChat.api = E),
+    (window.MPChat.media = { fits:mediaFits, notice:MEDIA_SEND_NOTICE, upload:sendBlobMedia }),
     (window.MPChat.dmIngest = function (id, list, snapshot) {
       mpIngestDM(id,list,snapshot);
     }),
