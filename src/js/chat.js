@@ -2757,30 +2757,42 @@
     return true;
   }
   if (!document._chatReactDelegated) {
-    var lastReactTouch = -Infinity, mpReactTouchHold = false;
+    var lastReactTouch = -Infinity, mpReactTouchHold = false, mpReactTypingHold = false;
     function Tt(e, t) {
-      if (!e.target.closest("a, button, .chat-embed, .chat-react-badge")) {
-        (Ce(), (he = t), (ge = !1));
-        mpReactTouchHold = !!e.touches;
-        var n = (e.touches && e.touches[0]) || e;
-        ((ve = n.clientX),
-          (fe = n.clientY),
-          pe && clearTimeout(pe),
-          (pe = setTimeout(function () {
-            ((pe = null), !ge && he && Ee(he) && ((mpRSlide = !!e.touches), window.haptic && window.haptic(12)));
-          }, 450)));
-      }
+      Nt();
+      if (e.target.closest("a, button, .chat-embed, .chat-react-badge")) return;
+      Ce(); he = t; ge = false;
+      mpReactTouchHold = !!e.touches;
+      var typing = mpReactTypingHold = mpReactTouchHold && mpReactTyping();
+      var point = (e.touches && e.touches[0]) || e;
+      ve = point.clientX; fe = point.clientY;
+      pe = setTimeout(function () {
+        pe = null;
+        if (ge || !he?.isConnected || (typing && !mpReactTyping())) return;
+        if (Ee(he)) {
+          mpRSlide = mpReactTouchHold;
+          window.haptic?.(12);
+        }
+      }, typing ? 575 : 450);
     }
     function At(e) {
-      if (pe) {
-        var t = (e.touches && e.touches[0]) || e;
-        (Math.abs(t.clientX - ve) > 10 || Math.abs(t.clientY - fe) > 10) &&
-          ((ge = !0), clearTimeout(pe), (pe = null));
+      if (!pe) return;
+      var point = e.touches ? e.touches[0] : e;
+      var dx = point ? Math.abs(point.clientX - ve) : Infinity;
+      var dy = point ? Math.abs(point.clientY - fe) : Infinity;
+      if (mpReactTypingHold ? Math.hypot(dx, dy) >= 6 : (dx > 10 || dy > 10)) {
+        ge = true; Nt();
       }
     }
     function Nt() {
-      mpReactTouchHold = false;
-      (pe && (clearTimeout(pe), (pe = null)), (he = null));
+      mpReactTouchHold = mpReactTypingHold = false;
+      if (pe) clearTimeout(pe);
+      pe = null; he = null;
+    }
+    function cancelReactionHoldOnScroll() {
+      // Momentum or a viewport pan can move the targeted bubble before the
+      // next touch sample. Neither should promote a partial hold to a menu.
+      if (pe && mpReactTypingHold) Nt();
     }
     function Pt(e) {
       if (!e.target || !e.target.closest) return null;
@@ -2807,7 +2819,10 @@
           if (target?.closest("#chat .chat-msgs")) e.preventDefault();
         }
       }, true),
-      document.addEventListener("touchmove", At, { passive: !0 }),
+      document.addEventListener("touchmove", At, { passive: true, capture: true }),
+      window.addEventListener("scroll", cancelReactionHoldOnScroll, { passive: true, capture: true }),
+      window.visualViewport?.addEventListener("scroll", cancelReactionHoldOnScroll, { passive: true }),
+      window.visualViewport?.addEventListener("resize", cancelReactionHoldOnScroll, { passive: true }),
       /* hold and slide (per dc, Dec 6f): after the long press, slide onto a reaction and let go to pick it */
       document.addEventListener("touchmove", function (e) {
         if (!mpRSlide || !le || e.touches.length !== 1) return;
