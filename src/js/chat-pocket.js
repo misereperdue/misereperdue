@@ -24,7 +24,7 @@
   const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   function catalog() {
     if (ready) return ready;
-    ready=fetch(BASE+"catalog.json?v=75").then(r=>{
+    ready=fetch(BASE+"catalog.json?v=76").then(r=>{
       if(!r.ok)throw Error("emoji catalog");
       return r.json();
     }).then(data=>{
@@ -42,7 +42,7 @@
   function loadColorFont(input) {
     if(fontState)return fontState.then(active=>{if(active)input.classList.add("mp-ep-font");return active;});
     if(!window.FontFace||!document.fonts)return Promise.resolve(false);
-    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=7") format("woff")');
+    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=8") format("woff")');
     fontState=face.load().then(f=>{
       document.fonts.add(f);
       // Some desktop engines load the outline table but ignore sbix. A color
@@ -63,7 +63,7 @@
     });
     return fontState;
   }
-  const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(i>=3?"7":"5");
+  const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(["5","6","5","7","8"][i]||"8");
   function art(item) {
     const span=document.createElement("span"), cell=item.index%16;
     span.className="mp-ep-art";
