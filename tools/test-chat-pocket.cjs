@@ -246,7 +246,8 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await panel.waitFor({state:'visible'});
  assert.equal(await panel.locator('.mp-ep-search,input[type=search]').count(),0,'the category strip is the only way to browse');
  assert.equal(await panel.locator('.mp-ep-cats button').first().innerText(),'Recents');
- await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section="All"] button').length===62);
+ await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section="All"] button').length>=62);
+ assert.equal(await panel.locator('.mp-ep-section[data-section="All"] button').count(),75,'append all 13 new designs without replacing any of the 62 live emojis');
  const recentsTab=panel.getByRole('button',{name:'Recents',exact:true});
  const recentsSection=panel.locator('[data-section="Recents"]');
  assert.equal(await recentsTab.getAttribute('aria-pressed'),'true','a fresh picker opens on Recents, not All');
@@ -312,7 +313,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await panel.getByRole('button',{name:'Garage'}).locator('.mp-cd-box').count(),1,'category reuses checkout material');
  const garage=panel.getByRole('button',{name:'Garage',exact:true});
  await garage.click();
- assert.equal(await panel.locator('.mp-ep-section[data-section="Garage"] [data-emoji]').count(),7);
+ assert.equal(await panel.locator('.mp-ep-section[data-section="Garage"] [data-emoji]').count(),10);
  const sport=panel.getByRole('button',{name:'Toronto & Sport',exact:true});
  await p.waitForTimeout(580);
  await panel.locator('.mp-ep-grid').evaluate(el=>{
@@ -354,9 +355,14 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await field.fill('see you tonight ');
  await garage.click();
  await cruiser.click();
+ await panel.getByRole('button',{name:'Jewelry',exact:true}).click();
+ await panel.locator('[data-section="Jewelry"]').getByRole('button',{name:'Cartier LOVE bracelet',exact:true}).click();
  const draft=await field.inputValue();
- if(await field.evaluate(e=>e.classList.contains('mp-ep-font')))assert.ok(draft.includes(String.fromCharCode(0xe13d)),'new bitmap glyph is appended, never reindexed');
- assert.equal(await field.evaluate(e=>window.MPChatEmoji.encode(String.fromCharCode(0xe100,0xe13c,0xe13d))),':mp_g_wagon::mp_brick::mp_toronto_police_cruiser:');
+ if(await field.evaluate(e=>e.classList.contains('mp-ep-font'))){
+   assert.ok(draft.includes(String.fromCharCode(0xe13d,0xe148)),'new bitmap glyphs are appended, never reindexed');
+   assert.equal(await field.evaluate(e=>e.classList.contains('mp-ep-bitmap-draft')),true,'new glyphs get the same draft line spacing');
+ }
+ assert.equal(await field.evaluate(e=>window.MPChatEmoji.encode(String.fromCharCode(0xe100,0xe13c,0xe13d,0xe148,0xe14a))),':mp_g_wagon::mp_brick::mp_toronto_police_cruiser::mp_cartier_love::mp_diamond_grillz:');
  console.log('Native bitmap font:' ,await field.evaluate(e=>e.classList.contains('mp-ep-font')));
  if(process.env.MP_EMOJI_SHOTS) {
    await panel.getByRole('button',{name:'All',exact:true}).click();
@@ -375,13 +381,16 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await field.evaluate(e=>document.activeElement===e),true,'closing also keeps the draft focused');
  await p.waitForTimeout(250);
  const restored=await row.boundingBox();
- assert.ok(Math.abs(restored.y-m.y)<3,'closing restored the message position');
- assert.equal(await field.evaluate(e=>window.MPChatEmoji.encode(e.value).replace(/\u00a0/g," ")),'see you tonight :mp_toronto_police_cruiser:');
+ const restoredBar=await bar.boundingBox();
+ assert.ok(Math.abs((restoredBar.y-restored.y)-(b.y-m.y))<3,'closing restored the gap to the composer even if the new emoji wraps the draft');
+ assert.deepEqual(await documentPosition(),closedPosition,'closing and composer growth do not move the document or header');
+ assert.equal(await field.evaluate(e=>window.MPChatEmoji.encode(e.value).replace(/\u00a0/g," ")),'see you tonight :mp_toronto_police_cruiser::mp_cartier_love:');
  await bar.getByRole('button',{name:'Send',exact:true}).click();
  const bubble=p.locator('.chat-bubble').filter({has:p.getByRole('img',{name:'Toronto Police cruiser',exact:true})});
  await bubble.waitFor();
+ await bubble.getByRole('img',{name:'Cartier LOVE bracelet',exact:true}).waitFor();
  assert.ok((await bubble.innerText()).includes('see you tonight'));
- assert.ok(packets.some(q=>q.text.replace(/\u00a0/g,' ')==='see you tonight :mp_toronto_police_cruiser:' && q.dm==='test-dm'),'emoji serializes normally, keeps DM route: '+JSON.stringify(packets));
+ assert.ok(packets.some(q=>q.text.replace(/\u00a0/g,' ')==='see you tonight :mp_toronto_police_cruiser::mp_cartier_love:' && q.dm==='test-dm'),'emoji serializes normally, keeps DM route: '+JSON.stringify(packets));
  if(process.env.MP_LONG_HISTORY){
    const y=await p.evaluate(()=>{
      const root=document.scrollingElement;
@@ -397,6 +406,6 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    assert.ok(Math.abs(y-await p.evaluate(()=>document.scrollingElement.scrollTop))<2,'closing also preserves the reading position');
  }
  assert.deepEqual(errors,[]);
- console.log('62 custom emoji (stable v61 namespace), category pills, anchored document and composer, transcript lift/restore, inline DM send');
+ console.log('75 custom emoji (stable v61 namespace), category pills, anchored document and composer, transcript lift/restore, inline DM send');
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
