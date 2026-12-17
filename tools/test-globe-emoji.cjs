@@ -29,7 +29,7 @@ const server=http.createServer((req,res)=>{
   page.setDefaultTimeout(4500);const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.dismiss());
   await page.goto("http://127.0.0.1:"+server.address().port+"/fixture");await page.evaluate(t=>{document.documentElement.dataset.theme=t;},theme);
   for(const reply of [false,true]){
-   await page.evaluate(r=>{localStorage.setItem("mp-emoji-recents-v61",'["cn","yorkdale"]');build(r);},reply);
+   await page.evaluate(r=>{localStorage.setItem("mp-emoji-recents-v61",'["cn","king_von_no_smoke","yorkdale"]');build(r);},reply);
    const input=page.locator(".fd-c-text"),trigger=page.getByRole("button",{name:"Custom emoji",exact:true}), send=page.locator(".fd-c-post");
    if(!reply){
     // A collapsed-to-picker tap has one height owner; a growing tray inside a
@@ -127,6 +127,8 @@ const server=http.createServer((req,res)=>{
    assert.equal(await panel.locator('[data-category="All"],[data-section="All"]').count(),0);
 
    await panel.locator('[data-section="Style"] [data-emoji]').first().waitFor({state:"attached"});
+   assert.equal(await panel.locator('.mp-ep-section:not([data-section="Recents"]) [data-emoji]').count(),105);
+   assert.equal(await panel.locator('[data-emoji="king_von_no_smoke"]').count(),0,"retired art is omitted even from saved Recents");
    assert.deepEqual(await panel.locator('[data-section="Style"] [data-emoji]').evaluateAll(nodes=>nodes.slice(0,5).map(n=>n.dataset.emoji)),
       ['lv_belt','chanel_belt','fendi_belt','ferragamo_belt','gucci_belt'],'Globe posts and replies share the grouped emoji order');
    assert.deepEqual(await panel.locator('[data-section="Recents"] [data-emoji]').evaluateAll(nodes=>nodes.map(n=>n.dataset.emoji)),
@@ -163,7 +165,7 @@ const server=http.createServer((req,res)=>{
    await panel.waitFor({state:"hidden"});
    await page.evaluate(()=>{const p=FeedTest.textBox("Look :mp_cn::mp_yorkdale::mp_pyrex::mp_porsche_911: @sample #city","sample",{});document.getElementById("feed-root").append(p);});
    await page.waitForFunction(()=>document.querySelectorAll(".fd-text .mp-ep-art-fit").length===4);
-   assert.match(await page.locator('.fd-text .mp-ep-art-fit[aria-label="Pyrex glass measuring cup"]').evaluate(el=>el.style.backgroundImage),/art-5\.webp\?v=4/);
+   assert.match(await page.locator('.fd-text .mp-ep-art-fit[aria-label="Pyrex glass measuring cup"]').evaluate(el=>el.style.backgroundImage),/art-5\.webp\?v=5/);
    await page.locator('.fd-text .mp-ep-art-fit[aria-label="Porsche 911"]').waitFor();
    assert.equal(await page.locator(".fd-text .fd-at").textContent(),"@sample");assert.equal(await page.locator(".fd-text .fd-tag").textContent(),"#city");
    await input.fill(reply?"A caption":"");

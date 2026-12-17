@@ -24,9 +24,9 @@
     "Style":[
       "lv_belt chanel_belt fendi_belt ferragamo_belt gucci_belt",
       "dior_bag chrome_hearts birkin holt saks",
-      "burberry_socks timberland ugg",
+      "burberry_socks chrome_hearts_socks timberland chanel_boots_black chanel_boots_pink ugg",
       "burberry_scarf keffiyeh moose_knuckles versace luxury_hanger",
-      "cartier creed dior valentino"
+      "cartier chanel_goggles creed dior valentino"
     ],
     "Jewelry":[
       "ap_swatch richard_mille royal_oak",
@@ -36,16 +36,16 @@
     "City & Sport":[
       "cn rogers yorkdale",
       "yankees blue_jays",
-      "chanel_ball racket nike_runner"
+      "chanel_ball racket chrome_hearts_bat nike_runner"
     ],
     "Objects":[
       "meta mavic sony_xplod",
-      "scale tattoo switchblade face_mask",
-      "candle pyrex"
+      "scale tattoo switchblade glock_19 face_mask",
+      "candle chanel_black_candle chrome_hearts_beanbag pyrex"
     ],
     "Expressions":[
       "couple black_heart",
-      "masked king_von_no_smoke thobe_runner"
+      "masked thobe_runner"
     ],
     "Drink":[
       "fiji faygo redbull",
@@ -57,15 +57,19 @@
       "honey_bourbon russian_cream",
       "grabba grabba_shaker",
       "joint blunt skeleton_blunt_no_smoke",
-      "runtz purple_rocks line brick"
+      "runtz purple_rocks line brick",
+      "lean_cup wockhardt"
     ]
   };
   const pickerRanks=new Map(Object.entries(pickerGroups).map(([category,groups])=>[
     category,new Map(groups.join(" ").split(" ").map((id,rank)=>[id,rank]))
   ]));
+  // Keep the retired glyph for old messages, but never offer it in a picker.
+  const retiredPickerIds=new Set(["king_von_no_smoke"]);
+  const selectable=item=>item&&!retiredPickerIds.has(item.id);
   function itemsForCategory(category) {
     const order=pickerRanks.get(category);
-    return items.filter(item=>item.category===category).sort((a,b)=>
+    return items.filter(item=>selectable(item)&&item.category===category).sort((a,b)=>
       (order?.get(a.id)??items.length)-(order?.get(b.id)??items.length)||a.index-b.index);
   }
   function paintFace(button,x){
@@ -117,7 +121,7 @@
   const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   function catalog() {
     if (ready) return ready;
-    ready=fetch(BASE+"catalog.json?v=82").then(r=>{
+    ready=fetch(BASE+"catalog.json?v=83").then(r=>{
       if(!r.ok)throw Error("emoji catalog");
       return r.json();
     }).then(data=>{
@@ -135,7 +139,7 @@
   function loadColorFont(input) {
     if(fontState)return fontState.then(active=>{if(active)input.classList.add("mp-ep-font");return active;});
     if(!window.FontFace||!document.fonts)return Promise.resolve(false);
-    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=13") format("woff")');
+    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=14") format("woff")');
     fontState=face.load().then(f=>{
       document.fonts.add(f);
       // Some desktop engines load the outline table but ignore sbix. A color
@@ -156,7 +160,7 @@
     });
     return fontState;
   }
-  const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(["6","6","5","8","10","4"][i]||"1");
+  const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(["7","7","6","9","11","5","1"][i]||"1");
   function art(item,fit=false) {
     const span=document.createElement("span"), cell=item.index%16;
     span.className="mp-ep-art";
@@ -353,7 +357,7 @@
       sizeCells();
       // Adjacent categories are pre-laid in the same native horizontal rail.
       // The finger and momentum cross the seam without a DOM swap.
-      const recent=recents.map(id=>ids.get(id)).filter(Boolean);
+      const recent=recents.map(id=>ids.get(id)).filter(selectable);
       grid.replaceChildren(...categories.map(category=>sectionFor(category,
         category==="Recents"?recent:itemsForCategory(category))));
       needsRecents=false;
