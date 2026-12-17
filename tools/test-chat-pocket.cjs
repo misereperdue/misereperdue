@@ -367,7 +367,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await panel.locator('.mp-ep-search,input[type=search]').count(),0,'the category strip is the only way to browse');
  assert.equal(await panel.locator('.mp-ep-cats button').first().innerText(),'Recents');
  await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section="All"] button').length>=62);
- assert.equal(await panel.locator('.mp-ep-section[data-section="All"] button').count(),76,'Yorkdale appends without replacing an existing emoji');
+ assert.equal(await panel.locator('.mp-ep-section[data-section="All"] button').count(),82,'the latest six append without replacing existing emoji');
  const recentsTab=panel.getByRole('button',{name:'Recents',exact:true});
  const recentsSection=panel.locator('[data-section="Recents"]');
  assert.equal(await recentsTab.getAttribute('aria-pressed'),'true','a fresh picker opens on Recents, not All');
@@ -433,7 +433,16 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await panel.getByRole('button',{name:'Garage'}).locator('.mp-cd-box').count(),1,'category reuses checkout material');
  const garage=panel.getByRole('button',{name:'Garage',exact:true});
  await garage.click();
- assert.equal(await panel.locator('.mp-ep-section[data-section="Garage"] [data-emoji]').count(),10);
+ const garageTiles=panel.locator('.mp-ep-section[data-section="Garage"] [data-emoji]');
+ assert.equal(await garageTiles.count(),16);
+ const keyTypes=['maybach_key','bmw_key','porsche_key','range_rover_key','rolls_royce_key','bentley_key'];
+ for(const k of keyTypes)assert.equal(await garageTiles.filter({has:p.locator('.mp-ep-art')}).evaluateAll((items,id)=>items.filter(e=>e.dataset.emoji===id).length,k),1);
+ assert.equal(await p.evaluate(()=>window.MPChatEmoji.encode(String.fromCharCode(0xe14c,0xe14d,0xe14e,0xe14f,0xe150,0xe151))),
+   ':mp_maybach_key::mp_bmw_key::mp_porsche_key::mp_range_rover_key::mp_rolls_royce_key::mp_bentley_key:');
+ const savedBeforeKey=await field.inputValue();
+ await panel.locator('[data-section="Garage"] [data-emoji="bentley_key"]').click();
+ assert.ok((await field.evaluate(e=>window.MPChatEmoji.encode(e.value))).includes(':mp_bentley_key:'),'the sixth key inserts from the new sprite');
+ await field.fill(savedBeforeKey);
  const sport=panel.getByRole('button',{name:'Toronto & Sport',exact:true});
  assert.equal(await panel.locator('[data-section="Toronto & Sport"]').getByRole('button',{name:'Yorkdale Mall',exact:true}).count(),1,'Yorkdale belongs to Toronto & Sport');
  await p.waitForTimeout(580);
@@ -527,6 +536,6 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    assert.ok(Math.abs(y-await p.evaluate(()=>document.scrollingElement.scrollTop))<2,'closing also preserves the reading position');
  }
  assert.deepEqual(errors,[]);
- console.log('76 custom emoji (stable v61 namespace), category pills, anchored document and composer, transcript lift/restore, inline DM send');
+ console.log('82 custom emoji (stable v61 namespace), category pills, anchored document and composer, transcript lift/restore, inline DM send');
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
