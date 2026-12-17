@@ -1195,8 +1195,10 @@
     bar.appendChild(post);
     main.append(nm, ta, thumbs, extraBox, bar);
     f.append(railc, main);
+    var composerMotion=null, composerFlights=[];
     var emojiPicker=window.MPChatEmoji?.mountGlobe(ta,{
-      toolbar:bar,
+      toolbar:bar, post:pm,
+      isMorphing:function () { return !!composerMotion; },
       addButton: function (button) { pick.after(button); },
       refresh: refresh
     });
@@ -1204,57 +1206,64 @@
     if (opts.bar || pm) {
       /* the closed pill is one target (dc, Dec 3): a tap anywhere on it, the send circle included, opens the reply */
       f.addEventListener("click", function (e) { if (!f.classList.contains("is-open") && e.target !== ta && !(pm && e.target.closest(".fd-tool"))) ta.focus(); });
-      /* the reply menu grows out of its own bar (per dc): height animates from the pill, content fades in */
-      var wasOpen = false;
-      new MutationObserver(function () {
-        var open = f.classList.contains("is-open");
-        if (open === wasOpen) return;
-        wasOpen = open;
-        if (RM.matches || !f.animate) { grow(); return; }
-        /* the observer runs after the class changed, so the old size is read by flipping it back for a moment
-           (dc, Dec 3: it was read after the change, so nothing ever animated); all before the next paint */
-        f.classList.toggle("is-open", !open); grow(); var from = f.offsetHeight;
-        /* where the field, the avatar and each tool sit before the change, so they glide to their new places
-           instead of jumping (per dc, Dec 9: the text jumped down and the pill's icons blinked out) */
-        var movers = pm ? [].slice.call(f.querySelectorAll(".fd-c-text, .fd-railcol .fd-av, .fd-c-tray .fd-tool, .fd-c-post")) : [];
-        var was = movers.map(function (n) { var r = n.getBoundingClientRect(); return r.width ? r : null; });
-        f.classList.toggle("is-open", open);
-        grow(); /* dc, Dec 3: the field kept its closed-pill height on opening, cutting off "Reply to …" */
-        var to = f.offsetHeight;
-        if (Math.abs(to - from) < 2) return;
-        var EZ = "cubic-bezier(.32,.72,0,1)";
-        if (pm) {
-          /* the feed composer (dc, Dec 3): the pill springs open into the card, corners easing from round to soft,
-             then the name, the field and the tool strip rise in one after another; closing runs it back */
-          var dur = open ? 460 : 340, ez = open ? "cubic-bezier(.2,.9,.25,1.08)" : EZ;
-          /* the card's real height animates (per dc, Dec 9: a clip-path reveal cut off its rim and shadow, and Safari drew the frosted
-             backdrop as a square box while it ran); the glass, rim, shadow and corners stay whole the whole way, and the feed below follows */
-          f.animate([{ height: from + "px" }, { height: to + "px" }], { duration: dur, easing: ez });
-          /* the open tray scrolls sideways, which would clip the icons gliding down from the pill: unclipped while they move */
-          var tr3 = f.querySelector(".fd-c-tray");
-          if (tr3) tr3.style.overflow = "visible";
-          var glided = [];
-          movers.forEach(function (n, i) {
-            var a = was[i], b2 = n.getBoundingClientRect();
-            if (!a || !b2.width) return;
-            var dx = a.left - b2.left, dy = a.top - b2.top;
-            if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-            glided.push(n);
-            var an = n.animate([{ transform: "translate3d(" + dx + "px," + dy + "px,0)" }, { transform: "none" }], { duration: dur, easing: ez });
-            if (tr3 && tr3.contains(n)) { tr3._an = an; an.finished.then(function () { if (tr3._an === an) tr3.style.overflow = ""; }, function () { if (tr3._an === an) tr3.style.overflow = ""; }); }
+      if (opts.bar) {
+        // The fixed thread reply bar has its own keyboard positioning.
+        var wasOpen = false;
+        new MutationObserver(function () {
+          var open = f.classList.contains("is-open");
+          if (open === wasOpen) return;
+          wasOpen = open;
+          if (RM.matches || !f.animate) { grow(); return; }
+          f.classList.toggle("is-open", !open); grow(); var from = f.offsetHeight;
+          f.classList.toggle("is-open", open); grow(); var to = f.offsetHeight;
+          if (Math.abs(to - from) < 2) return;
+          var ease = "cubic-bezier(.32,.72,0,1)";
+          f.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 320, easing: ease });
+          if (open) [].forEach.call(f.querySelectorAll(".fd-rprev,.fd-c-bar"), function (n) {
+            n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 80, easing: ease, fill: "backwards" });
           });
-          if (tr3 && !glided.some(function (n) { return tr3.contains(n); })) tr3.style.overflow = "";
-          if (open) {
-            var nm2 = f.querySelector(".fd-c-name");
-            nm2 && nm2.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 60, easing: EZ, fill: "backwards" });
-            /* the tools that weren't in the pill pop in one after another; the ones that were just glide down */
-            [].forEach.call(f.querySelectorAll(".fd-c-tray .fd-tool, .fd-c-post"), function (n, i) { if (glided.indexOf(n) < 0) n.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 120 + i * 28, easing: "cubic-bezier(.2,.9,.25,1.2)", fill: "backwards" }); });
-          }
-          return;
-        }
-        f.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 320, easing: EZ });
-        if (open) [].forEach.call(f.querySelectorAll(".fd-rprev,.fd-c-bar"), function (n) { n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 80, easing: EZ, fill: "backwards" }); });
-      }).observe(f, { attributes: true, attributeFilter: ["class"] });
+        }).observe(f, { attributes: true, attributeFilter: ["class"] });
+      }
+    }
+    function setPostOpen(open) {
+      if (open === f.classList.contains("is-open")) return;
+      if (!f.isConnected || RM.matches || !f.animate) { f.classList.toggle("is-open",open); grow(); return; }
+      // Capture the painted state, even mid-flight. Change layout once, then
+      // drive the glass and every moving control with the same easing.
+      var from=f.getBoundingClientRect().height, tools=f.querySelectorAll(".fd-c-tray .fd-tool");
+      var nodes=[ta,av,post,nm].concat(Array.from(tools));
+      var before=nodes.map(function(n){return n.getClientRects().length?n.getBoundingClientRect():null;});
+      if(composerMotion)composerMotion.cancel();
+      composerFlights.forEach(function(a){a.cancel();});composerFlights=[];
+      f.classList.remove("fd-c-morphing");
+      f.classList.toggle("is-open",open);
+      grow();
+      var to=f.getBoundingClientRect().height;
+      var after=nodes.map(function(n){return n.getClientRects().length?n.getBoundingClientRect():null;});
+      if(Math.abs(to-from)<1){composerMotion=null;return;}
+      var timing={duration:open?405:330,easing:"cubic-bezier(.22,.67,.24,1)",fill:"both"};
+      f.classList.add("fd-c-morphing");
+      var shell=f.animate([{height:from+"px"},{height:to+"px"}],timing);
+      composerMotion=shell;
+      var firstTool=nodes.indexOf(pick);
+      var toolX=before[firstTool]&&after[firstTool]?before[firstTool].left-after[firstTool].left:0;
+      var toolY=before[firstTool]&&after[firstTool]?before[firstTool].top-after[firstTool].top:0;
+      nodes.forEach(function(n,i){
+        var a=before[i],b=after[i];
+        if(!b)return;
+        var dx=a?a.left-b.left:(i>=4?toolX:0),dy=a?a.top-b.top:(i>=4?toolY:3);
+        if(a&&Math.abs(dx)<.5&&Math.abs(dy)<.5)return;
+        composerFlights.push(n.animate([
+          {transform:"translate3d("+dx+"px,"+dy+"px,0)",opacity:a?1:0},
+          {transform:"none",opacity:1}
+        ],timing));
+      });
+      shell.finished.then(function(){
+        if(composerMotion!==shell)return;
+        composerMotion=null;f.classList.remove("fd-c-morphing");
+        composerFlights.forEach(function(a){a.cancel();});composerFlights=[];
+        shell.cancel();
+      },function(){});
     }
     if (opts.bar) {
       var prev = el("div", "fd-rprev");
@@ -1341,7 +1350,8 @@
       if (count._n !== draft.length) { count._n = draft.length; count.innerHTML = draft.length ? ring(left, maxLen) : ""; }
       count.classList.toggle("is-warn", left <= 40); count.classList.toggle("is-over", left <= 0);
       pick.disabled = photos.length >= maxPh;
-      f.classList.toggle("is-open", !!(len || photos.length || extra.gif || extra.music || extra.poll || f.contains(document.activeElement) || f.classList.contains("fd-emoji-open")));
+      var open=!!(len || photos.length || extra.gif || extra.music || extra.poll || f.contains(document.activeElement) || f.classList.contains("fd-emoji-open"));
+      if(pm)setPostOpen(open);else f.classList.toggle("is-open",open);
     }
     /* typing stays light (per dc, Dec 9): the field is only re-measured when its text could need another height,
        and at most once a frame */

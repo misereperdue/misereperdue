@@ -27,12 +27,47 @@ const server=http.createServer((req,res)=>{
   for(const reply of [false,true]){
    await page.evaluate(r=>{localStorage.setItem("mp-emoji-recents-v61",'["cn","yorkdale"]');build(r);},reply);
    const input=page.locator(".fd-c-text"),trigger=page.getByRole("button",{name:"Custom emoji",exact:true}), send=page.locator(".fd-c-post");
-   if(!reply){await trigger.click();await page.keyboard.press("Escape");await page.locator(".fd-compose .mp-ep-panel").waitFor({state:"hidden"});}
+   if(!reply){
+    // A collapsed-to-picker tap has one height owner; a growing tray inside a
+    // growing fixed-height card used to clip then jump at the handoff.
+    await page.evaluate(()=>{
+      const orig=Element.prototype.animate;
+      window.layoutMotions=[];
+      Element.prototype.animate=function(frames,opts){
+        if(this.closest(".fd-cpill"))layoutMotions.push({role:this.matches(".fd-compose")?"card":this.matches(".mp-ep-panel")?"picker":this.matches(".fd-tool,.fd-c-post,.fd-c-name,.fd-av,.fd-c-text")?"child":"effect",height:frames.some(f=>f.height!=null),delay:opts?.delay||0,starts:frames[0]?.height,ends:frames.at(-1)?.height});
+        return orig.call(this,frames,opts);
+      };
+    });
+    await trigger.click();
+    if(!reduced){
+      const changes=await page.evaluate(()=>layoutMotions);
+      assert.equal(changes.filter(x=>x.role==="card"&&x.height).length,1,JSON.stringify(changes));
+      assert.equal(changes.filter(x=>x.role==="picker"&&x.height).length,0,JSON.stringify(changes));
+      assert.ok(changes.every(x=>x.role==="effect"||!x.delay),"composer tools transition together");
+      assert.ok(parseFloat(changes.find(x=>x.role==="card").ends)>180,"the shell measures the fully expanded picker");
+    }
+    // Escape during entry must reverse from the current height, without leaving a picker behind.
+    await page.keyboard.press("Escape");
+    await page.locator(".fd-compose .mp-ep-panel").waitFor({state:"hidden"});
+    await page.evaluate(()=>document.activeElement?.blur());
+    await page.waitForFunction(()=>!document.querySelector(".fd-cpill").classList.contains("is-open"));
+   }
+   if(!reply)await page.evaluate(()=>{layoutMotions.length=0;});
    await input.focus();
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    // The existing opening morph staggers tools. Compare their settled layout.
    await page.waitForFunction(()=>[...document.querySelectorAll(".fd-compose .fd-tool")]
      .every(tool=>tool.getAnimations().every(a=>a.playState!=="running"&&a.playState!=="pending")));
+   if(!reply&&!reduced){
+    const result=await page.evaluate(()=>({
+      card:layoutMotions.filter(x=>x.role==="card"&&x.height),
+      delayed:layoutMotions.filter(x=>x.role==="child"&&x.delay),
+      height:document.querySelector(".fd-cpill").getBoundingClientRect().height
+    }));
+    assert.equal(result.card.length,1,"focusing the composer starts one shell morph");
+    assert.equal(result.delayed.length,0,"tools move together when the keyboard opens");
+    assert.ok(Math.abs(parseFloat(result.card[0].ends)-result.height)<1,"no height jump after the focus morph");
+   }
    const mouth=trigger.locator(".mp-ep-mouth");
    await trigger.locator(".mp-ep-teeth").evaluate(el=>{if(Number(el.style.opacity)<.95)throw Error("Closed face must be smiling");});
    const normal=await mouth.getAttribute("d");

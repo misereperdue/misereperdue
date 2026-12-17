@@ -70,3 +70,8 @@
 .fd-compose .fd-c-text.mp-ep-bitmap-draft{line-height:30px}
 .fd-rbar.is-kb.fd-emoji-open .fd-c-text{max-height:75px}
 .fd-rprev .mp-ep-art{display:inline-block;overflow:hidden}
+
+/* The closed post layout remains measurable while its next shelf is staged.
+   Let tools glide as a single row; only the composer shell clips the reveal. */
+.fd-cpill:not(.is-open) .mp-ep-panel{display:none!important}
+.fd-compose.fd-cpill.fd-c-morphing .fd-c-tray{overflow:visible}

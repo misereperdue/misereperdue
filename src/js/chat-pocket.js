@@ -313,12 +313,16 @@
     function set(on,quiet=false) {
       if(opened===on&&(!quiet||panel.hidden))return;
       const pin=!globe&&on&&(window.MPChat?.isNearLatest?.()??false);
+      const together=globe?.post&&on&&!row.classList.contains("is-open");
+      // Opening the shelf from a collapsed post has one height owner: the
+      // composer shell. Finish that handoff before independently resizing the shelf.
+      const interruptPost=globe?.post&&!on&&globe.isMorphing?.();
       opened=on;
       smile(on,quiet);
       if(globe&&on){
         if(globeControl&&globeControl!==handle)globeControl.close();
         globeControl=handle;
-        row.classList.add("fd-emoji-open");globe.refresh();
+        row.classList.add("fd-emoji-open");if(!together)globe.refresh();
       }
       const seq=++sequence;
       button.setAttribute("aria-expanded",String(on));
@@ -344,7 +348,8 @@
           if(data){if(!grid.childElementCount)render();if(globe)focusFont();}else flag("Couldn’t load emoji. Close and try again.");
         });}
       }
-      const animated=!quiet&&!reduced()&&!!panel.animate;
+      if(together){globe.refresh();sizeCells();goTo(cat,false);}
+      const animated=!quiet&&!interruptPost&&!reduced()&&!!panel.animate;
       if(!globe)chat.classList.toggle("mp-ep-glide",animated);
       liftLatest(on,pin);
       const done=()=>{
@@ -365,10 +370,11 @@
       };
       if(!animated){done();return;}
       const pocket={opacity:0,transform:"translate3d(0,14px,0)"},rest={opacity:1,transform:"translate3d(0,0,0)"};
-      if(globe){
+      if(globe&&!together){
         Object.assign(rest,{height:panel.offsetHeight+"px",marginTop:getComputedStyle(panel).marginTop,overflow:"hidden"});
         Object.assign(pocket,{height:"0px",marginTop:"0px",overflow:"hidden",transform:"translate3d(0,4px,0)"});
       }
+      if(together)pocket.transform="translate3d(0,4px,0)";
       motion=panel.animate([start||(on?pocket:rest),on?rest:pocket],
         {duration:pocketDuration,easing:pocketEase,fill:"both"});
       motion.finished.then(done,()=>{});
