@@ -12,9 +12,9 @@
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const icons = {back:"M14 6 8 12l6 6",next:"m10 6 6 6-6 6",done:"m5 12 4 4 10-10"};
   const visualDescriptions = [
-    "Safari address bar with the three-line Page Menu button outlined",
-    "Safari Page Menu with the Share row outlined",
-    "iOS share sheet with Add to Home Screen outlined"
+    "Safari address bar with the three-line Page Menu button highlighted",
+    "Safari Page Menu with the Share row highlighted",
+    "iOS share sheet with Add to Home Screen highlighted"
   ];
   const visuals = visualDescriptions.map((alt, index) => {
     const img = new Image();
@@ -25,7 +25,7 @@
     return img;
   });
   const css = document.createElement("style");
-  css.textContent = ".st-guide-art{height:128px;justify-items:center}.st-safari-visual{display:block;max-width:min(100%,310px);max-height:128px;width:auto;height:auto;border-radius:12px;pointer-events:none}";
+  css.textContent = ".st-guide-art{height:128px;justify-items:center}.st-safari-visual{display:block;max-width:min(100%,310px);max-height:128px;width:auto;height:auto;pointer-events:none}";
   document.head.append(css);
   let page = 0, size, motion, serial = 0, swipe;
   guide.setAttribute("role","region");
