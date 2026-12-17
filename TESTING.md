@@ -119,3 +119,6 @@ Emoji-picker grouping: run `node --test tools/test-emoji-picker-order.cjs`.
 Chat and Globe share the grouped display order inside each category. Recents
 does not use that order. Do not reorder the v61 catalog, which maps sent
 tokens and typed glyph indexes to the original icon art.
+
+### Shop install guide
+Run `MP_ENGINE=webkit node tools/test-shop-install-guide.cjs` with Playwright installed (or `MP_ENGINE=chromium`). Checks cover light/dark, narrow iPhone widths, slide navigation and collapse, installed-state hiding, and the Android prompt and alternate browser fallback. The test uses synthetic responses and does not install the app.

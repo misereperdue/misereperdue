@@ -29,3 +29,6 @@ Chat and both Globe composers offer the 126 assets in `Emojis-126-v2.zip`, group
 ### Globe reply sign-in
 
 Guests can read a public post and tap its reply bar to open the existing Chat sign-in controls within the nav sheet. After authenticating they remain in the same thread, with no automatic keyboard focus or reply submission. The main Globe feed still has its original join prompt. Shop and visitor visibility rules are unchanged.
+
+### Shop · Get the App
+On iPhone Safari, Get the App opens the three illustrated install steps in the Shop. Swipe the artwork or tap the dots to change steps; tap the header to close. The guide stays hidden in the installed web app, and other browsers keep their native install prompt or existing fallback.

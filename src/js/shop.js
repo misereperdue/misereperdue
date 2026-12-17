@@ -761,8 +761,7 @@ var MPShop = (function () {
             : "");
     }
   }
-  // Minimal "Add to Home Screen" row under the Globe tile. Hidden once installed.
-  // Chrome/Android: uses the captured install prompt. iOS Safari: tap shows the Share hint.
+  // Preserve native install prompts and hide the entry point once installed.
   var a2hsEvt = null;
   window.addEventListener("beforeinstallprompt", function (ev) {
     ev.preventDefault();
@@ -770,7 +769,7 @@ var MPShop = (function () {
   });
   window.addEventListener("appinstalled", function () {
     var b = document.querySelector(".a2hs");
-    if (b) b.hidden = true;
+    if (b) (b.closest(".st-install") || b).hidden = true;
   });
   function mountA2HS(b) {
     if (!b) return;
@@ -778,21 +777,166 @@ var MPShop = (function () {
       (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
       !!navigator.standalone;
     if (installed) return;
+    // The illustrated steps match iPhone Safari's default compact toolbar.
+    // Other browsers retain their existing prompt or hint.
+    const ua = navigator.userAgent || "";
+    if (/iPhone/.test(ua) && /Version\/[^ ]+.*Safari\//.test(ua) &&
+        !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|DuckDuckGo|YaBrowser/.test(ua)) {
+      mountIPhoneInstallGuide(b);
+      return;
+    }
     b.hidden = false;
     var txt = b.querySelector(".a2hs-t");
     b.onclick = function () {
-      if (a2hsEvt) {
-        a2hsEvt.prompt();
-        a2hsEvt.userChoice &&
-          a2hsEvt.userChoice.then(function (r) {
-            if (r && r.outcome === "accepted") b.hidden = true;
-          });
-        a2hsEvt = null;
-        return;
-      }
+      if (promptInstall(b)) return;
       var open = b.classList.toggle("is-hint");
       txt.textContent = open ? "Tap Share, then \u201cAdd to Home Screen\u201d" : "Get the App";
     };
+  }
+  function promptInstall(target) {
+    if (!a2hsEvt) return false;
+    const event = a2hsEvt;
+    a2hsEvt = null;
+    try {
+      Promise.resolve(event.prompt()).catch(()=>{});
+      if (event.userChoice) event.userChoice.then(result=>{
+        if (result && result.outcome === "accepted") target.hidden = true;
+      }).catch(()=>{});
+    } catch (_) {}
+    return true;
+  }
+  function mountIPhoneInstallGuide(button) {
+    const steps = [
+      ["Tap the Page Menu", "In Safari’s compact address bar, tap the three lines. If your toolbar already shows Share, go straight to the next action."],
+      ["Tap Share", "Choose Share in the Page Menu."],
+      ["Tap Add to Home Screen", "In the share sheet choose Add to Home Screen, turn on Open as Web App, then tap Add."]
+    ];
+    const card = document.createElement("details");
+    card.className = "st-install";
+    const summary = document.createElement("summary");
+    summary.className = "a2hs";
+    summary.setAttribute("data-noswipe","");
+    summary.append(...button.childNodes);
+    const guide = document.createElement("div");
+    guide.className = "st-guide";
+    guide.setAttribute("role","region");
+    guide.setAttribute("aria-label","iPhone install steps");
+    const status = document.createElement("p");
+    status.className = "st-guide-meta";
+    status.setAttribute("aria-live","polite");
+    const art = document.createElement("div");
+    art.className = "st-guide-art";
+    art.setAttribute("data-noswipe","");
+    guide.append(status,art);
+    card.append(summary,guide);
+    button.replaceWith(card);
+    const indicator = document.createElement("div");
+    indicator.className = "st-guide-indicator";
+    indicator.setAttribute("data-noswipe","");
+    indicator.setAttribute("role","group");
+    indicator.setAttribute("aria-label","Install steps");
+    const dots = steps.map(([title],index)=>{
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("aria-label","Step " + (index + 1) + ": " + title);
+      indicator.append(button);
+      return button;
+    });
+    const marks = document.createElement("span");
+    marks.className = "st-indicator-marks";
+    marks.setAttribute("aria-hidden","true");
+    steps.forEach(()=>marks.append(document.createElement("i")));
+    indicator.append(marks);
+    summary.after(indicator);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const visualDescriptions = [
+      "Safari address bar with the three-line Page Menu button highlighted",
+      "Safari Page Menu with the Share row highlighted",
+      "iOS share sheet with Add to Home Screen highlighted"
+    ];
+    const visuals = visualDescriptions.map((alt,index)=>["dark","light"].map(theme=>{
+      const img = new Image();
+      img.className = "st-safari-visual";
+      img.dataset.variant = theme;
+      img.src = "/img/ios-install/" + theme + "-" + (index + 1) + ".svg";
+      img.alt = alt;
+      img.draggable = false;
+      return img;
+    }));
+    let page = 0, size, motion, serial = 0, swipe;
+    function paint(direction = 0) {
+      const [title, copy] = steps[page];
+      status.textContent = "Step " + (page + 1) + " of " + steps.length + ". " + title + ". " + copy;
+      art.dataset.step = String(page + 1);
+      art.replaceChildren(...visuals[page]);
+      indicator.dataset.page = String(page + 1);
+      dots.forEach((dot,index)=>{
+        marks.children[index].classList.toggle("on",index===page);
+        if(index===page)dot.setAttribute("aria-current","step");
+        else dot.removeAttribute("aria-current");
+      });
+      motion?.cancel();
+      if (direction && !reduce.matches && art.animate) {
+        motion=art.animate([{opacity:.35,transform:"translateX("+direction*10+"px)"},{opacity:1,transform:"none"}],{duration:220,easing:"cubic-bezier(.22,.7,.3,1)"});
+      }
+    }
+    function toggle(open) {
+      if(card.open===open)return;
+      const old=card.getBoundingClientRect().height;
+      const id=++serial;
+      size?.cancel();
+      card.style.height="";
+      card.open=open;
+      card.classList.toggle("mp-cd-box",open);
+      if(!open){page=0;swipe=null;paint();}
+      const end=card.getBoundingClientRect().height;
+      if(!reduce.matches && card.animate){
+        card.style.overflow="hidden";
+        size=card.animate([{height:old+"px"},{height:end+"px"}],{duration:320,easing:"cubic-bezier(.24,.72,.27,1)",fill:"both"});
+        size.finished.catch(()=>{}).then(()=>{if(id!==serial)return;size.cancel();card.style.overflow="";});
+      }
+    }
+    function go(delta) {
+      const target=page+delta;
+      if(target>=0&&target<steps.length){page=target;paint(delta);}
+    }
+    function activate() { if(!promptInstall(card))toggle(!card.open); }
+    // A swipe followed immediately by a header tap can suppress its compatibility click.
+    // Handle only steady touch taps here, while clicks still cover keyboard and mouse.
+    let headerTap = null, lastTouch = -Infinity;
+    summary.addEventListener("pointerdown",ev=>{
+      if(ev.pointerType==="touch" && ev.isPrimary)headerTap={id:ev.pointerId,x:ev.clientX,y:ev.clientY};
+    },{passive:true});
+    summary.addEventListener("pointercancel",()=>{headerTap=null;},{passive:true});
+    summary.addEventListener("pointerup",ev=>{
+      if(!headerTap || headerTap.id!==ev.pointerId)return;
+      const tap=headerTap;
+      headerTap=null;
+      if(Math.hypot(ev.clientX-tap.x,ev.clientY-tap.y)>8)return;
+      lastTouch=performance.now();
+      ev.preventDefault();
+      activate();
+    });
+    summary.addEventListener("click",ev=>{
+      ev.preventDefault();
+      if(ev.detail>0 && (!ev.pointerType || ev.pointerType==="touch") && performance.now()-lastTouch<450)return;
+      activate();
+    });
+    dots.forEach((dot,index)=>dot.addEventListener("click",()=>{if(index!==page)go(index-page);}));
+    card.addEventListener("keydown",ev=>{
+      if(!card.open)return;
+      if(ev.key==="Escape"){ev.preventDefault();toggle(false);summary.focus({preventScroll:true});return;}
+      if(ev.key==="ArrowRight"||ev.key==="ArrowLeft"){ev.preventDefault();go(ev.key==="ArrowRight"?1:-1);}
+    });
+    art.addEventListener("pointerdown",ev=>{if(ev.isPrimary===false || ev.button!==0)return;swipe={id:ev.pointerId,x:ev.clientX,y:ev.clientY};},{passive:true});
+    art.addEventListener("pointercancel",()=>{swipe=null;},{passive:true});
+    art.addEventListener("pointerup",ev=>{
+      if(!swipe||swipe.id!==ev.pointerId)return;
+      const x=ev.clientX-swipe.x,y=ev.clientY-swipe.y;
+      swipe=null;
+      if(Math.abs(x)>34&&Math.abs(x)>Math.abs(y)*1.35)go(x<0?1:-1);
+    },{passive:true});
+    paint();
   }
   /* Clothing (per dc t695u): add to bag as usual; payment waits on the CD_END countdown. */
   function M(t, e) {
