@@ -124,6 +124,7 @@ async function run(browser, url, colorScheme) {
         previous=await p.locator(lane).count();
       }
       assert.equal(previous,139,'older messages remain available except the deleted one');
+      if (engine==='chromium' && process.env.MP_CHECK_LAYOUT) await require('./check-frame-layout.cjs')(p,true);
       assert.equal(await p.locator('[data-id="long-3"]').count(),0,'a deleted queued message never reappears');
       assert.equal(await p.locator('[data-id="long-32"] .dmx-receipt').getAttribute('aria-label'),'Seen by @fixture_friend');
       await p.locator('.chat-inputrow textarea').fill('remember this draft');

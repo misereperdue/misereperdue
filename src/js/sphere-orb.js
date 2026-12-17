@@ -112,11 +112,15 @@
     for (var i = 0; i < ms.length; i++) {
       var m = ms[i];
       if (m.type === "attributes") {
-        // only the power class flipping, or a Sphere host's colour changing (chat restyles messages constantly)
-        if (m.attributeName === "class" ? /pw-sphere/.test(String(m.target.className) + " " + (m.oldValue || "")) : false) return soon();
-      } else if (m.addedNodes.length) return soon();
+        if (m.target.classList.contains("pw-sphere") !== /(?:^|\s)pw-sphere(?:\s|$)/.test(m.oldValue || "")) return soon();
+      } else {
+        for (var node of m.addedNodes) {
+          if (node.nodeType === 1 && (node.matches(".pw-sphere,.chat-avatar-wrap") ||
+              node.querySelector(".pw-sphere,.chat-avatar-wrap"))) return soon();
+        }
+      }
     }
-  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style"], attributeOldValue: true });
+  }).observe(document.documentElement, { subtree:true, childList:true, attributeFilter:["class"], attributeOldValue:true });
   document.addEventListener("visibilitychange", function () { if (document.hidden && playing) { playing = false; video && video.pause(); } else update(); });
   if (RM.addEventListener) RM.addEventListener("change", soon);
   soon();
