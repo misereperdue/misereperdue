@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const {chromium,webkit}=require("playwright");
 const root=path.resolve(__dirname,"..");
 const mime={".js":"text/javascript",".css":"text/css",".json":"application/json",".woff":"font/woff",".webp":"image/webp"};
-const fixture=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/chat-pocket.css"><div class="fd" id="feed-root"></div><script src="/src/js/chat-pocket.js"></script><script src="/src/js/feed.js"></script><script>
+const fixture=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/chat-pocket.css"><div class="feed fd" id="feed-root"></div><script src="/src/js/chat-pocket.js"></script><script src="/src/js/feed.js"></script><script>
  MPAuthUser={username:"fixture"};
  window.sent=[]; window.fail=false;
  function build(reply){const form=FeedTest.composer({reply,bar:reply,target:{author:"sample",text:"Look :mp_cn:"},send:async body=>{sent.push(body);if(fail)throw Error("Fixture network failure");}}); document.getElementById("feed-root").replaceChildren(form);}
@@ -21,7 +21,7 @@ const server=http.createServer((req,res)=>{
  try{
  for(const theme of ["dark","light"]){
   const reduced=!!process.env.MP_REDUCE;
-  const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,reducedMotion:reduced?"reduce":"no-preference"});
+  const page=await browser.newPage({viewport:{width:theme==="light"?320:375,height:812},isMobile:true,hasTouch:true,reducedMotion:reduced?"reduce":"no-preference"});
   page.setDefaultTimeout(4500);const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.dismiss());
   await page.goto("http://127.0.0.1:"+server.address().port+"/fixture");await page.evaluate(t=>{document.documentElement.dataset.theme=t;},theme);
   for(const reply of [false,true]){
@@ -29,6 +29,7 @@ const server=http.createServer((req,res)=>{
    const input=page.locator(".fd-c-text"),trigger=page.getByRole("button",{name:"Custom emoji",exact:true}), send=page.locator(".fd-c-post");
    if(!reply){await trigger.click();await page.keyboard.press("Escape");await page.locator(".fd-compose .mp-ep-panel").waitFor({state:"hidden"});}
    await input.focus();
+   await page.waitForTimeout(520); // Measure the shared baseline after the composer opens.
    const mouth=trigger.locator(".mp-ep-mouth");
    await trigger.locator(".mp-ep-teeth").evaluate(el=>{if(Number(el.style.opacity)<.95)throw Error("Closed face must be smiling");});
    const normal=await mouth.getAttribute("d");
@@ -37,9 +38,12 @@ const server=http.createServer((req,res)=>{
    const geometry=await trigger.evaluate((button,selector)=>{
      const icon=button.querySelector("svg"),other=document.querySelector(selector).querySelector("svg");
      const a=icon.getBoundingClientRect(),b=other.getBoundingClientRect();
-     return {sameTint:getComputedStyle(icon).color===getComputedStyle(other).color,sameOpacity:getComputedStyle(icon).opacity===getComputedStyle(other).opacity,y:Math.abs((a.top+a.height/2)-(b.top+b.height/2))};
+     const w=a.width*23.3/24;
+     const mediaWidth=(other.getBBox().width+parseFloat(other.getAttribute("stroke-width")||"1.8"))*b.width/24;
+     const neighbors=[...button.parentElement.querySelectorAll("button.fd-tool:not(.mp-ep-trigger) svg")].map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height);
+     return {size:Math.abs(w-mediaWidth),toolCount:neighbors.length,maxY:Math.max(...neighbors.map(r=>Math.abs(a.top+a.height/2-(r.top+r.height/2)))),sameTint:getComputedStyle(icon).color===getComputedStyle(other).color,sameOpacity:getComputedStyle(icon).opacity===getComputedStyle(other).opacity,y:Math.abs((a.top+a.height/2)-(b.top+b.height/2))};
    },await media.getAttribute("aria-label").then(label=>'[aria-label="'+label+'"]'));
-   assert.ok(geometry.sameTint&&geometry.sameOpacity&&geometry.y<=1,JSON.stringify(geometry));
+   assert.ok(geometry.sameTint&&geometry.sameOpacity&&geometry.maxY<=1&&(reply||geometry.size<=2)&&geometry.toolCount===(reply?1:4),JSON.stringify(geometry));
    if(process.env.MP_FACE_SHOTS)await page.screenshot({path:"/tmp/mp-face-"+theme+"-"+reply+"-rest.png"});
    await input.fill("Before after");await input.evaluate(e=>{e.focus();e.setSelectionRange(7,7);});
    await trigger.click();
@@ -52,6 +56,7 @@ const server=http.createServer((req,res)=>{
    await trigger.locator(".mp-ep-confetti").waitFor({state:"detached"});
    assert.equal(await trigger.locator(".mp-ep-happy-eyes").evaluate(e=>Number(e.style.opacity)),1);
    assert.equal(await trigger.getAttribute("aria-expanded"),"true");
+   assert.equal(await trigger.locator("svg").evaluate(el=>getComputedStyle(el).color),await media.locator("svg").evaluate(el=>getComputedStyle(el).color),"expanded picker keeps the media tint");
    const grid=panel.locator(".mp-ep-grid");assert.ok(parseFloat(await grid.evaluate(e=>getComputedStyle(e).borderRadius))>0);
    assert.equal(await page.locator('[aria-label="Mention someone"],[aria-label="Add a tag"],.fd-ac,.mp-at-chip').count(),0);
    await panel.locator('[data-section="Recents"] button[data-emoji="cn"]').click();
