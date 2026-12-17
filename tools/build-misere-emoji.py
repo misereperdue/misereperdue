@@ -17,7 +17,7 @@ from fontTools.ttLib.tables.sbixStrike import Strike
 
 base = Path(__file__).resolve().parent.parent / "emoji/misere/v61"
 rows = [line.split("|") for line in (base / "catalog.tsv").read_text().splitlines()]
-assert 61 <= len(rows) <= 64, "v61 still uses four sprite sheets"
+assert 61 <= len(rows) <= 256, "v61 uses private-use code points U+E100–U+E1FF"
 size, cols, per = 112, 4, 16
 ne = [".notdef"] + ["pocket" + str(i) for i in range(len(rows))]
 fb = FontBuilder(1000, isTTF=True)

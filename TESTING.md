@@ -68,3 +68,5 @@ With `MP_CHAT_WRAP=1`, verify short text-only bubbles tighten to the widest rend
 Cruiser extension: Garage and All include Toronto Police cruiser at the appended slot (U+E13D); the 61 prior IDs and glyphs do not move. The picker test selects it and checks its token in the existing DM after selecting an older custom emoji. Rebuild the pack with the existing v61 source ZIP and the approved separate PNG named Toronto-Police-Cruiser.png.
 
 The picker always opens at Recents, including on a fresh account with no recent selections, after visiting another category, and on a quick close/reopen. Recents occupies its own first viewport and All stays reachable by tab and horizontal swipe.
+
+The 74-v3 chat-history source pack adds 13 assets to the already-live 62, keeping the separately shipped cruiser. Verify 75 tiles, both sides of the fifth-atlas boundary, frozen prior glyphs, and mixed older/new picks serializing in the same DM.
