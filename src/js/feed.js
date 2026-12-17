@@ -651,7 +651,7 @@
   function look(info) { return info && Object.prototype.hasOwnProperty.call(info, "pw") ? info.pw || null : void 0; }
   function wear(node, name, info) { try { if (window.MPChat && MPChat.pwApply) MPChat.pwApply(node, name, look(info)); } catch (e) {} }
   /* post and reply text wears the message powers too (dc, Dec 3): Bubble, Aura and Echo, as in chat */
-  function textBox(t, name, info) { var d = el("div", "fd-text fd-pwtext", rich(t)); wear(d, name, info); return d; }
+  function textBox(t, name, info) { var d = el("div", "fd-text fd-pwtext", rich(t)); wear(d, name, info); window.MPChatEmoji?.prepareGlobeText(d); return d; }
   /* Follow / Following pill, shared by post heads and the full-screen viewer */
   function followBtn(name, info) {
       var fb = btn("fd-follow", "Follow"); fb.dataset.u = lc(name);
@@ -1158,12 +1158,9 @@
     var ta = el("textarea", "fd-c-text"); ta.rows = 1; ta.maxLength = maxLen;
     ta.placeholder = opts.placeholder || (opts.reply ? "Reply…" : "What's new?"); ta.setAttribute("aria-label", ta.placeholder);
     if (opts.prefill) ta.value = opts.prefill;
-    var ac = el("div", "fd-ac"); ac.setAttribute("role", "listbox"); ac.hidden = true;
     var thumbs = el("div", "fd-c-thumbs");
     var bar = el("div", "fd-c-bar");
     var pick = btn("fd-tool", I.photo, opts.reply ? "Add a photo or video" : "Add photos or videos");
-    var atb = btn("fd-tool", I.at, "Mention someone");
-    var hsb = btn("fd-tool", I.hash, "Add a tag");
     var file = el("input"); file.type = "file"; file.accept = "image/*,video/*"; file.multiple = maxPh > 1; file.hidden = true;
     var count = el("span", "fd-ring");
     var post = el("button", "fd-c-post", opts.reply ? "Reply" : "Post"); post.type = "submit"; post.disabled = true;
@@ -1181,29 +1178,28 @@
         if (!ta.value.trim()) ta.focus(); else { var first = extraBox.querySelector(".fd-poll-in"); first && first.focus(); }
       });
     }
+    var tray;
     if (pm) {
       /* tools sit in a scrolling tray with labels; the hint, ring and send circle sit under them */
-      var tray = el("div", "fd-c-tray");
-      [[pick, "Photo"], [gifb, "GIF"], [pollb, "Poll"], [musb, "Song"], [atb, "Mention"], [hsb, "Tag"]].forEach(function (x) { if (!x[0]) return; x[0].appendChild(el("span", "fd-tool-l", x[1])); tray.appendChild(x[0]); });
+      tray = el("div", "fd-c-tray");
+      [[pick, "Photo"], [gifb, "GIF"], [pollb, "Poll"], [musb, "Song"]].forEach(function (x) { if (!x[0]) return; x[0].appendChild(el("span", "fd-tool-l", x[1])); tray.appendChild(x[0]); });
       post.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
       post.setAttribute("aria-label", "Post");
       bar.append(tray, file, el("span", "fd-sp"), count);
     } else {
       bar.append(pick);
       if (gifb) bar.append(gifb, pollb, musb);
-      bar.append(atb, hsb, file, el("span", "fd-sp"), count);
+      bar.append(file, el("span", "fd-sp"), count);
     }
     if (opts.onCancel) { var cancel = btn("fd-c-cancel", "Cancel"); cancel.addEventListener("click", function (e) { e.stopPropagation(); opts.onCancel(); }); bar.appendChild(cancel); }
     bar.appendChild(post);
-    var atField = el("div", "mp-at-field mp-at-feed"), atChip = btn("mp-at-chip"), atNext = btn("mp-at-next", "›", "Next username suggestion"), atStatus = el("span", "gl-sr");
-    atNext.hidden = atChip.hidden = true; atStatus.setAttribute("role", "status");
-    atChip.addEventListener("pointerdown", function (e) { e.preventDefault(); });
-    atChip.addEventListener("click", function () { choose(acSel); });
-    atNext.addEventListener("pointerdown", function (e) { e.preventDefault(); });
-    atNext.addEventListener("click", function () { acSel = (acSel + 1) % acItems.length; paintAc(); ta.focus(); });
-    atField.append(ta, atChip, atNext, atStatus);
-    main.append(nm, atField, ac, thumbs, extraBox, bar);
+    main.append(nm, ta, thumbs, extraBox, bar);
     f.append(railc, main);
+    var emojiPicker=window.MPChatEmoji?.mountGlobe(ta,{
+      toolbar:bar,
+      addButton: function (button) { if (tray) tray.appendChild(button); else file.before(button); },
+      refresh: refresh
+    });
     /* what you're replying to (per dc, #467): shown above the field while the pill is open */
     if (opts.bar || pm) {
       /* the closed pill is one target (dc, Dec 3): a tap anywhere on it, the send circle included, opens the reply */
@@ -1272,9 +1268,10 @@
         cx.addEventListener("pointerdown", function (e) { e.preventDefault(); });
         cx.addEventListener("click", function (e) {
           e.preventDefault(); e.stopPropagation();
-          ta.value = opts.prefill || ""; photos = []; thumbs.innerHTML = ""; setExtra(null); f._target(null); ta.blur(); grow(); refresh(); haptic(8);
+          emojiPicker?.close(); ta.value = opts.prefill || ""; photos = []; thumbs.innerHTML = ""; setExtra(null); f._target(null); ta.blur(); grow(); refresh(); haptic(8);
         });
         prev.appendChild(cx);
+        window.MPChatEmoji?.prepareGlobeText(prev);
       };
       f._target(null);
       f.insertBefore(prev, f.firstChild);
@@ -1336,99 +1333,34 @@
       refresh();
     }
     function refresh() {
-      var len = ta.value.trim().length, pend = photos.some(function (x) { return x.pending; }), have = photos.some(function (x) { return x.id; }) || !!extra.gif || !!extra.music;
+      var draft = window.MPChatEmoji?.encode(ta.value) ?? ta.value;
+      var len = draft.trim().length, pend = photos.some(function (x) { return x.pending; }), have = photos.some(function (x) { return x.id; }) || !!extra.gif || !!extra.music;
       var pollBad = !!extra.poll && (!len || extra.poll.filter(function (v) { return v.trim(); }).length < 2);
-      post.disabled = pend || pollBad || (!len && !have) || f.classList.contains("is-busy");
-      var left = maxLen - ta.value.length;
-      if (count._n !== ta.value.length) { count._n = ta.value.length; count.innerHTML = ta.value.length ? ring(left, maxLen) : ""; }
+      post.disabled = draft.length > maxLen || pend || pollBad || (!len && !have) || f.classList.contains("is-busy");
+      var left = maxLen - draft.length;
+      if (count._n !== draft.length) { count._n = draft.length; count.innerHTML = draft.length ? ring(left, maxLen) : ""; }
       count.classList.toggle("is-warn", left <= 40); count.classList.toggle("is-over", left <= 0);
       pick.disabled = photos.length >= maxPh;
-      f.classList.toggle("is-open", !!(len || photos.length || extra.gif || extra.music || extra.poll || f.contains(document.activeElement) || !ac.hidden));
+      f.classList.toggle("is-open", !!(len || photos.length || extra.gif || extra.music || extra.poll || f.contains(document.activeElement) || f.classList.contains("fd-emoji-open")));
     }
     /* typing stays light (per dc, Dec 9): the field is only re-measured when its text could need another height,
        and at most once a frame */
     var lastH = 0, lastLen = -1;
     function grow() {
+      emojiPicker?.syncDraft();
       var n = ta.value.length;
       if (n > lastLen && lastH && ta.scrollHeight <= lastH) { lastLen = n; return; } // grew but still fits
       lastLen = n; ta.style.height = "auto"; lastH = Math.min(ta.scrollHeight, 300); ta.style.height = lastH + "px";
     }
     var typed = 0;
-    function onType() { if (typed) return; typed = requestAnimationFrame(function () { typed = 0; grow(); refresh(); suggest(); }); }
-    /* @ and # autocomplete */
-    var acItems = [], acSel = 0, acTok = null, acTimer = 0;
-    function tokenAt() {
-      var pos = ta.selectionStart, before = ta.value.slice(0, pos), m = /(^|[\s(])([@#])([A-Za-z0-9_]{0,30})$/.exec(before);
-      return m ? { kind: m[2], q: m[3].toLowerCase(), start: pos - m[3].length - 1, end: pos } : null;
-    }
-    function hideAc() { clearTimeout(acTimer); atNext.hidden = atChip.hidden = true; atStatus.textContent = ""; ac.hidden = true; ac.innerHTML = ""; acItems = []; acTok = null; refresh(); }
-    function paintAc() {
-      ac.innerHTML = "";
-      if (!acItems.length) { hideAc(); return; }
-      if (acTok && acTok.kind === "@") {
-        ac.hidden = true; atChip.hidden = false; atNext.hidden = acItems.length < 2;
-        atChip.textContent = "@" + lc(acItems[acSel].user.username);
-        atStatus.textContent = atChip.textContent + " suggested" + (acItems.length > 1 ? ", " + (acSel + 1) + " of " + acItems.length + "; use arrow keys for more" : "");
-        refresh(); return;
-      }
-      atNext.hidden = atChip.hidden = true; atStatus.textContent = "";
-      acItems.forEach(function (it, i) {
-        var r = btn("fd-ac-row" + (i === acSel ? " on" : "")); r.setAttribute("role", "option"); r.setAttribute("aria-selected", i === acSel ? "true" : "false");
-        if (it.user) { var a = el("span", "fd-ac-av"); a.appendChild(avatarNode(it.user.username, it.user, "sm")); r.append(a, el("span", "fd-ac-t", esc(lc(it.user.username)))); }
-        else r.append(el("span", "fd-ac-hash", "#"), el("span", "fd-ac-t", esc(it.tag)));
-        r.addEventListener("pointerdown", function (e) { e.preventDefault(); });
-        r.addEventListener("click", function () { choose(i); });
-        ac.appendChild(r);
-      });
-      ac.hidden = false; refresh();
-    }
-    function choose(i) {
-      var it = acItems[i], t = acTok; if (!it || !t) return;
-      var ins = (t.kind === "@" ? "@" + lc(it.user.username) : "#" + it.tag) + " ";
-      ta.value = ta.value.slice(0, t.start) + ins + ta.value.slice(t.end);
-      var c = t.start + ins.length; ta.focus(); ta.setSelectionRange(c, c);
-      hideAc(); grow(); refresh();
-    }
-    function suggest() {
-      var t = tokenAt();
-      hideAc();
-      if (!t) { hideAc(); return; }
-      acTok = t;
-      if (t.kind === "#") {
-        acItems = S.trend.filter(function (x) { return x.tag.indexOf(t.q) === 0 && x.tag !== t.q; }).slice(0, 5).map(function (x) { return { tag: x.tag }; });
-        acSel = 0; paintAc(); return;
-      }
-      if (!t.q) { hideAc(); return; }
-      acTimer = setTimeout(function () {
-        lookupPeople(t.q).then(function (us) {
-          var now = tokenAt(); if (document.activeElement !== ta || acTok !== t || !now || now.start !== t.start || now.q !== t.q || now.kind !== "@") return;
-          acItems = us.filter(function (x) { return lc(x.username) !== meKey(); }).slice(0, 5).map(function (x) { return { user: x }; });
-          acSel = 0; paintAc();
-        });
-      }, 140);
-    }
-    ta.addEventListener("input", function (e) { if (!e.isComposing) onType(); else hideAc(); });
+    function onType(e) { if (typed || e?.isComposing) return; typed = requestAnimationFrame(function () { typed = 0; grow(); refresh(); }); }
+    ta.addEventListener("input", onType);
     ta.addEventListener("compositionend", onType);
-    ta.addEventListener("click", suggest);
     ta.addEventListener("keydown", function (e) {
-      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { cancelable: true })); return; }
-      if ((ac.hidden && atChip.hidden) || !acItems.length || e.isComposing) return;
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); acSel = (acSel + (e.key === "ArrowDown" ? 1 : acItems.length - 1)) % acItems.length; paintAc(); }
-      else if (e.key === "Enter" || (e.key === "Tab" && !e.shiftKey)) { e.preventDefault(); choose(acSel); }
-      else if (e.key === "Escape") hideAc();
+      if (!e.isComposing && (e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { cancelable: true })); }
     });
     ta.addEventListener("focus", refresh);
-    ta.addEventListener("blur", function () { setTimeout(function () { if (!atField.contains(document.activeElement)) { hideAc(); } refresh(); }, 150); });
-    function insertChar(ch) {
-      var s = ta.selectionStart == null ? ta.value.length : ta.selectionStart, e2 = ta.selectionEnd == null ? s : ta.selectionEnd;
-      var pre = ta.value.slice(0, s), add = (pre && !/\s$/.test(pre) ? " " : "") + ch;
-      ta.value = pre + add + ta.value.slice(e2); var c = s + add.length;
-      ta.focus(); ta.setSelectionRange(c, c); grow(); refresh(); suggest();
-    }
-    atb.addEventListener("pointerdown", function (e) { e.preventDefault(); });
-    hsb.addEventListener("pointerdown", function (e) { e.preventDefault(); });
-    atb.addEventListener("click", function () { insertChar("@"); });
-    hsb.addEventListener("click", function () { insertChar("#"); if (!S.trend.length) loadTrend(); });
+    f.addEventListener("focusout", function () { setTimeout(refresh, 150); });
     pick.addEventListener("click", function () { file.click(); });
     file.addEventListener("change", function () {
       [].slice.call(file.files || []).slice(0, maxPh - photos.length).forEach(function (fl) {
@@ -1451,8 +1383,8 @@
     });
     f.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (post.disabled) return;
-      var body = { text: ta.value.trim(), media: photos.filter(function (x) { return x.id; }).map(function (x) { return x.id; }) };
+      refresh(); if (post.disabled) return;
+      var body = { text: (window.MPChatEmoji?.encode(ta.value) ?? ta.value).trim(), media: photos.filter(function (x) { return x.id; }).map(function (x) { return x.id; }) };
       if (extra.gif) body.gif = extra.gif;
       if (extra.music) body.music = extra.music;
       if (extra.poll) body.poll = { options: extra.poll.map(function (v) { return v.trim(); }).filter(Boolean) };
@@ -1460,7 +1392,7 @@
          (text, photos, GIF, song or poll) comes back so nothing is lost */
       var keep = { text: ta.value, photos: photos, thumbs: document.createDocumentFragment(), extra: extra };
       while (thumbs.firstChild) keep.thumbs.appendChild(thumbs.firstChild);
-      hideAc(); ta.value = opts.prefill || ""; photos = []; setExtra(null); ta.blur(); grow(); haptic(10);
+      emojiPicker?.close(); ta.value = opts.prefill || ""; photos = []; setExtra(null); ta.blur(); grow(); haptic(10);
       f.classList.add("is-busy"); refresh();
       opts.send(body).then(function () {
         /* a song in the post becomes your profile's now playing too (per dc, Dec 6e) */
