@@ -44,9 +44,12 @@ const server=http.createServer((req,res)=>{
      const w=a.width*23.3/24;
      const mediaWidth=(other.getBBox().width+parseFloat(other.getAttribute("stroke-width")||"1.8"))*b.width/24;
      const neighbors=[...button.parentElement.querySelectorAll("button.fd-tool:not(.mp-ep-trigger) svg")].map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height);
-     return {size:Math.abs(w-mediaWidth),toolCount:neighbors.length,maxY:Math.max(...neighbors.map(r=>Math.abs(a.top+a.height/2-(r.top+r.height/2)))),sameTint:getComputedStyle(icon).color===getComputedStyle(other).color,sameOpacity:getComputedStyle(icon).opacity===getComputedStyle(other).opacity,y:Math.abs((a.top+a.height/2)-(b.top+b.height/2))};
+     const mediaButton=other.closest("button"),avatar=button.form.querySelector(".fd-railcol .fd-av").getBoundingClientRect();
+     return {leads:mediaButton.parentElement.firstElementChild===mediaButton&&mediaButton.nextElementSibling===button,
+       avatarX:Math.abs(b.left+b.width/2-avatar.left-avatar.width/2),
+       size:Math.abs(w-mediaWidth),toolCount:neighbors.length,maxY:Math.max(...neighbors.map(r=>Math.abs(a.top+a.height/2-(r.top+r.height/2)))),sameTint:getComputedStyle(icon).color===getComputedStyle(other).color,sameOpacity:getComputedStyle(icon).opacity===getComputedStyle(other).opacity,y:Math.abs((a.top+a.height/2)-(b.top+b.height/2))};
    },await media.getAttribute("aria-label").then(label=>'[aria-label="'+label+'"]'));
-   assert.ok(geometry.sameTint&&geometry.sameOpacity&&geometry.maxY<=1&&(reply||geometry.size<=2)&&geometry.toolCount===(reply?1:4),JSON.stringify(geometry));
+   assert.ok(geometry.leads&&geometry.avatarX<=1.5&&geometry.sameTint&&geometry.sameOpacity&&geometry.maxY<=1&&(reply||geometry.size<=2)&&geometry.toolCount===(reply?1:4),JSON.stringify(geometry));
    if(process.env.MP_FACE_SHOTS)await page.screenshot({path:"/tmp/mp-face-"+theme+"-"+reply+"-rest.png"});
    await input.fill("Before after");await input.evaluate(e=>{e.focus();e.setSelectionRange(7,7);});
    await trigger.click();
@@ -56,6 +59,7 @@ const server=http.createServer((req,res)=>{
    const bits=trigger.locator(".mp-ep-confetti i");
    assert.equal(await bits.count(),reduced?0:8,"tap throws one bounded burst unless reduced motion is enabled");
    if(process.env.MP_FACE_SHOTS){await page.waitForTimeout(105);await page.screenshot({path:"/tmp/mp-face-"+theme+"-"+reply+"-pop.png"});}
+   if(!reduced)assert.equal(await bits.evaluateAll(els=>[...new Set(els.map(e=>getComputedStyle(e).backgroundColor))].join()),await media.locator("svg").evaluate(el=>getComputedStyle(el).color),"Globe confetti matches its gray media tint");
    await trigger.locator(".mp-ep-confetti").waitFor({state:"detached"});
    assert.equal(await trigger.locator(".mp-ep-happy-eyes").evaluate(e=>Number(e.style.opacity)),1);
    assert.equal(await trigger.getAttribute("aria-expanded"),"true");
