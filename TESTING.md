@@ -66,3 +66,5 @@ With `MP_EP_SIZE=1`, verify only messages containing one or two emoji enlarge, i
 With `MP_CHAT_WRAP=1`, verify short text-only bubbles tighten to the widest rendered line without adding a line or splitting a word. Confirm portrait-to-wide reflow, both conversation sides, and unchanged link cards and See more.
 
 Cruiser extension: Garage and All include Toronto Police cruiser at the appended slot (U+E13D); the 61 prior IDs and glyphs do not move. The picker test selects it and checks its token in the existing DM after selecting an older custom emoji. Rebuild the pack with the existing v61 source ZIP and the approved separate PNG named Toronto-Police-Cruiser.png.
+
+The picker always opens at Recents, including on a fresh account with no recent selections, after visiting another category, and on a quick close/reopen. Recents occupies its own first viewport and All stays reachable by tab and horizontal swipe.
