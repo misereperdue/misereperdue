@@ -97,8 +97,14 @@ const server=http.createServer((req,res)=>{
    if(!reply){
      const note=page.getByRole("button",{name:"Add a song",exact:true}).locator("svg");
      assert.equal(await note.locator("path").count(),1,"the note has no frame");
-     assert.match(await note.locator("path").getAttribute("d"),/^M9\.05181 16\.0523/,"the original note shape is preserved");
-     assert.equal(await note.locator("ellipse").count(),0);
+     const art=await note.locator("path").evaluate(path=>{
+       const b=path.getBBox(),style=getComputedStyle(path),view=path.ownerSVGElement.viewBox.baseVal;
+       return {ratio:b.width/b.height,fill:style.fill,ink:style.color,stroke:style.stroke,
+         centered:Math.abs(b.x+b.width/2-view.x-view.width/2)<1&&Math.abs(b.y+b.height/2-view.y-view.height/2)<1};
+     });
+     assert.equal(art.fill,art.ink,"the isolated note is filled with the theme's foreground");
+     assert.equal(art.stroke,"none","no overlaid stroke distorts the note's edges");
+     assert.ok(art.centered&&Math.abs(art.ratio-.75)<.025,JSON.stringify(art));
    }
    assert.equal(await page.getByRole("button",{name:"Add a GIF",exact:true}).count(),1);
    if(process.env.MP_FACE_SHOTS)await page.screenshot({path:"/tmp/mp-face-"+theme+"-"+reply+"-rest.png"});
@@ -123,7 +129,11 @@ const server=http.createServer((req,res)=>{
    if(!reduced)assert.ok(await bits.first().evaluate(el=>el.getAnimations()[0].effect.getKeyframes().at(-1).transform.includes("11px")),"tears travel downward without dropping far into the composer");
    if(!reduced)assert.equal(await bits.evaluateAll(els=>[...new Set(els.map(e=>getComputedStyle(e).backgroundColor))].join()),await media.locator("svg").evaluate(el=>getComputedStyle(el).color),"Globe tears match its gray media tint");
    await trigger.locator(".mp-ep-tears").waitFor({state:"detached"});
-   assert.equal(await trigger.locator(".mp-ep-cry-eyes").evaluate(e=>Number(e.style.opacity)),1);
+   const activeEyes=trigger.locator(".mp-ep-cry-eyes");
+   assert.equal(await activeEyes.evaluate(e=>Number(e.style.opacity)),1);
+   const eyeWidths=await activeEyes.locator("path").evaluateAll(paths=>paths.map(path=>path.getBBox().width));
+   assert.equal(eyeWidths.length,2,"each open-state eye is drawn separately");
+   assert.ok(eyeWidths.every(w=>w>=2.5&&w<=3.5),"both eyes have a legible, compact downcast opening");
    assert.equal(await trigger.getAttribute("aria-expanded"),"true");
    assert.equal(await trigger.locator("svg").evaluate(el=>getComputedStyle(el).color),await media.locator("svg").evaluate(el=>getComputedStyle(el).color),"expanded picker keeps the media tint");
    const grid=panel.locator(".mp-ep-grid");assert.ok(parseFloat(await grid.evaluate(e=>getComputedStyle(e).borderRadius))>0);
