@@ -1218,7 +1218,7 @@ var MPShop = (function () {
           M.addEventListener("mp-vip-card-state", refreshVipHint);
           M.addEventListener("mp-vip-ready", refreshVipHint);
           M.addEventListener("pointerdown", function () { if (M.hasAttribute("data-vip-ready")) { touched = true; refreshVipHint(); } });
-          t = lazy3d("MPVip3D", "js/vip3d.js?v=20", M, {
+          t = lazy3d("MPVip3D", "js/vip3d.js?v=21", M, {
             readExpiry: function () {
               var state = vipCardState.get(M);
               return state && state.token === mpTok() ? state.until : null;

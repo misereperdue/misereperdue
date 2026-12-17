@@ -97,3 +97,9 @@ Car key extension: Vehicles include Maybach, BMW, Porsche, Range Rover, Rolls-Ro
 Category icon tabs: the shared Chats and Globe fixtures verify the icon-only rail, accessible names and selection, and the active category changing at a horizontal seam. Recents uses a clock, and the eight named collections use their existing artwork. There is no All tab or duplicate gallery.
 
 Globe toolbar: the shared composer fixture verifies the selected category grows without reflow, new media/GIF controls, no new-poll control, and music only on posts. Replies store a validated Klipy URL as a standalone final line in the existing reply text field. Check GIF-only and captioned replies, rendering in both reply surfaces, edit preservation, failure restoration, and the existing wire-length limit. Legacy clients may show a plain link.
+
+
+### Globe song picker and VIP product turntable
+Run `tools/test-globe-song-sheet.cjs` in mobile WebKit and Chromium. The sheet fits an empty or short list, shows up to four songs before scrolling, and grows or shrinks as search, loading and errors replace recents. With the simulated keyboard open, confirm the sheet stays within the visual viewport.
+
+Run `tools/test-vip-product-motion.cjs` with WebGL in Chromium: the Shop VIP card holds its opening pose for the same idle delay as Stars and Mask, eases to its default pitch after a drag and then resumes spinning. Reduce Motion disables automatic rotation without disabling drag. The checkout preview keeps its independent rotation behavior.

@@ -217,7 +217,8 @@ var MPVip3D=(function(){
       }
       host.appendChild(renderer.domElement);
       const sized=()=>{const w=host.clientWidth||300,h=host.clientHeight||375;camera.aspect=w/h;camera.position.z=Math.max(4.72,4.93/camera.aspect)/(2*Math.tan(19*Math.PI/180));camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.domElement.style.width=w+"px";renderer.domElement.style.height=h+"px";kick();};
-      let first=true,rx=reduce.matches?0:.07,ry=reduce.matches?0:-.14,speed=0,drag=null,lightPhase=.66,resumeAt=performance.now();
+      const basePitch=.07;
+      let first=true,rx=reduce.matches?0:basePitch,ry=reduce.matches?0:-.14,speed=0,pitchSpeed=0,drag=null,lightPhase=.66,resumeAt=performance.now(),lastTouch=resumeAt;
       draw=()=>{
         frame=0;if(dead||paused()){lastFrame=0;return;}
         const now=performance.now();
@@ -225,24 +226,51 @@ var MPVip3D=(function(){
         if(mini)nextMini=now+1000/24;
         const dt=lastFrame?Math.min(mini?55:32,now-lastFrame):16.7;lastFrame=now;
         if(!drag&&!reduce.matches){
-          const resume=Math.max(0,Math.min(1,(now-resumeAt)/650));
-          ry+=(speed+(mini?.0048:.0038)*resume)*dt/16.7;
-          lightPhase=(lightPhase+dt*.00082*resume)%(2*Math.PI);
-          speed*=Math.pow(.85,dt/16.7);if(Math.abs(speed)<.0004)speed=0;
+          const step=dt/16.7;
+          if(mini){
+            const resume=Math.max(0,Math.min(1,(now-resumeAt)/650));
+            ry+=(speed+.0048*resume)*step;
+            lightPhase=(lightPhase+dt*.00082*resume)%(2*Math.PI);
+            speed*=Math.pow(.85,step);if(Math.abs(speed)<.0004)speed=0;
+          }else{
+            // Match the Stars/Mask product turntable, including its pitch spring.
+            ry+=speed*step;
+            speed*=Math.pow(.955,step);
+            pitchSpeed=Math.pow(.9,step)*(pitchSpeed+.045*(basePitch-rx)*step);
+            rx+=pitchSpeed*step;
+            if(now-lastTouch>2600&&Math.abs(speed)<.002){
+              ry+=.0035*step;
+              lightPhase=(lightPhase+dt*.00082)%(2*Math.PI);
+            }
+          }
         }
         card.rotation.set(rx,ry,0);aimLights(lightPhase+ry*.34);renderer.render(scene,camera);
-        if(first){first=false;renderer.domElement.style.visibility="";if(mini){host.setAttribute("data-checkout-model-ready","");host.dispatchEvent(new Event("mp-checkout-model-ready"));}else placeholder.remove();host.setAttribute("data-vip-ready","");host.dispatchEvent(new Event("mp-vip-ready"));window.dispatchEvent(new Event("mp-3d-ready"));}
+        if(first){first=false;if(!mini&&!drag)lastTouch=now;renderer.domElement.style.visibility="";if(mini){host.setAttribute("data-checkout-model-ready","");host.dispatchEvent(new Event("mp-checkout-model-ready"));}else placeholder.remove();host.setAttribute("data-vip-ready","");host.dispatchEvent(new Event("mp-vip-ready"));window.dispatchEvent(new Event("mp-3d-ready"));}
         if(!drag&&!reduce.matches)kick();
       };
       unsubscribe=window.MPVipIdentity.mountAnchors(T,card,{...options,blenderYUp:true,invalidate:kick});
       const canvas=renderer.domElement;
       canvas.addEventListener("webglcontextlost",()=>{dispose();host.removeAttribute("data-checkout-model-ready");if(mini)host.setAttribute("data-checkout-model-failed","");host.removeAttribute("data-vip-ready");host.dispatchEvent(new Event("mp-vip-ready"));if(!placeholder.isConnected)host.appendChild(placeholder);},{signal:cancel.signal});
-      canvas.addEventListener("pointerdown",e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};speed=0;try{canvas.setPointerCapture(e.pointerId);}catch(_){}},{signal:cancel.signal});
-      canvas.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;ry+=dx*.012;rx=T.MathUtils.clamp(rx+dy*.007,-1.45,1.45);speed=T.MathUtils.clamp(dx*.009,-.07,.07);drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};kick();},{signal:cancel.signal});
+      canvas.addEventListener("pointerdown",e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};speed=pitchSpeed=0;try{canvas.setPointerCapture(e.pointerId);}catch(_){}},{signal:cancel.signal});
+      canvas.addEventListener("pointermove",e=>{
+        if(!drag||drag.id!==e.pointerId)return;
+        const now=performance.now(),dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+        if(mini){
+          ry+=dx*.012;rx=T.MathUtils.clamp(rx+dy*.007,-1.45,1.45);speed=T.MathUtils.clamp(dx*.009,-.07,.07);
+        }else{
+          const step=16.7/Math.max(1,now-drag.time);
+          ry+=dx*.0085;rx=T.MathUtils.clamp(rx+dy*.006,-1.1,1.1);
+          speed=dx*.0085*step;pitchSpeed=dy*.006*step;
+        }
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:now};kick();
+      },{signal:cancel.signal});
       function finish(e){
         if(drag?.id!==e.pointerId)return;
-        if(e.type!=="pointerup"||performance.now()-drag.time>80)speed=0;
-        drag=null;resumeAt=performance.now()+3800;kick();
+        const now=performance.now();
+        if(e.type!=="pointerup"||now-drag.time>80)speed=pitchSpeed=0;
+        drag=null;
+        if(mini)resumeAt=now+3800;else lastTouch=now;
+        kick();
       }
       for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,finish,{signal:cancel.signal});
       reduce.addEventListener?.("change",kick,{signal:cancel.signal});
