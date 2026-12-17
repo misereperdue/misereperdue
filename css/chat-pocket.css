@@ -12,7 +12,7 @@
 #chat .mp-ep-trigger svg{translate:2px 0}
 /* Tear drops start at the eyes and fall under the button, never taking focus. */
 .mp-ep-tears{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:2}
-.mp-ep-tears i{position:absolute;top:0;left:-1.5px;width:3px;height:5px;border-radius:52% 52% 65% 65% / 72% 72% 42% 42%;background:currentColor}
+.mp-ep-tears i{position:absolute;top:0;left:-1.75px;width:3.5px;height:5.5px;border-radius:55% 55% 70% 70%;background:currentColor;clip-path:path("M1.75 0C1.3 1.65 0 2.65 0 3.73a1.75 1.75 0 0 0 3.5 0C3.5 2.65 2.2 1.65 1.75 0Z")}
 #chat .mp-ep-tears{translate:2px 0}
 .fd-compose .mp-ep-tears{color:var(--fd-soft,currentColor)}
 [data-theme="light"] #chat .mp-ep-tears i{box-shadow:0 0 0 .5px rgb(0 0 0 / .2)}
