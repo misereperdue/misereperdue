@@ -91,7 +91,7 @@ async function run(browser, url, colorScheme) {
         await new Promise(done=>requestAnimationFrame(done));
         result.push({height:visualViewport.height,clock:Math.round(performance.now()),sinceEvent:Math.round(performance.now()-requestedAt),
           history:MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'),
-          header:getComputedStyle(document.querySelector('#chat>.dmx-pane>.dmx-head')).visibility,
+          header:(()=>{const el=document.querySelector('#chat.dmx-thread>.dmx-pane>.dmx-head,#chat.dmx-room>.dmx-room-nav');return el?getComputedStyle(el).visibility:null;})(),
           bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom,
           doc:scrollY,
           focused:document.activeElement.matches('#journal .chat-inputbar textarea')
