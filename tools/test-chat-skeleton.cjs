@@ -75,6 +75,11 @@ async function run(browser, theme, reduce){
         {inert:!reduce,chatOpen:!reduce,ghost:false,duration:reduce?0:340,delay:0},'Back activation uses the same handoff, or goes straight back with Reduce Motion');
       await home.waitFor();
     };
+    await open('group-msgs');
+    await skeleton.waitFor({state:'visible'});
+    await p.keyboard.press('Escape');
+    await home.waitFor({timeout:2500});
+    assert.equal(await busy(),null,'Escape cancels the pending cold open');
     // The shell can begin Globe history before the inbox opens. Let that
     // request complete rather than relying on the network abort clock here.
     async function profileFrom(trigger, host, back=false, name='mika'){
@@ -147,7 +152,20 @@ async function run(browser, theme, reduce){
     assert((await globePill.boundingBox()).width<=327,'Globe fits on the narrow header rail');
     if(screenshots)await globePill.screenshot({path:path.join(screenshots,engine+'-'+theme+'-globe-header.png')});
     await profileFrom(p.locator('[data-id="globe-real"] .chat-avatar-click'),globePill);
-    await p.locator('.dmx-room-back').evaluate(el=>el.click());
+    const swipeGlobe=async (dx,end)=>p.locator('.chat-msgs').evaluate((list,{dx,end})=>{
+      function touch(type,x){
+        const e=new Event(type,{bubbles:true,cancelable:true});
+        const finger={identifier:1,clientX:x,clientY:260};
+        Object.defineProperties(e,{touches:{value:type==='touchstart'||type==='touchmove'?[finger]:[]},changedTouches:{value:[finger]}});
+        list.dispatchEvent(e);
+      }
+      touch('touchstart',120);
+      touch('touchmove',120+dx);
+      touch(end,120+dx);
+    },{dx,end});
+    await swipeGlobe(100,'touchcancel');
+    assert.equal(await p.evaluate(()=>MPDM.state.mode),'room','cancelled swipe stays in Globe');
+    await swipeGlobe(100,'touchend');
     await home.waitFor();
     await p.waitForFunction(()=>!document.querySelector('.dmx-inbox')?.getAnimations().some(a=>a.id==='dm-chat-return'));
     const input=p.locator('[data-open="group-msgs"]');
@@ -269,6 +287,27 @@ async function run(browser, theme, reduce){
     await home.waitFor();
     assert.equal(await skeleton.count(),0,'failed open clears skeleton');
     assert.equal(await p.locator('.dmx-open-proxy').count(),0,'failed open removes its preview');
+    const editComposer=p.locator('#chat .chat-inputrow textarea, #chat .chat-inputrow input').first();
+    await open('group-msgs');
+    await editComposer.focus();
+    await editComposer.press('Escape');
+    assert.equal(await p.evaluate(()=>MPDM.target()),group.id,'Escape in the composer keeps the conversation open');
+    await p.locator('.dmx-head [data-act="back"]').evaluate(el=>el.click());
+    await home.waitFor();
+    if (!reduce) {
+      await open('group-msgs');
+      await p.locator('.dmx-head [data-act="back"]').evaluate(el=>{
+        el.click();
+        const width=innerWidth, descriptor=Object.getOwnPropertyDescriptor(window,'innerWidth');
+        Object.defineProperty(window,'innerWidth',{configurable:true,value:width+1});
+        dispatchEvent(new Event('resize'));
+        if(descriptor)Object.defineProperty(window,'innerWidth',descriptor);
+        else delete window.innerWidth;
+        dispatchEvent(new Event('resize'));
+      });
+      await home.waitFor({timeout:2500});
+      assert.equal(await p.locator('.dmx-inbox[inert]').count(),0,'resize commits rather than cancelling the requested return');
+    }
     console.log(engine,theme,'cold / stale / warm / empty / failure / Globe passed');
   } finally {gates.forEach(g=>g.release());await context.close();}
 }

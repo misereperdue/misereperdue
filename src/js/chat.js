@@ -1621,6 +1621,16 @@
   document.addEventListener("mp-live-connected",resetSeen);
   window.addEventListener("scroll",queueSeen,{passive:true});
   window.visualViewport?.addEventListener("resize",queueSeen);
+  function mpPublicRowVisible(row) {
+    if (!row || row.parentElement?.getAttribute("aria-busy")==="true") return false;
+    const box=(row.querySelector(".chat-bubble")||row).getBoundingClientRect();
+    const {top,bottom}=mpTranscriptVisibility();
+    return box.width && box.height && Math.min(box.bottom,bottom)-Math.max(box.top,top)>=Math.min(12,box.height);
+  }
+  function mpVisiblePublicTail() {
+    const row=latestPublicRow();
+    return mpPublicRowVisible(row) ? +row.dataset.ts || 0 : 0;
+  }
   function trackSeen(){
     const viewer=String(s?.username||"").toLowerCase(), row=latestPublicRow();
     if(viewer!==seenViewer || (row && row!==seenRow)){
@@ -1628,13 +1638,9 @@
     }
     // Re-query after closing/reopening Globe or switching tabs; don't erase a valid badge on exit.
     if(!row || document.hidden || !viewer){clearTimeout(seenRetry);seenId=null;return;}
-    if(row.parentElement?.getAttribute("aria-busy")==="true")return;
+    if(!mpPublicRowVisible(row))return;
+    document.dispatchEvent(new CustomEvent("mp-globe-tail-visible",{detail:+row.dataset.ts||0}));
     if(p?.readyState!==1 || (seenSocket===p && seenId===row.dataset.id))return;
-    const box=(row.querySelector(".chat-bubble")||row).getBoundingClientRect(), vv=window.visualViewport;
-    const viewportTop=vv?.offsetTop||0, viewportBottom=viewportTop+(vv?.height||innerHeight);
-    const header=c.querySelector(".dmx-room-nav"), composer=c.querySelector(".chat-inputrow");
-    const top=Math.max(viewportTop,header?.getBoundingClientRect().bottom||0), bottom=Math.min(viewportBottom,composer?.getBoundingClientRect().top||viewportBottom);
-    if(!box.width||!box.height||Math.min(box.bottom,bottom)-Math.max(box.top,top)<Math.min(12,box.height))return;
     try{p.send(JSON.stringify({t:"public_seen",id:row.dataset.id}));}
     catch(_){return;}
     if(seenSocket!==p||seenRetryId!==row.dataset.id)seenAttempts=0;
@@ -2049,6 +2055,10 @@
     quote.type="button"; quote.className="chat-reply-quote"; quote.dataset.replyId=m.replyTo;
     quote.append(document.createElement("strong"),document.createElement("span"));
     mpReplyPaint(quote,m.replyTo,m.threadId);
+    quote.addEventListener("mousedown",function(ev) {
+      // Keep the focused composer and its keyboard-owned scroller on a tap.
+      if (ev.button === 0 && mpReactTyping()) ev.preventDefault();
+    });
     quote.addEventListener("click",function(ev) {
       ev.stopPropagation();
       if(!mpChatReplyTarget(m.replyTo,m.threadId))return;
@@ -2056,8 +2066,25 @@
       if ((m.threadId||null)!==current || (c.classList.contains("dmx-on") && !current)) return;
       const row=c.querySelector('.chat-msg[data-id="'+CSS.escape(m.replyTo)+'"]');
       if(!row?.getClientRects().length){mpToast("Scroll up to load the original message.");return;}
-      row.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
-      row.focus({preventScroll:true});
+      const root = mpChatScrollRoot(), bounds = row.getBoundingClientRect();
+      let top, bottom;
+      if (root === row.closest(".chat-msgs")) {
+        top = root.getBoundingClientRect().top + root.clientTop;
+        bottom = top + root.clientHeight;
+      } else {
+        const visual = window.visualViewport;
+        top = visual?.offsetTop || 0;
+        bottom = top + (visual?.height || innerHeight);
+        const header = c.querySelector(current ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
+        const composer = c.querySelector(".chat-inputrow");
+        const headerBottom = header?.getBoundingClientRect().bottom;
+        const composerTop = composer?.getBoundingClientRect().top;
+        if (headerBottom > top && headerBottom < bottom) top = headerBottom;
+        if (composerTop > top && composerTop < bottom) bottom = composerTop;
+      }
+      mpChatScroll(root.scrollTop + (bounds.top + bounds.bottom - top - bottom)/2,
+        matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth");
+      if (!mpReactTyping()) row.focus({preventScroll:true});
       row.classList.remove("is-reply-target");
       requestAnimationFrame(()=>row.classList.add("is-reply-target"));
     });
@@ -2792,7 +2819,7 @@
     function cancelReactionHoldOnScroll() {
       // Momentum or a viewport pan can move the targeted bubble before the
       // next touch sample. Neither should promote a partial hold to a menu.
-      if (pe && mpReactTypingHold) Nt();
+      if (pe) Nt();
     }
     function Pt(e) {
       if (!e.target || !e.target.closest) return null;
@@ -2916,18 +2943,18 @@
       } catch (e) {}
     var n = c.querySelector(".chat-inputbar"),
       a = n.querySelector("textarea");
-    function grow(){
-      if (mpKeyboardHistory && Se()) mpKeepKeyboardHistoryAtEnd();
-      const before=a.getBoundingClientRect().height;
+    function grow(laneChange){
+      const instant = laneChange === true;
+      if (!instant && mpKeyboardHistory && Se()) mpKeepKeyboardHistoryAtEnd();
+      const before = instant ? null : a.getBoundingClientRect().height;
       a.getAnimations().forEach(x=>x.cancel());
       a.style.height="36px";
       const target=a.value?Math.max(36,Math.min(136,a.scrollHeight)):36;
       a.classList.toggle("is-multiline",target>36);
       c.style.setProperty("--draft-extra",(target-36)+"px");
       a.style.height=target+"px";
-      if(before!==target)window.MPDock?.kb?.();
-      if(before!==target&&a.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
-        a.getAnimations().forEach(x=>x.cancel());
+      if(!instant && before!==target)window.MPDock?.kb?.();
+      if(!instant && before!==target&&a.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
         a.animate([{height:before+"px"},{height:target+"px"}],{duration:220,easing:"cubic-bezier(.32,.72,0,1)"});
       }
     }
@@ -3049,7 +3076,9 @@
               if (document.activeElement !== a) return;
               if (KB.pinOpening) {
                 KB.pinOpening = false;
-                if (!replyFocusTimer) Ae(true);
+                // Touch, keyboard and assistive scrolling all move the
+                // transcript. Never let a deferred keyboard-open pin undo it.
+                if (!replyFocusTimer && (!mpKeyboardHistory || mpKeyboardHistory.follow || Se())) Ae(true);
               }
               if (settlingReply) restoreReplyInput();
               qe();
@@ -3151,6 +3180,16 @@
     function keyboardGap() {
       return vv ? Math.max(0, (KB.max || vv.height) - Math.min(vv.height, window.innerHeight)) : 0;
     }
+    var topBarKeyboardPeak=0, topBarKeyboardGap=0, topBarFade=null;
+    function keyboardTopBar(hide, fade) {
+      var wasHidden=c.classList.contains("is-keyboard-closing-head");
+      c.classList.toggle("is-keyboard-closing-head",hide);
+      if (hide || !fade) { topBarFade?.cancel(); topBarFade=null; }
+      if (hide || !fade || !wasHidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      var header=c.querySelector(":is(.dmx-pane > .dmx-head,.dmx-room-nav):not(.is-profile-bar)");
+      if (!header?.animate || !composerVisible()) return;
+      topBarFade=header.animate([{opacity:0},{opacity:1}],{duration:140,easing:"ease-out"});
+    }
     function holdKeyboardDismiss() {
       var edge = Math.round(vv.height) + ":" + Math.round(vv.offsetTop || 0);
       if (keyboardDismiss && edge === KB.dismissEdge) return;
@@ -3166,6 +3205,8 @@
       chatKeyboardPan(0);
       kbApply(0, false, true);
       mpKeyboardScrollClose(restore);
+      topBarKeyboardPeak=topBarKeyboardGap=0;
+      keyboardTopBar(false,true);
       if (composerFocused() && !KB.seen) {
         dockPin = dockHold = false;
         html.classList.remove("mp-chat-keyboard-transit");
@@ -3239,9 +3280,12 @@
         dockClosingAt = dockRestSamples = 0;
         window.MPDock?.kb?.();
         html.classList.remove("mp-chat-keyboard-transit");
+        topBarKeyboardPeak=topBarKeyboardGap=0;
+        keyboardTopBar(false,true);
       }, dockClosingAt && performance.now() - dockClosingAt > 100 ? 90 : 180);
     }
     function releaseHiddenComposer() {
+      if (!composerVisible()) keyboardTopBar(false);
       if (!composerVisible() && document.activeElement === a) {
         keepKeyboardUntil = 0;
         lastSendPointer = -Infinity;
@@ -3275,6 +3319,19 @@
     function keyboardFrame() {
       var open = rememberKeyboardFrame();
       releaseHiddenComposer();
+      if (iosAccessory && vv?.scale === 1 && composerVisible() && c.matches(".dmx-thread,.dmx-room")) {
+        var depth=keyboardGap();
+        // Native Done can retract the viewport while the field still has focus.
+        // Mask only the moving header, before the next keyboard paint.
+        if (composerFocused() && topBarKeyboardPeak > 110 && topBarKeyboardPeak - depth > 20)
+          keyboardTopBar(true);
+        if (composerFocused() && depth > topBarKeyboardGap + 24 && c.classList.contains("is-keyboard-closing-head")) {
+          topBarKeyboardPeak=0;
+          keyboardTopBar(false);
+        }
+        if (composerFocused()) topBarKeyboardPeak=Math.max(topBarKeyboardPeak,depth);
+        topBarKeyboardGap=depth;
+      }
       if (!a.isConnected || document.activeElement !== a) {
         cancelKeyboardClose();
         if (keyboardDismiss) {
@@ -3302,6 +3359,8 @@
     }
     rememberKeyboardFrame();
     a.addEventListener("focus", function () {
+      topBarKeyboardPeak=topBarKeyboardGap=0;
+      keyboardTopBar(false);
       clearTimeout(keyboardDismiss); keyboardDismiss = 0;
       KB.pinOpening = iosAccessory && !replyFocusTimer && Se();
       keyboardFrame();
@@ -3312,9 +3371,11 @@
       if (iosAccessory && mpKeyboardHistory && composerVisible()) {
         // Focus can leave before the keyboard starts retracting. Do not
         // unlock the root or jump the message bar in the middle of that slide.
+        if (keyboardGap() > 12 || Math.abs(vv.offsetTop || 0) > 2) keyboardTopBar(true);
         holdKeyboardDismiss();
         i();
       } else {
+        keyboardTopBar(false);
         chatKeyboardPan(0); kbApply(0, !0);
         mpKeyboardScrollClose(composerVisible());
         settleChatDock();
@@ -3345,6 +3406,7 @@
       fixedOrigin.remove();
       chatKeyboardPan(0);
       restoreReplyInput();
+      keyboardTopBar(false);
       clearTimeout(dockSettleTimer);
       clearTimeout(keyboardDismiss);
       cancelAnimationFrame(r);
@@ -3403,7 +3465,7 @@
     var replyCancel = replyTray.querySelector("button");
     replyCancel.addEventListener("pointerdown",e=>e.preventDefault());
     replyCancel.addEventListener("click",()=>setComposerReply(null));
-    function setComposerReply(id) {
+    function setComposerReply(id, preserveScroll = false) {
       const target = mpChatReplyTarget(id, composerLane.startsWith("dm:") ? composerLane.slice(3) : null);
       const parent = (composerLane==="globe" || composerLane.startsWith("dm:")) ? target : null;
       const changingHeight = !!parent !== !!mpReplyDraft;
@@ -3411,7 +3473,7 @@
       // At the newest message, iOS can leave a little distance between the
       // displayed conversation and the document bottom. Give that position
       // enough room for the quote, without pulling someone out of history.
-      const pin = changingHeight && Te() && (Se() || (parent &&
+      const pin = !preserveScroll && changingHeight && Te() && (Se() || (parent &&
         root.scrollHeight - root.clientHeight - root.scrollTop <= 64));
       mpReplyDraft = parent ? id : null; replyTray.hidden = !parent;
       if(parent){
@@ -3435,6 +3497,12 @@
     });
     document.addEventListener("mp-chat-reply-removed",function(ev){
       if(mpReplyDraft===ev.detail)setComposerReply(null);
+      // A removed parent must not return with an inactive conversation draft.
+      for (const [lane,draft] of composerDrafts) {
+        if (draft.replyId !== ev.detail) continue;
+        if (!draft.text && !draft.media.length) composerDrafts.delete(lane);
+        else draft.replyId = null;
+      }
     },{signal:mpComposerViewport.signal});
     function getComposerLane() {
       var id = window.MPDM?.target();
@@ -3448,7 +3516,8 @@
       if (!a.isConnected) return;
       var to = getComposerLane();
       if (to === composerLane) return;
-      if(mpReplyDraft)setComposerReply(null);
+      var replyId = mpReplyDraft;
+      if (replyId) setComposerReply(null, true);
       document.dispatchEvent(new Event("mp-chat-composer-leaving"));
       c.querySelector(".chat-plus-menu.is-in")?._close?.();
       if (mpGpDraft) mpGpClearPreview({instant:true});
@@ -3465,9 +3534,9 @@
         if (!file.uploading) return true;
         releasePreview(file); return false;
       });
-      if (a.value || ready.length) {
+      if (a.value || ready.length || replyId) {
         composerDrafts.delete(composerLane);
-        composerDrafts.set(composerLane, {text:a.value, media:ready, selected:attachSelected});
+        composerDrafts.set(composerLane, {text:a.value, media:ready, selected:attachSelected, replyId});
         if (composerDrafts.size > 20) {
           var first = composerDrafts.keys().next().value;
           composerDrafts.get(first).media.forEach(releasePreview);
@@ -3481,12 +3550,17 @@
       a.value = next?.text || "";
       H = next?.media || [];
       // An empty-to-empty lane has no draft geometry or attachment tray to rebuild.
-      if (hadText || a.value) grow();
+      // Navigation already animates the whole composer. Set its next height
+      // before that handoff instead of running an independent resize tween.
+      if (hadText || a.value) grow(true);
       attachDragReset();
       attachMotion?.cancel();
       clearTimeout(attachError); attachStatus.hidden = true; attachStatus.textContent = "";
       attachSelected = next?.selected || null; attachIndex = 0;
       if (hadAttachments || H.length || !v.hidden) b(true);
+      // Revalidate the stored ID in the new lane, and leave scroll placement
+      // to chat navigation rather than jumping there from the quote tray.
+      if (next?.replyId) setComposerReply(next.replyId, true);
       a.dispatchEvent(new Event("mp-chat-draft-restored"));
     }
     document.addEventListener("mp-chat-view-change", switchComposerLane, {signal:mpComposerViewport.signal});
@@ -4136,11 +4210,49 @@
   function mpChatScrollBy(delta, behavior = "instant") {
     mpChatScroll(mpChatScrollRoot().scrollTop + delta, behavior);
   }
-  function mpHistoryAnchor(list, top) {
-    var row = Array.from(list.children).find(function (row) {
-      return row.matches(".chat-msg[data-id]") && row.getBoundingClientRect().bottom > top + 2;
-    });
-    return row ? {row, offset:row.getBoundingClientRect().top - top} : null;
+  function mpHistoryAnchor(list, top, bottom = Infinity, ignore) {
+    for (var row = list.firstElementChild; row; row = row.nextElementSibling) {
+      if (row === ignore || !row.matches(".chat-msg[data-id]")) continue;
+      var box = row.getBoundingClientRect();
+      if (box.height && box.bottom > top + 2 && box.top < bottom) return {row, offset:box.top - top};
+    }
+    return null;
+  }
+  function mpTranscriptVisibility() {
+    var current = mpKeyboardHistory?.list;
+    var vv = window.visualViewport, viewportTop = vv?.offsetTop || 0;
+    var viewportBottom = viewportTop + (vv?.height || innerHeight);
+    var row = c.querySelector(".chat-inputrow");
+    var header = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
+    var head = header?.getBoundingClientRect(), composer = row?.getBoundingClientRect();
+    var reply = row?.querySelector(".chat-reply-tray:not([hidden])")?.getBoundingClientRect();
+    var clip = current?.getBoundingClientRect();
+    // The keyboard transcript is itself the clip; visualViewport offsetTop
+    // can still be stale when the standalone layout has already moved.
+    return {
+      top: Math.max(clip?.top ?? viewportTop, head?.height ? head.bottom : 0),
+      bottom: Math.min(clip?.bottom ?? viewportBottom, composer?.height ? composer.top : Infinity, reply?.height ? reply.top : Infinity)
+    };
+  }
+  function mpCaptureTranscriptPosition(ignore) {
+    var list = Le();
+    if (!list) return;
+    var root = mpChatScrollRoot(), height = root.scrollHeight;
+    if (Se()) return {root, height, follow:true};
+    var view = mpTranscriptVisibility();
+    return {root, anchor:mpHistoryAnchor(list, view.top, view.bottom, ignore)};
+  }
+  function mpRestoreTranscriptPosition(mark) {
+    // Synchronous DOM updates only; an intervening keyboard or lane switch
+    // owns its own anchor transfer.
+    if (!mark || mark.root !== mpChatScrollRoot()) return;
+    if (mark.follow) {
+      if (mark.root.scrollHeight !== mark.height && !Se()) Ae(true);
+    } else if (mark.anchor?.row.isConnected) {
+      var shift = mark.anchor.row.getBoundingClientRect().top - mpTranscriptVisibility().top - mark.anchor.offset;
+      // Compensate only for displacement the browser didn't already anchor.
+      if (Math.abs(shift) >= 1) mpChatScrollBy(shift);
+    }
   }
   function mpKeepKeyboardHistoryAtEnd() {
     if (!mpKeyboardHistory) return;
@@ -4578,17 +4690,20 @@
     /* chat opens the same full-screen viewer as the Globe (per dc, Dec 6): who sent it, when, Follow */
     if (window.MPMediaViewer) {
       var gv = { media: [], srcs: {}, mk: {}, at: {}, times: {}, author: (e[0] && e[0].getAttribute("data-user")) || "" };
+      var initial = -1;
       e.forEach(function (m, k) {
         var md = m.querySelector(".chat-photo-card .chat-media");
-        if (!md) return;
+        var src = String(md?.getAttribute("src") || "").split("#")[0];
+        if (!src) return;
         var key = "c" + k, isV = "VIDEO" === md.tagName;
+        if (k <= t) initial = gv.media.length;
         gv.media.push(key);
-        gv.srcs[key] = String(md.getAttribute("src") || "").split("#")[0];
+        gv.srcs[key] = src;
         isV && (gv.mk[key] = md.classList.contains("chat-gif") ? "gif" : "video");
         isV && md.currentTime > 0.3 && (gv.at[key] = md.currentTime, md.pause());
         gv.times[key] = parseInt(m.getAttribute("data-ts") || "0", 10) || Date.now();
       });
-      if (gv.media.length && gv.author) { gv.createdAt = gv.times.c0; return void MPMediaViewer(gv, Math.min(t, gv.media.length - 1)); }
+      if (gv.media.length && gv.author) { gv.createdAt = gv.times[gv.media[0]]; return void MPMediaViewer(gv, Math.max(0, initial)); }
     }
     var n = e.map(function (e) {
         var t = e.querySelector(".chat-photo-card .chat-media");
@@ -7260,16 +7375,13 @@
       mpDMOlderTimer=setTimeout(mpQueueOlderDM,115-elapsed);
       return;
     }
-    var first=box.querySelector('.chat-msg[data-dm="'+CSS.escape(id)+'"]'), top=first?.getBoundingClientRect().top;
+    var reading=mpCaptureTranscriptPosition();
     var batch=Array.from(pending.values()).sort(function(a,b){return(a.ts||0)-(b.ts||0);}).slice(-18);
     batch.forEach(function(m){pending.delete(String(m.id));});
     if (!pending.size) mpDMOlderHistory.delete(id);
     mpIngestDM(id,batch,false);
     document.dispatchEvent(new CustomEvent("mp-chat-older-dm",{detail:id}));
-    if(first?.isConnected && Number.isFinite(top)) {
-      var delta=first.getBoundingClientRect().top-top;
-      if(Math.abs(delta)>=1)mpChatScrollBy(delta);
-    }
+    mpRestoreTranscriptPosition(reading);
   }
   window.addEventListener("scroll",mpQueueOlderDM,{passive:true});
   function mpIngestDM(id, list, snapshot) {
@@ -7330,10 +7442,15 @@
     var rec=We[e.cid];if(!rec||rec.token!==d)return false;
     if(!e.deleted&&((e.threadId||null)!==rec.lane||(e.to?pwKey(e.to):null)!==rec.to))return false;
     var prev=rec.tempId,node=c.querySelector('.chat-msg[data-id="'+CSS.escape(prev)+'"]');
+    var visible = rec.lane ? window.MPDM?.target() === rec.lane : !c.classList.contains("dmx-on");
+    // The server may seat this optimistic bubble at an earlier timestamp.
+    // Its move can shift a visible neighbor even with no total-height change.
+    var reading = node && visible && c.closest("#journal.on") && !window.__chatBatchLoading &&
+      mpCaptureTranscriptPosition(node);
     delete We[e.cid];rec.settle();
-    if(e.deleted){Ze(prev);return true;}
+    if(e.deleted){Ze(prev);mpRestoreTranscriptPosition(reading);return true;}
     if(!node){delete De[prev];delete u[prev];return false;}
-    if(u[e.id]&&e.id!==prev){node.remove();delete De[prev];delete u[prev];mpGroupNow(Le()?.firstElementChild);return true;}
+    if(u[e.id]&&e.id!==prev){node.remove();delete De[prev];delete u[prev];mpGroupNow(Le()?.firstElementChild);mpRestoreTranscriptPosition(reading);return true;}
     node.setAttribute("data-id",e.id);if(e.ts)node.setAttribute("data-ts",String(e.ts));
     if(e.threadId)document.dispatchEvent(new CustomEvent("mp-chat-row-confirmed",{detail:e.threadId}));
     if (e.threadId && e.ts && node.parentElement) {
@@ -7354,6 +7471,7 @@
       mpPlaceReply(node, e);
     }
     De[e.id]=e;delete De[prev];u[e.id]=true;delete u[prev];if(!e.threadId&&e.ts&&e.ts>m)m=e.ts;
+    mpRestoreTranscriptPosition(reading);
     return true;
   }
   function Ze(e) {
@@ -11009,6 +11127,11 @@
     (window.MPChat.refreshMessageFades = qe),
     (window.MPChat.isNearLatest = Se),
     (window.MPChat.scrollRoot = mpChatScrollRoot),
+    (window.MPChat.transcriptVisibility = mpTranscriptVisibility),
+    (window.MPChat.visiblePublicTail = mpVisiblePublicTail),
+    (window.MPChat.refreshPublicSeen = queueSeen),
+    (window.MPChat.captureTranscriptPosition = mpCaptureTranscriptPosition),
+    (window.MPChat.restoreTranscriptPosition = mpRestoreTranscriptPosition),
     (window.MPChat.keepKeyboardHistoryAtEnd = mpKeepKeyboardHistoryAtEnd),
     (window.MPChat.initialHistoryReady = function () { return mpInitialHistoryReady; }),
     (window.MPChat.scrollToLatest = function (instant) {

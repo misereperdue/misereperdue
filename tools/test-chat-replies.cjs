@@ -22,6 +22,11 @@ for(const thread of threads){
    await c.addInitScript(({theme,socket})=>{
     localStorage.setItem('chat_token','test');localStorage.setItem('mp_theme',theme);
     sessionStorage.setItem('mp-splash-shown','1');sessionStorage.setItem('rc_later','1');
+    Object.defineProperty(navigator,'standalone',{get:()=>true});
+    const real=window.visualViewport, ev=new EventTarget();
+    let shrink=0;
+    Object.defineProperty(window,'visualViewport',{get:()=>({get height(){return shrink||real.height},get width(){return real.width},offsetTop:0,offsetLeft:0,scale:1,addEventListener:(...a)=>ev.addEventListener(...a),removeEventListener:(...a)=>ev.removeEventListener(...a)})});
+    window.fixtureKeyboard=(height)=>{shrink=height;ev.dispatchEvent(new Event('resize'));};
     // Force HTTP recovery path; it must preserve the parent ID and never fall back to Globe for DMs.
     class TestSocket { readyState=3;close(){}addEventListener(){} };
     if(!socket){window.WebSocket=TestSocket;TestSocket.OPEN=1;}
@@ -99,6 +104,7 @@ for(const thread of threads){
    assert.equal(await quote.evaluate(el=>el.nextElementSibling?.matches('.chat-bubble')),true,'Thread Tag is above, not nested in, the outgoing bubble');
    assert.equal(sends[0].body.replyTo,globe.id);
    assert.equal(sends[0].path,'/api/send');
+   await text.blur();
    await quote.click();
    assert.equal(await row(globe.id).evaluate(e=>document.activeElement===e),true);
    await tray.waitFor({state:'hidden'});
@@ -168,6 +174,29 @@ for(const thread of threads){
     await row('sent-'+(2+i)).locator('.chat-reply-quote').waitFor();
     assert.equal(sends[1+i].path,'/api/dms/'+t.id+'/messages');
     assert.equal(sends[1+i].body.replyTo,parent.id);
+    const sentQuote=row('sent-'+(2+i)).locator('.chat-reply-quote');
+    for(const inner of [false,true]){
+      if(inner){await text.focus();await p.evaluate(()=>fixtureKeyboard(480));await p.waitForFunction(()=>MPChat.scrollRoot().matches('.chat-msgs[data-chat-inner-scroll]'));}
+      else await p.waitForFunction(()=>MPChat.scrollRoot()===document.scrollingElement);
+      const jump=await sentQuote.evaluate((node,id)=>{
+        const root=MPChat.scrollRoot();
+        const target=document.querySelector('.chat-msg[data-id="'+id+'"]');
+        root.scrollTop=0;
+        const initial=root.scrollTop;
+        const windowY=window.scrollY;
+        const press=new MouseEvent('mousedown',{button:0,bubbles:true,cancelable:true});
+        node.dispatchEvent(press);
+        node.click();
+        const rect=target.getBoundingClientRect();
+        const inner=root!==document.scrollingElement;
+        const viewport=inner ? root.getBoundingClientRect():null;
+        const top=inner?viewport.top:document.querySelector('.dmx-pane > .dmx-head').getBoundingClientRect().bottom;
+        const bottom=inner?viewport.bottom:document.querySelector('.chat-inputrow').getBoundingClientRect().top;
+        return {initial,actual:root.scrollTop,windowY,endY:window.scrollY,visible:rect.top>=top-2&&rect.bottom<=bottom+2,pressPrevented:press.defaultPrevented,typing:document.activeElement.matches(".chat-inputbar textarea")};
+      },parent.id);
+      assert.ok(jump.actual>jump.initial+30&&jump.visible,JSON.stringify(jump));
+      if(inner){assert.ok(jump.pressPrevented&&jump.typing);assert.equal(jump.windowY,jump.endY);await text.blur();await p.evaluate(()=>fixtureKeyboard(0));await p.waitForFunction(()=>MPChat.scrollRoot()===document.scrollingElement);}
+    }
     if(process.env.MP_REPLY_SHOT && t.kind==='group' && theme==='light')await p.screenshot({path:process.env.MP_REPLY_SHOT});
     const history=await p.evaluate(id=>{
       const root=document.scrollingElement;

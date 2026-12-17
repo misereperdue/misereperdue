@@ -39,11 +39,18 @@ For the iPhone Reply jump, also run `MP_TEST_REC_PAN=1 node tools/test-chat-keyb
 
 Run `node tools/test-chat-keyboard-scroll.cjs` in WebKit and Chromium (`MP_ENGINE=chromium`). It feeds progressive viewport frames through the actual chat to check first-frame tracking and dismissal both before and after WebKit releases textarea focus. The document must not scroll until dismissal, and the draft and transcript anchor must survive. On a physical iPhone, repeat normal and rapid open/Done, in both Safari and the Home Screen app; desktop WebKit does not reproduce native keyboard timing or viewport pan precisely.
 
+The Chat info pill must stay out of sight during an unstable iOS dismissal, including when native Done changes viewport height before blur. It fades back only after height and offset recover. Cancel the fade on rapid reopen; reduced motion restores it without a fade. The composer and transcript still follow native geometry independently.
+
 ### Globe header touch targets
 Run `tools/test-globe-header-touch.cjs` in mobile WebKit. Check the upper and lower edges of For You, Following, Saved and Search in both themes, that the controls clear the safe area, and that the frosted paint and the gap around Search don't intercept other taps. On a physical iPhone, verify both Safari and the installed Home Screen app around the Dynamic Island.
 
 ### Incoming messages and scrollback
 Run `tools/test-chat-incoming-edge.cjs` in mobile WebKit. It checks that catch-up batches and socket messages keep the latest bubble clear of the composer in DMs and Globe chat, including during a typing indicator. Scroll back while a snapshot is in flight and check the conversation doesn't jump when the new messages arrive.
+
+Run `tools/test-chat-long-history.cjs` for progressively loaded history, scroll anchor, and back/reopen. Test receipts and Globe unread at the visible edge, while reading older messages, and during Back with `tools/test-chat-keyboard-scroll.cjs`, `tools/test-plain-dm-receipts.cjs` and `tools/test-globe-unread.cjs`. A reconnect response must preserve the visible row even when the reader moved after requesting it.
+
+### Switching chats with drafts, quotes, and media
+Run `tools/test-chat-draft-lanes.cjs` through solo, group and Globe. A saved draft restores its original quote and text only in its own conversation, including a quote-only draft, and never restores a removed parent. Typing grows the composer as before; opening an existing draft uses the navigation animation without a competing height animation. Run `tools/test-chat-replies.cjs` with the keyboard open and closed, and `tools/test-chat-control-kernels.cjs` to cover canceled reaction holds, selecting the right attachment, and restoring a canceled dismiss gesture.
 
 ### Swipe out of a chat and share music
 Run `tools/test-page-swipe.cjs` with WebKit in browser and simulated Home Screen modes, in both themes and with reduced motion. Swipe right on a message to verify the brief timeline drag with fixed chat controls, retreat to cancel, and check that lifting the finger lets the timeline fade while the inbox eases in. The inbox must start before chat disappears; it is one real, inert inbox during the handoff and becomes interactive in place, with no blank frame or stacked page drag. The aged-inbox fixture forces a refresh and checks it starts after the inbox settles, not during the glide. Verify that the Back button in DMs and Globe uses the same release and inbox handoff as swipe-back, starting from rest. The installed edge, vertical scroll and carousels still behave independently. Real iOS edge gesture timing and frame pacing need a physical device.

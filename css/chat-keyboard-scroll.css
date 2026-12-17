@@ -16,3 +16,7 @@ html.mp-chat-inner-scroll #journal.on #chat.mp-ep-glide>.chat-msgs[data-chat-inn
 @media(prefers-reduced-motion:reduce){
   html.mp-chat-inner-scroll #journal.on #chat.mp-ep-glide>.chat-msgs[data-chat-inner-scroll]{transition:none!important}
 }
+
+/* Safari can move the fixed info pill through the transcript while dismissing
+   its keyboard. Mask the unstable position without touching layout or input. */
+#journal.on #chat.is-keyboard-closing-head:is(.dmx-thread,.dmx-room) :is(.dmx-pane > .dmx-head,.dmx-room-nav):not(.is-profile-bar){visibility:hidden;pointer-events:none}

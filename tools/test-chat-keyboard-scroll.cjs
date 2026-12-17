@@ -15,6 +15,7 @@ async function run(browser, url, colorScheme) {
   const thread=colorScheme==='light'?room:{...room,kind:'dm',members:[me,other]};
   const messages=history.slice();
   let heldSnapshot=null;
+  const receipts=[];
   try{
     await context.route(/^https:/,async r=>{
       const u=new URL(r.request().url());
@@ -22,6 +23,7 @@ async function run(browser, url, colorScheme) {
       if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});
       const reply=json=>r.fulfill({status:200,headers:h,json});
       if(u.pathname==='/api/dms/'+thread.id+'/read'){
+        receipts.push(r.request().postDataJSON().messageId);
         return reply({ok:true});
       }
       if(u.pathname==='/api/me')return reply({ok:true,user:me});
@@ -42,9 +44,12 @@ async function run(browser, url, colorScheme) {
       localStorage.setItem('chat_token','fixture-long-history');
       localStorage.setItem('mp_theme',theme);
       sessionStorage.setItem('mp-splash-shown','1');
+      window.publicSeen=[];
+      window.fixtureSends=[];
       class Socket{
         constructor(){this.readyState=1;window.fixtureSocket=this;}
-        send(){} close(){} addEventListener(){}
+        send(raw){const packet=JSON.parse(raw);if(packet.t==='public_seen')publicSeen.push(packet.id);if(packet.t==='send')fixtureSends.push(packet);}
+        close(){} addEventListener(){}
       }
       Socket.OPEN=1;window.WebSocket=Socket;
       Object.defineProperty(navigator,'standalone',{get:()=>true});
@@ -135,6 +140,34 @@ async function run(browser, url, colorScheme) {
     await send({t:'dm_msg',threadId:'long-test',m:sample('during-scroll')});
     await row('during-scroll').waitFor({state:'attached'});await flush();
     assert.ok(Math.abs(await log.evaluate(el=>el.scrollTop)-after.scroll)<2,'arrival leaves scrollback in place');
+    const holdSnapshot=()=>{
+      let started,release;
+      const received=new Promise(done=>{started=done;});
+      const wait=new Promise(done=>{release=done;});
+      heldSnapshot={started,wait};
+      return {received,release:()=>{heldSnapshot=null;release();}};
+    };
+    // Catch-up begins on the live edge, but the user scrolls up mid-request.
+    // A recovered message above their visible history must not displace it.
+    await pin();
+    const catchUp=holdSnapshot();
+    await p.evaluate(()=>window.dispatchEvent(new Event('online')));
+    await catchUp.received;
+    await log.evaluate(el=>el.scrollBy({top:-215,behavior:'instant'}));
+    await flush();
+    const visibleAnchor=()=>log.evaluate(el=>{
+      const top=el.getBoundingClientRect().top;
+      const anchor=[...el.querySelectorAll('.chat-msg[data-dm="long-test"]')].find(row=>row.getBoundingClientRect().bottom>top+4);
+      return {id:anchor.dataset.id,top:anchor.getBoundingClientRect().top};
+    });
+    const reading=await visibleAnchor();
+    messages.push(sample('recovered-before-anchor',now-22e3));
+    catchUp.release();
+    await row('recovered-before-anchor').waitFor({state:'attached'});
+    await flush();
+    const afterCatchUp=await row(reading.id).evaluate(el=>el.getBoundingClientRect().top);
+    assert.ok(Math.abs(afterCatchUp-reading.top)<2,
+      'slow catch-up does not displace the message being read: '+JSON.stringify({before:reading.top,after:afterCatchUp}));
     await pin();await flush();
     const latest=await row('during-scroll').evaluate(e=>e.getBoundingClientRect().bottom);
     assert.ok(latest<before.bar,'latest message clears the composer');
@@ -148,8 +181,46 @@ async function run(browser, url, colorScheme) {
     await p.waitForTimeout(350);
     assert.ok(await p.evaluate(()=>MPChat.isNearLatest()),'the last message stays above the opened emoji shelf');
     assert.ok(await input.evaluate(el=>document.activeElement===el),'the picker preserves keyboard focus');
+    // An incoming short bubble can sit under the picker but above the
+    // composer. Scroll it to that masked band and check it isn't "read".
+    await log.evaluate(el=>el.scrollBy({top:-36,behavior:'instant'}));
+    await flush();
+    const covered=sample('covered-by-picker',Date.now()+100);
+    covered.text='Under the shelf';
+    await send({t:'dm_msg',threadId:'long-test',m:covered});
+    await row(covered.id).waitFor({state:'attached'});
+    const placement=await row(covered.id).evaluate(el=>{
+      const list=el.parentElement, bubble=el.querySelector('.chat-bubble'), clip=list.getBoundingClientRect();
+      list.scrollTop+=bubble.getBoundingClientRect().top-(clip.bottom+7);
+      const box=bubble.getBoundingClientRect(), composer=document.querySelector('.chat-inputrow').getBoundingClientRect();
+      return {top:box.top,clip:clip.bottom,end:composer.top};
+    });
+    assert.ok(placement.top>=placement.clip && placement.top+12<=placement.end,
+      'fixture is below the visible history but above the composer: '+JSON.stringify(placement));
+    await p.waitForTimeout(320);
+    assert.ok(!receipts.includes(covered.id),'a message hidden under the emoji picker stays unread');
     await emoji.tap();
     await p.waitForFunction(h=>Math.abs(MPChat.scrollRoot().clientHeight-h)<=2,initialHeight);
+    await pin();await flush();
+    await p.waitForFunction(()=>MPDM.state.readSent['long-test']?.id==='covered-by-picker');
+    assert.ok(receipts.includes(covered.id),'moving to latest acknowledges the now visible message');
+    // Optimistic rows can move into earlier timestamp order on confirmation,
+    // without changing the total history height. Keep the actual visible row.
+    await input.fill('Same-height confirmation');
+    await p.locator('.chat-send').tap();
+    await p.waitForFunction(()=>fixtureSends.length===1);
+    await log.locator('[data-id^="opt-"]').waitFor({state:'attached'});
+    await pin();
+    await log.evaluate(el=>el.scrollBy({top:-215,behavior:'instant'}));
+    await flush();
+    const beforeAck=await visibleAnchor();
+    const cid=await p.evaluate(()=>fixtureSends[0].cid);
+    await send({t:'dm_msg',threadId:'long-test',m:{id:'confirmed-before-anchor',cid,user:me.username,text:'Same-height confirmation',ts:now-39e3}});
+    await row('confirmed-before-anchor').waitFor({state:'attached'});
+    await flush();
+    const afterAck=await row(beforeAck.id).evaluate(el=>el.getBoundingClientRect().top);
+    assert.ok(Math.abs(afterAck-beforeAck.top)<2,'same-height confirmation preserves the visible anchor: '+JSON.stringify({before:beforeAck.top,after:afterAck}));
+    await pin();await flush();
     await input.fill('First line\nSecond line\nThird line\nFourth line\nFifth line');
     await p.waitForFunction(()=>document.querySelector('.chat-inputbar textarea').getBoundingClientRect().height>=110);
     await p.waitForTimeout(330);
@@ -162,6 +233,9 @@ async function run(browser, url, colorScheme) {
     const closeStart=await keyboardFrame(475);
     await input.blur();
     await flush();
+    const topBar=p.locator('#chat>.dmx-pane>.dmx-head');
+    const visibility=()=>topBar.evaluate(el=>getComputedStyle(el).visibility);
+    assert.equal(await visibility(),'hidden','blur masks the header before WebKit moves it through the transcript');
     let closing=await keyboardFrame(475);
     assert.ok(closing.history && closing.doc===closeStart.doc && Math.abs(closing.bar-closeStart.bar)<=1,
       'focus release must not hand off the scroll surface while the keyboard is still visible');
@@ -184,20 +258,34 @@ async function run(browser, url, colorScheme) {
     const stalePan=await keyboardFrame([0,38]);
     assert.ok(stalePan.history && stalePan.doc===closeStart.doc,
       'full height does not end the handoff while WebKit still reports vertical pan');
+    assert.equal(await visibility(),'hidden','a stale nonzero viewport offset keeps the jumping bar masked');
+    if(process.env.MP_KEYBOARD_SHOTS)await p.screenshot({path:process.env.MP_KEYBOARD_SHOTS+'-'+colorScheme+'-closing.png'});
     await keyboardFrame(0);
+    assert.equal(await visibility(),'visible','the resting viewport restores the header without waiting for dock settling');
     assert.equal(await p.evaluate(()=>MPChat.scrollRoot()===document.scrollingElement),true,
       'after Done the original document scroller is restored');
     assert.equal(await input.inputValue(),'First line\nSecond line\nThird line\nFourth line\nFifth line');
     const restored=await row(anchor).evaluate(e=>e.getBoundingClientRect().top);
     assert.ok(restored<320&&restored>-140,'the visible history anchor is restored when dismissing the keyboard: '+restored);
     if(process.env.MP_KEYBOARD_SHOTS)await p.screenshot({path:process.env.MP_KEYBOARD_SHOTS+'-'+colorScheme+'-closed.png'});
+    const closedCatchUp=holdSnapshot();
+    await p.evaluate(()=>window.dispatchEvent(new Event('online')));
+    await closedCatchUp.received;
+    const beforeClosed=(await bounds(anchor)).top;
+    messages.push(sample('recovered-without-keyboard',now-28e3));
+    closedCatchUp.release();
+    await row('recovered-without-keyboard').waitFor({state:'attached'});
+    await flush();
+    assert.ok(Math.abs((await bounds(anchor)).top-beforeClosed)<2,'resting document keeps the same visible history on reconnect');
     // Native Done can leave the textarea focused until the viewport recovers.
     // A focus watchdog must not fire during normal keyboard retraction.
     await input.focus();
     await keyboardFrame(475);
     assert.ok(await input.evaluate(el=>document.activeElement===el));
     const nativeDoneHeights=[550,680,770,810];
-    const nativeDoneFrames=await keyboardFrames(nativeDoneHeights);
+    const nativeStart=await keyboardFrame(nativeDoneHeights[0]);
+    assert.equal(await visibility(),'hidden','native Done hides the header before WebKit blurs the editor');
+    const nativeDoneFrames=[nativeStart,...await keyboardFrames(nativeDoneHeights.slice(1))];
     for(const [i,frame] of nativeDoneFrames.entries()){
       const height=nativeDoneHeights[i];
       assert.ok(frame.history && (height>=770 || frame.focused) && Math.abs(frame.bar-(height-12))<=3,
@@ -213,10 +301,34 @@ async function run(browser, url, colorScheme) {
     await input.focus();
     const reopened=await keyboardFrame(475);
     await p.waitForTimeout(1320);
+    assert.equal(await visibility(),'visible','rapid reopen restores the top bar');
     assert.ok(reopened.history && reopened.doc===reopenedBefore.doc && Math.abs(reopened.bar-463)<=3);
     assert.ok(await input.evaluate(el=>document.activeElement===el),'rapid reopen cancels the older close');
     assert.ok(await log.evaluate(el=>el===MPChat.scrollRoot()));
     assert.equal(await input.inputValue(),'First line\nSecond line\nThird line\nFourth line\nFifth line');
+    await input.blur();await keyboardFrame(0);
+    await p.evaluate(()=>MPDM.open('room'));
+    await row('globe-18').waitFor();
+    await p.locator('.dmx-history-skeleton').waitFor({state:'detached'});
+    await pin();await flush();
+    for(const keyboardOpen of [false,true]){
+      if(keyboardOpen){
+        await input.focus();await keyboardFrame(475);
+      }
+      await p.evaluate(()=>{const root=MPChat.scrollRoot(); (root===document.scrollingElement?window:root).scrollBy({top:-375,behavior:'instant'});});
+      await flush();
+      const globeReading=(await bounds('globe-12')).top;
+      const g=sample(keyboardOpen?'globe-unread-typing':'globe-unread-scroll');
+      await send({t:'msg',m:g});
+      await row(g.id).waitFor({state:'attached'});
+      await flush();
+      assert.ok(Math.abs((await bounds('globe-12')).top-globeReading)<2,'Globe arrival respects an intentional scrollback: '+JSON.stringify({keyboardOpen,before:globeReading,after:await bounds('globe-12'),state:await p.evaluate(()=>({inner:MPChat.scrollRoot().scrollTop,latest:MPChat.isNearLatest()}))}));
+      const pending=()=>p.evaluate(id=>JSON.parse(localStorage.getItem('mp-globe-unread-v1:#1')||'{}').pending?.some(row=>row[0]===id),g.id);
+      assert.equal(await pending(),true,'an offscreen Globe arrival should not clear unread just because the room is open');
+      assert.equal(await p.evaluate(id=>publicSeen.includes(id),g.id),false,'an offscreen Globe arrival is not acknowledged');
+      await pin();await p.waitForFunction(id=>publicSeen.includes(id),g.id);
+      assert.equal(await pending(),false,'arriving at the live edge clears the Globe unread state');
+    }
     console.log(engine,colorScheme,'progressive keyboard open/close, history isolation, arrivals, and draft verified');
   }finally{await context.close();}
 }
