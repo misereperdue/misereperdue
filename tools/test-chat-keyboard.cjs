@@ -7,6 +7,12 @@ async function run(mode,reply=false,whileTyping=false){const b=await webkit.laun
 await c.route('http://localhost:8811/**',r=>{let u=new URL(r.request().url()).pathname;if(u==='/')u='/index.html';const f=path.join(root,u);if(!fs.existsSync(f)||fs.statSync(f).isDirectory())return r.fulfill({status:404,body:''});r.fulfill({status:200,contentType:{'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'}[path.extname(f)]||'application/octet-stream',body:fs.readFileSync(f)});});
 await c.route(/^https:/,r=>{const H={'access-control-allow-origin':'*','access-control-allow-headers':'*'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:H});r.fulfill({status:200,headers:H,contentType:'application/json',body:JSON.stringify({ok:true,ticket:'t',user:{username:'dc'},messages:[],posts:[]})});});
 await p.addInitScript(()=>{Object.defineProperty(navigator,'maxTouchPoints',{get:()=>5});Object.defineProperty(screen,'height',{get:()=>852});Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'});try{sessionStorage.setItem('mp-splash-shown','1')}catch(e){}localStorage.setItem('chat_token','t');
+ const nativeRect=Element.prototype.getBoundingClientRect;
+ Element.prototype.getBoundingClientRect=function(){
+  const r=nativeRect.call(this),extra=window.__fixedOrigin||0;
+  return extra&&this.matches('.chat-inputrow,.dmx-head,[data-chat-fixed-origin]') ?
+    new DOMRect(r.x,r.y+extra,r.width,r.height) : r;
+ };
  const real=window.visualViewport;let H=null;const ev=new EventTarget();const fake={get height(){return H==null?real.height:H},get width(){return real.width},get offsetTop(){return window.__ot||0},get offsetLeft(){return 0},get pageTop(){return real.pageTop},get scale(){return 1},addEventListener:(t,f)=>ev.addEventListener(t,f),removeEventListener:(t,f)=>ev.removeEventListener(t,f)};
  Object.defineProperty(window,'visualViewport',{get:()=>fake});window.__kb=(h,ot)=>{H=h;window.__ot=ot||0;ev.dispatchEvent(new Event('resize'));};
  const inner=Object.getOwnPropertyDescriptor(window,'innerHeight');
@@ -144,8 +150,8 @@ if((mode==='classic'&&reply)||process.env.MP_TEST_REC_PAN){
    padding:getComputedStyle(list).paddingBottom,layoutBottom:row.style.bottom};
  });
  const anchor=await readPan();
- for(const offset of [120,165,70,0]){
-  await p.evaluate(offset=>window.__kb(480,offset),offset);
+ for(const [offset,origin] of [[120,0],[165,46],[70,24],[0,0]]){
+  await p.evaluate(([offset,origin])=>{window.__fixedOrigin=origin;window.__kb(480,offset);},[offset,origin]);
   await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
   const curr=await readPan();
   assert.ok(Math.abs(curr.gap-12)<=2,'composer follows the keyboard during the pan: '+JSON.stringify(curr));
@@ -156,6 +162,17 @@ if((mode==='classic'&&reply)||process.env.MP_TEST_REC_PAN){
   assert.equal(curr.padding,anchor.padding,'native pan must not change transcript clearance');
   assert.equal(curr.layoutBottom,anchor.layoutBottom,'only the visual composer layer moves during native pan');
  }
+}
+if(process.env.MP_TEST_REC_PAN){
+ const bubbles=await p.evaluate(async()=>{
+  const row=document.querySelector('.chat-msg[data-id="reply-keyboard-fixture"]');
+  row.style.transform='translateY(-180px)';
+  window.dispatchEvent(new Event('scroll'));
+  await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+  return {alpha:row.style.opacity,fade:row.hasAttribute('data-fade')};
+ });
+ assert.equal(bubbles.fade,false,'a keyboard-open transcript does not fade rows using moving viewport coordinates');
+ assert.equal(bubbles.alpha,'');
 }
 assert.equal(await p.locator('.chat-inputbar textarea').getAttribute('data-reply-focus-parked'),null,'field is restored after the viewport settles');
 const r=await read();

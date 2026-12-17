@@ -2945,7 +2945,16 @@
        part above the keyboard and its ⌃ ⌄ ✓ bar, yet reports an offset as if it hadn't (measured on dc's phone,
        Dec 6k: window 407, visible area 407, offset 355). The offset can never be more than the window minus the
        visible area, so it is held to that. */
-    function vvTop(v) { return Math.max(0, Math.min(v.offsetTop || 0, window.innerHeight - v.height)); }
+    // Native scrolling can also move the fixed layer itself. Measure its
+    // unstyled origin independently of the header and composer offsets.
+    var fixedOrigin = document.createElement("i");
+    fixedOrigin.setAttribute("data-chat-fixed-origin", "");
+    fixedOrigin.setAttribute("aria-hidden", "true");
+    fixedOrigin.style.cssText = "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none";
+    c.appendChild(fixedOrigin);
+    function vvTop(v, origin = 0) {
+      return Math.max(0, Math.min(v.offsetTop || 0, Math.max(origin, window.innerHeight - v.height)));
+    }
     var r = 0,
       /* gap: the box sits 12px above the keyboard's top edge (the ⌃ ⌄ ✓ bar on an iPhone sits outside the visible
          area, so that edge is the bar's), the same as between the nav and the box */
@@ -2962,7 +2971,8 @@
       if (v.height > full - 150) return rest; // hardware keyboard or desktop
       var r = row.getBoundingClientRect(), cb = parseFloat(getComputedStyle(row).bottom) || 0;
       // Undo our own paint-only offset before measuring the fixed layout edge.
-      var edge = r.bottom + cb - KB.slide, pan = vvTop(v);
+      var origin = fixedOrigin.getBoundingClientRect().top;
+      var edge = r.bottom + cb - KB.slide, pan = vvTop(v, origin);
       function lift(hidden) {
         if (Math.abs(hidden) <= 2) return 0;
         var w = Math.round(hidden + KB.gap - KB.rest);
@@ -2971,7 +2981,7 @@
       }
       // Physical keyboard depth determines transcript clearance. The visual
       // viewport's vertical pan only moves fixed chrome, not the transcript.
-      return { shift: lift(edge - v.height - pan), room: Math.max(0, lift(edge - v.height)), pan: pan };
+      return { shift: lift(edge - v.height - pan), room: Math.max(0, lift(edge - origin - v.height)), pan: pan - origin };
     }
     function kbApply(shift, anim, followingKeyboard, room) {
       var row = kbRow(), list = Le();
@@ -3262,6 +3272,7 @@
     composerVisibilityObserver.observe(c, {attributes:true,attributeFilter:["class"]});
     kbWatch.signal.addEventListener("abort", function () {
       composerVisibilityObserver.disconnect();
+      fixedOrigin.remove();
       chatKeyboardPan(0);
       restoreReplyInput();
       clearTimeout(dockSettleTimer);
@@ -4075,7 +4086,7 @@
       (e || Se()) &&
       (window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }), qe());
   }
-  var fadeList, fadeWatch, fadeObserve, fadeNearby = new Set();
+  var fadeList, plainTypingList, fadeWatch, fadeObserve, fadeNearby = new Set();
   function writeChatFade(row, opacity) {
     var value = opacity.toFixed(2);
     if (row.dataset.fade !== value) {
@@ -4115,6 +4126,27 @@
   var Pe = 0;
   function Ie() {
     if (((Pe = 0), !c) || !c.closest("#journal.on") || c.matches(".dmx-on:not(.dmx-thread)")) return;
+    var list = Le();
+    if (!list || list.getAttribute("aria-busy") === "true") return;
+    if (document.documentElement.classList.contains("mp-chat-keyboard-transit")) {
+      // Use normal viewport clipping when the keyboard is open. Reading
+      // every row against moving chrome and writing alpha while Safari is
+      // panning can briefly hide the whole visible transcript.
+      if (plainTypingList !== list) {
+        plainTypingList = list;
+        fadeWatch?.disconnect();
+        fadeObserve?.disconnect();
+        fadeList = null;
+        fadeNearby.clear();
+        for (var row of list.querySelectorAll(".chat-msg[data-fade]")) {
+          delete row.dataset.fade;
+          row.style.removeProperty("opacity");
+          row.style.removeProperty("pointer-events");
+        }
+      }
+      return;
+    }
+    plainTypingList = null;
     /* Speed: measure every message first, then write. Reading a box right after writing a style on
        the previous message made the browser redo layout once per message on every scroll frame. */
     var e = c.querySelector(".fm-bar:not([hidden])") || c.querySelector(".chat-head"),
@@ -4133,12 +4165,10 @@
       // per dc: bubbles start fading once they are halfway past the nav pill (its measured middle), gone 48px later
       if (dr.height && !dk.classList.contains("mpd-away") && !dk.classList.contains("is-profile-bar") && dr.top < a) a = dr.top + dr.height / 2 + 48;
     }
-    var list = Le();
-    if (!list || list.getAttribute("aria-busy") === "true") return;
     var reply = t?.querySelector(".chat-reply-tray:not([hidden])");
     if (reply) a = Math.min(a, reply.getBoundingClientRect().top);
     var d = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 200;
-    var clampFade = reply || document.documentElement.classList.contains("mp-chat-keyboard-transit");
+    var clampFade = reply;
     var boxes = Array.from(fadeCandidates(list), function(row) { return [row,row.getBoundingClientRect()]; });
     for (var o = 0; o < boxes.length; o++) {
       var row = boxes[o][0], i = boxes[o][1],
