@@ -366,14 +366,15 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await field.evaluate(e=>document.activeElement===e),true,'sparkle keeps the message field focused');
  await panel.waitFor({state:'visible'});
  assert.equal(await panel.locator('.mp-ep-search,input[type=search]').count(),0,'the category strip is the only way to browse');
- const categoryNames=['Recents','All','Vehicles','Style','Jewelry','City & Sport','Objects','Expressions','Drink','Lifestyles'];
+ const categoryNames=['Recents','Vehicles','Style','Jewelry','City & Sport','Objects','Expressions','Drink','Lifestyles'];
  assert.deepEqual(await panel.locator('.mp-ep-cats button').evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),categoryNames);
  assert.equal(await panel.locator('.mp-ep-cats button').first().locator('svg[data-category-icon="recents"]').count(),1);
  assert.equal(await panel.locator('.mp-ep-cats button').first().innerText(),'','Recents is visually a clock, not text');
- await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section="All"] button').length>=62);
+ await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section]:not([data-section="Recents"]) button').length===82);
  assert.equal(await panel.locator('.mp-ep-cats [data-category-emoji]').count(),8);
  assert.equal(await panel.locator('.mp-ep-cats [data-category="Vehicles"] .mp-ep-art').getAttribute('data-category-emoji'),'g_wagon');
- assert.equal(await panel.locator('.mp-ep-section[data-section="All"] button').count(),82,'the latest six append without replacing existing emoji');
+ assert.equal(await panel.locator('[data-category="All"],[data-section="All"]').count(),0,'no aggregate tab or hidden aggregate gallery');
+ assert.equal(await panel.locator('.mp-ep-section:not([data-section="Recents"]) button').count(),82,'all 82 remain in their named categories');
  const recentsTab=panel.getByRole('button',{name:'Recents',exact:true});
  const recentsSection=panel.locator('[data-section="Recents"]');
  assert.equal(await recentsTab.getAttribute('aria-pressed'),'true','a fresh picker opens on Recents, not All');
@@ -382,7 +383,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    const r=grid.querySelector('[data-section="Recents"]').getBoundingClientRect(), g=grid.getBoundingClientRect();
    return r.left<=g.left+1&&r.right>=g.right-1&&grid.scrollLeft<2;
  }),'empty Recents shows its own viewport at the start of the rail');
- const allTiles=panel.locator('.mp-ep-section[data-section="All"] [data-emoji]');
+ const allTiles=panel.locator('.mp-ep-section:not([data-section="Recents"]) [data-emoji]');
  await p.waitForTimeout(330);
  if(process.env.MP_EP_RECENT_SHOTS)await panel.screenshot({path:'/tmp/recents-empty-'+process.env.MP_THEME+'.png'});
  const openPosition=await documentPosition();
@@ -472,8 +473,8 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await recentsTab.getAttribute('aria-pressed'),'true','reopening resets the selected category');
  assert.equal(await field.evaluate(e=>document.activeElement===e),true);
 
- await panel.getByRole('button',{name:'All',exact:true}).click();
- await panel.locator('[data-section="All"]').getByRole('button',{name:'Black flaming heart',exact:true}).click();
+ await panel.getByRole('button',{name:'Expressions',exact:true}).click();
+ await panel.locator('[data-section="Expressions"]').getByRole('button',{name:'Black flaming heart',exact:true}).click();
  assert.equal(await field.evaluate(e=>window.MPChatEmoji.encode(e.value).replace(/\u00a0/g," ")),'see you tonight :mp_black_heart:');
  assert.equal(await field.evaluate(e=>document.activeElement===e),true,'tap returns to message field');
  await toggle.tap();
@@ -483,8 +484,8 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await recentsTab.getAttribute('aria-pressed'),'true','a populated picker also opens on Recents');
  assert.equal(await recentsSection.locator('button').first().getAttribute('data-emoji'),'black_heart','most recent emoji is first');
  assert.ok(await panel.locator('.mp-ep-grid').evaluate(grid=>
-   grid.querySelector('[data-section="All"]').getBoundingClientRect().left>=grid.getBoundingClientRect().right-1
- ),'All tiles do not spill into the Recents viewport');
+   grid.querySelector('[data-section="Vehicles"]').getBoundingClientRect().left>=grid.getBoundingClientRect().right-1
+ ),'Vehicle tiles do not spill into the Recents viewport');
  if(process.env.MP_EP_RECENT_SHOTS)await panel.screenshot({path:'/tmp/recents-filled-'+process.env.MP_THEME+'.png'});
  const cruiser=panel.locator('[data-section="Vehicles"]').getByRole('button',{name:'Toronto Police cruiser',exact:true});
  assert.equal(await cruiser.count(),1,'the cruiser belongs to Vehicles');
@@ -501,7 +502,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await field.evaluate(e=>window.MPChatEmoji.encode(String.fromCharCode(0xe100,0xe11c,0xe13d,0xe148,0xe14a,0xe14b))),':mp_g_wagon::mp_cuban::mp_toronto_police_cruiser::mp_cartier_love::mp_diamond_grillz::mp_yorkdale:');
  console.log('Native bitmap font:' ,await field.evaluate(e=>e.classList.contains('mp-ep-font')));
  if(process.env.MP_EMOJI_SHOTS) {
-   await panel.getByRole('button',{name:'All',exact:true}).click();
+   await panel.getByRole('button',{name:'Expressions',exact:true}).click();
    await p.waitForTimeout(620);
    const original=await field.inputValue();
    await field.evaluate(e=>{
