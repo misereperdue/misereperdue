@@ -92,6 +92,14 @@ const server=http.createServer((req,res)=>{
        size:Math.abs(w-mediaWidth),toolCount:neighbors.length,maxY:Math.max(...neighbors.map(r=>Math.abs(a.top+a.height/2-(r.top+r.height/2)))),sameTint:getComputedStyle(icon).color===getComputedStyle(other).color,sameOpacity:getComputedStyle(icon).opacity===getComputedStyle(other).opacity,y:Math.abs((a.top+a.height/2)-(b.top+b.height/2))};
    },await media.getAttribute("aria-label").then(label=>'[aria-label="'+label+'"]'));
    assert.ok(geometry.leads&&geometry.avatarX<=1.5&&geometry.sameTint&&geometry.sameOpacity&&geometry.maxY<=1&&(reply||geometry.size<=2)&&geometry.toolCount===(reply?2:3),JSON.stringify(geometry));
+   const mediaGlyph=media.locator("svg");
+   const frame=mediaGlyph.locator("rect");
+   assert.equal(await frame.count(),1,"one photo frame in both composers");
+   assert.ok(Number(await frame.getAttribute("rx"))>=5,"the photo frame has visibly softer corners");
+   assert.equal(await mediaGlyph.locator("path").count(),1,"no second frame crowds the landscape");
+   const [chooser]=await Promise.all([page.waitForEvent("filechooser"),media.click()]);
+   assert.equal(await chooser.element().getAttribute("accept"),"image/*,video/*");
+   assert.equal(chooser.isMultiple(),!reply);
    assert.equal(await page.getByRole("button",{name:"Add a poll",exact:true}).count(),0);
    assert.equal(await page.getByRole("button",{name:"Add a song",exact:true}).count(),reply?0:1);
    if(!reply){

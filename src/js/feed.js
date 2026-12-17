@@ -87,7 +87,7 @@
     save: '<svg ' + ACT + '><path d="M6.5 5.6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14.6l-5.5-3.7-5.5 3.7Z"/></svg>',
     visibility: '<svg ' + IC + '><path d="M2.5 12s3.3-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.3 5.5-9.5 5.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.35"/></svg>',
     more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
-    photo: '<svg ' + IC + '><path d="M5.6 3.5h13.2a2.7 2.7 0 0 1 2.7 2.7v10.2"/><rect x="2.5" y="6.5" width="16" height="14" rx="3"/><circle cx="7.1" cy="11.2" r="1.3"/><path d="m18.5 17-4.35-3.75a1.6 1.6 0 0 0-2.1.05l-4.8 4.5"/></svg>',
+    photo: '<svg ' + IC + '><rect x="2.5" y="3.5" width="19" height="17" rx="5.25"/><circle cx="8.2" cy="9" r="1.55" fill="currentColor" stroke="none"/><path d="M4.5 18.2l4-3.75a1.7 1.7 0 0 1 2.3-.04l.3.25a1.25 1.25 0 0 0 1.73-.08l2.65-2.77a1.7 1.7 0 0 1 2.46.02l3.46 3.76"/></svg>',
     at: '<svg ' + IC + '><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>',
     hash: '<svg ' + IC + '><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>',
     close: '<svg ' + IC + '><path d="M18 6 6 18M6 6l12 12"/></svg>',
