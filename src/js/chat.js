@@ -2610,10 +2610,20 @@
   function mpReactTyping() {
     return !!document.activeElement?.matches("#chat .chat-inputbar textarea");
   }
-  function mpReactPlace(picker, shade, bubble, width, layout) {
-    var box = layout.rect, cutout = mpReactCutout(bubble, box);
-    shade.setAttribute("d","M0 0H" + Math.max(innerWidth, box.right + width) + "V" + Math.max(innerHeight, box.bottom + 80) + "H0Z " + cutout);
-    picker.style.cssText = "width:" + width + "px;left:" + layout.left + "px;top:" + layout.top + "px";
+  function mpReactPlace(portal, picker, shade, bubble, width, layout) {
+    // Bubble and header are measured in client coordinates. A fixed body
+    // portal can gain a different origin while WebKit pans its visual viewport.
+    var origin = portal.getBoundingClientRect(), box = layout.rect;
+    var cutout = mpReactCutout(bubble, {
+      left: box.left - origin.left, top: box.top - origin.top,
+      right: box.right - origin.left, bottom: box.bottom - origin.top,
+      width: box.width, height: box.height
+    });
+    var path = "M0 0H" + origin.width + "V" + origin.height + "H0Z " + cutout;
+    if (shade.getAttribute("d") !== path) shade.setAttribute("d", path);
+    picker.style.width = width + "px";
+    picker.style.left = (layout.left - origin.left) + "px";
+    picker.style.top = (layout.top - origin.top) + "px";
     picker.dataset.below = String(layout.below);
   }
   function mpReactViewportChanged() {
@@ -2625,7 +2635,7 @@
       current.frame = 0;
       if (current !== mpReactPortal) return;
       var layout = mpReactViewport(current.bubble, current.row, current.width);
-      if (layout) mpReactPlace(current.picker, current.shade, current.bubble, current.width, layout);
+      if (layout) mpReactPlace(current.portal, current.picker, current.shade, current.bubble, current.width, layout);
       else xe();
     });
   }
@@ -2671,10 +2681,8 @@
     var old = De[id].reactions?.[pwKey(s.username)];
     var portal = document.createElement("div");
     portal.className = "chat-react-layer";
-    portal.innerHTML = '<svg class="chat-react-shade" aria-hidden="true"><path fill-rule="evenodd"/></svg><div class="chat-react-picker" role="toolbar" aria-label="Message actions"></div>';
+    portal.innerHTML = '<svg class="chat-react-shade" style="overflow:hidden" aria-hidden="true"><path fill-rule="evenodd"/></svg><div class="chat-react-picker" role="toolbar" aria-label="Message actions"></div>';
     var picker = portal.lastElementChild, shade = portal.firstElementChild.firstElementChild;
-    // Keep the original bubble and its glass edge clear of the shade.
-    mpReactPlace(picker, shade, bubble, width, layout);
     re.forEach(function (emoji) {
       var button = document.createElement("button");
       button.type = "button"; button.className = "chat-react-opt" + (old === emoji ? " on" : "");
@@ -2743,6 +2751,8 @@
     observer.observe(c, {attributes:true, attributeFilter:["class"], childList:true});
     mpReactPortal = { portal: portal, row: row, observer: observer, picker: picker, shade: shade, bubble: bubble, width: width, frame: 0 }; le = picker;
     document.body.appendChild(portal);
+    // Measure its actual fixed origin only after mounting.
+    mpReactPlace(portal, picker, shade, bubble, width, layout);
     if (keyboard) picker.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
     return true;
   }
@@ -2942,8 +2952,10 @@
          between the nav and the box. */
       var r = row.getBoundingClientRect(), cb = parseFloat(getComputedStyle(row).bottom) || 0;
       var edge = r.bottom + cb, kbTop = vvTop(v) + v.height;
-      /* the window already ends at the keyboard (iOS 26 shrinks it): the box's resting spot is above it, so it stays */
-      if (kbTop >= window.innerHeight - 1) return 0;
+      // Standalone WebKit can report the shrunken innerHeight before its
+      // fixed layer has caught up. Leave the composer at rest only when the
+      // measured containing edge (not the window reading) meets the keyboard.
+      if (Math.abs(edge - kbTop) <= 2) return 0;
       var w = Math.round(edge - kbTop + KB.gap - KB.rest);
       w = Math.max(-KB.rest - 40, Math.min(w, full));
       return Math.abs(w) <= 2 ? 0 : w;
