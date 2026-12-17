@@ -1,5 +1,8 @@
 /* Isolated visual prototype. No production APIs, install prompt or writes. */
 (() => {
+  // Preview-only override; otherwise follow iPhone appearance.
+  const appearance = new URL(location.href).searchParams.get("theme");
+  document.documentElement.dataset.theme = /^(dark|light)$/.test(appearance || "") ? appearance : (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
   const card = document.querySelector(".st-install");
   if (!card) return;
   const steps = JSON.parse(card.dataset.steps), summary = card.querySelector("summary");
