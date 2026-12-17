@@ -94,6 +94,12 @@ const server=http.createServer((req,res)=>{
    assert.ok(geometry.leads&&geometry.avatarX<=1.5&&geometry.sameTint&&geometry.sameOpacity&&geometry.maxY<=1&&(reply||geometry.size<=2)&&geometry.toolCount===(reply?2:3),JSON.stringify(geometry));
    assert.equal(await page.getByRole("button",{name:"Add a poll",exact:true}).count(),0);
    assert.equal(await page.getByRole("button",{name:"Add a song",exact:true}).count(),reply?0:1);
+   if(!reply){
+     const note=page.getByRole("button",{name:"Add a song",exact:true}).locator("svg");
+     assert.equal(await note.locator("path").count(),1,"the note has no frame");
+     assert.match(await note.locator("path").getAttribute("d"),/^M9\.05181 16\.0523/,"the original note shape is preserved");
+     assert.equal(await note.locator("ellipse").count(),0);
+   }
    assert.equal(await page.getByRole("button",{name:"Add a GIF",exact:true}).count(),1);
    if(process.env.MP_FACE_SHOTS)await page.screenshot({path:"/tmp/mp-face-"+theme+"-"+reply+"-rest.png"});
    await input.fill("Before after");await input.evaluate(e=>{e.focus();e.setSelectionRange(7,7);});
@@ -106,13 +112,15 @@ const server=http.createServer((req,res)=>{
    assert.equal(await panel.getByRole('button',{name:'Recents',exact:true}).locator('svg[data-category-icon="recents"]').count(),1);
    assert.equal(await panel.locator('[data-category="All"],[data-section="All"]').count(),0);
 
-   await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.fd-compose .mp-ep-cats [aria-pressed="true"] .mp-cd-box')).scale)>1.04);
+   await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.fd-compose .mp-ep-cats [aria-pressed="true"] .mp-cd-box')).scale)>1.04);
    assert.equal(await panel.locator('.mp-ep-cats button[data-category="Vehicles"] .mp-cd-box').evaluate(el=>getComputedStyle(el).scale),"none");
+   const bounce=await panel.locator('.mp-ep-cats [aria-pressed="true"] .mp-cd-box').evaluate(e=>getComputedStyle(e).transitionTimingFunction);
+   if(!reduced)assert.match(bounce,/1\.65/,"selection has a soft spring");
    await page.waitForFunction(prev=>document.querySelector(".mp-ep-mouth")?.getAttribute("d")!==prev,normal);
    const bits=trigger.locator(".mp-ep-tears i");
    assert.equal(await bits.count(),reduced?0:2,"opening has two falling tears unless reduced motion is enabled");
    if(process.env.MP_FACE_SHOTS){await page.waitForTimeout(105);await page.screenshot({path:"/tmp/mp-face-"+theme+"-"+reply+"-pop.png"});}
-   if(!reduced)assert.ok(await bits.first().evaluate(el=>el.getAnimations()[0].effect.getKeyframes().at(-1).transform.includes("19px")),"tears travel downward");
+   if(!reduced)assert.ok(await bits.first().evaluate(el=>el.getAnimations()[0].effect.getKeyframes().at(-1).transform.includes("11px")),"tears travel downward without dropping far into the composer");
    if(!reduced)assert.equal(await bits.evaluateAll(els=>[...new Set(els.map(e=>getComputedStyle(e).backgroundColor))].join()),await media.locator("svg").evaluate(el=>getComputedStyle(el).color),"Globe tears match its gray media tint");
    await trigger.locator(".mp-ep-tears").waitFor({state:"detached"});
    assert.equal(await trigger.locator(".mp-ep-cry-eyes").evaluate(e=>Number(e.style.opacity)),1);
