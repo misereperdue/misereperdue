@@ -20,19 +20,20 @@ function adjacent(ids,...group){
 test("related cars, keys, belts, watches and cigars occupy consecutive picker slots",()=>{
   const ids=category=>order(catalog,category).map(x=>x.id);
   adjacent(ids("Vehicles"),"g_wagon","maybach_s680","escalade","phantom","toronto_police_cruiser","challenger_hellcat","bmw_750e","bentley_continental_gt","lamborghini_urus_se","porsche_911","range_rover_autobiography");
-  adjacent(ids("Vehicles"),"hellcat","maybach_key","bmw_key","porsche_key","range_rover_key","rolls_royce_key","bentley_key");
+  adjacent(ids("Vehicles"),"hellcat","maybach_key","bmw_key","porsche_key","range_rover_key","rolls_royce_key","bentley_key","escalade_key");
+  adjacent(ids("City & Sport"),"ttc_bus","ttc_streetcar","ttc_subway");
   adjacent(ids("Style"),"lv_belt","chanel_belt","fendi_belt","ferragamo_belt","gucci_belt");
   adjacent(ids("Jewelry"),"ap_swatch","richard_mille","royal_oak");
   adjacent(ids("Lifestyles"),"honey_bourbon","russian_cream");
 });
-test("the active pack has exactly 105 selectable items and retains the retired index",()=>{
+test("the active pack has exactly 126 selectable items and retains the retired indices",()=>{
   const categories=new Set(catalog.map(x=>x.category));
   for(const category of categories){
     const displayed=Array.from(order(catalog,category));
-    const expected=catalog.filter(x=>x.category===category&&x.id!=="king_von_no_smoke");
+    const expected=catalog.filter(x=>x.category===category&&!["king_von_no_smoke","birkin"].includes(x.id));
     assert.deepEqual(displayed.slice().sort((a,b)=>a.index-b.index),expected);
   }
-  assert.equal([...categories].flatMap(category=>Array.from(order(catalog,category))).length,105);
+  assert.equal([...categories].flatMap(category=>Array.from(order(catalog,category))).length,126);
   assert.equal(catalog.find(x=>x.id==="king_von_no_smoke").index,69);
   assert.equal(catalog.find(x=>x.id==="toronto_police_cruiser").index,61);
   const next={id:"future_car",category:"Vehicles",index:catalog.length};
