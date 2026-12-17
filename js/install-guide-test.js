@@ -1,0 +1,71 @@
+/* Isolated visual prototype. No production APIs, install prompt or writes. */
+(() => {
+  const card = document.querySelector(".st-install");
+  if (!card) return;
+  const steps = JSON.parse(card.dataset.steps), summary = card.querySelector("summary");
+  const art = card.querySelector(".st-guide-art"), guide = card.querySelector(".st-guide");
+  const prev = card.querySelector(".st-prev-step"), next = card.querySelector(".st-next-step");
+  const dots = [...card.querySelectorAll(".st-guide-dots i")];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const icons = {back:"M14 6 8 12l6 6",next:"m10 6 6 6-6 6",done:"m5 12 4 4 10-10"};
+  let page = 0, size, motion, serial = 0, swipe;
+  guide.setAttribute("role","region");
+  guide.setAttribute("aria-label","iPhone install steps");
+  card.querySelector(".st-guide-meta").setAttribute("aria-live","polite");
+  function icon(name) {
+    return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
+  }
+  function paint(direction = 0) {
+    const [title, copy, illustration] = steps[page];
+    card.querySelector(".st-guide-meta").textContent = "Step " + (page + 1) + " of " + steps.length;
+    card.querySelector("h2").textContent = title;
+    card.querySelector(".st-guide-copy").textContent = copy;
+    art.innerHTML = illustration;
+    dots.forEach((dot,index)=>dot.classList.toggle("on",index===page));
+    prev.disabled = page===0;
+    prev.setAttribute("aria-label","Previous step");
+    prev.innerHTML=icon("back");
+    const last = page===steps.length-1;
+    next.setAttribute("aria-label",last?"Done":"Next step");
+    next.innerHTML=icon(last?"done":"next");
+    motion?.cancel();
+    if (direction && !reduce.matches && art.animate) {
+      motion=art.animate([{opacity:.35,transform:"translateX("+direction*10+"px)"},{opacity:1,transform:"none"}],{duration:220,easing:"cubic-bezier(.22,.7,.3,1)"});
+    }
+  }
+  function toggle(open) {
+    if(card.open===open)return;
+    const old=card.getBoundingClientRect().height;
+    const id=++serial;
+    size?.cancel();
+    card.style.height="";
+    card.open=open;
+    card.classList.toggle("mp-cd-box",open);
+    if(!open){page=0;paint();}
+    const end=card.getBoundingClientRect().height;
+    if(!reduce.matches && card.animate){
+      card.style.overflow="hidden";
+      size=card.animate([{height:old+"px"},{height:end+"px"}],{duration:320,easing:"cubic-bezier(.24,.72,.27,1)",fill:"both"});
+      size.finished.catch(()=>{}).then(()=>{if(id!==serial)return;size.cancel();card.style.overflow="";});
+    }
+  }
+  function go(delta) {
+    const target=page+delta;
+    if(target>=0&&target<steps.length){page=target;paint(delta);}
+  }
+  summary.addEventListener("click",ev=>{ev.preventDefault();toggle(!card.open);});
+  prev.addEventListener("click",()=>go(-1));
+  next.addEventListener("click",()=>{if(page===steps.length-1){toggle(false);summary.focus({preventScroll:true});}else go(1);});
+  guide.addEventListener("keydown",ev=>{
+    if(ev.key==="ArrowRight"||ev.key==="ArrowLeft"){ev.preventDefault();go(ev.key==="ArrowRight"?1:-1);}
+  });
+  art.addEventListener("pointerdown",ev=>{swipe={id:ev.pointerId,x:ev.clientX,y:ev.clientY};},{passive:true});
+  art.addEventListener("pointercancel",()=>{swipe=null;},{passive:true});
+  art.addEventListener("pointerup",ev=>{
+    if(!swipe||swipe.id!==ev.pointerId)return;
+    const x=ev.clientX-swipe.x,y=ev.clientY-swipe.y;
+    swipe=null;
+    if(Math.abs(x)>34&&Math.abs(x)>Math.abs(y)*1.35)go(x<0?1:-1);
+  },{passive:true});
+  paint();
+})();
