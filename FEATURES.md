@@ -25,3 +25,7 @@ Globe posts and replies both have media, custom emoji, and GIF controls. Music i
 ### Custom emoji pack
 
 Chat and both Globe composers offer the 126 assets in `Emojis-126-v2.zip`, grouped by type within the existing tabs. Emoji IDs and font slots are stable: the 33 Division cruiser keeps its existing slot, and retired emoji can still render in message history but are not offered in categories or Recents.
+
+### Globe reply sign-in
+
+Guests can read a public post and tap its reply bar to open the existing Chat sign-in controls within the nav sheet. After authenticating they remain in the same thread, with no automatic keyboard focus or reply submission. The main Globe feed still has its original join prompt. Shop and visitor visibility rules are unchanged.

@@ -2062,8 +2062,54 @@
   }
   /* Auth state for other modules (shop Globe tile): window.MPAuthUser is the
      signed-in user or null, and "mp-auth" fires on every sign-in/out render. */
+  var mpGlobeAuth = null, mpGlobeXReturn = null;
+  var mpGlobeXKey = "mp-globe-reply-return";
+  /* Move the one existing live auth card, not a clone. Its credential,
+     security-check, recovery and X handlers are the same as in Chat. */
+  function mpOpenGlobeReplyAuth(id) {
+    if (s || !/^p\d{1,20}$/.test(id) || location.hash !== "#globe/" + id ||
+        !document.querySelector("#forum.on")) return false;
+    if (mpGlobeAuth && mpGlobeAuth.id === id && mpGlobeAuth.sheet.root.isConnected) return true;
+    var card = c && c.querySelector(".chat-auth > .chat-card");
+    if (!card || !window.MPProfiles?.openSheet) return false;
+    var parent = card.parentNode, next = card.nextSibling, observer, originHash = location.hash;
+    var user = card.querySelector('input[name="username"]'), oldName = user.value;
+    var pwd = card.querySelector('input[name="password"]'), secret = card.querySelector('input[name="secret"]');
+    var w = MPProfiles.openSheet({ title: "Sign in to reply", owner: "globe-reply-auth",
+      bodyClass: "mp-ga-body", maxHeight: 560, deferInitialSize: true, onClose: function () {
+        if (mpGlobeAuth?.sheet === w) mpGlobeAuth = null;
+        document.removeEventListener("mp-post-view-change", dismiss);
+        observer && observer.disconnect();
+        pwd.value = ""; secret.value = ""; user.value = oldName;
+        if (parent.isConnected) parent.insertBefore(card, next && next.parentNode === parent ? next : null);
+        if (!s) card.querySelector('[data-tab="login"]').click();
+      }});
+    if (!w) return false;
+    function dismiss() { w.close(true); }
+    mpGlobeAuth = { id: id, sheet: w, card: card, hash: originHash };
+    w.root.classList.add("mp-globe-sheet");
+    document.addEventListener("mp-post-view-change", dismiss);
+    w.body.append(card);
+    // Start on Sign in regardless of the last standalone Chat tab selection.
+    card.querySelector('[data-tab="login"]').click();
+    if (window.ResizeObserver) { observer = new ResizeObserver(function () { w.resize(); }); observer.observe(card); }
+    w.resize();
+    return true;
+  }
   function mpAuthEmit() {
     try {
+      if (s && mpGlobeAuth) mpGlobeAuth.sheet.close(true);
+      if (s && mpGlobeXReturn) {
+        var post = mpGlobeXReturn;
+        mpGlobeXReturn = null;
+        // Same-tab X callbacks bootstrap Chat. Only replace that bootstrap
+        // route if the visitor has not since selected a different screen.
+        queueMicrotask(function () {
+          if (location.hash !== "#chat" || !window.MPNav?.show) return;
+          history.replaceState(null, "", "#globe/" + post);
+          MPNav.show("forum");
+        });
+      }
       window.MPAuthUser = s || null;
       mpPwOwnGlobeSphere();
       document.dispatchEvent(new CustomEvent("mp-auth", { detail: { user: s || null } }));
@@ -2146,6 +2192,8 @@
     document.dispatchEvent(new Event("mp-chat-history-ready"));
   }
   function ae() {
+    mpGlobeXReturn = null;
+    if (mpGlobeAuth) mpGlobeAuth.sheet.close(true);
     mpInitialHistoryReady = false; mpChatReplyEnabled = false;
     if (mpComposerViewport) { mpComposerViewport.abort(); mpComposerViewport = null; }
     (mt(),
@@ -2275,7 +2323,7 @@
           a = "register" === (e = t.getAttribute("data-tab"));
         l.maxLength = a ? 14 : 16;
         (A && (A.hidden = !a), a && tsEnsure(A),
-          c.querySelectorAll(".chat-tabs button").forEach(function (e) {
+          k.querySelectorAll("button[data-tab]").forEach(function (e) {
             e.classList.toggle("on", e === t);
           }),
           (n = a),
@@ -2366,6 +2414,7 @@
     if (O) {
         O.addEventListener("click", function () {
           O.disabled = !0;
+          var globeAttempt = mpGlobeAuth?.card.contains(O) ? mpGlobeAuth : null;
           // Turnstile is lazy-loaded with the sign-in card, so give it up to
           // ~4 s to produce a token (new X accounts need one) before going.
           var tries = 0;
@@ -2375,14 +2424,18 @@
               window.turnstile && (tk = window.turnstile.getResponse() || "");
             } catch (e) {}
             if (!tk && tries++ < 16) return void setTimeout(waitTs, 250);
-            startX(tk ? { turnstileToken: tk } : {});
+            if (globeAttempt && mpGlobeAuth !== globeAttempt) { O.disabled = !1; return; }
+            startX(tk ? { turnstileToken: tk } : {}, globeAttempt);
           })();
         });
-      function startX(e) {
+      function startX(e, globeAttempt) {
           E("/api/x/pkce-start", { method: "POST", body: e })
             .then(function (e) {
+              if (globeAttempt && (mpGlobeAuth !== globeAttempt || location.hash !== globeAttempt.hash)) { O.disabled = !1; return; }
               if (e && e.ok) {
                 try {
+                  sessionStorage.removeItem(mpGlobeXKey);
+                  if (globeAttempt) sessionStorage.setItem(mpGlobeXKey, JSON.stringify({ id: globeAttempt.id, at: Date.now() }));
                   sessionStorage.setItem("x_state", e.state);
                 } catch (e) {}
                 try {
@@ -9065,6 +9118,13 @@
           return { error: "Sign-in failed." };
         }
       })();
+      try {
+        var intent = JSON.parse(sessionStorage.getItem(mpGlobeXKey) || "null");
+        sessionStorage.removeItem(mpGlobeXKey);
+        if ((t?.xCode || (t?.token && !t.linked)) && !d && intent &&
+            /^p\d{1,20}$/.test(intent.id) && Math.abs(Date.now() - intent.at) < 6e5)
+          mpGlobeXReturn = intent.id;
+      } catch (_) {}
       t && t.xLinked
         ? (k("X account linked" + ("1" !== t.xLinked ? ": @" + t.xLinked : ".")), wt(null))
         : t && t.error && d
@@ -9305,7 +9365,8 @@
     code && rcShowCode(code, s.username, opts);
   }
   function rcOpenRecover(prefill) {
-    var hasX = !!(c && c.querySelector(".chat-xbtn")),
+    var authCard = mpGlobeAuth?.card || c;
+    var hasX = !!authCard?.querySelector(".chat-xbtn"),
       b = rcLayer(
         '<button type="button" class="rc-x-close" aria-label="Close"><svg class="mp-x-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.9991 19L5 5.00098"/><path d="M19 5L5.00092 18.999"/></svg></button><h2 class="rc-title">Forgot your password?</h2><p class="rc-sub">Enter your username and the recovery code you saved when you signed up.</p><label class="chat-field"><span>Username</span><input type="text" name="rc-user" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label class="chat-field"><span>Recovery code</span><input type="text" name="rc-code" class="rc-codein" maxlength="29" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label class="chat-field"><span>New password</span><input type="password" name="rc-new" maxlength="72" autocomplete="new-password"></label><label class="chat-field"><span>Confirm new password</span><input type="password" name="rc-new2" maxlength="72" autocomplete="new-password"></label><div class="chat-err rc-err" role="alert"></div><button type="button" class="btn accent rc-go">Reset password</button>' +
           (hasX
@@ -9366,7 +9427,7 @@
           localStorage.setItem("x_recover", String(Date.now()));
         } catch (e) {}
         rcClose();
-        var xb = c && c.querySelector(".chat-card .chat-xbtn");
+        var xb = (mpGlobeAuth?.card || c)?.querySelector(".chat-xbtn");
         xb && xb.click();
       });
     setTimeout(function () {
@@ -10572,6 +10633,7 @@
     return v;
   }
   function wt(e) {
+    if (!e?.token) mpGlobeXReturn = null;
     if (e && e.token) {
       try {
         localStorage.setItem(r, e.token);
@@ -11218,6 +11280,7 @@
         window.__mpOpenSignup = !1;
       }
     }),
+    (window.MPChat.openGlobeReplyAuth = mpOpenGlobeReplyAuth),
     (window.MPChat.openUserSheet = function (u, el) { return mpPB(u, el); }),
     (window.MPChat.openFullProfile = K),
     (window.MPChat.fadeSheetIn = Q),
