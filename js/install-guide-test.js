@@ -25,7 +25,16 @@
     return img;
   });
   const css = document.createElement("style");
-  css.textContent = ".st-guide-art{height:128px;justify-items:center}.st-safari-visual{display:block;max-width:min(100%,310px);max-height:128px;width:auto;height:auto;pointer-events:none}";
+  css.textContent = `
+    html body #shop-grid .st-install[open] { padding-block: 0 5px; }
+    html body #shop-grid .st-install[open] .a2hs { min-height: 44px; padding-block: 5px; }
+    .st-guide { padding-top: 0; }
+    .st-guide-art { height: 116px; justify-items: center; transition: height 220ms cubic-bezier(.24,.72,.27,1); }
+    .st-guide-art[data-step="1"] { height: 62px; }
+    .st-safari-visual { display: block; max-width: min(100%, 310px); max-height: 128px; width: auto; height: auto; pointer-events: none; }
+    .st-guide-art .st-safari-visual { align-self: center; margin-block: -7px; }
+    @media (prefers-reduced-motion: reduce) { .st-guide-art { transition: none; } }
+  `;
   document.head.append(css);
   let page = 0, size, motion, serial = 0, swipe;
   guide.setAttribute("role","region");
@@ -39,6 +48,7 @@
     card.querySelector(".st-guide-meta").textContent = "Step " + (page + 1) + " of " + steps.length;
     card.querySelector("h2").textContent = title;
     card.querySelector(".st-guide-copy").textContent = copy;
+    art.dataset.step = String(page + 1);
     art.replaceChildren(visuals[page]);
     dots.forEach((dot,index)=>dot.classList.toggle("on",index===page));
     prev.disabled = page===0;
