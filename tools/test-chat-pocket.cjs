@@ -231,6 +231,10 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  const panel=p.locator('#mp-emoji-pocket');
  const row=p.locator('[data-id="dm-1"]');
  const send=bar.locator(".chat-send");
+ const face=toggle.locator("svg");
+ assert.equal(await face.evaluate(el=>getComputedStyle(el).color),await send.evaluate(el=>getComputedStyle(el).backgroundColor),"the emoji face matches the Send button surface");
+ assert.equal(await face.evaluate(el=>getComputedStyle(el).opacity),"1","the chat face is not dimmed");
+
  const iconGap=(await send.boundingBox()).x-((await toggle.locator("svg").boundingBox()).x+(await toggle.locator("svg").boundingBox()).width);
  assert.ok(iconGap>=0&&iconGap<=14,"emoji face stays right beside Send: "+iconGap);
  await field.fill('see you tonight ');
