@@ -18,23 +18,24 @@
     "Vehicles":[
       "g_wagon escalade lamborghini_urus_se range_rover_autobiography toronto_police_cruiser",
       "maybach_s680 phantom bmw_750e bentley_continental_gt challenger_hellcat porsche_911",
-      "hellcat maybach_key bmw_key porsche_key range_rover_key rolls_royce_key bentley_key",
-      "exhaust_flame yamaha black_yacht"
+      "hellcat maybach_key bmw_key porsche_key range_rover_key rolls_royce_key bentley_key escalade_key",
+      "exhaust_flame mercedes_wheel yamaha sea_doo black_yacht air_drake"
     ],
     "Style":[
       "lv_belt chanel_belt fendi_belt ferragamo_belt gucci_belt",
-      "dior_bag chrome_hearts birkin holt saks",
+      "dior_bag chrome_hearts hermes_kelly lv_keepall holt saks",
       "burberry_socks chrome_hearts_socks timberland chanel_boots_black chanel_boots_pink ugg",
-      "burberry_scarf keffiyeh moose_knuckles versace luxury_hanger",
+      "burberry_scarf keffiyeh moose_knuckles moncler_maya versace luxury_hanger",
       "cartier chanel_goggles creed dior valentino"
     ],
     "Jewelry":[
       "ap_swatch richard_mille royal_oak",
       "cartier_love cartier_juste_un_clou",
-      "cuban diamond_grillz"
+      "cuban alhambra icebox diamond_grillz"
     ],
     "City & Sport":[
-      "cn rogers yorkdale",
+      "cn rogers yorkdale toronto_night",
+      "ttc_bus ttc_streetcar ttc_subway",
       "yankees blue_jays",
       "chanel_ball racket chrome_hearts_bat nike_runner"
     ],
@@ -48,12 +49,12 @@
       "masked thobe_runner"
     ],
     "Drink":[
-      "fiji faygo redbull",
-      "dusse hennessy buzzballz cutwater"
+      "fiji faygo redbull tim_hortons starbucks_matcha",
+      "dusse hennessy buzzballz cutwater ace_gold clase_azul don_julio_1942"
     ],
     "Lifestyles":[
       "bic clipper stlth",
-      "raw_classic raw_black raw_ethereal",
+      "raw_classic raw_black raw_ethereal raw_grinder raw_tray_classic raw_tray_black luxury_ashtray",
       "honey_bourbon russian_cream",
       "grabba grabba_shaker",
       "joint blunt skeleton_blunt_no_smoke",
@@ -64,8 +65,8 @@
   const pickerRanks=new Map(Object.entries(pickerGroups).map(([category,groups])=>[
     category,new Map(groups.join(" ").split(" ").map((id,rank)=>[id,rank]))
   ]));
-  // Keep the retired glyph for old messages, but never offer it in a picker.
-  const retiredPickerIds=new Set(["king_von_no_smoke"]);
+  // Keep retired glyphs for old messages, but never offer them in a picker.
+  const retiredPickerIds=new Set(["king_von_no_smoke","birkin"]);
   const selectable=item=>item&&!retiredPickerIds.has(item.id);
   function itemsForCategory(category) {
     const order=pickerRanks.get(category);
@@ -121,7 +122,7 @@
   const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   function catalog() {
     if (ready) return ready;
-    ready=fetch(BASE+"catalog.json?v=83").then(r=>{
+    ready=fetch(BASE+"catalog.json?v=84").then(r=>{
       if(!r.ok)throw Error("emoji catalog");
       return r.json();
     }).then(data=>{
@@ -139,7 +140,7 @@
   function loadColorFont(input) {
     if(fontState)return fontState.then(active=>{if(active)input.classList.add("mp-ep-font");return active;});
     if(!window.FontFace||!document.fonts)return Promise.resolve(false);
-    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=14") format("woff")');
+    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=15") format("woff")');
     fontState=face.load().then(f=>{
       document.fonts.add(f);
       // Some desktop engines load the outline table but ignore sbix. A color
@@ -160,7 +161,7 @@
     });
     return fontState;
   }
-  const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(["7","7","6","9","11","5","1"][i]||"1");
+  const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(["7","7","7","9","12","5","2","1"][i]||"1");
   function art(item,fit=false) {
     const span=document.createElement("span"), cell=item.index%16;
     span.className="mp-ep-art";

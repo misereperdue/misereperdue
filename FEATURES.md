@@ -24,4 +24,4 @@ Globe posts and replies both have media, custom emoji, and GIF controls. Music i
 
 ### Custom emoji pack
 
-Chat and both Globe composers offer the 105 assets in `Emojis-105.zip`, grouped by type within the existing tabs. Emoji IDs and font slots are stable: the 33 Division cruiser keeps its existing slot, and retired emoji can still render in message history but are not offered in categories or Recents.
+Chat and both Globe composers offer the 126 assets in `Emojis-126-v2.zip`, grouped by type within the existing tabs. Emoji IDs and font slots are stable: the 33 Division cruiser keeps its existing slot, and retired emoji can still render in message history but are not offered in categories or Recents.
