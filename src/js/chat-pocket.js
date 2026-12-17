@@ -3,7 +3,19 @@
   "use strict";
   const BASE="/emoji/misere/v61/", START=0xe100, LIMIT=500;
   const tokenRE=/:mp_([a-z0-9_]{1,36}):/g;
-  const icon='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 1.8c.8 4.2 2.4 5.9 6.6 6.7-4.2.8-5.8 2.5-6.6 6.7-.8-4.2-2.5-5.9-6.7-6.7 4.2-.8 5.9-2.5 6.7-6.7zm7 9.9c.4 2.1 1.2 2.9 3.4 3.3-2.2.4-3 1.2-3.4 3.4-.4-2.2-1.2-3-3.3-3.4 2.1-.4 2.9-1.2 3.3-3.3z"/></svg>';
+  let nextPickerId=0, globeControl, globeObserver;
+  const globeMounts=new Map();
+  // The keyboard face uses transparent cutouts rather than hard-coded background colors.
+  function face(id) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="'+id+'"><rect width="24" height="24" fill="white"/><ellipse cx="8.35" cy="9.2" rx="1.35" ry="1.62" fill="black"/><ellipse cx="15.65" cy="9.2" rx="1.35" ry="1.62" fill="black"/><path class="mp-ep-mouth" fill="black"/><path class="mp-ep-teeth" fill="none" stroke="white" stroke-width="1.04" stroke-linecap="round" d="M5.5 14.4Q12 16.8 18.5 14.4"/></mask></defs><circle cx="12" cy="12" r="11.65" fill="currentColor" mask="url(#'+id+')"/></svg>';
+  }
+  const flatMouth=[6.2,15,9,15,15,15,17.8,15,17.8,15.3,17.8,15.8,17.5,16,15,16,9,16,6.5,16,6.2,15.8,6.2,15.3,6.2,15];
+  const smileMouth=[4.15,13,7,14.7,17,14.7,19.85,13,20,16,16,20.1,12,20.1,8,20.1,4,16,4.15,13,4.15,13,4.15,13,4.15,13];
+  function mouthPath(a){return "M"+a.slice(0,2).join(" ")+"C"+a.slice(2,8).join(" ")+"C"+a.slice(8,14).join(" ")+"C"+a.slice(14,20).join(" ")+"C"+a.slice(20,26).join(" ")+"Z";}
+  function paintFace(button,x){
+    button.querySelector(".mp-ep-mouth").setAttribute("d",mouthPath(flatMouth.map((v,i)=>v+(smileMouth[i]-v)*x)));
+    button.querySelector(".mp-ep-teeth").style.opacity=Math.max(0,(x-.77)/.23);
+  }
   // RGI sequences count as a single emoji, including flags, skin tones and families.
   let emojiMessage, graphemes;
   try{emojiMessage=new RegExp("^(?:\\s*\\p{RGI_Emoji}){1,2}\\s*$","v");}
@@ -83,7 +95,7 @@
     return span;
   }
   const surfaces=".chat-bubble,.chat-reply-blurb small,.chat-reply-quote span,.dmx-row-m small";
-  function decorate(el) {
+  function decorate(el, fit=false) {
     if (!el?.textContent?.includes(":mp_")) return;
     const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
     let node, nodes=[];
@@ -97,11 +109,16 @@
       while((m=tokenRE.exec(str))){
         const item=ids.get(m[1]);
         if(!item)continue;
-        fragment.append(str.slice(prev,m.index),art(item,!!t.parentElement.closest(".chat-bubble .chat-text")));
+        fragment.append(str.slice(prev,m.index),art(item,fit||!!t.parentElement.closest(".chat-bubble .chat-text")));
         prev=m.index+m[0].length;
       }
       if(prev) t.replaceWith(fragment,str.slice(prev));
     }
+  }
+  function prepareGlobeText(el) {
+    if(!el?.textContent.includes(":mp_"))return;
+    if(items.length){decorate(el,true);return;}
+    return catalog().then(data=>{if(data)decorate(el,true);});
   }
   function sizeMessage(text,bubble) {
     if(bubble.matches(".chat-bubble-media")||bubble.querySelector(".chat-media,.chat-photo-card,.chat-embed"))return;
@@ -142,28 +159,41 @@
       return Array.isArray(seen)?seen.filter(id=>typeof id==="string").slice(0,21):[];
     } catch(_) {return [];}
   }
-  function mount(chat,input) {
-    if(control?.input===input)return;
-    if(control)control.destroy();
-    const bar=input.form, row=bar?.closest(".chat-inputrow"), list=chat.querySelector(".chat-msgs"), send=bar?.querySelector(".chat-send");
-    if(!row||!send||!list)return;
-    const scope=new AbortController(), events={signal:scope.signal};
-    const button=document.createElement("button");button.type="button";button.className="mp-ep-trigger";button.innerHTML=icon;
-    button.setAttribute("aria-label","Custom emoji");button.setAttribute("aria-expanded","false");button.setAttribute("aria-controls","mp-emoji-pocket");
-    const panel=document.createElement("section");panel.className="mp-ep-panel";panel.id="mp-emoji-pocket";panel.hidden=true;panel.setAttribute("aria-label","Custom emoji picker");
-    // The page-level keyboard dismiss recognizer must not claim taps or pans inside the pocket.
+  function mount(chat,input,globe) {
+    if(!globe&&control?.input===input)return;
+    if(!globe&&control)control.destroy();
+    const bar=input.form, row=globe?bar:bar?.closest(".chat-inputrow"), list=globe?null:chat.querySelector(".chat-msgs"), send=globe?null:bar?.querySelector(".chat-send");
+    if(!row||(!globe&&(!send||!list)))return;
+    const scope=new AbortController(), events={signal:scope.signal}, id=++nextPickerId;
+    const button=document.createElement("button");button.type="button";button.className="mp-ep-trigger"+(globe?" fd-tool":"");button.innerHTML=face("mp-ep-face-"+id);
+    paintFace(button,0);
+    button.setAttribute("aria-label","Custom emoji");button.setAttribute("aria-expanded","false");
+    const panel=document.createElement("section");panel.className="mp-ep-panel";panel.id=globe?"mp-globe-pocket-"+id:"mp-emoji-pocket";panel.hidden=true;panel.setAttribute("aria-label","Custom emoji picker");
+    button.setAttribute("aria-controls",panel.id);
     button.dataset.noswipe="";panel.dataset.noswipe="";
     panel.innerHTML='<div class="mp-ep-cats" aria-label="Emoji categories"></div><div class="mp-ep-grid" aria-label="Emoji collection"></div><p class="mp-ep-status" role="status" hidden></p>';
-    send.before(button);row.append(panel);
+    if(globe){globe.addButton(button);globe.toolbar.before(panel);}
+    else{send.before(button);row.append(panel);}
     const cats=panel.querySelector(".mp-ep-cats"), grid=panel.querySelector(".mp-ep-grid"), status=panel.querySelector(".mp-ep-status");
     const categories=["Recents","All","Style","Jewelry","Garage","Toronto & Sport","Objects","Drinks","Expressions","Lifestyle"];
     for(const category of categories){
       const b=document.createElement("button");b.type="button";b.dataset.category=category;b.setAttribute("aria-pressed",String(category==="Recents"));
       const label=document.createElement("span");label.className="mp-cd-box";label.textContent=category;b.append(label);cats.append(b);
     }
-    let recents=readRecents(), cat="Recents", opened=false;
+    let recents=readRecents(), cat="Recents", opened=false, faceFrame=0, faceValue=0;
     let sequence=0, motion, observer, resize, settleTimer, tabFrame=0, needsRecents=false;
     let seeking=null;
+    function smile(on,quiet){
+      cancelAnimationFrame(faceFrame);
+      const from=faceValue,to=on?1:0, start=performance.now();
+      if(quiet||reduced()){faceValue=to;paintFace(button,to);return;}
+      const step=at=>{
+        const t=Math.max(0,Math.min(1,(at-start)/205));
+        faceValue=from+(to-from)*(1-Math.pow(1-t,3));paintFace(button,faceValue);
+        if(t<1)faceFrame=requestAnimationFrame(step);
+      };
+      faceFrame=requestAnimationFrame(step);
+    }
     function draftMetrics(){
       input.classList.toggle("mp-ep-bitmap-draft",colorFont&&/[\ue100-\ue1ff]/.test(input.value));
     }
@@ -212,7 +242,7 @@
     }
     function sizeCells() {
       if(!grid.clientWidth)return;
-      const cols=innerWidth<=370?6:7;
+      const cols=globe?Math.max(1,Math.floor(grid.clientWidth/44)):(innerWidth<=370?6:7);
       grid.style.setProperty("--ep-cell",Math.max(44,grid.clientWidth/cols)+"px");
     }
     function render() {
@@ -248,6 +278,7 @@
     grid.addEventListener("touchstart",()=>{seeking=null;},{...events,passive:true});
     grid.addEventListener("wheel",()=>{seeking=null;},{...events,passive:true});
     function liftLatest(on,pin) {
+      if(globe)return;
       let lift=0;
       if(on&&pin){
         let last=list.lastElementChild;
@@ -262,12 +293,18 @@
     }
     function set(on,quiet=false) {
       if(opened===on&&(!quiet||panel.hidden))return;
-      const pin=on&&(window.MPChat?.isNearLatest?.()??false);
+      const pin=!globe&&on&&(window.MPChat?.isNearLatest?.()??false);
       opened=on;
+      smile(on,quiet);
+      if(globe&&on){
+        if(globeControl&&globeControl!==handle)globeControl.close();
+        globeControl=handle;
+        row.classList.add("fd-emoji-open");globe.refresh();
+      }
       const seq=++sequence;
       button.setAttribute("aria-expanded",String(on));
       const continued=motion && motion.playState==="running" ? getComputedStyle(panel) : null;
-      const start=continued?{opacity:Number(continued.opacity),transform:continued.transform}:null;
+      const start=continued?{opacity:Number(continued.opacity),transform:continued.transform,...(globe?{height:continued.height,marginTop:continued.marginTop}:null)}:null;
       clearTimeout(settleTimer);motion?.cancel();
       panel.inert=!on;
       if(on){
@@ -275,32 +312,44 @@
         seeking=null;
         cancelAnimationFrame(tabFrame);tabFrame=0;
         panel.hidden=false;
-        chat.classList.add("mp-ep-open");
+        if(!globe)chat.classList.add("mp-ep-open");
+        if(globe&&items.length)focusFont();
+        const currentRecents=readRecents();
+        if(currentRecents.join()!==recents.join()){recents=currentRecents;needsRecents=true;}
         sizeCells();
         if(items.length&&(!grid.childElementCount||needsRecents))render();
         else if(grid.childElementCount)goTo(cat,false);
         else markCategory(cat,false);
         if(!items.length){flag("Loading emoji…");catalog().then(data=>{
           if(seq!==sequence||!opened)return;
-          if(data){if(!grid.childElementCount)render();}else flag("Couldn’t load emoji. Close and try again.");
+          if(data){if(!grid.childElementCount)render();if(globe)focusFont();}else flag("Couldn’t load emoji. Close and try again.");
         });}
       }
       const animated=!quiet&&!reduced()&&!!panel.animate;
-      chat.classList.toggle("mp-ep-glide",animated);
+      if(!globe)chat.classList.toggle("mp-ep-glide",animated);
       liftLatest(on,pin);
       const done=()=>{
         if(seq!==sequence)return;
         clearTimeout(settleTimer);
         if(!on){
           panel.hidden=true;
-          chat.classList.remove("mp-ep-open","mp-ep-glide");
-          chat.style.removeProperty("--mp-ep-lift");
+          if(globe){
+            row.classList.remove("fd-emoji-open");globe.refresh();
+            if(globeControl===handle)globeControl=null;
+          }else{
+            chat.classList.remove("mp-ep-open","mp-ep-glide");
+            chat.style.removeProperty("--mp-ep-lift");
+          }
         }
         motion?.cancel();
-        window.MPChat?.refreshMessageFades?.();
+        if(!globe)window.MPChat?.refreshMessageFades?.();
       };
       if(!animated){done();return;}
       const pocket={opacity:0,transform:"translate3d(0,14px,0)"},rest={opacity:1,transform:"translate3d(0,0,0)"};
+      if(globe){
+        Object.assign(rest,{height:panel.offsetHeight+"px",marginTop:getComputedStyle(panel).marginTop,overflow:"hidden"});
+        Object.assign(pocket,{height:"0px",marginTop:"0px",overflow:"hidden",transform:"translate3d(0,4px,0)"});
+      }
       motion=panel.animate([start||(on?pocket:rest),on?rest:pocket],
         {duration:pocketDuration,easing:pocketEase,fill:"both"});
       motion.finished.then(done,()=>{});
@@ -309,10 +358,10 @@
     function select(item) {
       const from=input.selectionStart, to=input.selectionEnd;
       const value=colorFont?String.fromCharCode(START+item.index):token(item.id);
-      if(encode(input.value.slice(0,from)+value+input.value.slice(to)).length>LIMIT){flag("This message is full");return;}
+      if(encode(input.value.slice(0,from)+value+input.value.slice(to)).length>(globe?input.maxLength:LIMIT)){flag("This message is full");return;}
       input.setRangeText(value,from,to,"end");
       input.dispatchEvent(new Event("input",{bubbles:true}));
-      recents=[item.id,...recents.filter(a=>a!==item.id)].slice(0,21);
+      recents=[item.id,...readRecents().filter(a=>a!==item.id)].slice(0,21);
       try{localStorage.setItem("mp-emoji-recents-v61",JSON.stringify(recents));}catch(_){}
       needsRecents=true;if(cat==="Recents")render();
     }
@@ -323,7 +372,7 @@
     }
     function togglePocket() {
       if(!reduced()&&button.firstElementChild.animate)button.firstElementChild.animate(
-        [{transform:"rotate(0deg) scale(1)"},{transform:"rotate(-18deg) scale(1.23)",offset:.43},{transform:"rotate(0deg) scale(1)"}],
+        [{transform:"scale(1)"},{transform:"scale(.88)",offset:.18},{transform:"scale(1.16)",offset:.54},{transform:"scale(1)"}],
         {duration:310,easing:"cubic-bezier(.24,.7,.29,1)"});
       set(!opened);
     }
@@ -367,7 +416,7 @@
     },events);
     document.addEventListener("pointerdown",e=>{if(opened&&!row.contains(e.target))set(false);}, {...events,capture:true});
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&opened){e.preventDefault();set(false);button.focus({preventScroll:true});}},events);
-    document.addEventListener("mp-chat-view-change",()=>set(false,true),events);
+    if(!globe)document.addEventListener("mp-chat-view-change",()=>set(false,true),events);
     window.addEventListener("pagehide",()=>set(false,true),events);
     window.addEventListener("hashchange",()=>set(false,true),events);
     input.addEventListener("input",draftMetrics,{...events,capture:true});
@@ -376,7 +425,7 @@
       const selected=input.value.slice(input.selectionStart,input.selectionEnd), safe=encode(selected);
       if(e.clipboardData&&safe!==selected){e.clipboardData.setData("text/plain",safe);e.preventDefault();}
     },events);
-    catalog().then(data=>{
+    if(!globe)catalog().then(data=>{
       if(!data||scope.signal.aborted)return;
       observer=observe(chat);
       warmSprites();
@@ -387,9 +436,20 @@
       if(!opened||panel.hidden)return;
       sizeCells();
     });resize.observe(panel);}
-    control={input,close:()=>set(false,true),destroy(){
-      set(false,true);cancelAnimationFrame(tabFrame);scope.abort();observer?.disconnect();resize?.disconnect();button.remove();panel.remove();
+    const handle={input,syncDraft:draftMetrics,close:()=>set(false,true),destroy(){
+      set(false,true);cancelAnimationFrame(tabFrame);cancelAnimationFrame(faceFrame);scope.abort();observer?.disconnect();resize?.disconnect();button.remove();panel.remove();
     }};
+    if(globe){
+      globeMounts.set(row,handle);
+      if(!globeObserver){
+        const root=document.getElementById("feed-root");
+        if(root){globeObserver=new MutationObserver(records=>{
+          if(!records.some(r=>r.removedNodes.length))return;
+          for(const [form,picker] of globeMounts){if(!form.isConnected){picker.destroy();globeMounts.delete(form);}}
+        });globeObserver.observe(root,{childList:true,subtree:true});}
+      }
+    }else control=handle;
+    return handle;
   }
-  window.MPChatEmoji={encode,mount,prepareMessage,close:()=>control?.close()};
+  window.MPChatEmoji={encode,mount,mountGlobe:(input,options)=>mount(null,input,options),prepareMessage,prepareGlobeText,close:()=>control?.close()};
 })();

@@ -15,3 +15,5 @@ The Shop VIP pass uses a solid landscape model. Signed-in identity and the ID-de
 ### Checkout previews
 
 The VIP pass, Stars pack, and V_V Mask use compact instances of their Shop 3D models in the order summary. Checkout thumbnails rotate automatically when visible (still under Reduce Motion), never capture gestures, and use transparent fallback artwork only when a model cannot render. Delivery edits and the shipping choice stay in the same card.
+
+Globe’s post and reply composers share the custom emoji catalog and Recents with Chats. Their toolbar face smiles when the rounded picker opens. Globe no longer shows separate mention/tag buttons or composer suggestions; typed mentions and tags still publish normally.
