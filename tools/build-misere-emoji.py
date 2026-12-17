@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the fixed v61 WebP atlases and native-input bitmap font from an ordered source ZIP plus optional appended PNGs.
 Requires Pillow and fontTools. The TSV order is a wire-format invariant.
+Use --append additions.zip to extend an already built pack without redrawing old glyphs.
 """
 import io
 import json
@@ -11,7 +12,7 @@ from zipfile import ZipFile
 from PIL import Image, ImageStat
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
-from fontTools.ttLib import newTable
+from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables.sbixGlyph import Glyph
 from fontTools.ttLib.tables.sbixStrike import Strike
 
@@ -33,6 +34,38 @@ sbix = newTable("sbix")
 strike = Strike(ppem=36, resolution=72)
 optics = []
 atlases = [Image.new("RGBA", (size*cols, size*cols)) for _ in range((len(rows)+per-1)//per)]
+args = sys.argv[1:]
+append = args[0] == "--append"
+if append:
+    args = args[1:]
+font = fb.font
+start = 0
+if append:
+    previous = json.loads((base / "catalog.json").read_text())
+    start = len(previous)
+    assert 0 < start < len(rows), "no new rows to append"
+    prefix = [[re.sub(r"[^a-z0-9]+", "_", row[0].lower()), *row[1:]] for row in rows[:start]]
+    assert [row[:-1] for row in previous] == prefix, "existing catalog rows must stay in order"
+    optics = [row[-1] for row in previous]
+    font = TTFont(base / "input.woff", recalcTimestamp=False)
+    assert font.getGlyphOrder() == ne[:start+1], "existing input glyph order does not match the catalog"
+    # Load the existing tables with their original glyph order, then extend
+    # both Unicode maps and the existing bitmap strike in place.
+    glyf, metrics, cmap, sbix = (font[tag] for tag in ("glyf","hmtx","cmap","sbix"))
+    assert set(sbix.strikes) == {36}
+    strike = sbix.strikes[36]
+    font.setGlyphOrder(ne)
+    for i in range(start, len(rows)):
+        glyph = ne[i+1]
+        glyf.glyphs[glyph] = TTGlyphPen(None).glyph()
+        metrics.metrics[glyph] = (1250, 0)
+        for table in cmap.tables:
+            if table.isUnicode():
+                table.cmap[0xe100+i] = glyph
+    for page in range((start+per-1)//per):
+        with Image.open(base / ("art-%d.webp" % page)) as existing:
+            atlases[page] = existing.convert("RGBA")
+
 # v61 optics: the belt in particular contained transparent outliers around
 # the real art. Measure the substantial ink, while keeping a soft margin so
 # shadows, stems and fine details are not cut off.
@@ -67,11 +100,11 @@ def center_of_ink(piece):
         return sum((i+.5)*v for i,v in enumerate(bins))/sum(bins) if sum(bins) else extent*.5
     return center(a.resize((a.width,1),Image.Resampling.BOX),a.width),center(a.resize((1,a.height),Image.Resampling.BOX),a.height)
 
-with ZipFile(sys.argv[1]) as z:
-    extra = {Path(path).name: Path(path) for path in sys.argv[2:]}
-    entries = {r[0] + ".png" for r in rows}
+with ZipFile(args[0]) as z:
+    extra = {Path(path).name: Path(path) for path in args[1:]}
+    entries = {r[0] + ".png" for r in rows[start:]}
     assert set(z.namelist()).isdisjoint(extra) and (set(z.namelist()) | set(extra)) == entries, "wrong version of emoji pack"
-    for i, (file, label, category, aliases) in enumerate(rows):
+    for i, (file, label, category, aliases) in enumerate(rows[start:], start):
         name=file+".png"
         art=Image.open(extra[name] if name in extra else io.BytesIO(z.read(name))).convert("RGBA")
         crop=optical_crop(art)
@@ -89,7 +122,7 @@ with ZipFile(sys.argv[1]) as z:
             if dim!=size:
                 # Narrow glyphs should not reserve the same advance as a wide car.
                 span=piece.width+9
-                fb.font["hmtx"].metrics[ne[i+1]]=(round(span*1000/36),0)
+                font["hmtx"].metrics[ne[i+1]]=(round(span*1000/36),0)
                 tile=Image.new("RGBA",(span,piece.height))
                 tile.alpha_composite(piece,((span-piece.width)//2,0))
                 visible=piece.getchannel("A").point(lambda v:255 if v>=40 else 0).getbbox()
@@ -112,10 +145,12 @@ with ZipFile(sys.argv[1]) as z:
                 g=ne[i+1]
                 strike.glyphs[g]=Glyph(glyphName=g,originOffsetX=0,originOffsetY=baseline,graphicType="png ",imageData=bits.getvalue())
 sbix.strikes={36:strike}
-fb.font["sbix"]=sbix
-fb.font.flavor="woff"
-fb.save(base/"input.woff")
-for i,atlas in enumerate(atlases):
-    atlas.save(base/("art-%d.webp"%i),"WEBP",quality=92,method=6)
+font["sbix"]=sbix
+font.flavor="woff"
+font.save(base/"input.woff")
+for i in range(start//per,len(atlases)):
+    # Lossless for the existing partial page: its decoded pixels must survive.
+    options = {"lossless":True,"exact":True} if append and i == start//per and start % per else {"quality":92}
+    atlases[i].save(base/("art-%d.webp"%i),"WEBP",method=6,**options)
 catalog=[[re.sub(r"[^a-z0-9]+","_",r[0].lower()),*r[1:],geometry] for r,geometry in zip(rows,optics)]
 (base/"catalog.json").write_text(json.dumps(catalog,ensure_ascii=False,separators=(",",":"))+"\n")
