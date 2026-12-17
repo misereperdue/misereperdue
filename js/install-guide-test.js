@@ -11,6 +11,22 @@
   const dots = [...card.querySelectorAll(".st-guide-dots i")];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const icons = {back:"M14 6 8 12l6 6",next:"m10 6 6 6-6 6",done:"m5 12 4 4 10-10"};
+  const visualDescriptions = [
+    "Safari address bar with the three-line Page Menu button outlined",
+    "Safari Page Menu with the Share row outlined",
+    "iOS share sheet with Add to Home Screen outlined"
+  ];
+  const visuals = visualDescriptions.map((alt, index) => {
+    const img = new Image();
+    img.className = "st-safari-visual";
+    img.src = "/img/install-guide-test/" + document.documentElement.dataset.theme + "-" + (index + 1) + ".webp";
+    img.alt = alt;
+    img.draggable = false;
+    return img;
+  });
+  const css = document.createElement("style");
+  css.textContent = ".st-guide-art{height:128px;justify-items:center}.st-safari-visual{display:block;max-width:min(100%,310px);max-height:128px;width:auto;height:auto;border-radius:12px;pointer-events:none}";
+  document.head.append(css);
   let page = 0, size, motion, serial = 0, swipe;
   guide.setAttribute("role","region");
   guide.setAttribute("aria-label","iPhone install steps");
@@ -19,11 +35,11 @@
     return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
   }
   function paint(direction = 0) {
-    const [title, copy, illustration] = steps[page];
+    const [title, copy] = steps[page];
     card.querySelector(".st-guide-meta").textContent = "Step " + (page + 1) + " of " + steps.length;
     card.querySelector("h2").textContent = title;
     card.querySelector(".st-guide-copy").textContent = copy;
-    art.innerHTML = illustration;
+    art.replaceChildren(visuals[page]);
     dots.forEach((dot,index)=>dot.classList.toggle("on",index===page));
     prev.disabled = page===0;
     prev.setAttribute("aria-label","Previous step");
