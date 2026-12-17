@@ -32,12 +32,12 @@
     const drops=[-1,1].map((side,i)=>{
       const drop=document.createElement("i");layer.append(drop);
       return drop.animate([
-        {transform:`translate(${side*3}px,2px) scale(.44)`,opacity:0},
-        {transform:`translate(${side*3.6}px,5px) scale(.84)`,opacity:.88,offset:.22},
-        {transform:`translate(${side*4.2}px,9px) scale(.98)`,opacity:.95,offset:.52},
-        {transform:`translate(${side*5.2}px,15px) scale(.91)`,opacity:.55,offset:.83},
-        {transform:`translate(${side*6}px,19px) scale(.72)`,opacity:0}
-      ],{duration:570+i*45,delay:78+i*122,easing:"linear",fill:"both"}).finished;
+        {transform:`translate(${side*2.8}px,1px) scale(.48)`,opacity:0},
+        {transform:`translate(${side*3.1}px,3.5px) scale(.84)`,opacity:.64,offset:.27},
+        {transform:`translate(${side*3.6}px,6px) scale(1)`,opacity:.72,offset:.58},
+        {transform:`translate(${side*4}px,8.8px) scale(.9)`,opacity:.45,offset:.83},
+        {transform:`translate(${side*4.4}px,11px) scale(.7)`,opacity:0}
+      ],{duration:430+i*35,delay:68+i*115,easing:"linear",fill:"both"}).finished;
     });
     Promise.allSettled(drops).then(()=>layer.remove());
   }

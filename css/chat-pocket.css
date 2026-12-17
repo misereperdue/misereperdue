@@ -12,7 +12,7 @@
 #chat .mp-ep-trigger svg{translate:2px 0}
 /* Tear drops start at the eyes and fall under the button, never taking focus. */
 .mp-ep-tears{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:2}
-.mp-ep-tears i{position:absolute;top:0;left:-1.75px;width:3.5px;height:5.5px;border-radius:55% 55% 70% 70%;background:currentColor;clip-path:path("M1.75 0C1.3 1.65 0 2.65 0 3.73a1.75 1.75 0 0 0 3.5 0C3.5 2.65 2.2 1.65 1.75 0Z")}
+.mp-ep-tears i{position:absolute;top:0;left:-1.35px;width:2.7px;height:4.25px;border-radius:55% 55% 70% 70%;background:currentColor;clip-path:path("M1.35 0C1 1.25 0 2.15 0 2.9a1.35 1.35 0 0 0 2.7 0C2.7 2.15 1.7 1.25 1.35 0Z")}
 #chat .mp-ep-tears{translate:2px 0}
 .fd-compose .mp-ep-tears{color:var(--fd-soft,currentColor)}
 [data-theme="light"] #chat .mp-ep-tears i{box-shadow:0 0 0 .5px rgb(0 0 0 / .2)}
@@ -55,8 +55,8 @@
 .fd-compose .mp-ep-grid .mp-ep-art{width:35px;height:35px}
 .fd-compose .mp-ep-cats{order:1;gap:6px;margin:0;padding-inline:2px}
 .fd-compose .mp-ep-cats button{min-height:36px}
-.fd-compose .mp-ep-cats .mp-cd-box{transition:scale 180ms var(--ease),background-color 180ms ease;height:28px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:none}
-.fd-compose .mp-ep-cats button[aria-pressed=true] .mp-cd-box{scale:1.09;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.fd-compose .mp-ep-cats .mp-cd-box{transition:scale 280ms cubic-bezier(.2,1.65,.34,1),background-color 170ms ease;height:28px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:none}
+.fd-compose .mp-ep-cats button[aria-pressed=true] .mp-cd-box{scale:1.12 1.08;background:color-mix(in srgb,var(--ink) 14%,transparent)}
 .fd-compose .mp-ep-status{order:2}
 /* Use the media tools' actual box and tint. The filled circle needs a
    smaller SVG than the inset outline glyphs to look the same size. */
