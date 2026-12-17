@@ -76,16 +76,15 @@
     reply: '<svg ' + ACT + '><path d="M20 11.6a8 8 0 0 1-11.5 7.2L4.2 20l1.3-4.1A8 8 0 1 1 20 11.6Z"/></svg>',
     /* share (per dc, #462: nicer): the iOS share mark, a box with an arrow rising out of it */
     share: '<svg ' + ACT + '><path d="M9.39584 4.5H8.35417C5.40789 4.5 3.93475 4.5 3.01946 5.37868C2.10417 6.25736 2.10417 7.67157 2.10417 10.5V14.5C2.10417 17.3284 2.10417 18.7426 3.01946 19.6213C3.93475 20.5 5.40789 20.5 8.35417 20.5H12.5608C15.5071 20.5 16.9802 20.5 17.8955 19.6213C18.4885 19.052 18.6973 18.2579 18.7708 17"/><path d="M16.1667 7V3.85355C16.1667 3.65829 16.3316 3.5 16.535 3.5C16.6326 3.5 16.7263 3.53725 16.7954 3.60355L21.5275 8.14645C21.7634 8.37282 21.8958 8.67986 21.8958 9C21.8958 9.32014 21.7634 9.62718 21.5275 9.85355L16.7954 14.3964C16.7263 14.4628 16.6326 14.5 16.535 14.5C16.3316 14.5 16.1667 14.3417 16.1667 14.1464V11H13.1157C8.875 11 7.3125 14.5 7.3125 14.5V12C7.3125 9.23858 9.64435 7 12.5208 7H16.1667Z"/></svg>', /* same Share icon as the profile sheet (per dc) */
-    gif: '<svg ' + IC + '><rect x="2.75" y="5" width="18.5" height="14" rx="4"/><path d="M9.5 10.25H8.4c-.9 0-1.4.6-1.4 1.75s.5 1.75 1.4 1.75h1.1V12.2H8.6"/><path d="M12 10.25v3.5"/><path d="M17 10.25h-2.25v3.5M14.75 12h1.75"/></svg>',
-    poll: '<svg ' + IC + '><path d="M4 19.5h16"/><rect x="5" y="11" width="3.2" height="6" rx="1"/><rect x="10.4" y="5" width="3.2" height="12" rx="1"/><rect x="15.8" y="8.5" width="3.2" height="8.5" rx="1"/></svg>',
-    music: '<svg ' + IC + '><path d="M4.25276 20.302C5.6554 21.5 7.77027 21.5 12 21.5C16.2297 21.5 18.3446 21.5 19.7472 20.302C19.9464 20.1319 20.1319 19.9464 20.302 19.7472C21.5 18.3446 21.5 16.2297 21.5 12C21.5 7.77027 21.5 5.6554 20.302 4.25276C20.1319 4.05358 19.9464 3.86808 19.7472 3.69797C18.3446 2.5 16.2297 2.5 12 2.5C7.77027 2.5 5.6554 2.5 4.25276 3.69797C4.05358 3.86808 3.86808 4.05358 3.69797 4.25276C2.5 5.6554 2.5 7.77027 2.5 12C2.5 16.2297 2.5 18.3446 3.69797 19.7472C3.86808 19.9464 4.05358 20.1319 4.25276 20.302Z"/><path d="M9.05181 16.0523L7.44711 16.6596C7.17802 16.7615 7 17.0193 7 17.3071C7 17.7968 7.49439 18.1317 7.94888 17.9498L8.87139 17.5806C9.25105 17.4287 9.5 17.0608 9.5 16.6517V9.5M15.5518 14.5517L13.9471 15.159C13.678 15.2608 13.5 15.5186 13.5 15.8064C13.5 16.2961 13.9944 16.631 14.4489 16.4491L15.3714 16.08C15.751 15.928 16 15.5602 16 15.1511V8.20125M9.5 9.5L16 8.20125M9.5 9.5V8.65872M16 8.20125V7.35063M16 7.35063V6.5L9.5 7.81743V8.65872M16 7.35063L9.5 8.65872"/></svg>', /* same note as the chat + menu's Music row (per dc) */
+    gif: '<svg ' + IC + '><path d="M8 9H5.6C4.15 9 3.5 10.1 3.5 12s.65 3 2.1 3H8v-2.65H6.35M11.7 9v6M20.5 9h-5v6m0-3.1h3.95"/></svg>',
+    music: '<svg ' + IC + '><path d="M9.1 17.1V6.2l11-2.2v10.6M9.1 9.5l11-2.2"/><ellipse cx="6.55" cy="17.6" rx="2.55" ry="1.8"/><ellipse cx="17.55" cy="15.1" rx="2.55" ry="1.8"/></svg>',
     search: '<svg ' + IC + '><circle cx="11" cy="11" r="7.25"/><path d="m20.5 20.5-4.25-4.25"/></svg>',
     back: '<svg ' + IC + '><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>',
     bell: '<svg ' + IC + '><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>',
     save: '<svg ' + ACT + '><path d="M6.5 5.6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14.6l-5.5-3.7-5.5 3.7Z"/></svg>',
     visibility: '<svg ' + IC + '><path d="M2.5 12s3.3-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.3 5.5-9.5 5.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.35"/></svg>',
     more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
-    photo: '<svg ' + IC + '><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="9.5" r="1.6"/><path d="M21 15.5l-4.6-4.6a1.6 1.6 0 0 0-2.3 0L6.6 18.4"/></svg>',
+    photo: '<svg ' + IC + '><path d="M5.6 3.5h13.2a2.7 2.7 0 0 1 2.7 2.7v10.2"/><rect x="2.5" y="6.5" width="16" height="14" rx="3"/><circle cx="7.1" cy="11.2" r="1.3"/><path d="m18.5 17-4.35-3.75a1.6 1.6 0 0 0-2.1.05l-4.8 4.5"/></svg>',
     at: '<svg ' + IC + '><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>',
     hash: '<svg ' + IC + '><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>',
     close: '<svg ' + IC + '><path d="M18 6 6 18M6 6l12 12"/></svg>',
@@ -811,6 +810,25 @@
     g.appendChild(m);
     return g;
   }
+  var replyGifURL = /^https:\/\/static\d?\.klipy\.com\/[A-Za-z0-9_./-]+\.(mp4|webp|gif)(?:#w=\d{1,4}&h=\d{1,4})?$/;
+  function validReplyGif(url) {
+    return typeof url === "string" && url.length <= 400 && replyGifURL.test(url);
+  }
+  function replyPayloadText(text, gif) {
+    text = String(text || "").trim();
+    return gif ? (text ? text + "\n" : "") + gif : text;
+  }
+  function replyParts(raw) {
+    var text = String(raw || "").trim(), split = text.lastIndexOf("\n"), tail = text.slice(split + 1);
+    return validReplyGif(tail) ? {text:split < 0 ? "" : text.slice(0,split).trimEnd(), gif:tail} : {text:text,gif:null};
+  }
+  function replyTextAndGif(body,r) {
+    var part = replyParts(r.text), gif = part.gif && gifNode(part.gif);
+    if (!gif) { if (r.text) body.appendChild(textBox(r.text,r.author,r.authorInfo)); return null; }
+    if (part.text) body.appendChild(textBox(part.text,r.author,r.authorInfo));
+    body.appendChild(gif);
+    return part.gif;
+  }
   function pollNode(p) {
     var po = p.poll; if (!po || !po.options) return null;
     var box = el("div", "fd-poll" + (po.mine >= 0 ? " is-voted" : ""));
@@ -916,9 +934,9 @@
     var railc = el("div", "fd-railcol"); railc.appendChild(avButton(r.author, r.authorInfo, true));
     var body = el("div", "fd-body");
     body.appendChild(head(r.author, r.authorInfo, r.createdAt, null));
-    if (r.text) body.appendChild(textBox(r.text, r.author, r.authorInfo));
+    var gif = replyTextAndGif(body,r);
     if (r.media && r.media.length) body.appendChild(photoGrid(r, function (i) { viewer(Object.assign({ author: r.author }, r), i); }));
-    var ren = r.embed && embedCard(r.embed); ren && body.appendChild(ren);
+    var ren = r.embed && (!gif || String(r.embed.url || "").split("#")[0] !== gif.split("#")[0]) && embedCard(r.embed); ren && body.appendChild(ren);
     var acts = el("div", "fd-acts");
     var rb = btn("fd-act fd-reply", I.reply, "Reply to " + lc(r.author)); rb.addEventListener("click", function (e) { e.stopPropagation(); inlineReply(p, a, r.author); });
     acts.append(starButton(p, r), rb);
@@ -1164,31 +1182,25 @@
     var file = el("input"); file.type = "file"; file.accept = "image/*,video/*"; file.multiple = maxPh > 1; file.hidden = true;
     var count = el("span", "fd-ring");
     var post = el("button", "fd-c-post", opts.reply ? "Reply" : "Post"); post.type = "submit"; post.disabled = true;
-    /* posts can carry a GIF, a poll or a song (per dc, #462); one of those at a time */
-    var extra = { gif: null, music: null, poll: null }, extraBox = el("div", "fd-c-extra");
-    var gifb = null, pollb = null, musb = null;
-    if (!opts.reply) {
-      gifb = btn("fd-tool", I.gif, "Add a GIF"); pollb = btn("fd-tool", I.poll, "Add a poll"); musb = btn("fd-tool", I.music, "Add a song");
-      gifb.addEventListener("click", function () { openGifs(function (url) { setExtra("gif", url); }); });
-      musb.addEventListener("click", function () { openMusic(function (m) { setExtra("music", m); }); });
-      pollb.addEventListener("click", function () {
-        if (extra.poll) { setExtra(null); return; }
-        setExtra("poll", ["", ""]);
-        /* straight to the question, or the first option when there already is one */
-        if (!ta.value.trim()) ta.focus(); else { var first = extraBox.querySelector(".fd-poll-in"); first && first.focus(); }
-      });
-    }
+    // Both composers use the same picker; only posts offer music.
+    var extra = {gif:null,music:null}, extraBox = el("div", "fd-c-extra");
+    var gifb = btn("fd-tool fd-tool-gif", I.gif, "Add a GIF");
+    var musb = opts.reply ? null : btn("fd-tool fd-tool-music", I.music, "Add a song");
+    gifb.addEventListener("click", function () { openGifs(function (url) {
+      if (f.isConnected && validReplyGif(url)) setExtra("gif",url);
+    }); });
+    if (musb) musb.addEventListener("click", function () { openMusic(function (m) { if (f.isConnected) setExtra("music",m); }); });
     var tray;
     if (pm) {
       /* tools sit in a scrolling tray with labels; the hint, ring and send circle sit under them */
       tray = el("div", "fd-c-tray");
-      [[pick, "Photo"], [gifb, "GIF"], [pollb, "Poll"], [musb, "Song"]].forEach(function (x) { if (!x[0]) return; x[0].appendChild(el("span", "fd-tool-l", x[1])); tray.appendChild(x[0]); });
+      [[pick, "Photo"], [gifb, "GIF"], [musb, "Song"]].forEach(function (x) { if (!x[0]) return; x[0].appendChild(el("span", "fd-tool-l", x[1])); tray.appendChild(x[0]); });
       post.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
       post.setAttribute("aria-label", "Post");
       bar.append(tray, file, el("span", "fd-sp"), count);
     } else {
-      bar.append(pick);
-      if (gifb) bar.append(gifb, pollb, musb);
+      bar.append(pick,gifb);
+      if (musb) bar.append(musb);
       bar.append(file, el("span", "fd-sp"), count);
     }
     if (opts.onCancel) { var cancel = btn("fd-c-cancel", "Cancel"); cancel.addEventListener("click", function (e) { e.stopPropagation(); opts.onCancel(); }); bar.appendChild(cancel); }
@@ -1308,11 +1320,11 @@
     }
     var photos = [];
     function setExtra(kind, val) {
-      extra = { gif: null, music: null, poll: null };
+      extra = {gif:null,music:null};
       if (kind) extra[kind] = val;
       extraBox.innerHTML = "";
-      ta.placeholder = extra.poll ? "Ask a question…" : (opts.placeholder || "What's new?");
-      [gifb, pollb, musb].forEach(function (b) { b && b.classList.remove("is-on"); });
+      ta.maxLength = opts.reply && extra.gif ? maxLen - extra.gif.length - 1 : maxLen;
+      [gifb,musb].forEach(function (b) { b && b.classList.remove("is-on"); });
       if (extra.gif) {
         gifb.classList.add("is-on");
         var g = gifNode(extra.gif); if (g) { g.classList.add("is-draft"); var x = btn("fd-c-th-x", I.close, "Remove GIF"); x.addEventListener("click", function () { setExtra(null); }); g.appendChild(x); extraBox.appendChild(g); }
@@ -1320,37 +1332,19 @@
         musb.classList.add("is-on");
         var mc = musicCard(extra.music); mc.removeAttribute("href"); mc.classList.add("is-draft");
         var mx = btn("fd-c-th-x", I.close, "Remove song"); mx.addEventListener("click", function (e) { e.preventDefault(); setExtra(null); }); mc.appendChild(mx); extraBox.appendChild(mc);
-      } else if (extra.poll) {
-        pollb.classList.add("is-on");
-        var pe = el("div", "fd-poll-edit");
-        var draw = function () {
-          pe.innerHTML = "";
-          extra.poll.forEach(function (v, i) {
-            var row = el("div", "fd-poll-er"), inp = el("input", "fd-poll-in"); inp.type = "text"; inp.maxLength = 60; inp.value = v; inp.placeholder = "Option " + (i + 1); inp.setAttribute("aria-label", "Option " + (i + 1));
-            inp.addEventListener("input", function () { extra.poll[i] = inp.value; refresh(); });
-            row.appendChild(inp);
-            if (extra.poll.length > 2) { var rm = btn("fd-poll-rm", I.close, "Remove option " + (i + 1)); rm.addEventListener("click", function () { extra.poll.splice(i, 1); draw(); refresh(); }); row.appendChild(rm); }
-            pe.appendChild(row);
-          });
-          var foot = el("div", "fd-poll-ef");
-          if (extra.poll.length < 4) { var add = btn("fd-poll-add", "+ Add option"); add.addEventListener("click", function () { extra.poll.push(""); draw(); refresh(); var ins = pe.querySelectorAll(".fd-poll-in"); ins[ins.length - 1].focus(); }); foot.appendChild(add); }
-          var drop = btn("fd-poll-drop", "Remove poll"); drop.addEventListener("click", function () { setExtra(null); }); foot.appendChild(drop);
-          pe.appendChild(foot);
-        };
-        draw(); extraBox.appendChild(pe);
       }
       refresh();
     }
     function refresh() {
       var draft = window.MPChatEmoji?.encode(ta.value) ?? ta.value;
       var len = draft.trim().length, pend = photos.some(function (x) { return x.pending; }), have = photos.some(function (x) { return x.id; }) || !!extra.gif || !!extra.music;
-      var pollBad = !!extra.poll && (!len || extra.poll.filter(function (v) { return v.trim(); }).length < 2);
-      post.disabled = draft.length > maxLen || pend || pollBad || (!len && !have) || f.classList.contains("is-busy");
-      var left = maxLen - draft.length;
-      if (count._n !== draft.length) { count._n = draft.length; count.innerHTML = draft.length ? ring(left, maxLen) : ""; }
+      var wireLen = opts.reply && extra.gif ? replyPayloadText(draft,extra.gif).length : draft.length;
+      post.disabled = wireLen > maxLen || pend || (!len && !have) || f.classList.contains("is-busy");
+      var left = maxLen - wireLen;
+      if (count._n !== wireLen) { count._n = wireLen; count.innerHTML = wireLen ? ring(left, maxLen) : ""; }
       count.classList.toggle("is-warn", left <= 40); count.classList.toggle("is-over", left <= 0);
       pick.disabled = photos.length >= maxPh;
-      var open=!!(len || photos.length || extra.gif || extra.music || extra.poll || f.contains(document.activeElement) || f.classList.contains("fd-emoji-open"));
+      var open=!!(len || photos.length || extra.gif || extra.music || f.contains(document.activeElement) || f.classList.contains("fd-emoji-open"));
       if(pm)setPostOpen(open);else f.classList.toggle("is-open",open);
     }
     /* typing stays light (per dc, Dec 9): the field is only re-measured when its text could need another height,
@@ -1395,11 +1389,10 @@
       e.preventDefault();
       refresh(); if (post.disabled) return;
       var body = { text: (window.MPChatEmoji?.encode(ta.value) ?? ta.value).trim(), media: photos.filter(function (x) { return x.id; }).map(function (x) { return x.id; }) };
-      if (extra.gif) body.gif = extra.gif;
+      if (extra.gif) { if(opts.reply)body.text=replyPayloadText(body.text,extra.gif); else body.gif=extra.gif; }
       if (extra.music) body.music = extra.music;
-      if (extra.poll) body.poll = { options: extra.poll.map(function (v) { return v.trim(); }).filter(Boolean) };
       /* faster (per dc, Dec 9): the composer clears and closes the moment you post; if sending fails, what you wrote
-         (text, photos, GIF, song or poll) comes back so nothing is lost */
+         (text, photos, GIF or song) comes back so nothing is lost */
       var keep = { text: ta.value, photos: photos, thumbs: document.createDocumentFragment(), extra: extra };
       while (thumbs.firstChild) keep.thumbs.appendChild(thumbs.firstChild);
       emojiPicker?.close(); ta.value = opts.prefill || ""; photos = []; setExtra(null); ta.blur(); grow(); haptic(10);
@@ -1412,7 +1405,7 @@
         toast(er && er.message ? er.message : "Couldn't post. Try again.");
         if (!ta.value.trim() && !photos.length) {
           ta.value = keep.text; photos = keep.photos; thumbs.appendChild(keep.thumbs);
-          var k = keep.extra; setExtra(k.gif ? "gif" : k.music ? "music" : k.poll ? "poll" : null, k.gif || k.music || k.poll);
+          var k = keep.extra; setExtra(k.gif ? "gif" : k.music ? "music" : null, k.gif || k.music);
           lastLen = -1; grow();
         }
       }).then(function () { f.classList.remove("is-busy"); refresh(); });
@@ -1781,9 +1774,10 @@
     if(meKey()!==lc(item.author)||(!me()?.member&&Date.now()-item.createdAt>=1800000))return;
     items.push({label:"Edit",icon:I.clock,run:function(){
       var sheet=MPProfiles.openSheet({title:r?"Edit reply":"Edit post"}),field=el("textarea","gl-edit"),save=btn("fd-btn","Save changes");
-      field.maxLength=r?500:1000;field.value=item.text||"";sheet.body.append(field,save);sheet.resize();field.focus();
+      var part=r?replyParts(item.text):{text:item.text||"",gif:null};
+      field.maxLength=r?(part.gif?499-part.gif.length:500):1000;field.value=part.text;sheet.body.append(field,save);sheet.resize();field.focus();
       save.onclick=async()=>{save.disabled=true;try{
-        var res=await api("/api/feed/post/"+p.id+"/edit"+(r?"/"+r.id:""),{method:"POST",body:{text:field.value}});
+        var res=await api("/api/feed/post/"+p.id+"/edit"+(r?"/"+r.id:""),{method:"POST",body:{text:part.gif?replyPayloadText(field.value,part.gif):field.value}});
         if(!res.ok)throw Error(res.error);
         eachCopy(p.id,x=>{var y=r?[x.topReply].concat(x.replies||[]).find(z=>z&&z.id===r.id):x;if(y){y.text=res.text;y.embed=null;}});
         sheet.close();if(S.view==="post")renderPost(p.id);else renderList();
@@ -2004,9 +1998,9 @@
       editAction(items,p,r);if (canRemove(r.author, p.author)) items.push({ label: "Delete reply", icon: I.trash, danger: true, armed: "Tap again to delete", run: function () { removeReply(p, r, row); } });
       openMenu(b, items);
     }));
-    if (r.text) body.appendChild(textBox(r.text, r.author, r.authorInfo));
+    var gif = replyTextAndGif(body,r);
     if (r.media && r.media.length) body.appendChild(photoGrid(r, function (i) { viewer(Object.assign({ author: r.author }, r), i); }));
-    var ren2 = r.embed && embedCard(r.embed); ren2 && body.appendChild(ren2);
+    var ren2 = r.embed && (!gif || String(r.embed.url || "").split("#")[0] !== gif.split("#")[0]) && embedCard(r.embed); ren2 && body.appendChild(ren2);
     var acts = el("div", "fd-acts");
     var rb = btn("fd-act fd-reply", I.reply, "Reply to " + lc(r.author)); rb.addEventListener("click", function () { mentionReply(r.author, r); });
     acts.append(starButton(p, r), rb);

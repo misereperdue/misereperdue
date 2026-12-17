@@ -5,10 +5,10 @@
   const tokenRE=/:mp_([a-z0-9_]{1,36}):/g;
   let nextPickerId=0, globeControl, globeObserver;
   const globeMounts=new Map();
-  // Monochrome outline at keyboard scale: inner brows lift and the
+  // Filled silhouette and cutouts at keyboard scale: inner brows lift and the
   // eyes look down. The mouth drops into a tight, uneven sob, not a gasp.
-  function face() {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10.65" stroke-width="1.85"/><path class="mp-ep-brows" d="M5.6 8.8q1.8-.2 3.75-2.08 M18.4 8.8q-1.8-.2-3.75-2.08" stroke-width="1.52"/><g class="mp-ep-gloom-eyes" data-expression="pensive" stroke-width="1.55"><path d="M5.95 11.8q1.6 1.8 3.55.65m8.55-.65q-1.6 1.8-3.55.65"/></g><path class="mp-ep-cry-eyes" d="M5.85 11.55q1.7 2.57 3.86 1.18m8.44-1.18q-1.7 2.57-3.86 1.18" stroke-width="1.8"/><path class="mp-ep-mouth" stroke-width="1.68"/></g></svg>';
+  function face(id) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask maskUnits="userSpaceOnUse" id="'+id+'"><rect width="24" height="24" fill="white"/><g fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round"><path class="mp-ep-brows" d="M5.7 8.05q1.8-.3 3.75-1.95 M18.3 8.05q-1.8-.3-3.75-1.95" stroke-width="1.55"/><g class="mp-ep-gloom-eyes" data-expression="pensive" fill="black" stroke="none"><ellipse cx="8.25" cy="11.35" rx="1.27" ry="1.55"/><ellipse cx="15.75" cy="11.35" rx="1.27" ry="1.55"/></g><path class="mp-ep-cry-eyes" d="M5.85 11.55q1.7 2.57 3.86 1.18m8.44-1.18q-1.7 2.57-3.86 1.18" stroke-width="1.8"/><path class="mp-ep-mouth" stroke-width="1.68"/></g></mask></defs><circle cx="12" cy="12" r="11.45" fill="currentColor" mask="url(#'+id+')"/></svg>';
   }
   const frown=[8.1,17.7,9.3,16.9,10.65,16.34,12,16.37,13.35,16.4,14.7,16.97,15.9,17.7];
   const sob=[7.6,18.47,9.4,17.45,10.56,16.41,12,16.77,13.48,16.08,15.05,17.12,16.35,18.31];
@@ -190,7 +190,7 @@
     const bar=input.form, row=globe?bar:bar?.closest(".chat-inputrow"), list=globe?null:chat.querySelector(".chat-msgs"), send=globe?null:bar?.querySelector(".chat-send");
     if(!row||(!globe&&(!send||!list)))return;
     const scope=new AbortController(), events={signal:scope.signal}, id=++nextPickerId;
-    const button=document.createElement("button");button.type="button";button.className="mp-ep-trigger"+(globe?" fd-tool":"");button.innerHTML=face();
+    const button=document.createElement("button");button.type="button";button.className="mp-ep-trigger"+(globe?" fd-tool":"");button.innerHTML=face("mp-ep-face-"+id);
     paintFace(button,0);
     button.setAttribute("aria-label","Custom emoji");button.setAttribute("aria-expanded","false");
     const panel=document.createElement("section");panel.className="mp-ep-panel";panel.id=globe?"mp-globe-pocket-"+id:"mp-emoji-pocket";panel.hidden=true;panel.setAttribute("aria-label","Custom emoji picker");

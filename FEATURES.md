@@ -19,3 +19,5 @@ The VIP pass, Stars pack, and V_V Mask use compact instances of their Shop 3D mo
 Globe’s post and reply composers share the custom emoji catalog and Recents with Chats. The toolbar face frowns at rest and cries when the picker opens. A short trail of tears falls, with a static crying face under Reduce Motion. Globe no longer shows separate mention/tag buttons or composer suggestions; typed mentions and tags still publish normally.
 
 Chat drafts preview photos and videos in a bottom-left stack above the composer. Each keeps its original proportions. Swipe or use the arrow keys to browse; the small × removes just the active attachment. Drafts and the selected attachment follow their conversation.
+
+Globe posts and replies both have media, custom emoji, and GIF controls. Music is post-only. New polls are no longer offered in the composer, but previously published polls remain available.

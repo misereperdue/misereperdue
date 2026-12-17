@@ -84,3 +84,5 @@ Globe post morph regression: the collapsed-to-emoji tap must fully measure the o
 Car key extension: Vehicles include Maybach, BMW, Porsche, Range Rover, Rolls-Royce, and Bentley at U+E14C–U+E151. The Chats fixture checks all six named entries and mappings, and inserts Bentley from the sixth atlas. Preserve all previous IDs, glyph positions, and art when extending the pack.
 
 Category icon tabs: the shared Chats and Globe fixtures verify the icon-only rail, accessible names and selection, and the active category changing at a horizontal seam. Recents uses a clock, and the eight named collections use their existing artwork. There is no All tab or duplicate gallery.
+
+Globe toolbar: the shared composer fixture verifies the selected category grows without reflow, new media/GIF controls, no new-poll control, and music only on posts. Replies store a validated Klipy URL as a standalone final line in the existing reply text field. Check GIF-only and captioned replies, rendering in both reply surfaces, edit preservation, failure restoration, and the existing wire-length limit. Legacy clients may show a plain link.

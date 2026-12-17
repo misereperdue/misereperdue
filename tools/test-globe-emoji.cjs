@@ -7,12 +7,16 @@ const mime={".js":"text/javascript",".css":"text/css",".json":"application/json"
 const fixture=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/chat-pocket.css"><div class="feed fd" id="feed-root"></div><script src="/src/js/chat-pocket.js"></script><script src="/src/js/feed.js"></script><script>
  MPAuthUser={username:"fixture"};
  window.sent=[]; window.fail=false;
+ const fixtureGif="https://static.klipy.com/example/loop.webp#w=130&h=90";
+ MPProfiles={openSheet:()=>{const body=document.createElement("div");document.body.append(body);return {body,close:()=>body.remove()};}};
+ MPChat={gifPicker:(body,close,pick)=>{const b=document.createElement("button");b.textContent="Choose fixture GIF";b.onclick=()=>{pick(fixtureGif);close();};body.append(b);},gifEl:url=>{if(url!==fixtureGif)return null;const img=document.createElement("img");img.className="chat-media";img.alt="Fixture GIF";return img;}};
+
  function build(reply){const form=FeedTest.composer({reply,bar:reply,target:{author:"sample",text:"Look :mp_cn:"},send:async body=>{sent.push(body);if(fail)throw Error("Fixture network failure");}}); document.getElementById("feed-root").replaceChildren(form);}
 </script>`;
 const server=http.createServer((req,res)=>{
  const p=new URL(req.url,"http://localhost").pathname;
  if(p==="/fixture"){res.setHeader("content-type","text/html");res.end(fixture);return;}
- try{let data=fs.readFileSync(path.join(root,p));if(p==="/src/js/feed.js")data=data.toString().replace('  if (document.querySelector("#forum.on")) render();','  window.FeedTest={composer,textBox};');res.setHeader("content-type",mime[path.extname(p)]||"application/octet-stream");res.end(data);}catch{res.writeHead(404).end();}
+ try{let data=fs.readFileSync(path.join(root,p));if(p==="/src/js/feed.js")data=data.toString().replace('  if (document.querySelector("#forum.on")) render();','  window.FeedTest={composer,textBox,replyRow,feedReply};');res.setHeader("content-type",mime[path.extname(p)]||"application/octet-stream");res.end(data);}catch{res.writeHead(404).end();}
 });
 (async()=>{
  await new Promise(r=>server.listen(0,"127.0.0.1",r));
@@ -70,6 +74,7 @@ const server=http.createServer((req,res)=>{
    }
    const mouth=trigger.locator(".mp-ep-mouth");
    assert.equal(await trigger.locator(".mp-ep-gloom-eyes").getAttribute("data-expression"),"pensive");
+   assert.equal(await trigger.locator(".mp-ep-gloom-eyes ellipse").count(),2,"two readable resting eyes");
    assert.equal(await trigger.locator(".mp-ep-cheek-tears").count(),0,"no fixed tear is part of the face");
    assert.equal(await trigger.locator(".mp-ep-gloom-eyes").evaluate(el=>Number(el.style.opacity)),1,"closed face is gloomy");
    const normal=await mouth.getAttribute("d");
@@ -86,7 +91,10 @@ const server=http.createServer((req,res)=>{
        avatarX:Math.abs(b.left+b.width/2-avatar.left-avatar.width/2),
        size:Math.abs(w-mediaWidth),toolCount:neighbors.length,maxY:Math.max(...neighbors.map(r=>Math.abs(a.top+a.height/2-(r.top+r.height/2)))),sameTint:getComputedStyle(icon).color===getComputedStyle(other).color,sameOpacity:getComputedStyle(icon).opacity===getComputedStyle(other).opacity,y:Math.abs((a.top+a.height/2)-(b.top+b.height/2))};
    },await media.getAttribute("aria-label").then(label=>'[aria-label="'+label+'"]'));
-   assert.ok(geometry.leads&&geometry.avatarX<=1.5&&geometry.sameTint&&geometry.sameOpacity&&geometry.maxY<=1&&(reply||geometry.size<=2)&&geometry.toolCount===(reply?1:4),JSON.stringify(geometry));
+   assert.ok(geometry.leads&&geometry.avatarX<=1.5&&geometry.sameTint&&geometry.sameOpacity&&geometry.maxY<=1&&(reply||geometry.size<=2)&&geometry.toolCount===(reply?2:3),JSON.stringify(geometry));
+   assert.equal(await page.getByRole("button",{name:"Add a poll",exact:true}).count(),0);
+   assert.equal(await page.getByRole("button",{name:"Add a song",exact:true}).count(),reply?0:1);
+   assert.equal(await page.getByRole("button",{name:"Add a GIF",exact:true}).count(),1);
    if(process.env.MP_FACE_SHOTS)await page.screenshot({path:"/tmp/mp-face-"+theme+"-"+reply+"-rest.png"});
    await input.fill("Before after");await input.evaluate(e=>{e.focus();e.setSelectionRange(7,7);});
    await trigger.click();
@@ -98,6 +106,8 @@ const server=http.createServer((req,res)=>{
    assert.equal(await panel.getByRole('button',{name:'Recents',exact:true}).locator('svg[data-category-icon="recents"]').count(),1);
    assert.equal(await panel.locator('[data-category="All"],[data-section="All"]').count(),0);
 
+   await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.fd-compose .mp-ep-cats [aria-pressed="true"] .mp-cd-box')).scale)>1.04);
+   assert.equal(await panel.locator('.mp-ep-cats button[data-category="Vehicles"] .mp-cd-box').evaluate(el=>getComputedStyle(el).scale),"none");
    await page.waitForFunction(prev=>document.querySelector(".mp-ep-mouth")?.getAttribute("d")!==prev,normal);
    const bits=trigger.locator(".mp-ep-tears i");
    assert.equal(await bits.count(),reduced?0:2,"opening has two falling tears unless reduced motion is enabled");
@@ -122,6 +132,32 @@ const server=http.createServer((req,res)=>{
    await page.evaluate(()=>{const p=FeedTest.textBox("Look :mp_cn::mp_yorkdale: @sample #city","sample",{});document.getElementById("feed-root").append(p);});
    await page.waitForFunction(()=>document.querySelectorAll(".fd-text .mp-ep-art-fit").length===2);
    assert.equal(await page.locator(".fd-text .fd-at").textContent(),"@sample");assert.equal(await page.locator(".fd-text .fd-tag").textContent(),"#city");
+   await input.fill(reply?"A caption":"");
+   await page.getByRole("button",{name:"Add a GIF",exact:true}).click();
+   await page.getByRole("button",{name:"Choose fixture GIF"}).click();
+   await page.locator(".fd-c-extra .fd-gif.is-draft").waitFor();
+   assert.equal(await send.isEnabled(),true);
+   await send.click();
+   const gifWire=await page.evaluate(()=>sent.pop());
+   const url="https://static.klipy.com/example/loop.webp#w=130&h=90";
+   if(reply){
+    assert.equal(gifWire.text,"A caption\n"+url);
+    assert.equal(gifWire.gif,undefined);
+    assert.deepEqual(await page.evaluate(text=>[FeedTest.replyRow,FeedTest.feedReply].map(render=>{
+      const n=render({id:"p1"}, {id:"r1",author:"sample",text,createdAt:Date.now()});
+      return [n.querySelector(".fd-text").textContent,n.querySelector(".fd-gif img").alt];
+    }),gifWire.text),[["A caption","Fixture GIF"],["A caption","Fixture GIF"]]);
+    await input.fill("");
+    await page.getByRole("button",{name:"Add a GIF",exact:true}).click();
+    await page.getByRole("button",{name:"Choose fixture GIF"}).click();
+    await page.evaluate(()=>{window.fail=true;});
+    await send.click();
+    await page.locator(".fd-c-extra .fd-gif.is-draft").waitFor();
+    assert.equal((await page.evaluate(()=>sent.pop())).text,url,"a GIF can be sent without a caption");
+    await page.evaluate(()=>{window.fail=false;});
+    await page.getByRole("button",{name:"Remove GIF"}).click();
+    assert.equal(await page.locator(".fd-c-extra .fd-gif").count(),0);
+   }else assert.equal(gifWire.gif,url);
    await input.fill("x".repeat(reply?499:999));await trigger.click();
    await panel.locator('[data-section="Recents"] button[data-emoji="cn"]').click();
    assert.equal((await input.inputValue()).length,reply?499:999);
