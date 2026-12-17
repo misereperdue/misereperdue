@@ -35,7 +35,14 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png'
   });
   const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(7000);
   await p.goto(origin+'/#globe');
-  await p.locator('.fd-signup.mp-cd-box').waitFor();
+  const banner=p.locator('.fd-signup.mp-cd-box');
+  await banner.waitFor();
+  if(mode==='login'){
+    await banner.getByRole('button',{name:'Sign up',exact:true}).tap();
+    const register=p.locator('#journal.on #chat .chat-tabs button.on[data-tab="register"]');
+    await register.waitFor();
+    assert.equal(await register.innerText(),'Sign up');
+  }
   await p.goto(origin+'/#globe/p1');
   const trigger=p.getByRole('button',{name:'Sign in to reply'});
   await trigger.waitFor();assert.equal(await p.locator('.fd-detail .fd-signup').count(),0);
