@@ -2917,6 +2917,7 @@
     var n = c.querySelector(".chat-inputbar"),
       a = n.querySelector("textarea");
     function grow(){
+      if (mpKeyboardHistory && Se()) mpKeepKeyboardHistoryAtEnd();
       const before=a.getBoundingClientRect().height;
       a.getAnimations().forEach(x=>x.cancel());
       a.style.height="36px";
@@ -2981,7 +2982,7 @@
       }
       // Physical keyboard depth determines transcript clearance. The visual
       // viewport's vertical pan only moves fixed chrome, not the transcript.
-      return { shift: lift(edge - v.height - pan), room: Math.max(0, lift(edge - origin - v.height)), pan: pan - origin };
+      return { shift: lift(edge - v.height - pan), room: Math.max(0, lift(edge - origin - v.height)), pan: pan - origin, origin: origin, visibleTop: pan };
     }
     function kbApply(shift, anim, followingKeyboard, room) {
       var row = kbRow(), list = Le();
@@ -3033,6 +3034,10 @@
           if (follows) {
             chatKeyboardPan(geometry.pan);
             kbApply(w, false, true, geometry.room);
+            if (geometry.origin != null && c.matches(".dmx-thread,.dmx-room")) {
+              var header = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
+              mpKeyboardScrollLayout(header, geometry.origin, geometry.visibleTop, kbRow(), KB.pinOpening);
+            }
             mpReactViewportChanged();
             if (settlingReply || KB.pinOpening) KB.t = setTimeout(function () {
               if (document.activeElement !== a) return;
@@ -3258,20 +3263,32 @@
     });
     a.addEventListener("blur", function () {
       restoreReplyInput(); KB.seen = 0; KB.pinOpening = false;
-      clearTimeout(KB.t); cancelKeyboardClose(); chatKeyboardPan(0); kbApply(0, !0); settleChatDock();
+      clearTimeout(KB.t); cancelKeyboardClose(); chatKeyboardPan(0); kbApply(0, !0);
+      mpKeyboardScrollClose(composerVisible());
+      settleChatDock();
     });
     if (mpComposerViewport) mpComposerViewport.abort();
     mpComposerViewport = new AbortController();
-    function releaseDockPin() { dockPin = false; KB.pinOpening = false; }
+    function releaseDockPin(event) {
+      dockPin = false; KB.pinOpening = false;
+      if (event.target?.nodeType && mpKeyboardHistory?.list.contains(event.target)) {
+        mpKeyboardHistory.followUntil = 0;
+        mpKeyboardHistory.follow = Se();
+      }
+    }
     ["touchmove", "wheel"].forEach(function (type) {
       window.addEventListener(type, releaseDockPin, {passive:true, signal:mpComposerViewport.signal});
     });
     var kbWatch = {passive:true,signal:mpComposerViewport.signal};
     var composerVisibilityObserver = new MutationObserver(releaseHiddenComposer);
+    var keyboardResize = window.ResizeObserver && new ResizeObserver(function () { if(mpKeyboardHistory) i(); });
+    keyboardResize && keyboardResize.observe(kbRow());
     if (chatPanel) composerVisibilityObserver.observe(chatPanel, {attributes:true,attributeFilter:["class"]});
     composerVisibilityObserver.observe(c, {attributes:true,attributeFilter:["class"]});
     kbWatch.signal.addEventListener("abort", function () {
       composerVisibilityObserver.disconnect();
+      keyboardResize && keyboardResize.disconnect();
+      mpKeyboardScrollClose(false);
       fixedOrigin.remove();
       chatKeyboardPan(0);
       restoreReplyInput();
@@ -3335,7 +3352,7 @@
       const target = mpChatReplyTarget(id, composerLane.startsWith("dm:") ? composerLane.slice(3) : null);
       const parent = (composerLane==="globe" || composerLane.startsWith("dm:")) ? target : null;
       const changingHeight = !!parent !== !!mpReplyDraft;
-      const root = document.scrollingElement || document.documentElement;
+      const root = mpChatScrollRoot();
       // At the newest message, iOS can leave a little distance between the
       // displayed conversation and the document bottom. Give that position
       // enough room for the quote, without pulling someone out of history.
@@ -4023,7 +4040,7 @@
     var e = document.getElementById("journal");
     if (!e || !e.classList.contains("on")) return;
     var ahead = Math.max(1200, window.innerHeight * 2);
-    if (window.scrollY > ahead) return;
+    if (mpChatScrollRoot().scrollTop > ahead) return;
     var idle = Date.now() - mpLastScroll;
     if (idle < 140) { clearTimeout(mpFillOlder.t); mpFillOlder.t = setTimeout(mpFillOlder, 150 - idle); return; }
     ze = !0;
@@ -4041,19 +4058,110 @@
     // Measure the remaining displacement after native scroll anchoring.
     if (anchor?.isConnected && Number.isFinite(before)) {
       var delta = anchor.getBoundingClientRect().top - before;
-      if (Math.abs(delta) >= 1) window.scrollBy({top:delta,behavior:"instant"});
+      if (Math.abs(delta) >= 1) mpChatScrollBy(delta);
     }
     qe();
     ze = !1;
-    if (Ue.length && window.scrollY <= ahead) requestAnimationFrame(mpFillOlder);
+    if (Ue.length && mpChatScrollRoot().scrollTop <= ahead) requestAnimationFrame(mpFillOlder);
   }
   function Le() {
     return c.querySelector(".chat-msgs");
   }
+  // Keep native iOS document scrolling out of an open software keyboard.
+  // Keep the same transcript node so reply targets, media and focus survive.
+  var mpKeyboardHistory = null;
+  function mpChatScrollRoot() {
+    return mpKeyboardHistory?.list.isConnected ? mpKeyboardHistory.list :
+      (document.scrollingElement || document.documentElement);
+  }
+  function mpChatScroll(top, behavior = "instant") {
+    var root = mpChatScrollRoot();
+    (root === mpKeyboardHistory?.list ? root : window).scrollTo({top, behavior});
+  }
+  function mpChatScrollBy(delta, behavior = "instant") {
+    mpChatScroll(mpChatScrollRoot().scrollTop + delta, behavior);
+  }
+  function mpHistoryAnchor(list, top) {
+    var row = Array.from(list.children).find(function (row) {
+      return row.matches(".chat-msg[data-id]") && row.getBoundingClientRect().bottom > top + 2;
+    });
+    return row ? {row, offset:row.getBoundingClientRect().top - top} : null;
+  }
+  function mpKeepKeyboardHistoryAtEnd() {
+    if (!mpKeyboardHistory) return;
+    mpKeyboardHistory.follow = true;
+    mpKeyboardHistory.followUntil = performance.now() + 350;
+  }
+  function mpChatHistoryScroll() {
+    if (mpKeyboardHistory && (mpKeyboardHistory.followUntil || 0) <= performance.now()) mpKeyboardHistory.follow = Se();
+    mpLastScroll = Date.now();
+    Me = 0;
+    qe(); queueSeen(); mpQueueOlderDM(); mpFillOlder();
+  }
+  function mpKeyboardScrollLayout(header, origin, pan, row, openingAtEdge) {
+    var list = Le();
+    if (!list || !header?.getClientRects().length) return;
+    var h = header.getBoundingClientRect(), r = row.getBoundingClientRect();
+    var upper = Math.max(pan, h.bottom + 4);
+    var height = Math.floor(r.top - upper);
+    if (height < 70) return; // An intermediate keyboard frame is not a layout.
+    var state = mpKeyboardHistory;
+    var y = Math.round(upper - origin), geometry = y + ":" + height;
+    if (geometry === state?.geometry) return;
+    var atEdge = Se() || (!state && openingAtEdge) || (state?.followUntil || 0) > performance.now();
+    if (!state) {
+      var box = list.getBoundingClientRect();
+      var anchor = atEdge ? null : mpHistoryAnchor(list, upper);
+      var spacer = document.createElement("div");
+      spacer.setAttribute("aria-hidden", "true");
+      spacer.style.cssText = "height:" + Math.ceil(box.height) + "px;pointer-events:none";
+      list.after(spacer);
+      state = mpKeyboardHistory = {list, spacer, geometry:"", follow:atEdge};
+      list.setAttribute("data-chat-inner-scroll", "");
+      list.style.setProperty("--mp-chat-scroll-left", box.left + "px");
+      list.style.setProperty("--mp-chat-scroll-width", box.width + "px");
+      list.addEventListener("scroll", mpChatHistoryScroll, {passive:true});
+      document.documentElement.classList.add("mp-chat-inner-scroll");
+      state.anchor = anchor;
+      if (window.ResizeObserver) {
+        state.resize = new ResizeObserver(function () {
+          if (mpKeyboardHistory === state && state.follow) mpChatScroll(list.scrollHeight);
+        });
+        state.resize.observe(list);
+      }
+    }
+    state.geometry = geometry;
+    state.follow = atEdge;
+    list.style.setProperty("--mp-chat-scroll-top", y + "px");
+    list.style.setProperty("--mp-chat-scroll-height", height + "px");
+    if (atEdge) mpChatScroll(list.scrollHeight);
+    else if (state.anchor?.row.isConnected) mpChatScrollBy(state.anchor.row.getBoundingClientRect().top - upper - state.anchor.offset);
+    state.anchor = null;
+  }
+  function mpKeyboardScrollClose(restore) {
+    var state = mpKeyboardHistory;
+    if (!state) return;
+    var list = state.list, atEdge = restore && Se();
+    var anchor = restore && !atEdge ? mpHistoryAnchor(list, list.getBoundingClientRect().top) : null;
+    mpKeyboardHistory = null;
+    document.documentElement.classList.remove("mp-chat-inner-scroll");
+    state.resize?.disconnect();
+    list.removeEventListener("scroll", mpChatHistoryScroll);
+    list.removeAttribute("data-chat-inner-scroll");
+    for (var prop of ["left","width","top","height"]) list.style.removeProperty("--mp-chat-scroll-" + prop);
+    state.spacer.remove();
+    if (!restore || !list.isConnected) return;
+    if (atEdge) mpChatScroll(mpChatScrollRoot().scrollHeight);
+    else if (anchor?.row.isConnected) {
+      var head = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
+      var upper = (head?.getBoundingClientRect().bottom || 0) + 4;
+      mpChatScrollBy(anchor.row.getBoundingClientRect().top - upper - anchor.offset);
+    }
+  }
   function Se() {
     // Only follow incoming messages while actually resting at the live edge.
-    var root = document.scrollingElement || document.documentElement;
-    return root.scrollHeight - root.clientHeight - window.scrollY <= 12;
+    var root = mpChatScrollRoot();
+    return root.scrollHeight - root.clientHeight - root.scrollTop <= 12;
   }
   var Me = 0, mediaPinFrame = 0;
   function Te() {
@@ -4075,8 +4183,8 @@
     if (Te() && !c.matches(".dmx-on:not(.dmx-thread)")) {
       var t = document.documentElement.classList.contains("mp-loading");
       (e || t
-        ? window.scrollTo({top:(document.scrollingElement || document.documentElement).scrollHeight, behavior:"instant"})
-        : window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }),
+        ? mpChatScroll(mpChatScrollRoot().scrollHeight)
+        : mpChatScroll(mpChatScrollRoot().scrollHeight,"smooth"),
         (Me = Date.now() + 5e3),
         qe());
     }
@@ -4084,7 +4192,7 @@
   function Ne(e) {
     Te() && !c.matches(".dmx-on:not(.dmx-thread)") &&
       (e || Se()) &&
-      (window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }), qe());
+      (mpChatScroll(mpChatScrollRoot().scrollHeight,"smooth"), qe());
   }
   var fadeList, plainTypingList, fadeWatch, fadeObserve, fadeNearby = new Set();
   function writeChatFade(row, opacity) {
@@ -7041,7 +7149,7 @@
         const dock=document.querySelector("#mp-dock");
         const limit=Math.min(innerHeight,dock?.getBoundingClientRect().top||innerHeight)-12;
         const delta=more.getBoundingClientRect().bottom-limit;
-        if(bottom<=innerHeight&&delta>0)window.scrollBy({top:delta,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+        if(bottom<=innerHeight&&delta>0)mpChatScrollBy(delta,matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth");
       }
       text.getAnimations().forEach(a=>a.cancel());
       const folded=more.getAttribute("aria-expanded")==="true";text.classList.toggle("clamped",folded);
@@ -7090,7 +7198,7 @@
     var id=window.MPDM?.target(), pending=mpDMOlderHistory.get(id), box=Le();
     if (!id || !pending?.size || !box || !c.closest("#journal.on") ||
         box.getAttribute("aria-busy")==="true" || window.__chatBatchLoading ||
-        window.scrollY > Math.max(450,innerHeight*.8)) return;
+        mpChatScrollRoot().scrollTop > Math.max(450,innerHeight*.8)) return;
     var elapsed=Date.now()-mpLastScroll;
     if (elapsed<110) {
       clearTimeout(mpDMOlderTimer);
@@ -7105,7 +7213,7 @@
     document.dispatchEvent(new CustomEvent("mp-chat-older-dm",{detail:id}));
     if(first?.isConnected && Number.isFinite(top)) {
       var delta=first.getBoundingClientRect().top-top;
-      if(Math.abs(delta)>=1)window.scrollBy({top:delta,behavior:"instant"});
+      if(Math.abs(delta)>=1)mpChatScrollBy(delta);
     }
   }
   window.addEventListener("scroll",mpQueueOlderDM,{passive:true});
@@ -7376,7 +7484,7 @@
     var e = Le();
     if (e) {
       // Don't let a typing row push the next arrival off the live edge.
-      var root = document.scrollingElement || document.documentElement;
+      var root = mpChatScrollRoot();
       var pinned = !window.__chatBatchLoading && c.closest("#journal.on") && !c.classList.contains("dmx-on") && Te() && Se();
       var oldHeight = pinned ? root.scrollHeight : 0;
       e.querySelectorAll(".chat-typing-msg").forEach(function (e) {
@@ -10845,6 +10953,8 @@
     }),
     (window.MPChat.refreshMessageFades = qe),
     (window.MPChat.isNearLatest = Se),
+    (window.MPChat.scrollRoot = mpChatScrollRoot),
+    (window.MPChat.keepKeyboardHistoryAtEnd = mpKeepKeyboardHistoryAtEnd),
     (window.MPChat.initialHistoryReady = function () { return mpInitialHistoryReady; }),
     (window.MPChat.scrollToLatest = function (instant) {
       var e = document.getElementById("journal");
