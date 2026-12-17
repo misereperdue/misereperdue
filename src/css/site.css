@@ -7143,7 +7143,7 @@ svg[data-hi].hi-play {
   touch-action: pan-y;
   transform: translateX(var(--attach-drag,0px));
   transform-origin: bottom left;
-  transition: transform 190ms var(--ease);
+  transition: transform 250ms var(--ease);
 }
 .chat-attach-card.is-dragging { transition: none; }
 .chat-attach-card[data-depth="1"] { --attach-max-w:min(169px,calc(100cqw - 58px)); --attach-max-h:min(166px,26dvh);z-index:2 }
@@ -7199,7 +7199,7 @@ svg[data-hi].hi-play {
   height: 19px;
   border-radius: 50%;
   background-color: var(--bg-2);
-  transition: scale 170ms var(--ease);
+  transition: scale 150ms var(--ease);
 }
 .chat-attach-x:active .chat-attach-x-face { scale: .9; }
 .chat-attach-x:focus-visible { outline: none; }
@@ -7213,7 +7213,7 @@ svg[data-hi].hi-play {
   width: 3px;
   overflow: hidden;
   background: var(--stroke);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   pointer-events: none;
 }
 .chat-attach-rail i {
@@ -7221,7 +7221,7 @@ svg[data-hi].hi-play {
   width: 100%;
   border-radius: inherit;
   background: var(--muted);
-  transition: transform 245ms cubic-bezier(.22,.72,.24,1);
+  transition: transform 250ms var(--ease);
 }
 .chat-attach-err {
   padding: 4px 8px;
