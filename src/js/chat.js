@@ -2936,12 +2936,8 @@
     a.addEventListener("input", rt);
     mpMention(a);
     window.MPChatEmoji?.mount(c,a);
-    /* Keyboard in chat (per dc, Dec 6d, from the screen recording). On the iPhone the page slides up by itself when
-       the keyboard opens (iOS pans the screen to the field) and that slide can't be switched off. Lifting the box
-       ourselves on top of that slide threw it to the top of the screen and then back down, and the old offset put
-       it behind the bar above the keyboard. Now iOS's own slide does the work: the box follows the real keyboard
-       edge (what the visual viewport reports, pan included), only once that edge has settled (no chasing the
-       in-between values), and the messages keep their bottom room by the same amount. */
+    // The iOS keyboard drives the visual viewport. Use those frames directly;
+    // a separate delayed CSS tween fights the native keyboard animation.
     /* The visible area's offset from the top of the window. iOS 26 (home-screen app) shrinks the window itself to the
        part above the keyboard and its ⌃ ⌄ ✓ bar, yet reports an offset as if it hadn't (measured on dc's phone,
        Dec 6k: window 407, visible area 407, offset 355). The offset can never be more than the window minus the
@@ -2964,13 +2960,13 @@
     kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
     /* how far the box sits above its resting spot: the part of the screen hidden under the keyboard, plus a gap */
     function composerFocused() { return document.activeElement === a; }
-    function kbMeasure() {
+    function kbMeasure(tracking) {
       var v = window.visualViewport, row = kbRow();
       var rest = { shift: 0, room: 0, pan: 0 };
-      if (!v || !row || !composerFocused()) return rest;
+      if (!v || !row || (!tracking && !composerFocused())) return rest;
       var full = Math.max(window.innerHeight, (window.screen && screen.height) || 0);
-      if (v.height > full - 150) return rest; // hardware keyboard or desktop
-      var r = row.getBoundingClientRect(), cb = parseFloat(getComputedStyle(row).bottom) || 0;
+      if (!tracking && v.height > full - 150) return rest; // hardware keyboard or desktop
+      var r = row.getBoundingClientRect(), cb = parseFloat((tracking && row.style.transition === "none" && row.style.bottom) || getComputedStyle(row).bottom) || 0;
       // Undo our own paint-only offset before measuring the fixed layout edge.
       var origin = fixedOrigin.getBoundingClientRect().top;
       var edge = r.bottom + cb - KB.slide, pan = vvTop(v, origin);
@@ -2997,7 +2993,9 @@
         row.style.transition = anim && !rm ? "bottom 250ms cubic-bezier(.32,.72,0,1)" : "none";
         row.style.bottom = room ? Math.max(KB.rest + room, -40) + "px" : "";
         list.style.transition = "none";
-        list.style.setProperty("--kb-shift", room + "px");
+        // The fixed history viewport owns clearance once it is mounted; no
+        // need to invalidate padding on every frame of the native keyboard.
+        if (!followingKeyboard || !mpKeyboardHistory || !room) list.style.setProperty("--kb-shift", room + "px");
       }
       KB.shift = shift;
       if (slide !== KB.slide) {
@@ -3010,7 +3008,7 @@
         if (!shift && iosAccessory && dockHold) dockPin = true;
         else if (!replyFocusTimer) window.scrollTo(0, document.documentElement.scrollHeight);
       }
-      if (roomChanged) window.MPDock?.kb?.();
+      if (roomChanged && !followingKeyboard) window.MPDock?.kb?.();
       qe();
     }
     function chatKeyboardPan(offset) {
@@ -3027,19 +3025,27 @@
       r ||
         (r = requestAnimationFrame(function () {
           r = 0;
-          var geometry = kbMeasure(), w = geometry.shift;
+          var inChat = composerVisible() && c.matches(".dmx-thread,.dmx-room");
+          var focused = composerFocused();
+          var gap = keyboardGap(), tracking = iosAccessory && vv?.scale === 1 && inChat &&
+            ((focused && (gap > 12 || mpKeyboardHistory)) || (keyboardDismiss && !!mpKeyboardHistory));
+          var geometry = kbMeasure(tracking), w = geometry.shift;
           clearTimeout(KB.t);
-          var follows = iosAccessory && vv?.scale === 1 && KB.seen && composerFocused();
           var settlingReply = replyFocusTimer && vv && replyFocusHeight - vv.height > 90;
-          if (follows) {
+          if (tracking) {
+            if (gap <= 8 && Math.abs(vv.offsetTop || 0) <= 2 && Math.abs(geometry.pan || 0) <= 2) {
+              finishKeyboardMotion(true);
+              return;
+            }
+            holdChatDock();
             chatKeyboardPan(geometry.pan);
             kbApply(w, false, true, geometry.room);
-            if (geometry.origin != null && c.matches(".dmx-thread,.dmx-room")) {
+            if (geometry.origin != null) {
               var header = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
               mpKeyboardScrollLayout(header, geometry.origin, geometry.visibleTop, kbRow(), KB.pinOpening);
             }
             mpReactViewportChanged();
-            if (settlingReply || KB.pinOpening) KB.t = setTimeout(function () {
+            if (focused && (settlingReply || KB.pinOpening)) KB.t = setTimeout(function () {
               if (document.activeElement !== a) return;
               if (KB.pinOpening) {
                 KB.pinOpening = false;
@@ -3141,7 +3147,33 @@
        focus, iOS can leave that toolbar floating over the Send button. Detect the open
        phase on viewport events (not after a debounce that can miss a quick open/close).
        Release stale focus only after the viewport is full again, never while typing. */
-    var keyboardCloseTimer=0, keepKeyboardUntil=0, lastSendPointer=-Infinity;
+    var keyboardCloseTimer=0, keyboardDismiss=0, keepKeyboardUntil=0, lastSendPointer=-Infinity;
+    function keyboardGap() {
+      return vv ? Math.max(0, (KB.max || vv.height) - Math.min(vv.height, window.innerHeight)) : 0;
+    }
+    function holdKeyboardDismiss() {
+      var edge = Math.round(vv.height) + ":" + Math.round(vv.offsetTop || 0);
+      if (keyboardDismiss && edge === KB.dismissEdge) return;
+      KB.dismissEdge = edge;
+      clearTimeout(keyboardDismiss);
+      // A quiet watchdog for missing native events, not a deadline for the
+      // actual animation; keep observing while the keyboard is still moving.
+      keyboardDismiss = setTimeout(function () { finishKeyboardMotion(composerVisible()); }, 1250);
+    }
+    function finishKeyboardMotion(restore) {
+      clearTimeout(keyboardDismiss);
+      keyboardDismiss = 0;
+      chatKeyboardPan(0);
+      kbApply(0, false, true);
+      mpKeyboardScrollClose(restore);
+      if (composerFocused() && !KB.seen) {
+        dockPin = dockHold = false;
+        html.classList.remove("mp-chat-keyboard-transit");
+      } else {
+        settleChatDock();
+      }
+      qe();
+    }
     var vv = window.visualViewport, dockSettleTimer = 0, dockHold = false, dockPin = false, dockClosingAt = 0, dockRestSamples = 0, chatPanel = a.closest("#journal");
     var iosAccessory = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     var html = document.documentElement, replyFocusTimer = 0, replyFocusHeight = 0;
@@ -3231,7 +3263,7 @@
     function settleKeyboardClose() {
       keyboardCloseTimer = 0;
       if (!a.isConnected || document.activeElement !== a || !KB.seen || !vv) return;
-      if (rememberKeyboardFrame() || !KB.seen || KB.max - vv.height > 95) return;
+      if (rememberKeyboardFrame() || !KB.seen || keyboardGap() > 75) return;
       var grace = keepKeyboardUntil - performance.now();
       if (grace > 0) { keyboardCloseTimer = setTimeout(settleKeyboardClose, grace + 30); return; }
       KB.seen = 0;
@@ -3243,7 +3275,14 @@
     function keyboardFrame() {
       var open = rememberKeyboardFrame();
       releaseHiddenComposer();
-      if (!a.isConnected || document.activeElement !== a) { cancelKeyboardClose(); settleChatDock(); return; }
+      if (!a.isConnected || document.activeElement !== a) {
+        cancelKeyboardClose();
+        if (keyboardDismiss) {
+          holdKeyboardDismiss();
+          i();
+        } else settleChatDock();
+        return;
+      }
       clearTimeout(dockSettleTimer);
       dockSettleTimer = 0;
       dockClosingAt = dockRestSamples = 0;
@@ -3251,21 +3290,35 @@
         if (composerVisible()) holdChatDock();
         KB.seen = 1;
         cancelKeyboardClose();
-      } else if (KB.seen && KB.max - vv.height <= 95 && !keyboardCloseTimer) {
-        keyboardCloseTimer = setTimeout(settleKeyboardClose, 135);
+      } else if (KB.seen && keyboardGap() <= 75) {
+        // WebKit can leave just the accessory strip. Release stale focus
+        // only after a quiet interval, shorter once the full edge is back.
+        cancelKeyboardClose();
+        keyboardCloseTimer = setTimeout(settleKeyboardClose, keyboardGap() <= 8 ? 90 : 550);
+      } else {
+        cancelKeyboardClose();
       }
       i();
     }
     rememberKeyboardFrame();
     a.addEventListener("focus", function () {
+      clearTimeout(keyboardDismiss); keyboardDismiss = 0;
       KB.pinOpening = iosAccessory && !replyFocusTimer && Se();
       keyboardFrame();
     });
     a.addEventListener("blur", function () {
       restoreReplyInput(); KB.seen = 0; KB.pinOpening = false;
-      clearTimeout(KB.t); cancelKeyboardClose(); chatKeyboardPan(0); kbApply(0, !0);
-      mpKeyboardScrollClose(composerVisible());
-      settleChatDock();
+      clearTimeout(KB.t); cancelKeyboardClose();
+      if (iosAccessory && mpKeyboardHistory && composerVisible()) {
+        // Focus can leave before the keyboard starts retracting. Do not
+        // unlock the root or jump the message bar in the middle of that slide.
+        holdKeyboardDismiss();
+        i();
+      } else {
+        chatKeyboardPan(0); kbApply(0, !0);
+        mpKeyboardScrollClose(composerVisible());
+        settleChatDock();
+      }
     });
     if (mpComposerViewport) mpComposerViewport.abort();
     mpComposerViewport = new AbortController();
@@ -3293,6 +3346,8 @@
       chatKeyboardPan(0);
       restoreReplyInput();
       clearTimeout(dockSettleTimer);
+      clearTimeout(keyboardDismiss);
+      cancelAnimationFrame(r);
       clearTimeout(KB.t);
       cancelKeyboardClose();
       html.classList.remove("mp-chat-keyboard-transit");
