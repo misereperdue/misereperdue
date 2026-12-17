@@ -700,6 +700,9 @@
     settleTimer = setTimeout(function () {
       const viewport = window.visualViewport;
       if (!viewport || viewport.scale !== 1 || isField(document.activeElement)) return;
+      // Chat owns the document anchor until its native keyboard retraction
+      // finishes. The generic dock recovery must not race that hand-off.
+      if (html.classList.contains("mp-chat-inner-scroll")) { settleViewport(); return; }
       if (window.innerHeight - viewport.height > 80) return;
       const root = document.scrollingElement;
       const limit = Math.max(0, root.scrollHeight - root.clientHeight);

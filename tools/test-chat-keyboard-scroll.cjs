@@ -49,12 +49,12 @@ async function run(browser, url, colorScheme) {
       Socket.OPEN=1;window.WebSocket=Socket;
       Object.defineProperty(navigator,'standalone',{get:()=>true});
       const real=window.visualViewport, ev=new EventTarget();
-      let shrink=0;
+      let shrink=0,pan=0;
       Object.defineProperty(window,'visualViewport',{get:()=>({
-       get height(){return shrink||real.height},get width(){return real.width},offsetTop:0,offsetLeft:0,scale:1,
+       get height(){return shrink||real.height},get width(){return real.width},get offsetTop(){return pan},offsetLeft:0,scale:1,
        addEventListener:(...args)=>ev.addEventListener(...args),removeEventListener:(...args)=>ev.removeEventListener(...args)
       })});
-      window.fixtureKeyboard=height=>{shrink=height;ev.dispatchEvent(new Event('resize'));};
+      window.fixtureKeyboard=(height,offset=0)=>{shrink=height;pan=offset;ev.dispatchEvent(new Event('resize'));};
     },colorScheme);
     await p.goto(url+'/#chat',{waitUntil:'domcontentloaded'});
     const row=id=>p.locator('[data-id="'+id+'"]');
@@ -77,9 +77,32 @@ async function run(browser, url, colorScheme) {
     await pin();
     const input=p.getByRole('textbox',{name:'Message',exact:true});
     await input.fill('hold this draft');
-    await p.evaluate(()=>fixtureKeyboard(475));
-    await flush();
     const log=p.locator('#chat>.chat-msgs');
+    const keyboardFrames=(frames)=>p.evaluate(async frames=>{
+      const result=[];
+      for(const frame of frames){
+        fixtureKeyboard(...(Array.isArray(frame)?frame:[frame]));
+        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+        result.push({
+          history:MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'),
+          bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom,
+          doc:scrollY,
+          focused:document.activeElement.matches('#journal .chat-inputbar textarea')
+        });
+      }
+      return result;
+    },frames);
+    const keyboardFrame=async height=>(await keyboardFrames([height]))[0];
+    let opening=await keyboardFrame(790);
+    assert.ok(opening.history && Math.abs(opening.bar-(790-12))<=3,
+      'composer and history follow the first visible keyboard frame, before a 110px shrink: '+JSON.stringify(opening));
+    const openingHeights=[736,668,590,520,475];
+    const openingFrames=await keyboardFrames(openingHeights);
+    for(const [i,opening] of openingFrames.entries()){
+      const height=openingHeights[i];
+      assert.ok(opening.history && Math.abs(opening.bar-(height-12))<=3,
+        'opening chrome tracks the reported keyboard edge: '+JSON.stringify(opening));
+    }
     assert.equal(await log.evaluate(el=>getComputedStyle(el).overflowY),'auto',
       'with a keyboard, the transcript must be an independent native scrolling surface');
     await p.waitForTimeout(380);
@@ -87,6 +110,7 @@ async function run(browser, url, colorScheme) {
       bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom}));
     assert.equal(await log.evaluate(el=>el===MPChat.scrollRoot()),true);
     assert.ok(before.bar<=475-10,'the message bar is above the keyboard');
+    if(process.env.MP_KEYBOARD_SHOTS)await p.screenshot({path:process.env.MP_KEYBOARD_SHOTS+'-'+colorScheme+'-open.png'});
     if(engine==='chromium'){
       const cdp=await context.newCDPSession(p);
       const box=await log.boundingBox(), x=Math.round(box.x+box.width/2), y=Math.round(box.y+32);
@@ -134,14 +158,56 @@ async function run(browser, url, colorScheme) {
       const top=el.getBoundingClientRect().top;
       return [...el.querySelectorAll('.chat-msg[data-id]')].find(row=>row.getBoundingClientRect().bottom>top+4)?.dataset.id;
     });
+    const closeStart=await keyboardFrame(475);
     await input.blur();
-    await p.evaluate(()=>fixtureKeyboard(0));await flush();
+    await flush();
+    let closing=await keyboardFrame(475);
+    assert.ok(closing.history && closing.doc===closeStart.doc && Math.abs(closing.bar-closeStart.bar)<=1,
+      'focus release must not hand off the scroll surface while the keyboard is still visible');
+    const closingHeights=[540,615,700,765,810];
+    const closingFrames=await keyboardFrames(closingHeights);
+    for(const [i,closing] of closingFrames.entries()){
+      const height=closingHeights[i];
+      assert.ok(closing.history && closing.doc===closeStart.doc && Math.abs(closing.bar-(height-12))<=3,
+        'closing chrome follows the native edge without jumping the document: '+JSON.stringify(closing));
+    }
+    const stalePan=await keyboardFrame([0,38]);
+    assert.ok(stalePan.history && stalePan.doc===closeStart.doc,
+      'full height does not end the handoff while WebKit still reports vertical pan');
+    await keyboardFrame(0);
     assert.equal(await p.evaluate(()=>MPChat.scrollRoot()===document.scrollingElement),true,
       'after Done the original document scroller is restored');
     assert.equal(await input.inputValue(),'First line\nSecond line\nThird line\nFourth line\nFifth line');
     const restored=await row(anchor).evaluate(e=>e.getBoundingClientRect().top);
     assert.ok(restored<320&&restored>-140,'the visible history anchor is restored when dismissing the keyboard: '+restored);
-    console.log(engine,colorScheme,'keyboard scroll isolation, arrivals, draft growth, and return to root verified');
+    if(process.env.MP_KEYBOARD_SHOTS)await p.screenshot({path:process.env.MP_KEYBOARD_SHOTS+'-'+colorScheme+'-closed.png'});
+    // Native Done can leave the textarea focused until the viewport recovers.
+    // A focus watchdog must not fire during normal keyboard retraction.
+    await input.focus();
+    await keyboardFrame(475);
+    assert.ok(await input.evaluate(el=>document.activeElement===el));
+    const nativeDoneHeights=[550,680,770,810];
+    const nativeDoneFrames=await keyboardFrames(nativeDoneHeights);
+    for(const [i,frame] of nativeDoneFrames.entries()){
+      const height=nativeDoneHeights[i];
+      assert.ok(frame.history && frame.focused && Math.abs(frame.bar-(height-12))<=3,
+        'native Done follows the edge even while WebKit still reports focus: '+JSON.stringify(frame));
+    }
+    await keyboardFrame(0);
+    await p.waitForFunction(()=>!document.activeElement.matches('#journal .chat-inputbar textarea'));
+    // Re-open before the native dismissal finishes; the obsolete close must not win.
+    await input.focus();
+    const reopenedBefore=await keyboardFrame(475);
+    await input.blur();
+    await keyboardFrame(650);
+    await input.focus();
+    const reopened=await keyboardFrame(475);
+    await p.waitForTimeout(720);
+    assert.ok(reopened.history && reopened.doc===reopenedBefore.doc && Math.abs(reopened.bar-463)<=3);
+    assert.ok(await input.evaluate(el=>document.activeElement===el),'rapid reopen cancels the older close');
+    assert.ok(await log.evaluate(el=>el===MPChat.scrollRoot()));
+    assert.equal(await input.inputValue(),'First line\nSecond line\nThird line\nFourth line\nFifth line');
+    console.log(engine,colorScheme,'progressive keyboard open/close, history isolation, arrivals, and draft verified');
   }finally{await context.close();}
 }
 (async()=>{
