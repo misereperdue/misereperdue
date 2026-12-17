@@ -202,9 +202,9 @@
     const cats=panel.querySelector(".mp-ep-cats"), grid=panel.querySelector(".mp-ep-grid"), status=panel.querySelector(".mp-ep-status");
     const categoryIcons=[
       ["Recents"],
-      ["Vehicles","g_wagon","🚙"],["Style","birkin","👜"],["Jewelry","royal_oak","⌚"],
-      ["City & Sport","cn","🏙️"],["Objects","mavic","🛠️"],["Expressions","black_heart","🖤"],
-      ["Drink","fiji","💧"],["Lifestyles","bic","🔥"]
+      ["Vehicles","g_wagon","🚙"],["Style","lv_belt","👖"],["Jewelry","royal_oak","⌚"],
+      ["City & Sport","yorkdale","🏙️"],["Objects","mavic","🛠️"],["Expressions","black_heart","🖤"],
+      ["Drink","dusse","🥃"],["Lifestyles","blunt","🔥"]
     ];
     const categories=categoryIcons.map(([category])=>category);
     const categoryArt=[];

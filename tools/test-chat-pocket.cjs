@@ -372,7 +372,10 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await panel.locator('.mp-ep-cats button').first().innerText(),'','Recents is visually a clock, not text');
  await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section]:not([data-section="Recents"]) button').length===82);
  assert.equal(await panel.locator('.mp-ep-cats [data-category-emoji]').count(),8);
- assert.equal(await panel.locator('.mp-ep-cats [data-category="Vehicles"] .mp-ep-art').getAttribute('data-category-emoji'),'g_wagon');
+ assert.deepEqual(await panel.locator('.mp-ep-cats [data-category-emoji]').evaluateAll(icons=>
+   icons.map(icon=>[icon.closest('button').getAttribute('aria-label'),icon.dataset.categoryEmoji])
+ ),[['Vehicles','g_wagon'],['Style','lv_belt'],['Jewelry','royal_oak'],['City & Sport','yorkdale'],
+    ['Objects','mavic'],['Expressions','black_heart'],['Drink','dusse'],['Lifestyles','blunt']]);
  assert.equal(await panel.locator('[data-category="All"],[data-section="All"]').count(),0,'no aggregate tab or hidden aggregate gallery');
  assert.equal(await panel.locator('.mp-ep-section:not([data-section="Recents"]) button').count(),82,'all 82 remain in their named categories');
  const recentsTab=panel.getByRole('button',{name:'Recents',exact:true});
