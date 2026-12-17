@@ -69,6 +69,8 @@ const server=http.createServer((req,res)=>{
     assert.ok(Math.abs(parseFloat(result.card[0].ends)-result.height)<1,"no height jump after the focus morph");
    }
    const mouth=trigger.locator(".mp-ep-mouth");
+   assert.equal(await trigger.locator(".mp-ep-gloom-eyes").getAttribute("data-expression"),"heavy-lidded");
+   assert.equal(await trigger.locator(".mp-ep-cheek-tears").count(),0,"no fixed tear is part of the face");
    assert.equal(await trigger.locator(".mp-ep-gloom-eyes").evaluate(el=>Number(el.style.opacity)),1,"closed face is gloomy");
    const normal=await mouth.getAttribute("d");
    assert.ok(normal&&!normal.includes("NaN"));
@@ -94,12 +96,13 @@ const server=http.createServer((req,res)=>{
      ['Recents','All','Vehicles','Style','Jewelry','City & Sport','Objects','Expressions','Drink','Lifestyles']);
    assert.equal(await panel.locator('.mp-ep-cats [data-category-emoji]').count(),8);
    assert.equal(await panel.getByRole('button',{name:'Recents',exact:true}).locator('svg[data-category-icon="recents"]').count(),1);
+   assert.equal(await panel.getByRole('button',{name:'All',exact:true}).locator('svg[data-category-icon="collection"]').count(),1);
 
    await page.waitForFunction(prev=>document.querySelector(".mp-ep-mouth")?.getAttribute("d")!==prev,normal);
    const bits=trigger.locator(".mp-ep-tears i");
-   assert.equal(await bits.count(),reduced?0:6,"opening has six falling tears unless reduced motion is enabled");
+   assert.equal(await bits.count(),reduced?0:2,"opening has two falling tears unless reduced motion is enabled");
    if(process.env.MP_FACE_SHOTS){await page.waitForTimeout(105);await page.screenshot({path:"/tmp/mp-face-"+theme+"-"+reply+"-pop.png"});}
-   if(!reduced)assert.ok(await bits.first().evaluate(el=>el.getAnimations()[0].effect.getKeyframes().at(-1).transform.includes("22px")),"tears travel downward");
+   if(!reduced)assert.ok(await bits.first().evaluate(el=>el.getAnimations()[0].effect.getKeyframes().at(-1).transform.includes("19px")),"tears travel downward");
    if(!reduced)assert.equal(await bits.evaluateAll(els=>[...new Set(els.map(e=>getComputedStyle(e).backgroundColor))].join()),await media.locator("svg").evaluate(el=>getComputedStyle(el).color),"Globe tears match its gray media tint");
    await trigger.locator(".mp-ep-tears").waitFor({state:"detached"});
    assert.equal(await trigger.locator(".mp-ep-cry-eyes").evaluate(e=>Number(e.style.opacity)),1);

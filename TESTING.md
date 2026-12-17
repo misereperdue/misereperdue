@@ -83,4 +83,4 @@ Globe post morph regression: the collapsed-to-emoji tap must fully measure the o
 
 Car key extension: Vehicles and All include Maybach, BMW, Porsche, Range Rover, Rolls-Royce, and Bentley at U+E14C–U+E151. The Chats fixture checks all six named entries and mappings, and inserts Bentley from the sixth atlas. Preserve all previous IDs, glyph positions, and art when extending the pack.
 
-Category icon tabs: the shared Chats and Globe fixtures verify the icon-only rail, accessible names and selection, and the active category changing at a horizontal seam. Recents uses a clock, All a grid, and the eight named collections use their existing artwork.
+Category icon tabs: the shared Chats and Globe fixtures verify the icon-only rail, accessible names and selection, and the active category changing at a horizontal seam. Recents uses a clock, All stacked cards, and the eight named collections use their existing artwork.

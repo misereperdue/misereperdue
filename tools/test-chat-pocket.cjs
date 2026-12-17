@@ -353,7 +353,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await toggle.tap();
  const tears=toggle.locator(".mp-ep-tears i");
  if(!process.env.MP_REDUCE){
-   assert.equal(await tears.count(),6,'opening starts a downward tear sequence');
+   assert.equal(await tears.count(),2,'opening starts a downward tear sequence');
    assert.deepEqual(await tears.evaluateAll(els=>[...new Set(els.map(el=>getComputedStyle(el).backgroundColor))]),["rgb(255, 255, 255)"],"tears match the Chats face");
  }else assert.equal(await tears.count(),0,'reduced motion uses the static crying face');
  assert.equal(await toggle.locator('.mp-ep-confetti').count(),0);

@@ -7,16 +7,15 @@
   const globeMounts=new Map();
   // Cutouts keep the miserable face readable in every composer tint.
   function face(id) {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="'+id+'"><rect width="24" height="24" fill="white"/><path d="M5.8 7.5 9.9 5.6 M14.1 5.6l4.1 1.9" fill="none" stroke="black" stroke-width="1.4" stroke-linecap="round"/><g class="mp-ep-gloom-eyes" fill="black"><ellipse cx="8" cy="10.4" rx="1.25" ry="1.55"/><ellipse cx="16" cy="10.4" rx="1.25" ry="1.55"/></g><path class="mp-ep-cry-eyes" d="m6.2 9.5 3.6 1.85-3.4 1.15 m11.4-3-3.6 1.85 3.4 1.15" fill="none" stroke="black" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/><path class="mp-ep-cheek-tears" d="M6.1 13.5c-.5.8-1.05 1.3-1.05 1.9a1.05 1.05 0 0 0 2.1 0c0-.6-.55-1.1-1.05-1.9Zm11.8 0c-.5.8-1.05 1.3-1.05 1.9a1.05 1.05 0 0 0 2.1 0c0-.6-.55-1.1-1.05-1.9Z" fill="black"/><path class="mp-ep-mouth" fill="black" stroke="black" stroke-width=".9" stroke-linejoin="round"/></mask></defs><circle cx="12" cy="12" r="11.65" fill="currentColor" mask="url(#'+id+')"/></svg>';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="'+id+'"><rect width="24" height="24" fill="white"/><g class="mp-ep-gloom-eyes" data-expression="heavy-lidded" fill="black"><path d="M4.9 9.1c1.6.25 3.6 1.4 5.8 1.12-.45 1.4-1.4 2.27-2.68 2.11-1.47-.2-1.58-1.94-3.12-3.23Z"/><path d="M4.9 9.1c1.6.25 3.6 1.4 5.8 1.12-.45 1.4-1.4 2.27-2.68 2.11-1.47-.2-1.58-1.94-3.12-3.23Z" transform="translate(24) scale(-1 1)"/></g><path class="mp-ep-cry-eyes" d="M5.2 9.9q2.55 3.38 5.15 1.15 M18.8 9.9q-2.55 3.38-5.15 1.15" fill="none" stroke="black" stroke-width="1.55" stroke-linecap="round"/><path class="mp-ep-mouth" fill="black" stroke="black" stroke-width=".75" stroke-linejoin="round"/></mask></defs><circle cx="12" cy="12" r="11.65" fill="currentColor" mask="url(#'+id+')"/></svg>';
   }
-  const frown=[7.9,16.7,9.8,13.7,14.2,13.7,16.1,16.7,14,15.7,10,15.7,7.9,16.7];
-  const sob=[8.8,17.7,9.2,13.5,14.8,13.5,15.2,17.7,14.8,20.1,9.2,20.1,8.8,17.7];
+  const frown=[7.6,17.96,9.6,14.84,13.7,14.74,16.14,17.45,13.37,16.55,10,16.66,7.6,17.96];
+  const sob=[7.9,18.34,9.63,14.27,13.8,14.12,16.05,17.96,13.87,17.52,11.45,19.30,7.9,18.34];
   function paintFace(button,x){
     const a=frown.map((v,i)=>v+(sob[i]-v)*x);
     button.querySelector(".mp-ep-mouth").setAttribute("d","M"+a.slice(0,2).join(" ")+"C"+a.slice(2,8).join(" ")+"C"+a.slice(8,14).join(" ")+"Z");
     button.querySelector(".mp-ep-gloom-eyes").style.opacity=1-x;
     button.querySelector(".mp-ep-cry-eyes").style.opacity=x;
-    button.querySelector(".mp-ep-cheek-tears").style.opacity=x;
   }
   function clearTears(button) {
     const layer=button.querySelector(".mp-ep-tears");
@@ -28,14 +27,16 @@
     clearTears(button);
     const layer=document.createElement("span");layer.className="mp-ep-tears";layer.setAttribute("aria-hidden","true");
     button.append(layer);
-    const drops=Array.from({length:6},(_,i)=>{
-      const side=i%2?1:-1, drop=document.createElement("i");layer.append(drop);
+    // One drop per eye. A brief cheek slide gives way to a quicker fall.
+    const drops=[-1,1].map((side,i)=>{
+      const drop=document.createElement("i");layer.append(drop);
       return drop.animate([
-        {transform:`translate(${side*4}px,1px) scale(.42)`,opacity:0},
-        {transform:`translate(${side*6}px,7px) scale(.85)`,opacity:.95,offset:.24},
-        {transform:`translate(${side*9}px,15px) scale(.88)`,opacity:.8,offset:.65},
-        {transform:`translate(${side*10}px,22px) scale(.62)`,opacity:0}
-      ],{duration:490+i%2*24,delay:70+Math.floor(i/2)*105+i%2*32,easing:"cubic-bezier(.34,.14,.66,1)",fill:"both"}).finished;
+        {transform:`translate(${side*3}px,2px) scale(.44)`,opacity:0},
+        {transform:`translate(${side*3.6}px,5px) scale(.84)`,opacity:.88,offset:.22},
+        {transform:`translate(${side*4.2}px,9px) scale(.98)`,opacity:.95,offset:.52},
+        {transform:`translate(${side*5.2}px,15px) scale(.91)`,opacity:.55,offset:.83},
+        {transform:`translate(${side*6}px,19px) scale(.72)`,opacity:0}
+      ],{duration:570+i*45,delay:78+i*122,easing:"linear",fill:"both"}).finished;
     });
     Promise.allSettled(drops).then(()=>layer.remove());
   }
@@ -214,7 +215,7 @@
       if(emoji){ label.textContent=fallback; categoryArt.push([label,emoji]); }
       else label.innerHTML=category==="Recents"
         ? '<svg viewBox="0 0 20 20" data-category-icon="recents" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6.1V10l2.5 1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-        : '<svg viewBox="0 0 20 20" data-category-icon="all" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><rect x="3.2" y="3.2" width="5" height="5" rx="1.2"/><rect x="11.8" y="3.2" width="5" height="5" rx="1.2"/><rect x="3.2" y="11.8" width="5" height="5" rx="1.2"/><rect x="11.8" y="11.8" width="5" height="5" rx="1.2"/></svg>';
+        : '<svg viewBox="0 0 20 20" data-category-icon="collection" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M5.7 4.4V3.5A1.5 1.5 0 0 1 7.2 2h7.3A1.5 1.5 0 0 1 16 3.5V12a1.5 1.5 0 0 1-1.5 1.5h-.85" stroke-linecap="round"/><rect x="3.1" y="6" width="10.55" height="12" rx="2"/><path d="M6 11h.01m2.35 0h.01m2.37 0h.01" stroke-width="1.8" stroke-linecap="round"/></svg>';
       b.append(label);cats.append(b);
     }
     function paintCategoryArt() {
