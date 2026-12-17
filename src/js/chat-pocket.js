@@ -5,15 +5,16 @@
   const tokenRE=/:mp_([a-z0-9_]{1,36}):/g;
   let nextPickerId=0, globeControl, globeObserver;
   const globeMounts=new Map();
-  // Cutouts keep the miserable face readable in every composer tint.
-  function face(id) {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="'+id+'"><rect width="24" height="24" fill="white"/><g class="mp-ep-gloom-eyes" data-expression="heavy-lidded" fill="black"><path d="M4.9 9.1c1.6.25 3.6 1.4 5.8 1.12-.45 1.4-1.4 2.27-2.68 2.11-1.47-.2-1.58-1.94-3.12-3.23Z"/><path d="M4.9 9.1c1.6.25 3.6 1.4 5.8 1.12-.45 1.4-1.4 2.27-2.68 2.11-1.47-.2-1.58-1.94-3.12-3.23Z" transform="translate(24) scale(-1 1)"/></g><path class="mp-ep-cry-eyes" d="M5.2 9.9q2.55 3.38 5.15 1.15 M18.8 9.9q-2.55 3.38-5.15 1.15" fill="none" stroke="black" stroke-width="1.55" stroke-linecap="round"/><path class="mp-ep-mouth" fill="black" stroke="black" stroke-width=".75" stroke-linejoin="round"/></mask></defs><circle cx="12" cy="12" r="11.65" fill="currentColor" mask="url(#'+id+')"/></svg>';
+  // Monochrome outline at keyboard scale: inner brows lift and the
+  // eyes look down. The mouth drops into a tight, uneven sob, not a gasp.
+  function face() {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10.65" stroke-width="1.85"/><path class="mp-ep-brows" d="M5.6 8.8q1.8-.2 3.75-2.08 M18.4 8.8q-1.8-.2-3.75-2.08" stroke-width="1.52"/><g class="mp-ep-gloom-eyes" data-expression="pensive" stroke-width="1.55"><path d="M5.95 11.8q1.6 1.8 3.55.65m8.55-.65q-1.6 1.8-3.55.65"/></g><path class="mp-ep-cry-eyes" d="M5.85 11.55q1.7 2.57 3.86 1.18m8.44-1.18q-1.7 2.57-3.86 1.18" stroke-width="1.8"/><path class="mp-ep-mouth" stroke-width="1.68"/></g></svg>';
   }
-  const frown=[7.6,17.96,9.6,14.84,13.7,14.74,16.14,17.45,13.37,16.55,10,16.66,7.6,17.96];
-  const sob=[7.9,18.34,9.63,14.27,13.8,14.12,16.05,17.96,13.87,17.52,11.45,19.30,7.9,18.34];
+  const frown=[8.1,17.7,9.3,16.9,10.65,16.34,12,16.37,13.35,16.4,14.7,16.97,15.9,17.7];
+  const sob=[7.6,18.47,9.4,17.45,10.56,16.41,12,16.77,13.48,16.08,15.05,17.12,16.35,18.31];
   function paintFace(button,x){
     const a=frown.map((v,i)=>v+(sob[i]-v)*x);
-    button.querySelector(".mp-ep-mouth").setAttribute("d","M"+a.slice(0,2).join(" ")+"C"+a.slice(2,8).join(" ")+"C"+a.slice(8,14).join(" ")+"Z");
+    button.querySelector(".mp-ep-mouth").setAttribute("d","M"+a.slice(0,2).join(" ")+"C"+a.slice(2,8).join(" ")+"C"+a.slice(8,14).join(" "));
     button.querySelector(".mp-ep-gloom-eyes").style.opacity=1-x;
     button.querySelector(".mp-ep-cry-eyes").style.opacity=x;
   }
@@ -189,7 +190,7 @@
     const bar=input.form, row=globe?bar:bar?.closest(".chat-inputrow"), list=globe?null:chat.querySelector(".chat-msgs"), send=globe?null:bar?.querySelector(".chat-send");
     if(!row||(!globe&&(!send||!list)))return;
     const scope=new AbortController(), events={signal:scope.signal}, id=++nextPickerId;
-    const button=document.createElement("button");button.type="button";button.className="mp-ep-trigger"+(globe?" fd-tool":"");button.innerHTML=face("mp-ep-face-"+id);
+    const button=document.createElement("button");button.type="button";button.className="mp-ep-trigger"+(globe?" fd-tool":"");button.innerHTML=face();
     paintFace(button,0);
     button.setAttribute("aria-label","Custom emoji");button.setAttribute("aria-expanded","false");
     const panel=document.createElement("section");panel.className="mp-ep-panel";panel.id=globe?"mp-globe-pocket-"+id:"mp-emoji-pocket";panel.hidden=true;panel.setAttribute("aria-label","Custom emoji picker");
@@ -200,7 +201,7 @@
     else{send.before(button);row.append(panel);}
     const cats=panel.querySelector(".mp-ep-cats"), grid=panel.querySelector(".mp-ep-grid"), status=panel.querySelector(".mp-ep-status");
     const categoryIcons=[
-      ["Recents"],["All"],
+      ["Recents"],
       ["Vehicles","g_wagon","🚙"],["Style","birkin","👜"],["Jewelry","royal_oak","⌚"],
       ["City & Sport","cn","🏙️"],["Objects","mavic","🛠️"],["Expressions","black_heart","🖤"],
       ["Drink","fiji","💧"],["Lifestyles","bic","🔥"]
@@ -213,9 +214,7 @@
       b.setAttribute("aria-pressed",String(category==="Recents"));
       const label=document.createElement("span");label.className="mp-cd-box";label.setAttribute("aria-hidden","true");
       if(emoji){ label.textContent=fallback; categoryArt.push([label,emoji]); }
-      else label.innerHTML=category==="Recents"
-        ? '<svg viewBox="0 0 20 20" data-category-icon="recents" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6.1V10l2.5 1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-        : '<svg viewBox="0 0 20 20" data-category-icon="collection" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M5.7 4.4V3.5A1.5 1.5 0 0 1 7.2 2h7.3A1.5 1.5 0 0 1 16 3.5V12a1.5 1.5 0 0 1-1.5 1.5h-.85" stroke-linecap="round"/><rect x="3.1" y="6" width="10.55" height="12" rx="2"/><path d="M6 11h.01m2.35 0h.01m2.37 0h.01" stroke-width="1.8" stroke-linecap="round"/></svg>';
+      else label.innerHTML='<svg viewBox="0 0 20 20" data-category-icon="recents" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6.1V10l2.5 1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       b.append(label);cats.append(b);
     }
     function paintCategoryArt() {
@@ -300,7 +299,7 @@
       // The finger and momentum cross the seam without a DOM swap.
       const recent=recents.map(id=>ids.get(id)).filter(Boolean);
       grid.replaceChildren(...categories.map(category=>sectionFor(category,
-        category==="Recents"?recent:category==="All"?items:items.filter(item=>item.category===category))));
+        category==="Recents"?recent:items.filter(item=>item.category===category))));
       needsRecents=false;
       goTo(cat,false);
       flag("");

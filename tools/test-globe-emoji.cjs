@@ -69,7 +69,7 @@ const server=http.createServer((req,res)=>{
     assert.ok(Math.abs(parseFloat(result.card[0].ends)-result.height)<1,"no height jump after the focus morph");
    }
    const mouth=trigger.locator(".mp-ep-mouth");
-   assert.equal(await trigger.locator(".mp-ep-gloom-eyes").getAttribute("data-expression"),"heavy-lidded");
+   assert.equal(await trigger.locator(".mp-ep-gloom-eyes").getAttribute("data-expression"),"pensive");
    assert.equal(await trigger.locator(".mp-ep-cheek-tears").count(),0,"no fixed tear is part of the face");
    assert.equal(await trigger.locator(".mp-ep-gloom-eyes").evaluate(el=>Number(el.style.opacity)),1,"closed face is gloomy");
    const normal=await mouth.getAttribute("d");
@@ -93,10 +93,10 @@ const server=http.createServer((req,res)=>{
    const panel=page.locator(".fd-compose .mp-ep-panel");await panel.waitFor();
    assert.equal(await panel.locator('button[data-category="Recents"]').getAttribute("aria-pressed"),"true");
    assert.deepEqual(await panel.locator('.mp-ep-cats button').evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),
-     ['Recents','All','Vehicles','Style','Jewelry','City & Sport','Objects','Expressions','Drink','Lifestyles']);
+     ['Recents','Vehicles','Style','Jewelry','City & Sport','Objects','Expressions','Drink','Lifestyles']);
    assert.equal(await panel.locator('.mp-ep-cats [data-category-emoji]').count(),8);
    assert.equal(await panel.getByRole('button',{name:'Recents',exact:true}).locator('svg[data-category-icon="recents"]').count(),1);
-   assert.equal(await panel.getByRole('button',{name:'All',exact:true}).locator('svg[data-category-icon="collection"]').count(),1);
+   assert.equal(await panel.locator('[data-category="All"],[data-section="All"]').count(),0);
 
    await page.waitForFunction(prev=>document.querySelector(".mp-ep-mouth")?.getAttribute("d")!==prev,normal);
    const bits=trigger.locator(".mp-ep-tears i");
