@@ -2980,14 +2980,14 @@
       return Math.max(0, Math.min(v.offsetTop || 0, Math.max(origin, window.innerHeight - v.height)));
     }
     var r = 0,
-      /* gap: the box sits 12px above the keyboard's top edge (the ⌃ ⌄ ✓ bar on an iPhone sits outside the visible
-         area, so that edge is the bar's), the same as between the nav and the box */
-      KB = { shift: 0, room: 0, slide: 0, rest: 18, gap: 12, t: 0 };
+      // Keep a small gap to the edge iOS reserves for the native accessory.
+      // The closed composer and other keyboard layouts keep their spacing.
+      KB = { shift: 0, room: 0, slide: 0, rest: 18, gap: 12, accessoryGap: 6, t: 0 };
     function kbRow() { return c.querySelector(".chat-inputrow"); }
     kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
     /* how far the box sits above its resting spot: the part of the screen hidden under the keyboard, plus a gap */
     function composerFocused() { return document.activeElement === a; }
-    function kbMeasure(tracking) {
+    function kbMeasure(tracking, depth = 0) {
       var v = window.visualViewport, row = kbRow();
       var rest = { shift: 0, room: 0, pan: 0 };
       if (!v || !row || (!tracking && !composerFocused())) return rest;
@@ -2997,9 +2997,13 @@
       // Undo our own paint-only offset before measuring the fixed layout edge.
       var origin = fixedOrigin.getBoundingClientRect().top;
       var edge = r.bottom + cb - KB.slide, pan = vvTop(v, origin);
+      // On standalone iOS the layout can already stop at the accessory,
+      // so hidden may be zero. In that case still tighten the resting inset.
+      // Blend back to the normal inset over the last bit of dismissal.
+      const gap = tracking ? KB.rest - (KB.rest - KB.accessoryGap) * Math.min(1, depth / 32) : KB.gap;
       function lift(hidden) {
-        if (Math.abs(hidden) <= 2) return 0;
-        var w = Math.round(hidden + KB.gap - KB.rest);
+        if (!tracking && Math.abs(hidden) <= 2) return 0;
+        var w = Math.round(hidden + gap - KB.rest);
         w = Math.max(-KB.rest - 40, Math.min(w, full));
         return Math.abs(w) <= 2 ? 0 : w;
       }
@@ -3056,7 +3060,7 @@
           var focused = composerFocused();
           var gap = keyboardGap(), tracking = iosAccessory && vv?.scale === 1 && inChat &&
             ((focused && (gap > 12 || mpKeyboardHistory)) || (keyboardDismiss && !!mpKeyboardHistory));
-          var geometry = kbMeasure(tracking), w = geometry.shift;
+          var geometry = kbMeasure(tracking, gap), w = geometry.shift;
           clearTimeout(KB.t);
           var settlingReply = replyFocusTimer && vv && replyFocusHeight - vv.height > 90;
           if (tracking) {

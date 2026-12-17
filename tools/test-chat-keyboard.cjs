@@ -1,6 +1,6 @@
 // Chat keyboard on iPhone (dc, Dec 6k, from a screen recording with the kb? readout): iOS 26 shrinks the window to the
 // part above the keyboard and its bar but reports a visible-area offset as if it hadn't (window 407, visible 407, offset 355).
-// The box must stay at its resting spot there, and on a phone that doesn't shrink the window it must sit 12px above the keyboard.
+// In both compact and unshrunk layouts the iOS software keyboard leaves a 6px composer gap.
 // WebKit, iPhone 15 profile, mocked APIs and WebSocket. Run: node tools/test-chat-keyboard.cjs
 const {webkit,devices}=require(process.env.MP_PLAYWRIGHT||'playwright');const assert=require('assert/strict');const fs=require('fs'),path=require('path');const root=path.join(__dirname,'..');
 async function run(mode,reply=false,whileTyping=false){const b=await webkit.launch({executablePath:process.env.MP_WEBKIT_PATH});const c=await b.newContext({...devices['iPhone 15'],serviceWorkers:'block'});const p=await c.newPage();
@@ -84,7 +84,7 @@ if(whileTyping){
   await p.evaluate(()=>window.__reportedHeight(480));
   await p.waitForTimeout(180);
   const during=await read();
-  assert.ok(Math.abs(during.view-during.rowBot-12)<=2,
+  assert.ok(Math.abs(during.view-during.rowBot-6)<=2,
    'the focused composer stays above the keyboard when layout metrics disagree: '+JSON.stringify(during));
   assert.ok(await focus());
   await p.evaluate(()=>window.__reportedHeight(null));
@@ -154,7 +154,7 @@ if((mode==='classic'&&reply)||process.env.MP_TEST_REC_PAN){
   await p.evaluate(([offset,origin])=>{window.__fixedOrigin=origin;window.__kb(480,offset);},[offset,origin]);
   await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
   const curr=await readPan();
-  assert.ok(Math.abs(curr.gap-12)<=2,'composer follows the keyboard during the pan: '+JSON.stringify(curr));
+  assert.ok(Math.abs(curr.gap-6)<=2,'composer follows the keyboard during the pan: '+JSON.stringify(curr));
   assert.ok(Math.abs(curr.header-anchor.header)<=2,'room header stays visibly fixed: '+JSON.stringify(curr));
   assert.equal(curr.page,anchor.page,'native pan must not trigger extra root scrolling');
   assert.equal(curr.focus,'TEXTAREA');
@@ -184,17 +184,25 @@ await b.close();return r;}
 (async()=>{
  if(process.env.MP_TEST_REC_PAN){await run('classic',true);console.log('keyboard pan regression: ok');return;}
  if(process.env.MP_TEST_PICKER_ONLY){await run('ios26',false,true);await run('classic',false,true);console.log('keyboard-open reaction picker: ok');return;}
+ if(process.env.MP_TEST_CHAT_ACCESSORY){
+  for(const mode of ['ios26','classic']){
+   const r=await run(mode);
+   assert.ok(Math.abs(r.view-r.rowBot-6)<=2,mode+' leaves 6px above the native accessory: '+JSON.stringify(r));
+  }
+  console.log('6px composer gap with both compact and unshrunk iOS viewport metrics');
+  return;
+ }
  const a=await run('ios26');
  assert.equal(a.css,'','iOS 26: the box is not moved '+JSON.stringify(a));
- assert.ok(a.rowBot<=a.inner-12&&a.rowBot>=a.inner-24,'iOS 26: the box rests just above the window bottom '+JSON.stringify(a));
+ assert.ok(Math.abs(a.inner-a.rowBot-6)<=2,'iOS 26: the box rests just above the window bottom '+JSON.stringify(a));
  assert.ok(a.dockBot<=a.rowTop,'iOS 26: the nav sits above the box '+JSON.stringify(a));
  assert.equal(a.scrollY,0,'iOS 26: the page is not scrolled');
  const k=await run('classic');
- assert.ok(Math.abs(k.rowBot-(480-12))<=2,'classic: the box sits 12px above the keyboard '+JSON.stringify(k));
+ assert.ok(Math.abs(k.rowBot-(480-6))<=2,'classic: the box sits 6px above the keyboard '+JSON.stringify(k));
  const q=await run('ios26',true), old=await run('classic',true);
  assert.equal(q.focused,'TEXTAREA');assert.equal(q.scrollY,0,'Reply in standalone does not move the page');
- assert.ok(q.rowBot<=q.inner-12&&q.rowBot>=q.inner-24,'Reply composer is inside standalone viewport');
- assert.equal(old.focused,'TEXTAREA');assert.ok(Math.abs(old.rowBot-(480-12))<=2,'Reply sits above the classic keyboard');
+ assert.ok(Math.abs(q.inner-q.rowBot-6)<=2,'Reply composer is inside standalone viewport');
+ assert.equal(old.focused,'TEXTAREA');assert.ok(Math.abs(old.rowBot-(480-6))<=2,'Reply sits above the classic keyboard');
  await run('ios26',false,true);await run('classic',false,true);
  console.log('chat keyboard: ok',JSON.stringify({ios26:a,classic:k,replyStandalone:q,replyClassic:old}));
 })().catch(e=>{console.error(e);process.exit(1);});

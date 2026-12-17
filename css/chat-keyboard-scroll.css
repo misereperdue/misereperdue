@@ -20,3 +20,10 @@ html.mp-chat-inner-scroll #journal.on #chat.mp-ep-glide>.chat-msgs[data-chat-inn
 /* Safari can move the fixed info pill through the transcript while dismissing
    its keyboard. Mask the unstable position without touching layout or input. */
 #journal.on #chat.is-keyboard-closing-head:is(.dmx-thread,.dmx-room) :is(.dmx-pane > .dmx-head,.dmx-room-nav):not(.is-profile-bar){visibility:hidden;pointer-events:none}
+
+/* Keep the same navy under the composer and around the native accessory.
+   The glass keeps its inner rim, but no dark shadow falls into the gap. */
+html.mp-standalone.mp-chat-inner-scroll[data-theme="dark"]{background-color:var(--bg)!important}
+html.mp-bnav.mp-chat-inner-scroll[data-theme="dark"] #journal.on #chat:is(.dmx-thread,.dmx-room)>.chat-inputrow>:is(.chat-inputbar,.chat-plus){
+  box-shadow:inset 0 1px 0 var(--nv-rim)
+}

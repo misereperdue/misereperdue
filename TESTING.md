@@ -39,6 +39,8 @@ For the iPhone Reply jump, also run `MP_TEST_REC_PAN=1 node tools/test-chat-keyb
 
 Run `node tools/test-chat-keyboard-scroll.cjs` in WebKit and Chromium (`MP_ENGINE=chromium`). It feeds progressive viewport frames through the actual chat to check first-frame tracking and dismissal both before and after WebKit releases textarea focus. The document must not scroll until dismissal, and the draft and transcript anchor must survive. On a physical iPhone, repeat normal and rapid open/Done, in both Safari and the Home Screen app; desktop WebKit does not reproduce native keyboard timing or viewport pan precisely.
 
+The composer leaves 6px to the reported iOS accessory edge in both layout models (`MP_TEST_CHAT_ACCESSORY=1 node tools/test-chat-keyboard.cjs`). Dark chat keeps its native navy beneath the composer without an outer shadow band. The iOS accessory itself remains system-rendered.
+
 The Chat info pill must stay out of sight during an unstable iOS dismissal, including when native Done changes viewport height before blur. It fades back only after height and offset recover. Cancel the fade on rapid reopen; reduced motion restores it without a fade. The composer and transcript still follow native geometry independently.
 
 ### Globe header touch targets

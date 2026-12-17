@@ -101,13 +101,13 @@ async function run(browser, url, colorScheme) {
     },frames);
     const keyboardFrame=async height=>(await keyboardFrames([height]))[0];
     let opening=await keyboardFrame(790);
-    assert.ok(opening.history && Math.abs(opening.bar-(790-12))<=3,
+    assert.ok(opening.history && Math.abs(opening.bar-(790-6))<=3,
       'composer and history follow the first visible keyboard frame, before a 110px shrink: '+JSON.stringify(opening));
     const openingHeights=[736,668,590,520,475];
     const openingFrames=await keyboardFrames(openingHeights);
     for(const [i,opening] of openingFrames.entries()){
       const height=openingHeights[i];
-      assert.ok(opening.history && Math.abs(opening.bar-(height-12))<=3,
+      assert.ok(opening.history && Math.abs(opening.bar-(height-6))<=3,
         'opening chrome tracks the reported keyboard edge: '+JSON.stringify(opening));
     }
     assert.equal(await log.evaluate(el=>getComputedStyle(el).overflowY),'auto',
@@ -116,7 +116,15 @@ async function run(browser, url, colorScheme) {
     const before=await p.evaluate(()=>({doc:scrollY,scroll:MPChat.scrollRoot().scrollTop,
       bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom}));
     assert.equal(await log.evaluate(el=>el===MPChat.scrollRoot()),true);
-    assert.ok(before.bar<=475-10,'the message bar is above the keyboard');
+    assert.ok(Math.abs(475-before.bar-6)<=2,'a compact 6px gap keeps the composer clear of the iOS accessory bar');
+    if(colorScheme==='dark'){
+      for(const control of ['.chat-inputbar','.chat-plus']){
+        const shadow=await p.locator('#chat>.chat-inputrow>'+control).evaluate(el=>getComputedStyle(el).boxShadow);
+        assert.match(shadow,/ inset$/,'dark keyboard state uses an inset rim only, with no shadow band under '+control);
+        assert.equal(shadow.split('inset').length,2);
+        assert.ok(!/\)\s*,/.test(shadow),'no outer shadow is painted into the keyboard gap');
+      }
+    }
     if(process.env.MP_KEYBOARD_SHOTS)await p.screenshot({path:process.env.MP_KEYBOARD_SHOTS+'-'+colorScheme+'-open.png'});
     if(engine==='chromium'){
       const cdp=await context.newCDPSession(p);
@@ -253,7 +261,7 @@ async function run(browser, url, colorScheme) {
       return {history:MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'),
         bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom,doc:scrollY};
     });
-    assert.ok(partial.history && partial.doc===closeStart.doc && Math.abs(partial.bar-528)<=3,
+    assert.ok(partial.history && partial.doc===closeStart.doc && Math.abs(partial.bar-534)<=3,
       'a delayed native close frame must not let the composer jump to the document: '+JSON.stringify(partial));
     const queued=await p.evaluate(async ()=>{
       const schedule=window.requestAnimationFrame;
@@ -266,13 +274,13 @@ async function run(browser, url, colorScheme) {
       for(const paint of queuedFrames)paint(performance.now());
       return {kept,bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom};
     });
-    assert.ok(queued.kept && Math.abs(queued.bar-588)<=3,
+    assert.ok(queued.kept && Math.abs(queued.bar-594)<=3,
       'the idle fallback cannot jump the composer while a viewport paint is queued: '+JSON.stringify(queued));
     const closingHeights=[615,700,765,810];
     const closingFrames=await keyboardFrames([...closingHeights,[0,38],0]);
     for(const [i,closing] of closingFrames.slice(0,-2).entries()){
       const height=closingHeights[i];
-      assert.ok(closing.history && closing.doc===closeStart.doc && Math.abs(closing.bar-(height-12))<=3,
+      assert.ok(closing.history && closing.doc===closeStart.doc && Math.abs(closing.bar-(height-6))<=3,
         'closing chrome follows the native edge without jumping the document: '+JSON.stringify(closing));
     }
     const stalePan=closingFrames.at(-2);
@@ -306,7 +314,7 @@ async function run(browser, url, colorScheme) {
     const nativeDoneFrames=[nativeStart,...await keyboardFrames(nativeDoneHeights.slice(1))];
     for(const [i,frame] of nativeDoneFrames.entries()){
       const height=nativeDoneHeights[i];
-      assert.ok(frame.history && (height>=770 || frame.focused) && Math.abs(frame.bar-(height-12))<=3,
+      assert.ok(frame.history && (height>=770 || frame.focused) && Math.abs(frame.bar-(height-6))<=3,
         'native Done follows the edge even while WebKit still reports focus: '+JSON.stringify(nativeDoneFrames));
     }
     await keyboardFrame(0);
@@ -320,7 +328,7 @@ async function run(browser, url, colorScheme) {
     const reopened=await keyboardFrame(475);
     await p.waitForTimeout(1320);
     assert.equal(await visibility(),'visible','rapid reopen restores the top bar');
-    assert.ok(reopened.history && reopened.doc===reopenedBefore.doc && Math.abs(reopened.bar-463)<=3);
+    assert.ok(reopened.history && reopened.doc===reopenedBefore.doc && Math.abs(reopened.bar-469)<=3);
     assert.ok(await input.evaluate(el=>document.activeElement===el),'rapid reopen cancels the older close');
     assert.ok(await log.evaluate(el=>el===MPChat.scrollRoot()));
     // The native layout can get shorter without closing (e.g. keyboard switch).
