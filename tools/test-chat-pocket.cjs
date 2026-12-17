@@ -123,6 +123,41 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await dm.tap();
  await p.locator('#chat.dmx-thread [data-id="dm-1"]').waitFor();
  await p.waitForFunction(()=>!document.querySelector('.dmx-history-skeleton,.dmx-open-proxy'));
+ if(process.env.MP_EP_CARS){
+   const field=p.locator('.chat-inputbar textarea');
+   const toggle=p.locator('#chat .mp-ep-trigger');
+   const panel=p.locator('#mp-emoji-pocket');
+   const vehicles=panel.locator('[data-section="Vehicles"]');
+   const ids=['toronto_police_cruiser','bmw_750e','bentley_continental_gt','lamborghini_urus_se','porsche_911','range_rover_autobiography'];
+   await toggle.tap();
+   await panel.getByRole('button',{name:'Vehicles',exact:true}).click();
+   for(const id of ids)assert.equal(await vehicles.locator('[data-emoji="'+id+'"]').count(),1,id+' appears in Vehicles exactly once');
+   assert.equal(await field.evaluate(()=>MPChatEmoji.encode(String.fromCharCode(0xe13d,0xe15b,0xe15c,0xe15d,0xe15e,0xe15f))),ids.map(id=>':mp_'+id+':').join(''),'cruiser slot is preserved and five new cars append');
+   for(const id of ids){
+     const item=vehicles.locator('[data-emoji="'+id+'"]');
+     await item.scrollIntoViewIfNeeded();
+     if(id==='toronto_police_cruiser'||id==='range_rover_autobiography'){
+       const rendered=await item.locator('.mp-ep-art').evaluate(async e=>{
+         const found=e.style.backgroundImage.match(/url\("?(.*?)"?\)/);
+         if(!found)return 0;
+         const img=new Image(); img.src=found[1];await img.decode();return img.naturalWidth;
+       });
+       assert.equal(rendered,448);
+       if(process.env.MP_EMOJI_SHOTS)await panel.screenshot({path:'/tmp/mp-cars-'+id+'-'+process.env.MP_THEME+'.png'});
+     }
+     await item.tap();
+   }
+   await toggle.tap();
+   await panel.waitFor({state:'hidden'});
+   const tokens=ids.map(id=>':mp_'+id+':').join('');
+   assert.equal(await field.evaluate(e=>MPChatEmoji.encode(e.value).replace(/\s/g,'')),tokens);
+   await p.locator('.chat-inputbar').getByRole('button',{name:'Send',exact:true}).click();
+   await p.waitForFunction(ids=>ids.every(id=>[...document.querySelectorAll('.chat-msgs .mp-ep-art[role="img"]')].some(e=>e.getAttribute('aria-label')===id)),['Toronto Police cruiser','BMW 750e','Bentley Continental GT','Lamborghini Urus SE','Porsche 911','Range Rover Autobiography']);
+   assert.ok(packets.some(q=>q.dm==='test-dm'&&q.text?.replace(/\s/g,'')===tokens));
+   assert.deepEqual(errors,[]);
+   console.log('PASS: cruiser compatibility, five appended Vehicles, atlas decode and DM round trip');
+   await browser.close();return;
+ }
  if(process.env.MP_ATTACH_TEST){
    const input=p.locator('.chat-inputbar textarea'), row=p.locator('.chat-inputrow'), deck=p.locator('.chat-attach-deck');
    const make=async(width,height,color)=>Buffer.from(await p.evaluate(([w,h,c])=>{
@@ -384,14 +419,14 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.deepEqual(await panel.locator('.mp-ep-cats button').evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),categoryNames);
  assert.equal(await panel.locator('.mp-ep-cats button').first().locator('svg[data-category-icon="recents"]').count(),1);
  assert.equal(await panel.locator('.mp-ep-cats button').first().innerText(),'','Recents is visually a clock, not text');
- await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section]:not([data-section="Recents"]) button').length===91);
+ await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section]:not([data-section="Recents"]) button').length===96);
  assert.equal(await panel.locator('.mp-ep-cats [data-category-emoji]').count(),8);
  assert.deepEqual(await panel.locator('.mp-ep-cats [data-category-emoji]').evaluateAll(icons=>
    icons.map(icon=>[icon.closest('button').getAttribute('aria-label'),icon.dataset.categoryEmoji])
  ),[['Vehicles','g_wagon'],['Style','lv_belt'],['Jewelry','royal_oak'],['City & Sport','yorkdale'],
     ['Objects','mavic'],['Expressions','black_heart'],['Drink','dusse'],['Lifestyles','blunt']]);
  assert.equal(await panel.locator('[data-category="All"],[data-section="All"]').count(),0,'no aggregate tab or hidden aggregate gallery');
- assert.equal(await panel.locator('.mp-ep-section:not([data-section="Recents"]) button').count(),91,'all 91 remain in their named categories');
+ assert.equal(await panel.locator('.mp-ep-section:not([data-section="Recents"]) button').count(),96,'all 96 remain in their named categories');
  const recentsTab=panel.getByRole('button',{name:'Recents',exact:true});
  const recentsSection=panel.locator('[data-section="Recents"]');
  assert.equal(await recentsTab.getAttribute('aria-pressed'),'true','a fresh picker opens on Recents, not All');
@@ -569,6 +604,6 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    assert.ok(Math.abs(y-await p.evaluate(()=>document.scrollingElement.scrollTop))<2,'closing also preserves the reading position');
  }
  assert.deepEqual(errors,[]);
- console.log('91 custom emoji (stable v61 namespace), category pills, anchored document and composer, transcript lift/restore, inline DM send');
+ console.log('96 custom emoji (stable v61 namespace), category pills, anchored document and composer, transcript lift/restore, inline DM send');
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
