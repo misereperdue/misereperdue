@@ -81,9 +81,10 @@ async function run(browser, url, colorScheme) {
     const keyboardFrames=(frames)=>p.evaluate(async frames=>{
       const result=[];
       for(const frame of frames){
+        const requestedAt=performance.now();
         fixtureKeyboard(...(Array.isArray(frame)?frame:[frame]));
-        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
-        result.push({
+        await new Promise(done=>requestAnimationFrame(done));
+        result.push({height:visualViewport.height,clock:Math.round(performance.now()),sinceEvent:Math.round(performance.now()-requestedAt),
           history:MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'),
           bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom,
           doc:scrollY,
@@ -164,7 +165,16 @@ async function run(browser, url, colorScheme) {
     let closing=await keyboardFrame(475);
     assert.ok(closing.history && closing.doc===closeStart.doc && Math.abs(closing.bar-closeStart.bar)<=1,
       'focus release must not hand off the scroll surface while the keyboard is still visible');
-    const closingHeights=[540,615,700,765,810];
+    const partial=await p.evaluate(async ()=>{
+      fixtureKeyboard(540);
+      await new Promise(done=>requestAnimationFrame(done));
+      await new Promise(done=>setTimeout(done,760));
+      return {history:MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'),
+        bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom,doc:scrollY};
+    });
+    assert.ok(partial.history && partial.doc===closeStart.doc && Math.abs(partial.bar-528)<=3,
+      'a delayed native close frame must not let the composer jump to the document: '+JSON.stringify(partial));
+    const closingHeights=[615,700,765,810];
     const closingFrames=await keyboardFrames(closingHeights);
     for(const [i,closing] of closingFrames.entries()){
       const height=closingHeights[i];
@@ -191,7 +201,7 @@ async function run(browser, url, colorScheme) {
     for(const [i,frame] of nativeDoneFrames.entries()){
       const height=nativeDoneHeights[i];
       assert.ok(frame.history && (height>=770 || frame.focused) && Math.abs(frame.bar-(height-12))<=3,
-        'native Done follows the edge even while WebKit still reports focus: '+JSON.stringify(frame));
+        'native Done follows the edge even while WebKit still reports focus: '+JSON.stringify(nativeDoneFrames));
     }
     await keyboardFrame(0);
     await p.waitForFunction(()=>!document.activeElement.matches('#journal .chat-inputbar textarea'));
@@ -202,7 +212,7 @@ async function run(browser, url, colorScheme) {
     await keyboardFrame(650);
     await input.focus();
     const reopened=await keyboardFrame(475);
-    await p.waitForTimeout(720);
+    await p.waitForTimeout(1320);
     assert.ok(reopened.history && reopened.doc===reopenedBefore.doc && Math.abs(reopened.bar-463)<=3);
     assert.ok(await input.evaluate(el=>document.activeElement===el),'rapid reopen cancels the older close');
     assert.ok(await log.evaluate(el=>el===MPChat.scrollRoot()));

@@ -3158,8 +3158,7 @@
       clearTimeout(keyboardDismiss);
       // A quiet watchdog for missing native events, not a deadline for the
       // actual animation; keep observing while the keyboard is still moving.
-      var idleLimit = keyboardGap() <= 8 && Math.abs(vv.offsetTop || 0) > 2 ? 1250 : 650;
-      keyboardDismiss = setTimeout(function () { finishKeyboardMotion(composerVisible()); }, idleLimit);
+      keyboardDismiss = setTimeout(function () { finishKeyboardMotion(composerVisible()); }, 1250);
     }
     function finishKeyboardMotion(restore) {
       clearTimeout(keyboardDismiss);
