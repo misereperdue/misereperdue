@@ -9,6 +9,12 @@ await c.route(/^https:/,r=>{const H={'access-control-allow-origin':'*','access-c
 await p.addInitScript(()=>{Object.defineProperty(navigator,'maxTouchPoints',{get:()=>5});Object.defineProperty(screen,'height',{get:()=>852});Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'});try{sessionStorage.setItem('mp-splash-shown','1')}catch(e){}localStorage.setItem('chat_token','t');
  const real=window.visualViewport;let H=null;const ev=new EventTarget();const fake={get height(){return H==null?real.height:H},get width(){return real.width},get offsetTop(){return window.__ot||0},get offsetLeft(){return 0},get pageTop(){return real.pageTop},get scale(){return 1},addEventListener:(t,f)=>ev.addEventListener(t,f),removeEventListener:(t,f)=>ev.removeEventListener(t,f)};
  Object.defineProperty(window,'visualViewport',{get:()=>fake});window.__kb=(h,ot)=>{H=h;window.__ot=ot||0;ev.dispatchEvent(new Event('resize'));};
+ const inner=Object.getOwnPropertyDescriptor(window,'innerHeight');
+ window.__reportedHeight=(height)=>{
+  if(height==null){Object.defineProperty(window,'innerHeight',inner);}
+  else Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>height});
+  ev.dispatchEvent(new Event('resize'));
+ };
  class FWS{constructor(){this.readyState=0;setTimeout(()=>{this.readyState=1;this.onopen&&this.onopen({});setTimeout(()=>this.onmessage&&this.onmessage({data:JSON.stringify({t:'hello',you:{username:'dc',badges:[],powers:[]},messages:[{id:'reply-keyboard-fixture',user:'riley',text:'A message to reply to',ts:Date.now()-5000}],online:1,caps:{chatReply:1,dm:1}})}),30);},30);}send(){}close(){}addEventListener(t,f){this['on'+t]=f;}}FWS.OPEN=1;window.WebSocket=FWS;});
 await p.goto('http://localhost:8811/#journal');
  await p.locator('.dmx-globe-row').click();
@@ -66,6 +72,27 @@ if(whileTyping){
  const [actions,composer,header]=await Promise.all([toolbar.boundingBox(),p.locator('.chat-inputrow').boundingBox(),p.locator('.dmx-room-nav').boundingBox()]);
  assert.ok(actions.y>=header.y+header.height+4,'the reaction pill stays clear of the room header');
  assert.ok(actions.y+actions.height<=composer.y-4,'the reaction pill does not cover the composer');
+ if(mode==='classic'){
+  // A transient viewport height must not reset the composer just because
+  // innerHeight and visualViewport.height temporarily agree.
+  await p.evaluate(()=>window.__reportedHeight(480));
+  await p.waitForTimeout(180);
+  const during=await read();
+  assert.ok(Math.abs(during.view-during.rowBot-12)<=2,
+   'the focused composer stays above the keyboard when layout metrics disagree: '+JSON.stringify(during));
+  assert.ok(await focus());
+  await p.evaluate(()=>window.__reportedHeight(null));
+  const yBefore=await toolbar.evaluate(el=>el.getBoundingClientRect().top);
+  await p.evaluate(()=>{
+   // Model a layout/visual fixed-origin disagreement without panning the CSS content.
+   document.querySelector('.chat-react-layer').style.top='24px';
+   window.__kb(480,0);
+  });
+  await p.waitForTimeout(180);
+  const yAfter=await toolbar.evaluate(el=>el.getBoundingClientRect().top);
+  assert.ok(Math.abs(yAfter-yBefore)<=2,'the reaction pill stays anchored when its fixed origin shifts: '+JSON.stringify({yBefore,yAfter}));
+  await p.evaluate(()=>{document.querySelector('.chat-react-layer').style.top='';window.__kb(480,0);});
+ }
  if(process.env.MP_PICKER_SCREENSHOTS)await p.screenshot({path:process.env.MP_PICKER_SCREENSHOTS+'-'+mode+'.png'});
  await toolbar.getByRole('button',{name:/^React /}).first().tap();
  await toolbar.waitFor({state:'detached',timeout:3000});

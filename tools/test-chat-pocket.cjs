@@ -336,6 +336,20 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    });
    await p.waitForTimeout(300);
  }
+ async function alignedComposerButtons(state){
+   const drift=await face.evaluate(e=>{
+     const centerY=el=>{const r=el.getBoundingClientRect();return r.top+r.height/2;};
+     return Math.abs(centerY(e)-centerY(e.closest('.chat-inputbar').querySelector('.chat-send')));
+   });
+   assert.ok(drift<1,`emoji face stays vertically centered with Send (${state}): ${drift}px`);
+ }
+ await alignedComposerButtons('single line');
+ await field.fill('First line\nSecond line\nThird line');
+ await p.waitForFunction(()=>document.querySelector('#chat .chat-inputbar textarea')?.clientHeight>=66);
+ await alignedComposerButtons('multiline');
+ await field.fill('see you tonight ');
+ await p.waitForFunction(()=>document.querySelector('#chat .chat-inputbar textarea')?.clientHeight===36);
+ await alignedComposerButtons('collapsed again');
  const b=await bar.boundingBox(), m=await row.boundingBox();
  const documentPosition=()=>p.evaluate(()=>{
    const d=document.scrollingElement;

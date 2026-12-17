@@ -5,7 +5,7 @@
 #chat .chat-inputbar textarea.mp-ep-font{font-family:MiserePocket,var(--font)!important}
 /* A 17px sbix glyph can paint 27px high; give mixed draft lines real clearance. */
 #chat .chat-inputbar textarea.mp-ep-bitmap-draft{line-height:30px;padding-block:3px}
-#chat .mp-ep-trigger{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;margin:-4px -7px -4px -4px;padding:0;align-self:center;border:0;background:none;color:#fff;cursor:pointer;border-radius:50%;-webkit-tap-highlight-color:transparent}
+#chat .mp-ep-trigger{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;margin:-4px -7px -4px -4px;padding:0;border:0;background:none;color:#fff;cursor:pointer;border-radius:50%;-webkit-tap-highlight-color:transparent}
 .mp-ep-trigger{position:relative;isolation:isolate}
 .mp-ep-trigger svg{width:17px;height:17px;fill:currentColor;position:relative;z-index:1}
 [data-theme="light"] #chat .mp-ep-trigger{color:#000}
