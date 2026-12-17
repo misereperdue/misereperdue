@@ -29,7 +29,10 @@ const server=http.createServer((req,res)=>{
    const input=page.locator(".fd-c-text"),trigger=page.getByRole("button",{name:"Custom emoji",exact:true}), send=page.locator(".fd-c-post");
    if(!reply){await trigger.click();await page.keyboard.press("Escape");await page.locator(".fd-compose .mp-ep-panel").waitFor({state:"hidden"});}
    await input.focus();
-   await page.waitForTimeout(520); // Measure the shared baseline after the composer opens.
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   // The existing opening morph staggers tools. Compare their settled layout.
+   await page.waitForFunction(()=>[...document.querySelectorAll(".fd-compose .fd-tool")]
+     .every(tool=>tool.getAnimations().every(a=>a.playState!=="running"&&a.playState!=="pending")));
    const mouth=trigger.locator(".mp-ep-mouth");
    await trigger.locator(".mp-ep-teeth").evaluate(el=>{if(Number(el.style.opacity)<.95)throw Error("Closed face must be smiling");});
    const normal=await mouth.getAttribute("d");
