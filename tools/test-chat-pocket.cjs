@@ -131,6 +131,9 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    const ids=['toronto_police_cruiser','bmw_750e','bentley_continental_gt','lamborghini_urus_se','porsche_911','range_rover_autobiography'];
    await toggle.tap();
    await panel.getByRole('button',{name:'Vehicles',exact:true}).click();
+   const order=await vehicles.locator('[data-emoji]').evaluateAll(nodes=>nodes.map(n=>n.dataset.emoji));
+   assert.deepEqual(order.slice(11,18),['hellcat','maybach_key','bmw_key','porsche_key','range_rover_key','rolls_royce_key','bentley_key']);
+   if(process.env.MP_EMOJI_SHOTS)await panel.screenshot({path:'/tmp/emoji-group-vehicles-'+process.env.MP_THEME+'.png'});
    for(const id of ids)assert.equal(await vehicles.locator('[data-emoji="'+id+'"]').count(),1,id+' appears in Vehicles exactly once');
    assert.equal(await field.evaluate(()=>MPChatEmoji.encode(String.fromCharCode(0xe13d,0xe15b,0xe15c,0xe15d,0xe15e,0xe15f))),ids.map(id=>':mp_'+id+':').join(''),'cruiser slot is preserved and five new cars append');
    for(const id of ids){

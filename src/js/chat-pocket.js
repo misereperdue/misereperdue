@@ -12,6 +12,62 @@
   }
   const frown=[8.1,17.7,9.3,16.9,10.65,16.34,12,16.37,13.35,16.4,14.7,16.97,15.9,17.7];
   const sob=[7.6,18.47,9.4,17.45,10.56,16.41,12,16.77,13.48,16.08,15.05,17.12,16.35,18.31];
+  // Display order only. Catalog indexes are wired to the atlas, font, and sent emoji.
+  // Each line is a related set; future items without a group keep catalog order at the end.
+  const pickerGroups={
+    "Vehicles":[
+      "g_wagon escalade lamborghini_urus_se range_rover_autobiography toronto_police_cruiser",
+      "maybach_s680 phantom bmw_750e bentley_continental_gt challenger_hellcat porsche_911",
+      "hellcat maybach_key bmw_key porsche_key range_rover_key rolls_royce_key bentley_key",
+      "exhaust_flame yamaha black_yacht"
+    ],
+    "Style":[
+      "lv_belt chanel_belt fendi_belt ferragamo_belt gucci_belt",
+      "dior_bag chrome_hearts birkin holt saks",
+      "burberry_socks timberland ugg",
+      "burberry_scarf keffiyeh moose_knuckles versace luxury_hanger",
+      "cartier creed dior valentino"
+    ],
+    "Jewelry":[
+      "ap_swatch richard_mille royal_oak",
+      "cartier_love cartier_juste_un_clou",
+      "cuban diamond_grillz"
+    ],
+    "City & Sport":[
+      "cn rogers yorkdale",
+      "yankees blue_jays",
+      "chanel_ball racket nike_runner"
+    ],
+    "Objects":[
+      "meta mavic sony_xplod",
+      "scale tattoo switchblade face_mask",
+      "candle pyrex"
+    ],
+    "Expressions":[
+      "couple black_heart",
+      "masked king_von_no_smoke thobe_runner"
+    ],
+    "Drink":[
+      "fiji faygo redbull",
+      "dusse hennessy buzzballz cutwater"
+    ],
+    "Lifestyles":[
+      "bic clipper stlth",
+      "raw_classic raw_black raw_ethereal",
+      "honey_bourbon russian_cream",
+      "grabba grabba_shaker",
+      "joint blunt skeleton_blunt_no_smoke",
+      "runtz purple_rocks line brick"
+    ]
+  };
+  const pickerRanks=new Map(Object.entries(pickerGroups).map(([category,groups])=>[
+    category,new Map(groups.join(" ").split(" ").map((id,rank)=>[id,rank]))
+  ]));
+  function itemsForCategory(category) {
+    const order=pickerRanks.get(category);
+    return items.filter(item=>item.category===category).sort((a,b)=>
+      (order?.get(a.id)??items.length)-(order?.get(b.id)??items.length)||a.index-b.index);
+  }
   function paintFace(button,x){
     const a=frown.map((v,i)=>v+(sob[i]-v)*x);
     button.querySelector(".mp-ep-mouth").setAttribute("d","M"+a.slice(0,2).join(" ")+"C"+a.slice(2,8).join(" ")+"C"+a.slice(8,14).join(" "));
@@ -299,7 +355,7 @@
       // The finger and momentum cross the seam without a DOM swap.
       const recent=recents.map(id=>ids.get(id)).filter(Boolean);
       grid.replaceChildren(...categories.map(category=>sectionFor(category,
-        category==="Recents"?recent:items.filter(item=>item.category===category))));
+        category==="Recents"?recent:itemsForCategory(category))));
       needsRecents=false;
       goTo(cat,false);
       flag("");
