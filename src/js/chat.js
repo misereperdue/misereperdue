@@ -3180,8 +3180,10 @@
     function keyboardGap() {
       return vv ? Math.max(0, (KB.max || vv.height) - Math.min(vv.height, window.innerHeight)) : 0;
     }
-    var topBarKeyboardPeak=0, topBarKeyboardGap=0, topBarFade=null;
+    var topBarKeyboardPeak=0, topBarKeyboardGap=0, topBarFade=null, topBarSettle=0;
     function keyboardTopBar(hide, fade) {
+      clearTimeout(topBarSettle);
+      topBarSettle=0;
       var wasHidden=c.classList.contains("is-keyboard-closing-head");
       c.classList.toggle("is-keyboard-closing-head",hide);
       if (hide || !fade) { topBarFade?.cancel(); topBarFade=null; }
@@ -3197,7 +3199,16 @@
       clearTimeout(keyboardDismiss);
       // A quiet watchdog for missing native events, not a deadline for the
       // actual animation; keep observing while the keyboard is still moving.
-      keyboardDismiss = setTimeout(function () { finishKeyboardMotion(composerVisible()); }, 1250);
+      function recoverIfIdle() {
+        // If a native frame is queued but WebKit has not let it paint, the
+        // viewport is not idle. Do not unlock the page ahead of that frame.
+        if (r && !document.hidden && composerVisible()) {
+          keyboardDismiss = setTimeout(recoverIfIdle, 1250);
+          return;
+        }
+        finishKeyboardMotion(composerVisible());
+      }
+      keyboardDismiss = setTimeout(recoverIfIdle, 1250);
     }
     function finishKeyboardMotion(restore) {
       clearTimeout(keyboardDismiss);
@@ -3329,7 +3340,18 @@
           topBarKeyboardPeak=0;
           keyboardTopBar(false);
         }
-        if (composerFocused()) topBarKeyboardPeak=Math.max(topBarKeyboardPeak,depth);
+        if (composerFocused()) {
+          topBarKeyboardPeak=Math.max(topBarKeyboardPeak,depth);
+          // iOS can switch to a shorter keyboard without dismissing it.
+          // Restore the header when that focused keyboard is stable again.
+          if (depth > 110 && c.classList.contains("is-keyboard-closing-head")) {
+            topBarSettle=setTimeout(function () {
+              if (!composerFocused() || !composerVisible() || keyboardGap() <= 110) return;
+              topBarKeyboardPeak=topBarKeyboardGap=keyboardGap();
+              keyboardTopBar(false,true);
+            }, 360);
+          }
+        }
         topBarKeyboardGap=depth;
       }
       if (!a.isConnected || document.activeElement !== a) {
@@ -4237,8 +4259,8 @@
   function mpCaptureTranscriptPosition(ignore) {
     var list = Le();
     if (!list) return;
-    var root = mpChatScrollRoot(), height = root.scrollHeight;
-    if (Se()) return {root, height, follow:true};
+    var root = mpChatScrollRoot();
+    if (Se()) return {root, follow:true};
     var view = mpTranscriptVisibility();
     return {root, anchor:mpHistoryAnchor(list, view.top, view.bottom, ignore)};
   }
@@ -4247,7 +4269,7 @@
     // owns its own anchor transfer.
     if (!mark || mark.root !== mpChatScrollRoot()) return;
     if (mark.follow) {
-      if (mark.root.scrollHeight !== mark.height && !Se()) Ae(true);
+      if (!Se()) Ae(true);
     } else if (mark.anchor?.row.isConnected) {
       var shift = mark.anchor.row.getBoundingClientRect().top - mpTranscriptVisibility().top - mark.anchor.offset;
       // Compensate only for displacement the browser didn't already anchor.

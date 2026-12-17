@@ -91,6 +91,7 @@ async function run(browser, url, colorScheme) {
         await new Promise(done=>requestAnimationFrame(done));
         result.push({height:visualViewport.height,clock:Math.round(performance.now()),sinceEvent:Math.round(performance.now()-requestedAt),
           history:MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'),
+          header:getComputedStyle(document.querySelector('#chat>.dmx-pane>.dmx-head')).visibility,
           bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom,
           doc:scrollY,
           focused:document.activeElement.matches('#journal .chat-inputbar textarea')
@@ -210,12 +211,18 @@ async function run(browser, url, colorScheme) {
     await p.locator('.chat-send').tap();
     await p.waitForFunction(()=>fixtureSends.length===1);
     await log.locator('[data-id^="opt-"]').waitFor({state:'attached'});
+    await p.waitForFunction(()=>!document.querySelector('.chat-inputbar textarea').getAnimations().length);
     await pin();
     await log.evaluate(el=>el.scrollBy({top:-215,behavior:'instant'}));
     await flush();
-    const beforeAck=await visibleAnchor();
-    const cid=await p.evaluate(()=>fixtureSends[0].cid);
-    await send({t:'dm_msg',threadId:'long-test',m:{id:'confirmed-before-anchor',cid,user:me.username,text:'Same-height confirmation',ts:now-39e3}});
+    const beforeAck=await log.evaluate((el,{user,ts})=>{
+      const top=el.getBoundingClientRect().top;
+      const anchor=[...el.querySelectorAll('.chat-msg[data-dm="long-test"]')].find(row=>row.getBoundingClientRect().bottom>top+4);
+      const before={id:anchor.dataset.id,top:anchor.getBoundingClientRect().top};
+      const cid=fixtureSends[0].cid;
+      fixtureSocket.onmessage({data:JSON.stringify({t:'dm_msg',threadId:'long-test',m:{id:'confirmed-before-anchor',cid,user,text:'Same-height confirmation',ts}})});
+      return before;
+    },{user:me.username,ts:now-39e3});
     await row('confirmed-before-anchor').waitFor({state:'attached'});
     await flush();
     const afterAck=await row(beforeAck.id).evaluate(el=>el.getBoundingClientRect().top);
@@ -248,20 +255,31 @@ async function run(browser, url, colorScheme) {
     });
     assert.ok(partial.history && partial.doc===closeStart.doc && Math.abs(partial.bar-528)<=3,
       'a delayed native close frame must not let the composer jump to the document: '+JSON.stringify(partial));
+    const queued=await p.evaluate(async ()=>{
+      const schedule=window.requestAnimationFrame;
+      const queuedFrames=[];
+      window.requestAnimationFrame=(fn)=>{queuedFrames.push(fn);return 2147483000+queuedFrames.length;};
+      try {fixtureKeyboard(600);} finally {window.requestAnimationFrame=schedule;}
+      if (!queuedFrames.length) throw new Error('expected a queued native viewport paint');
+      await new Promise(done=>setTimeout(done,1310));
+      const kept=MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs');
+      for(const paint of queuedFrames)paint(performance.now());
+      return {kept,bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom};
+    });
+    assert.ok(queued.kept && Math.abs(queued.bar-588)<=3,
+      'the idle fallback cannot jump the composer while a viewport paint is queued: '+JSON.stringify(queued));
     const closingHeights=[615,700,765,810];
-    const closingFrames=await keyboardFrames(closingHeights);
-    for(const [i,closing] of closingFrames.entries()){
+    const closingFrames=await keyboardFrames([...closingHeights,[0,38],0]);
+    for(const [i,closing] of closingFrames.slice(0,-2).entries()){
       const height=closingHeights[i];
       assert.ok(closing.history && closing.doc===closeStart.doc && Math.abs(closing.bar-(height-12))<=3,
         'closing chrome follows the native edge without jumping the document: '+JSON.stringify(closing));
     }
-    const stalePan=await keyboardFrame([0,38]);
+    const stalePan=closingFrames.at(-2);
     assert.ok(stalePan.history && stalePan.doc===closeStart.doc,
       'full height does not end the handoff while WebKit still reports vertical pan');
-    assert.equal(await visibility(),'hidden','a stale nonzero viewport offset keeps the jumping bar masked');
-    if(process.env.MP_KEYBOARD_SHOTS)await p.screenshot({path:process.env.MP_KEYBOARD_SHOTS+'-'+colorScheme+'-closing.png'});
-    await keyboardFrame(0);
-    assert.equal(await visibility(),'visible','the resting viewport restores the header without waiting for dock settling');
+    assert.equal(stalePan.header,'hidden','a stale nonzero viewport offset keeps the jumping bar masked');
+    assert.equal(closingFrames.at(-1).header,'visible','the resting viewport restores the header without waiting for dock settling');
     assert.equal(await p.evaluate(()=>MPChat.scrollRoot()===document.scrollingElement),true,
       'after Done the original document scroller is restored');
     assert.equal(await input.inputValue(),'First line\nSecond line\nThird line\nFourth line\nFifth line');
@@ -305,6 +323,11 @@ async function run(browser, url, colorScheme) {
     assert.ok(reopened.history && reopened.doc===reopenedBefore.doc && Math.abs(reopened.bar-463)<=3);
     assert.ok(await input.evaluate(el=>document.activeElement===el),'rapid reopen cancels the older close');
     assert.ok(await log.evaluate(el=>el===MPChat.scrollRoot()));
+    // The native layout can get shorter without closing (e.g. keyboard switch).
+    await keyboardFrame(550);
+    await p.waitForFunction(()=>getComputedStyle(document.querySelector('#chat>.dmx-pane>.dmx-head')).visibility==='visible');
+    assert.equal(await input.evaluate(el=>document.activeElement===el),true);
+    await keyboardFrame(475);
     assert.equal(await input.inputValue(),'First line\nSecond line\nThird line\nFourth line\nFifth line');
     await input.blur();await keyboardFrame(0);
     await p.evaluate(()=>MPDM.open('room'));
