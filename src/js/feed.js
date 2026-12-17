@@ -1878,6 +1878,7 @@
     });
   }
   function renderList(fromTab) {
+    releaseReplyBar();
     S.view = "list"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
     var wrap = prepareFeedShell(S.feed === "tag" || S.feed === "brand" || S.feed === "place");
     if (S.feed === "place") {
@@ -2085,6 +2086,7 @@
     return a;
   }
   function renderPost(id, focus, replyId) {
+    releaseReplyBar();
     document.dispatchEvent(new Event("mp-post-view-change"));
     S.view = "post"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
     closeFeedDirectory();
@@ -2160,7 +2162,9 @@
   }
   /* the reply pill sits right above the nav, the nav's width and height (per dc, #467) */
   var barFrame = 0, barTimer = 0;
+  var releaseReplyBar = function () {};
   function replyBar(f) {
+    var disposed = false;
     function place() {
       barFrame = 0;
       if (!f.isConnected) return;
@@ -2173,12 +2177,24 @@
       f.style.setProperty("--rb-w", f._w + "px");
     }
     function soon() { if (!barFrame) barFrame = requestAnimationFrame(place); }
-    function follow() { clearInterval(barTimer); var n = 0; barTimer = setInterval(function () { place(); if (++n > 20 || !f.isConnected) clearInterval(barTimer); }, 30); }
+    function follow() { if (disposed) return; clearInterval(barTimer); var n = 0; barTimer = setInterval(function () { place(); if (++n > 20 || !f.isConnected) clearInterval(barTimer); }, 30); }
     place();
     window.addEventListener("resize", soon);
     if (window.visualViewport) { visualViewport.addEventListener("resize", soon); visualViewport.addEventListener("scroll", soon); }
     f.addEventListener("focusin", follow); f.addEventListener("focusout", function () { setTimeout(follow, 0); });
     document.addEventListener("mp-dock-moved", soon);
+    // A thread owns these callbacks only until the next feed render.
+    releaseReplyBar = function () {
+      disposed = true;
+      window.removeEventListener("resize", soon);
+      window.visualViewport?.removeEventListener("resize", soon);
+      window.visualViewport?.removeEventListener("scroll", soon);
+      document.removeEventListener("mp-dock-moved", soon);
+      cancelAnimationFrame(barFrame);
+      clearInterval(barTimer);
+      barFrame = barTimer = 0;
+      releaseReplyBar = function () {};
+    };
   }
 
   /* ---------- navigation ---------- */

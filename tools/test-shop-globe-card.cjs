@@ -40,6 +40,7 @@ try{for(const theme of ['light','dark']){
  assert.equal(await card.count(),0);
  assert.equal(await grid.getByText('A global community').count(),0);
  assert.ok(await grid.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ if(mode==='chromium' && process.env.MP_CHECK_LAYOUT) await require('./check-frame-layout.cjs')(p,false);
  if(process.env.MP_SHOTS){await p.waitForTimeout(1100);await p.screenshot({path:path.join(process.env.MP_SHOTS,mode+'-'+theme+'.png')});}
  const globe=p.locator('#mp-dock .nv-tab[data-view="forum"]');
  const land=()=>globe.locator('[data-glass="globe"]').evaluate(e=>getComputedStyle(e).getPropertyValue('--mp-jigg-metal').trim());
