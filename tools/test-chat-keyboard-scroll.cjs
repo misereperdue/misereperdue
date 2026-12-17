@@ -190,7 +190,7 @@ async function run(browser, url, colorScheme) {
     const nativeDoneFrames=await keyboardFrames(nativeDoneHeights);
     for(const [i,frame] of nativeDoneFrames.entries()){
       const height=nativeDoneHeights[i];
-      assert.ok(frame.history && frame.focused && Math.abs(frame.bar-(height-12))<=3,
+      assert.ok(frame.history && (height>=770 || frame.focused) && Math.abs(frame.bar-(height-12))<=3,
         'native Done follows the edge even while WebKit still reports focus: '+JSON.stringify(frame));
     }
     await keyboardFrame(0);

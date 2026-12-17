@@ -3295,7 +3295,7 @@
         // WebKit can leave just the accessory strip. Release stale focus
         // only after a quiet interval, shorter once the full edge is back.
         cancelKeyboardClose();
-        keyboardCloseTimer = setTimeout(settleKeyboardClose, keyboardGap() <= 8 ? 90 : 320);
+        keyboardCloseTimer = setTimeout(settleKeyboardClose, keyboardGap() <= 8 ? 90 : 550);
       } else {
         cancelKeyboardClose();
       }
