@@ -67,7 +67,7 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  };
 if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},{installed,keyboard:!!process.env.MP_EP_KEYBOARD});
  await c.routeWebSocket(/api\.misereperdue\.com/,s=>{s.onMessage(raw=>{try{const packet=JSON.parse(raw);if(packet.t==='send')packets.push(packet);}catch{}});setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there',ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{}})),40);});
- await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){if(process.env.MP_EP_COLD_CLAMP&&u.pathname==='/emoji/misere/v61/catalog.json')await catalogGate;const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
+ await c.route(/^https?:/,async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){if(process.env.MP_EP_COLD_CLAMP&&u.pathname==='/emoji/misere/v61/catalog.json')await catalogGate;const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname==='/api/send' || /\/api\/dms\/[^/]+\/messages$/.test(u.pathname)&&r.request().method()==='POST'){const q=r.request().postDataJSON();packets.push({...q,dm:u.pathname.startsWith('/api/dms')?'test-dm':null});return r.fulfill({json:{ok:true,message:{...q,id:'posted',user:'tester',ts:Date.now()}},headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
   if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
@@ -76,6 +76,12 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
   else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
 
+ let uploads=0;
+ if(process.env.MP_ATTACH_TEST) await c.route('**/api/media',r=>{
+   const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'};
+   return r.request().method()==='OPTIONS' ? r.fulfill({status:204,headers}) :
+     r.fulfill({json:{ok:true,id:'attach'+(++uploads),kind:r.request().postDataJSON().kind},headers});
+ });
  const p=await c.newPage();p.setDefaultTimeout(14000);p.on('pageerror',e=>errors.push(e.message));const cdp=webkit?null:await c.newCDPSession(p);
  let touchX=0,touchY=0;
  const touch=(type,x,y)=>cdp?cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]}):p.evaluate(([type,x,y])=>{
@@ -117,6 +123,89 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await dm.tap();
  await p.locator('#chat.dmx-thread [data-id="dm-1"]').waitFor();
  await p.waitForFunction(()=>!document.querySelector('.dmx-history-skeleton,.dmx-open-proxy'));
+ if(process.env.MP_ATTACH_TEST){
+   const input=p.locator('.chat-inputbar textarea'), row=p.locator('.chat-inputrow'), deck=p.locator('.chat-attach-deck');
+   const make=async(width,height,color)=>Buffer.from(await p.evaluate(([w,h,c])=>{
+     const cvs=document.createElement('canvas');cvs.width=w;cvs.height=h;
+     const ctx=cvs.getContext('2d');ctx.fillStyle=c;ctx.fillRect(0,0,w,h);
+     return cvs.toDataURL().split(',')[1];
+   },[width,height,color]),'base64');
+   const images=await Promise.all([[480,252,'#253857'],[240,304,'#604373'],[250,250,'#5c6c42']].map(async([w,h,c],i)=>({
+     name:'photo-'+i+'.png', mimeType:'image/png',buffer:await make(w,h,c),
+   })));
+   if(process.env.MP_ATTACH_VIDEO) images[2]={name:'square.mp4',mimeType:'video/mp4',buffer:fs.readFileSync(process.env.MP_ATTACH_VIDEO)};
+   await input.fill('My attachment caption');
+   const postTop=async()=> (await row.boundingBox()).y;
+   let before;
+   if(process.env.MP_EP_KEYBOARD && !process.env.MP_ATTACH_VIDEO){
+     await input.focus();
+     await p.evaluate(()=>window.__epKeyboard(552,0));
+     await p.waitForTimeout(240); before=await postTop();
+     await input.evaluate((el,files)=>{
+       const event=new Event('paste',{bubbles:true,cancelable:true});
+       Object.defineProperty(event,'clipboardData',{value:{files:files.map(({name,bytes})=>new File([Uint8Array.from(bytes)],name,{type:'image/png'}))}});
+       el.dispatchEvent(event);
+     }, images.map(({name,buffer})=>({name,bytes:[...buffer]})));
+   }else{
+     before=await postTop();
+     await p.locator('.chat-plus').tap();
+     const chooser=p.waitForEvent('filechooser');
+     await p.locator('.chat-plus-menu [data-act=media]').tap();
+     const dir=fs.mkdtempSync(require('os').tmpdir()+'/mp-attachments-');
+     const paths=images.map(x=>{const f=path.join(dir,x.name);fs.writeFileSync(f,x.buffer);return f});
+     await (await chooser).setFiles(paths);
+     await input.focus();
+   }
+   await deck.waitFor({timeout:3800});
+   await p.waitForFunction(()=>document.querySelectorAll('.chat-attach-card[data-ready=true]').length===3).catch(async err=>{
+     console.error({uploads,errors,status:await p.locator('.chat-attach-err').textContent()});console.dir(await deck.locator('.chat-attach-card').evaluateAll(nodes=>nodes.map(el=>({ready:el.dataset.ready, media:[...el.querySelectorAll('img,video')].map(m=>({tag:m.tagName,url:m.currentSrc,ready:m.readyState,network:m.networkState,error:m.error?.message,mp4:m.canPlayType?.('video/mp4; codecs="avc1.42E01E"')}))}))));
+     throw err;
+   });
+   await p.waitForTimeout(300);
+   const boxes=await deck.locator('.chat-attach-card').evaluateAll(ns=>ns.map(e=>{
+     const r=e.getBoundingClientRect(), m=e.querySelector('img,video');
+     return {x:r.left,b:r.bottom,y:r.top,w:r.width,h:r.height, ratio:m instanceof HTMLVideoElement?m.videoWidth/m.videoHeight:m.naturalWidth/m.naturalHeight};
+   }));
+   assert.equal(boxes.length,3);
+   for(const r of boxes){
+     assert.ok(Math.abs(r.x-boxes[0].x)<.6 && Math.abs(r.b-boxes[0].b)<.6,'cards share their bottom-left corner');
+     assert.ok(Math.abs(r.w/r.h-r.ratio)<.025,'each card uses natural aspect without crop');
+   }
+   assert.ok(Math.abs(before-await postTop())<=1,'opening the tray does not move composer');
+   const at=()=>deck.getAttribute('data-index');
+   assert.equal(await at(),'0');
+   const rail=deck.locator('.chat-attach-rail');
+   assert.equal(await rail.getAttribute('aria-hidden'),'true');
+   if(process.env.MP_ATTACH_SHOT)await p.screenshot({path:'/tmp/mp-chat-attachments-'+process.env.MP_THEME+'.png'});
+   const front=deck.locator('.chat-attach-card[data-depth="0"]');
+   async function drag(dx,dy){
+     const b=await front.boundingBox(), x=b.x+b.width*.55,y=b.y+b.height*.65;
+     await p.mouse.move(x,y);await p.mouse.down();
+     await p.mouse.move(x+dx,y+dy,{steps:7});await p.mouse.up();
+     await p.waitForTimeout(270);
+   }
+   await drag(-71,3);assert.equal(await at(),'1','swipe selects tall attachment');
+   await drag(-6,42);assert.equal(await at(),'1','vertical drag does not select another attachment');
+   await drag(71,3);assert.equal(await at(),'0','reverse swipe restores the wide attachment');
+   await drag(65,1);assert.equal(await at(),'0','no wrap at first attachment');
+   const remove=deck.getByRole('button',{name:'Remove attachment'});
+   const g=await remove.evaluate(el=>{const b=el.getBoundingClientRect(), f=el.firstElementChild.getBoundingClientRect(), i=el.querySelector('svg').getBoundingClientRect();return [b.width,b.height,f.width,f.height,i.width,i.height,2*(f.x-i.x)+f.width-i.width,2*(f.y-i.y)+f.height-i.height]});
+   assert.deepEqual(g,[44,44,19,19,9,9,0,0]);
+   await input.focus();
+   await remove.click();
+   assert.equal(await input.evaluate(e=>e===document.activeElement),true,'remove keeps the keyboard and caption');
+   assert.equal(await input.inputValue(),'My attachment caption');
+   assert.equal(await deck.locator('.chat-attach-card').count(),2);
+   await drag(-71,2);assert.equal(await at(),'1');
+   await p.locator('.chat-send').click();
+   await deck.waitFor({state:'hidden'});
+   await p.waitForFunction(()=>!document.querySelector('.chat-send-busy'));
+   assert.equal(await input.inputValue(),'');
+   assert.equal(packets.filter(q=>q.dm==='test-dm'&&q.media).length,2,'only remaining media are sent to this DM');
+   assert.deepEqual(errors,[]);
+   console.log('PASS: media ratios, bottom-left, swipe/reverse/vertical, focus, removal, send');
+   await browser.close();return;
+ }
  if(process.env.MP_EP_INLINE){
    const text=p.locator('[data-id="inline-emojis"] .chat-text');
    await text.locator('.mp-ep-art').last().waitFor();

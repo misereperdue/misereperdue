@@ -13,6 +13,8 @@ On an affected physical iPhone, an opt-in diagnostic showed the dock at its corr
 The Rain Edge preview was verified on the affected physical iPhone: setting the installed app's root and body to 100vh restored the full viewport without replacing the translucent status area. Preserve viewport-fit=cover, the translucent status-bar setting, and the installed-only height gate. For regression checks use the existing Home Screen icon after an app-shell refresh; verify launch, resume and keyboard dismissal in both themes.
 
 ### Chat photo attachments and Everypower
+Run `MP_ATTACH_TEST=1 node tools/test-chat-pocket.cjs` in both browser engines for bottom-left alignment, uncropped mixed ratios, rail position, swipe direction, focus and the final DM payload. Set `MP_ATTACH_VIDEO` to a local MP4 to exercise video metadata and previews, or use `MP_STANDALONE=1 MP_EP_KEYBOARD=1` to exercise pasted photos with the simulated keyboard.
+
 Run `tools/test-chat-mini-link-and-powers.cjs` in Chromium and WebKit. It uses synthetic accounts and a mocked upload to check the + → Add media picker, clipboard files and items, draft-only attachment behavior, menu glyphs, and star drift with reduced-motion disabled and enabled. On a physical iPhone, also check Copy Photo → Paste and the native photo-source chooser in Safari and the Home Screen app; an OS picker or paste prompt is outside the page's control.
 
 ### Avatar crop editor

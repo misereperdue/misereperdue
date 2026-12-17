@@ -3352,7 +3352,7 @@
       });
       if (a.value || ready.length) {
         composerDrafts.delete(composerLane);
-        composerDrafts.set(composerLane, {text:a.value, media:ready});
+        composerDrafts.set(composerLane, {text:a.value, media:ready, selected:attachSelected});
         if (composerDrafts.size > 20) {
           var first = composerDrafts.keys().next().value;
           composerDrafts.get(first).media.forEach(releasePreview);
@@ -3367,7 +3367,11 @@
       H = next?.media || [];
       // An empty-to-empty lane has no draft geometry or attachment tray to rebuild.
       if (hadText || a.value) grow();
-      if (hadAttachments || H.length) b();
+      attachDragReset();
+      attachMotion?.cancel();
+      clearTimeout(attachError); attachStatus.hidden = true; attachStatus.textContent = "";
+      attachSelected = next?.selected || null; attachIndex = 0;
+      if (hadAttachments || H.length || !v.hidden) b(true);
       a.dispatchEvent(new Event("mp-chat-draft-restored"));
     }
     document.addEventListener("mp-chat-view-change", switchComposerLane, {signal:mpComposerViewport.signal});
@@ -3403,12 +3407,11 @@
           var n = Le(),
             f0 = e === -1,
             a = !f0 && Te() && Se();
-          if ((n && n.style.setProperty("--tray-h", t + "px"), (e = t), a)) {
-            var r = Date.now();
-            (function o() {
-              (window.scrollTo(0, document.documentElement.scrollHeight), Date.now() - r < 320 && requestAnimationFrame(o));
-            })();
-          }
+          n?.style.setProperty("--tray-h", t + "px");
+          v.parentElement?.style.setProperty("--tray-row-h", Math.max(0,t-8) + "px");
+          e = t;
+          if (a) Ae(true);
+          else if (Te()) qe();
         }
       }
       (new ResizeObserver(t).observe(v), new MutationObserver(t).observe(v, { attributes: !0, attributeFilter: ["hidden"] }));
@@ -3421,60 +3424,205 @@
       var t = n.querySelector(".chat-send");
       t && t.classList.toggle("chat-send-busy", H.some(function (e) { return e.uploading; }));
     }
-    function b() {
-      (hSync(), (v.innerHTML = ""));
-      if (!H.length) return void (v.hidden = !0);
-      v.hidden = !1;
-      H.forEach(function (t) {
-        var a = document.createElement("span");
-        a.className = "chat-tray-item" + (t.uploading ? " is-loading" : "");
-        var r;
-        ("video" === t.kind
-          ? (((r = document.createElement("span")).className = "chat-attach-vid"),
-            (r.textContent = "▶"))
-          : ((r = document.createElement("img")),
-            (r.alt = ""),
-            t.preview
-              ? (r.src = t.preview)
-              : /^[A-Za-z0-9]+$/.test(t.id || "") && (r.src = e + "/api/media/" + t.id)),
-          a.appendChild(r));
-        if (t.uploading) {
-          var o = document.createElement("span");
-          ((o.className = "lg-spin"), o.setAttribute("aria-label", "Uploading"), a.appendChild(o));
-        }
-        var i = document.createElement("button");
-        ((i.type = "button"),
-          (i.className = "chat-attach-x"),
-          i.setAttribute("aria-label", "Remove attachment"),
-          (i.innerHTML =
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block" width="12" height="12" data-hi="fade"><path d="M18.9991 19L5 5.00098"/><path d="M19 5L5.00092 18.999"/></svg>'),
-          i.addEventListener("click", function (e) {
-            (e.preventDefault(),
-              (H = H.filter(function (e) {
-                return e !== t;
-              })),
-              t.preview && 0 === t.preview.indexOf("blob:") && URL.revokeObjectURL(t.preview),
-              b());
-          }),
-          a.appendChild(i),
-          v.appendChild(a));
+    var attachDeck = document.createElement("div"), attachRail = document.createElement("span");
+    var attachRailThumb = document.createElement("i"), attachActions = document.createElement("div");
+    var attachRemove = document.createElement("button"), attachStatus = document.createElement("span");
+    var attachCards = new Map(), attachIndex = 0, attachSelected = null, attachDrag = null;
+    var attachError = 0, attachClose = null, attachMotion = null;
+    var attachRM = matchMedia("(prefers-reduced-motion: reduce)");
+    var attachEase = "cubic-bezier(.22,.72,.24,1)";
+    attachDeck.className = "chat-attach-deck"; attachDeck.tabIndex = 0; attachDeck.hidden = true;
+    attachDeck.setAttribute("role", "group");
+    attachRail.className = "chat-attach-rail"; attachRail.setAttribute("aria-hidden", "true");
+    attachRail.appendChild(attachRailThumb);
+    attachActions.className = "chat-attach-actions";
+    attachRemove.className = "chat-attach-x"; attachRemove.type = "button";
+    attachRemove.setAttribute("aria-label", "Remove attachment");
+    attachRemove.innerHTML = '<span class="chat-attach-x-face"><svg viewBox="0 0 16 16" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></span>';
+    attachStatus.className = "chat-attach-err"; attachStatus.setAttribute("role", "status"); attachStatus.hidden = true;
+    attachActions.append(attachRemove, attachRail); v.append(attachDeck, attachStatus);
+    function attachAnimate(el, keyframes, duration) {
+      if (attachRM.matches || !el.animate) return null;
+      return el.animate(keyframes, {duration, easing:attachEase});
+    }
+    function attachHoldFocus(e) {
+      if (document.activeElement === a && e.cancelable) e.preventDefault();
+    }
+    attachRemove.addEventListener("pointerdown", attachHoldFocus);
+    attachRemove.addEventListener("mousedown", attachHoldFocus);
+    attachRemove.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      if (!H.includes(attachSelected)) return;
+      var file = attachSelected;
+      H = H.filter(t=>t !== file);
+      attachSelected = null;
+      b();
+      releasePreview(file);
+    });
+    function attachStep(by) {
+      var next = attachIndex + by;
+      if (!H[next]) return false;
+      attachSelected = H[next]; b(false, by);
+      return true;
+    }
+    attachDeck.addEventListener("keydown", function (ev) {
+      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+      if (attachStep(ev.key === "ArrowRight" ? 1 : -1)) ev.preventDefault();
+    });
+    function attachDragReset() {
+      var drag = attachDrag;
+      attachDrag = null;
+      if (!drag) return;
+      if (drag.card.hasPointerCapture?.(drag.id)) drag.card.releasePointerCapture(drag.id);
+      drag.card.classList.remove("is-dragging");
+      drag.card.style.removeProperty("--attach-drag");
+    }
+    attachDeck.addEventListener("pointerdown", function (ev) {
+      if (H.length < 2 || ev.button !== 0 || ev.isPrimary === false || ev.target.closest("button")) return;
+      var card = ev.target.closest(".chat-attach-card[data-depth='0']");
+      if (!card) return;
+      attachHoldFocus(ev);
+      attachDragReset();
+      attachDrag = {card,id:ev.pointerId,x:ev.clientX,y:ev.clientY,dx:0,locked:false};
+    });
+    attachDeck.addEventListener("pointermove", function (ev) {
+      var drag = attachDrag;
+      if (!drag || ev.pointerId !== drag.id) return;
+      var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+      if (!drag.locked) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+        if (Math.abs(dy) >= Math.abs(dx)) return attachDragReset();
+        drag.locked = true;
+        attachMotion?.cancel();
+        drag.card.setPointerCapture?.(drag.id);
+        drag.card.classList.add("is-dragging");
+      }
+      drag.dx = dx;
+      var atEnd = dx > 0 ? attachIndex === 0 : attachIndex === H.length - 1;
+      if (!attachRM.matches) drag.card.style.setProperty("--attach-drag", Math.max(-80,Math.min(80,dx * (atEnd ? .2 : .72)))+"px");
+    });
+    attachDeck.addEventListener("pointerup", function (ev) {
+      var drag = attachDrag;
+      if (!drag || ev.pointerId !== drag.id) return;
+      var step = drag.locked && Math.abs(drag.dx) >= 34 ? (drag.dx < 0 ? 1 : -1) : 0;
+      attachDragReset();
+      if (step) attachStep(step);
+    });
+    attachDeck.addEventListener("pointerleave", function () { if (attachDrag && !attachDrag.locked) attachDragReset(); });
+    attachDeck.addEventListener("pointercancel", attachDragReset);
+    attachDeck.addEventListener("lostpointercapture", attachDragReset);
+    attachDeck.addEventListener("contextmenu", ev=>ev.preventDefault());
+    function makeAttachCard(file) {
+      var card = document.createElement("div"), isVideo = file.kind === "video";
+      card.className = "chat-attach-card";
+      var media = document.createElement(isVideo ? "video" : "img");
+      media.draggable = false;
+      var src = file.preview || (/^[A-Za-z0-9]+$/.test(file.id || "") ? e + "/api/media/" + file.id : "");
+      function measured() {
+        var size = isVideo ? [media.videoWidth, media.videoHeight] : [media.naturalWidth, media.naturalHeight];
+        if (!mpValidPhotoSize(size) || !H.includes(file)) return;
+        file.size = size; layoutAttachCard(card,file);
+      }
+      if (isVideo) {
+        media.muted = true; media.playsInline = true; media.preload = "auto"; media.disablePictureInPicture = true;
+        media.addEventListener("loadedmetadata", measured, {once:true});
+        // Seek within the local file for a still frame; never play the draft.
+        if (src) media.src = src + "#t=0.001";
+        var play = document.createElement("span");
+        play.className = "chat-attach-vid"; play.setAttribute("aria-hidden","true");
+        play.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M5 3.6v8.8c0 .6.6.9 1.1.6l6.4-4.4c.4-.3.4-.9 0-1.2L6.1 3c-.5-.3-1.1 0-1.1.6"/></svg>';
+        card.append(media,play);
+      } else {
+        media.alt = ""; media.decoding = "async";
+        media.addEventListener("load", measured, {once:true});
+        if (src) media.src = src;
+        card.appendChild(media);
+      }
+      var spinner = document.createElement("span"); spinner.className = "lg-spin";
+      spinner.setAttribute("role","status"); spinner.setAttribute("aria-label","Uploading");
+      card.appendChild(spinner);
+      return card;
+    }
+    function layoutAttachCard(card,file) {
+      var size = file.size, ratio = mpValidPhotoSize(size) ? size[0] / size[1] : 1;
+      card.style.setProperty("--attach-ratio", ratio);
+      card.dataset.ready = String(!!size);
+      card.classList.toggle("is-loading", !!file.uploading);
+    }
+    function discardAttachCards(keep) {
+      attachCards.forEach(function (card,file) {
+        if (keep.includes(file)) return;
+        card.remove(); attachCards.delete(file);
+        var video = card.querySelector("video");
+        if (video) { video.removeAttribute("src"); video.load(); }
       });
     }
-    function y(e, t) {
-      if (t) releasePreview(t);
-      (t &&
-        (H = H.filter(function (e) {
-          return e !== t;
-        })),
-        b(),
-        (v.hidden = !1));
-      var n = document.createElement("span");
-      ((n.className = "chat-attach-err"),
-        (n.textContent = e),
-        v.appendChild(n),
-        setTimeout(function () {
-          (n.remove(), H.length || (v.hidden = !0));
-        }, 2500));
+    function b(instant, direction) {
+      hSync();
+      var old = attachDeck.querySelector(".chat-attach-card[data-depth='0']");
+      var from = !instant && direction && !attachRM.matches
+        ? attachCards.get(attachSelected)?.getBoundingClientRect() : null;
+      if (attachClose) { attachClose.cancel(); attachClose = null; }
+      if (!H.length) {
+        attachDragReset(); attachSelected = null; attachIndex = 0;
+        attachActions.remove();
+        var finish = function () {
+          attachClose = null; attachDeck.hidden = true; discardAttachCards([]);
+          v.hidden = attachStatus.hidden;
+        };
+        if (!instant && !attachDeck.hidden) {
+          attachClose = attachAnimate(attachDeck,[{opacity:1,transform:"none"},{opacity:0,transform:"translateY(7px) scale(.98)"}],155);
+          if (attachClose) { attachClose.onfinish = finish; return; }
+        }
+        finish(); return;
+      }
+      var index = H.indexOf(attachSelected);
+      attachIndex = index < 0 ? Math.min(attachIndex,H.length-1) : index;
+      attachSelected = H[attachIndex];
+      var visible = Array.from({length:Math.min(3,H.length)},(_,i)=>H[(attachIndex+i)%H.length]);
+      var entering = attachDeck.hidden, hadControl = document.activeElement === attachRemove;
+      attachDeck.hidden = v.hidden = false;
+      visible.forEach(function (file,depth) {
+        var card = attachCards.get(file);
+        if (!card) {
+          card = makeAttachCard(file); attachCards.set(file,card); attachDeck.appendChild(card);
+        }
+        card.dataset.depth = depth;
+        card.classList.toggle("is-video",file.kind === "video");
+        card.setAttribute("aria-hidden",String(!!depth));
+        layoutAttachCard(card,file);
+      });
+      var first = attachCards.get(attachSelected);
+      if (attachActions.parentNode !== first) first.appendChild(attachActions);
+      discardAttachCards(visible);
+      if (hadControl && document.activeElement !== attachRemove) attachRemove.focus({preventScroll:true});
+      attachRail.hidden = H.length < 2;
+      attachRailThumb.style.height = (100 / H.length) + "%";
+      attachRailThumb.style.transform = "translateY("+(attachIndex*100)+"%)";
+      attachDeck.dataset.index = attachIndex;
+      attachDeck.setAttribute("aria-label",(attachSelected.kind === "video" ? "Video " : "Photo ")+(attachIndex+1)+" of "+H.length+(H.length>1?". Swipe or use arrow keys to browse.":""));
+      if (!instant && entering) attachAnimate(attachDeck,[{opacity:0,transform:"translateY(8px) scale(.97)"},{opacity:1,transform:"none"}],245);
+      else if (!instant && old !== first) {
+        attachMotion?.cancel();
+        var rect = from ? first.getBoundingClientRect() : null;
+        var scale = rect?.width ? from.width / rect.width : .96;
+        var startX = (direction || 1) * 24, startY = rect ? from.bottom - rect.bottom : 0;
+        attachMotion = attachAnimate(first,[{opacity:.72,transform:`translate(${startX}px,${startY}px) scale(${scale})`},
+          {opacity:1,transform:"none"}],245);
+      }
+    }
+    function y(message, file) {
+      if (file) {
+        releasePreview(file);
+        H = H.filter(t=>t !== file);
+      }
+      clearTimeout(attachError);
+      attachStatus.textContent = message; attachStatus.hidden = v.hidden = false;
+      b();
+      attachError = setTimeout(function () {
+        attachStatus.hidden = true; attachStatus.textContent = "";
+        if (!H.length && !attachClose) v.hidden = true;
+      },2500);
     }
     // The native picker and paste share the same draft and upload pipeline.
     function queueChatMedia(files, epoch) {
@@ -3487,7 +3635,7 @@
         if (!isVideo && !type.startsWith("image/")) { error = "This type of file is not supported."; continue; }
         if (file.size > 1024 * maxMB * 1024) { error = "That file is too big (" + maxMB + " MB max)."; continue; }
         var entry = {key: ++hSeq, uploading: true, kind: isVideo ? "video" : "image",
-          preview: isVideo ? "" : URL.createObjectURL(file)};
+          preview: URL.createObjectURL(file)};
         H.push(entry);
         entries.push([entry, file]);
       }
@@ -3507,7 +3655,8 @@
             .then(function (res) {
               if (!active()) return;
               if (!res?.ok) return failed(res?.error || "Couldn't upload.");
-              entry.uploading = false; entry.id = res.id; entry.kind = res.kind;
+              entry.uploading = false; entry.id = res.id; entry.kind = res.kind || entry.kind;
+              if (!entry.size && size) entry.size = size;
               mpCachePhotoSize(entry.id, mpValidPhotoSize([res.width, res.height]) ? [res.width, res.height] : size);
               b();
             }).catch(function () { failed("Couldn't reach the chat server."); });
@@ -3535,6 +3684,7 @@
         img.onload = function () {
           if (!active()) return;
           try {
+            entry.size = [img.naturalWidth, img.naturalHeight];
             var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)),
               width = Math.max(1, Math.round(img.naturalWidth * scale)),
               height = Math.max(1, Math.round(img.naturalHeight * scale)), canvas = document.createElement("canvas");
