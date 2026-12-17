@@ -76,3 +76,5 @@ The 75-image chat-history source pack updates the Cuban chain and Diamond grillz
 With `MP_EP_INLINE=1`, verify CN Tower, Rogers Centre and Yorkdale share a baseline with native emoji; narrow sprites advance by their visible width rather than a square while keeping their displayed size. Atlas pixels and picker spacing do not change. Check the native composer’s narrow glyphs and text line spacing as well.
 
 Globe custom emoji: run `node tools/test-globe-emoji.cjs` with Playwright installed (optionally `MP_ENGINE=webkit`). The offline fixture checks post and reply pickers, missing @/# tools, caret focus, shared Recents, inline rendering with mentions/tags, wire length limits, and failed-send draft restoration in light and dark. The Chats picker is covered separately by `tools/test-chat-pocket.cjs`.
+
+Globe post morph regression: the collapsed-to-emoji tap must fully measure the open picker in the card’s single height animation; focus must move the toolbar without staggered delays. The Globe fixture checks both paths, interruption, and reduced motion.
