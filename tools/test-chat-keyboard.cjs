@@ -105,17 +105,33 @@ if(whileTyping){
  assert.ok(await focus(),'Reply does not blur the composer when already typing');
  assert.equal(await input.inputValue(),'Keep this unsent draft','Reply does not clear typed text');
  assert.equal(await input.getAttribute('data-reply-focus-parked'),null,'active composer is never parked for Reply');
- await bubble.evaluate(el=>{
-  const box=el.getBoundingClientRect(),x=box.left+12,y=box.top+8;
-  function touch(name,dy,touches){
-   const point={clientX:x,clientY:y+dy},event=new Event(name,{bubbles:true,cancelable:true});
-   Object.defineProperties(event,{touches:{value:touches?[point]:[]},changedTouches:{value:[point]}});
-   el.dispatchEvent(event);
-  }
-  touch('touchstart',0,true);touch('touchmove',75,true);touch('touchend',75,false);
- });
- assert.equal(await focus(),false,'a deliberate downward swipe still dismisses the keyboard');
- assert.equal(await toolbar.isVisible(),false,'the swipe does not turn into a reaction hold');
+ const beforeScroll=await read();
+ const touch=(phase,dy=0)=>bubble.evaluate((el,[phase,dy])=>{
+  const box=el.getBoundingClientRect(),point={identifier:1,clientX:box.left+12,clientY:box.top+8+dy};
+  const event=new Event(phase,{bubbles:true,cancelable:true});
+  Object.defineProperties(event,{touches:{value:phase==='touchend'?[]:[point]},changedTouches:{value:[point]}});
+  return el.dispatchEvent(event);
+ },[phase,dy]);
+ for(const direction of [1,-1]){
+  await touch('touchstart');
+  assert.ok(await touch('touchmove',direction*75),'chat does not intercept vertical motion to dismiss the keyboard');
+  await touch('touchend',direction*75);
+  assert.ok(await focus(),'scrolling in either direction keeps the composer focused');
+ }
+ assert.ok(Math.abs((await read()).rowBot-beforeScroll.rowBot)<=1,'chat scrolling does not move the composer');
+ assert.equal(await input.inputValue(),'Keep this unsent draft');
+ assert.equal(await toolbar.isVisible(),false,'a scroll does not turn into a reaction hold');
+ // A slow start to a scroll or a touch that interrupts inertia is not a hold.
+ await touch('touchstart');await touch('touchmove',8);
+ await p.waitForTimeout(690);
+ assert.equal(await toolbar.isVisible(),false,'small scroll movement cancels a keyboard-open reaction hold');
+ await touch('touchend',8);
+ await touch('touchstart');
+ await p.evaluate(()=>window.dispatchEvent(new Event('scroll')));
+ await p.waitForTimeout(690);
+ assert.equal(await toolbar.isVisible(),false,'history movement cancels a pending reaction even without another touch sample');
+ await touch('touchend');
+ assert.ok(await focus(),'the canceled holds do not close the keyboard');
 }
 if((mode==='classic'&&reply)||process.env.MP_TEST_REC_PAN){
  const readPan=()=>p.evaluate(()=>{
