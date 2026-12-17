@@ -43,6 +43,8 @@ The composer leaves 6px to the reported iOS accessory edge in both layout models
 
 Prepare the transcript before the keyboard’s first viewport event. A short iOS tap on the empty real textarea parks it during the native focus reveal; existing text, long presses, and active caret placement stay native. Both Done-first and blur-first dismissal use the same visible header transition. Simulate a stale vertical offset and a displaced fixed layer at full height: header and composer must stay aligned while the viewport settles. Rapid reopening cancels the outgoing state; Reduce Motion keeps the header fully visible.
 
+The chat Plus menu waits for keyboard dismissal and transcript restoration before locking page scroll. Test a Plus tap during typing, a stale viewport offset at full height, and reopening the keyboard before the menu appears. With the keyboard closed, Plus still opens immediately.
+
 ### Globe header touch targets
 Run `tools/test-globe-header-touch.cjs` in mobile WebKit. Check the upper and lower edges of For You, Following, Saved and Search in both themes, that the controls clear the safe area, and that the frosted paint and the gap around Search don't intercept other taps. On a physical iPhone, verify both Safari and the installed Home Screen app around the Dynamic Island.
 
