@@ -19,7 +19,8 @@
 .mp-ep-cats button[aria-pressed=true] .mp-cd-box{background:color-mix(in srgb,var(--ink) 13%,transparent)}
 .mp-ep-grid{display:flex;position:relative;align-items:stretch;height:96px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
 .mp-ep-section{display:grid;flex:none;width:max-content;grid-template-rows:repeat(2,46px);row-gap:4px;grid-auto-flow:column;grid-auto-columns:var(--ep-cell,44px)}
-.mp-ep-empty{grid-row:1/-1;grid-column:1/span 2;align-self:center;color:var(--muted);font-size:12px;margin:0 8px}
+.mp-ep-section-empty{width:100%;grid-template-columns:1fr}
+.mp-ep-empty{grid-row:1/-1;grid-column:1;align-self:center;text-align:center;color:var(--muted);font-size:12px;margin:0 8px}
 .mp-ep-grid button{display:grid;place-items:center;border-radius:var(--r-2);min-width:0;min-height:44px}
 .mp-ep-grid button:active{background:var(--fill)}
 .mp-ep-art{display:inline-block;width:1.52em;height:1.52em;vertical-align:-.29em;background-size:400% 400%;background-repeat:no-repeat;overflow:hidden;text-indent:-9999px;white-space:nowrap}

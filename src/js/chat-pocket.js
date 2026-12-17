@@ -151,10 +151,10 @@
     const cats=panel.querySelector(".mp-ep-cats"), grid=panel.querySelector(".mp-ep-grid"), status=panel.querySelector(".mp-ep-status");
     const categories=["Recents","All","Style","Jewelry","Garage","Toronto & Sport","Objects","Drinks","Expressions","Lifestyle"];
     for(const category of categories){
-      const b=document.createElement("button");b.type="button";b.dataset.category=category;b.setAttribute("aria-pressed","false");
+      const b=document.createElement("button");b.type="button";b.dataset.category=category;b.setAttribute("aria-pressed",String(category==="Recents"));
       const label=document.createElement("span");label.className="mp-cd-box";label.textContent=category;b.append(label);cats.append(b);
     }
-    let recents=readRecents(), cat=recents.some(id=>ids.has(id))?"Recents":"All", opened=false;
+    let recents=readRecents(), cat="Recents", opened=false;
     let sequence=0, motion, observer, resize, settleTimer, tabFrame=0, needsRecents=false;
     let seeking=null;
     function draftMetrics(){
@@ -198,6 +198,7 @@
         b.title=item.name;b.setAttribute("aria-label",item.name);b.append(art(item));node.append(b);
       }
       if(!list.length&&category==="Recents"){
+        node.classList.add("mp-ep-section-empty");
         const empty=document.createElement("p");empty.className="mp-ep-empty";empty.textContent="No recent emoji yet";node.append(empty);
       }
       return node;
@@ -263,12 +264,15 @@
       clearTimeout(settleTimer);motion?.cancel();
       panel.inert=!on;
       if(on){
-        const wasHidden=panel.hidden;
+        cat="Recents";
+        seeking=null;
+        cancelAnimationFrame(tabFrame);tabFrame=0;
         panel.hidden=false;
         chat.classList.add("mp-ep-open");
         sizeCells();
-        if(items.length&&(!grid.childElementCount||(wasHidden&&needsRecents)))render();
-        else if(wasHidden)goTo(cat,false);
+        if(items.length&&(!grid.childElementCount||needsRecents))render();
+        else if(grid.childElementCount)goTo(cat,false);
+        else markCategory(cat,false);
         if(!items.length){flag("Loading emoji…");catalog().then(data=>{
           if(seq!==sequence||!opened)return;
           if(data){if(!grid.childElementCount)render();}else flag("Couldn’t load emoji. Close and try again.");

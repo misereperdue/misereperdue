@@ -247,8 +247,17 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await panel.locator('.mp-ep-search,input[type=search]').count(),0,'the category strip is the only way to browse');
  assert.equal(await panel.locator('.mp-ep-cats button').first().innerText(),'Recents');
  await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section="All"] button').length===62);
+ const recentsTab=panel.getByRole('button',{name:'Recents',exact:true});
+ const recentsSection=panel.locator('[data-section="Recents"]');
+ assert.equal(await recentsTab.getAttribute('aria-pressed'),'true','a fresh picker opens on Recents, not All');
+ assert.equal(await recentsSection.innerText(),'No recent emoji yet');
+ assert.ok(await panel.locator('.mp-ep-grid').evaluate(grid=>{
+   const r=grid.querySelector('[data-section="Recents"]').getBoundingClientRect(), g=grid.getBoundingClientRect();
+   return r.left<=g.left+1&&r.right>=g.right-1&&grid.scrollLeft<2;
+ }),'empty Recents shows its own viewport at the start of the rail');
  const allTiles=panel.locator('.mp-ep-section[data-section="All"] [data-emoji]');
  await p.waitForTimeout(330);
+ if(process.env.MP_EP_RECENT_SHOTS)await panel.screenshot({path:'/tmp/recents-empty-'+process.env.MP_THEME+'.png'});
  const openPosition=await documentPosition();
  for(const key of Object.keys(closedPosition))
    assert.ok(Math.abs(closedPosition[key]-openPosition[key])<2,'the document and header stay anchored: '+key+': '+JSON.stringify([closedPosition,openPosition]));
@@ -323,12 +332,20 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await toggle.getAttribute('aria-expanded'),'true','a quick reversal supersedes the old close animation');
  assert.equal(await panel.evaluate(e=>e.inert),false);
  assert.ok(Math.abs((await bar.boundingBox()).y-b.y)<2,'quick reversal does not move the composer');
+ assert.equal(await recentsTab.getAttribute('aria-pressed'),'true','reopening resets the selected category');
  assert.equal(await field.evaluate(e=>document.activeElement===e),true);
 
  await panel.getByRole('button',{name:'All',exact:true}).click();
  await panel.locator('[data-section="All"]').getByRole('button',{name:'Black flaming heart',exact:true}).click();
  assert.equal(await field.evaluate(e=>window.MPChatEmoji.encode(e.value).replace(/\u00a0/g," ")),'see you tonight :mp_black_heart:');
  assert.equal(await field.evaluate(e=>document.activeElement===e),true,'tap returns to message field');
+ await toggle.tap();
+ await panel.waitFor({state:'hidden'});
+ await toggle.tap();
+ await panel.waitFor({state:'visible'});
+ assert.equal(await recentsTab.getAttribute('aria-pressed'),'true','a populated picker also opens on Recents');
+ assert.equal(await recentsSection.locator('button').first().getAttribute('data-emoji'),'black_heart','most recent emoji is first');
+ if(process.env.MP_EP_RECENT_SHOTS)await panel.screenshot({path:'/tmp/recents-filled-'+process.env.MP_THEME+'.png'});
  const cruiser=panel.locator('[data-section="Garage"]').getByRole('button',{name:'Toronto Police cruiser',exact:true});
  assert.equal(await cruiser.count(),1,'the cruiser belongs to Garage');
  await field.fill('see you tonight ');
