@@ -11,9 +11,11 @@
 [data-theme="light"] #chat .mp-ep-trigger{color:#000}
 #chat .mp-ep-trigger svg{translate:2px 0}
 .mp-ep-confetti{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:2}
-.mp-ep-confetti i{position:absolute;left:-1.5px;top:-2px;width:3px;height:5px;border-radius:1px;background:#a8ddf8}
-.mp-ep-confetti i:nth-child(3n+2){background:#fac779}
-.mp-ep-confetti i:nth-child(3n){background:#ef9fb4;border-radius:50%;height:3px}
+.mp-ep-confetti i{position:absolute;left:-1.5px;top:-2px;width:3px;height:5px;border-radius:1px;background:currentColor}
+.mp-ep-confetti i:nth-child(3n){border-radius:50%;height:3px}
+#chat .mp-ep-confetti{color:#fff}
+.fd-compose .mp-ep-confetti{color:var(--fd-soft,currentColor)}
+[data-theme="light"] #chat .mp-ep-confetti i{box-shadow:0 0 0 .5px rgb(0 0 0 / .2)}
 .mp-ep-panel{position:absolute;inset:auto 0 calc(100% + 9px);z-index:2;box-sizing:border-box;padding:5px 7px 7px;border:0;border-radius:var(--r-4);background-color:color-mix(in srgb,var(--bg) 96%,var(--ink));background-image:var(--lg-sheen);box-shadow:var(--lg-shadow),inset 0 1px 0 var(--nv-rim,rgba(255,255,255,.16));color:var(--ink);font-family:var(--font)}
 .mp-ep-panel [hidden],.mp-ep-panel[hidden]{display:none!important}
 .mp-ep-cats{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;min-width:0;overscroll-behavior-x:contain}
@@ -58,7 +60,11 @@
 .fd-compose .mp-ep-trigger.fd-tool{flex:none}
 .fd-compose .mp-ep-trigger.fd-tool svg{width:19px;height:19px}
 .fd-cpill .mp-ep-trigger.fd-tool svg{width:16px;height:16px}
-.fd-cpill:not(.is-open) .fd-c-tray .mp-ep-trigger.fd-tool:nth-child(n+3){display:grid}
+/* Media starts directly under the avatar; Emoji is the next tool. */
+.fd-compose.fd-cpill.is-open .fd-c-tray{padding-inline-start:calc(var(--s-3) - var(--s-2) + 1px)}
+.fd-compose.fd-rbar.is-open .fd-c-bar{margin-inline-start:calc(-36px - var(--s-2) + 1px)}
+/* Keep Photo, Emoji and GIF available when the post composer is collapsed. */
+.fd-compose.fd-cpill:not(.is-open) .fd-c-tray .fd-tool:nth-child(3){display:grid}
 .fd-compose .fd-c-bar:has(.mp-ep-trigger){box-shadow:none}
 .fd-compose .fd-c-text.mp-ep-font{font-family:MiserePocket,var(--font)!important}
 .fd-compose .fd-c-text.mp-ep-bitmap-draft{line-height:30px}

@@ -262,6 +262,11 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    }
  });
  await toggle.tap();
+ const particles=toggle.locator(".mp-ep-confetti i");
+ if(!process.env.MP_REDUCE){
+   assert.equal(await particles.count(),8);
+   assert.deepEqual(await particles.evaluateAll(els=>[...new Set(els.map(el=>getComputedStyle(el).backgroundColor))]),["rgb(255, 255, 255)"],"Chats confetti is white");
+ }
  const smooth=await p.evaluate(()=>window.__epScrollCalls.filter(args=>args[0]?.behavior==='smooth').length);
  assert.equal(smooth,0,'the picker must not ask iOS to scroll the page under the open keyboard');
  const motionTargets=await p.evaluate(()=>window.__backMotions.filter(x=>x.node.matches('#chat>.chat-msgs')).length);

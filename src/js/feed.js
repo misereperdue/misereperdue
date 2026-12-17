@@ -1197,7 +1197,7 @@
     f.append(railc, main);
     var emojiPicker=window.MPChatEmoji?.mountGlobe(ta,{
       toolbar:bar,
-      addButton: function (button) { if (tray) tray.appendChild(button); else file.before(button); },
+      addButton: function (button) { pick.after(button); },
       refresh: refresh
     });
     /* what you're replying to (per dc, #467): shown above the field while the pill is open */
