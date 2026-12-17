@@ -976,7 +976,7 @@
   }
   /* reply right from the feed (per dc, #460): a reply box opens under the post, no trip to the post page */
   function inlineReply(p, a, mention) {
-    if (!meKey()) { if (authPending()) return; toast("Sign in to reply"); return; }
+    if (!meKey()) { if (!authPending()) openPost(p.id, true); return; }
     var box = a.querySelector(":scope > .fd-inline");
     if (box) {
       if (mention && lc(mention) !== meKey()) { var ta = box.querySelector(".fd-c-text"), tag = "@" + lc(mention) + " "; if (ta && ta.value.indexOf(tag) < 0) { ta.value = tag + ta.value; ta.dispatchEvent(new Event("input")); } }
@@ -1021,7 +1021,7 @@
     attachments(p, body);
     /* per dc, Dec 6: Reply in the feed opens the post page with its reply composer focused. iPhone only raises the
        keyboard for a focus inside the tap, so a throwaway field takes focus now and hands it to the composer. */
-    body.appendChild(actions(p, function () { keyboardBridge(); openPost(p.id, true); }));
+    body.appendChild(actions(p, function () { if (meKey()) keyboardBridge(); openPost(p.id, true); }));
     a.append(rail, body);
     if (t) a.appendChild(feedReply(p, t, a));
     if (t) feedRails(a);
@@ -1157,8 +1157,21 @@
       /* signed in, waiting for chat to say who: a quiet placeholder (never "Sign in") */
       return el("div", "fd-compose is-pending" + (opts.reply ? " is-reply" : ""), '<div class="fd-railcol"><span class="fd-av"><i class="fd-skav"></i></span></div><div class="fd-c-main"><b class="fd-skline"></b><b class="fd-skline is-2"></b></div>');
     }
+    if (!u && opts.reply && opts.bar) {
+      var guest = btn("fd-compose fd-rbar fd-guest-reply", "", "Sign in to reply");
+      var rail = el("span", "fd-railcol"), av = el("span", "fd-av"), wrap = el("span", "chat-avatar-wrap");
+      var img = el("img", "chat-avatar-img sm"); img.src = "/img/default-avatar.jpg"; img.alt = "";
+      wrap.append(img); av.append(wrap); rail.append(av);
+      var main = el("span", "fd-c-main"), label = el("span", "fd-c-text");
+      label.textContent = opts.placeholder || "Reply…"; main.append(label); guest.append(rail, main);
+      guest.addEventListener("click", function () {
+        if (S.view === "post" && S.postId === opts.postId && guest.isConnected &&
+            !window.MPChat?.openGlobeReplyAuth?.(opts.postId)) signIn();
+      });
+      return guest;
+    }
     if (!u) {
-      var so = el("div", "fd-signup", "<div><b>Join the conversation</b><p>Sign in to post, reply and save posts</p></div>");
+      var so = el("div", "fd-signup mp-cd-box", "<div><b>Join the conversation</b><p>Sign in to post, reply and save posts</p></div>");
       var b = btn("fd-btn", "Sign in"); b.addEventListener("click", signIn); so.appendChild(b);
       return so;
     }
@@ -1994,7 +2007,7 @@
 
   /* ---------- a post with replies ---------- */
   var replyForm = null;
-  function focusReply() { replyForm && replyForm._focus && replyForm._focus(); var kb = document.getElementById("fd-kb"); kb && setTimeout(function () { kb.remove(); }, 0); }
+  function focusReply() { if (replyForm?.matches(".fd-guest-reply")) replyForm.click(); else replyForm && replyForm._focus && replyForm._focus(); var kb = document.getElementById("fd-kb"); kb && setTimeout(function () { kb.remove(); }, 0); }
   function keyboardBridge() {
     var kb = document.getElementById("fd-kb") || el("input");
     kb.id = "fd-kb"; kb.setAttribute("aria-hidden", "true"); kb.tabIndex = -1;
@@ -2027,7 +2040,8 @@
     return row;
   }
   function mentionReply(name, r) {
-    if (!replyForm || !replyForm._focus) return;
+    if (!replyForm) return;
+    if (!replyForm._focus) { focusReply(); return; }
     replyForm._target && replyForm._target(r ? { author: r.author, text: r.text || (r.media && r.media.length ? (isVid(r, r.media[0]) ? "a video" : "a photo") : "") } : null);
     var ta = replyForm.querySelector(".fd-c-text"), tag = "@" + lc(name) + " ";
     if (ta && lc(name) !== meKey() && ta.value.indexOf(tag) < 0) { ta.value = tag + ta.value; ta.dispatchEvent(new Event("input")); }
@@ -2096,7 +2110,7 @@
       paintBell(bell, p);
       holder.appendChild(detail(p));
       var replies = el("div", "fd-replies");
-      replyForm = composer({ reply: true, bar: true, target: { author: p.author, text: p.text || (p.media && p.media.length ? (isVid(p, p.media[0]) ? "a video" : "a photo") : "") }, placeholder: "Reply to " + lc(p.author) + "…", send: function (body) {
+      replyForm = composer({ reply: true, bar: true, postId: p.id, target: { author: p.author, text: p.text || (p.media && p.media.length ? (isVid(p, p.media[0]) ? "a video" : "a photo") : "") }, placeholder: "Reply to " + lc(p.author) + "…", send: function (body) {
         return api("/api/feed/post/" + encodeURIComponent(p.id) + "/replies", { method: "POST", body: body }).then(function (x) {
           if (!(x && x.ok && x.reply)) throw new Error((x && x.error) || "Couldn't reply. Try again.");
           (p.replies = p.replies || []).push(x.reply); setReplyCount(p.id, x.replyCount);
