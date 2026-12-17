@@ -3087,7 +3087,7 @@
                 KB.pinOpening = false;
                 // Touch, keyboard and assistive scrolling all move the
                 // transcript. Never let a deferred keyboard-open pin undo it.
-                if (!replyFocusTimer && (!mpKeyboardHistory || mpKeyboardHistory.follow || Se())) Ae(true);
+                if (!replyFocusTimer && (!mpKeyboardHistory || mpKeyboardStillFollows(mpKeyboardHistory) || Se())) Ae(true);
               }
               if (settlingReply) restoreReplyInput();
               qe();
@@ -4343,13 +4343,34 @@
       if (Math.abs(shift) >= 1) mpChatScrollBy(shift);
     }
   }
+  function mpKeyboardStillFollows(state) {
+    // A scroll can change scrollTop before WebKit delivers its scroll event.
+    // A pending resize must not pull that reader back to the latest message.
+    if (!state.follow) return false;
+    if (Se()) return true;
+    return Number.isFinite(state.followTop) && Math.abs(state.list.scrollTop - state.followTop) <= 2;
+  }
+  function mpPinKeyboardHistory(state) {
+    mpChatScroll(state.list.scrollHeight);
+    state.followTop=state.list.scrollTop;
+  }
   function mpKeepKeyboardHistoryAtEnd() {
     if (!mpKeyboardHistory) return;
     mpKeyboardHistory.follow = true;
+    mpKeyboardHistory.followTop = mpKeyboardHistory.list.scrollTop;
     mpKeyboardHistory.followUntil = performance.now() + 350;
   }
   function mpChatHistoryScroll() {
-    if (mpKeyboardHistory && (mpKeyboardHistory.followUntil || 0) <= performance.now()) mpKeyboardHistory.follow = Se();
+    if (mpKeyboardHistory) {
+      const state=mpKeyboardHistory;
+      if (Se()) {
+        state.follow=true;
+        state.followTop=state.list.scrollTop;
+      } else if ((state.followUntil || 0) <= performance.now() || !mpKeyboardStillFollows(state)) {
+        state.follow=false;
+        state.followUntil=0;
+      }
+    }
     mpLastScroll = Date.now();
     Me = 0;
     qe(); queueSeen(); mpQueueOlderDM(); mpFillOlder();
@@ -4364,7 +4385,8 @@
     var state = mpKeyboardHistory;
     var y = Math.round(upper - origin), geometry = y + ":" + height;
     if (geometry === state?.geometry) return;
-    var atEdge = Se() || (!state && openingAtEdge) || (state?.followUntil || 0) > performance.now();
+    var atEdge = Se() || (!state && openingAtEdge) ||
+      ((state?.followUntil || 0) > performance.now() && mpKeyboardStillFollows(state));
     if (!state) {
       var box = list.getBoundingClientRect();
       var anchor = atEdge ? null : mpHistoryAnchor(list, upper);
@@ -4381,7 +4403,7 @@
       state.anchor = anchor;
       if (window.ResizeObserver) {
         state.resize = new ResizeObserver(function () {
-          if (mpKeyboardHistory === state && state.follow) mpChatScroll(list.scrollHeight);
+          if (mpKeyboardHistory === state && mpKeyboardStillFollows(state)) mpPinKeyboardHistory(state);
         });
         state.resize.observe(list);
       }
@@ -4390,7 +4412,7 @@
     state.follow = atEdge;
     list.style.setProperty("--mp-chat-scroll-top", y + "px");
     list.style.setProperty("--mp-chat-scroll-height", height + "px");
-    if (atEdge) mpChatScroll(list.scrollHeight);
+    if (atEdge) mpPinKeyboardHistory(state);
     else if (state.anchor?.row.isConnected) mpChatScrollBy(state.anchor.row.getBoundingClientRect().top - upper - state.anchor.offset);
     state.anchor = null;
   }

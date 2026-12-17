@@ -369,6 +369,7 @@ async function run(browser, url, colorScheme) {
       }
       await p.evaluate(()=>{const root=MPChat.scrollRoot(); (root===document.scrollingElement?window:root).scrollBy({top:-375,behavior:'instant'});});
       await flush();
+      assert.ok(await p.evaluate(()=>!MPChat.isNearLatest()),'opening geometry must not undo the immediate scroll away from Globe latest');
       const globeReading=(await bounds('globe-12')).top;
       const g=sample(keyboardOpen?'globe-unread-typing':'globe-unread-scroll');
       await send({t:'msg',m:g});
