@@ -3186,7 +3186,6 @@
        phase on viewport events (not after a debounce that can miss a quick open/close).
        Release stale focus only after the viewport is full again, never while typing. */
     var keyboardCloseTimer=0, keyboardDismiss=0, keyboardOpening=0, keepKeyboardUntil=0, lastSendPointer=-Infinity;
-    var pendingChatPlus=null;
     function ownsKeyboardMotion() {
       return iosAccessory && vv?.scale === 1 && composerVisible() && c.matches(".dmx-thread,.dmx-room");
     }
@@ -3254,18 +3253,6 @@
         settleChatDock();
       }
       qe();
-      if (pendingChatPlus) {
-        var attachmentMenu = pendingChatPlus;
-        // Release the transcript and restore its anchor before the menu
-        // captures the document's resting scroll position.
-        requestAnimationFrame(function () {
-          if (pendingChatPlus !== attachmentMenu) return;
-          pendingChatPlus = null;
-          if (restore && ownsKeyboardMotion() && !composerFocused() && !mpKeyboardHistory &&
-              attachmentMenu.lane === getComposerLane() && keyboardGap() <= 8 &&
-              Math.abs(fixedOrigin.getBoundingClientRect().top) <= 2) attachmentMenu.open();
-        });
-      }
     }
     var vv = window.visualViewport, dockSettleTimer = 0, dockHold = false, dockPin = false, dockClosingAt = 0, dockRestSamples = 0, chatPanel = a.closest("#journal");
     var iosAccessory = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -3370,7 +3357,7 @@
       }, dockClosingAt && performance.now() - dockClosingAt > 100 ? 90 : 180);
     }
     function releaseHiddenComposer() {
-      if (!composerVisible()) { pendingChatPlus=null; cancelKeyboardOpening(); keyboardTopBar(false); }
+      if (!composerVisible()) { cancelKeyboardOpening(); keyboardTopBar(false); }
       if (!composerVisible() && document.activeElement === a) {
         keepKeyboardUntil = 0;
         lastSendPointer = -Infinity;
@@ -3455,7 +3442,6 @@
     }
     rememberKeyboardFrame();
     a.addEventListener("focus", function () {
-      pendingChatPlus=null;
       topBarKeyboardPeak=topBarKeyboardGap=0;
       keyboardTopBar(false);
       clearTimeout(keyboardDismiss); keyboardDismiss = 0;
@@ -3502,7 +3488,6 @@
     if (chatPanel) composerVisibilityObserver.observe(chatPanel, {attributes:true,attributeFilter:["class"]});
     composerVisibilityObserver.observe(c, {attributes:true,attributeFilter:["class"]});
     kbWatch.signal.addEventListener("abort", function () {
-      pendingChatPlus=null;
       composerVisibilityObserver.disconnect();
       keyboardResize && keyboardResize.disconnect();
       mpKeyboardScrollClose(false);
@@ -3620,7 +3605,6 @@
       if (!a.isConnected) return;
       var to = getComposerLane();
       if (to === composerLane) return;
-      pendingChatPlus=null;
       var replyId = mpReplyDraft;
       if (replyId) setComposerReply(null, true);
       document.dispatchEvent(new Event("mp-chat-composer-leaving"));
@@ -4017,25 +4001,13 @@
       queueChatMedia(files, composerEpoch);
     });
     (g && f && (function () {
-        g.addEventListener("pointerdown",function (ev) {
-          if (ownsKeyboardMotion() && mpKeyboardHistory && composerFocused()) ev.preventDefault();
-        },{signal:kbWatch.signal});
-        document.addEventListener("pointerdown",function (ev) {
-          if (pendingChatPlus && !g.contains(ev.target)) pendingChatPlus=null;
-        },{capture:true,signal:kbWatch.signal});
-        document.addEventListener("keydown",function (ev) {
-          if (ev.key === "Escape") pendingChatPlus=null;
-        },{capture:true,signal:kbWatch.signal});
+        // Prevent compatibility mouse focus without canceling the touch/pointer
+        // gesture: WebKit must still deliver the tap's click.
+        g.addEventListener("mousedown", function (ev) {
+          if (ev.button === 0 && composerFocused()) ev.preventDefault();
+        }, {signal:kbWatch.signal});
         g.addEventListener("click", function (ev) {
           ev.stopPropagation();
-          if (pendingChatPlus) { pendingChatPlus=null; return; }
-          if (ownsKeyboardMotion() && mpKeyboardHistory) {
-            // Native dismissal finishes before the menu takes its own
-            // scroll lock, which must never capture a moving viewport.
-            pendingChatPlus={lane:getComposerLane(),open:openPlus};
-            if (composerFocused()) a.blur();
-            return;
-          }
           openPlus();
         });
         function openPlus() {
@@ -4046,7 +4018,7 @@
             var mm = m;
             g.classList.remove("is-open"); g.setAttribute("aria-expanded", "false");
             document.removeEventListener("pointerdown", out, !0); document.removeEventListener("keydown", esc, !0); window.removeEventListener("hashchange", close);
-            mpScrollUnlock();
+            if (mpLock?.m === mm) mpScrollUnlock();
             if (mm && mm._dispose) mm._dispose();
             if (!mm || mm.classList.contains("is-out")) return;
             var moving = mm.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -4062,7 +4034,7 @@
             exit.finished.then(function () { mm.remove(); }, function () { mm.remove(); });
           }
           function out(e) { if (!e.target.closest(".chat-plus-menu,.chat-plus,.fm-cf-back,.fm-toast")) close(); }
-          function esc(e) { if (e.key === "Escape") { e.preventDefault(); if (m && m._esc && m._esc()) return; close(); g.focus(); } }
+          function esc(e) { if (e.key === "Escape") { e.preventDefault(); if (m && m._esc && m._esc()) return; var typing = composerFocused(); close(); if (!typing) g.focus({preventScroll:true}); } }
           if (m && !m.classList.contains("is-out")) return m._close ? m._close() : close();
           if (m) m.remove();
           var ico = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -4096,7 +4068,9 @@
           }
           fillPlus(); m._rebuildPlus = fillPlus;
           row.appendChild(m); window.MPFM && MPFM.updateMenuStatus && MPFM.updateMenuStatus(); g.classList.add("is-open"); g.setAttribute("aria-expanded", "true");
-          mpScrollLock(m);
+          // While the keyboard owns the viewport, the launcher follows the
+          // composer without taking over the document or its scroll anchor.
+          if (!composerFocused() && !mpKeyboardHistory) mpScrollLock(m);
           if (m.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
             var anchor = g.getBoundingClientRect(), panel = m.getBoundingClientRect();
             m.style.transformOrigin = (anchor.left + anchor.width / 2 - panel.left) + "px " +

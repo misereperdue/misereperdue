@@ -340,40 +340,36 @@ async function run(browser, url, colorScheme) {
     }
     await keyboardFrame(0);
     await p.waitForFunction(()=>!document.activeElement.matches('#journal .chat-inputbar textarea'));
-    // Tapping + used to focus the button and open a second scroll lock
-    // while iOS was still closing the keyboard. Reproduce that overlap.
     const plus=p.locator('#chat>.chat-inputrow>.chat-plus');
     const menu=p.locator('#chat>.chat-inputrow>.chat-plus-launch.is-in');
     await input.focus();
-    const plusBefore=await keyboardFrame(475);
-    await p.evaluate(()=>{
-      window.plusScrollWrites=[];
-      const native=window.scrollTo;
-      window.scrollTo=function(...args){plusScrollWrites.push(args); return native.apply(this,args);};
-    });
+    await keyboardFrame(475);
+    const beforeTap=await p.evaluate(()=>({root:MPChat.scrollRoot().scrollTop,page:scrollY}));
     await plus.tap();
-    assert.ok(!(await input.evaluate(el=>document.activeElement===el)),
-      'Plus intentionally dismisses the keyboard without leaving the input focused');
-    assert.equal(await menu.count(),0,'Plus must wait for the native keyboard before opening a second overlay');
-    assert.equal(await p.evaluate(()=>window.mpScrollLockState()),null,'Plus must not freeze an in-flight viewport');
-    const plusFrames=await keyboardFrames([[580,0,0],[720,0,0],[844,300,300]]);
-    assert.ok(plusFrames.every(frame=>frame.history && frame.doc===plusBefore.doc &&
-      Math.abs(frame.header.top-plusBefore.header.top)<=2),'Plus must not pull the top bar down: '+JSON.stringify(plusFrames));
-    assert.deepEqual(await p.evaluate(()=>plusScrollWrites),[],'Plus must not write root scroll before native settle');
-    assert.equal(await menu.count(),0,'Even full height with a stale origin is not settled');
-    await keyboardFrame(0);
-    await menu.waitFor();
-    assert.ok(await p.evaluate(()=>!!window.mpScrollLockState()),'the open menu owns its ordinary scroll lock only after native settle');
-    await plus.tap();
+    await menu.waitFor({timeout:1800});
+    assert.equal(await input.evaluate(e=>document.activeElement===e),true,'Plus keeps the composer and keyboard active');
+    assert.equal(await p.evaluate(()=>mpScrollLockState()),null,'Plus does not capture native viewport or page scroll');
+    await p.waitForFunction(()=>{
+      const panel=document.querySelector('.chat-plus-launch.is-in');
+      const r=panel?.getBoundingClientRect(), composer=document.querySelector('.chat-inputrow').getBoundingClientRect();
+      return r && r.height>=panel.offsetHeight-2 && r.bottom<=composer.top+1;
+    },null,{timeout:3000});
+    const panelBounds=await menu.evaluate(e=>({top:e.getBoundingClientRect().top,bottom:e.getBoundingClientRect().bottom,composer:document.querySelector('.chat-inputrow').getBoundingClientRect().top}));
+    assert.ok(panelBounds.top>=0 && panelBounds.bottom<=panelBounds.composer+1,JSON.stringify(panelBounds));
+    assert.deepEqual(await p.evaluate(()=>({root:MPChat.scrollRoot().scrollTop,page:scrollY})),beforeTap);
+    await plus.tap();await menu.waitFor({state:'detached'});
+    assert.equal(await input.evaluate(e=>document.activeElement===e),true,'toggle closes without hiding keyboard');
+    await plus.tap();await menu.waitFor();await input.press('Escape');await menu.waitFor({state:'detached'});
+    assert.equal(await input.evaluate(e=>document.activeElement===e),true,'Escape preserves composer');
+    await plus.tap();await menu.waitFor();
+    const chooser=p.waitForEvent('filechooser');
+    await menu.getByRole('menuitem',{name:'Add media'}).tap();
+    assert.ok(await chooser,'media action still opens file picker');
     await menu.waitFor({state:'detached'});
-    // Focusing the composer again cancels a queued Plus menu.
-    await input.focus(); await keyboardFrame(475);
-    await plus.tap(); await keyboardFrame(635);
-    await input.focus(); await keyboardFrame(475);
-    assert.equal(await menu.count(),0);
-    await input.blur(); await keyboardFrame(0);
-    await flush();
-    assert.equal(await menu.count(),0,'a canceled Plus request must not open on the next dismissal');
+    await input.blur();await keyboardFrame(0);
+    await p.waitForFunction(()=>MPChat.scrollRoot()===document.scrollingElement);
+    await plus.tap();await menu.waitFor();assert.ok(await p.evaluate(()=>!!mpScrollLockState()));
+    await plus.tap();await menu.waitFor({state:'detached'});assert.equal(await p.evaluate(()=>mpScrollLockState()),null);
     // Re-open before the native dismissal finishes; the obsolete close must not win.
     await input.focus();
     const reopenedBefore=await keyboardFrame(475);
