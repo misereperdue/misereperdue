@@ -157,7 +157,7 @@ const server=http.createServer((req,res)=>{
    await panel.waitFor({state:"hidden"});
    await page.evaluate(()=>{const p=FeedTest.textBox("Look :mp_cn::mp_yorkdale::mp_pyrex: @sample #city","sample",{});document.getElementById("feed-root").append(p);});
    await page.waitForFunction(()=>document.querySelectorAll(".fd-text .mp-ep-art-fit").length===3);
-   assert.match(await page.locator('.fd-text .mp-ep-art-fit[aria-label="Pyrex glass measuring cup"]').evaluate(el=>el.style.backgroundImage),/art-5\.webp\?v=2/);
+   assert.match(await page.locator('.fd-text .mp-ep-art-fit[aria-label="Pyrex glass measuring cup"]').evaluate(el=>el.style.backgroundImage),/art-5\.webp\?v=3/);
    assert.equal(await page.locator(".fd-text .fd-at").textContent(),"@sample");assert.equal(await page.locator(".fd-text .fd-tag").textContent(),"#city");
    await input.fill(reply?"A caption":"");
    await page.getByRole("button",{name:"Add a GIF",exact:true}).click();

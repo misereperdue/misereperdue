@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the fixed v61 WebP atlases and native-input bitmap font from an ordered source ZIP plus optional appended PNGs.
 Requires Pillow and fontTools. The TSV order is a wire-format invariant.
-Use --append additions.zip to extend an already built pack without redrawing old glyphs.
+Use --append additions.zip or --replace revisions.zip to update only the supplied art.
 """
 import io
 import json
@@ -36,14 +36,15 @@ optics = []
 atlases = [Image.new("RGBA", (size*cols, size*cols)) for _ in range((len(rows)+per-1)//per)]
 args = sys.argv[1:]
 append = args[0] == "--append"
-if append:
+replace = args[0] == "--replace"
+if append or replace:
     args = args[1:]
 font = fb.font
 start = 0
-if append:
+if append or replace:
     previous = json.loads((base / "catalog.json").read_text())
     start = len(previous)
-    assert 0 < start < len(rows), "no new rows to append"
+    assert (0 < start < len(rows)) if append else (start == len(rows)), "catalog does not match the requested update"
     prefix = [[re.sub(r"[^a-z0-9]+", "_", row[0].lower()), *row[1:]] for row in rows[:start]]
     assert [row[:-1] for row in previous] == prefix, "existing catalog rows must stay in order"
     optics = [row[-1] for row in previous]
@@ -100,11 +101,20 @@ def center_of_ink(piece):
         return sum((i+.5)*v for i,v in enumerate(bins))/sum(bins) if sum(bins) else extent*.5
     return center(a.resize((a.width,1),Image.Resampling.BOX),a.width),center(a.resize((1,a.height),Image.Resampling.BOX),a.height)
 
+changed_pages = set()
 with ZipFile(args[0]) as z:
     extra = {Path(path).name: Path(path) for path in args[1:]}
-    entries = {r[0] + ".png" for r in rows[start:]}
-    assert set(z.namelist()).isdisjoint(extra) and (set(z.namelist()) | set(extra)) == entries, "wrong version of emoji pack"
-    for i, (file, label, category, aliases) in enumerate(rows[start:], start):
+    offered = set(z.namelist()) | set(extra)
+    entries = {r[0] + ".png" for r in rows}
+    assert set(z.namelist()).isdisjoint(extra)
+    if replace:
+        assert offered and offered <= entries, "replacement PNGs must have existing catalog filenames"
+        selection = [i for i, row in enumerate(rows) if row[0] + ".png" in offered]
+    else:
+        assert offered == {r[0] + ".png" for r in rows[start:]}, "wrong version of emoji pack"
+        selection = range(start, len(rows))
+    for i in selection:
+        file = rows[i][0]
         name=file+".png"
         art=Image.open(extra[name] if name in extra else io.BytesIO(z.read(name))).convert("RGBA")
         crop=optical_crop(art)
@@ -113,7 +123,7 @@ with ZipFile(args[0]) as z:
         # Keep proportions. Give lighter/thinner art slightly more room
         # than already-heavy circles like the tennis ball.
         lift=max(0,min(7,round(7*(.84-density)+8*(.75-ratio))))
-        tune={"LV-Belt":4,"Yankees":2,"Blue-Jays":2,"AP-Swatch":2,"Chanel-Ball":-2}.get(file,0)
+        tune={"LV-Belt":-2,"Yankees":2,"Blue-Jays":2,"AP-Swatch":2,"Chanel-Ball":-2}.get(file,0)
         for dim in (size,60):
             piece=crop.copy()
             target=2*min(55,52+lift//2+tune//2) if dim==size else min(57,48+lift+tune)
@@ -137,8 +147,14 @@ with ZipFile(args[0]) as z:
                 x0,y0,x1,y1=tile.getchannel("A").point(lambda v:255 if v>=40 else 0).getbbox()
                 # Store the visible footprint in normalized units. The inline renderer
                 # leaves a small optical margin and paints the original square tile.
-                optics.append([round(f/size,5) for f in (x1-x0,(x0+x1)/2,(y0+y1)/2)])
-                atlases[i//per].alpha_composite(tile,((entry%cols)*size,(entry//cols)*size))
+                geometry = [round(f/size,5) for f in (x1-x0,(x0+x1)/2,(y0+y1)/2)]
+                if replace:
+                    optics[i] = geometry
+                else:
+                    optics.append(geometry)
+                offset = ((entry%cols)*size,(entry//cols)*size)
+                atlases[i//per].paste(tile,offset)
+                changed_pages.add(i//per)
             else:
                 bits=io.BytesIO()
                 tile.save(bits, "PNG", optimize=True)
@@ -148,9 +164,9 @@ sbix.strikes={36:strike}
 font["sbix"]=sbix
 font.flavor="woff"
 font.save(base/"input.woff")
-for i in range(start//per,len(atlases)):
+for i in sorted(changed_pages):
     # Lossless for the existing partial page: its decoded pixels must survive.
-    options = {"lossless":True,"exact":True} if append and i == start//per and start % per else {"quality":92}
+    options = {"lossless":True,"exact":True} if replace or (append and i == start//per and start % per) else {"quality":92}
     atlases[i].save(base/("art-%d.webp"%i),"WEBP",method=6,**options)
 catalog=[[re.sub(r"[^a-z0-9]+","_",r[0].lower()),*r[1:],geometry] for r,geometry in zip(rows,optics)]
 (base/"catalog.json").write_text(json.dumps(catalog,ensure_ascii=False,separators=(",",":"))+"\n")

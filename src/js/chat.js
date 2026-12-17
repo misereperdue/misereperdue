@@ -2949,51 +2949,57 @@
     var r = 0,
       /* gap: the box sits 12px above the keyboard's top edge (the ⌃ ⌄ ✓ bar on an iPhone sits outside the visible
          area, so that edge is the bar's), the same as between the nav and the box */
-      KB = { shift: 0, rest: 18, gap: 12, t: 0, last: -1 };
+      KB = { shift: 0, room: 0, slide: 0, rest: 18, gap: 12, t: 0 };
     function kbRow() { return c.querySelector(".chat-inputrow"); }
     kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
     /* how far the box sits above its resting spot: the part of the screen hidden under the keyboard, plus a gap */
     function composerFocused() { return document.activeElement === a; }
-    function kbWant() {
+    function kbMeasure() {
       var v = window.visualViewport, row = kbRow();
-      if (!v || !row || !composerFocused()) return 0;
-      /* no on-screen keyboard (hardware keyboard, desktop) */
+      var rest = { shift: 0, room: 0, pan: 0 };
+      if (!v || !row || !composerFocused()) return rest;
       var full = Math.max(window.innerHeight, (window.screen && screen.height) || 0);
-      if (v.height > full - 150) return 0;
-      /* Measured on screen, not worked out from window sizes (per dc, Dec 6i: the box never moved on the iPhone, the
-         window numbers there don't add up the way they do elsewhere). The bottom edge of the area the box is pinned
-         to = the box's bottom on screen + its current CSS bottom (true mid-slide too); the keyboard's top edge (the
-         iOS bar over it included) = the visible area's bottom. The box sits KB.gap above that edge, the same gap as
-         between the nav and the box. */
+      if (v.height > full - 150) return rest; // hardware keyboard or desktop
       var r = row.getBoundingClientRect(), cb = parseFloat(getComputedStyle(row).bottom) || 0;
-      var edge = r.bottom + cb, kbTop = vvTop(v) + v.height;
-      // Standalone WebKit can report the shrunken innerHeight before its
-      // fixed layer has caught up. Leave the composer at rest only when the
-      // measured containing edge (not the window reading) meets the keyboard.
-      if (Math.abs(edge - kbTop) <= 2) return 0;
-      var w = Math.round(edge - kbTop + KB.gap - KB.rest);
-      w = Math.max(-KB.rest - 40, Math.min(w, full));
-      return Math.abs(w) <= 2 ? 0 : w;
-    }
-    function kbApply(shift, anim, followingKeyboard) {
-      var row = kbRow(), list = Le();
-      if (!row || !list || shift === KB.shift) return;
-      var pinned = Se();
-      KB.shift = shift;
-      var rm = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-      row.style.transform = "";
-      row.style.transition = anim && !rm ? "bottom 250ms cubic-bezier(.32,.72,0,1)" : "none";
-      row.style.bottom = shift ? Math.max(KB.rest + shift, -40) + "px" : "";
-      list.style.transition = "none";
-      list.style.transform = "";
-      list.style.setProperty("--kb-shift", shift + "px");
-      // During iOS dismissal, scrolling the root while WebKit is still panning
-      // can pin the app at the keyboard's old position. Settle the scroll first.
-      if (!followingKeyboard) {
-        if (pinned && !shift && iosAccessory && dockHold) dockPin = true;
-        else if (pinned && !replyFocusTimer) window.scrollTo(0, document.documentElement.scrollHeight);
+      // Undo our own paint-only offset before measuring the fixed layout edge.
+      var edge = r.bottom + cb - KB.slide, pan = vvTop(v);
+      function lift(hidden) {
+        if (Math.abs(hidden) <= 2) return 0;
+        var w = Math.round(hidden + KB.gap - KB.rest);
+        w = Math.max(-KB.rest - 40, Math.min(w, full));
+        return Math.abs(w) <= 2 ? 0 : w;
       }
-      window.MPDock && MPDock.kb && MPDock.kb();
+      // Physical keyboard depth determines transcript clearance. The visual
+      // viewport's vertical pan only moves fixed chrome, not the transcript.
+      return { shift: lift(edge - v.height - pan), room: Math.max(0, lift(edge - v.height)), pan: pan };
+    }
+    function kbApply(shift, anim, followingKeyboard, room) {
+      var row = kbRow(), list = Le();
+      if (!row || !list) return;
+      if (room == null) room = shift;
+      var slide = room - shift, roomChanged = room !== KB.room;
+      if (shift === KB.shift && !roomChanged && slide === KB.slide) return;
+      var pinned = !followingKeyboard && Se();
+      if (roomChanged) {
+        KB.room = room;
+        var rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        row.style.transition = anim && !rm ? "bottom 250ms cubic-bezier(.32,.72,0,1)" : "none";
+        row.style.bottom = room ? Math.max(KB.rest + room, -40) + "px" : "";
+        list.style.transition = "none";
+        list.style.setProperty("--kb-shift", room + "px");
+      }
+      KB.shift = shift;
+      if (slide !== KB.slide) {
+        KB.slide = slide;
+        row.style.translate = slide ? "0 " + slide + "px" : "";
+      }
+      // During iOS dismissal, scrolling the root while WebKit is still
+      // panning can pin the app at the keyboard's old position.
+      if (pinned) {
+        if (!shift && iosAccessory && dockHold) dockPin = true;
+        else if (!replyFocusTimer) window.scrollTo(0, document.documentElement.scrollHeight);
+      }
+      if (roomChanged) window.MPDock?.kb?.();
       qe();
     }
     function chatKeyboardPan(offset) {
@@ -3010,13 +3016,13 @@
       r ||
         (r = requestAnimationFrame(function () {
           r = 0;
-          var w = kbWant();
+          var geometry = kbMeasure(), w = geometry.shift;
           clearTimeout(KB.t);
           var follows = iosAccessory && vv?.scale === 1 && KB.seen && composerFocused();
           var settlingReply = replyFocusTimer && vv && replyFocusHeight - vv.height > 90;
           if (follows) {
-            chatKeyboardPan(vvTop(vv));
-            kbApply(w, false, true);
+            chatKeyboardPan(geometry.pan);
+            kbApply(w, false, true, geometry.room);
             mpReactViewportChanged();
             if (settlingReply || KB.pinOpening) KB.t = setTimeout(function () {
               if (document.activeElement !== a) return;
@@ -3030,10 +3036,9 @@
             return;
           }
           chatKeyboardPan(0);
-          if (w === KB.shift && !settlingReply) { KB.last = w; return; }
-          KB.last = w;
+          if (w === KB.shift && KB.room === w && !settlingReply) return;
           KB.t = setTimeout(function () {
-            if (kbWant() !== w) { i(); return; }
+            if (kbMeasure().shift !== w) { i(); return; }
             kbApply(w, !settlingReply);
             if (settlingReply) restoreReplyInput();
           }, 120);
