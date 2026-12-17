@@ -903,9 +903,10 @@ var MPShop = (function () {
     function activate() { if(!promptInstall(card))toggle(!card.open); }
     // A swipe followed immediately by a header tap can suppress its compatibility click.
     // Handle only steady touch taps here, while clicks still cover keyboard and mouse.
-    let headerTap = null, lastTouch = -Infinity;
+    let headerTap = null, lastTouch = null;
     summary.addEventListener("pointerdown",ev=>{
       if(ev.pointerType==="touch" && ev.isPrimary)headerTap={id:ev.pointerId,x:ev.clientX,y:ev.clientY};
+      else if(ev.pointerType!=="touch")lastTouch=null;
     },{passive:true});
     summary.addEventListener("pointercancel",()=>{headerTap=null;},{passive:true});
     summary.addEventListener("pointerup",ev=>{
@@ -913,13 +914,14 @@ var MPShop = (function () {
       const tap=headerTap;
       headerTap=null;
       if(Math.hypot(ev.clientX-tap.x,ev.clientY-tap.y)>8)return;
-      lastTouch=performance.now();
+      lastTouch={time:performance.now(),x:ev.clientX,y:ev.clientY};
       ev.preventDefault();
       activate();
     });
     summary.addEventListener("click",ev=>{
       ev.preventDefault();
-      if(ev.detail>0 && (!ev.pointerType || ev.pointerType==="touch") && performance.now()-lastTouch<450)return;
+      if(lastTouch && ev.detail>0 && performance.now()-lastTouch.time<450 &&
+          Math.hypot(ev.clientX-lastTouch.x,ev.clientY-lastTouch.y)<=8)return;
       activate();
     });
     dots.forEach((dot,index)=>dot.addEventListener("click",()=>{if(index!==page)go(index-page);}));
