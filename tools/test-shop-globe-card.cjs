@@ -47,7 +47,11 @@ try{for(const theme of ['light','dark']){
  await p.evaluate(()=>window.MPNav.show('forum'));await p.locator('#forum.on').waitFor();
  await p.waitForFunction(()=>document.querySelector('#mp-dock .nv-tab[data-view=forum]').getAttribute('aria-selected')==='true');
  assert.notEqual(await land(),resting,'selected icon still uses its own tone');
- const signIn=p.locator('#forum.on .fd-signup p');await signIn.waitFor();assert.equal(await signIn.innerText(),'Sign in to post, reply and save posts');
+ const signUp=p.locator('#forum.on .fd-signup');
+ await signUp.waitFor();
+ assert.equal(await signUp.locator('p').innerText(),'Sign up to post, reply, and use chat features');
+ assert.ok(await signUp.getByRole('button',{name:'Sign up',exact:true}).isVisible());
+ assert.ok(await signUp.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
  await p.evaluate(()=>window.MPNav.show('journal'));await p.locator('#journal.on').waitFor();
  await p.evaluate(()=>window.MPNav.show('shop'));await p.locator('#shop.on').waitFor();
  assert.equal(await card.count(),0);

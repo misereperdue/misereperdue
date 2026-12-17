@@ -1171,8 +1171,8 @@
       return guest;
     }
     if (!u) {
-      var so = el("div", "fd-signup mp-cd-box", "<div><b>Join the conversation</b><p>Sign in to post, reply and save posts</p></div>");
-      var b = btn("fd-btn", "Sign in"); b.addEventListener("click", signIn); so.appendChild(b);
+      var so = el("div", "fd-signup mp-cd-box", "<div><b>Join the conversation</b><p>Sign up to post, reply, and use chat features</p></div>");
+      var b = btn("fd-btn", "Sign up"); b.addEventListener("click", signIn); so.appendChild(b);
       return so;
     }
     var maxPh = opts.reply ? 1 : 4, maxLen = opts.reply ? 500 : 1000;
