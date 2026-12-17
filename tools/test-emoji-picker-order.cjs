@@ -26,16 +26,26 @@ test("related cars, keys, belts, watches and cigars occupy consecutive picker sl
   adjacent(ids("Jewelry"),"ap_swatch","richard_mille","royal_oak");
   adjacent(ids("Lifestyles"),"honey_bourbon","russian_cream");
 });
-test("the active pack has exactly 126 selectable items and retains the retired indices",()=>{
+test("the active pack has exactly 143 selectable items and retains the retired indices",()=>{
   const categories=new Set(catalog.map(x=>x.category));
   for(const category of categories){
     const displayed=Array.from(order(catalog,category));
     const expected=catalog.filter(x=>x.category===category&&!["king_von_no_smoke","birkin"].includes(x.id));
     assert.deepEqual(displayed.slice().sort((a,b)=>a.index-b.index),expected);
   }
-  assert.equal([...categories].flatMap(category=>Array.from(order(catalog,category))).length,126);
+  assert.equal([...categories].flatMap(category=>Array.from(order(catalog,category))).length,143);
   assert.equal(catalog.find(x=>x.id==="king_von_no_smoke").index,69);
   assert.equal(catalog.find(x=>x.id==="toronto_police_cruiser").index,61);
   const next={id:"future_car",category:"Vehicles",index:catalog.length};
   assert.equal(order([...catalog,next],"Vehicles").at(-1),next);
+});
+
+test("the new pack keeps Toronto venues, bottled waters and travel bags together",()=>{
+  const ids=category=>order(catalog,category).map(x=>x.id);
+  adjacent(ids("City & Sport"),"rogers","scotiabank_arena","toronto_sign");
+  adjacent(ids("Drink"),"fiji","evian","voss");
+  adjacent(ids("Style"),"lv_keepall","rimowa_silver");
+  assert.ok(ids("City & Sport").includes("misery_2027"));
+  assert.equal(catalog.some(x=>x.id.includes("pearson")),false);
+  assert.equal(new Set(catalog.map(x=>x.id)).size,catalog.length);
 });

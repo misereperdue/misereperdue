@@ -127,7 +127,8 @@ const server=http.createServer((req,res)=>{
    assert.equal(await panel.locator('[data-category="All"],[data-section="All"]').count(),0);
 
    await panel.locator('[data-section="Style"] [data-emoji]').first().waitFor({state:"attached"});
-   assert.equal(await panel.locator('.mp-ep-section:not([data-section="Recents"]) [data-emoji]').count(),126);
+   assert.equal(await panel.locator('.mp-ep-section:not([data-section="Recents"]) [data-emoji]').count(),143);
+   assert.equal(await panel.locator('[data-section="City & Sport"] [data-emoji="misery_2027"]').count(),1);
    assert.equal(await panel.locator('[data-emoji="king_von_no_smoke"],[data-emoji="birkin"]').count(),0,"retired art is omitted even from saved Recents");
    assert.deepEqual(await panel.locator('[data-section="Style"] [data-emoji]').evaluateAll(nodes=>nodes.slice(0,5).map(n=>n.dataset.emoji)),
       ['lv_belt','chanel_belt','fendi_belt','ferragamo_belt','gucci_belt'],'Globe posts and replies share the grouped emoji order');
