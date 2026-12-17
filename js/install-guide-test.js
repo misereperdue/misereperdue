@@ -27,7 +27,9 @@
   const css = document.createElement("style");
   css.textContent = `
     html body #shop-grid .st-install[open] { padding-block: 0 5px; }
-    html body #shop-grid .st-install[open] .a2hs { min-height: 44px; padding-block: 5px; }
+    html body #shop-grid .st-install[open] .a2hs { min-height: 70px; padding-block: 5px; gap: 12px; }
+    .st-install[open] .a2hs-ico { width: 60px; height: 60px; flex: 0 0 60px; }
+    .st-install[open] .a2hs-ico img { display: block; width: 60px; height: 60px; border-radius: 13px; }
     .st-guide { padding-top: 0; }
     .st-guide-art { height: 116px; justify-items: center; transition: height 220ms cubic-bezier(.24,.72,.27,1); }
     .st-guide-art[data-step="1"] { height: 62px; }
