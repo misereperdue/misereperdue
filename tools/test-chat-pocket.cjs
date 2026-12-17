@@ -444,7 +444,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    await image.decode();
    return {version:new URL(image.src).searchParams.get('v'),pixels:image.naturalWidth,css:el.offsetWidth};
  });
- assert.deepEqual(swatch,{version:'5',pixels:448,css:36},'picker uses the sharper atlas without resizing the tile');
+ assert.deepEqual(swatch,{version:'6',pixels:448,css:36},'picker uses the sharper atlas without resizing the tile');
  const layout=await panel.evaluate(e=>({blur:getComputedStyle(e).backdropFilter,rows:getComputedStyle(e.querySelector('.mp-ep-section')).gridTemplateRows}));
  assert.equal(layout.blur,'none','no live re-blur on the animating WebKit surface');
  assert.equal(layout.rows,'46px 46px','picker separates the two rows without shrinking the art');

@@ -137,7 +137,11 @@ if((mode==='classic'&&reply)||process.env.MP_TEST_REC_PAN){
  const readPan=()=>p.evaluate(()=>{
   const bounds=sel=>document.querySelector(sel).getBoundingClientRect();
   const top=Math.max(0,Math.min(visualViewport.offsetTop,innerHeight-visualViewport.height));
-  return {header:bounds('.dmx-room-nav').top-top,gap:top+visualViewport.height-bounds('.chat-inputrow').bottom,page:scrollY,focus:document.activeElement.tagName};
+  const list=document.querySelector('#chat>.chat-msgs');
+  const row=document.querySelector('.chat-inputrow');
+  return {header:bounds('.dmx-room-nav').top-top,gap:top+visualViewport.height-bounds('.chat-inputrow').bottom,
+   page:scrollY,focus:document.activeElement.tagName,room:document.scrollingElement.scrollHeight,
+   padding:getComputedStyle(list).paddingBottom,layoutBottom:row.style.bottom};
  });
  const anchor=await readPan();
  for(const offset of [120,165,70,0]){
@@ -148,6 +152,9 @@ if((mode==='classic'&&reply)||process.env.MP_TEST_REC_PAN){
   assert.ok(Math.abs(curr.header-anchor.header)<=2,'room header stays visibly fixed: '+JSON.stringify(curr));
   assert.equal(curr.page,anchor.page,'native pan must not trigger extra root scrolling');
   assert.equal(curr.focus,'TEXTAREA');
+  assert.equal(curr.room,anchor.room,'native pan must not resize chat scroll history');
+  assert.equal(curr.padding,anchor.padding,'native pan must not change transcript clearance');
+  assert.equal(curr.layoutBottom,anchor.layoutBottom,'only the visual composer layer moves during native pan');
  }
 }
 assert.equal(await p.locator('.chat-inputbar textarea').getAttribute('data-reply-focus-parked'),null,'field is restored after the viewport settles');
