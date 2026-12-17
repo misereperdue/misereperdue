@@ -24,11 +24,11 @@
   const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   function catalog() {
     if (ready) return ready;
-    ready=fetch(BASE+"catalog.json?v=76").then(r=>{
+    ready=fetch(BASE+"catalog.json?v=77").then(r=>{
       if(!r.ok)throw Error("emoji catalog");
       return r.json();
     }).then(data=>{
-      items=data.map(([id,name,category],index)=>({id,name,category,index}));
+      items=data.map(([id,name,category,,optics],index)=>({id,name,category,optics,index}));
       ids=new Map(items.map(k=>[k.id,k]));
       return items;
     }).catch(()=>{ready=null;return null;});
@@ -42,7 +42,7 @@
   function loadColorFont(input) {
     if(fontState)return fontState.then(active=>{if(active)input.classList.add("mp-ep-font");return active;});
     if(!window.FontFace||!document.fonts)return Promise.resolve(false);
-    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=8") format("woff")');
+    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=9") format("woff")');
     fontState=face.load().then(f=>{
       document.fonts.add(f);
       // Some desktop engines load the outline table but ignore sbix. A color
@@ -64,9 +64,16 @@
     return fontState;
   }
   const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(["5","6","5","7","8"][i]||"8");
-  function art(item) {
+  function art(item,fit=false) {
     const span=document.createElement("span"), cell=item.index%16;
     span.className="mp-ep-art";
+    if(fit&&item.optics){
+      const [width,x,y]=item.optics;
+      span.classList.add("mp-ep-art-fit");
+      span.style.setProperty("--ep-advance",width+.115);
+      span.style.setProperty("--ep-center-x",x);
+      span.style.setProperty("--ep-center-y",y);
+    }
     span.setAttribute("role","img");
     span.setAttribute("aria-label",item.name);
     span.title=item.name;
@@ -90,7 +97,7 @@
       while((m=tokenRE.exec(str))){
         const item=ids.get(m[1]);
         if(!item)continue;
-        fragment.append(str.slice(prev,m.index),art(item));
+        fragment.append(str.slice(prev,m.index),art(item,!!t.parentElement.closest(".chat-bubble .chat-text")));
         prev=m.index+m[0].length;
       }
       if(prev) t.replaceWith(fragment,str.slice(prev));

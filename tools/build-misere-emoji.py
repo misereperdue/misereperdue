@@ -31,6 +31,7 @@ fb.setupOS2(sTypoAscender=820, sTypoDescender=-180, usWinAscent=820, usWinDescen
 fb.setupPost()
 sbix = newTable("sbix")
 strike = Strike(ppem=36, resolution=72)
+optics = []
 atlases = [Image.new("RGBA", (size*cols, size*cols)) for _ in range((len(rows)+per-1)//per)]
 # v61 optics: the belt in particular contained transparent outliers around
 # the real art. Measure the substantial ink, while keeping a soft margin so
@@ -86,18 +87,24 @@ with ZipFile(sys.argv[1]) as z:
             piece.thumbnail((target,target),Image.Resampling.LANCZOS)
             cx,cy=center_of_ink(piece)
             if dim!=size:
-                span=max(49,piece.width+9)
+                # Narrow glyphs should not reserve the same advance as a wide car.
+                span=piece.width+9
                 fb.font["hmtx"].metrics[ne[i+1]]=(round(span*1000/36),0)
                 tile=Image.new("RGBA",(span,piece.height))
                 tile.alpha_composite(piece,(max(0,min(span-piece.width,round(span*.5-cx))),0))
-                # The optical middle (not the PNG canvas) meets the
-                # native emoji center just above the text baseline.
-                baseline=round(13-(piece.height-cy))
+                visible=piece.getchannel("A").point(lambda v:255 if v>=40 else 0).getbbox()
+                mid_y=(visible[1]+visible[3])/2 if visible else piece.height/2
+                # Align the visible artwork, not its transparent canvas, to the native row.
+                baseline=round(13-(piece.height-mid_y))
             else:
                 tile=Image.new("RGBA",(dim,dim))
                 tile.alpha_composite(piece,(max(0,min(dim-piece.width,round(dim*.5-cx))),max(0,min(dim-piece.height,round(dim*.5-cy)))))
             if dim==size:
                 entry=i%per
+                x0,y0,x1,y1=tile.getchannel("A").point(lambda v:255 if v>=40 else 0).getbbox()
+                # Store the visible footprint in normalized units. The inline renderer
+                # leaves a small optical margin and paints the original square tile.
+                optics.append([round(f/size,5) for f in (x1-x0,(x0+x1)/2,(y0+y1)/2)])
                 atlases[i//per].alpha_composite(tile,((entry%cols)*size,(entry//cols)*size))
             else:
                 bits=io.BytesIO()
@@ -110,5 +117,5 @@ fb.font.flavor="woff"
 fb.save(base/"input.woff")
 for i,atlas in enumerate(atlases):
     atlas.save(base/("art-%d.webp"%i),"WEBP",quality=92,method=6)
-catalog=[[re.sub(r"[^a-z0-9]+","_",r[0].lower()),*r[1:]] for r in rows]
+catalog=[[re.sub(r"[^a-z0-9]+","_",r[0].lower()),*r[1:],geometry] for r,geometry in zip(rows,optics)]
 (base/"catalog.json").write_text(json.dumps(catalog,ensure_ascii=False,separators=(",",":"))+"\n")
