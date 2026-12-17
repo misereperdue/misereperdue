@@ -485,7 +485,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    await image.decode();
    return {version:new URL(image.src).searchParams.get('v'),pixels:image.naturalWidth,css:el.offsetWidth};
  });
- assert.deepEqual(swatch,{version:'6',pixels:448,css:36},'picker uses the sharper atlas without resizing the tile');
+ assert.deepEqual(swatch,{version:'7',pixels:448,css:36},'picker uses the sharper atlas without resizing the tile');
  const layout=await panel.evaluate(e=>({blur:getComputedStyle(e).backdropFilter,rows:getComputedStyle(e.querySelector('.mp-ep-section')).gridTemplateRows}));
  assert.equal(layout.blur,'none','no live re-blur on the animating WebKit surface');
  assert.equal(layout.rows,'46px 46px','picker separates the two rows without shrinking the art');
@@ -499,7 +499,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  const garage=panel.getByRole('button',{name:'Vehicles',exact:true});
  await garage.click();
  const garageTiles=panel.locator('.mp-ep-section[data-section="Vehicles"] [data-emoji]');
- assert.equal(await garageTiles.count(),16);
+ assert.equal(await garageTiles.count(),21);
  const keyTypes=['maybach_key','bmw_key','porsche_key','range_rover_key','rolls_royce_key','bentley_key'];
  for(const k of keyTypes)assert.equal(await garageTiles.filter({has:p.locator('.mp-ep-art')}).evaluateAll((items,id)=>items.filter(e=>e.dataset.emoji===id).length,k),1);
  assert.equal(await p.evaluate(()=>window.MPChatEmoji.encode(String.fromCharCode(0xe14c,0xe14d,0xe14e,0xe14f,0xe150,0xe151))),
