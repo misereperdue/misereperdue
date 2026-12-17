@@ -7,14 +7,33 @@
   const globeMounts=new Map();
   // The keyboard face uses transparent cutouts rather than hard-coded background colors.
   function face(id) {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="'+id+'"><rect width="24" height="24" fill="white"/><ellipse cx="8.35" cy="9.2" rx="1.35" ry="1.62" fill="black"/><ellipse cx="15.65" cy="9.2" rx="1.35" ry="1.62" fill="black"/><path class="mp-ep-mouth" fill="black"/><path class="mp-ep-teeth" fill="none" stroke="white" stroke-width="1.04" stroke-linecap="round" d="M5.5 14.4Q12 16.8 18.5 14.4"/></mask></defs><circle cx="12" cy="12" r="11.65" fill="currentColor" mask="url(#'+id+')"/></svg>';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="'+id+'"><rect width="24" height="24" fill="white"/><g class="mp-ep-eyes" fill="black"><ellipse cx="8.32" cy="9.22" rx="1.38" ry="1.57"/><ellipse cx="15.68" cy="9.22" rx="1.38" ry="1.57"/></g><path class="mp-ep-happy-eyes" d="M6.35 10C7.3 7.1 9.36 7.1 10.3 10 M13.7 10C14.64 7.1 16.7 7.1 17.65 10" fill="none" stroke="black" stroke-width="1.45" stroke-linecap="round"/><path class="mp-ep-mouth" fill="black"/><path class="mp-ep-teeth" fill="none" stroke="white" stroke-width="1.1" stroke-linecap="round" d="M5.55 14.55Q12 16.95 18.45 14.55"/></mask></defs><circle cx="12" cy="12" r="11.65" fill="currentColor" mask="url(#'+id+')"/></svg>';
   }
-  const flatMouth=[6.2,15,9,15,15,15,17.8,15,17.8,15.3,17.8,15.8,17.5,16,15,16,9,16,6.5,16,6.2,15.8,6.2,15.3,6.2,15];
-  const smileMouth=[4.15,13,7,14.7,17,14.7,19.85,13,20,16,16,20.1,12,20.1,8,20.1,4,16,4.15,13,4.15,13,4.15,13,4.15,13];
+  const smileMouth=[4.1,13,7.7,14.2,16.3,14.2,19.9,13,19.9,16.4,16.35,20.15,12,20.15,7.65,20.15,4.1,16.4,4.1,13,4.1,13,4.1,13,4.1,13];
+  const excitedMouth=[3.7,12.75,7.7,12.8,16.3,12.8,20.3,12.75,20.3,17.2,16.45,21.1,12,21.1,7.55,21.1,3.7,17.2,3.7,12.75,3.7,12.75,3.7,12.75,3.7,12.75];
   function mouthPath(a){return "M"+a.slice(0,2).join(" ")+"C"+a.slice(2,8).join(" ")+"C"+a.slice(8,14).join(" ")+"C"+a.slice(14,20).join(" ")+"C"+a.slice(20,26).join(" ")+"Z";}
   function paintFace(button,x){
-    button.querySelector(".mp-ep-mouth").setAttribute("d",mouthPath(flatMouth.map((v,i)=>v+(smileMouth[i]-v)*x)));
-    button.querySelector(".mp-ep-teeth").style.opacity=Math.max(0,(x-.77)/.23);
+    button.querySelector(".mp-ep-mouth").setAttribute("d",mouthPath(smileMouth.map((v,i)=>v+(excitedMouth[i]-v)*x)));
+    button.querySelector(".mp-ep-teeth").style.opacity=1;
+    button.querySelector(".mp-ep-teeth").setAttribute("d","M5.55 "+(14.55-x*.28)+"Q12 "+(16.95-x*1.75)+" 18.45 "+(14.55-x*.28));
+    button.querySelector(".mp-ep-eyes").style.opacity=1-x;
+    button.querySelector(".mp-ep-happy-eyes").style.opacity=x;
+  }
+  const confettiVectors=[[-17,-12,-64],[-7,-19,52],[6,-20,109],[16,-13,-96],[19,2,87],[10,12,76],[-12,11,-106],[-19,1,45]];
+  function confetti(button){
+    button.querySelector(".mp-ep-confetti")?.remove();
+    const spray=document.createElement("span");spray.className="mp-ep-confetti";spray.setAttribute("aria-hidden","true");
+    button.append(spray);
+    const particles=confettiVectors.map(([x,y,angle],i)=>{
+      const fleck=document.createElement("i");spray.append(fleck);
+      return fleck.animate([
+        {transform:"translate(0,0) scale(.35)",opacity:0},
+        {transform:"translate("+x*.56+"px,"+y*.63+"px) rotate("+angle*.35+"deg) scale(1)",opacity:1,offset:.23},
+        {transform:"translate("+x+"px,"+y+"px) rotate("+angle+"deg) scale(.72)",opacity:.85,offset:.67},
+        {transform:"translate("+x*1.12+"px,"+(y+6)+"px) rotate("+angle*1.35+"deg) scale(.45)",opacity:0}
+      ],{duration:460+i%3*35,delay:i%2*14,easing:"cubic-bezier(.19,.64,.35,1)",fill:"both"}).finished;
+    });
+    Promise.allSettled(particles).then(()=>spray.remove());
   }
   // RGI sequences count as a single emoji, including flags, skin tones and families.
   let emojiMessage, graphemes;
@@ -371,9 +390,12 @@
         (e.button==null||e.button===0)&&e.cancelable)e.preventDefault();
     }
     function togglePocket() {
-      if(!reduced()&&button.firstElementChild.animate)button.firstElementChild.animate(
-        [{transform:"scale(1)"},{transform:"scale(.88)",offset:.18},{transform:"scale(1.16)",offset:.54},{transform:"scale(1)"}],
-        {duration:310,easing:"cubic-bezier(.24,.7,.29,1)"});
+      if(!reduced()&&button.firstElementChild.animate){
+        button.firstElementChild.animate(
+          [{transform:"scale(1)"},{transform:"scale(.88)",offset:.18},{transform:"scale(1.19)",offset:.54},{transform:"scale(1)"}],
+          {duration:310,easing:"cubic-bezier(.24,.7,.29,1)"});
+        confetti(button);
+      }
       set(!opened);
     }
     let touch, lastHandledTouch=-Infinity;

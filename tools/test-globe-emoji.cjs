@@ -20,22 +20,37 @@ const server=http.createServer((req,res)=>{
  const browser=await engine.launch(process.env.MP_CHROME?{executablePath:process.env.MP_CHROME,args:["--no-sandbox"]}:{});
  try{
  for(const theme of ["dark","light"]){
-  const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true});
+  const reduced=!!process.env.MP_REDUCE;
+  const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,reducedMotion:reduced?"reduce":"no-preference"});
   page.setDefaultTimeout(4500);const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.dismiss());
   await page.goto("http://127.0.0.1:"+server.address().port+"/fixture");await page.evaluate(t=>{document.documentElement.dataset.theme=t;},theme);
   for(const reply of [false,true]){
    await page.evaluate(r=>{localStorage.setItem("mp-emoji-recents-v61",'["cn","yorkdale"]');build(r);},reply);
    const input=page.locator(".fd-c-text"),trigger=page.getByRole("button",{name:"Custom emoji",exact:true}), send=page.locator(".fd-c-post");
-   if(!reply){await trigger.click();await page.keyboard.press("Escape");}
+   if(!reply){await trigger.click();await page.keyboard.press("Escape");await page.locator(".fd-compose .mp-ep-panel").waitFor({state:"hidden"});}
    await input.focus();
    const mouth=trigger.locator(".mp-ep-mouth");
-   const flat=await mouth.getAttribute("d");
-   assert.ok(flat&&!flat.includes("NaN"));
+   await trigger.locator(".mp-ep-teeth").evaluate(el=>{if(Number(el.style.opacity)<.95)throw Error("Closed face must be smiling");});
+   const normal=await mouth.getAttribute("d");
+   assert.ok(normal&&!normal.includes("NaN"));
+   const media=page.getByRole("button",{name:reply?"Add a photo or video":"Add photos or videos",exact:true});
+   const geometry=await trigger.evaluate((button,selector)=>{
+     const icon=button.querySelector("svg"),other=document.querySelector(selector).querySelector("svg");
+     const a=icon.getBoundingClientRect(),b=other.getBoundingClientRect();
+     return {sameTint:getComputedStyle(icon).color===getComputedStyle(other).color,sameOpacity:getComputedStyle(icon).opacity===getComputedStyle(other).opacity,y:Math.abs((a.top+a.height/2)-(b.top+b.height/2))};
+   },await media.getAttribute("aria-label").then(label=>'[aria-label="'+label+'"]'));
+   assert.ok(geometry.sameTint&&geometry.sameOpacity&&geometry.y<=1,JSON.stringify(geometry));
+   if(process.env.MP_FACE_SHOTS)await page.screenshot({path:"/tmp/mp-face-"+theme+"-"+reply+"-rest.png"});
    await input.fill("Before after");await input.evaluate(e=>{e.focus();e.setSelectionRange(7,7);});
    await trigger.click();
    const panel=page.locator(".fd-compose .mp-ep-panel");await panel.waitFor();
    assert.equal(await panel.locator('button[data-category="Recents"]').getAttribute("aria-pressed"),"true");
-   await page.waitForFunction(prev=>document.querySelector(".mp-ep-mouth")?.getAttribute("d")!==prev,flat);
+   await page.waitForFunction(prev=>document.querySelector(".mp-ep-mouth")?.getAttribute("d")!==prev,normal);
+   const bits=trigger.locator(".mp-ep-confetti i");
+   assert.equal(await bits.count(),reduced?0:8,"tap throws one bounded burst unless reduced motion is enabled");
+   if(process.env.MP_FACE_SHOTS){await page.waitForTimeout(105);await page.screenshot({path:"/tmp/mp-face-"+theme+"-"+reply+"-pop.png"});}
+   await trigger.locator(".mp-ep-confetti").waitFor({state:"detached"});
+   assert.equal(await trigger.locator(".mp-ep-happy-eyes").evaluate(e=>Number(e.style.opacity)),1);
    assert.equal(await trigger.getAttribute("aria-expanded"),"true");
    const grid=panel.locator(".mp-ep-grid");assert.ok(parseFloat(await grid.evaluate(e=>getComputedStyle(e).borderRadius))>0);
    assert.equal(await page.locator('[aria-label="Mention someone"],[aria-label="Add a tag"],.fd-ac,.mp-at-chip').count(),0);

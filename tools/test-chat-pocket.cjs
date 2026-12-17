@@ -230,6 +230,9 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  const field=bar.locator('textarea');
  const panel=p.locator('#mp-emoji-pocket');
  const row=p.locator('[data-id="dm-1"]');
+ const send=bar.locator(".chat-send");
+ const iconGap=(await send.boundingBox()).x-((await toggle.locator("svg").boundingBox()).x+(await toggle.locator("svg").boundingBox()).width);
+ assert.ok(iconGap>=0&&iconGap<=14,"emoji face stays right beside Send: "+iconGap);
  await field.fill('see you tonight ');
  await field.focus();
  if(process.env.MP_EP_KEYBOARD){
