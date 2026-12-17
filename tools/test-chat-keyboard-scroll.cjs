@@ -1,0 +1,162 @@
+// Real conversation, mocked API and keyboard geometry. The history, not the page, owns scrolling while typing.
+const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
+const {chromium,webkit,devices}=require('playwright');
+const dir=path.join(__dirname,'..'),engine=process.env.MP_ENGINE||'webkit';
+const me={username:'fixture_me',numId:1}, other={username:'fixture_friend',numId:2};
+const room={id:'long-test',kind:'group',title:'Studio',members:[me,other,{username:'fixture_third',numId:3}]};
+const now=Date.now(), lane='.chat-msg[data-dm="long-test"]';
+const sample=(id,ts=Date.now(),user=other.username)=>({id,user,ts,text:'Fixture '+id+' '+(' Chat message text '.repeat(7))});
+const history=Array.from({length:22},(_,i)=>sample('dm-'+i,now-(22-i)*5e3,i%3===0?me.username:other.username));
+const globe=Array.from({length:19},(_,i)=>sample('globe-'+i,now-(19-i)*5e3,i%3===0?me.username:other.username));
+const h={'access-control-allow-origin':'*','access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'*'};
+const ct={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.jpg':'image/jpeg'};
+async function run(browser, url, colorScheme) {
+  const context=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme,serviceWorkers:'block'});
+  const thread=colorScheme==='light'?room:{...room,kind:'dm',members:[me,other]};
+  const messages=history.slice();
+  let heldSnapshot=null;
+  try{
+    await context.route(/^https:/,async r=>{
+      const u=new URL(r.request().url());
+      if(u.hostname!=='api.misereperdue.com')return r.abort();
+      if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});
+      const reply=json=>r.fulfill({status:200,headers:h,json});
+      if(u.pathname==='/api/dms/'+thread.id+'/read'){
+        return reply({ok:true});
+      }
+      if(u.pathname==='/api/me')return reply({ok:true,user:me});
+      if(u.pathname==='/api/dms')return reply({ok:true,threads:[thread]});
+      if(u.pathname==='/api/dms/'+thread.id+'/messages'){
+        if(heldSnapshot){heldSnapshot.started();await heldSnapshot.wait;}
+        return reply({ok:true,thread,messages});
+      }
+      if(/^\/api\/media\/fixture-/.test(u.pathname)){
+        const portrait=Number(u.pathname.split('-').at(-1))%2, w=portrait?180:300, nh=portrait?300:180;
+        return r.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+nh+'"><rect width="100%" height="100%" fill="#52698e"/></svg>'});
+      }
+      if(u.pathname==='/api/messages')return reply({ok:true,messages:globe,caps:{chatReply:1,dm:1}});
+      return reply({ok:true,user:me,threads:[],users:[],posts:[],messages:[],ticket:'fixture'});
+    });
+    const p=await context.newPage();p.setDefaultTimeout(25000);
+    await p.addInitScript(theme=>{
+      localStorage.setItem('chat_token','fixture-long-history');
+      localStorage.setItem('mp_theme',theme);
+      sessionStorage.setItem('mp-splash-shown','1');
+      class Socket{
+        constructor(){this.readyState=1;window.fixtureSocket=this;}
+        send(){} close(){} addEventListener(){}
+      }
+      Socket.OPEN=1;window.WebSocket=Socket;
+      Object.defineProperty(navigator,'standalone',{get:()=>true});
+      const real=window.visualViewport, ev=new EventTarget();
+      let shrink=0;
+      Object.defineProperty(window,'visualViewport',{get:()=>({
+       get height(){return shrink||real.height},get width(){return real.width},offsetTop:0,offsetLeft:0,scale:1,
+       addEventListener:(...args)=>ev.addEventListener(...args),removeEventListener:(...args)=>ev.removeEventListener(...args)
+      })});
+      window.fixtureKeyboard=height=>{shrink=height;ev.dispatchEvent(new Event('resize'));};
+    },colorScheme);
+    await p.goto(url+'/#chat',{waitUntil:'domcontentloaded'});
+    const row=id=>p.locator('[data-id="'+id+'"]');
+    const flush=()=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    const send=async packet=>p.evaluate(packet=>window.fixtureSocket.onmessage({data:JSON.stringify(packet)}),packet);
+    const bounds=id=>row(id).evaluate(e=>{
+      const root=document.scrollingElement;
+      const bar=document.querySelector('.chat-reply-tray:not([hidden]), .chat-inputrow');
+      const reply=document.querySelector('.chat-reply-tray:not([hidden])');
+      const box=e.querySelector('.chat-bubble').getBoundingClientRect();
+      return {top:box.top,bottom:box.bottom,composer:(reply||bar).getBoundingClientRect().top,y:scrollY,end:root.scrollHeight-root.clientHeight-scrollY};
+    });
+    const pin=()=>p.evaluate(()=>MPChat.scrollToLatest(true));
+    const scrollBack=()=>p.evaluate(()=>window.scrollBy({top:-175,behavior:'instant'}));
+    await p.locator('[data-open="long-test"]').tap();
+    await row('dm-21').waitFor({state:'attached'});
+    await p.locator('.dmx-history-skeleton').waitFor({state:'detached'});
+    await p.waitForFunction(()=>typeof window.fixtureSocket?.onmessage==='function');
+    await p.waitForTimeout(330);
+    await pin();
+    const input=p.getByRole('textbox',{name:'Message',exact:true});
+    await input.fill('hold this draft');
+    await p.evaluate(()=>fixtureKeyboard(475));
+    await flush();
+    const log=p.locator('#chat>.chat-msgs');
+    assert.equal(await log.evaluate(el=>getComputedStyle(el).overflowY),'auto',
+      'with a keyboard, the transcript must be an independent native scrolling surface');
+    await p.waitForTimeout(380);
+    const before=await p.evaluate(()=>({doc:scrollY,scroll:MPChat.scrollRoot().scrollTop,
+      bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom}));
+    assert.equal(await log.evaluate(el=>el===MPChat.scrollRoot()),true);
+    assert.ok(before.bar<=475-10,'the message bar is above the keyboard');
+    if(engine==='chromium'){
+      const cdp=await context.newCDPSession(p);
+      const box=await log.boundingBox(), x=Math.round(box.x+box.width/2), y=Math.round(box.y+32);
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      for(let i=1;i<=8;i++){
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+i*18}]});
+        await p.waitForTimeout(17);
+      }
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    }else{
+      await log.evaluate(el=>el.scrollBy({top:-175,behavior:'instant'}));
+    }
+    await p.waitForFunction(y=>MPChat.scrollRoot().scrollTop<y-40,before.scroll);
+    await p.waitForTimeout(350);
+    const after=await p.evaluate(()=>({doc:scrollY,scroll:MPChat.scrollRoot().scrollTop,
+      bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom}));
+    assert.equal(after.doc,before.doc,'scrolling chat cannot pan the document under the keyboard');
+    assert.equal(after.bar,before.bar,'the composer stays in place during a scroll');
+    assert.equal(await p.locator('.chat-react-layer').count(),0);
+    assert.ok(await input.evaluate(el=>document.activeElement===el));
+    await send({t:'dm_msg',threadId:'long-test',m:sample('during-scroll')});
+    await row('during-scroll').waitFor({state:'attached'});await flush();
+    assert.ok(Math.abs(await log.evaluate(el=>el.scrollTop)-after.scroll)<2,'arrival leaves scrollback in place');
+    await pin();await flush();
+    const latest=await row('during-scroll').evaluate(e=>e.getBoundingClientRect().bottom);
+    assert.ok(latest<before.bar,'latest message clears the composer');
+    await send({t:'dm_msg',threadId:'long-test',m:sample('at-edge',Date.now()+20)});
+    await row('at-edge').waitFor({state:'attached'});await p.waitForTimeout(500);
+    assert.ok(await p.evaluate(()=>MPChat.isNearLatest()),'arrival follows the live edge in the inner scroller');
+    const emoji=p.getByRole('button',{name:'Custom emoji',exact:true});
+    const initialHeight=await log.evaluate(el=>el.clientHeight);
+    await emoji.tap();
+    await p.waitForFunction(h=>MPChat.scrollRoot().clientHeight<h-45,initialHeight);
+    await p.waitForTimeout(350);
+    assert.ok(await p.evaluate(()=>MPChat.isNearLatest()),'the last message stays above the opened emoji shelf');
+    assert.ok(await input.evaluate(el=>document.activeElement===el),'the picker preserves keyboard focus');
+    await emoji.tap();
+    await p.waitForFunction(h=>Math.abs(MPChat.scrollRoot().clientHeight-h)<=2,initialHeight);
+    await input.fill('First line\nSecond line\nThird line\nFourth line\nFifth line');
+    await p.waitForFunction(()=>document.querySelector('.chat-inputbar textarea').getBoundingClientRect().height>=110);
+    await p.waitForTimeout(330);
+    assert.ok(await p.evaluate(()=>MPChat.isNearLatest()),'multiline growth does not lose the live edge');
+    await log.evaluate(el=>el.scrollBy({top:-175,behavior:'instant'}));await flush();
+    const anchor=await log.evaluate(el=>{
+      const top=el.getBoundingClientRect().top;
+      return [...el.querySelectorAll('.chat-msg[data-id]')].find(row=>row.getBoundingClientRect().bottom>top+4)?.dataset.id;
+    });
+    await input.blur();
+    await p.evaluate(()=>fixtureKeyboard(0));await flush();
+    assert.equal(await p.evaluate(()=>MPChat.scrollRoot()===document.scrollingElement),true,
+      'after Done the original document scroller is restored');
+    assert.equal(await input.inputValue(),'First line\nSecond line\nThird line\nFourth line\nFifth line');
+    const restored=await row(anchor).evaluate(e=>e.getBoundingClientRect().top);
+    assert.ok(restored<320&&restored>-140,'the visible history anchor is restored when dismissing the keyboard: '+restored);
+    console.log(engine,colorScheme,'keyboard scroll isolation, arrivals, draft growth, and return to root verified');
+  }finally{await context.close();}
+}
+(async()=>{
+  const server=http.createServer((req,res)=>{
+    const u=new URL(req.url,'http://localhost');
+    const f=path.join(dir,u.pathname==='/'?'index.html':u.pathname);
+    if(!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();
+    res.setHeader('content-type',ct[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res);
+  });
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  let b;
+  try{
+    b=engine==='webkit'?await webkit.launch({executablePath:process.env.MP_WEBKIT_PATH}):await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+    const url='http://127.0.0.1:'+server.address().port;
+    await run(b,url,'light');
+    await run(b,url,'dark');
+  }finally{await b?.close();server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

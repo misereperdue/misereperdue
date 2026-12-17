@@ -469,7 +469,7 @@
       anchorFrame = 0;
       if (epoch !== threadEpoch || shell !== chatSkeleton) return;
       if (!chat.closest("#journal.on")) { clearChatSkeleton(); return; }
-      var root = document.scrollingElement || document.documentElement;
+      var root = C().scrollRoot?.() || document.scrollingElement || document.documentElement;
       if (root.scrollHeight - root.clientHeight - root.scrollTop <= 2) steady++;
       else {
         steady = 0;
@@ -1259,7 +1259,7 @@
       noteUnreadSnapshot({id:id,lastTs:snapshotTs});
       // Sample when the response arrives, not when the request starts: the
       // reader can scroll during catch-up, and batch ingestion doesn't pin.
-      var root = document.scrollingElement || document.documentElement;
+      var root = C().scrollRoot?.() || document.scrollingElement || document.documentElement;
       var keepLatest = (!initial || hadRows) && threadVisible(id) && C().isNearLatest?.();
       var oldHeight = keepLatest ? root.scrollHeight : 0;
       if(C().dmIngest)C().dmIngest(id,j.messages||[],true);
@@ -1382,7 +1382,7 @@
     var rows = dmRows(id).filter(function(row) { return low(row.dataset.user) === mine; });
     var readers = new Map();
     var follow = threadVisible(id) && C().isNearLatest?.();
-    var root = document.scrollingElement || document.documentElement;
+    var root = C().scrollRoot?.() || document.scrollingElement || document.documentElement;
     var height = follow ? root.scrollHeight : 0;
     others(t).forEach(function(member) {
       var at = known[low(member.username)] || 0;
@@ -1804,7 +1804,9 @@
     if (S.mode === "room" && chatSkeleton) finishChatSkeleton();
   });
   function recheckRead(){if(S.cur)markRead(S.cur);}
-  window.addEventListener("scroll",recheckRead,{passive:true});
+  window.addEventListener("scroll",function(e){
+    if (e.target === document || e.target === window || e.target === C().scrollRoot?.()) recheckRead();
+  },{passive:true,capture:true});
   window.addEventListener("resize",recheckRead);
   window.visualViewport?.addEventListener("resize",recheckRead);
   window.visualViewport?.addEventListener("scroll",recheckRead,{passive:true});

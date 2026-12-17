@@ -327,16 +327,17 @@
     grid.addEventListener("wheel",()=>{seeking=null;},{...events,passive:true});
     function liftLatest(on,pin) {
       if(globe)return;
+      const isolated=list.hasAttribute("data-chat-inner-scroll");
       let lift=0;
-      if(on&&pin){
+      if(on&&(pin||isolated)){
         let last=list.lastElementChild;
         while(last&&!last.getClientRects().length)last=last.previousElementSibling;
         const overlap=last ? Math.max(0,last.getBoundingClientRect().bottom-row.getBoundingClientRect().top+8) : 0;
-        lift=panel.offsetHeight+9+Math.min(110,Math.ceil(overlap));
+        lift=panel.offsetHeight+9+(isolated?0:Math.min(110,Math.ceil(overlap)));
       }
-      // The iPhone keyboard pans the visual viewport independently of the
-      // document. Move only the transcript paint; do not change the scroll
-      // range or ask WebKit to scroll while the composer owns that viewport.
+      // A keyboard-owned scroller clips to the shelf; the normal document
+      // retains its paint-only motion and never changes its scroll range.
+      if(isolated&&on&&pin)window.MPChat?.keepKeyboardHistoryAtEnd?.();
       chat.style.setProperty("--mp-ep-lift",-lift+"px");
     }
     function set(on,quiet=false) {
