@@ -8,3 +8,6 @@ MISÈRE PERDUE should feel like a premium, understated, distinctive iPhone app. 
 - Show genuinely different concepts unless dc asks for variations of a specific idea. Render options in the actual shell, with mock data in both themes. Change only what was approved.
 
 References: [Design rules](docs/DESIGN_RULES.md), [design playbook](docs/DESIGN_PLAYBOOK.md), [Apple HIG](https://developer.apple.com/design/human-interface-guidelines/), [Apple motion](https://developer.apple.com/design/human-interface-guidelines/motion), [Apple accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), [Motion docs](https://motion.dev/docs/). References are not automatic runtime dependencies.
+
+### Shop install guide
+Keep the closed button compact. The expanded tile uses the countdown material, a 32px rounded eyes icon and a compact dot-and-pill indicator in the top-right header. Draw only the relevant Safari controls on the transparent illustration canvases. Preserve the approved light/dark artwork and the tighter first-step spacing.

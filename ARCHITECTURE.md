@@ -6,3 +6,6 @@
 - **Release boundary:** Main auto-publishes the site. Major changes require a preview branch and explicit production approval. Keep the previous known-good revision/deployment. Worker deploys require a separate approval each time.
 
 See [Site guide](docs/SITE_GUIDE.md) and [testing](TESTING.md).
+
+### Shop installation entry point
+`src/js/shop.js` mounts the iPhone Safari guide inside the Shop grid; `src/css/shop-install-guide.css` and `img/ios-install/` contain its isolated presentation. The guide hands its horizontal gestures to local pagination without changing global navigation. It adds no API calls and does not replace the existing native installation event flow.
