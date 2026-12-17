@@ -12080,8 +12080,11 @@ html.mp-bnav.mpd-is-menu:has(#mp-profile-bar[data-phase="compact"]) #mpd-scrim{o
 .fd-msearch input{flex:1;min-width:0;padding:12px 0;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;outline:0;-webkit-appearance:none;appearance:none}
 .fd-mstatus{margin:2px 0 0;color:var(--muted);font-size:13px;text-align:center}
 .fd-mstatus:empty{display:none}
-.fd-mbox{display:flex;flex-direction:column;height:min(52vh,440px)}
-.fd-mlist{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+/* Fit the song sheet to its contents; keep at most four complete rows in
+   the scrolling area without removing the rest of the recent songs. */
+.fd-mbox{display:flex;flex-direction:column;--fd-song-row:60px}
+.fd-mlist{display:flex;flex-direction:column;min-height:0;max-height:min(calc(4 * var(--fd-song-row)),48dvh);overflow-y:auto;overscroll-behavior:contain}
+.fd-mlist>:is(.fd-mrow,.mp-skel-row){flex:none;min-height:var(--fd-song-row)}
 .fd-mrow{display:flex;align-items:center;gap:12px;width:100%;padding:8px 8px;border:0;border-radius:var(--r-2);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .fd-mrow:active{background:var(--fill)}
 .fd-mrow .fd-music-art{width:44px;height:44px;border-radius:var(--r-1)}

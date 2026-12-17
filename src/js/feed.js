@@ -1425,7 +1425,7 @@
   /* ---------- GIF and music pickers (sheets from the nav) ---------- */
   function sheet(title, cls) {
     if (!(window.MPProfiles && MPProfiles.openSheet)) return null;
-    var sh = MPProfiles.openSheet({ title: title, owner: "fd-pick", bodyClass: "fd-pick " + cls, maxHeight: 600 });
+    var sh = MPProfiles.openSheet({ title: title, owner: "fd-pick", bodyClass: "fd-pick " + cls, maxHeight: 600, deferInitialSize: cls === "fd-pick-music" });
     /* the sheet follows its content (dc, Dec 3: the GIF sheet kept the loading line's height once the GIFs came in) */
     if (sh && sh.resize && window.ResizeObserver) {
       var t = 0, ro = new ResizeObserver(function () { clearTimeout(t); t = setTimeout(function () { if (sh.body.isConnected) sh.resize(); else ro.disconnect(); }, 60); });
@@ -1462,7 +1462,7 @@
     var sh = sheet("Add a song", "fd-pick-music"); if (!sh) { toast("Music isn't available here"); return; }
     var lab = el("label", "fd-msearch", I.search), inp = el("input"); inp.type = "search"; inp.placeholder = "Search Apple Music"; inp.setAttribute("aria-label", "Search Apple Music"); inp.enterKeyHint = "search";
     lab.appendChild(inp);
-    /* a fixed-height results box like the GIF grid (dc, Dec 6j), so the sheet doesn't jump when the keyboard opens */
+    /* The shared sheet measures the natural height, while the list owns the overflow. */
     var st = el("p", "fd-mstatus"), ul = el("div", "fd-mlist"), box = el("div", "fd-mbox");
     box.append(st, ul); sh.body.append(lab, box);
     var t = 0, ac = null, epoch = 0;
@@ -1479,7 +1479,7 @@
     }
     /* before you type: the songs you picked lately, in Chat or as your Now Playing (dc, Dec 3) */
     function recent() {
-      ul.innerHTML = "";
+      ul.replaceChildren(); ul.removeAttribute("aria-busy"); ul.scrollTop = 0;
       var list = MPChat.musicRecent ? MPChat.musicRecent() : [];
       st.textContent = list.length ? "" : "Find a song to share";
       list.forEach(function (m) { ul.appendChild(row(m)); });
@@ -1490,17 +1490,18 @@
       if (ac) { try { ac.abort(); } catch (e) {} }
       if (q.length < 2) { recent(); return; }
       ac = window.AbortController ? new AbortController() : null;
-      st.textContent = ""; ul.innerHTML = ""; ul.appendChild(skelRows(6)); ul.setAttribute("aria-busy", "true");
+      st.textContent = ""; ul.replaceChildren(skelRows(4)); ul.scrollTop = 0; ul.setAttribute("aria-busy", "true");
+      sh.resize && sh.resize();
       MPChat.musicSearch(q, ac && ac.signal).then(function (list) {
         if (my !== epoch) return;
-        ul.innerHTML = ""; ul.removeAttribute("aria-busy");
+        ul.replaceChildren(); ul.removeAttribute("aria-busy"); ul.scrollTop = 0;
         list = (list || []).filter(function (m) { return m.url && m.title; }).slice(0, 25);
         st.textContent = list.length ? "" : "No songs found";
         list.forEach(function (m) {
           ul.appendChild(row(m));
         });
         sh.resize && sh.resize();
-      }).catch(function (e) { if (my === epoch && (!e || e.name !== "AbortError")) { ul.innerHTML = ""; ul.removeAttribute("aria-busy"); st.textContent = "Couldn't reach Apple Music. Try again."; } });
+      }).catch(function (e) { if (my === epoch && (!e || e.name !== "AbortError")) { ul.replaceChildren(); ul.removeAttribute("aria-busy"); ul.scrollTop = 0; st.textContent = "Couldn't reach Apple Music. Try again."; sh.resize && sh.resize(); } });
     }
     inp.addEventListener("input", function () { clearTimeout(t); t = setTimeout(find, 280); });
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); clearTimeout(t); find(); } });
