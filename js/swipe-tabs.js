@@ -211,7 +211,7 @@
   function settle(st) {
     clearDrag(st);
     if (!st || RM.matches || !st.movers) return;
-    st.movers.forEach(function (m) { animate(m.el, st.x, 1, 220); });
+    st.movers.forEach(function (m) { animate(m.el, st.x, st.timelineRows ? null : 1, 220); });
   }
   function kickWatch() {
     clearTimeout(watchdog);
@@ -268,7 +268,11 @@
       if (!RM.matches) st.releaseMotion = window.MPMotion?.hold();
       st.canNext = !!destination(st, 1);
       st.canPrev = !!destination(st, -1);
-      if (!RM.matches) st.movers = movers(st.p).map(function (el) { return {el:el,original:el.style.translate}; });
+      if (!RM.matches) {
+        if (st.detail === "room" || st.detail === "dm")
+          st.timelineRows = window.MPDM?.visibleTimelineRows?.(st.p.querySelector("#chat .chat-msgs"));
+        st.movers = (st.timelineRows || movers(st.p)).map(function (el) { return {el:el,original:el.style.translate}; });
+      }
     }
     if (e.cancelable) e.preventDefault();
     var now = performance.now();
@@ -294,7 +298,7 @@
     var flick = performance.now() - st.at < 95 && Math.abs(st.velocity) > .44 && Math.sign(st.velocity) === Math.sign(st.dx);
     if (!st.locked || !target || panel() !== st.p || key(st.p) !== st.pageKey || (Math.abs(st.dx) < threshold && !(Math.abs(st.dx) >= 32 && flick))) { settle(st); return; }
     if ((st.backOnly && !target.back) || blocked(target.back && (st.detail==="room" || st.detail==="dm"))) { settle(st); return; }
-    if (target.back && (st.detail === "room" || st.detail === "dm") && !RM.matches && window.MPDM?.finishSwipeBack?.()) {
+    if (target.back && (st.detail === "room" || st.detail === "dm") && !RM.matches && window.MPDM?.finishSwipeBack?.(st.timelineRows)) {
       clearDrag(st); clearEffects();
       return;
     }

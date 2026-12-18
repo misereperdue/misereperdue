@@ -940,15 +940,14 @@
     }
   });
   var chatBackPending = false, finishPendingBack = null, inboxReturnMotion = null;
-  function stageInboxReturn(list) {
+  function stageInboxReturn(list, keepTimeline) {
     var box=savedInbox, frame=savedInboxFrame;
     if(!box || box.isConnected || !frame || frame.viewport!==innerWidth ||
       document.documentElement.matches(".mp-kb,.mp-chat-keyboard-transit"))return null;
     // WebKit can drop a frame when the incoming layer switches from fixed
     // to normal flow as its animation is removed. Pin only the departing
     // timeline. The inbox starts in its final layout with a visible base style.
-    var rect=list.getBoundingClientRect(), y=window.scrollY;
-    var x=parseFloat(list.style.translate)||0;
+    var y=window.scrollY;
     var previous=[];
     function override(node,styles){
       Object.keys(styles).forEach(function(key){
@@ -957,13 +956,25 @@
         node.style[key]=styles[key];
       });
     }
-    override(list,{position:"fixed",top:rect.top+"px",left:(rect.left-x)+"px",
-      width:rect.width+"px",boxSizing:"border-box",margin:"0",pointerEvents:"none"});
-    override(pane,{display:"block",paddingTop:"4px",minHeight:"calc(100dvh - var(--mpd-top,14px))"});
+    if (keepTimeline) {
+      // Long histories stay in their existing flow and at their existing
+      // scroll offset until fully faded. Removing the history from the
+      // document at finger-up caused a second layout before the first frame.
+      // Position the real incoming inbox at the saved viewport location.
+      override(pane,{display:"block",position:"relative"});
+      var anchor=pane.getBoundingClientRect(), bounds=frame.bounds;
+      override(box,{position:"absolute",top:(bounds.top-anchor.top)+"px",left:(bounds.left-anchor.left)+"px",
+        width:bounds.width+"px",boxSizing:"border-box",margin:"0"});
+    } else {
+      var rect=list.getBoundingClientRect(), x=parseFloat(list.style.translate)||0;
+      override(list,{position:"fixed",top:rect.top+"px",left:(rect.left-x)+"px",
+        width:rect.width+"px",boxSizing:"border-box",margin:"0",pointerEvents:"none"});
+      override(pane,{display:"block",paddingTop:"4px",minHeight:"calc(100dvh - var(--mpd-top,14px))"});
+    }
     box.inert=true;
     box.setAttribute("aria-hidden","true");
     pane.appendChild(box);
-    window.scrollTo({top:inboxScroll,left:0,behavior:"instant"});
+    if (!keepTimeline) window.scrollTo({top:inboxScroll,left:0,behavior:"instant"});
     return {node:box,restore:function(){
       previous.forEach(function(undo){undo();});
       box.inert=false;
@@ -971,17 +982,48 @@
       if(!box.isConnected)window.scrollTo({top:y,left:0,behavior:"instant"});
     }};
   }
-  function animateBackToInbox() {
+  function visibleTimelineRows(list) {
+    if (!list || list.children.length < 16 || list.getAttribute("aria-busy")==="true") return null;
+    // Other conversations can retain display:none rows in this same list.
+    // Exclude those before the geometry search, since their boxes are zero.
+    var lane = S.mode === "dms" && S.cur;
+    var rows = list.querySelectorAll(lane ? ':scope > .chat-msg[data-dm="' + CSS.escape(lane) + '"]' : ':scope > .chat-msg:not([data-dm])');
+    if (rows.length < 16) return null;
+    var viewport = window.visualViewport, top = viewport?.offsetTop || 0;
+    var height = viewport?.height || innerHeight;
+    if (list.getBoundingClientRect().height < height * 2) return null;
+    // The transcript is laid out in vertical order. Only rows in view, plus a
+    // small allowance for overflowing charms and bubble shadows, should move.
+    top -= 48;
+    var bottom = top + height + 96, lo = 0, hi = rows.length;
+    while (lo < hi) {
+      var mid = (lo + hi) >>> 1;
+      if (rows[mid].getBoundingClientRect().bottom <= top) lo = mid + 1;
+      else hi = mid;
+    }
+    var visible = [];
+    for (var i = lo; i < rows.length; i++) {
+      var rect = rows[i].getBoundingClientRect();
+      if (rect.top >= bottom) break;
+      if (rect.height && rect.bottom > top) visible.push(rows[i]);
+    }
+    return visible.length ? visible : null;
+  }
+  function animateBackToInbox(dragRows) {
     if (chatBackPending) return true;
     var list = chat?.querySelector(".chat-msgs");
     if (!canMoveChat() || !list?.animate || (S.mode !== "room" && !S.cur)) return false;
     cancelChatMotion();
     var epoch = threadEpoch, animations = [], timer, ended = false;
-    var stage=stageInboxReturn(list), glide, duration=stage?340:168;
+    var rows = dragRows?.filter(function(node){return node.parentNode===list;});
+    if (!rows?.length) rows = visibleTimelineRows(list);
+    var timeline = rows || [list];
+    var x = Math.max(0, parseFloat(timeline[0].style.translate) || 0);
+    var opacity = rows && rows.map(function(node){return getComputedStyle(node).opacity;});
+    var stage=stageInboxReturn(list, !!rows), glide, duration=stage?340:168;
     // Only the timeline travels. The real inbox begins its short glide on
     // release, before the chat disappears, and stays mounted at the swap.
-    var x = Math.max(0, parseFloat(list.style.translate) || 0);
-    var nodes = [list, chat.querySelector(".chat-inputrow"), S.cur ? pane.querySelector(".dmx-head") : chat.querySelector(".dmx-room-nav")];
+    var nodes = timeline.concat(chat.querySelector(".chat-inputrow"), S.cur ? pane.querySelector(".dmx-head") : chat.querySelector(".dmx-room-nav"));
     function end(commit) {
       if (ended) return;
       ended = true; chatBackPending = false; finishPendingBack = null;
@@ -1001,11 +1043,12 @@
         if(!node?.animate)return;
         // Continue from the last painted drag. Use complementary curves for
         // both surfaces so even a slow frame never exposes an empty screen.
-        var from=i===0?{translate:x+"px 0",opacity:1}:{opacity:1};
-        var to={opacity:stage?0:.62};
-        if(i===0)to.translate=(x+18)+"px 0";
+        var message=i<timeline.length, alpha=message && opacity ? Number(opacity[i]) : 1;
+        var from=message?{translate:x+"px 0",opacity:alpha}:{opacity:1};
+        var to={opacity:stage?0:alpha*.62};
+        if(message)to.translate=(x+18)+"px 0";
         var a=node.animate([from,to],{duration:duration,easing:"cubic-bezier(.24,.58,.32,1)",fill:"both"});
-        a.id = i===0 ? "dm-swipe-release" : "dm-swipe-release-chrome";
+        a.id = i===0 ? "dm-swipe-release" : message ? "dm-swipe-release-row" : "dm-swipe-release-chrome";
         animations.push(a);
       });
       if(stage) {
@@ -2395,7 +2438,7 @@
     if(S.cur){scheduleLivePaint();recheckRead();}
   });
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { isClearedMessage:function(id, m){return !!thread(id)?.clearedThrough && (m?.ts || 0) <= thread(id).clearedThrough;}, isReturning:function(){return chatBackPending;}, watchedPins:watchedPins, finishSwipeBack:animateBackToInbox, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, isGrim: isGrim, target: function () { return S.mode === "dms" && S.cur && !isGrim() ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { isClearedMessage:function(id, m){return !!thread(id)?.clearedThrough && (m?.ts || 0) <= thread(id).clearedThrough;}, isReturning:function(){return chatBackPending;}, watchedPins:watchedPins, finishSwipeBack:animateBackToInbox, visibleTimelineRows:visibleTimelineRows, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, isGrim: isGrim, target: function () { return S.mode === "dms" && S.cur && !isGrim() ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
     closeInboxActions();

@@ -26,7 +26,7 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  const animate=Element.prototype.animate;
  Element.prototype.animate=function(...args){
    const a=animate.apply(this,args);
-   if(this.matches('#chat .chat-msgs,#chat .dmx-inbox'))window.__backMotions.push({a,at:performance.now(),node:this,flow:this.inert && getComputedStyle(this).position!=="fixed" && this.style.opacity!=="0",top:this.inert?this.getBoundingClientRect().top:null,staged:this.inert,chatActive:!!document.querySelector('#chat:is(.dmx-room,.dmx-thread)')});
+   if(this.matches('#chat .chat-msgs,#chat .chat-msgs > *,#chat .dmx-inbox'))window.__backMotions.push({a,at:performance.now(),node:this,flow:this.inert && getComputedStyle(this).position!=="fixed" && this.style.opacity!=="0",top:this.inert?this.getBoundingClientRect().top:null,staged:this.inert,chatActive:!!document.querySelector('#chat:is(.dmx-room,.dmx-thread)'),scroll:scrollY});
    return a;
  };
 if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
@@ -107,6 +107,56 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await open();
  await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
  await p.waitForFunction(()=>window.__olderBatches.some(x=>!x.closing));
+ // Use the Home Screen back gesture on a populated transcript, not the
+ // header button: an offscreen history must never become a moving surface.
+ if(installed){
+   await p.evaluate(()=>{
+     window.__backMotions=[];window.__olderBatches=[];
+     // Warm caches can share one list across multiple rooms. Hidden items
+     // interleaved with the active lane must not trip the geometry search.
+     const list=document.querySelector('#chat .chat-msgs');
+     for(const row of Array.from(list.children)){
+       const hidden=document.createElement('div');
+       hidden.className='chat-msg';hidden.dataset.dm='different-thread';
+       list.insertBefore(hidden,row.nextSibling);
+     }
+   });
+   await touch('touchStart',6,410);
+   for(const x of [24,43,65,89,112])await touch('touchMove',x,410);
+   await p.waitForTimeout(50);
+   const drag=await p.evaluate(()=>{
+     const list=document.querySelector('#chat .chat-msgs');
+     return {parent:list.style.translate,rows:list.querySelectorAll(':scope > [data-dm="test-dm"]').length,scroll:scrollY,
+       moving:[...list.children].filter(n=>parseFloat(n.style.translate)>0).length};
+   });
+   assert.equal(drag.parent,'','long history must stay out of the drag layer');
+   assert.ok(drag.moving>0&&drag.moving<drag.rows/2,JSON.stringify(drag));
+   await touch('touchEnd');
+   await p.locator('.dmx-inbox:not([inert])').waitFor();
+   const release=await p.evaluate(()=>{
+     const outgoing=window.__backMotions.filter(x=>x.a.id==='dm-swipe-release'||x.a.id==='dm-swipe-release-row');
+     const inbox=window.__backMotions.find(x=>x.a.id==='dm-chat-return');
+     return {n:outgoing.length,rows:outgoing.every(x=>x.node.matches('.chat-msgs > *')),
+       from:parseFloat(outgoing[0]?.a.effect.getKeyframes()[0].translate),
+       scroll:outgoing[0]?.scroll,
+       duration:outgoing[0]?.a.effect.getTiming().duration,
+       drift:Math.abs(inbox.top-inbox.node.getBoundingClientRect().top)};
+   });
+   assert.equal(release.n,drag.moving,'only the dragged rows should animate on release');
+   assert.equal(release.rows,true);
+   assert.equal(release.scroll,drag.scroll,'do not jump the document to inbox scroll before the release has painted');
+   assert.equal(release.duration,340,'release keeps the full timing');
+   assert.ok(release.from>24,'no snap between drag and release');
+   assert.ok(release.drift<1,'inbox stays in place at the handoff '+JSON.stringify(release));
+   await open();
+   await p.evaluate(()=>MPChat.scrollToLatest(true));
+   await touch('touchStart',6,410);
+   await touch('touchMove',30,410);
+   await touch('touchEnd');
+   await p.waitForTimeout(260);
+   assert.equal(await p.evaluate(()=>MPDM.target()),id,'an insufficient pull must leave the chat open');
+   assert.equal(await p.evaluate(()=>[...document.querySelector('#chat .chat-msgs').children].some(n=>!!n.style.translate)),false,'canceled swipe resets all row offsets');
+ }
  assert.deepEqual(errors,[]);
  await browser.close();
  console.log('long DM Back avoids history during the animation, but real scrollback still works');
