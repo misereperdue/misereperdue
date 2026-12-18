@@ -10264,7 +10264,8 @@
     var id = window.MPDM && MPDM.target();
     if (id && c.classList.contains("dmx-thread")) return {lane:"dm",threadId:id};
     if (c.classList.contains("dmx-room")) return {lane:"room"};
-    return null;
+    var pins = window.MPDM?.watchedPins?.();
+    return pins?.length ? {lane:"inbox",pins:pins} : null;
   }
   function mpViewingNotificationSource(n) {
     var view = mpChatView();
@@ -10276,7 +10277,7 @@
   (function () {
     var previous = null;
     function report(force, away) {
-      var view = !away && mpChatView(), key = view ? view.lane + ":" + (view.threadId || "") : "none";
+      var view = !away && mpChatView(), key = view ? view.lane + ":" + (view.threadId || "") + ":" + (view.pins || []).join(",") : "none";
       if ((key !== previous || force) && window.MPChat && MPChat.wsSend &&
           MPChat.wsSend(Object.assign({t:"chat_view"},view || {lane:"none"}))) previous = key;
     }
@@ -10287,6 +10288,7 @@
       watch.observe(chatRoot,{attributes:true,attributeFilter:["class"]});
     }
     document.addEventListener("mp-chat-view-change",function () { report(false); });
+    document.addEventListener("mp-dm-pin-watch-change",function () { report(false); });
     document.addEventListener("visibilitychange",function () { report(true); });
     document.addEventListener("mp-live-connected",function () { report(true); });
     window.addEventListener("pageshow",function () { report(true); });

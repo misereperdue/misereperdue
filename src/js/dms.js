@@ -558,7 +558,7 @@
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
       clearRecent();
-      provisional.clear();
+      provisional.clear(); pinTyping.clear(); clearTimeout(pinTypingTimer); watchedPinKey="";
       stopInboxWink();
       presence=null;presenceRequest=null;presenceAt=0;clearTimeout(presenceTimer);presenceTimer=0;globeMute=undefined;globeMuteRequest=null;mutePending.clear();muteRevision.clear();muteChecks.clear();clearTimeout(muteExpiryTimer);muteExpiryTimer=0;
       clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;savedInboxFrame=null;cancelChatMotion();loading=null;loadError=false;
@@ -1232,7 +1232,7 @@
     }
   }
   document.addEventListener("mp-chat-online-count",function(){paintGlobePresence();refreshPresence(true);});
-  window.addEventListener("mp-hidden-change",paintGlobePresence);
+  window.addEventListener("mp-hidden-change",function(){paintGlobePresence();paintPinnedBubbles();});
   document.addEventListener("mp-chat-view-change",function(){refreshPresence(false);if(S.mode==="room"){paintGlobeBell();updateGlobeMute(true);}});
   function inboxGroupFaces(members, size, extra) {
     if (!members.length) return "";
@@ -1276,6 +1276,110 @@
   }
   document.addEventListener("mp-pull-refresh-ready", registerInboxPull);
   registerInboxPull();
+  var pinTyping = new Map(), pinTypingTimer = 0, watchedPinKey = "";
+  function watchedPins() {
+    if(!me() || document.hidden || S.mode!=="dms" || S.cur || !chat?.closest("#journal.on")) return [];
+    return Array.from(pane?.querySelectorAll(".dmx-pinned-tile[data-open]") || [],function(b){return b.dataset.open;})
+      .filter(function(id){return /^[a-z0-9-]{6,40}$/.test(id);}).slice(0,24).sort();
+  }
+  function announceWatchedPins() {
+    var key=watchedPins().join(",");
+    if(key===watchedPinKey)return;
+    watchedPinKey=key;
+    document.dispatchEvent(new Event("mp-dm-pin-watch-change"));
+  }
+  function expirePinTyping() {
+    clearTimeout(pinTypingTimer);
+    var now=Date.now(), next=Infinity;
+    pinTyping.forEach(function(users,id){
+      users.forEach(function(until,user){if(until<=now)users.delete(user);else next=Math.min(next,until);});
+      if(!users.size)pinTyping.delete(id);
+    });
+    paintPinnedBubbles();
+    if(next<Infinity)pinTypingTimer=setTimeout(expirePinTyping,Math.max(1,next-now));
+  }
+  function receivePinTyping(id, user) {
+    user=low(user);
+    if(!user || user===low(me()?.username) || window.mpHide?.is?.(user) || !watchedPins().includes(id) ||
+       !others(thread(id)||{}).some(function(member){return low(member.username)===user;}))return;
+    var users=pinTyping.get(id)||new Map();
+    users.set(user,Date.now()+7400);pinTyping.set(id,users);
+    expirePinTyping();
+  }
+  function updatePinBubble(tile, kind, text) {
+    var state = tile._mpPinBubble || (tile._mpPinBubble = {key:""});
+    var key = kind+":"+text;
+    if(state.key===key)return;
+    state.key=key;state.nextKind=kind;state.nextText=text;
+    var motion=tile.isConnected&&!tile.closest("[inert]")&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function show() {
+      state.exit=null;state.bubble?.remove();state.bubble=null;
+      if(!state.nextKind)return;
+      var node=document.createElement("span"), inner=document.createElement("span");
+      node.className="dmx-pinned-preview"+(state.nextKind==="typing"?" dmx-pinned-typing":"");
+      node.setAttribute("aria-hidden","true");
+      if(state.nextKind==="typing") { inner.className="dmx-pin-dots";inner.innerHTML="<i></i><i></i><i></i>"; }
+      else inner.textContent=state.nextText;
+      node.append(inner);tile.append(node);state.bubble=node;
+      if(motion && node.animate) {
+        var enter=node.animate([{opacity:0,translate:"0 5px",scale:.9},{opacity:1,translate:"0 0",scale:1}],
+          {duration:220,easing:"cubic-bezier(.2,.68,.25,1)"});
+        enter.id="dm-pin-bubble-in";
+      }
+    }
+    if(!motion || !state.bubble?.animate){state.exit?.cancel();show();return;}
+    if(state.exit)return;
+    var old=state.bubble, opacity=getComputedStyle(old).opacity;
+    old.getAnimations().forEach(function(a){a.cancel();});
+    var exit=old.animate([{opacity:opacity},{opacity:0,translate:"0 4px",scale:.93}],
+      {duration:145,easing:"cubic-bezier(.35,0,.35,1)",fill:"forwards"});
+    exit.id="dm-pin-bubble-out";state.exit=exit;
+    exit.finished.then(function(){if(state.exit===exit)show();},function(){});
+  }
+  function paintPinnedBubbles(root) {
+    if(!me())return;
+    var owner=low(me().username), now=Date.now();
+    (root||pane)?.querySelectorAll(".dmx-pinned-tile[data-open]").forEach(function(tile){
+      var id=tile.dataset.open,t=thread(id);
+      if(!t)return;
+      var count=Math.max(0,Number(t.unread)||0),last=t.last,sender=low(last?.user);
+      var words=count&&sender&&sender!==owner?String(last.text||(last.media?"Attachment":"")).trim().split(/\s+/).filter(Boolean):[];
+      var preview=words.slice(0,3).join(" ")+(words.length>3?"…":"");
+      var typers=pinTyping.get(id), typing="";
+      if(typers)for(var [user,until] of typers)if(until>now&&!window.mpHide?.is?.(user)&&others(t).some(function(m){return low(m.username)===user;})){typing=user;break;}
+      var label=title(t)+(count?", "+count+" unread":"")+(typing?", "+typing+" is typing":preview?", "+preview:"");
+      if(tile.getAttribute("aria-label")!==label)tile.setAttribute("aria-label",label);
+      tile.classList.toggle("unread",!!count);
+      updatePinBubble(tile,typing?"typing":preview?"preview":"",typing||preview);
+    });
+  }
+  // Keep the actual pinned nodes mounted while inbox rows refresh. Moving or
+  // replacing the avatar would cut off the bubble's exit animation.
+  function patchInboxRows(list, content) {
+    var grid=list.querySelector(":scope > .dmx-pinned-grid");
+    if(!grid){list.innerHTML=content;return;}
+    var next=document.createElement("template");next.innerHTML=content;
+    var newGrid=next.content.querySelector(".dmx-pinned-grid");
+    if(!newGrid){list.innerHTML=content;return;}
+    var old=new Map();
+    grid.querySelectorAll(":scope > .dmx-pinned-shell:not(.grim-dm-shell)").forEach(function(shell){old.set(shell.firstElementChild.dataset.open,shell);});
+    var cursor=grid.firstElementChild;
+    if(cursor&&cursor===grid._grimTile)cursor=cursor.nextElementSibling;
+    Array.from(newGrid.children).forEach(function(fresh){
+      var id=fresh.firstElementChild.dataset.open,entry=old.get(id);
+      if(entry&&entry._mpPinMarkup===fresh.outerHTML){
+        old.delete(id);
+      } else {
+        entry=fresh;entry._mpPinMarkup=fresh.outerHTML;
+      }
+      if(entry!==cursor)grid.insertBefore(entry,cursor);
+      cursor=entry.nextElementSibling;
+    });
+    old.forEach(function(shell){shell.remove();});
+    Array.from(list.children).forEach(function(node){if(node!==grid)node.remove();});
+    while(next.content.firstElementChild!==newGrid)list.insertBefore(next.content.firstElementChild,grid);
+    newGrid.remove(); list.append(next.content);
+  }
   function renderInbox() {
     if (!pane || !me() || inboxReturnMotion) return;
     // A live preview update must not remove Safari's touch target mid-tap.
@@ -1306,19 +1410,12 @@
         + (time ? '<small class="dmx-recent-time">' + I.recent + '<span>' + ago(time) + '</span></small>' : '') + (n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span></button></div>';
     }
     function pinnedTile(t) {
-      var faces = others(t), name = title(t), unread = Math.max(0, Number(t.unread) || 0);
-      var last = t.last, sender = low(last?.user);
-      var words = unread && sender && sender !== owner ?
-        String(last.text || (last.media ? "Attachment" : "")).trim().split(/\s+/).filter(Boolean) : [];
-      var preview = words.slice(0, 3).join(" ") + (words.length > 3 ? "…" : "");
+      var faces = others(t), name = title(t);
       var icon = t.kind === "group" ? inboxGroupFaces(faces.slice(0,3), 27, false) || I.group :
         av(faces[0] || { username: "?" }, 80, "dmx-preview-avatar");
-      var label = name + (unread ? ", " + unread + " unread" : "") + (preview ? ", " + preview : "");
-      return '<div class="dmx-row-shell dmx-pinned-shell"><button type="button" class="dmx-row dmx-pinned-tile' +
-        (unread ? ' unread' : '') + '" aria-label="' + esc(label) + '" aria-haspopup="dialog" aria-keyshortcuts="Shift+F10" data-open="' +
-        esc(t.id) + '"><span class="dmx-pinned-avatar" aria-hidden="true">' + icon + '</span><span class="dmx-pinned-title">' +
-        esc(name) + '</span>' + (preview ? '<span class="dmx-pinned-preview" aria-hidden="true"><span>' + esc(preview) + '</span></span>' : '') +
-        '</button></div>';
+      return '<div class="dmx-row-shell dmx-pinned-shell"><button type="button" class="dmx-row dmx-pinned-tile" aria-label="' +
+        esc(name) + '" aria-haspopup="dialog" aria-keyshortcuts="Shift+F10" data-open="' + esc(t.id) +
+        '"><span class="dmx-pinned-avatar" aria-hidden="true">' + icon + '</span><span class="dmx-pinned-title">' + esc(name) + '</span></button></div>';
     }
     var pins = filtered.filter(t=>prefs.pins.has(t.id));
     var chats = filtered.filter(t=>!prefs.pins.has(t.id));
@@ -1349,7 +1446,10 @@
         '<p class="dmx-empty">' + (inboxFilter === "groups" ? "No group chats yet." : inboxFilter === "dms" ? "No direct messages yet." : "No conversations yet.") + '</p>'));
     if (list._lastMarkup !== content) {
       var visibleLabels = new Set(Array.from(list.querySelectorAll("[data-inbox-section]"), el=>el.dataset.inboxSection));
-      stopInboxWink(); list.innerHTML = content; list._lastMarkup = content;
+      stopInboxWink();
+      patchInboxRows(list,content);
+      list._lastMarkup = content;
+      list.querySelectorAll(".dmx-pinned-shell").forEach(function(shell){if(!shell._mpPinMarkup)shell._mpPinMarkup=shell.outerHTML;});
       if (inboxActions?.open) {
         var anchor = list.querySelector('[data-open="' + CSS.escape(inboxActions.dataset.threadId) + '"]');
         if (anchor) anchor.parentNode.appendChild(inboxActions);
@@ -1366,6 +1466,8 @@
       pinnedGrid._grimTile = grim || null;
     }
     mountInboxWink();
+    paintPinnedBubbles();
+    announceWatchedPins();
     paintGlobePresence();
     queueWarmThread();
     if (key) Array.from(pane.querySelectorAll('button')).find(function (b) { return b.dataset.open === key || b.dataset.filter === key || b.dataset.act === key; })?.focus({preventScroll:true});
@@ -1771,7 +1873,7 @@
       S.readSent[id] = {id:messageId,ts:Number(row.dataset.ts)};
       // A partial read must not dismiss later, offscreen messages.
       var cleared = prev && Number(row.dataset.ts) >= (t.lastTs || 0);
-      if (cleared) { t.unread = 0; versions[id] = ++revision; paintPill(); }
+      if (cleared) { t.unread = 0; versions[id] = ++revision; paintPill(); if(savedInbox)paintPinnedBubbles(savedInbox); }
       api("/api/dms/" + encodeURIComponent(id) + "/read", { messageId: messageId }).then(function(j) {
         if (!j || !j.ok) throw Error("unread");
       }).catch(function() {
@@ -1801,6 +1903,7 @@
   function addMsg(id, m) {
     if (!me() || !thread(id) || revoked.has(id)) return;
     if(m.id&&delivered.has(m.id))return;
+    pinTyping.get(id)?.delete(low(m.user));
     if(m.id){delivered.add(m.id);if(delivered.size>512)delivered.delete(delivered.values().next().value);}
     var t = thread(id), mine = low(m.user) === low((me() || {}).username);
     if (t && (m.ts || 0) >= (t.lastTs || 0)) { t.last = { user: m.user, text: m.text || (m.media ? "sent a photo" : ""), ts: m.ts }; t.lastTs = m.ts; }
@@ -2103,7 +2206,7 @@
     provisional.delete(id);
     if (warmHistory?.id === id) dropWarmThread();
     revoked.set(id,Math.max(at,revoked.get(id)??0)); versions[id]=++revision;
-    unreadSnapshot.delete(id);
+    unreadSnapshot.delete(id);pinTyping.delete(id);
     S.threads=S.threads.filter(function(t){return t.id!==id;});
     delete S.reads[id];delete S.readSent[id];
     clearTimeout(readTimers.get(id));readTimers.delete(id);
@@ -2127,7 +2230,8 @@
   /* ---------- live events from the chat socket ---------- */
   document.addEventListener("mp-dm", function (ev) {
     var d = ev.detail || {};
-    if (d.t === "dm_msg" && d.m && !revoked.has(d.threadId)) {
+    if (d.t === "dm_pin_typing") receivePinTyping(d.threadId,d.user);
+    else if (d.t === "dm_msg" && d.m && !revoked.has(d.threadId)) {
       var owner=low((me()||{}).username);
       if(!owner)return;
       if(thread(d.threadId))addMsg(d.threadId,d.m);
@@ -2192,7 +2296,7 @@
     if(S.cur){scheduleLivePaint();recheckRead();}
   });
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { finishSwipeBack:animateBackToInbox, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, isGrim: isGrim, target: function () { return S.mode === "dms" && S.cur && !isGrim() ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { watchedPins:watchedPins, finishSwipeBack:animateBackToInbox, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, isGrim: isGrim, target: function () { return S.mode === "dms" && S.cur && !isGrim() ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
     closeInboxActions();
