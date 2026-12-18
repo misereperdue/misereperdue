@@ -74,39 +74,39 @@
   var ACT = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip"';
   var originalMusicNote = '<path d="M9.05181 16.0523L7.44711 16.6596C7.17802 16.7615 7 17.0193 7 17.3071C7 17.7968 7.49439 18.1317 7.94888 17.9498L8.87139 17.5806C9.25105 17.4287 9.5 17.0608 9.5 16.6517V9.5M15.5518 14.5517L13.9471 15.159C13.678 15.2608 13.5 15.5186 13.5 15.8064C13.5 16.2961 13.9944 16.631 14.4489 16.4491L15.3714 16.08C15.751 15.928 16 15.5602 16 15.1511V8.20125M9.5 9.5L16 8.20125M9.5 9.5V8.65872M16 8.20125V7.35063M16 7.35063V6.5L9.5 7.81743V8.65872M16 7.35063L9.5 8.65872"/>';
   var I = {
-    reply: '<svg ' + ACT + '><path d="M20 11.6a8 8 0 0 1-11.5 7.2L4.2 20l1.3-4.1A8 8 0 1 1 20 11.6Z"/></svg>',
+    reply: '<svg ' + ACT + ' data-keyline="message-square"><path d="M6 3L18 3C19.6569 3 21 4.3431 21 6L21 14C21 15.6569 19.6569 17 18 17L7 17L3 21L3 6C3 4.3431 4.3431 3 6 3Z" fill="none"/></svg>',
     /* share (per dc, #462: nicer): the iOS share mark, a box with an arrow rising out of it */
-    share: '<svg ' + ACT + '><path d="M9.39584 4.5H8.35417C5.40789 4.5 3.93475 4.5 3.01946 5.37868C2.10417 6.25736 2.10417 7.67157 2.10417 10.5V14.5C2.10417 17.3284 2.10417 18.7426 3.01946 19.6213C3.93475 20.5 5.40789 20.5 8.35417 20.5H12.5608C15.5071 20.5 16.9802 20.5 17.8955 19.6213C18.4885 19.052 18.6973 18.2579 18.7708 17"/><path d="M16.1667 7V3.85355C16.1667 3.65829 16.3316 3.5 16.535 3.5C16.6326 3.5 16.7263 3.53725 16.7954 3.60355L21.5275 8.14645C21.7634 8.37282 21.8958 8.67986 21.8958 9C21.8958 9.32014 21.7634 9.62718 21.5275 9.85355L16.7954 14.3964C16.7263 14.4628 16.6326 14.5 16.535 14.5C16.3316 14.5 16.1667 14.3417 16.1667 14.1464V11H13.1157C8.875 11 7.3125 14.5 7.3125 14.5V12C7.3125 9.23858 9.64435 7 12.5208 7H16.1667Z"/></svg>', /* same Share icon as the profile sheet (per dc) */
-    gif: '<svg ' + IC + '><path d="M8 9H5.6C4.15 9 3.5 10.1 3.5 12s.65 3 2.1 3H8v-2.65H6.35M11.7 9v6M20.5 9h-5v6m0-3.1h3.95"/></svg>',
+    share: '<svg ' + ACT + ' data-keyline="upload"><path d="M12 14V3M8 7L12 3L16 7M4 18V19C4 20.1046 4.89543 21 6 21H18C19.1046 21 20 20.1046 20 19V18"/></svg>', /* same Share icon as the profile sheet (per dc) */
+    gif: '<svg ' + IC + ' data-keyline="gif"><path d="M5 4H19C20.6569 4 22 5.3431 22 7V17C22 18.6569 20.6569 20 19 20H5C3.3431 20 2 18.6569 2 17V7C2 5.3431 3.3431 4 5 4Z"/><path d="M8.316 9.188C8.005 8.6489 7.3706 8.3859 6.7694 8.5469C6.1682 8.7079 5.7501 9.2526 5.75 9.875L5.75 14.125C5.75 14.8844 6.3656 15.5 7.125 15.5C7.8844 15.5 8.5 14.8844 8.5 14.125L8.5 12.35M12 8.5L12 15.5M18.25 8.5L15.5 8.5L15.5 15.5M15.5 12L17.7 12" stroke-width="1.5"/></svg>',
     music: '<svg ' + IC + '><path d="M4.25276 20.302C5.6554 21.5 7.77027 21.5 12 21.5C16.2297 21.5 18.3446 21.5 19.7472 20.302C19.9464 20.1319 20.1319 19.9464 20.302 19.7472C21.5 18.3446 21.5 16.2297 21.5 12C21.5 7.77027 21.5 5.6554 20.302 4.25276C20.1319 4.05358 19.9464 3.86808 19.7472 3.69797C18.3446 2.5 16.2297 2.5 12 2.5C7.77027 2.5 5.6554 2.5 4.25276 3.69797C4.05358 3.86808 3.86808 4.05358 3.69797 4.25276C2.5 5.6554 2.5 7.77027 2.5 12C2.5 16.2297 2.5 18.3446 3.69797 19.7472C3.86808 19.9464 4.05358 20.1319 4.25276 20.302Z"/>' + originalMusicNote + '</svg>',
     // Trace only the note silhouette from the reference; the tile and its shadow aren't part of the glyph.
     musicTool: '<svg viewBox="81.9 88.9 153 153" aria-hidden="true" fill="currentColor"><path d="M138 123.9C138 122 139.2 120.4 141 119.7L207.4 95.8C209.4 95.1 211 96.3 211 98.5V177.8C211 186.2 210.3 194.2 205.1 201.2C200.4 207.5 192.6 212.2 184.8 212.8C177.7 213.4 171.9 210.3 170.3 204.7C167.4 194.4 176.4 183.7 187.2 180C191.5 178.5 195.6 178 199.8 177.9C200.9 177.9 201.5 177.4 201.5 176.2V134.1C201.5 133 200.6 132.6 199.6 133L149.6 150.4C147.9 151 147.1 152.2 147.1 153.9V202.8C147.1 211.2 145.7 217.2 141.2 223.2C135.8 230.5 126.5 235 119 235.3C111.8 235.6 106.2 231.8 105.9 225.3C105.5 215.9 113.2 206.5 122.8 203C127.7 201.2 132.6 200.8 136.7 200.3C137.5 200.2 138 199.5 138 198.6Z"/></svg>',
-    search: '<svg ' + IC + '><circle cx="11" cy="11" r="7.25"/><path d="m20.5 20.5-4.25-4.25"/></svg>',
-    back: '<svg ' + IC + '><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>',
-    bell: '<svg ' + IC + '><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>',
-    save: '<svg ' + ACT + '><path d="M6.5 5.6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14.6l-5.5-3.7-5.5 3.7Z"/></svg>',
-    visibility: '<svg ' + IC + '><path d="M2.5 12s3.3-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.3 5.5-9.5 5.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.35"/></svg>',
-    more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
-    photo: '<svg ' + IC + '><rect x="2.5" y="3.5" width="19" height="17" rx="5.25"/><circle cx="8.2" cy="9" r="1.55" fill="currentColor" stroke="none"/><path d="M4.5 18.2l4-3.75a1.7 1.7 0 0 1 2.3-.04l.3.25a1.25 1.25 0 0 0 1.73-.08l2.65-2.77a1.7 1.7 0 0 1 2.46.02l3.46 3.76"/></svg>',
-    at: '<svg ' + IC + '><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>',
-    hash: '<svg ' + IC + '><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>',
-    close: '<svg ' + IC + '><path d="M18 6 6 18M6 6l12 12"/></svg>',
-    link: '<svg ' + IC + '><path d="M10 13.5a4.5 4.5 0 0 0 6.36.36l3-3a4.5 4.5 0 0 0-6.36-6.36l-1.5 1.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.36-.36l-3 3a4.5 4.5 0 0 0 6.36 6.36l1.5-1.5"/></svg>',
-    trash: '<svg ' + IC + '><path d="m19.5 5.5-.62 10.06c-.16 2.57-.24 3.85-.88 4.77a4 4 0 0 1-1.2 1.13C15.84 22 14.55 22 11.98 22c-2.58 0-3.87 0-4.83-.54a4 4 0 0 1-1.2-1.13c-.64-.93-.72-2.21-.87-4.79L4.5 5.5"/><path d="M3 5.5h18M16.06 5.5l-.68-1.41c-.45-.93-.68-1.4-1.07-1.69a2 2 0 0 0-.27-.17C13.61 2 13.09 2 12.05 2c-1.07 0-1.6 0-2.04.24a2 2 0 0 0-.28.17c-.39.3-.61.78-1.06 1.75L8.06 5.5"/></svg>',
-    trend: '<svg ' + IC + '><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>',
-    clock: '<svg ' + IC + '><circle cx="12" cy="12" r="9.25"/><path d="M12 7.5V12l3 2"/></svg>',
+    search: '<svg ' + IC + ' data-keyline="search"><path d="M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10ZM15 15L21 21"/></svg>',
+    back: '<svg ' + IC + ' data-keyline="chevron-left"><path d="M15 6L9 12L15 18"/></svg>',
+    bell: '<svg ' + IC + ' data-keyline="bell"><path d="M12 3C14.7614 3 17 5.23858 17 8C17 13 19 14 19 15C19 15.5523 18.5523 16 18 16H6C5.44772 16 5 15.5523 5 15C5 14 7 13 7 8C7 5.23858 9.23858 3 12 3ZM10.2679 20C10.6252 20.6188 11.2855 21 12 21C12.7145 21 13.3748 20.6188 13.7321 20"/></svg>',
+    save: '<svg ' + ACT + ' data-keyline="bookmark"><path d="M4 5C4 3.3431 5.3431 2 7 2L17 2C18.6569 2 20 3.3431 20 5L20 20.9983C20 21.7895 19.1248 22.2673 18.4592 21.8395L12.8111 18.8514C12.317 18.5338 11.683 18.5338 11.1889 18.8514L5.5408 21.8395C4.8752 22.2673 4 21.7895 4 20.9983Z"/></svg>',
+    visibility: '<svg ' + IC + ' data-keyline="eye"><path d="M2 12C3.0523 7.3229 7.206 4 12 4C16.794 4 20.9477 7.3229 22 12C20.9477 16.6771 16.794 20 12 20C7.206 20 3.0523 16.6771 2 12ZM15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-keyline="more-horizontal-fill"><path d="M7 12C7 13.1045 6.1045 14 5 14C3.8955 14 3 13.1045 3 12C3 10.8955 3.8955 10 5 10C6.1045 10 7 10.8955 7 12ZM14 12C14 13.1045 13.1045 14 12 14C10.8955 14 10 13.1045 10 12C10 10.8955 10.8955 10 12 10C13.1045 10 14 10.8955 14 12ZM21 12C21 13.1045 20.1045 14 19 14C17.8955 14 17 13.1045 17 12C17 10.8955 17.8955 10 19 10C20.1045 10 21 10.8955 21 12Z" fill="currentColor"/></svg>',
+    photo: '<svg ' + IC + ' data-keyline="image"><path d="M6 3L18 3C19.6569 3 21 4.3431 21 6L21 18C21 19.6569 19.6569 21 18 21L6 21C4.3431 21 3 19.6569 3 18L3 6C3 4.3431 4.3431 3 6 3ZM3 18L7.9393 13.0607C8.5251 12.4749 9.4749 12.4749 10.0607 13.0607L12.0801 15.0801C12.6079 15.6079 13.4436 15.6673 14.0408 15.2194L15.9592 13.7806C16.5564 13.3327 17.3921 13.3921 17.9199 13.9199L21 17"/><path d="M9.5 7.5C9.5 8.3284 8.8284 9 8 9C7.1716 9 6.5 8.3284 6.5 7.5C6.5 6.6716 7.1716 6 8 6C8.8284 6 9.5 6.6716 9.5 7.5Z" fill="currentColor" stroke="none"/></svg>',
+    at: '<svg ' + IC + ' data-keyline="at"><path d="M16 12C16 14.2091 14.2091 16 12 16C9.7909 16 8 14.2091 8 12C8 9.7909 9.7909 8 12 8C14.2091 8 16 9.7909 16 12ZM16 8L16 13C16 14.6569 17.3431 16 19 16C20.6569 16 22 14.6569 22 13L22 12C22 6.4772 17.5228 2 12 2C6.4772 2 2 6.4772 2 12C2 17.5228 6.4772 22 12 22C13.7554 22 15.4798 21.5379 17 20.6603"/></svg>',
+    hash: '<svg ' + IC + ' data-keyline="hash"><path d="M3 8.5L21 8.5M3 15.5L21 15.5M7.5 21L9.5 3M14.5 21L16.5 3"/></svg>',
+    close: '<svg ' + IC + ' data-keyline="x"><path d="M7 7L17 17M17 7L7 17"/></svg>',
+    link: '<svg ' + IC + ' data-keyline="link-2"><path d="M9 17H7C4.23858 17 2 14.7614 2 12C2 9.23858 4.23858 7 7 7H9M15 7H17C19.7614 7 22 9.23858 22 12C22 14.7614 19.7614 17 17 17H15M8 12H16"/></svg>',
+    trash: '<svg ' + IC + ' data-keyline="bin"><path d="M10 2H14M4 7H20M6 7H18V19C18 20.6569 16.6569 22 15 22H9C7.34315 22 6 20.6569 6 19V7Z"/></svg>',
+    trend: '<svg ' + IC + ' data-keyline="trending-up"><path d="M2 17L8.5 10.5L13.5 15.5L21.4 7.6M16 7H21.5C21.7761 7 22 7.22386 22 7.5V13"/></svg>',
+    clock: '<svg ' + IC + ' data-keyline="clock"><path d="M12 6L12 12L17 12M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2Z"/></svg>',
     /* a tag with a circular arrow: run the brand check again */
   };
   function star(cls) { return window.MPStar ? MPStar(cls) : '<span class="' + cls + '" aria-hidden="true">★</span>'; }
   function avatarNode(name, info, size) {
     try { if (window.MPChat && MPChat.avatarNode) return MPChat.avatarNode(name, info && info.avatar, size || "sm", info && info.hasAvatarImg ? info.avatarV : void 0); } catch (e) {}
-    return el("span", "chat-avatar-wrap");
+    return directoryAvatar(name, info);
   }
   /* Search summaries can omit avatar metadata. The public avatar route is still
      authoritative, and rendering it here avoids depending on Chat's initialization. */
   function directoryAvatar(name, info) {
     var wrap=el("span","chat-avatar-wrap"), img=el("img","chat-avatar-img sm");
-    var username=lc(name), fallback="/img/default-avatar.jpg", version=Number(info&&info.avatarV);
+    var username=lc(name), fallback=MPDefaultAvatar.url(username), version=Number(info&&info.avatarV);
     img.alt="";img.decoding="async";img.loading="lazy";img.width=36;img.height=36;
     if (/^[a-z0-9_]{1,16}$/.test(username) && (!info || info.hasAvatarImg !== false)) {
       // Use the actual upload version when known. Unversioned search authors
@@ -212,7 +212,7 @@
     if (vid) {
       var v = vidNode(id);
       v.addEventListener("loadeddata", function () { b.classList.add("is-in"); if (n === 1 && v.videoWidth) b.style.aspectRatio = Math.max(0.8, Math.min(1.9, v.videoWidth / v.videoHeight)).toFixed(3); }, { once: true });
-      b.appendChild(v); b.insertAdjacentHTML("beforeend", '<span class="fd-ph-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg></span>');
+      b.appendChild(v); b.insertAdjacentHTML("beforeend", '<span class="fd-ph-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" data-keyline="play-fill"><path d="M5 6C5 4.8436 5.6646 3.7902 6.7083 3.2923C7.752 2.7944 8.989 2.9407 9.8877 3.6684L18.2585 10.4456C18.7275 10.8253 19 11.3965 19 12C19 12.6035 18.7275 13.1747 18.2585 13.5544L9.8877 20.3316C8.989 21.0593 7.752 21.2056 6.7083 20.7077C5.6646 20.2098 5 19.1564 5 18Z" fill="currentColor"/></svg></span>');
       watchVideo(v);
     } else {
       var img = el("img"); img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.src = media(id);
@@ -224,7 +224,7 @@
     if (vid) {
       /* videos play right in the feed (per dc, Dec 6): a tap turns the sound on (or plays), the next tap pauses;
          the corner button opens it full screen */
-      b.insertAdjacentHTML("beforeend", '<span class="fd-ph-snd" aria-hidden="true"></span><span class="fd-ph-exp" role="button" tabindex="0" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg></span>');
+      b.insertAdjacentHTML("beforeend", '<span class="fd-ph-snd" aria-hidden="true"></span><span class="fd-ph-exp" role="button" tabindex="0" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-keyline="maximize"><path d="M9 3H6C4.34315 3 3 4.34315 3 6V9M15 3H18C19.65685 3 21 4.34315 21 6V9M21 15V18C21 19.65685 19.65685 21 18 21H15M3 15V18C3 19.65685 4.34315 21 6 21H9"/></svg></span>');
       var sound=b.querySelector(".fd-ph-snd");
       sound.removeAttribute("aria-hidden");sound.tabIndex=0;sound.setAttribute("role","button");
       sound.onkeydown=e=>{if(["Enter"," "].includes(e.key)){e.preventDefault();e.stopPropagation();sound.click();}};
@@ -394,7 +394,7 @@
     var dots = el("div", "fd-v-dots");
     if (ids.length > 1) ids.forEach(function () { dots.appendChild(el("i")); });
     var info = el("div", "fd-v-info");
-    var download=btn("fd-v-x fd-download",'<svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></svg>',"Download media");
+    var download=btn("fd-v-x fd-download",'<svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-keyline="download"><path d="M12 3V14M8 10L12 14L16 10M4 18V19C4 20.1046 4.89543 21 6 21H18C19.1046 21 20 20.1046 20 19V18"/></svg>',"Download media");
     download.onclick=async function(e){
       e.stopPropagation();var node=strip.children[cur]?.firstElementChild;if(!node)return;
       download.disabled=true;
@@ -1181,7 +1181,7 @@
     if (!u && opts.reply && opts.bar) {
       var guest = btn("fd-compose fd-rbar fd-guest-reply", "", "Sign in to reply");
       var rail = el("span", "fd-railcol"), av = el("span", "fd-av"), wrap = el("span", "chat-avatar-wrap");
-      var img = el("img", "chat-avatar-img sm"); img.src = "/img/default-avatar.jpg"; img.alt = "";
+      var img = el("img", "chat-avatar-img sm"); img.src = MPDefaultAvatar.url(); img.alt = "";
       wrap.append(img); av.append(wrap); rail.append(av);
       var main = el("span", "fd-c-main"), label = el("span", "fd-c-text");
       label.textContent = opts.placeholder || "Reply…"; main.append(label); guest.append(rail, main);
@@ -1225,7 +1225,7 @@
       /* tools sit in a scrolling tray with labels; the hint, ring and send circle sit under them */
       tray = el("div", "fd-c-tray");
       [[pick, "Photo"], [gifb, "GIF"], [musb, "Song"]].forEach(function (x) { if (!x[0]) return; x[0].appendChild(el("span", "fd-tool-l", x[1])); tray.appendChild(x[0]); });
-      post.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+      post.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-keyline="arrow-up"><path d="M5 11.8771L11.5875 5.17385C11.8153 4.94205 12.1847 4.94205 12.4125 5.17385L19 11.8771M12 19V5.94129"/></svg>';
       post.setAttribute("aria-label", "Post");
       bar.append(tray, file, el("span", "fd-sp"), count);
     } else {
@@ -1618,7 +1618,7 @@
   function directory(t) {
     var nav=el("div","gl-nav"), search=el("div","gl-search"), field=el("input"), toggle=btn("gl-toggle",I.search,"Search directory");
     var out=el("div","gl-results"), filters=el("div","gl-filters"), results=el("div","gl-result-list"), status=el("span","gl-sr");
-    var arrow='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    var arrow='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true" data-keyline="chevron-right"><path d="M9 6L15 12L9 18"/></svg>';
     field.type="search";field.enterKeyHint="search";field.placeholder="Search Globe";field.setAttribute("aria-label","Search people, posts, replies and brands");
     status.setAttribute("role","status");out.id="gl-directory-results";out.setAttribute("role","region");out.setAttribute("aria-label","Search results");
     toggle.setAttribute("aria-controls",out.id);toggle.setAttribute("aria-expanded","false");filters.setAttribute("role","group");filters.setAttribute("aria-label","Filter search results");
@@ -2113,7 +2113,7 @@
     var tm = el("time", "fd-dtime"), dd = new Date(p.createdAt || 0); tm.dateTime = dd.toISOString(); tm.title = fullTime(p.createdAt);
     /* "Dec 3 · 11:58 AM" (the year joins when it isn't this year) in a capsule at the end of the bar (dc, Dec 3) */
     var dOpt = { month: "short", day: "numeric" }; if (dd.getFullYear() !== new Date().getFullYear()) dOpt.year = "numeric";
-    tm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+    tm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-keyline="clock"><path d="M12 6L12 12L17 12M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2Z"/></svg>';
     tm.appendChild(document.createTextNode(dd.toLocaleDateString(void 0, dOpt) + " · " + dd.toLocaleTimeString(void 0, { hour: "numeric", minute: "2-digit" })));
     /* the date and time ride in the actions bubble on the post page (dc, Dec 3) */
     var acts = actions(p, focusReply); acts.classList.add("has-time"); acts.appendChild(tm);

@@ -129,3 +129,27 @@ Run `MP_POST_RETURN=1 node tools/test-page-swipe.cjs` with Chromium and
 `MP_ENGINE=webkit`. Repeat with `MP_REDUCE=1`. The synthetic 60-post list
 checks tap and swipe exits, drag continuity, a single 340 ms handoff, preserved
 scroll position, unchanged card reuse and offscreen effect suspension.
+
+### Globe tab entry
+
+Run `MP_GLOBE_ENTRY=1 node tools/test-page-swipe.cjs` (also with
+`MP_ENGINE=webkit MP_STANDALONE=1`). The long-feed fixture exercises the real
+dock tap and page swipe, verifies that only visible feed content gets the
+entry glide, and checks that offscreen cards and Globe chrome stay out of it.
+Use `MP_REDUCE=1` to verify the static path.
+
+For VIP, `node tools/test-vip-cold-open.cjs` holds the model request to confirm
+the main product stage never inserts a temporary still. The Shop entry test
+also checks that a missing WebGL context still gets static artwork and that
+the model begins mounting while the existing product entrance plays.
+
+The Globe entry fixture includes a large first photo with glass controls.
+It verifies that the card translates at the original pace without animating
+group opacity or sampling live backdrop blur, and that glass returns on settle.
+
+### Header weather
+
+`node tools/test-rain-render.cjs` checks lightweight batched streaks, the mobile canvas
+resolution cap, a stationary sky during flashes, and reduced motion in both themes.
+`node tools/test-rain-isolation.cjs chromium` (or `webkit`) checks worker isolation
+and pixel parity between the worker and the main-thread fallback in reduced motion.

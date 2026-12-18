@@ -1,4 +1,4 @@
-// Real Shop entry, including VIP holding its front artwork until the first textured 3D frame.
+// Real Shop entry. The first VIP artwork is the completed 3D frame, not a poster.
 const { strict: assert } = require('node:assert');
 const fs = require('node:fs'), path = require('node:path');
 const pw = require('playwright');
@@ -41,16 +41,6 @@ const catalog=[
         await p.goto(ORIGIN+'/#shop');
         const tile = p.locator('[data-product="'+handle+'"],[data-product="'+id+'"]').first();
         await tile.waitFor();
-        if(handle==='membership') await p.evaluate(()=>{
-          // Record whether real renderer insertion overlaps the foreground animation.
-          window.__vipMountTimes=[];
-          const orig=Element.prototype.appendChild;
-          Element.prototype.appendChild=function(el){
-            if(this.matches?.('.vip-pass-stage .vip-3d-stage') && el.nodeName==='CANVAS')
-              window.__vipMountTimes.push(document.querySelector('#product-view')?.getAnimations({subtree:true}).some(a=>a.id==='shop-product-detail' && a.playState==='running'));
-            return orig.call(this,el);
-          };
-        });
         if(gate && handle==='membership') await p.evaluate(()=>{
           window.__vipInit=[];
           window.MPVip3D={mount(stage){
@@ -74,25 +64,22 @@ const catalog=[
         assert.deepEqual(result,{panel:true,detail:reduce?null:{duration:330,delay:0,opacity:.28},gallery:reduce||handle==='membership'?null:{duration:390,delay:0,opacity:.58},stage:!reduce&&handle==='membership',clone:false});
         if(handle==='membership'){
           const still=p.locator('.vip-3d-stage > img'), canvas=p.locator('.vip-3d-stage > canvas');
-          await still.waitFor({state:'visible'});
-          assert.equal(await still.getAttribute('src'),'/img/vip-pass-stage-studio.webp');
-          assert.equal(await still.evaluate(e=>getComputedStyle(e).animationDuration),reduce?'0s':'0.28s');
-          await p.waitForFunction(()=>document.querySelector('.vip-3d-stage img[data-vip-still]')?.naturalWidth>0);
-          if(out)await p.screenshot({path:path.join(out,engine+'-'+theme+'-'+(reduce?'reduce':'normal')+'-vip-still.png')});
           if(gate){
             await p.waitForFunction(()=>window.__vipInit.length===1);
-            // Cached renderer still runs only once the page is current and done
-            // moving. Under Reduce Motion there is no entrance to wait for.
-            assert.deepEqual(await p.evaluate(()=>window.__vipInit),[{on:true,anim:false}]);
+            assert.deepEqual(await p.evaluate(()=>window.__vipInit),[{on:true,anim:!reduce}],
+              'VIP starts loading as the active product, without waiting for the detail glide');
+            assert.equal(await still.count(),0);
           }else if(!noGL){
             assert.equal(await canvas.isVisible(),false,'no black silhouette while the model is loading');
+            assert.equal(await still.count(),0,'a successful open does not paint a temporary poster');
             release();
             await canvas.waitFor({state:'visible'});
-            assert.ok((await p.evaluate(()=>window.__vipMountTimes)).every(busy=>!busy),'3D canvas did not initialize during the movement');
-            await still.waitFor({state:'detached'});
+            assert.equal(await still.count(),0);
             assert.equal(await canvas.evaluate(e=>getComputedStyle(e).animationName),'none','no second entrance at the textured handoff');
           }else{
-            await p.waitForFunction(()=>!!window.MPVip3D);
+            await still.waitFor({state:'visible'});
+            await p.waitForFunction(()=>document.querySelector('.vip-3d-stage img[data-vip-still]')?.naturalWidth>0);
+            assert.equal(await still.getAttribute('src'),'/img/vip-pass-stage-studio.webp');
             assert.equal(await canvas.count(),0,'still remains with no WebGL');
           }
           if(out)await p.screenshot({path:path.join(out,engine+'-'+theme+'-'+(reduce?'reduce':'normal')+'-product.png')});

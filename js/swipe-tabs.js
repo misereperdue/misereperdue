@@ -112,21 +112,86 @@
   }
   function animate(el, from, opacity, ms, ease) {
     if (!el.animate) return;
-    var frames = [{translate:from+"px 0",opacity:opacity},{translate:"0px 0",opacity:1}];
+    var frames = [{translate:from+"px 0"},{translate:"0px 0"}];
+    if (opacity !== null) { frames[0].opacity = opacity; frames[1].opacity = 1; }
     var anim = el.animate(frames,{duration:ms,easing:ease || EASE});
     effects.push(anim);
     anim.onfinish = anim.oncancel = function () {
       var i = effects.indexOf(anim); if (i >= 0) effects.splice(i,1);
     };
+    return anim;
   }
-  function enter(p, from, velocity) {
+  var globeFlight = null;
+  function prepareGlobe(p) {
+    if (!p || RM.matches || document.hidden) return null;
+    if (globeFlight?.panel === p) return globeFlight;
+    globeFlight?.finish();
+    // Stage the cheap material before the first visible paint, not partway
+    // through the glide. The original tint, border and shadow never move.
+    p.classList.add("mp-globe-flight");
+    var token = {panel:p,finish:function () {
+      if (globeFlight !== token) return;
+      clearTimeout(token.watch);
+      globeFlight = null;
+      p.classList.remove("mp-globe-flight");
+    }};
+    globeFlight = token;
+    token.watch = setTimeout(token.finish, 550);
+    return token;
+  }
+  function visibleFeedMovers(body) {
+    var v = window.visualViewport, top = (v?.offsetTop || 0) - 32;
+    var bottom = top + (v?.height || window.innerHeight) + 64, nodes = [];
+    function visible(el) {
+      var r = el.getBoundingClientRect();
+      if (r.height && r.bottom > top && r.top < bottom) nodes.push(el);
+    }
+    for (var child = body.firstElementChild; child; child = child.nextElementSibling) {
+      if (!child.classList.contains("fd-list")) { visible(child); continue; }
+      // The list is in vertical DOM order. Find the first visible row without
+      // reading the geometry of an entire paginated feed on entry.
+      var rows = child.children, lo = 0, hi = rows.length;
+      while (lo < hi) {
+        var mid = (lo + hi) >>> 1;
+        if (rows[mid].getBoundingClientRect().bottom <= top) lo = mid + 1;
+        else hi = mid;
+      }
+      for (var i = lo; i < rows.length; i++) {
+        var r = rows[i].getBoundingClientRect();
+        if (r.top >= bottom) break;
+        if (r.height && r.bottom > top) nodes.push(rows[i]);
+      }
+    }
+    return nodes;
+  }
+  function enter(p, from, velocity, routeEntry) {
     if (RM.matches || document.hidden) return;
     // Carry the flick into the destination, then let it settle without an
     // intermediate, almost-blank page. Only the content pieces move.
     var duration = velocity > .7 ? 255 : 300;
-    movers(p).forEach(function (el) { animate(el,from,.82,duration,"cubic-bezier(.16,.70,.24,1)"); });
+    var targets = movers(p);
+    // A single translated/translucent feed can promote every loaded photo
+    // and video at once. On tab entry keep the same easing and distance, but
+    // move only the visible pieces, leaving the fixed Globe controls alone.
+    var token = null;
+    if (routeEntry && p.id === "forum") {
+      token = prepareGlobe(p);
+      var body = targets[0];
+      // Keep the cold skeleton attached to its parent animation if real
+      // posts replace it while the transition is still running.
+      if (body?.classList.contains("fd-pull-body") && body.querySelector(".fd-post")) targets = visibleFeedMovers(body);
+    }
+    // Globe's tall, photo-led cards don't need a translucent group layer
+    // over their own glass controls. Translate in one pass, at the same pace.
+    var motions = targets.map(function (el) {
+      return animate(el,from,token ? null : .82,duration,"cubic-bezier(.16,.70,.24,1)");
+    }).filter(Boolean);
+    if (token) Promise.allSettled(motions.map(function (a) { return a.finished; })).then(token.finish);
   }
-  function clearEffects() { effects.splice(0).forEach(function (a) { a.cancel(); }); }
+  function clearEffects() {
+    effects.splice(0).forEach(function (a) { a.cancel(); });
+    globeFlight?.finish();
+  }
   function detach(st) {
     clearTimeout(watchdog);
     if (frame) cancelAnimationFrame(frame); frame = 0;
@@ -249,7 +314,7 @@
       var next = panel(), velocity = flick ? Math.abs(st.velocity) : 0;
       if (next && (next !== st.p || target.back || target.local)) {
         var distance = target.local ? Math.min(62, 26 + Math.abs(st.x)*.38) : Math.min(132,width*.34,56+Math.abs(st.x)*.52+velocity*18);
-        enter(next,dir*distance,velocity);
+        enter(next,dir*distance,velocity,!target.local && !target.back);
       }
     } finally { swiping = false; }
   }
@@ -262,15 +327,16 @@
   page.addEventListener("touchend",end,{passive:true});
   page.addEventListener("touchcancel",cancel,{passive:true});
   nav.addEventListener("click",function (e) {
-    if (swiping) return;
     var before = panel(), button = e.target.closest("button[data-view]:not(#post-btn)");
     if (!before || !button || route(before) === button.dataset.view || before.id === "product") return;
-    abandon();
+    if (!swiping) abandon();
+    if (button.dataset.view === "forum") prepareGlobe(document.getElementById("forum"));
+    if (swiping) return;
     var ordered = tabs(route(before));
     var direction = Math.sign(ordered.indexOf(button) - ordered.findIndex(function (tab) { return tab.dataset.view === route(before); })) || 1;
     requestAnimationFrame(function () {
       var after = panel();
-      if (after && after !== before && route(after) === button.dataset.view) enter(after,direction*34,0);
+      if (after && after !== before && route(after) === button.dataset.view) enter(after,direction*34,0,true);
     });
   },true);
   // A browser Back fires popstate before the route changes which panel is on.
@@ -290,7 +356,7 @@
       if (after.id === "forum" && after.querySelector(".fd-detail[inert]")) return;
       if (onlyIfChanged && after === before && oldFeed && oldFeed === after.querySelector("#feed-root > .fd")) return;
       clearEffects();
-      enter(after,-Math.min(78,document.documentElement.clientWidth*.18),0);
+      enter(after,-Math.min(78,document.documentElement.clientWidth*.18),0,after !== before);
     });
   }
   window.addEventListener("popstate",function () { reverseFrom(panel(),false); },true);

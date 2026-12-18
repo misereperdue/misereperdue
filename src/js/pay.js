@@ -79,12 +79,12 @@
   /* ---- icons ---- */
   function ico(d, w) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; }
   var I = {
-    x: ico('<path d="M6 6 18 18M18 6 6 18"/>'),
-    check: ico('<path d="M5 12.5 10 17.5 19 7"/>', 2.6),
-    lock: ico('<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
-    pin: ico('<path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'),
-    truck: ico('<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/>'),
-    mail: ico('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>')
+    x: ico('<path d="M7 7L17 17M17 7L7 17"/>'),
+    check: ico('<path d="M5 12L9.66667 17L19 7"/>', 2.6),
+    lock: ico('<path d="M7.5 10V6.5C7.5 4.01472 9.51472 2 12 2C14.4853 2 16.5 4.01472 16.5 6.5V10M4 13V19C4 20.6569 5.34315 22 7 22H17C18.6569 22 20 20.6569 20 19V13C20 11.3431 18.6569 10 17 10H7C5.34315 10 4 11.3431 4 13Z"/><path d="M13.5 16C13.5 16.8284 12.8284 17.5 12 17.5C11.1716 17.5 10.5 16.8284 10.5 16C10.5 15.1716 11.1716 14.5 12 14.5C12.8284 14.5 13.5 15.1716 13.5 16Z" fill="currentColor" stroke="none"/>'),
+    pin: ico('<path d="M17.962848 15.333333L12 22L6.037152 15.333333C4.725272 13.866607 4 11.96782 4 10C4 5.581722 7.581722 2 12 2C16.418278 2 20 5.581722 20 10C20 11.96782 19.274728 13.866607 17.962848 15.333333ZM15 10C15 11.6569 13.6569 13 12 13C10.3431 13 9 11.6569 9 10C9 8.3431 10.3431 7 12 7C13.6569 7 15 8.3431 15 10Z"/>'),
+    truck: ico('<path d="M14 18V7C14 5.34315 12.6569 4 11 4H5C3.34315 4 2 5.34315 2 7V17C2 17.5523 2.44772 18 3 18H4M10 18H14M20 18H21C21.5523 18 22 17.5523 22 17V13C22 12.4696 21.7893 11.9609 21.4142 11.5858L18.4142 8.58579C18.0391 8.21071 17.5304 8 17 8H14M9 18C9 19.1046 8.1046 20 7 20C5.8954 20 5 19.1046 5 18C5 16.8954 5.8954 16 7 16C8.1046 16 9 16.8954 9 18ZM19 18C19 19.1046 18.1046 20 17 20C15.8954 20 15 19.1046 15 18C15 16.8954 15.8954 16 17 16C18.1046 16 19 16.8954 19 18Z"/>'),
+    mail: ico('<path d="M5 4H19C20.6569 4 22 5.34315 22 7V17C22 18.6569 20.6569 20 19 20H5C3.34315 20 2 18.6569 2 17V7C2 5.34315 3.34315 4 5 4ZM2 7L11.2929 11C11.7154 11.2817 12.2846 11.2817 12.7071 11L22 7"/>')
   };
 
   /* The full-page route owns its own scroll and a browser-history entry. */
@@ -94,7 +94,7 @@
     var routeId="checkout-"+Date.now(), didPush=false, leaving=false, closed=false;
     var held=Array.from(document.querySelectorAll("main.page,#mp-dock,#nav")).map(function(el){return [el,el.inert];});
     var reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var back=ico('<path d="M14.5 6.5 9 12l5.5 5.5"/>');
+    var back=ico('<path d="M15 6L9 12L15 18"/>');
     page.className="mp-checkout-page";
     page.setAttribute("aria-labelledby",headingId);
     page.dataset.product=title.toLowerCase();
@@ -340,7 +340,7 @@
     var buy = can.filter(function (x) { return !owned[x.id]; }).length;
     var count = !left ? "" : buy === left ? "All " + left : buy + " of " + left;
     var star = '<svg viewBox="2.3 2.3 19.4 18.5" aria-hidden="true"><path fill="currentColor" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/></svg>';
-    var tick = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    var tick = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-keyline="check"><path d="M5 12L9.66667 17L19 7"/></svg>';
     return '<div class="pay-pow-head"><h2 class="pay-pow-h" id="pay-pow-title">Powers you can buy' + (count ? " <span>· " + count + "</span>" : "") + '</h2></div>' +
       '<div class="pay-pow-row" tabindex="0" role="group" aria-label="Swipe to browse affordable Powers">' + can.map(function (x) {
         var ico = (window.MPPowerIcon && MPPowerIcon(x.id)) || esc(x.icon || ""), own = !!owned[x.id];
@@ -410,7 +410,7 @@
   // for visible checkout content; WebGL never blocks quotes or payment controls.
   function checkoutModels(body) {
     var active={}, dead=false;
-    var specs={vip:["MPVip3D","vip3d.js?v=21"],mask:["MPMask3D","mask3d.js?v=11"],stars:["MPStars3D","stars3d.js?v=23"]};
+    var specs={vip:["MPVip3D","vip3d.js?v=22"],mask:["MPMask3D","mask3d.js?v=11"],stars:["MPStars3D","stars3d.js?v=23"]};
     function enqueue(entry, spec) {
       function fail() {
         if (dead || entry.closed || entry.el.hasAttribute("data-checkout-model-ready")) return;
