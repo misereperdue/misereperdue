@@ -868,8 +868,14 @@
   function railsMount(root, links) {
     var svg = root.querySelector(":scope > svg.fd-rails");
     if (!svg) { svg = document.createElementNS(SVGNS, "svg"); svg.setAttribute("class", "fd-rails"); svg.setAttribute("aria-hidden", "true"); svg.appendChild(document.createElementNS(SVGNS, "path")); root.appendChild(svg); }
+    var pending = false;
+    function schedule() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(function () { pending = false; draw(); });
+    }
     function draw() {
-      if (!root.isConnected) return;
+      if (!root.isConnected || root.classList.contains("fd-distant")) return;
       var R = root.getBoundingClientRect(), d = "";
       links().forEach(function (k) {
         if (!k[0] || !k[1] || !k[0].isConnected || !k[1].isConnected) return;
@@ -886,11 +892,12 @@
           d += "M" + x + " " + y1 + "V" + y2;
         }
       });
-      svg.firstChild.setAttribute("d", d);
+      if (svg.firstChild.getAttribute("d") !== d) svg.firstChild.setAttribute("d", d);
     }
-    if (!root._railRO && window.ResizeObserver) { root._railRO = new ResizeObserver(function () { requestAnimationFrame(draw); }); root._railRO.observe(root); }
+    root._scheduleRails = schedule;
+    if (!root._railRO && window.ResizeObserver) { root._railRO = new ResizeObserver(schedule); root._railRO.observe(root); }
     root._rails = draw;
-    requestAnimationFrame(draw);
+    schedule();
     return draw;
   }
   function avOf(row) { return row && row.querySelector(":scope > .fd-railcol > .fd-av"); }
@@ -1005,10 +1012,24 @@
   }
   /* per dc, Dec 8: the owner's posts carry a faint tilted CC monogram behind them in the feed (only that account; not on the post page) */
   function ccBg(a, p) { if (p && p.authorInfo && p.authorInfo.owner) { a.classList.add("is-cc"); a.appendChild(el("span", "fd-cc")); } }
+  // Keep the last list only. Actions close over the post object, so identity
+  // and its displayed data must both match before a card can be reused.
+  var cardData = new WeakMap();
+  // Keep effects warm just beyond the viewport without a scroll handler.
+  var nearPosts = window.IntersectionObserver && new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      var node=entry.target;
+      if(!node.isConnected){nearPosts.unobserve(node);return;}
+      node.classList.toggle("fd-distant", !entry.isIntersecting);
+      if(entry.isIntersecting && node._scheduleRails)node._scheduleRails();
+    });
+  },{rootMargin:"400px 0px"});
   function card(p) {
     var t = p.topReply || null;
     var a = el("article", "fd-post" + (t ? " has-thread" : ""));
     a.dataset.id = p.id; a.tabIndex = 0;
+    nearPosts?.observe(a);
+    cardData.set(a, {post:p, data:JSON.stringify(p)});
     ccBg(a, p);
     var rail = el("div", "fd-railcol");
     rail.appendChild(avButton(p.author, p.authorInfo));
@@ -1878,6 +1899,7 @@
     });
   }
   function renderList(fromTab) {
+    nearPosts?.disconnect();
     releaseReplyBar();
     S.view = "list"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
     var wrap = prepareFeedShell(S.feed === "tag" || S.feed === "brand" || S.feed === "place");
@@ -1931,7 +1953,20 @@
     }
     if (S.feed === "saved" && !st.loaded) { st.posts = []; st.next = null; st.done = false; }
     if (st.queued.length && pill) pill.hidden = false;
-    if (st.posts.length) st.posts.forEach(function (p) { list.appendChild(card(p)); });
+    if (st.posts.length) {
+      var rows = document.createDocumentFragment();
+      st.posts.forEach(function (p) {
+        var node = returningCards?.get(p), old = node && cardData.get(node);
+        if (!old || old.data !== JSON.stringify(p)) node = card(p);
+        else {
+          nearPosts?.observe(node);
+          node.classList.remove("is-new");
+          node.querySelectorAll("video").forEach(function(v){ if(v._feedSrc) watchVideo(v); else autoplay(v); });
+        }
+        rows.appendChild(node);
+      });
+      list.appendChild(rows);
+    }
     else if (!st.done) list.appendChild(skeleton());
     emptyState();
     watch();
@@ -1972,10 +2007,14 @@
         const score=p=>(1+Math.log1p(p.stars+2*p.replyCount)+(p.authorInfo?.following?3:0)+(p.saved?1:0))/(1+Math.max(0,Date.now()-p.createdAt)/43200000)**.8;
         batch.sort((a,b)=>score(b)-score(a));
       }
+      var ids = new Set(st.posts.map(function(p){return p.id;}));
+      var rows = live && document.createDocumentFragment();
       batch.forEach(function (p) {
-        if (st.posts.some(function (x) { return x.id === p.id; })) return;
-        st.posts.push(p); if (live) list.appendChild(card(p));
+        if (ids.has(p.id)) return;
+        ids.add(p.id);
+        st.posts.push(p); if (live) rows.appendChild(card(p));
       });
+      if (live) list.appendChild(rows);
       st.next = r.next; st.done = !r.next; st.loaded = true;
       if(live&&key==="following"&&r.next&&(st.posts.length<8||!batch.length)){
         st.scans=(st.scans||0)+1;
@@ -2086,6 +2125,8 @@
     return a;
   }
   function renderPost(id, focus, replyId) {
+    nearPosts?.disconnect();
+    if(endReturn)endReturn();
     releaseReplyBar();
     document.dispatchEvent(new Event("mp-post-view-change"));
     S.view = "post"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
@@ -2246,15 +2287,64 @@
     if ((m = /^#globe\/place\/([A-Z]{2})(?:\/([^/]{1,200}))?$/.exec(h))) { var pc0 = ""; try { pc0 = decodeURIComponent(m[2] || ""); } catch (e) {} return { view: "list", feed: "place", placeQ: pc0.slice(0, 60) + "|" + m[1] }; }
     return { view: "list", feed: "all" };
   }
+  var returningCards, endReturn;
+  function postReturn(detail, rect) {
+    var incoming = root.firstElementChild;
+    if (!incoming || !detail.animate || RM.matches || document.hidden) return;
+    var holder = detail.querySelector(".fd-post-holder");
+    var x = parseFloat(holder.style.translate) || 0;
+    // Keep fixed controls out of translated ancestors. The old thread is
+    // inert and outside the live feed so its controls cannot receive input.
+    detail.inert = true;
+    detail.setAttribute("aria-hidden","true");
+    Object.assign(detail.style,{position:"fixed",top:rect.top+"px",left:rect.left+"px",
+      width:rect.width+"px",boxSizing:"border-box",margin:"0",pointerEvents:"none"});
+    root.before(detail);
+    var animations=[], timer;
+    function finish(){
+      if (endReturn !== finish) return;
+      endReturn = null;
+      clearTimeout(timer);
+      detail.remove();
+      animations.forEach(function(a){a.cancel();});
+    }
+    endReturn = finish;
+    function move(node, from, to, entering){
+      var first={opacity:entering?0:1}, last={opacity:entering?1:0};
+      if(from!=null){first.translate=from+"px 0";last.translate=to+"px 0";}
+      var a=node.animate([first,last],{duration:340,easing:"cubic-bezier(.24,.58,.32,1)",fill:"both"});
+      a.id=entering?"fd-list-return":"fd-post-release";
+      animations.push(a);
+    }
+    try {
+      Array.from(detail.children).forEach(function(n){if(n===holder)move(n,x,x+18,false);else move(n,null,null,false);});
+      if(incoming.matches(".fd-tabview")){
+        Array.from(incoming.children).forEach(function(n){move(n,-16,0,true);});
+      } else move(incoming,-16,0,true);
+      Promise.all(animations.map(function(a){return a.finished;})).then(finish,finish);
+      timer=setTimeout(finish,640);
+    } catch(e){finish();}
+  }
   function showFromHash() {
+    if(endReturn)endReturn();
     ensureRoot(); if (!root) return;
     var r = parse(location.hash || "");
     if (r.view === "post") { S.postId = r.id; renderPost(r.id); return; }
+    var detail = S.view==="post" && S.authKey===meKey() && root.closest("#forum.on") && root.querySelector(".fd-detail");
+    var rect = detail && detail.getBoundingClientRect();
+    if(detail && list && mainFeedShell?.account===meKey() && mainFeedShell.content.contains(list)){
+      returningCards=new Map();
+      Array.from(list.children).forEach(function(n){
+        var old=cardData.get(n);
+        if(old && old.post.id!==S.postId && !n.querySelector(".fd-inline")) returningCards.set(old.post,n);
+      });
+    }
     S.postId = null; S.post = null; replyForm = null;
     S.feed = r.feed; S.tag = r.tag || ""; S.brand = r.brand || ""; S.placeQ = r.placeQ || "";
-    renderList();
+    try { renderList(); } finally { returningCards=null; }
     var y = feedState(curKey()).y || 0;
-    requestAnimationFrame(function () { window.scrollTo(0, y); });
+    window.scrollTo({top:y,behavior:"instant"});
+    if(detail) postReturn(detail,rect);
   }
 
   /* ---------- live ---------- */

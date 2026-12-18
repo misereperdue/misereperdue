@@ -122,3 +122,10 @@ tokens and typed glyph indexes to the original icon art.
 
 ### Shop install guide
 Run `MP_ENGINE=webkit node tools/test-shop-install-guide.cjs` with Playwright installed (or `MP_ENGINE=chromium`). Checks cover light/dark, narrow iPhone widths, slide navigation and collapse, installed-state hiding, and the Android prompt and alternate browser fallback. The test uses synthetic responses and does not install the app.
+
+### Globe post return
+
+Run `MP_POST_RETURN=1 node tools/test-page-swipe.cjs` with Chromium and
+`MP_ENGINE=webkit`. Repeat with `MP_REDUCE=1`. The synthetic 60-post list
+checks tap and swipe exits, drag continuity, a single 340 ms handoff, preserved
+scroll position, unchanged card reuse and offscreen effect suspension.

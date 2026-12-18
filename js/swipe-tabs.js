@@ -230,6 +230,14 @@
       clearDrag(st); clearEffects();
       return;
     }
+    if (target.back && st.detail==="feed" && st.p.querySelector("#feed-root > .fd-detail") && !RM.matches) {
+      // history.back is asynchronous. Preserve the last rendered offset
+      // until the feed takes over, even if the pop takes another frame.
+      clearEffects();
+      backOne(st.p,st.detail);
+      setTimeout(function(){clearDrag(st);},650);
+      return;
+    }
     clearDrag(st); clearEffects();
     swiping = true;
     try {
@@ -272,11 +280,14 @@
   function reverseFrom(before, onlyIfChanged) {
     if (!before || RM.matches || before.id === "product" || historyFrame) return;
     if (active) abandon();
+    if (before.id==="forum" && before.querySelector("#feed-root > .fd-detail") &&
+        (onlyIfChanged || /^#globe(?:$|\/(?!p\d+$))/.test(location.hash))) return;
     var oldFeed = before.id === "forum" && before.querySelector("#feed-root > .fd");
     historyFrame = requestAnimationFrame(function () {
       historyFrame = 0;
       var after = panel();
       if (!after || after.id === "product") return;
+      if (after.id === "forum" && after.querySelector(".fd-detail[inert]")) return;
       if (onlyIfChanged && after === before && oldFeed && oldFeed === after.querySelector("#feed-root > .fd")) return;
       clearEffects();
       enter(after,-Math.min(78,document.documentElement.clientWidth*.18),0);

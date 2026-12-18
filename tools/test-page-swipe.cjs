@@ -32,7 +32,9 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
   }
   if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
-  if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
+  if(u.pathname==='/api/feed/post/p1')d={ok:true,post:{id:'p1',author:'other',authorInfo:other,text:'Open post',createdAt:Date.now(),replies:[],stars:2,replyCount:0}};
+  else if(process.env.MP_POST_RETURN && u.pathname==='/api/feed')d={ok:true,posts:Array.from({length:60},(_,i)=>({id:'p'+(i+1),author:'other',authorInfo:other,text:'Post '+(i+1),createdAt:Date.now()-60000*i,stars:0,replyCount:0}))};
+  else if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
   else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
   else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
   else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
@@ -79,6 +81,51 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    assert.ok(rect?.y>=min,selector+' below Island fade '+JSON.stringify(rect));
  }
  await checkInset('.dmx-inbox-h',88);
+ if(process.env.MP_POST_RETURN){
+   await p.evaluate(()=>MPNav.show('forum'));
+   await p.waitForFunction(()=>document.querySelectorAll('#forum.on .fd-list>.fd-post').length===60);
+   for(const drag of [false,true]){
+     await p.evaluate(()=>{
+       scrollTo(0,650);window.oldRows=new Set(document.querySelectorAll('.fd-list>.fd-post'));
+       window.moves=[];
+       const animate=Element.prototype.animate;
+       if(!window.tracking)Element.prototype.animate=function(...args){
+         const a=animate.apply(this,args);
+         if(this.matches('.fd-pull-body,.fd-post-holder'))window.moves.push(a);
+         return a;
+       };
+       window.tracking=true;
+       MPFeed.openPost('p1');
+     });
+     await p.locator('.fd-detail .is-detail').waitFor();
+     if(drag){
+       await touch('touchStart',78,420);
+       await touch('touchMove',135,420);
+       await touch('touchMove',190,420);
+       if(!process.env.MP_REDUCE)await p.waitForFunction(()=>parseFloat(document.querySelector('.fd-post-holder').style.translate)>20);
+       await touch('touchEnd');
+     }
+     else await p.locator('.fd-detail .fd-thback').click();
+     await p.locator('#feed-root .fd-list').waitFor();
+     await p.locator('.fd-detail').waitFor({state:'detached'});
+     const result=await p.evaluate(()=>({
+       y:scrollY, reused:[...document.querySelectorAll('.fd-list>.fd-post')].filter(n=>oldRows.has(n)).length,
+       motions:moves.map(a=>[a.id,a.effect.getTiming().duration,parseFloat(a.effect.getKeyframes()[0].translate)])
+     }));
+     console.log(result);
+     assert.equal(result.reused,59);assert.equal(result.y,650);
+     await p.waitForFunction(()=>document.querySelector(".fd-list>.fd-post:last-child.fd-distant"));
+     if(process.env.MP_REDUCE)assert.deepEqual(result.motions,[]);
+     else {
+       assert.equal(result.motions.length,2);
+       assert.deepEqual(result.motions[1],['fd-list-return',340,-16]);
+       assert.equal(result.motions[0][0],'fd-post-release');
+       assert.equal(result.motions[0][2]>0,drag);
+     }
+   }
+   if(process.env.MP_SHOTS)await p.screenshot({path:process.env.MP_SHOTS});
+   assert.deepEqual(errors,[]);await browser.close();return;
+ }
  const motion=await swipe(300,545,-155,0);await chats('dms');assert.deepEqual(motion,{content:!process.env.MP_REDUCE,tabs:false});
  // Start a normal drag directly on a filter pill. A short horizontal swipe
  // should advance exactly one tab, not activate the tapped pill.
