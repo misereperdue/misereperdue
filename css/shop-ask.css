@@ -1,6 +1,6 @@
 #mp-shop-ask{grid-column:1/-1;min-width:0;color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 .mp-ap-surface{--ask-avatar:#a9d7f5;--ask-blue:#2996ff;--ask-in:#28282a;--ask-reply-ink:#f5f5f7;--ask-dots:#8e8e93}#mp-shop-ask .mp-ap-surface{display:block;position:relative;padding:14px 13px 15px;overflow:visible;box-sizing:border-box}
-[data-theme=light] .mp-ap-surface{--ask-avatar:#0a1230;--ask-blue:#007aff;--ask-in:#e9e9eb;--ask-reply-ink:#1c1c1e}
+[data-theme=light] .mp-ap-surface{--ask-avatar:#0a1230;--ask-blue:#36abfb;--ask-in:#eaeaea;--ask-reply-ink:#101011}
 .mp-ap-heading{display:flex;align-items:center;gap:9px;min-height:38px}
 .mp-ap-heading h2{font-size:15px;font-weight:760;line-height:1.15;letter-spacing:-.18px;margin:0;color:var(--ink)}
 .mp-ap-face{width:36px;height:36px;color:var(--ask-avatar);display:grid;place-items:center;flex:none}
