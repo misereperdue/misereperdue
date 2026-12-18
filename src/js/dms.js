@@ -104,19 +104,19 @@
   function toast(m) { try { window.mpHide && window.mpHide.toast ? window.mpHide.toast(m) : console.warn(m); } catch (e) {} }
   function ago(ts) { var s = Math.max(0, (Date.now() - ts) / 1e3); return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m" : s < 86400 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d"; }
   var I = {
-    globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5S9.7 5.9 12 3.5z"/></svg>',
-    msg: '<svg viewBox="0 0 24 24"><path d="M20.5 11.5a8 8 0 0 1-11.8 7L4 20l1.4-4.3A8 8 0 1 1 20.5 11.5z"/></svg>',
-    deaf: '<svg viewBox="0 0 24 24"><path d="M11 5 6.5 8.5H3.5v7h3L11 19z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
-    back: '<svg viewBox="0 0 24 24"><path d="M15 18.5 8.5 12 15 5.5"/></svg>',
-    plus: '<svg viewBox="0 0 24 24"><path d="M12 4.5v15M4.5 12h15"/></svg>',
-    addp: '<svg viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg>',
-    group: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><path d="M15.5 4.9a3.3 3.3 0 0 1 0 6.3M17.5 13.8a6 6 0 0 1 3.5 5.7"/></svg>',
-    user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>',
-    down: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    pen: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
-    recent: '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 4.5v4h4M3.4 8.5A6.7 6.7 0 1 1 4.3 14M10 6.7v3.6l2.2 1.3"/></svg>',
-    send: '<svg viewBox="0 0 24 24"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.6 5 12 5S6 11 6 11"/></svg>',
-    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+    globe: '<svg viewBox="0 0 24 24" data-keyline="globe"><path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM2 12H22M12 2C14.6667 5 16 8.5 16 12C16 15.5 14.6667 19 12 22C9.33333 19 8 15.5 8 12C8 8.5 9.33333 5 12 2Z"/></svg>',
+    msg: '<svg viewBox="0 0 24 24" data-keyline="message-square"><path d="M6 3L18 3C19.6569 3 21 4.3431 21 6L21 14C21 15.6569 19.6569 17 18 17L7 17L3 21L3 6C3 4.3431 4.3431 3 6 3Z" fill="none"/></svg>',
+    deaf: '<svg viewBox="0 0 24 24" data-keyline="volume-x"><path d="M2 10C2 9.447715 2.447715 9 3 9L5.477658 9C5.804909 9 6.111453 8.839879 6.298408 8.571288L9.17925 4.432477C9.738582 3.628903 11 4.024692 11 5.003764L11 18.996236C11 19.975308 9.738582 20.371097 9.17925 19.567523L6.298408 15.428712C6.111453 15.160121 5.804909 15 5.477658 15L3 15C2.447715 15 2 14.552285 2 14ZM16 9L22 15M22 9L16 15"/></svg>',
+    back: '<svg viewBox="0 0 24 24" data-keyline="chevron-left"><path d="M15 6L9 12L15 18"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" data-keyline="plus"><path d="M5 12H19M11.995 19.005V5.005"/></svg>',
+    addp: '<svg viewBox="0 0 24 24" data-keyline="user-plus"><path d="M19 3V9M16 6H22M8 13H10C13.3137 13 16 15.6863 16 19V20C16 20.5523 15.5523 21 15 21H3C2.44772 21 2 20.5523 2 20V19C2 15.6863 4.68629 13 8 13ZM9 3C10.6569 3 12 4.34315 12 6C12 7.65685 10.6569 9 9 9C7.34315 9 6 7.65685 6 6C6 4.34315 7.34315 3 9 3Z"/></svg>',
+    group: '<svg viewBox="0 0 24 24" data-keyline="users"><path d="M8 13H10C13.3137 13 16 15.6863 16 19V20C16 20.5523 15.5523 21 15 21H3C2.44772 21 2 20.5523 2 20V19C2 15.6863 4.68629 13 8 13ZM9 3C10.6569 3 12 4.34315 12 6C12 7.65685 10.6569 9 9 9C7.34315 9 6 7.65685 6 6C6 4.34315 7.34315 3 9 3ZM16 3C17.6569 3 19 4.34315 19 6C19 7.65685 17.6569 9 16 9M18.3333 13.4713C20.554 14.409 22 16.589 22 19V20C22 20.5523 21.5523 21 21 21"/></svg>',
+    user: '<svg viewBox="0 0 24 24" data-keyline="user"><path d="M11 13H13C16.3137 13 19 15.6863 19 19V20C19 20.5523 18.5523 21 18 21H6C5.44772 21 5 20.5523 5 20V19C5 15.6863 7.68629 13 11 13ZM12 3C13.6569 3 15 4.34315 15 6C15 7.65685 13.6569 9 12 9C10.3431 9 9 7.65685 9 6C9 4.34315 10.3431 3 12 3Z"/></svg>',
+    down: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-keyline="chevron-down"><path d="M6 9L12 15L18 9"/></svg>',
+    pen: '<svg viewBox="0 0 24 24" data-keyline="square-pen"><path d="M12 3H6C4.34315 3 3 4.34315 3 6V18C3 19.6569 4.34315 21 6 21H18C19.6569 21 21 19.6569 21 18V12M10.5 13.5L14.6248 11.8501L20.4874 5.9874C21.1709 5.304 21.1709 4.196 20.4874 3.5126C19.804 2.8291 18.696 2.8291 18.0126 3.5126L12.1499 9.3752Z"/></svg>',
+    recent: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-keyline="history"><path d="M3.2117 10.0593C3.071 10.6966 3 11.3473 3 12C3 16.9706 7.0294 21 12 21C16.9706 21 21 16.9706 21 12C21 7.0294 16.9706 3 12 3C9.5169 3 7.1441 4.0259 5.4432 5.8349M4.2857 3L4.7293 6.105C4.7683 6.3784 5.0216 6.5683 5.295 6.5293L8.4 6.0857M12 8L12 12L16 12" fill="none"/></svg>',
+    send: '<svg viewBox="0 0 24 24" data-keyline="arrow-up"><path d="M5 11.8771L11.5875 5.17385C11.8153 4.94205 12.1847 4.94205 12.4125 5.17385L19 11.8771M12 19V5.94129"/></svg>',
+    x: '<svg viewBox="0 0 24 24" data-keyline="x"><path d="M7 7L17 17M17 7L7 17"/></svg>'
   };
   function avUrl(m) { return m && m.hasAvatarImg ? API + "/api/avatarimg/" + encodeURIComponent(m.username) + "?v=" + (parseInt(m.avatarV, 10) || 0) : "img/default-avatar.jpg"; }
   function av(m, size, extra) { return '<img class="dmx-av' + (extra ? " " + extra : "") + '" draggable="false" data-u="' + esc(low(m.username)) + '" alt="" src="' + esc(avUrl(m)) + '" style="width:' + size + "px;height:" + size + 'px" decoding="async"' + (extra === "dmx-preview-avatar" ? ' loading="lazy"' : "") + ">"; }
@@ -132,7 +132,7 @@
   }
   var presence = null, presenceRequest = null, presenceAt = 0, presenceTimer = 0;
   var globeMute, globeMuteRequest = null, mutePending = new Map();
-  var BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip"><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>';
+  var BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip" data-keyline="bell"><path d="M12 3C14.7614 3 17 5.23858 17 8C17 13 19 14 19 15C19 15.5523 18.5523 16 18 16H6C5.44772 16 5 15.5523 5 15C5 14 7 13 7 8C7 5.23858 9.23858 3 12 3ZM10.2679 20C10.6252 20.6188 11.2855 21 12 21C12.7145 21 13.3748 20.6188 13.7321 20"/></svg>';
   function notifyBell(key,state){
     var label=state===true?"Unmute chat notifications":"Mute chat notifications";
     return '<button type="button" class="dmx-ib dmx-notify fd-thb fd-thbell'+(state===false?' is-on':'')+'" data-act="notifications" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(state===true)+'"'+(typeof state!=="boolean"?" disabled":"")+'>'+BELL+'</button>';
@@ -1622,7 +1622,7 @@
       box.dataset.group=t.id;box.classList.add("dmx-group-edit");
       box.setAttribute("role","region");box.setAttribute("aria-label","Group settings");
       box.innerHTML=        '<form class="dmx-field" data-f="name"><label for="dmx-gname">Group name</label><div class="dmx-inline"><input id="dmx-gname" name="title" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="submit" class="on" disabled>Save</button></div></form>'+
-        '<form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><div class="dmx-user-search"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="@user(s)"><span class="dmx-user-actions"><button type="button" class="dmx-user-next" aria-label="Next username suggestion" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><button type="button" class="dmx-user-accept mp-at-chip" aria-label="Accept username suggestion" hidden></button></span></div><button type="submit" disabled>'+I.addp+'Add</button></div><p class="dmx-set-help">Separate usernames with commas to add several.</p><small class="dmx-username-notice gl-sr" role="status" aria-live="polite"></small></form>'+
+        '<form class="dmx-field" data-f="add"><label for="dmx-gadd">Add people</label><div class="dmx-inline"><div class="dmx-user-search"><input id="dmx-gadd" name="who" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="@user(s)"><span class="dmx-user-actions"><button type="button" class="dmx-user-next" aria-label="Next username suggestion" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></button><button type="button" class="dmx-user-accept mp-at-chip" aria-label="Accept username suggestion" hidden></button></span></div><button type="submit" disabled>'+I.addp+'Add</button></div><p class="dmx-set-help">Separate usernames with commas to add several.</p><small class="dmx-username-notice gl-sr" role="status" aria-live="polite"></small></form>'+
         '<section class="dmx-field dmx-set-members" aria-label="Group members"><div class="dmx-set-section"><span class="dmx-set-count"></span><small class="dmx-set-online"></small></div><div class="dmx-mems"></div></section>'+
         '<footer class="dmx-set-footer"><button type="button" class="dmx-leave" data-act="leave">Leave group</button></footer>';
       var rename=box.querySelector("[data-f=name]"), add=box.querySelector("[data-f=add]");
@@ -1715,7 +1715,7 @@
       roster.innerHTML=members.map(function(m){
         var user=low(m.username), own=user===mine, removable=mayRemove&&!own;
         var attrs=' data-user="'+esc(user)+'"';
-        var opt=removable?'<button type="button" class="dmx-mem-remove" data-act="remove-open"'+attrs+' aria-label="Remove @'+esc(user)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg><span aria-hidden="true">Remove</span></button>':"";
+        var opt=removable?'<button type="button" class="dmx-mem-remove" data-act="remove-open"'+attrs+' aria-label="Remove @'+esc(user)+'"><svg viewBox="0 0 24 24" aria-hidden="true" data-keyline="minus"><path d="M5 12H19"/></svg><span aria-hidden="true">Remove</span></button>':"";
         return '<div class="dmx-mem-wrap"><div class="dmx-mem">'+av(m,28)+'<b>@'+esc(user)+'</b>'+(own?'<small class="dmx-set-you">You</small>':'<small class="dmx-set-status'+(m.online?' online':'')+'"><i aria-hidden="true"></i>'+(m.online?'Online':'Offline')+'</small>')+opt+'</div></div>';
       }).join("");
       setRemoveTarget(roster,roster.dataset.remove||"");
