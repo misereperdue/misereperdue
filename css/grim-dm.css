@@ -14,6 +14,9 @@
 #chat.dmx-grim .grim-dm-note>.chat-msg-main{max-width:min(100%,320px);min-width:0;text-align:center}
 #chat.dmx-grim .grim-dm-notice{font:500 11px/1.35 var(--font);color:var(--muted)}
 #chat.dmx-grim .grim-dm-row .chat-text{white-space:pre-wrap;overflow-wrap:anywhere}
+#chat.dmx-grim .grim-dm-sources{display:grid;min-width:0;gap:4px;margin-block-start:7px;font-size:12px;line-height:1.3}
+#chat.dmx-grim .grim-dm-sources>span{font-size:10px;font-weight:650;opacity:.7}
+#chat.dmx-grim .grim-dm-sources>a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;text-underline-offset:2px}
 #chat.dmx-grim .grim-dm-typing .chat-bubble{display:inline-flex;align-items:center;justify-content:center;min-height:36px}
 @media(prefers-reduced-motion:reduce){#chat.dmx-grim .grim-dm-typing .chat-typing-dots i{animation:none}}
 
