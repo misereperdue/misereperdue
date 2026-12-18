@@ -13913,16 +13913,32 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 }
 @media(prefers-reduced-motion:reduce){.dmx-inbox .dmx-row.dmx-is-pressing{transform:none}}
 
+/* Pinned conversations are contacts, not duplicate inbox rows. */
+.dmx-pinned-grid{--dmx-pin-avatar:clamp(58px,19vw,82px);display:grid;grid-template-columns:repeat(3,minmax(0,112px));justify-content:start;align-items:start;column-gap:var(--s-2);row-gap:var(--s-3);padding-inline:var(--s-1)}
+.dmx-pinned-grid+.dmx-inbox-section-label{margin-block-start:var(--s-2)}
+.dmx-inbox .dmx-pinned-grid button.dmx-pinned-tile{display:grid;justify-items:center;align-content:start;gap:var(--s-1);min-height:0;width:100%;padding:var(--s-2) 0 var(--s-1);border:0;border-radius:var(--r-3);background:none;box-shadow:none;isolation:isolate}
+.dmx-pinned-avatar{width:var(--dmx-pin-avatar);aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--chat-frost-hi)}
+.dmx-pinned-avatar>.dmx-preview-avatar{display:block;width:100%!important;height:100%!important;object-fit:cover}
+.dmx-pinned-title{position:relative;display:block;width:100%;padding-inline:var(--s-1);text-align:center;color:var(--ink);font:600 var(--t-small)/1.2 var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmx-pinned-tile.unread .dmx-pinned-title::before{content:"";display:inline-block;inline-size:7px;block-size:7px;margin-inline-end:var(--s-1);border-radius:50%;background:var(--accent);vertical-align:1px}
+.dmx-pinned-preview{position:absolute;inset-block-start:0;inset-inline-start:50%;transform:translateX(-50%);inline-size:calc(100% - var(--s-1));box-sizing:border-box;border-radius:var(--r-2);background:#353842;color:#f7f9fc;box-shadow:0 2px 7px #0003;padding:var(--s-1) var(--s-2);font:550 var(--t-caption)/1.2 var(--font);z-index:1}
+[data-theme="light"] .dmx-pinned-preview{background:#dfe1e7;color:#242830;box-shadow:0 2px 7px #18233316}
+.dmx-pinned-preview>span{display:block;min-block-size:1.2em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmx-pinned-preview::after{content:"";position:absolute;inset-block-end:-3px;inset-inline-end:var(--s-3);inline-size:8px;block-size:8px;border-radius:2px;transform:rotate(45deg);background:inherit}
+.dmx-pinned-shell .dmx-actions-tray{flex-direction:column;gap:0}
+.dmx-pinned-shell .dmx-actions-tray>button{width:100%;max-width:100%}
+.dmx-pinned-shell .dmx-action-puck{padding-inline:var(--s-1)}
+
 /* Match the filter rail’s gradient on the inbox rows and the traveling DM tile without duplicating its live blur. */
 .dmx-inbox button.dmx-row{box-sizing:border-box;min-width:0;max-width:100%;margin:0;padding:var(--s-2) var(--s-3);min-height:62px;border-radius:var(--r-pill);border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
-.dmx-inbox button.dmx-row:not(.dmx-globe-row){
+.dmx-inbox button.dmx-row:not(.dmx-globe-row,.dmx-pinned-tile){
   --dmx-cloud-fill:#839fea12;--dmx-cloud-edge:#c1d3ff26;--dmx-cloud-count:#a6c4ff26;--dmx-cloud-text:#e9eff8;--dmx-cloud-muted:#adbacb;
   --s-dmx-cloud-inline:calc(var(--s-3) + 1px);--r-dmx-cloud:32px;
   padding-inline:var(--s-dmx-cloud-inline);min-height:63px;border-radius:var(--r-dmx-cloud);
   background:var(--dg-background);
   box-shadow:inset 0 1px 0 var(--dmx-cloud-edge),0 3px 7px #0618310b;isolation:isolate
 }
-[data-theme="light"] .dmx-inbox button.dmx-row:not(.dmx-globe-row){
+[data-theme="light"] .dmx-inbox button.dmx-row:not(.dmx-globe-row,.dmx-pinned-tile){
   --dmx-cloud-fill:#eef0f3;--dmx-cloud-edge:#ffffffd9;--dmx-cloud-count:#d7e2f2;--dmx-cloud-text:#162337;--dmx-cloud-muted:#526477
 }
 .dmx-inbox .dmx-row-m b{font-size:15px}
@@ -14639,7 +14655,7 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
   position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;
 }
 .dmx-notify-duration text{
-  fill:#c2c2c7;stroke:none;font:650 7px ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  fill:#c2c2c7;stroke:none;font:600 7px ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   letter-spacing:.18px;
 }
 [data-theme="light"] .dmx-notify-duration text{fill:#767680}

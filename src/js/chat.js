@@ -7016,7 +7016,7 @@
           Ue.splice(n, 1);
           break;
         }
-      (e.user && Ge[e.user] && (delete Ge[e.user], nt()),
+      (e.user && !e.threadId && !e.private && !e.to && Ge[e.user] && (delete Ge[e.user], nt()),
         !e.threadId && e.ts && e.ts > m && 0 !== String(e.id).indexOf("opt-") && (m = e.ts));
       var a = window.__chatBatchRoot || Le();
       if (a) {
@@ -7601,11 +7601,20 @@
       }
     }
   }
+  // Match the Worker's 10/minute socket budget. Refresh before expiry
+  // without exhausting the budget and disappearing during a long draft.
+  const mpTypingInterval=6100, mpTypingLifetime=7400;
   function tt() {
-    var e = Date.now(),
-      t = !1;
-    for (var n in Ge) e - Ge[n] > 3e3 && (delete Ge[n], (t = !0));
-    (t && nt(), Object.keys(Ge).length > 0 && (clearTimeout(Ye), (Ye = setTimeout(tt, 3e3))));
+    clearTimeout(Ye);
+    const now=Date.now();
+    let changed=false, next=Infinity;
+    for(const name in Ge){
+      const expiry=Ge[name]+mpTypingLifetime;
+      if(expiry<=now){delete Ge[name];changed=true;}
+      else next=Math.min(next,expiry);
+    }
+    if(changed)nt();
+    if(next<Infinity)Ye=setTimeout(tt,Math.max(1,next-now));
   }
   function nt() {
     var e = Le();
@@ -7614,14 +7623,17 @@
       var root = mpChatScrollRoot();
       var pinned = !window.__chatBatchLoading && c.closest("#journal.on") && !c.classList.contains("dmx-on") && Te() && Se();
       var oldHeight = pinned ? root.scrollHeight : 0;
-      e.querySelectorAll(".chat-typing-msg").forEach(function (e) {
-        e.remove();
-      });
-      var t = Object.keys(Ge).slice(0, 3);
+      const inRoom=c.classList.contains("dmx-room")&&!mpPM.to&&c.closest("#journal.on");
+      const names=inRoom?Object.keys(Ge).filter(name=>!window.mpHide?.is?.(name)).slice(0,3):[];
+      const rendered=Array.from(e.querySelectorAll(".chat-typing-msg"));
+      if(rendered.length===names.length&&rendered.every((row,i)=>row.dataset.user===names[i]))return;
+      rendered.forEach(row=>row.remove());
+      var t = names;
       t.length &&
         t.forEach(function (t) {
           var n = document.createElement("div");
           ((n.className = "chat-msg chat-typing-msg"), n.setAttribute("data-user", t));
+          n.setAttribute("role","status");n.setAttribute("aria-label","@"+t+" is typing");
           var a = Je[t.toLowerCase()],
             r = J(t, a && a.avatar, null, a ? a.imgV : void 0),
             o = _({ user: t });
@@ -7642,15 +7654,19 @@
       else qe();
     }
   }
-  var at = 0;
-  function rt() {
-    if(mpPM.to||c.classList.contains("dmx-on"))return;
-    var e = Date.now();
-    if (!(e - at < 2e3) && ((at = e), p && 1 === p.readyState))
-      try {
-        p.send(JSON.stringify({ t: "typing" }));
-      } catch (e) {}
+  let mpTypingSocket=null, mpTypingSentAt=-Infinity;
+  function rt(event) {
+    if(mpPM.to||!c.classList.contains("dmx-room")||!c.closest("#journal.on")||
+       document.hidden||!event?.target?.value?.trim()||!s||!p||p.readyState!==1)return;
+    const now=Date.now();
+    if(p===mpTypingSocket&&now-mpTypingSentAt<mpTypingInterval)return;
+    try {
+      p.send(JSON.stringify({t:"typing"}));
+      mpTypingSocket=p;mpTypingSentAt=now;
+    } catch (_) {}
   }
+  document.addEventListener("mp-chat-view-change",()=>queueMicrotask(nt));
+  window.addEventListener("mp-hidden-change",nt);
   function ot() {
     ((v = !1),
       (!p || (0 !== p.readyState && 1 !== p.readyState)) &&
@@ -7850,8 +7866,7 @@
                       username: n,
                     }),
                   nt(),
-                  clearTimeout(Ye),
-                  (Ye = setTimeout(tt, 3e3))));
+                  tt()));
             else if ("err" === t.t) {
               var g = String((t && (t.error || t.message)) || "Something went wrong.");
               // A correlated error belongs to that bubble, not a blocking global dialog.

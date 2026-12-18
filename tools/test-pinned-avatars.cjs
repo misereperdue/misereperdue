@@ -1,0 +1,83 @@
+// Pinned conversations use contacts instead of inbox rows without losing navigation or actions.
+const assert = require('node:assert/strict'), fs = require('node:fs'), http = require('node:http'), path = require('node:path');
+const { chromium, webkit, devices } = require(process.env.MP_PLAYWRIGHT || 'playwright');
+const app = path.join(__dirname,'..');
+const engine = process.env.MP_ENGINE || 'webkit';
+const page = `<!doctype html><html data-theme="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/css/site.css"><body><div id="journal" class="panel on"><div id="chat"><div class="chat-msgs"></div>
+<div class="chat-inputrow"><textarea aria-label="Message"></textarea></div></div></div>
+<script>
+const now = Date.now(), me = {username:'tester',numId:7};
+function thread(id, user, text, unread, offset, group) {
+  return {id, kind:group?'group':'dm', title:group?'Group chat':'', unread, members:[me,{username:id},...(group?[{username:'member'}]:[])],
+    last:{user,text,ts:now-offset},lastTs:now-offset};
+}
+const threads = [
+  thread('amy','amy','let us meet at noon',2,0),
+  thread('brad','tester','see you tomorrow',1,10),
+  thread('casey','casey','already read',0,20),
+  thread('group','member','another group message',1,30,true),
+  thread('dan','dan','regular row stays',1,40)
+];
+localStorage.setItem('mp-inbox-actions-v1:id:7',JSON.stringify({pins:threads.slice(0,4).map(t=>t.id)}));
+window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
+  api(url) {
+    if (url==='/api/dms') return Promise.resolve({ok:true,threads});
+    const t = threads.find(t=>url.includes('/'+t.id+'/'));
+    return Promise.resolve({ok:true,thread:t,messages:[]});
+  }
+};
+</script><script src="/js/default-avatar.js"></script><script src="/js/dms.js"></script></body>`;
+(async()=>{
+  const mime={'.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};
+  const server=http.createServer((req,res)=>{
+    const url=new URL(req.url,'http://localhost');
+    if (url.pathname==='/') {res.setHeader('content-type','text/html');res.end(page);return;}
+    const f=path.join(app,url.pathname);
+    if(!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();
+    res.setHeader('content-type',mime[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res);
+  });
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  let b;
+  try{
+    b=engine==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+    for (const [width,theme] of [[320,'light'],[390,'dark']]) {
+      const context=await b.newContext({...devices['iPhone 13'],viewport:{width,height:844},reducedMotion:'reduce'});
+      const p=await context.newPage();
+      p.on("pageerror",e=>console.error(e.message));
+      await p.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
+      const pin=id=>p.locator('.dmx-pinned-grid .dmx-pinned-tile[data-open="'+id+'"]');
+      const amy=pin('amy');
+      await amy.waitFor({timeout:10000});
+      await p.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+      await p.evaluate(()=>document.fonts.ready);
+      assert.equal(await p.locator('.dmx-pinned-grid .dmx-pinned-tile').count(),4);
+      const preview=amy.locator('.dmx-pinned-preview');
+      assert.equal(await preview.textContent(),'let us meet…');
+      assert.match(await amy.getAttribute('aria-label'),/amy, 2 unread/);
+      assert.equal(await pin('brad').locator('.dmx-pinned-preview').count(),0,'an outgoing message never produces a preview');
+      assert.equal(await pin('casey').locator('.dmx-pinned-preview').count(),0,'an opened message never produces a preview');
+      assert.equal(await pin('group').locator('.dmx-pinned-preview').textContent(),'another group message');
+      const first = await amy.boundingBox(),second = await pin('brad').boundingBox(),third = await pin('casey').boundingBox();
+      assert.ok(first.x<second.x && second.x<third.x && first.y===second.y,'contacts line up from the left');
+      const icon=await amy.locator('.dmx-pinned-avatar').boundingBox();
+      assert.equal(icon.width,icon.height,'avatar is a circle');
+      const bubble=await preview.boundingBox();
+      assert.ok(bubble.y<icon.y && bubble.y+bubble.height>icon.y,'preview overlaps the upper edge of its avatar');
+      assert.equal(await p.locator('[data-open="dan"] .dmx-row-m small').textContent(),'regular row stays');
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,'no horizontal overflow');
+      if(process.env.MP_SHOTS)await p.locator('.dmx-inbox-rows').screenshot({path:path.join(process.env.MP_SHOTS,theme+'-pinned.png')});
+      await amy.focus();
+      await amy.press('Shift+F10');
+      await p.getByRole('button',{name:'Unpin',exact:true}).tap();
+      await p.locator('.dmx-inbox-rows > .dmx-row-shell [data-open="amy"]').waitFor();
+      assert.equal(await amy.count(),0);
+      await pin('brad').tap();
+      await p.waitForFunction(()=>window.MPDM.target()==='brad');
+      await p.getByRole('button',{name:'Back to Chats'}).tap();
+      await pin('brad').waitFor();
+      console.log(engine,theme,width,'pinned avatars and inbox actions passed');
+      await context.close();
+    }
+  } finally { await b?.close();server.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1;});
