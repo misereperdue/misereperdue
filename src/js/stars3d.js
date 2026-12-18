@@ -69,19 +69,20 @@ var MPStars3D = (function () {
       Promise.all([
         import("/vendor/three-0.160.0/build/three.module.min.js"),
         import("/vendor/three-0.160.0/examples/jsm/environments/RoomEnvironment.js?v=2"),
+          import("/js/product-overhead-page.js?v=1"),
         import("/vendor/three-0.160.0/examples/jsm/utils/BufferGeometryUtils.js?v=2"),
       ])
         .then(function (mods) {
           if (dead) return;
           try {
-            build(mods[0], mods[1].RoomEnvironment, mods[2]);
+            build(mods[0], mods[1].RoomEnvironment, mods[2], mods[3]);
           } catch (err) {
             fallback();
           }
         })
         .catch(fallback);
 
-      function build(THREE, RoomEnvironment, BGU) {
+      function build(THREE, RoomEnvironment, studio, BGU) {
         var light = isLight(), lit = !1; // per dc: the coin keeps its dark-mode look in light mode too (only the backdrop follows the theme)
         var still = el.hasAttribute("data-still"); // single frame, used by tools/stars/render-stills.cjs
         var reduce = still || !!motionPreference?.matches;
@@ -108,7 +109,7 @@ var MPStars3D = (function () {
 
         var scene = new THREE.Scene();
         var pmrem = new THREE.PMREMGenerator(renderer);
-        var room = new RoomEnvironment(), environment = pmrem.fromScene(room, 0.04);
+        var room = studio.overheadRoom(new RoomEnvironment()), environment = pmrem.fromScene(room, 0.04);
         scene.environment = environment.texture;
         pmrem.dispose();
         room.dispose();
@@ -134,14 +135,14 @@ var MPStars3D = (function () {
         }
         if (window.ResizeObserver) (ro = new ResizeObserver(resize)).observe(el);
 
-        var key = new THREE.DirectionalLight(0xffffff, still ? 1.8 : 1.16);
-        if(still) key.position.set(2,4,7); else key.position.set(-3.8,5.8,5.2);
+        var key = new THREE.DirectionalLight(0xffffff, still ? 1.9 : 1.58);
+        key.position.set(0,8.8,3.2);
         scene.add(key);
-        var rim = new THREE.DirectionalLight(still ? 0xa9d7f5 : 0xa9d6ff, still ? 2.2 : 2.75);
-        if(still) rim.position.set(-5,3,-4); else rim.position.set(4.8,3.3,-3.8);
+        var rim = new THREE.DirectionalLight(still ? 0xa9d7f5 : 0xa9d6ff, still ? 1.15 : 1.45);
+        rim.position.set(0,6.4,-4);
         scene.add(rim);
-        var spot = new THREE.PointLight(still ? 0xffffff : 0xe9f5ff, still ? 16 : 19, 30);
-        if(still) spot.position.set(2.5,1.5,4); else spot.position.set(3.4,2.7,4.6);
+        var spot = new THREE.PointLight(still ? 0xffffff : 0xe9f5ff, still ? 14 : 16, 30);
+        spot.position.set(0,7.8,5.2);
         scene.add(spot);
 
         // ---- materials: frosted glass body, a solid star set inside it, satin bezel ----
