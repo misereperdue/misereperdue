@@ -19,3 +19,11 @@
 .grim-dm-log [data-role=sent]{align-self:flex-end;background:#294367}
 .grim-dm-view input{min-width:0;flex:1;box-sizing:border-box;font-size:16px;padding:0 13px}
 :root[data-theme=light] .grim-dm-dialog{color:#161923;background:#f3f5f9}:root[data-theme=light] :is(.grim-dm-view button,.grim-dm-view input,.grim-dm-log p,.grim-dm-ai){background:#10142112}:root[data-theme=light] .grim-dm-log [data-role=sent]{background:#d1e3ff}
+
+/* Same compact three-dot language as chat; never part of the saved transcript. */
+.grim-dm-log .grim-dm-typing{display:flex;align-items:center;gap:5px;min-height:16px;align-self:flex-start}
+.grim-dm-typing i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.45;animation:grim-dm-dot 1.05s ease-in-out infinite}
+.grim-dm-typing i:nth-child(2){animation-delay:.12s}
+.grim-dm-typing i:nth-child(3){animation-delay:.24s}
+@keyframes grim-dm-dot{0%,60%,100%{opacity:.4;transform:translateY(0)}30%{opacity:.85;transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.grim-dm-typing i{animation:none}}

@@ -60,31 +60,43 @@ SOFTWARE.
     dialog.setAttribute('aria-labelledby','grim-dm-heading');
     dialog.innerHTML='<section class="grim-dm-view"><header><button type="button" class="grim-dm-back" aria-label="Back to Chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><span class="grim-dm-stamp">'+stamp()+'</span><h2 id="grim-dm-heading">Grim</h2><span class="grim-dm-ai">AI</span></header><p class="grim-dm-disclosure">Only messages you send to Grim go to Cloudflare’s AI. Don’t share private information.</p><div class="grim-dm-log" role="log" aria-label="Grim conversation"></div><p class="grim-dm-status" role="status"></p><form><input maxlength="1500" autocomplete="off" enterkeyhint="send" aria-label="Message Grim" placeholder="Message Grim"><button type="submit">Send</button></form></section>';
     const el=dialog, log=el.querySelector('.grim-dm-log'), input=el.querySelector('input'), status=el.querySelector('.grim-dm-status'), send=el.querySelector('[type=submit]');
+    let dialogRequest=null;
     function bubble(role,text){const node=document.createElement('p');node.dataset.role=role;node.textContent=text;log.append(node);log.scrollTop=log.scrollHeight;return node;}
     archive.forEach(row=>bubble(...row));
     el.querySelector('.grim-dm-back').addEventListener('click',()=>el.close());
-    el.addEventListener('close',()=>{active?.abort();active=null;el.remove();if(dialog===el)dialog=null;},{once:true});
+    el.addEventListener('close',()=>{dialogRequest?.abort();if(active===dialogRequest)active=null;el.remove();if(dialog===el)dialog=null;},{once:true});
     el.querySelector('form').addEventListener('submit',async event=>{
       event.preventDefault();
       const message=input.value.trim();
       if(active||!message||key!==bearer())return;
       if(new TextEncoder().encode(JSON.stringify(message)).length>1200){status.textContent='That message is too long for Grim.';return;}
-      const controller=new AbortController();active=controller;
-      const pending=bubble('sent',message);
-      input.value='';send.disabled=true;status.textContent='Grim is thinking…';
+      const controller=new AbortController();active=dialogRequest=controller;
+      const pending=bubble('sent',message), typing=bubble('typing','');
+      typing.className='grim-dm-typing';typing.setAttribute('role','status');typing.setAttribute('aria-label','Grim is typing');
+      typing.innerHTML='<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>';
+      log.scrollTop=log.scrollHeight;
+      const started=performance.now();
+      input.value='';send.disabled=true;status.textContent='';
       const timeout=setTimeout(()=>controller.abort(),15000);
       try{
         const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},credentials:'omit',redirect:'error',cache:'no-store',body:JSON.stringify({message}),signal:controller.signal});
         const body=await res.json();
-        if(!el.open||key!==bearer()||controller.signal.aborted)return;
+        if(!el.open||key!==bearer())return;
+        if(controller.signal.aborted)throw Error('Grim couldn’t reply. Try again.');
         if(!res.ok||typeof body.reply!=='string'||!body.reply.trim())throw Error(res.status===429?'Grim has reached its free message limit. Try again later.':'Grim couldn’t reply. Try again.');
+        const minimum=matchMedia('(prefers-reduced-motion:reduce)').matches?0:420;
+        const rest=minimum-(performance.now()-started);
+        if(rest>0)await new Promise(resolve=>setTimeout(resolve,rest));
+        if(!el.open||key!==bearer())return;
+        if(controller.signal.aborted)throw Error('Grim couldn’t reply. Try again.');
+        typing.remove();
         archive.push(['sent',message],['received',body.reply]);archive=archive.slice(-40);
         status.textContent='';bubble('received',body.reply);
       }catch(error){
         if(!el.open||key!==bearer())return;
         pending.remove();if(!input.value)input.value=message;
         status.textContent=error.message.startsWith('Grim ') ? error.message : 'Grim couldn’t reply. Try again.';
-      }finally{clearTimeout(timeout);if(active===controller)active=null;send.disabled=false;}
+      }finally{typing.remove();clearTimeout(timeout);if(active===controller)active=null;if(dialogRequest===controller)dialogRequest=null;send.disabled=false;}
     });
     document.body.append(el);el.showModal();el.querySelector('.grim-dm-back').focus({preventScroll:true});log.scrollTop=log.scrollHeight;
   }

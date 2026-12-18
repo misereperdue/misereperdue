@@ -14657,11 +14657,19 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell>svg.dmx-notify-duration{
   position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;
 }
-.dmx-notify-duration g{transform:translateY(1px)}
+.dmx-notify-duration g{transform:translateY(2.5px)}
 .dmx-notify-duration text{
   fill:#fff;stroke:none;font:600 7px ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   letter-spacing:.18px;
 }
 [data-theme="light"] .dmx-notify-duration text{fill:#000}
-.dmx-notify:is([data-mute-stage="30m"],[data-mute-stage="1h"],[data-mute-stage="24h"])>svg:not(.dmx-notify-duration){translate:0 2.5px}
+.dmx-notify:is([data-mute-stage="30m"],[data-mute-stage="1h"],[data-mute-stage="24h"])>svg:not(.dmx-notify-duration){translate:0 4px}
 .dmx-notify.is-jingle>svg.dmx-notify-duration,.dmx-notify.is-jingle>svg.dmx-notify-duration path{animation:none}
+
+/* The mute mark sits against the lower-right edge of the bell, not its ring. */
+.dmx-notify.fd-thbell[data-mute-stage]:not([data-mute-stage="on"])::before{
+  content:"×";position:absolute;inset:auto 6px 5px auto;width:8px;height:8px;
+  color:currentColor;font:700 10px/8px ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
+  text-align:center;pointer-events:none;z-index:1;
+}
+.dmx-notify.fd-thbell:is([data-mute-stage="30m"],[data-mute-stage="1h"],[data-mute-stage="24h"])::before{bottom:2px}
