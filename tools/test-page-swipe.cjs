@@ -2,6 +2,7 @@
 const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com';
 const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.mp4':'video/mp4','.avif':'image/avif'};
+let revisedFeed=false;
 const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true};
 (async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch() : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  const installed=!!process.env.MP_STANDALONE;
@@ -33,7 +34,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
   if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
   if(u.pathname==='/api/feed/post/p1')d={ok:true,post:{id:'p1',author:'other',authorInfo:other,text:'Open post',createdAt:Date.now(),replies:[],stars:2,replyCount:3}};
-  else if((process.env.MP_POST_RETURN || process.env.MP_GLOBE_ENTRY) && u.pathname==='/api/feed')d={ok:true,posts:Array.from({length:60},(_,i)=>({id:'p'+(i+1),author:'other',authorInfo:other,text:'Post '+(i+1),...(process.env.MP_GLOBE_ENTRY && i===0?{media:['hero-photo']}:{}),createdAt:Date.now()-60000*i,stars:0,replyCount:0}))};
+  else if((process.env.MP_POST_RETURN || process.env.MP_GLOBE_ENTRY) && u.pathname==='/api/feed')d={ok:true,posts:revisedFeed?[{id:'p72',author:'other',authorInfo:other,text:'Fresh Globe post',createdAt:Date.now(),stars:0,replyCount:0}]:Array.from({length:60},(_,i)=>({id:'p'+(i+1),author:'other',authorInfo:other,text:'Post '+(i+1),...(process.env.MP_GLOBE_ENTRY && i===0?{media:['hero-photo']}:{}),createdAt:Date.now()-60000*i,stars:0,replyCount:0}))};
   else if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
   else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
   else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
@@ -146,6 +147,16 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
      await p.evaluate(()=>{
        scrollTo(0,650);window.oldRows=new Set(document.querySelectorAll('.fd-list>.fd-post'));
        window.moves=[];
+       if(window.watchFeed)window.watchFeed.disconnect();
+       window.oldList=document.querySelector('.fd-list');
+       window.feedMoves={removed:0,added:0};
+       window.watchFeed=new MutationObserver(records=>{
+         for(const r of records){
+           feedMoves.removed+=r.removedNodes.length;
+           feedMoves.added+=r.addedNodes.length;
+         }
+       });
+       watchFeed.observe(oldList,{childList:true});
        const animate=Element.prototype.animate;
        if(!window.tracking)Element.prototype.animate=function(...args){
          const a=animate.apply(this,args);
@@ -187,7 +198,10 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
          incoming:moves.filter(x=>x.a.id==='fd-list-return'&&x.a.effect.getKeyframes()[0].translate).map(motion),
          viewport:innerHeight,leaks:document.querySelectorAll('#forum .fd-tabview[inert],#forum.mp-globe-post-return').length};
      });
-     assert.equal(result.reused,59);assert.equal(result.y,650);
+     const work=await p.evaluate(()=>({same:document.querySelector('#feed-root .fd-list')===oldList,...feedMoves}));
+     console.log('warm feed work',work);
+     assert.ok(work.same && work.removed<=1 && work.added<=1,'warm Back must not rebuild the list or reparent its unchanged cards');
+     assert.ok(result.reused>=59);assert.equal(result.y,650);
      await p.waitForFunction(()=>document.querySelector(".fd-list>.fd-post:last-child.fd-distant"));
      if(process.env.MP_REDUCE){assert.deepEqual(result.incoming,[]);assert.deepEqual(result.outgoing,[]);}
      else {
@@ -200,10 +214,21 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
        assert.ok(ins.some(m=>m.liveBlur==='none'),'animated cards avoid live blur during the handoff');
      }
      assert.equal(result.leaks,0);
+     assert.equal(await p.locator('.fd-list [data-id=p1] .fd-reply .fd-n').first().textContent(),'3','updated post count survives the warm return');
      assert.ok(counts.length===2&&counts.every(({dx,dy})=>dx>=5&&dx<=10&&dy>=5&&dy<=8),'counts hug their icon: '+JSON.stringify(counts));
      console.log(method,result.y,result.reused,result.incoming.length,counts);
    }
    if(process.env.MP_SHOTS)await p.screenshot({path:process.env.MP_SHOTS});
+   await p.evaluate(()=>MPFeed.openPost('p1'));
+   await p.locator('.fd-detail .is-detail').waitFor();
+   revisedFeed=true;
+   await p.evaluate(()=>document.dispatchEvent(new CustomEvent('mp-feed',{detail:{t:'feed-refresh'}})));
+   await p.waitForTimeout(200);
+   await p.locator('.fd-detail .fd-thback').tap();
+   await p.getByText('Fresh Globe post',{exact:true}).waitFor();
+   await p.locator('.fd-detail').waitFor({state:'detached'});
+   assert.equal(await p.locator('.fd-list [data-id=p1]').count(),0,'stale data never restores from the parked feed');
+   revisedFeed=false;
    // A short, slow pull settles without navigating; a fresh deep link can
    // still Back to Globe even though there is no in-app history to pop.
    await p.evaluate(()=>MPFeed.openPost('p1'));

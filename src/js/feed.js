@@ -123,7 +123,7 @@
   function postUrl(id) { return "https://misereperdue.com/globe/" + encodeURIComponent(id); } // crawlable share link: functions/globe/[id].js gives previewers the post's own title, text and image
   function feedState(key) { return F[key] || (F[key] = { posts: [], next: null, loading: false, done: false, error: false, y: 0, queued: [] }); }
   function curKey() { return S.feed === "tag" ? "tag:" + S.tag : S.feed === "brand" ? "brand:" + S.brand : S.feed === "place" ? "place:" + S.placeQ : S.feed; }
-  function eachCopy(id, fn) { Object.keys(F).forEach(function (k) { F[k].posts.forEach(function (p) { if (p.id === id) fn(p); }); }); if (S.post && S.post.id === id) fn(S.post); }
+  function eachCopy(id, fn) { parkedFeed?.dirty.add(id); Object.keys(F).forEach(function (k) { F[k].posts.forEach(function (p) { if (p.id === id) fn(p); }); }); if (S.post && S.post.id === id) fn(S.post); }
 
   /* ---------- photos + videos ---------- */
   /* per dc, Dec 6: Globe posts carry videos too; more than one item swipes like an iMessage photo stack (the next one
@@ -2125,8 +2125,9 @@
     return a;
   }
   function renderPost(id, focus, replyId) {
-    nearPosts?.disconnect();
     if(endReturn)endReturn();
+    if(S.view==="list") parkFeed();
+    nearPosts?.disconnect();
     releaseReplyBar();
     document.dispatchEvent(new Event("mp-post-view-change"));
     S.view = "post"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
@@ -2295,14 +2296,63 @@
     if ((m = /^#globe\/place\/([A-Z]{2})(?:\/([^/]{1,200}))?$/.exec(h))) { var pc0 = ""; try { pc0 = decodeURIComponent(m[2] || ""); } catch (e) {} return { view: "list", feed: "place", placeQ: pc0.slice(0, 60) + "|" + m[1] }; }
     return { view: "list", feed: "all" };
   }
-  var returningCards, endReturn;
+  var returningCards, endReturn, parkedFeed;
+  function parkFeed(){
+    parkedFeed = null;
+    var key = curKey(), state = F[key], wrap = root.firstElementChild;
+    if (!state?.loaded || state.loading || state.error || !list || !wrap?.contains(list) ||
+        S.authKey !== meKey() || S.pendingShown !== authPending() || list.querySelector(".fd-inline")) return;
+    state.y = window.scrollY;
+    parkedFeed = {key:key,state:state,account:meKey(),pending:S.pendingShown,wrap:wrap,
+      list:list,pill:pill,sentinel:sentinel,posts:state.posts,length:state.posts.length,dirty:new Set()};
+    io?.disconnect();
+  }
+  function restoreParkedFeed(saved, departing){
+    var state = F[curKey()];
+    if (!saved || saved.state !== state || saved.key !== curKey() || saved.account !== meKey() ||
+        saved.pending !== authPending() || state.loading || state.error || saved.posts !== state.posts ||
+        saved.length !== state.posts.length || saved.dirty.size > 8 || saved.wrap.isConnected) return false;
+    closeMenu();
+    releaseReplyBar();
+    S.view = "list"; S.authKey = saved.account; S.stale = false; S.pendingShown = saved.pending;
+    list = saved.list; pill = saved.pill; sentinel = saved.sentinel;
+    if (pill) pill.hidden = !state.queued.length;
+    // Only posts touched while the thread was open can need a repaint.
+    saved.dirty.forEach(function(id){
+      if (!safeFeedId(id)) return;
+      var node = list.querySelector('.fd-post[data-id="' + id + '"]');
+      var previous = node && cardData.get(node);
+      if (previous && previous.data !== JSON.stringify(previous.post)) node.replaceWith(card(previous.post));
+    });
+    if (departing) root.append(saved.wrap); else root.replaceChildren(saved.wrap);
+    return true;
+  }
+  function wakeParkedFeed(saved){
+    var start = 0;
+    function step(){
+      if (S.view !== "list" || list !== saved.list || !saved.wrap.isConnected || S.authKey !== meKey()) return;
+      var rows = saved.list.children;
+      for(var end = Math.min(rows.length,start+8);start<end;start++){
+        var row = rows[start];
+        if (!row.matches(".fd-post")) continue;
+        nearPosts?.observe(row);
+        row.querySelectorAll("video").forEach(function(v){ if(v._feedSrc) watchVideo(v); else autoplay(v); });
+      }
+      if(start<rows.length)requestAnimationFrame(step);
+      else {
+        watch();
+        if (S.feed === "all") { paintTrend(); loadTrend(); }
+      }
+    }
+    requestAnimationFrame(step);
+  }
   function stagePostReturn(detail) {
     if (!detail?.animate || RM.matches || document.hidden) return null;
     var holder = detail.querySelector(".fd-post-holder"), rect = detail.getBoundingClientRect();
     if (!holder || !rect.width) return null;
     var panel = root.closest("#forum");
     var x = Math.max(0,parseFloat(holder.style.translate)||0);
-    var animations=[], timer;
+    var animations=[], timer, after;
     // Leave the post connected at the exact painted position. Reparenting it
     // loses the first frame on Safari, especially with an image in view.
     detail.inert = true;
@@ -2319,6 +2369,7 @@
       if (incoming) { incoming.inert = false; incoming.removeAttribute("aria-hidden"); }
       animations.forEach(function(a){a.cancel();});
       panel.classList.remove("mp-globe-post-return");
+      after?.();
     }
     endReturn = finish;
     function move(node, from, to, entering){
@@ -2333,7 +2384,8 @@
       var top=vp?.offsetTop||0, bottom=top+(vp?.height||innerHeight);
       if (r.height && r.bottom > top && r.top < bottom) move(node,-16,0,true);
     }
-    return function reveal(){
+    return function reveal(onSettled){
+      after = onSettled;
       incoming = root.lastElementChild;
       if (!incoming || incoming === detail) { finish(); return; }
       incoming.inert = true;
@@ -2376,19 +2428,24 @@
     if (r.view === "post") { S.postId = r.id; renderPost(r.id); return; }
     var detail = S.view==="post" && S.authKey===meKey() && root.closest("#forum.on") && root.querySelector(".fd-detail");
     var reveal = stagePostReturn(detail);
-    if(detail && list && mainFeedShell?.account===meKey() && mainFeedShell.content.contains(list)){
+    var saved = parkedFeed, departingId = S.postId;
+    parkedFeed = null;
+    var warmed = false;
+    S.postId = null; S.post = null; replyForm = null;
+    S.feed = r.feed; S.tag = r.tag || ""; S.brand = r.brand || ""; S.placeQ = r.placeQ || "";
+    if (detail) warmed = restoreParkedFeed(saved, reveal && detail);
+    if(!warmed && detail && list && mainFeedShell?.account===meKey() && mainFeedShell.content.contains(list)){
       returningCards=new Map();
       Array.from(list.children).forEach(function(n){
         var old=cardData.get(n);
-        if(old && old.post.id!==S.postId && !n.querySelector(".fd-inline")) returningCards.set(old.post,n);
+        if(old && old.post.id!==departingId && !n.querySelector(".fd-inline")) returningCards.set(old.post,n);
       });
     }
-    S.postId = null; S.post = null; replyForm = null;
-    S.feed = r.feed; S.tag = r.tag || ""; S.brand = r.brand || ""; S.placeQ = r.placeQ || "";
-    try { renderList(false, reveal && detail); } finally { returningCards=null; }
+    if(!warmed) try { renderList(false, reveal && detail); } finally { returningCards=null; }
     var y = feedState(curKey()).y || 0;
     window.scrollTo({top:y,behavior:"instant"});
-    if(reveal) reveal();
+    var wake = warmed ? function(){wakeParkedFeed(saved);} : null;
+    if(reveal) reveal(wake); else wake?.();
   }
 
   /* ---------- live ---------- */
@@ -2457,7 +2514,7 @@
      If Globe isn't on screen it re-renders the next time it shows (bug #460: signed in, still saw "Sign in"). */
   document.addEventListener("mp-auth", function () {
     if (S.authKey === meKey() && !S.pendingShown) return;
-    people = {}; F = {}; S.trendAt = 0; S.post = null; replyForm = null;
+    parkedFeed = null; people = {}; F = {}; S.trendAt = 0; S.post = null; replyForm = null;
     closeFeedDirectory();
     if (root && document.getElementById("forum").classList.contains("on")) showFromHash();
     else S.stale = true;
