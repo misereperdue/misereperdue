@@ -7210,6 +7210,9 @@
   }
   addEventListener("pageshow",mpExpireVisible);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)mpExpireVisible();});
+  function mpIsGrimReply(row){
+    return row?.grimAsk===true&&row.user?.toLowerCase()==="grim"&&!!row.replyTo;
+  }
   function Fe(e, t, place) {
     if(e?.grimAsk||e?.cid&&mpGrimAsks?.has(e.cid))mpObserveAskRow(e);
     if (e && e.id && !e.deleted && !u[e.id]) {
@@ -7278,9 +7281,15 @@
             g = _(e);
           (g && f.insertAdjacentHTML("beforeend", g), ee(f, e.user, true), o.appendChild(f));
         } else {
-          var b = J(e.user, e.avatar, null, void 0 !== e.av ? e.av : void 0),
-            y = _(e);
-          (y && b.insertAdjacentHTML("beforeend", y), ee(b, e.user, true), o.appendChild(b));
+          const grimReply=mpIsGrimReply(e);
+          const botAvatar=grimReply&&window.MPGrimDM?.messageAvatar?.();
+          const b=botAvatar||J(e.user,e.avatar,null,e.av);
+          if(!grimReply){
+            const badge=_(e);
+            if(badge)b.insertAdjacentHTML("beforeend",badge);
+            ee(b,e.user,true);
+          }
+          o.appendChild(b);
           var w = document.createElement("div");
           w.className = "chat-msg-main";
           var C = document.createElement("div");
@@ -7816,7 +7825,7 @@
   }
   // Match the Worker's 10/minute socket budget. Refresh before expiry
   // without exhausting the budget and disappearing during a long draft.
-  const mpTypingInterval=6100, mpTypingLifetime=7400;
+  const mpTypingInterval=6100, mpTypingLifetime=7400, mpGrimTypingDelay=650;
   let mpTypingLane=null, mpTypingCapSocket=null;
   var mpGrimAsks=new Map(),mpGrimTyping=new Map(),mpGrimAskWake=0;
   function mpAskGrimCurrent(id,token){
@@ -7828,14 +7837,14 @@
     if(active){
       if(mpGrimTyping.size>=64)mpGrimTyping.delete(mpGrimTyping.keys().next().value);
       const now=Date.now();
-      mpGrimTyping.set(key,{lane,until:Number.isFinite(until)?Math.min(now+60000,until):now+55000});
+      mpGrimTyping.set(key,{lane,showAt:mpGrimTyping.get(key)?.showAt??now+mpGrimTypingDelay,until:Number.isFinite(until)?Math.min(now+60000,until):now+55000});
     }else mpGrimTyping.delete(key);
     function tick(){
       clearTimeout(mpGrimAskWake);
       let next=Infinity, now=Date.now();
       for(const [k,typing] of mpGrimTyping){
         if(typing.until<=now)mpGrimTyping.delete(k);
-        else next=Math.min(next,typing.until);
+        else next=Math.min(next,typing.until,typing.showAt>now?typing.showAt:Infinity);
       }
       if(next<Infinity)mpGrimAskWake=setTimeout(tick,Math.max(1,next-now));
       queueMicrotask(nt);
@@ -7848,7 +7857,7 @@
     mpAskGrimDots("socket:"+(id||"room")+":"+evt.questionId,id||"room",evt.active,evt.until);
   }
   function mpObserveAskRow(row){
-    if(row.grimAsk===true&&row.user?.toLowerCase()==="grim"&&row.replyTo){
+    if(mpIsGrimReply(row)){
       const id=row.threadId||"room";
       mpAskGrimDots("socket:"+id+":"+row.replyTo,id,false);
       for(const rec of mpGrimAsks.values())if(rec.laneKey===id&&rec.questionId===row.replyTo)mpFinishAskGrim(rec);
@@ -7923,7 +7932,7 @@
         rec.questionId=q.id;rec.accepted?.();rec.accepted=null;paint(q);
       }
       const reply=result?.reply;
-      if(result?.ok===true&&rec.questionId&&valid(reply)&&reply.replyTo===rec.questionId&&reply.grimAsk===true&&reply.user?.toLowerCase()==="grim"){
+      if(result?.ok===true&&rec.questionId&&valid(reply)&&reply.replyTo===rec.questionId&&mpIsGrimReply(reply)){
         paint(reply);mpFinishAskGrim(rec);return;
       }
       if(rec.questionId){
@@ -7974,12 +7983,14 @@
       var oldHeight = pinned ? root.scrollHeight : 0;
       const lane=mpCurrentTypingLane();
       const names=lane&&lane===mpTypingLane?Object.keys(Ge).filter(name=>!window.mpHide?.is?.(name)).slice(0,3):[];
-      if(lane&&[...mpGrimTyping.values()].some(entry=>entry.lane===lane)&&!names.includes("grim")){
+      const now=Date.now();
+      const grimTyping=lane&&[...mpGrimTyping.values()].some(entry=>entry.lane===lane&&entry.showAt<=now&&entry.until>now);
+      if(grimTyping&&!names.includes("grim")){
         if(names.length===3)names.pop();
         names.push("grim");
       }
       const rendered=Array.from(e.querySelectorAll(".chat-typing-msg"));
-      if(rendered.length===names.length&&rendered.every((row,i)=>row.dataset.user===names[i]))return;
+      if(rendered.length===names.length&&rendered.every((row,i)=>row.dataset.user===names[i]&&row.hasAttribute("data-grim-typing")===!!(grimTyping&&names[i]==="grim")))return;
       rendered.forEach(row=>row.remove());
       var t = names;
       t.length &&
@@ -7988,10 +7999,16 @@
           ((n.className = "chat-msg chat-typing-msg"), n.setAttribute("data-user", t));
           n.setAttribute("role","status");n.setAttribute("aria-label","@"+t+" is typing");
           if(lane!=="room")n.dataset.dm=lane;
-          var a = Je[t.toLowerCase()],
-            r = J(t, a && a.avatar, null, a ? a.imgV : void 0),
-            o = _({ user: t });
-          (o && r.insertAdjacentHTML("beforeend", o), ee(r, t, true), n.appendChild(r));
+          const isBot=grimTyping&&t==="grim";
+          const a=Je[t.toLowerCase()];
+          const r=(isBot&&window.MPGrimDM?.messageAvatar?.())||J(t,a?.avatar,null,a?.imgV);
+          if(isBot)n.setAttribute("data-grim-typing","");
+          else {
+            const badge=_({user:t});
+            if(badge)r.insertAdjacentHTML("beforeend",badge);
+            ee(r,t,true);
+          }
+          n.appendChild(r);
           var i = document.createElement("div");
           i.className = "chat-msg-main";
           var c = document.createElement("div");
