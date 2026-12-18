@@ -5331,6 +5331,10 @@ html.mp-pr-hold #shop-grid .tile-wrap{-webkit-backdrop-filter:none!important;bac
 .mp-end {
   filter: var(--mp-etch);
 }
+/* Preserve the resting pixels while the shared footer is offscreen. */
+.mp-end[data-footer-idle] :is(.mp-end-eyes,.mp-end-copy,.mp-end-tag,.mp-end-info,.mp-end-info a,.mp-info-spark) {
+  animation-play-state: paused;
+}
 @keyframes shop-end-breathe {
   0%, 100% { opacity: .26; transform: translateY(0); }
   50% { opacity: .14; transform: translateY(2px); }

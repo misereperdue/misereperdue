@@ -1958,6 +1958,17 @@ var MPShop = (function () {
       };
     I.addEventListener ? I.addEventListener("change", j) : I.addListener && I.addListener(j);
   }
+  // Keep the decorative footer breathing only near the viewport. It is
+  // shared by Shop and Globe and can otherwise animate many screens away.
+  (function () {
+    var end=document.querySelector(".mp-end");
+    if (!end || !window.IntersectionObserver) return;
+    var observer=new IntersectionObserver(function(entries){
+      var hit=entries[entries.length-1];
+      end.toggleAttribute("data-footer-idle",!hit.isIntersecting);
+    },{rootMargin:"84px 0px"});
+    observer.observe(end);
+  })();
   /* Product pages: content scrolls UNDER the sky like Chat/Globe (per dc). Back rests just
      under the nav, above the sky, and fades out as it scrolls up into the header band. */
   (function () {
