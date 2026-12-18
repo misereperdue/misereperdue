@@ -88,6 +88,7 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
         });
         assert.deepEqual(design,{name:glyph,hidden:'true',size:design.font,font:design.font,color:design.headingColor,headingColor:design.headingColor,left:true});
       }
+      assert.equal(await p.locator('[data-inbox-section=inbox] svg path[fill=currentColor][fill-rule=evenodd]').count(),1,'Inbox uses the filled tray with a cutout');
       const inboxLabel=await p.locator('[data-inbox-section=inbox]').boundingBox();
       const firstInbox=await p.locator('.dmx-inbox-rows > .dmx-row-shell > button.dmx-row').first().boundingBox();
       assert.ok(Math.abs((icon.y-label.y-label.height)-(firstInbox.y-inboxLabel.y-inboxLabel.height))<=1,'PINNED-to-avatar and INBOX-to-row gaps match');
