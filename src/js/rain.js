@@ -420,8 +420,11 @@
   function frame(ts) {
     raf = 0;
     if (!running()) return;
-    if (state.coarse && last && ts - last < 32) { schedule(); return; }
-    var dt = last ? Math.min(0.05, (ts - last) / 1000) : 0;
+    // Share paint time with the native keyboard. Keep the canvas and its
+    // geometry stable and use elapsed time so the weather doesn't slow down.
+    var step = state.keyboard ? 49 : state.coarse ? 32 : 0;
+    if (step && last && ts - last < step) { schedule(); return; }
+    var dt = last ? Math.min(state.keyboard ? 0.075 : 0.05, (ts - last) / 1000) : 0;
     last = ts;
     draw(dt);
     schedule();
@@ -537,7 +540,8 @@
       dpr: devicePixelRatio || 1, ext: parseFloat(style.getPropertyValue("--sky-ext")) || 0,
       theme: root.getAttribute("data-theme") === "light" ? "light" : "dark",
       visible: visible && !document.hidden && style.visibility === "visible",
-      reduced: !!rm?.matches, coarse: !!touch?.matches
+      reduced: !!rm?.matches, coarse: !!touch?.matches,
+      keyboard: root.matches(".mp-kb,.mp-chat-keyboard-transit") && !!document.querySelector("#journal.on #chat:is(.dmx-thread,.dmx-room)")
     };
   }
   function update() {
