@@ -1,4 +1,4 @@
-/* Shared pull-to-refresh for the shop, product and Bag pages in the home-screen app only (dc t704u, t705u, t706u; Bag per dc).
+/* Shared pull-to-refresh for Shop, product, Bag, Chats inbox and Globe in the home-screen app.
    rAF-throttled transform only while pulling, no layout work, refetch after the settle,
    and the grid is not rebuilt unless the catalog actually changed. */
 (function () {
@@ -180,14 +180,15 @@
 
   function paintTip(p, y, dragging) {
     if (!tip) return;
-    tip.style.transform = "translate3d(0," + Math.max(0, y * 0.35).toFixed(2) + "px,0) scale(" + (0.86 + 0.14 * p).toFixed(3) + ")";
-    tip.style.opacity = String(Math.max(0, Math.min(1, p * 1.15)));
+    var reveal = natTop == null || !dragging ? p : Math.min(p, Math.max(0, Math.min(1, (natTop + y - pillBottom) / GAP)));
+    tip.style.transform = "translate3d(0," + ((1 - reveal) * 5).toFixed(2) + "px,0) scale(" + (0.86 + 0.14 * reveal).toFixed(3) + ")";
+    tip.style.opacity = String(reveal);
     /* the right eye peeks open over the last stretch of the pull */
     if (lid && !busy) lid.style.transform = "scaleY(" + (1 - (1 - PEEK) * Math.max(0, (p - 0.45) / 0.55)).toFixed(3) + ")";
   }
 
   function hide() {
-    if (!busy && tip) {
+    if (!busy && locked !== 1 && tip) {
       tip.classList.remove("is-on", "is-dragging", "is-busy");
       tip.style.transform = "";
       tip.style.opacity = "";
@@ -195,11 +196,10 @@
     }
   }
 
-  /* Where the page rests while it refreshes (per dc, Dec 9): the same 16px under the eyes pill on every page.
-     Pages start their content at different heights, so a fixed shift left the gap anywhere from 4px to 12px;
-     instead find the first thing on the page you can actually see (a filled box, text, an image or control)
-     and shift just enough to put it 16px below the pill. */
-  var GAP = 16, PILL_H = 32;
+  /* A single pocket: 12px from the status area or fixed Globe controls,
+     then the wink, then 12px to the first painted content. Measure only
+     once per gesture; moving frames still write transforms only. */
+  var GAP = 12, natTop = null, pillBottom = 0, restY = REST;
   function seen(e) {
     var st = getComputedStyle(e);
     if (st.display === "none" || st.visibility === "hidden" || st.position === "fixed" || +st.opacity === 0) return 0;
@@ -214,19 +214,23 @@
     var stack = [].slice.call(root.children).reverse(), guard = 0;
     while (stack.length && guard++ < 400) {
       var e = stack.pop(), k = seen(e);
+      // Grim's layout wrapper is clear; the incoming bubble is its visual edge.
+      if (k && e.id === "mp-shop-ask") {
+        var bubble = e.querySelector(".mp-ap-messages .mp-ap-bubble");
+        if (bubble && seen(bubble)) return bubble.getBoundingClientRect().top;
+      }
       if (k === 2) return e.getBoundingClientRect().top;
       if (k === 1) for (var i = e.children.length - 1; i >= 0; i--) stack.push(e.children[i]);
     }
     return null;
   }
-  var natTop = null; /* measured as the pull starts, before anything moves */
-  function restFor() {
-    if (natTop == null || !tip) return REST;
-    try {
-      var top = natTop;
-      var pillBottom = parseFloat(getComputedStyle(tip).top) + REST * 0.35 + PILL_H;
-      return Math.max(12, Math.min(120, pillBottom + GAP - top));
-    } catch (e) { return REST; }
+  function measurePocket() {
+    natTop = pullEl ? firstSeenTop(pullEl) : null;
+    var rail = active.chrome && active.chrome(), bottom = rail && rail.getBoundingClientRect().bottom;
+    if (bottom > 0) tip.style.setProperty("--mp-pr-anchor", bottom + "px");
+    else tip.style.removeProperty("--mp-pr-anchor");
+    pillBottom = parseFloat(getComputedStyle(tip).top) + tip.offsetHeight;
+    restY = natTop == null ? REST : Math.max(0, pillBottom + GAP - natTop);
   }
 
   function settleMs() { return RM.matches ? 0 : 380; }
@@ -273,19 +277,18 @@
       if (!(dy > 0 && dy > Math.abs(dx) * 1.25)) { locked = -1; startY = null; return; }
       locked = 1;
       mountTip();
-      if (tip) {
-        var rail=active.chrome&&active.chrome(), bottom=rail&&rail.getBoundingClientRect().bottom;
-        tip.style.top=bottom>0?Math.round(bottom+4)+"px":"";
-        tip.classList.add("is-on", "is-dragging"); tip.classList.remove("is-busy");
-      }
+      measurePocket();
+      tip.classList.add("is-on", "is-dragging"); tip.classList.remove("is-busy");
       html.classList.add("mp-pr-hold");
-      natTop = null;
-      if (pullEl) { try { natTop = firstSeenTop(pullEl); } catch (e) {} pullEl.style.transition = "none"; pullEl.style.willChange = "transform"; }
+      if (pullEl) { pullEl.style.transition = "none"; pullEl.style.willChange = "transform"; }
     }
     if (locked !== 1) return;
     if (ev.cancelable) ev.preventDefault();
     dist = Math.max(0, dy);
-    pendingY = RM.matches ? Math.min(36, dist * 0.4) : resisted(dist);
+    // At the release threshold the pocket already fits, even under a tall rail.
+    // On Reduce Motion, avoid elastically dragging beyond the settled distance.
+    pendingY = RM.matches ? restY * Math.min(1, resisted(dist) / THRESH)
+      : resisted(dist) * Math.max(1, restY / THRESH);
     pendingP = Math.max(0, Math.min(1, resisted(dist) / THRESH));
     if (!raf) {
       raf = requestAnimationFrame(function () {
@@ -327,9 +330,8 @@
     busy = 1;
     mountTip();
     if (tip) { tip.classList.add("is-busy", "is-on"); tip.classList.remove("is-dragging"); }
-    mountTip();
-    setY(el, restFor(), false);
-    paintTip(1, REST, false);
+    setY(el, restY, false);
+    paintTip(1, restY, false);
     startWinks(!host.singleWink);
     /* Settle first, then refetch, so the spring is never blocked by a shop re-render. */
     setTimeout(function () {
