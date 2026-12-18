@@ -18,10 +18,11 @@
   function conversation() {
     return page.querySelector("#journal.on #chat:is(.dmx-thread,.dmx-room)");
   }
-  // Reserve the installed app's left edge for conversation Back. Other
+  function globePost() { return page.querySelector("#forum.on #feed-root > .fd-detail:not([inert])"); }
+  // Reserve the installed app's left edge for conversation and post Back. Other
   // panels retain the existing gutter and Safari keeps its native gesture.
   document.addEventListener("touchstart", function (e) {
-    if (e.touches[0]?.clientX <= 18 && conversation()) return;
+    if (e.touches[0]?.clientX <= 18 && (conversation() || globePost())) return;
     if (standalone && e.touches.length === 1 && edge(e.touches[0].clientX) && e.cancelable) e.preventDefault();
   }, {capture:true, passive:false});
   function panel() { return page.querySelector(":scope > .panel.on"); }
@@ -233,7 +234,7 @@
     var p = panel(); if (!p) return;
     var detail = subpage(p), chatBack = detail === "room" || detail === "dm";
     if (blocked(chatBack)) return;
-    var fromEdge = standalone && chatBack && t.clientX <= 18;
+    var fromEdge = standalone && (chatBack || detail === "feed" && globePost()) && t.clientX <= 18;
     if (!el.closest || (!fromEdge && (edge(t.clientX) || el.closest(SKIP) || hScroll(el)))) return;
     if (fromEdge && el.closest(".chat-inputrow,input,textarea,[contenteditable=true]")) return;
     var current = route(p), list = tabs(current), i = list.findIndex(function (b) { return b.dataset.view === current; });
@@ -297,7 +298,7 @@
       clearDrag(st); clearEffects();
       return;
     }
-    if (target.back && st.detail==="feed" && st.p.querySelector("#feed-root > .fd-detail") && !RM.matches) {
+    if (target.back && st.detail==="feed" && st.p.querySelector("#feed-root > .fd-detail:not([inert])") && !RM.matches) {
       // history.back is asynchronous. Preserve the last rendered offset
       // until the feed takes over, even if the pop takes another frame.
       clearEffects();
@@ -348,7 +349,7 @@
   function reverseFrom(before, onlyIfChanged) {
     if (!before || RM.matches || before.id === "product" || historyFrame) return;
     if (active) abandon();
-    if (before.id==="forum" && before.querySelector("#feed-root > .fd-detail") &&
+    if (before.id==="forum" && before.querySelector("#feed-root > .fd-detail:not([inert])") &&
         (onlyIfChanged || /^#globe(?:$|\/(?!p\d+$))/.test(location.hash))) return;
     var oldFeed = before.id === "forum" && before.querySelector("#feed-root > .fd");
     historyFrame = requestAnimationFrame(function () {
