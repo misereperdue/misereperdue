@@ -48,3 +48,11 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 .mp-ap-prompts button:active{transform:scale(.955)}
 .mp-ap-prompts button[aria-disabled=true]{opacity:.65;cursor:default}
 .mp-ap-prompts svg{width:12px;height:12px;color:var(--muted)}
+/* Thinking is an expression change, not a pulse of the stamp itself. */
+.mp-ap-face [data-part=face]>*,.mp-ap-face [data-ap-thinking-face]{transition:opacity 155ms ease-out}
+.mp-ap-face [data-ap-thinking-face]{opacity:0}
+.mp-ap-surface[data-ap-thinking=true] .mp-ap-face [data-part=face]>:not([data-ap-thinking-face]){opacity:0}
+.mp-ap-surface[data-ap-thinking=true] .mp-ap-face [data-ap-thinking-face]{opacity:1}
+.mp-ap-surface[data-ap-thinking=true] .mp-ap-face [data-ap-gaze]{animation:mpAPConsider 1.04s cubic-bezier(.2,.75,.25,1) both}
+@keyframes mpAPConsider{0%{transform:translate(0,0)}36%,67%{transform:translate(4px,-4px)}100%{transform:translate(2px,-2px)}}
+.mp-ap-surface[data-ap-thinking=true] .mp-ap-face [data-part=face]>[data-part=tear]{animation:none}
