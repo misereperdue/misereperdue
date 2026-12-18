@@ -2515,6 +2515,53 @@
     return !!document.activeElement?.matches("#chat .chat-inputbar textarea");
   }
   var mpMessageActions = null, mpActionDrag = null;
+  const mpLocalDeletes=new Map();
+  let mpDeletePuff=null;
+  function mpClearDeletePuff() {
+    mpDeletePuff?.remove();
+    mpDeletePuff=null;
+  }
+  function mpReadDeleteMotion(row) {
+    if(!row?.closest("#journal.on")||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches)return null;
+    const bubble=row.querySelector(".chat-bubble,.chat-photo-card")||row;
+    const rect=bubble.getBoundingClientRect(), visible=mpTranscriptVisibility();
+    const left=Math.max(0,rect.left), right=Math.min(innerWidth,rect.right),
+      top=Math.max(visible.top,rect.top), bottom=Math.min(visible.bottom,rect.bottom);
+    if(right-left<8||bottom-top<8)return null;
+    const nearby=[];
+    for(const direction of ["previousElementSibling","nextElementSibling"]){
+      for(let n=row[direction],checks=0;n&&checks<20;n=n[direction],checks++){
+        if(!n.matches(".chat-msg[data-id]"))continue;
+        const r=n.getBoundingClientRect();
+        if(!r.height)continue;
+        if(r.bottom<visible.top||r.top>visible.bottom)break;
+        nearby.push([n,r.top]);
+      }
+    }
+    return {left,right,top,bottom,nearby,mark:mpCaptureTranscriptPosition(row)};
+  }
+  function mpPlayDeleteMotion(motion) {
+    mpClearDeletePuff();
+    const {left,right,top,bottom,nearby}=motion;
+    const glide=nearby.filter(([n])=>n.isConnected).map(([n,y])=>[n,y-n.getBoundingClientRect().top]);
+    glide.forEach(([n,dy])=>{
+      if(Math.abs(dy)>=1)n.animate?.([{translate:`0 ${dy}px`},{translate:"0 0"}],
+        {duration:280,easing:"cubic-bezier(.2,.72,.28,1)"});
+    });
+    // An empty, decorative puff only: don't clone a deleted message or its media.
+    const puff=document.createElement("div");
+    puff.className="chat-delete-poof";puff.setAttribute("aria-hidden","true");
+    puff.style.left=(left+right)/2+"px";puff.style.top=(top+bottom)/2+"px";
+    puff.style.width=Math.max(22,Math.min(100,(right-left)*.54))+"px";
+    const motes=[[-46,-15,10],[-34,13,13],[-12,-23,14],[11,18,13],[27,-19,11],[45,5,9]];
+    motes.forEach(([x,y,size])=>{
+      const mote=document.createElement("i");
+      mote.style.setProperty("--puff-x",x+"px");mote.style.setProperty("--puff-y",y+"px");
+      mote.style.setProperty("--puff-size",size+"px");puff.appendChild(mote);
+    });
+    document.body.appendChild(puff);mpDeletePuff=puff;
+    setTimeout(()=>{if(mpDeletePuff===puff)mpClearDeletePuff();},350);
+  }
   function mpCloseMessageActions(restore) {
     const active=mpMessageActions;
     if(!active)return;
@@ -2563,11 +2610,13 @@
       const control=event.currentTarget;
       if(control.disabled||!options.mayDelete())return;
       control.disabled=true;
+      mpLocalDeletes.set(options.id,row);
       E("/api/delete",{method:"POST",body:{id:options.id,threadId:options.threadId}}).then(result=>{
         if(!result?.ok)throw Error(result?.error||"Couldn’t delete message");
-        if(mpMessageActions?.rail===rail)mpCloseMessageActions(true);
         Ze(options.id);Ue=Ue.filter(message=>message.id!==options.id);
-      }).catch(error=>{control.disabled=false;mpToast(error.message);});
+      }).catch(error=>{control.disabled=false;mpToast(error.message);}).finally(()=>{
+        if(mpLocalDeletes.get(options.id)===row)mpLocalDeletes.delete(options.id);
+      });
     });
     rail.addEventListener("mousedown",e=>{if(e.button===0&&mpChatTyping())e.preventDefault();});
     row.classList.add("chat-actions-anchor");
@@ -2662,7 +2711,7 @@
       const row=e.target.closest?.("#chat .chat-msg[data-id]"),bubble=row?.querySelector(".chat-bubble,.chat-photo-card");
       if(bubble&&mpOpenMessageActions(row,bubble,true))e.preventDefault();
     },true);
-    ["mp-auth","mp-chat-close-room","mp-chat-composer-leaving","mp-chat-view-change"].forEach(name=>document.addEventListener(name,()=>mpCloseMessageActions()));
+    ["mp-auth","mp-chat-close-room","mp-chat-composer-leaving","mp-chat-view-change"].forEach(name=>document.addEventListener(name,()=>{mpCloseMessageActions();mpClearDeletePuff();}));
     window.addEventListener("scroll",()=>{if(!mpActionDrag)mpCloseMessageActions();},{capture:true,passive:true});
   }
   function ke() {
@@ -7345,9 +7394,20 @@
     if (mpDeletedChatIds.size>512) mpDeletedChatIds.delete(mpDeletedChatIds.values().next().value);
     mpDMOlderHistory.forEach(function (rows) { rows.delete(key); });
     var t = c.querySelector('.chat-msg[data-id="' + CSS.escape(e) + '"]');
+    // The HTTP acknowledgement and socket echo may arrive in either order.
+    const local=t&&mpLocalDeletes.get(key)===t;
+    const motion=local?mpReadDeleteMotion(t):null;
+    const list=motion?t.parentElement:null;
+    if(local)mpLocalDeletes.delete(key);
+    if(t&&mpMessageActions?.row===t)mpCloseMessageActions();
     (t && t.parentNode && t.parentNode.removeChild(t), u[e] && delete u[e], De[e] && delete De[e]);
     if(c.querySelector(".chat-reply-quote"))mpResyncQuotes(key);
     document.dispatchEvent(new CustomEvent("mp-chat-reply-removed",{detail:key}));
+    if(motion&&list?.isConnected){
+      mpGroupMsgs(list,t.dataset.dm);
+      mpRestoreTranscriptPosition(motion.mark);
+      mpPlayDeleteMotion(motion);
+    }
   }
   var Ge = Object.create(null),
     Ye = null,
