@@ -32,7 +32,7 @@ SOFTWARE.
   };
   const modes = {out:['misery','globe'],in:['news','vip']};
   const root = document.documentElement;
-  let mode='out', accountKey='', pending=false, typingTimer, answerTimer, serial=0, resize, vipRequest, generation=0;
+  let mode='out', accountKey='', pending=false, departureGap, departureTimer, typingTimer, answerTimer, serial=0, resize, vipRequest, generation=0;
   const vipFallback='I couldn’t check your VIP status right now. Try again in a moment.';
   const token=()=>{try{return localStorage.getItem('chat_token')||''}catch{return ''}};
   function describeVIP(v){
@@ -114,17 +114,24 @@ SOFTWARE.
       if(!bubble.isConnected)return;
       const size=entry?.borderBoxSize?.[0],w=size?.inlineSize??bubble.offsetWidth,h=size?.blockSize??bubble.offsetHeight;
       if(w<30||h<23)return;
-      const r=Math.min(19,h/2,w/2),left=.45,right=w-.45,top=.45,bottom=h-.45,arc=Math.max(1,r-.45),
+      const typing=bubble.classList.contains('mp-ap-typing'),x=typing?6:0,
+        r=Math.min(19,h/2,w/2),left=x+.45,right=x+w-.45,top=.45,bottom=h-.45,arc=Math.max(1,r-.45),
         shoulder=Math.min(22,w/2);
-      const foot=bubble.classList.contains('mp-ap-typing')
-        ? ' H '+r+' A '+arc+' '+arc+' 0 0 1 '+left+' '+(h-r)
+      const foot=typing
+        ? ' H '+(x+r)+' A '+arc+' '+arc+' 0 0 1 '+left+' '+(h-r)
         : ' H '+shoulder+' C 17 '+bottom+' 13 '+(h+4.9)+' 8 '+(h+6.1)+
           ' Q 5.6 '+(h+6.7)+' 7.4 '+(h+4.5)+
           ' C 10.1 '+(h+1.1)+' 10.3 '+(h-1.5)+' 7.5 '+(h-4.1)+
           ' Q '+left+' '+(h-10)+' '+left+' '+(h-r);
-      const outline='M '+r+' '+top+' H '+(w-r)+' A '+arc+' '+arc+' 0 0 1 '+right+' '+r+
-        ' V '+(h-r)+' A '+arc+' '+arc+' 0 0 1 '+(w-r)+' '+bottom+foot+
-        ' V '+r+' A '+arc+' '+arc+' 0 0 1 '+r+' '+top+' Z';
+      let outline='M '+(x+r)+' '+top+' H '+(x+w-r)+' A '+arc+' '+arc+' 0 0 1 '+right+' '+r+
+        ' V '+(h-r)+' A '+arc+' '+arc+' 0 0 1 '+(x+w-r)+' '+bottom+foot+
+        ' V '+r+' A '+arc+' '+arc+' 0 0 1 '+(x+r)+' '+top+' Z';
+      if(typing){
+        // Same winding and one frosted backdrop: the larger dot joins the body
+        // without another translucent layer accumulating at the intersection.
+        const dot=(cx,cy,d)=>' M '+(cx-d)+' '+cy+' a '+d+' '+d+' 0 1 1 '+(2*d)+' 0 a '+d+' '+d+' 0 1 1 '+(-2*d)+' 0 Z';
+        outline+=dot(x+3.8,h-3.6,5)+dot(x-3.5,h+3,2.5);
+      }
       frost.style.clipPath='path("'+outline+'")';bubble.classList.add('mp-ap-single-frost');
     };
     const observer=new ResizeObserver(([entry])=>update(entry));
@@ -160,7 +167,7 @@ SOFTWARE.
     const next=user?(String(user.id??user.numId??user.username??'').trim().toLowerCase()||'signed-in'):'';
     if(next===accountKey)return;
     accountKey=next;mode=next?'in':'out';pending=false;++generation;
-    clearTimeout(typingTimer); clearTimeout(answerTimer); vipRequest?.abort(); vipRequest=null;
+    clearTimeout(departureTimer); departureGap?.cancel(); departureGap=null; clearTimeout(typingTimer); clearTimeout(answerTimer); vipRequest?.abort(); vipRequest=null;
     delete surface.dataset.apThinking;
     update(()=>{messages.replaceChildren(makeRow('received','Ask me a question'));renderPrompts()});
   }
@@ -176,24 +183,45 @@ SOFTWARE.
     }
     prompts.querySelectorAll('button').forEach(b=>b.setAttribute('aria-disabled','true'));
     const previousRows=[...messages.children];
-    update(()=>messages.append(makeRow('sent',questions[key][0])));
-    // The new send lands after the existing reply, then the old turn recedes.
-    // Keep the dots in a new incoming row below the send, never over the old one.
-    const fade=motion.matches?0:165;
-    if(fade)previousRows.forEach(row=>row.animate?.(
-      [{opacity:1},{opacity:0}],{duration:fade,easing:'ease-in',fill:'forwards'}
-    ));
+    const departing=document.createElement('div');
+    departing.className='mp-ap-retiring';
+    update(()=>{
+      previousRows.forEach(row=>{row.remove();departing.append(row);});
+      messages.append(departing,makeRow('sent',questions[key][0]));
+    });
     let reply;
-    typingTimer=setTimeout(()=>{
-      if(turn!==generation)return;
+    const showTyping=()=>{
+      if(turn!==generation||reply)return;
       surface.dataset.apThinking='true';
       update(()=>{
-        previousRows.forEach(row=>row.remove());
+        departing.remove();
+        departureGap?.cancel(); departureGap=null;
         const row=makeRow('received',null);
         messages.append(row);
         reply=row.querySelector('.mp-ap-bubble');
       });
-    },fade);
+    };
+    // Give the outgoing bubble time to land. Then move the old turn upward
+    // while closing its layout space, so the new bubble follows continuously.
+    if(!motion.matches&&departing.animate){
+      departureTimer=setTimeout(()=>{
+        if(turn!==generation)return;
+        if(motion.matches){showTyping();return;}
+        departing.setAttribute('aria-hidden','true');
+        const height=departing.getBoundingClientRect().height;
+        const distance='calc('+height+'px + var(--ask-chat-gap))';
+        const timing={duration:300,easing:'cubic-bezier(.24,.65,.32,1)',fill:'forwards'};
+        const exit=departing.animate(
+          [{height:height+'px',transform:'translateY(0px)',opacity:1},
+           {height:'0px',transform:'translateY(calc(-1 * '+distance+'))',opacity:0}], timing
+        );
+        exit.id='mp-ap-turn-exit';
+        // The parent grid's gap cannot be collapsed with a negative child margin.
+        departureGap=messages.animate([{rowGap:'var(--ask-chat-gap)'},{rowGap:'0px'}],timing);
+        exit.onfinish=showTyping;
+        typingTimer=setTimeout(showTyping,350);
+      },245);
+    }else typingTimer=setTimeout(showTyping,0);
     answerTimer=setTimeout(async()=>{
       const value=await answer;
       if(turn!==generation)return;

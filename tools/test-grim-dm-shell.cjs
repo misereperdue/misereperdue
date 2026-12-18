@@ -47,6 +47,27 @@ async function run(browser,url,colorScheme){
   assert.equal(await p.evaluate(()=>MPDM.target()),null,'AI thread is never a real message target');
   const note=p.locator('.grim-dm-notice'); await note.waitFor();
   assert.match(await note.textContent(),/Cloudflare/);
+  const composerMetrics=()=>p.locator('#chat .chat-inputrow').evaluate(el=>{
+    const bounds=selector=>{const b=el.querySelector(selector).getBoundingClientRect();return {left:b.left,width:b.width};};
+    return [bounds('.chat-plus'),bounds('.chat-inputbar'),bounds('textarea'),bounds('.chat-send')];
+  });
+  const plus=p.locator('#chat .chat-inputrow .chat-plus');
+  await plus.waitFor();
+  const grimMetrics=await composerMetrics();
+  await plus.tap();
+  const menu=p.locator('#chat .chat-plus-launch.is-in');
+  await menu.waitFor();
+  for(const title of ['Add media','Music','GIFs'])assert.ok(await menu.getByRole('menuitem',{name:title,exact:true}).isDisabled());
+  const menuEmoji=menu.getByRole('menuitem',{name:'Emoji',exact:true});
+  assert.ok(await menuEmoji.isEnabled());
+  await menuEmoji.tap();
+  await p.locator('#mp-emoji-pocket').waitFor();
+  await p.evaluate(()=>MPChatEmoji.close());
+  await menu.waitFor({state:'detached'});
+  const avatar=head.locator('.grim-dm-header-avatar svg');
+  assert.equal((await avatar.boundingBox()).width,20,'Grim header stamp is smaller');
+  assert.equal(await avatar.evaluate(el=>getComputedStyle(el).color),colorScheme==='dark'?'rgb(169, 215, 245)':'rgb(10, 18, 48)');
+
   await text.fill('A private question.');
   await p.locator('#chat.dmx-grim .chat-send').tap();
   const dots=p.getByRole('status',{name:'Grim is typing'});
@@ -63,6 +84,13 @@ async function run(browser,url,colorScheme){
   await p.locator('[data-open="'+thread.id+'"]').tap();
   await p.waitForFunction(id=>window.MPDM.target()===id,thread.id);
   assert.equal(await p.locator('.grim-dm-row').count(),0,'Grim DOM leaves with its lane');
+  const dmMetrics=await composerMetrics();
+  for(let i=0;i<grimMetrics.length;i++)for(const metric of ['left','width'])assert.ok(Math.abs(grimMetrics[i][metric]-dmMetrics[i][metric])<1,'Grim and regular DM composer align');
+  await plus.tap();
+  assert.ok(await menu.getByRole('menuitem',{name:'Add media',exact:true}).isEnabled(),'normal attachments remain available in DMs');
+  await p.keyboard.press('Escape');
+  await menu.waitFor({state:'detached'});
+
   assert.equal(await p.locator('.chat-inputbar textarea').inputValue(),'','Grim draft stays out of regular DMs');
   await p.getByRole('button',{name:'Back to Chats'}).tap();await pinned.tap();
   await answer.waitFor();

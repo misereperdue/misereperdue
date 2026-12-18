@@ -6,7 +6,9 @@
 .mp-ap-face svg [data-part=face]{fill:#071029}
 [data-theme=light] .mp-ap-face svg [data-part=face]{fill:#e3f3ff}
 .mp-ap-chat{display:grid;gap:10px;margin:0 4px;min-width:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
-.mp-ap-messages,.mp-ap-prompts{display:grid;gap:11px;min-width:0}
+.mp-ap-messages,.mp-ap-prompts{--ask-chat-gap:11px;display:grid;gap:var(--ask-chat-gap);min-width:0}
+.mp-ap-retiring{display:grid;grid-auto-rows:max-content;align-content:start;gap:var(--ask-chat-gap);min-width:0;pointer-events:none}
+.mp-ap-retiring :is(.mp-ap-bubble,.mp-ap-face){animation:none}
 .mp-ap-messages:empty,.mp-ap-prompts[hidden]{display:none}
 .mp-ap-row{display:flex;align-items:flex-end;gap:8px;min-width:0}
 .mp-ap-row--sent{justify-content:flex-end}
@@ -24,7 +26,7 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 .mp-ap-messages .mp-ap-bubble,.mp-ap-row--received .mp-ap-face{animation:mpAPAppear 245ms cubic-bezier(.22,.74,.30,1) both}
 .mp-ap-typing{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:55px;min-height:32px;padding:7px 11px}
 .mp-ap-typing::before,.mp-ap-typing::after{content:"";position:absolute;background:var(--ask-in);border-radius:50%;pointer-events:none}
-/* Separate the glass dots from the curved edge so their translucent fills never stack. */
+/* Fallback for browsers without a shared SVG-path clip. */
 .mp-ap-typing::before{width:8px;height:8px;bottom:-5px;left:0}
 .mp-ap-typing::after{width:5px;height:5px;left:-6px;bottom:-10px}
 .mp-ap-typing i{width:7px;height:7px;border-radius:50%;background:var(--ask-dots);animation:mpAPDot 1.06s ease-in-out infinite}
@@ -115,14 +117,10 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 #mp-shop-ask .mp-ap-row--received .mp-ap-bubble{background-image:none;box-shadow:none}
 #mp-shop-ask .mp-ap-surface{--ap-frost-tint:rgba(131,134,145,.32)}
 [data-theme=light] #mp-shop-ask .mp-ap-surface{--ap-frost-tint:rgba(29,29,32,.32);--ap-frost-bright:.63}
+/* Both typing satellites are painted by the same masked frosted layer. */
 #mp-shop-ask .mp-ap-single-frost.mp-ap-typing::before,
-#mp-shop-ask .mp-ap-single-frost.mp-ap-typing::after{background:var(--ap-frost-tint);-webkit-backdrop-filter:blur(6px) brightness(var(--ap-frost-bright,.94));backdrop-filter:blur(6px) brightness(var(--ap-frost-bright,.94))}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
- #mp-shop-ask .mp-ap-single-frost.mp-ap-typing::before,
- #mp-shop-ask .mp-ap-single-frost.mp-ap-typing::after{background:#454348;-webkit-backdrop-filter:none;backdrop-filter:none}
-}
-
-
+#mp-shop-ask .mp-ap-single-frost.mp-ap-typing::after{content:none}
+.mp-ap-typing>.mp-ap-frost-shell{left:-6px;width:calc(100% + 6px)}
 
 /* Frameless Shop chat: the bubbles supply the visual grouping. */
 #mp-shop-ask .mp-ap-surface{background:none;box-shadow:none;border:0;padding:7px 0 8px}
