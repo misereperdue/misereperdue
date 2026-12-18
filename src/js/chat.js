@@ -2786,12 +2786,13 @@
     commandHint.className="chat-command-hint";
     commandHint.hidden=true;
     commandHint.dataset.cue="";
-    commandHint.innerHTML='<span class="chat-command-menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></svg><span data-command-music><b>+</b> music<span data-command-comma>,</span></span><span data-command-disappearing><b>&gt;</b> disappearing,</span><span data-command-ask-grim><b>/</b> grim</span></span><span class="chat-command-cue"><span data-cue-kind="expiry" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.7h5M12 2.7V6m5.9 1.5 1.4-1.4"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5"/></svg>Disappears in 24h</span><span data-cue-kind="grim" aria-hidden="true">Ask grim</span></span><span class="chat-command-announcement" role="status" aria-atomic="true"></span>';
+    commandHint.innerHTML='<span class="chat-command-menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></svg><span data-command-music><b>+</b> music<span data-command-comma>,</span></span><span data-command-disappearing><b>&gt;</b> disappearing,</span><span data-command-ask-grim><b>/</b> grim</span></span><span class="chat-command-cue"><span class="mp-cd-box" data-cue-kind="music" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.25"/><ellipse cx="18" cy="16" rx="3" ry="2.25"/></svg>Music</span><span class="mp-cd-box" data-cue-kind="expiry" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.7h5M12 2.7V6m5.9 1.5 1.4-1.4"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5"/></svg>Disappears in 24h</span><span class="mp-cd-box" data-cue-kind="grim" aria-hidden="true">Ask grim</span></span><span class="chat-command-announcement" role="status" aria-atomic="true"></span>';
     n.appendChild(commandHint);
     const commandComma=commandHint.querySelector("[data-command-comma]"),
       commandDisappearing=commandHint.querySelector("[data-command-disappearing]"),
       commandAskGrim=commandHint.querySelector("[data-command-ask-grim]");
     const commandMenu=commandHint.querySelector(".chat-command-menu"),
+      commandMusicCue=commandHint.querySelector('[data-cue-kind="music"]'),
       commandExpiryCue=commandHint.querySelector('[data-cue-kind="expiry"]'),
       commandGrimCue=commandHint.querySelector('[data-cue-kind="grim"]'),
       commandAnnouncement=commandHint.querySelector(".chat-command-announcement");
@@ -2807,8 +2808,9 @@
       // Let the visible cue finish fading with the pill when the keyboard closes.
       if(commandHint.hidden)return;
       let mode="";
-      if(composerLane!=="grim"){
-        const action=window.MPChatCommands?.parse(a.value)?.action;
+      const action=window.MPChatCommands?.parse(a.value)?.action;
+      if(action==="music")mode="music";
+      else if(composerLane!=="grim"){
         if(action==="disappearing")mode="expiry";
         if(action==="askGrim")mode="grim";
       }
@@ -2819,9 +2821,10 @@
       }
       commandHint.dataset.cue=mode;
       commandMenu.setAttribute("aria-hidden",String(!!mode));
+      commandMusicCue.setAttribute("aria-hidden",String(mode!=="music"));
       commandExpiryCue.setAttribute("aria-hidden",String(mode!=="expiry"));
       commandGrimCue.setAttribute("aria-hidden",String(mode!=="grim"));
-      commandAnnouncement.textContent=mode==="expiry"?"Disappears in 24 hours":mode==="grim"?"Ask grim":"";
+      commandAnnouncement.textContent=mode==="expiry"?"Disappears in 24 hours":mode==="grim"?"Ask grim":mode==="music"?"Share music":"";
     }
     function setCommandHint(visible, lane){
       if(visible)commandComma.hidden=commandDisappearing.hidden=commandAskGrim.hidden=lane==="grim";
