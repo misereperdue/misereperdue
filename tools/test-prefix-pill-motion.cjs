@@ -8,8 +8,8 @@ async function inspect(browser, theme, reducedMotion) {
   const page = await browser.newPage({viewport:{width:320,height:680},reducedMotion});
   try {
     await page.setContent(`<!doctype html><html style="--font:system-ui" data-theme="${theme}"><main id="chat">
-      <form style="position:relative;margin:70px 16px"><div class="chat-command-hint" hidden>
-      <svg width="15" height="15"></svg><span><b>+</b> music,</span><span><b>&gt;</b> disappearing</span></div><textarea></textarea></form></main>`);
+      <form style="position:relative;margin:70px 16px"><div class="chat-command-hint" data-cue="" hidden><span class="chat-command-menu">
+      <svg width="15" height="15"></svg><span><b>+</b> music,</span><span><b>&gt;</b> disappearing</span></span><span class="chat-command-cue"><span data-cue-kind="expiry">Disappears in 24h</span><span data-cue-kind="grim">Ask grim</span></span></div><textarea></textarea></form></main>`);
     await page.addStyleTag({path:stylesheet});
     const pill=page.locator('.chat-command-hint');
     async function transition(hide){
@@ -27,11 +27,32 @@ async function inspect(browser, theme, reducedMotion) {
         active.forEach(a=>a.finish());
         await new Promise(requestAnimationFrame);
         const end=getComputedStyle(node), box=node.getBoundingClientRect(), form=node.parentElement.getBoundingClientRect();
-        return {properties,launchDisplay,opacity,midDisplay,endDisplay:end.display,fill:end.backgroundColor,
+        return {properties,launchDisplay,opacity,midDisplay,endDisplay:end.display,fill:getComputedStyle(node.querySelector(".chat-command-menu")).backgroundColor,
           opacityEnd:Number(end.opacity),left:box.left-form.left,gap:form.top-box.bottom,width:box.width,height:box.height};
       },hide);
     }
-    const opened=await transition(false), closed=await transition(true);
+    const opened=await transition(false);
+    const swaps=await pill.evaluate(node=>{
+      const widths=[], phases=[];
+      for(const mode of ['expiry','grim','']){
+        node.dataset.cue=mode;
+        const top=node.querySelector(mode?'[data-cue-kind="'+mode+'"]':'.chat-command-menu');
+        // Force the computed transition to resolve against the new state.
+        getComputedStyle(top).opacity;
+        const nodes=[...node.querySelectorAll('.chat-command-menu,[data-cue-kind]')];
+        const own=top.getAnimations();
+        phases.push(own.map(a=>a.transitionProperty));
+        nodes.flatMap(el=>el.getAnimations()).forEach(a=>a.finish());
+        widths.push([node.offsetWidth,node.offsetHeight,Number(getComputedStyle(top).opacity)]);
+      }
+      return {widths,phases};
+    });
+    assert.ok(swaps.widths.every(([w,h,opacity])=>w===swaps.widths[0][0]&&h===20&&opacity===1));
+    for(const phase of swaps.phases){
+      if(reducedMotion==='reduce')assert.deepEqual(phase,[]);
+      else assert.ok(phase.includes('opacity')&&phase.includes('transform'),JSON.stringify(phase));
+    }
+    const closed=await transition(true);
     assert.equal(opened.endDisplay,'flex');assert.equal(closed.endDisplay,'none');
     assert.equal(opened.height,20);assert.ok(opened.width<180);
     assert.equal(opened.left,0);assert.equal(opened.gap,4);
