@@ -14549,3 +14549,10 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 #forum.mp-globe-flight :is(.gl-nav .fd-tabs,.gl-search,.fd-compose.fd-cpill,.fd-acts,.fd-ph-play,.fd-ph-snd,.fd-ph-exp,.fd-ph-brands .fd-brand){
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important
 }
+
+/* Chat and Globe: the former photo stroke still consumed pixels after its
+   color became transparent. Fill the whole circle; avatar Powers keep their
+   separate rings and hats on the wrapper. */
+:is(.chat-msg,.chat-head,.fd-av,.fd-ac-av,.fd-v-who,.gl-row) .chat-avatar-wrap > img.chat-avatar-img {
+  border-width: 0;
+}
