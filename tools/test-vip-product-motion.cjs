@@ -28,14 +28,13 @@ try{
   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(host+'/#shop');
   await p.locator('#shop-grid .product-card.is-vip').click();
   const stage=p.locator('.vip-3d-stage'), still=stage.locator('[data-vip-still]');
-  await still.waitFor();
+  await stage.waitFor();
+  assert.equal(await still.count(),0,'the first product artwork must be WebGL');
   assert.equal(await p.locator('#bag-action .btn-spin').count(),0,'no phantom CTA spinner');
   assert.equal(await p.locator('.vip-3d-hint').isVisible(),false,'no hint while model is loading');
-  await p.waitForFunction(()=>document.querySelector('[data-vip-still]')?.naturalWidth>0);
-  assert.ok((await still.boundingBox()).width >= (await stage.boundingBox()).width*.96,'full-stage match');
   const start=performance.now();while(!modelSeen && performance.now()-start<5000)await p.waitForTimeout(35);
   assert.equal(modelSeen,true);
-  if(process.env.MP_SHOTS)await stage.screenshot({path:path.join(process.env.MP_SHOTS,`vip-${theme}-before-model.png`)});
+  assert.equal(await still.count(),0,'no poster while the renderer is still loading');
   releaseModel();await stage.locator('[data-vip-canvas]').waitFor({state:'visible',timeout:15000});
   assert.equal(await still.count(),0);
   const frames=()=>p.evaluate(()=>window.vipFrames);

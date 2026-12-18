@@ -33,7 +33,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
   if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
   if(u.pathname==='/api/feed/post/p1')d={ok:true,post:{id:'p1',author:'other',authorInfo:other,text:'Open post',createdAt:Date.now(),replies:[],stars:2,replyCount:0}};
-  else if(process.env.MP_POST_RETURN && u.pathname==='/api/feed')d={ok:true,posts:Array.from({length:60},(_,i)=>({id:'p'+(i+1),author:'other',authorInfo:other,text:'Post '+(i+1),createdAt:Date.now()-60000*i,stars:0,replyCount:0}))};
+  else if((process.env.MP_POST_RETURN || process.env.MP_GLOBE_ENTRY) && u.pathname==='/api/feed')d={ok:true,posts:Array.from({length:60},(_,i)=>({id:'p'+(i+1),author:'other',authorInfo:other,text:'Post '+(i+1),createdAt:Date.now()-60000*i,stars:0,replyCount:0}))};
   else if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
   else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
   else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
@@ -81,6 +81,50 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    assert.ok(rect?.y>=min,selector+' below Island fade '+JSON.stringify(rect));
  }
  await checkInset('.dmx-inbox-h',88);
+ if(process.env.MP_GLOBE_ENTRY){
+   // Profile the animation's actual targets, not a timing threshold from a fast
+   // desktop. A long, warmed feed must not become one accelerated surface.
+   await p.evaluate(()=>MPNav.show('forum'));
+   await p.waitForFunction(()=>document.querySelectorAll('#forum.on .fd-list>.fd-post').length===60);
+   await p.evaluate(()=>MPNav.show('journal'));
+   await p.evaluate(()=>{
+     window.__globeEntry=[];
+     const animate=Element.prototype.animate;
+     Element.prototype.animate=function(...args){
+       const a=animate.apply(this,args);
+       if(this.closest('#forum') && args[0].some(k=>k.translate)){
+         const r=this.getBoundingClientRect();
+         window.__globeEntry.push({node:this.className,height:r.height,top:r.top,duration:a.effect.getTiming().duration,
+           id:this.dataset.id||null});
+       }
+       return a;
+     };
+   });
+   for(const bySwipe of [false,true]){
+     await p.evaluate(()=>{window.__globeEntry=[];});
+     if(bySwipe) await swipe(95,545,155,0);
+     else await p.locator('#mp-dock').locator('button[data-view=forum]').tap();
+     await globe('all');
+     if(!process.env.MP_REDUCE)await p.waitForFunction(()=>window.__globeEntry.length>0);
+     const result=await p.evaluate(()=>({moves:window.__globeEntry,viewport:innerHeight,
+       rows:document.querySelectorAll('#forum.on .fd-list>.fd-post').length}));
+     assert.equal(result.rows,60,'navigation keeps the real loaded feed');
+     if(process.env.MP_REDUCE)assert.deepEqual(result.moves,[]);
+     else {
+       assert.ok(result.moves.some(m=>m.id),'the visible feed cards take part in the glide: '+JSON.stringify(result));
+       assert.ok(result.moves.every(m=>m.height<=result.viewport+32 && m.duration>=250),
+         'the existing glide stays visible without animating a feed-sized surface: '+JSON.stringify(result));
+       assert.ok(result.moves.every(m=>!m.id||m.top<result.viewport+40),'offscreen cards are not promoted');
+       assert.ok(!result.moves.some(m=>m.node.includes('gl-nav')),'the Globe controls remain anchored');
+       console.log((bySwipe?'swipe':'tap')+': '+result.moves.length+' visible surfaces; largest '+Math.ceil(Math.max(...result.moves.map(m=>m.height)))+'px');
+     }
+     await p.waitForTimeout(320);
+     await p.evaluate(()=>MPNav.show('journal'));
+   }
+   if(process.env.MP_SHOTS){await p.evaluate(()=>MPNav.show('forum'));await p.screenshot({path:process.env.MP_SHOTS});}
+   assert.deepEqual(errors,[]);console.log('Globe nav tap/swipe: 60 warm rows, viewport-only glide, fixed header preserved');
+   await browser.close();return;
+ }
  if(process.env.MP_POST_RETURN){
    await p.evaluate(()=>MPNav.show('forum'));
    await p.waitForFunction(()=>document.querySelectorAll('#forum.on .fd-list>.fd-post').length===60);

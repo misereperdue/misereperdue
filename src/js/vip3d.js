@@ -174,9 +174,16 @@ var MPVip3D=(function(){
  }
  function mount(host,options={}){
    let renderer,scene,card,env,unsubscribe,resize,intersection,frame=0,dead=false,dropHooks=()=>{};
-   const placeholder=host.querySelector("img")||host.appendChild(document.createElement("img"));
-   if(!placeholder.getAttribute("src"))placeholder.src="/img/vip-pass-stage-studio.webp"; placeholder.alt="VIP Member Pass";placeholder.draggable=false;placeholder.dataset.vipStill="";
    const mini=host.hasAttribute("data-checkout-model");
+   const placeholder=host.querySelector("img")||document.createElement("img");
+   function showFallback(){
+     if(!placeholder.getAttribute("src"))placeholder.src="/img/vip-pass-stage-studio.webp";
+     placeholder.alt="VIP Member Pass";placeholder.draggable=false;placeholder.dataset.vipStill="";
+     if(!placeholder.isConnected)host.appendChild(placeholder);
+   }
+   // Checkout retains its existing thumb behavior. The full product stage
+   // shows the first completed WebGL frame, never a temporary photograph.
+   if(mini)showFallback();
    const cancel=new AbortController(),reduce=matchMedia("(prefers-reduced-motion: reduce)");
    let draw=()=>{};
    let onScreen=true,lastFrame=0,nextMini=0;
@@ -250,7 +257,7 @@ var MPVip3D=(function(){
       };
       unsubscribe=window.MPVipIdentity.mountAnchors(T,card,{...options,blenderYUp:true,invalidate:kick});
       const canvas=renderer.domElement;
-      canvas.addEventListener("webglcontextlost",()=>{dispose();host.removeAttribute("data-checkout-model-ready");if(mini)host.setAttribute("data-checkout-model-failed","");host.removeAttribute("data-vip-ready");host.dispatchEvent(new Event("mp-vip-ready"));if(!placeholder.isConnected)host.appendChild(placeholder);},{signal:cancel.signal});
+      canvas.addEventListener("webglcontextlost",()=>{dispose();host.removeAttribute("data-checkout-model-ready");if(mini)host.setAttribute("data-checkout-model-failed","");host.removeAttribute("data-vip-ready");host.dispatchEvent(new Event("mp-vip-ready"));showFallback();},{signal:cancel.signal});
       canvas.addEventListener("pointerdown",e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};speed=pitchSpeed=0;try{canvas.setPointerCapture(e.pointerId);}catch(_){}},{signal:cancel.signal});
       canvas.addEventListener("pointermove",e=>{
         if(!drag||drag.id!==e.pointerId)return;
@@ -279,7 +286,7 @@ var MPVip3D=(function(){
       document.addEventListener("visibilitychange",kick,{signal:cancel.signal});
       if(window.ResizeObserver){resize=new ResizeObserver(sized);resize.observe(host);}
       sized();
-   }).catch(err=>{if(!dead){console.warn("VIP card preview fell back to the still.",err);dispose();if(mini)host.setAttribute("data-checkout-model-failed","");}});
+   }).catch(err=>{if(!dead){console.warn("VIP card preview fell back to the still.",err);dispose();if(mini)host.setAttribute("data-checkout-model-failed","");showFallback();}});
    return ()=>{dispose();placeholder.remove();};
  }
  return {mount};
