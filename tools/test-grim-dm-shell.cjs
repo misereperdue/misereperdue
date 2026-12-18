@@ -25,7 +25,7 @@ async function run(browser,url,colorScheme){
     if(req.method()==='GET')return ok({available:true,memory:true});
     sends.push(req.postDataJSON());
     await mockReply;
-    const turn={id:'saved-turn-1',ts:Date.now(),message:req.postDataJSON().message,reply:'A private test reply.'};
+    const turn={id:'saved-turn-'+sends.length,ts:Date.now(),message:req.postDataJSON().message,reply:sends.length===1?'A private test reply.':'That emoji came through.'};
     persisted.push(turn);
     return ok({reply:turn.reply,id:turn.id,ts:turn.ts});
    }
@@ -125,6 +125,23 @@ async function run(browser,url,colorScheme){
   assert.equal(await answer.count(),1,'server-loaded DM appears once after reload');
   assert.equal(await p.getByText('A private question.',{exact:true}).count(),1);
   assert.equal(sends.length,1,'opening DM history does not call the model');
+  const special=String.fromCharCode(0xe100);
+  await p.waitForFunction(value=>window.MPChatEmoji?.encode(value)?.startsWith(':mp_'),special);
+  const encoded=await p.evaluate(value=>MPChatEmoji.encode(value),special);
+  await text.fill(special);
+  await p.locator('#chat.dmx-grim .chat-send').tap();
+  await p.getByText('That emoji came through.',{exact:true}).waitFor();
+  assert.deepEqual(sends[1],{message:encoded,context:true},'Grim sends the stable emoji token, not the private-use font character');
+  const emoji=p.locator('.grim-dm-row.mine .chat-bubble .mp-ep-art');
+  await emoji.waitFor();
+  assert.ok(await emoji.getAttribute('aria-label'),'custom emoji renders with its catalog label');
+  persisted.push({id:'legacy-extra',ts:Date.now()+1,message:special,reply:'Saved before the emoji fix.'});
+  await p.reload({waitUntil:'domcontentloaded'});
+  await pinned.waitFor();await pinned.tap();
+  await p.getByText('Saved before the emoji fix.',{exact:true}).waitFor();
+  await p.waitForFunction(()=>document.querySelectorAll('.grim-dm-row.mine .mp-ep-art').length===2);
+  assert.equal(sends.length,2,'reload restores both types of saved emoji without another AI send');
+
   assert.ok(requests.some(([m,u])=>m==='GET'&&u==='/api/grim/dm/history'));
   console.log(engine,colorScheme,'Grim DM reuse, request isolation, typing and history pass');
  }finally{reply();await c.close();}

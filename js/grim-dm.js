@@ -108,6 +108,7 @@ SOFTWARE.
     }
     if(!main.parentNode)node.append(main);
     log.insertBefore(node,before);
+    if(!note&&!typing)window.MPChatEmoji?.prepareMessage?.(main.querySelector('.chat-text'),true);
     return node;
   }
   const compareTurns=(a,b)=>(a.ts-b.ts)||a.id.localeCompare(b.id);
@@ -177,7 +178,8 @@ SOFTWARE.
   const scroll=()=>window.MPChat?.scrollToLatest?.(true);
   function active(){return window.MPDM?.isGrim?.();}
   async function send(input,clear,restore){
-    const current=view, key=bearer(), message=input.value.trim();
+    const current=view, key=bearer(), draft=input.value.trim();
+    const message=window.MPChatEmoji?.encode?.(draft)??draft;
     if(!current||current.request||!message||!active()||key!==session)return;
     current.error?.remove();
     if(new TextEncoder().encode(JSON.stringify(message)).length>1200){
@@ -212,7 +214,7 @@ SOFTWARE.
       if(atEnd)scroll();
     }catch(error){
       if(!stillHere())return;
-      pending.remove();restore(message);
+      pending.remove();restore(draft);
       current.error=row(current.log,'note',error.message.startsWith('Grim ') ? error.message : 'Grim couldn’t reply. Try again.');
       scroll();
     }finally{
