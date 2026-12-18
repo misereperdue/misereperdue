@@ -154,6 +154,41 @@ SOFTWARE.
     archive=[...unique.values()].sort(compareTurns).slice(-100);
     pruneGrimExpiry();
   }
+  const imageHosts=new Set(['upload.wikimedia.org','cdn.marvel.com','images.marvel.com','lumiere-a.akamaihd.net','images.unsplash.com']);
+  // Match Grim's server allowlist; a history receipt is not permission to load arbitrary URLs.
+  function publicImageURL(value,source=false){
+    if(typeof value!=='string'||!value||value.length>1000||/[\x00-\x20\x7f\\]|%(?:0[0-9a-f]|1[0-9a-f]|7f|2f|5c|2e)/i.test(value))return null;
+    const authority=value.match(/^https:\/\/([^/?#]+)(?=\/|[?#]|$)/i)?.[1];
+    if(!authority)return null;
+    let url;
+    try{url=new URL(value);}catch{return null;}
+    const host=url.hostname;
+    if(url.protocol!=='https:'||url.username||url.password||url.port||authority.toLowerCase()!==host)return null;
+    if(source){
+      if(!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(host)||
+        /\.(?:local|localhost|internal|lan|home|test|invalid|example|onion)$/i.test(host))return null;
+      url.search='';url.hash='';
+    }else if(!imageHosts.has(host)||/[?#]/.test(value)||/\/\.{1,2}(?:\/|$)/.test(value)||
+        !(/\.(?:jpe?g|png|webp|gif)$/i.test(url.pathname)||
+        host==='images.unsplash.com'&&/^\/photo-[\d-]{10,60}$/.test(url.pathname)))return null;
+    return url;
+  }
+  function imageCard(image){
+    const url=publicImageURL(image?.url);
+    if(!url)return null;
+    const source=publicImageURL(image.sourceUrl,true)||url;
+    const title=typeof image.title==='string'&&image.title.trim()?image.title.trim().slice(0,140):'Image result';
+    const card=document.createElement('a'), thumb=document.createElement('img'), fallback=document.createElement('span');
+    card.className='chat-photo-card grim-dm-image-card';
+    card.href=source.href;card.target='_blank';card.rel='noopener noreferrer';
+    card.setAttribute('aria-label','Open original: '+title);
+    fallback.className='grim-dm-image-fallback';fallback.hidden=true;
+    fallback.textContent='Image unavailable. Open original';
+    thumb.alt=title;thumb.loading='lazy';thumb.decoding='async';thumb.referrerPolicy='no-referrer';thumb.draggable=false;
+    thumb.addEventListener('error',()=>{thumb.hidden=true;fallback.hidden=false;card.setAttribute('aria-label',fallback.textContent);},{once:true});
+    thumb.src=url.href;
+    card.append(thumb,fallback);return card;
+  }
   function paintTurn(current,turn){
     if(!validTurn(turn)||current.rendered.has(turn.id))return;
     const next=[...current.rendered.values()].filter(entry=>compareTurns(entry.turn,turn)>0)
@@ -165,6 +200,10 @@ SOFTWARE.
       ? turn.reply.replace(/[ \t]*\[\d{1,2}(?:[ \t]*,[ \t]*\d{1,2})*\]/g,'').trim() || turn.reply
       : turn.reply;
     const incoming=row(current.log,'received',reply,turn.ts,before);
+    if(turn.expiresAt==null){
+      const card=imageCard(turn.image);
+      if(card)incoming.querySelector('.chat-msg-main').append(card);
+    }
     current.rendered.set(turn.id,{turn,sent:outgoing,received:incoming});
   }
   function stillViewing(current,key){return current===view&&active()&&current.log.isConnected&&key===bearer();}
@@ -285,7 +324,7 @@ SOFTWARE.
       if(!stillHere())return;
       const atEnd=window.MPChat?.isNearLatest?.()!==false;
       typing.remove();
-      const turn={id:body.id,ts:body.ts,message,reply:body.reply,sources:body.sources,expiresAt:body.expiresAt};
+      const turn={id:body.id,ts:body.ts,message,reply:body.reply,sources:body.sources,expiresAt:body.expiresAt,...(!timed&&body.image?{image:body.image}:{})};
       // Older ordinary Grim replies may lack an id, but timed turns must
       // have a real 24-hour receipt. Never promote them to local-only turns.
       if(!validTurn(turn)){
