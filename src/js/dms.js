@@ -643,9 +643,11 @@
     motion.onfinish = motion.oncancel = stop;
     return motion;
   }
+  var pinPaintSerial=0;
   function captureChatTile(row) {
     if (!row?.isConnected || !row.matches(".dmx-row") || !canMoveChat()) return null;
-    var pin = row.querySelector(".dmx-pinned-avatar"), visual = pin || row;
+    var stamp = row.matches(".grim-dm-tile") && row.querySelector(".grim-dm-stamp svg");
+    var pin = stamp || row.querySelector(".dmx-pinned-avatar"), visual = pin || row;
     var rect = visual.getBoundingClientRect();
     if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= innerHeight) return null;
     var skin = getComputedStyle(visual), label = row.querySelector(".dmx-pinned-title,.dmx-row-m b");
@@ -659,8 +661,24 @@
     }).slice(0,3).map(function (img) {
       return {user:img.dataset.u,src:img.currentSrc || img.src,rect:img.getBoundingClientRect()};
     });
-    return {rect:rect,pin:!!pin,identity:identity,background:skin.backgroundColor,gradient:skin.backgroundImage,avatars:avatars,
+    return {rect:rect,pin:!!pin,stamp:stamp?clonePinStamp(stamp):null,identity:identity,background:skin.backgroundColor,gradient:skin.backgroundImage,avatars:avatars,
       radius:Math.min(rect.height/2,parseFloat(skin.borderTopLeftRadius)||0)};
+  }
+  function clonePinStamp(source) {
+    var ghost=source.cloneNode(true), prefix="dmx-flight-"+(++pinPaintSerial)+"-", ids=new Map();
+    // The source inbox may remain mounted during the handoff. Give the SVG
+    // mask its own ID and leave only the destination stamp's idle motion active.
+    ghost.querySelectorAll("style").forEach(function(el){el.remove();});
+    ghost.querySelectorAll("[id]").forEach(function(el){var old=el.id;el.id=prefix+old;ids.set(old,el.id);});
+    ghost.querySelectorAll("[href],[clip-path]").forEach(function(el){
+      ["href","clip-path"].forEach(function(attr){
+        var value=el.getAttribute(attr), old=value?.match(/#([\w-]+)/)?.[1];
+        if(ids.has(old))el.setAttribute(attr,value.replace("#"+old,"#"+ids.get(old)));
+      });
+    });
+    ghost.classList.add("grim-dm-stamp","dmx-open-pin-stamp");
+    ghost.removeAttribute("data-wf-motion");
+    return ghost;
   }
   function morphChatTile(snapshot, head) {
     if (!snapshot || !head?.animate || !canMoveChat()) return null;
@@ -670,11 +688,15 @@
     var targetSize = title && parseFloat(getComputedStyle(title).fontSize);
     var avatarSlot = head.querySelector(".dmx-head-avatars");
     var targetFaces = avatarSlot?.querySelectorAll("img.dmx-av") || [];
+    var targetStamp = snapshot.stamp && avatarSlot?.querySelector(".grim-dm-header-avatar svg");
+    var stampSpot = targetStamp?.getBoundingClientRect();
+    if(snapshot.stamp&&!stampSpot?.width)return null;
     var pinSpot = snapshot.pin && avatarSlot?.getBoundingClientRect();
     if (snapshot.pin && !pinSpot?.width) return null;
     var surface = getComputedStyle(head).getPropertyValue("--chat-frost-hi").trim() || "var(--fill)";
     var layer = document.createElement("div"), shell = document.createElement("div");
     layer.setAttribute("aria-hidden","true");
+    if(snapshot.pin)layer.dataset.dmxPinFlight="";
     layer.inert = true;
     layer.style.cssText = "position:fixed;inset:0;z-index:48;pointer-events:none;overflow:hidden";
     shell.className = snapshot.pin ? "dmx-open-pin-frame" : "dmx-open-proxy";
@@ -705,14 +727,20 @@
       var img=document.createElement("img"); img.src=avatar.src; img.alt=""; img.draggable=false;
       if (snapshot.pin) img.dataset.u=avatar.user;
       place(img,avatar.rect,{borderRadius:"50%",objectFit:"cover"});
-      faces.push({node:img,from:avatar.rect,to:bounds});
+      faces.push({node:img,from:avatar.rect,to:bounds,dest:dest});
     });
-    if (snapshot.pin) place(shell,from,faces.length===1 && targetFaces.length===1 ? {} : {background:ink});
-    if (snapshot.pin && (faces.length!==1 || targetFaces.length!==1)) layer.prepend(shell);
+    if (snapshot.stamp) {
+      place(snapshot.stamp,from,{display:"block"});
+      faces.push({node:snapshot.stamp,from:from,to:stampSpot,dest:targetStamp});
+    } else if (snapshot.pin) {
+      var single=faces.length===1 && targetFaces.length===1;
+      place(shell,from,single ? {} : {background:ink});
+      if(!single)layer.prepend(shell);
+    }
     document.body.append(layer);
     var effects=[], motion, early, watchdog, stopped=false, resolve;
     var settled=new Promise(function(done){resolve=done;});
-    var duration=snapshot.pin?324:352, seat=.81, landed=.985;
+    var duration=352, seat=.81, landed=.985, pinSeat=.86;
     var curve="cubic-bezier(.24,.12,.27,1)", blend="cubic-bezier(.3,0,.7,1)";
     function stop() {
       if(stopped)return;
@@ -736,38 +764,50 @@
       return anim;
     }
     function pinTravel(node,a,b,isFrame) {
-      // The circular contact lifts, arcs in, and shrinks to the real avatar.
-      // The wide pill appears behind it independently, not by stretching the contact.
+      // A continuous lift into the final box. The live pill stays stationary,
+      // so an avatar can blend exactly in place instead of snapping at the end.
       var dx=b.left+b.width/2-a.left-a.width/2, dy=b.top+b.height/2-a.top-a.height/2;
-      var steer=Math.max(-20,Math.min(20,dx*.18)) || (dx>=0?8:-8);
-      var scale=b.width/a.width;
+      var steer=Math.max(-17,Math.min(17,dx*.16)) || (dx>=0?5:-5);
+      var lift=Math.min(15,Math.abs(dy)*.09+5), scale=b.width/a.width;
       node.style.transformOrigin="center";
       function pose(x,y,s) {return "translate3d("+x+"px,"+y+"px,0) scale("+s+")";}
-      var anim=node.animate([
-        {transform:pose(0,0,1),opacity:1,offset:0,easing:"cubic-bezier(.25,.48,.38,1)"},
-        {transform:pose(dx*.57-steer,dy*.7-8,1+(scale-1)*.72),opacity:1,offset:.42,easing:"cubic-bezier(.18,.68,.3,1)"},
-        {transform:pose(dx,dy,scale),opacity:isFrame ? .25 : 1,offset:.8,easing:blend},
-        {transform:pose(dx,dy,scale),opacity:0,offset:1}
-      ],{duration:duration,fill:"both"});
+      var frames=[0,.2,.4,.6,.8,1].map(function(t){
+        var arc=Math.sin(Math.PI*t), p=t+.29*arc;
+        return {transform:pose(dx*p-steer*arc,dy*p-lift*arc,1+(scale-1)*p),
+          opacity:isFrame ? 1-.76*p : 1,offset:t*pinSeat};
+      });
+      frames[frames.length-1].transform=pose(dx,dy,scale);
+      frames.push({transform:pose(dx,dy,scale),opacity:0,offset:1});
+      var anim=node.animate(frames,{duration:duration,fill:"both"});
       anim.id=isFrame?"dm-chat-pin-ring":"dm-chat-pin-face";
       effects.push(anim);
       return anim;
     }
     try {
       if (snapshot.pin) {
-        var size=pinSpot.height;
-        motion=pinTravel(shell,from,{left:pinSpot.left+(pinSpot.width-size)/2,top:pinSpot.top,width:size,height:size},true);
-        faces.forEach(function(f){pinTravel(f.node,f.from,f.to,false);});
+        if(!snapshot.stamp){
+          var size=pinSpot.height;
+          var ringTarget=targetFaces.length===1&&faces[0]?.to || {
+            left:pinSpot.left+(pinSpot.width-size)/2,top:pinSpot.top,width:size,height:size
+          };
+          motion=pinTravel(shell,from,ringTarget,true);
+        }
+        faces.forEach(function(f){
+          var arrival=pinTravel(f.node,f.from,f.to,false);
+          motion ||= arrival;
+          var reveal=f.dest.animate([
+            {opacity:0,offset:0},{opacity:0,offset:pinSeat},{opacity:1,offset:1}
+          ],{duration:duration,fill:"both"});
+          reveal.id="dm-chat-pin-dock";effects.push(reveal);
+        });
         var pill=head.animate([
-          {opacity:0,translate:"0 5px",offset:0},
-          {opacity:0,translate:"0 5px",offset:.24,easing:"cubic-bezier(.2,.74,.26,1)"},
-          {opacity:1,translate:"0 0",offset:.76},
-          {opacity:1,translate:"0 0",offset:1}
+          {opacity:0,offset:0},
+          {opacity:0,offset:.19,easing:"cubic-bezier(.2,.74,.26,1)"},
+          {opacity:1,offset:.78},
+          {opacity:1,offset:1}
         ],{duration:duration,fill:"both"});
         pill.id="dm-chat-pin-handoff"; effects.push(pill);
-        if(faces.length) effects.push(avatarSlot.animate([
-          {opacity:0,offset:0},{opacity:0,offset:.8,easing:blend},{opacity:1,offset:1}
-        ],{duration:duration,fill:"both"}));
+        motion ||= pill;
       } else {
         motion=travel(shell,from,to,to.width/from.width,to.height/from.height);
         motion.id="dm-chat-tile-morph";

@@ -27,7 +27,7 @@ SOFTWARE.
   const endpoint = 'https://api.misereperdue.com/api/grim/dm';
   const bearer = () => {try{return localStorage.getItem('chat_token')||''}catch{return ''}};
   const lane='grim:assistant';
-  let ready=false, lookup=null, checkedAt=0, serial=0, tile, view, archive=[], session='';
+  let ready=false, memoryReady=false, lookup=null, checkedAt=0, serial=0, tile, view, archive=[], session='';
   const stamp=(extra='',fillSlot=false)=>'<span class="grim-dm-stamp '+extra+'" aria-hidden="true">'+
     (fillSlot?teary.replace('viewBox="0 0 128 128"','viewBox="4 4 120 120"'):teary)
       .replaceAll('wf-askteary-', 'wf-grimdm-'+(++serial)+'-')+'</span>';
@@ -35,8 +35,16 @@ SOFTWARE.
     if(lookup || Date.now()-checkedAt<60000)return;
     checkedAt=Date.now();
     lookup=fetch(endpoint,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(6000)})
-      .then(async r=>r.ok&&(await r.json())?.available===true).catch(()=>false)
-      .then(value=>{lookup=null;if(value!==ready){ready=value;document.dispatchEvent(new Event('mp-grim-dm-ready'));}});
+      .then(async r=>r.ok?await r.json():null).catch(()=>null)
+      .then(value=>{
+        lookup=null;
+        const available=value?.available===true, memory=available&&value.memory===true;
+        if(memory!==memoryReady){
+          memoryReady=memory;
+          if(view?.notice)view.notice.textContent=disclosure();
+        }
+        if(available!==ready){ready=available;document.dispatchEvent(new Event('mp-grim-dm-ready'));}
+      });
   }
   function available(){return !!(bearer()&&ready);}
   function makeTile(){
@@ -147,6 +155,11 @@ SOFTWARE.
       clearTimeout(timeout);if(current.history===controller)current.history=null;
     }
   }
+  function disclosure(){
+    return memoryReady
+      ? 'Grim saves your recent turns to your account. When you send a message, Cloudflare’s AI can use it and a few recent turns for context. Don’t share private information.'
+      : 'Grim saves your recent turns to your account. Only the message you send now goes to Cloudflare’s AI. Don’t share private information.';
+  }
   function mount(root,head,back){
     const key=bearer(), log=root.querySelector('.chat-msgs');
     if(!key||!log||!head)return;
@@ -157,7 +170,7 @@ SOFTWARE.
       '<span class="dmx-head-avatars">'+stamp('grim-dm-header-avatar')+'</span>'+
       '<span class="dmx-head-id"><span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">Grim</b></span></span>';
     view={root,head,log,request:null,history:null,rendered:new Map()};
-    row(log,'note','Grim saves your recent turns to your account. Only the message you send now goes to Cloudflare’s AI. Don’t share private information.');
+    view.notice=row(log,'note',disclosure()).querySelector('.chat-text');
     archive.forEach(turn=>paintTurn(view,turn));
     loadHistory(view,key);
   }
@@ -180,7 +193,7 @@ SOFTWARE.
     const timeout=setTimeout(()=>controller.abort(),15000);
     const stillHere=()=>stillViewing(current,key);
     try{
-      const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},credentials:'omit',redirect:'error',cache:'no-store',body:JSON.stringify({message}),signal:controller.signal});
+      const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},credentials:'omit',redirect:'error',cache:'no-store',body:JSON.stringify(memoryReady?{message,context:true}:{message}),signal:controller.signal});
       const body=await res.json();
       if(!stillHere())return;
       if(controller.signal.aborted||!res.ok||typeof body.reply!=='string'||!body.reply.trim())
