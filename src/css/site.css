@@ -14654,7 +14654,7 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell>svg.dmx-notify-duration{
   position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;
 }
-.dmx-notify-duration g{transform:translateY(2px)}
+.dmx-notify-duration g{transform:translateY(1px)}
 .dmx-notify-duration text{
   fill:#fff;stroke:none;font:600 7px ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   letter-spacing:.18px;
