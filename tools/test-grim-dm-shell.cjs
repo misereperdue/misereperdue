@@ -7,7 +7,7 @@ const me={username:'fixture_me',numId:17},other={username:'fixture_friend',numId
 const thread={id:'grim-fixture-real-dm',kind:'dm',members:[me,other],notificationsMuted:false,lastTs:Date.now()};
 async function run(browser,url,colorScheme){
  const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme,serviceWorkers:'block'});
- const requests=[],sends=[]; let reply;
+ const requests=[],sends=[],persisted=[]; let reply;
  const mockReply=new Promise(resolve=>reply=resolve);
  try{
   await c.route(/^https:/,async route=>{
@@ -17,11 +17,17 @@ async function run(browser,url,colorScheme){
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
    requests.push([req.method(),u.pathname]);
    const ok=data=>route.fulfill({status:200,headers,json:data});
+   if(u.pathname==='/api/grim/dm/history'){
+    assert.equal(req.headers().authorization,'Bearer not-a-real-token','history uses the active account');
+    return ok({turns:persisted});
+   }
    if(u.pathname==='/api/grim/dm'){
     if(req.method()==='GET')return ok({available:true});
     sends.push(req.postDataJSON());
     await mockReply;
-    return ok({reply:'A private test reply.'});
+    const turn={id:'saved-turn-1',ts:Date.now(),message:req.postDataJSON().message,reply:'A private test reply.'};
+    persisted.push(turn);
+    return ok({reply:turn.reply,id:turn.id,ts:turn.ts});
    }
    if(u.pathname==='/api/dms')return ok({ok:true,threads:[thread]});
    if(u.pathname==='/api/dms/'+thread.id+'/messages')return ok({ok:true,thread,messages:[]});
@@ -112,6 +118,14 @@ async function run(browser,url,colorScheme){
   assert.equal(await p.locator('.chat-inputbar textarea').inputValue(),'','Grim draft stays out of regular DMs');
   await p.getByRole('button',{name:'Back to Chats'}).tap();await pinned.tap();
   await answer.waitFor();
+  await p.reload({waitUntil:'domcontentloaded'});
+  await pinned.waitFor();
+  await pinned.tap();
+  await answer.waitFor();
+  assert.equal(await answer.count(),1,'server-loaded DM appears once after reload');
+  assert.equal(await p.getByText('A private question.',{exact:true}).count(),1);
+  assert.equal(sends.length,1,'opening DM history does not call the model');
+  assert.ok(requests.some(([m,u])=>m==='GET'&&u==='/api/grim/dm/history'));
   console.log(engine,colorScheme,'Grim DM reuse, request isolation, typing and history pass');
  }finally{reply();await c.close();}
 }
