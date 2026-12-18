@@ -14632,3 +14632,16 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
   to{transform:translate(calc(-50% + var(--puff-x)),calc(-50% + var(--puff-y))) scale(1.46);opacity:0}
 }
 @media(prefers-reduced-motion:reduce){.chat-delete-poof{display:none}}
+
+/* Timed chat mutes sit on the bell rim, independently of the bell swing. */
+.dmx-notify.fd-thbell{position:relative}
+.dmx-head-row>.dmx-ib.dmx-notify.fd-thbell>svg.dmx-notify-duration{
+  position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;
+}
+.dmx-notify-duration text{
+  fill:#c2c2c7;stroke:none;font:650 7px ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  letter-spacing:.18px;
+}
+[data-theme="light"] .dmx-notify-duration text{fill:#767680}
+.dmx-notify:is([data-mute-stage="30m"],[data-mute-stage="1h"],[data-mute-stage="24h"])>svg:not(.dmx-notify-duration){translate:0 3px}
+.dmx-notify.is-jingle>svg.dmx-notify-duration,.dmx-notify.is-jingle>svg.dmx-notify-duration path{animation:none}

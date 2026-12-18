@@ -131,21 +131,54 @@
     return buttons.length ? '<span class="dmx-head-avatars' + (group ? ' dmx-head-avatars-stack' : '') + '">' + buttons.join("") + '</span>' : "";
   }
   var presence = null, presenceRequest = null, presenceAt = 0, presenceTimer = 0;
-  var globeMute, globeMuteRequest = null, mutePending = new Map();
+  var globeMute, globeMuteRequest = null, mutePending = new Map(), muteRevision = new Map();
   var BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip"><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>';
+  var muteArcCounter=0, muteExpiryTimer=0;
+  var MUTE_STAGES=[
+    {key:"on", muted:false, minutes:0, label:"Chat notifications on"},
+    {key:"off", muted:true, minutes:0, label:"Chat notifications off"},
+    {key:"30m", muted:true, minutes:30, label:"Chat notifications off for 30 minutes"},
+    {key:"1h", muted:true, minutes:60, label:"Chat notifications off for 1 hour"},
+    {key:"24h", muted:true, minutes:1440, label:"Chat notifications off for 24 hours"}
+  ];
+  function muteStage(state){
+    if(state?.notificationMuteMinutes>0){
+      var stage=MUTE_STAGES.find(function(item){return item.minutes===state.notificationMuteMinutes;});
+      if(stage&&state.notificationsMutedUntil>Date.now())return stage;
+      return MUTE_STAGES[0];
+    }
+    return MUTE_STAGES[state?.notificationsMuted===true?1:0];
+  }
   function notifyBell(key,state){
-    var label=state===true?"Unmute chat notifications":"Mute chat notifications";
-    return '<button type="button" class="dmx-ib dmx-notify fd-thb fd-thbell'+(state===false?' is-on':'')+'" data-act="notifications" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(state===true)+'"'+(typeof state!=="boolean"?" disabled":"")+'>'+BELL+'</button>';
+    var arc="dmx-mute-arc-"+(++muteArcCounter), stage=muteStage(state);
+    return '<button type="button" class="dmx-ib dmx-notify fd-thb fd-thbell'+(!stage.muted?' is-on':'')+
+      '" data-act="notifications" aria-label="'+stage.label+'" aria-pressed="'+stage.muted+'"'+
+      (typeof state?.notificationsMuted!=="boolean"?" disabled":"")+'>'+BELL+
+      '<svg class="dmx-notify-duration" viewBox="0 0 34 34" aria-hidden="true" data-ph="skip">'+
+      '<defs><path id="'+arc+'" d="M6 16Q17 -1 28 16"/></defs>'+
+      '<text><textPath href="#'+arc+'" xlink:href="#'+arc+'" startOffset="50%" text-anchor="middle"></textPath></text></svg></button>';
+  }
+  function repaintMuteBell(key){
+    if(key==="globe"){if(globeVisible())paintGlobeBell();}
+    else if(S.cur===key&&S.mode==="dms")renderHead(true);
   }
   function paintNotifyBell(bell,key,state){
     if(!bell)return;
-    var pending=mutePending.has(key), muted=mutePending.get(key)??state;
-    bell.disabled=typeof state!=="boolean";
+    var pending=mutePending.get(key), shown=pending?.desired||state, stage=muteStage(shown);
+    bell.disabled=typeof state?.notificationsMuted!=="boolean";
     if(pending)bell.setAttribute("aria-busy","true");else bell.removeAttribute("aria-busy");
-    bell.classList.toggle("is-on",muted===false);
-    bell.setAttribute("aria-pressed",String(muted===true));
-    bell.title=muted===true?"Unmute chat notifications":"Mute chat notifications";
-    bell.setAttribute("aria-label",bell.title);
+    bell.classList.toggle("is-on",!stage.muted);
+    bell.dataset.muteStage=stage.key;
+    bell.setAttribute("aria-pressed",String(stage.muted));
+    bell.title=stage.label;
+    bell.setAttribute("aria-label",stage.label);
+    var text=bell.querySelector("textPath"), duration=stage.minutes?stage.key:"";
+    if(text&&text.textContent!==duration)text.textContent=duration;
+    if(key==="globe"?S.mode!=="room":S.cur!==key||S.mode!=="dms")return;
+    clearTimeout(muteExpiryTimer);muteExpiryTimer=0;
+    if(duration){
+      muteExpiryTimer=setTimeout(function(){repaintMuteBell(key);},Math.max(0,shown.notificationsMutedUntil-Date.now())+20);
+    }
   }
   function paintGlobeBell(){
     paintNotifyBell(chat?.querySelector(".dmx-room-nav .dmx-notify"),"globe",globeMute);
@@ -158,13 +191,13 @@
     bell.classList.remove("is-jingle");void bell.offsetWidth;bell.classList.add("is-jingle");
     bell._dmxJingle=setTimeout(function(){bell.classList.remove("is-jingle");},1100);
   }
-  function updateGlobeMute(){
+  function updateGlobeMute(refresh){
     var owner=low(me()?.username);
-    if(!owner||globeMuteRequest||typeof globeMute==="boolean")return;
+    if(!owner||globeMuteRequest||mutePending.has("globe")||(!refresh&&typeof globeMute?.notificationsMuted==="boolean"))return;
     var req=globeMuteRequest={};
     api("/api/chat/notifications").then(function(j){
       if(globeMuteRequest===req&&low(me()?.username)===owner&&typeof j?.notificationsMuted==="boolean"){
-        globeMute=j.notificationsMuted;paintGlobeBell();
+        if(!mutePending.has("globe")){globeMute=j;paintGlobeBell();}
       }
     }).catch(function(){}).finally(function(){if(globeMuteRequest===req)globeMuteRequest=null;});
   }
@@ -453,6 +486,7 @@
       nav.querySelector(".dmx-room-back").onclick = requestBack;
       nav.querySelector(".dmx-notify").onclick = function(){toggleNotifications(null);};
       chat.appendChild(nav);
+      paintGlobeBell();
       paintGlobePresence();
     }
     if (pill.parentNode !== chat) chat.appendChild(pill);
@@ -483,7 +517,7 @@
       clearRecent();
       provisional.clear();
       stopInboxWink();
-      presence=null;presenceRequest=null;presenceAt=0;clearTimeout(presenceTimer);presenceTimer=0;globeMute=undefined;globeMuteRequest=null;mutePending.clear();
+      presence=null;presenceRequest=null;presenceAt=0;clearTimeout(presenceTimer);presenceTimer=0;globeMute=undefined;globeMuteRequest=null;mutePending.clear();muteRevision.clear();clearTimeout(muteExpiryTimer);muteExpiryTimer=0;
       clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;savedInboxFrame=null;cancelChatMotion();loading=null;loadError=false;
       S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
@@ -1073,7 +1107,7 @@
   }
   document.addEventListener("mp-chat-online-count",function(){paintGlobePresence();refreshPresence(true);});
   window.addEventListener("mp-hidden-change",paintGlobePresence);
-  document.addEventListener("mp-chat-view-change",function(){refreshPresence(false);if(S.mode==="room")updateGlobeMute();});
+  document.addEventListener("mp-chat-view-change",function(){refreshPresence(false);if(S.mode==="room"){paintGlobeBell();updateGlobeMute(true);}});
   function inboxGroupFaces(members, size, extra) {
     if (!members.length) return "";
     return '<span class="dmx-group-faces' + (extra ? " is-extra" : "") + '" role="img" aria-label="' + esc(members.map(function (m) { return m.username; }).join(", ")) + '">' +
@@ -1317,7 +1351,7 @@
     if(!owner)return;
     if(historyRequest&&historyRequest.epoch===epoch&&historyRequest.owner===owner)return historyRequest.promise;
     var hadRows = !!chat.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
-    var req={epoch:epoch,owner:owner}, requestedMembersV=thread(id)?.membersV||0;
+    var req={epoch:epoch,owner:owner}, requestedMembersV=thread(id)?.membersV||0, requestedMuteRev=muteRevision.get(id)||0;
     function current(){return epoch===threadEpoch&&S.cur===id&&S.mode==="dms"&&low((me()||{}).username)===owner;}
     lastHistorySync=Date.now();
     var warm = initial && !hadRows ? usableWarm(id,owner)?.snapshot : null;
@@ -1350,6 +1384,8 @@
       // Keep its newer preview and don't discard any message already drawn.
       var prev=thread(id), snapshotTs=j.thread.lastTs||0;
       keepNewerPreview(j.thread,prev);
+      if(prev&&(muteRevision.get(id)||0)>requestedMuteRev)
+        ["notificationsMuted","notificationMuteMinutes","notificationsMutedUntil"].forEach(function(key){j.thread[key]=prev[key];});
       if(!upsert(j.thread)){if(initial)clearChatSkeleton();return;}
       if (!hadRows && !j.messages?.length) historySeen.add(id);
       else historySeen.delete(id);
@@ -1366,7 +1402,8 @@
       if (initial || restored) rememberRecent(owner,j);
       if(C().dmIngest)C().dmIngest(id,j.messages||[],true);
       mergeReceipts(id,j.seen);paintReceipts(id, false);
-      if(initial || (prev?.membersV||0)!==(j.thread.membersV||0) || prev?.notificationsMuted!==j.thread.notificationsMuted)renderHead();
+      if(initial || (prev?.membersV||0)!==(j.thread.membersV||0) || prev?.notificationsMuted!==j.thread.notificationsMuted||
+        prev?.notificationsMutedUntil!==j.thread.notificationsMutedUntil||prev?.notificationMuteMinutes!==j.thread.notificationMuteMinutes)renderHead();
       if(initial && chatSkeleton) finishChatSkeleton();
       else restoreReadingPosition(id, reading);
       paintPill();
@@ -1444,7 +1481,7 @@
         (g?'<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group: '+esc(title(t))+', '+groupStats+'" aria-expanded="'+open+'">':'<span class="dmx-head-id">')+
         heading+(g?'</button>':'</span>')+
         (g?'<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options" aria-expanded="'+open+'">'+I.down+'</button>':"")+
-        notifyBell(t.id,t.notificationsMuted);
+        notifyBell(t.id,t);
       if(!g){
         seatSoloName(h.querySelector(".dmx-solo-name"));
         seatSoloName(h.querySelector(".dmx-solo-number"));
@@ -1458,7 +1495,7 @@
       badge.querySelectorAll("svg").forEach(function (svg) { svg.setAttribute("data-ph","skip"); });
       badge.hidden = !nameBadge;
     }
-    paintNotifyBell(h.querySelector(".dmx-notify"),t.id,t.notificationsMuted);
+    paintNotifyBell(h.querySelector(".dmx-notify"),t.id,t);
     var hd = pane.querySelector(".dmx-head.open");
     hd && renderDrop(t);
     if (!skipFilter) paintFilter();
@@ -1803,21 +1840,53 @@
     });
   }
   function toggleNotifications(t) {
-    var owner=low(me()?.username), key=t?t.id:"globe", state=t?t.notificationsMuted:globeMute;
-    if(!owner||typeof state!=="boolean"||mutePending.has(key))return;
-    var route=t?"/api/dms/"+encodeURIComponent(t.id)+"/notifications":"/api/chat/notifications";
-    mutePending.set(key,!state);
-    if(t)renderHead(true);else paintGlobeBell();
+    var owner=low(me()?.username), key=t?t.id:"globe", state=t||globeMute;
+    if(!owner||typeof state?.notificationsMuted!=="boolean")return;
+    // An older Worker can still toggle permanently; don't send it a timed mute
+    // it would interpret as permanent.
+    var compatible=Number.isInteger(state.notificationMuteMinutes);
+    var pending=mutePending.get(key), current=muteStage(pending?.desired||state);
+    var next=MUTE_STAGES[(MUTE_STAGES.indexOf(current)+1)%(compatible?MUTE_STAGES.length:2)];
+    var desired={
+      notificationsMuted:next.muted,
+      notificationMuteMinutes:next.minutes,
+      notificationsMutedUntil:next.minutes?Date.now()+next.minutes*60000:0
+    };
+    var slot=pending||{owner:owner};
+    slot.desired=desired;
+    mutePending.set(key,slot);
+    repaintMuteBell(key);
     jingleChatBell(t?pane?.querySelector(".dmx-head .dmx-notify"):chat?.querySelector(".dmx-room-nav .dmx-notify"));
-    api(route,{muted:!state}).then(function(j){
-      if(low(me()?.username)!==owner)return;
-      if(!j?.ok||typeof j.notificationsMuted!=="boolean")throw Error("notification preference");
-      if(t){var current=thread(t.id);if(current){current.notificationsMuted=j.notificationsMuted;versions[t.id]=++revision;}}
-      else globeMute=j.notificationsMuted;
-      toast(j.notificationsMuted?"Chat notifications muted":"Chat notifications on");
-    }).catch(function(){if(low(me()?.username)===owner) toast("Couldn’t update chat notifications");}).finally(function(){
-      if(low(me()?.username)!==owner)return;
-      mutePending.delete(key);if(t&&S.cur===t.id)renderHead(true);else if(!t)paintGlobeBell();
+    if(pending)return;
+    if(!t)globeMuteRequest=null;
+    var route=t?"/api/dms/"+encodeURIComponent(t.id)+"/notifications":"/api/chat/notifications";
+    function valid(){return low(me()?.username)===owner&&mutePending.get(key)===slot;}
+    function save(){
+      var sent=slot.desired, payload={muted:sent.notificationsMuted};
+      if(sent.notificationMuteMinutes)payload.minutes=sent.notificationMuteMinutes;
+      // Serialize writes per conversation while allowing the bell to respond
+      // immediately to every tap. Only the most recent queued choice is sent.
+      return api(route,payload).then(function(j){
+        if(!valid())return;
+        if(!j?.ok||typeof j.notificationsMuted!=="boolean"||
+           (payload.minutes&&j.notificationMuteMinutes!==payload.minutes))throw Error("notification preference");
+        if(t){
+          var latest=thread(t.id);
+          if(latest){
+            latest.notificationsMuted=j.notificationsMuted;
+            latest.notificationMuteMinutes=j.notificationMuteMinutes;
+            latest.notificationsMutedUntil=j.notificationsMutedUntil;
+            versions[t.id]=++revision;
+            muteRevision.set(t.id,revision);
+          }
+        }else globeMute=j;
+        if(slot.desired!==sent)return save();
+        toast(muteStage(j).label);
+      });
+    }
+    save().catch(function(){if(valid())toast("Couldn’t update chat notifications");}).finally(function(){
+      if(!valid())return;
+      mutePending.delete(key);repaintMuteBell(key);
     });
   }
   function removeGroupMember(t,b) {
@@ -1912,7 +1981,8 @@
       });
     } else if (tries > 60) clearInterval(boot);
   }, 500);
-  document.addEventListener("visibilitychange",function(){if(!document.hidden){catchUpDM();refreshPresence(false);if(globeVisible()){markGlobeRead();updateGlobeMute();}}});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden){catchUpDM();refreshPresence(false);if(globeVisible()){markGlobeRead();paintGlobeBell();updateGlobeMute(true);}
+    else if(S.cur&&S.mode==="dms")renderHead(true);}});
   document.addEventListener("mp-chat-history-ready",function(){
     if (S.mode === "room" && chatSkeleton) finishChatSkeleton();
   });
