@@ -17,8 +17,18 @@ try{for(const theme of ['light','dark'])for(const reducedMotion of ['no-preferen
  const frames=await p.evaluate(async()=>{
    const row=document.querySelector('.mp-ap-messages'),button=document.querySelector('[data-ap-question]'), values=[];
    const t=performance.now();button.click();
+   window.bubbleEntry={sent:getComputedStyle(row.querySelector('.mp-ap-row--sent>.mp-ap-bubble')).animationName,
+      sentDuration:getComputedStyle(row.querySelector('.mp-ap-row--sent>.mp-ap-bubble')).animationDuration};
+
    while(performance.now()-t<900){
     await new Promise(requestAnimationFrame);
+    const typing=row.querySelector('.mp-ap-typing');
+    if(typing&&!window.bubbleEntry.typing){
+      window.bubbleEntry.typing=getComputedStyle(typing).animationName;
+      window.bubbleEntry.typingDuration=getComputedStyle(typing).animationDuration;
+      window.bubbleEntry.incomingBubble=typing;
+    }
+
     const exit=row.querySelector('.mp-ap-retiring'),sent=row.querySelector('.mp-ap-row--sent');
     const op=exit?Number(getComputedStyle(exit).opacity):0;
     values.push({time:performance.now()-t,y:sent.getBoundingClientRect().top,opacity:op,exit:!!exit,track:exit?.getAnimations().some(a=>a.id==='mp-ap-turn-exit'),dots:!!row.querySelector('.mp-ap-typing')});
@@ -26,6 +36,11 @@ try{for(const theme of ['light','dark'])for(const reducedMotion of ['no-preferen
    return values;
  });
  assert.ok(frames.some(f=>f.dots&&!f.exit),'typing occupies its own row after the old bubble leaves');
+ const entry=await p.evaluate(()=>{const {incomingBubble,...values}=window.bubbleEntry;return values;});
+ assert.equal(entry.sent,'mpAPSentArrive');
+ assert.equal(entry.typing,'mpAPReceivedArrive');
+ if(reducedMotion==='reduce'){assert.equal(entry.sentDuration,'0s');assert.equal(entry.typingDuration,'0s');}
+
  if(reducedMotion==='no-preference'){
   const anim=frames.filter(f=>f.track);const ys=new Set(anim.map(f=>Math.round(f.y)));
   assert.ok(ys.size>=5,'the prompt moves through several real intermediary positions');
@@ -39,7 +54,8 @@ try{for(const theme of ['light','dark'])for(const reducedMotion of ['no-preferen
  });
  assert.deepEqual(frost,{segments:3,before:'none',after:'none'},'one frost layer draws the body and both trail dots');
  if(process.env.MP_GRIM_SHOT)await p.locator('#mp-shop-ask').screenshot({path:'/tmp/grim-unified-'+theme+'.png'});
- await p.getByText(/a clothing label with an online community/).waitFor();
+ const reply=p.getByText(/a clothing label with an online community/);await reply.waitFor();
+ assert.ok(await reply.evaluate(el=>el.closest('.mp-ap-bubble')===window.bubbleEntry.incomingBubble),'the finished reply reuses the entering typing bubble');
  console.log(theme,reducedMotion,'smooth exit and natural reply order');
  await p.close();
 }}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

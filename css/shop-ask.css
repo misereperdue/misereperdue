@@ -23,7 +23,10 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 .mp-ap-tail{position:absolute;width:22px;height:22px;bottom:-6px;right:0;fill:var(--bubble-bg,var(--ask-in));pointer-events:none;z-index:-1}
 .mp-ap-row--received .mp-ap-bubble{color:var(--ask-reply-ink)}
 .mp-ap-row--received .mp-ap-tail{left:0;right:auto;transform:scaleX(-1)}
-.mp-ap-messages .mp-ap-bubble,.mp-ap-row--received .mp-ap-face{animation:mpAPAppear 245ms cubic-bezier(.22,.74,.30,1) both}
+/* Only newly inserted timeline bubbles arrive; chooser buttons and the exiting turn stay put.
+   Expand from the corner next to the tail, not the middle of the bubble. */
+.mp-ap-messages>.mp-ap-row--sent>.mp-ap-bubble{transform-origin:calc(100% - 8px) calc(100% + 3px);animation:mpAPSentArrive 370ms cubic-bezier(.19,.73,.26,1) both}
+.mp-ap-messages>.mp-ap-row--received>.mp-ap-bubble{transform-origin:8px calc(100% + 3px);animation:mpAPReceivedArrive 330ms cubic-bezier(.19,.73,.26,1) both}
 .mp-ap-typing{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:55px;min-height:32px;padding:7px 11px}
 .mp-ap-typing::before,.mp-ap-typing::after{content:"";position:absolute;background:var(--ask-in);border-radius:50%;pointer-events:none}
 /* Fallback for browsers without a shared SVG-path clip. */
@@ -32,7 +35,8 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 .mp-ap-typing i{width:7px;height:7px;border-radius:50%;background:var(--ask-dots);animation:mpAPDot 1.06s ease-in-out infinite}
 .mp-ap-typing i:nth-child(2){animation-delay:.14s}.mp-ap-typing i:nth-child(3){animation-delay:.28s}
 @keyframes mpAPDot{0%,65%,100%{opacity:.45;transform:none}30%{opacity:1;transform:translateY(-2px)}}
-@keyframes mpAPAppear{from{opacity:0;transform:translateY(5px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes mpAPSentArrive{0%{opacity:0;transform:translate(5px,10px) scale(.86)}57%{opacity:1}82%{transform:translate(0,-.5px) scale(1.008)}100%{opacity:1;transform:none}}
+@keyframes mpAPReceivedArrive{0%{opacity:0;transform:translate(-3px,8px) scale(.89)}56%{opacity:1}83%{transform:translate(0,-.3px) scale(1.004)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#mp-shop-ask *{animation-duration:0s!important;transition-duration:0s!important}}
 /* Let only the facial features animate; keep the stamp contour on a steady pixel grid. */
 .mp-ap-face svg{overflow:visible;shape-rendering:geometricPrecision}

@@ -22,7 +22,7 @@ async function run(browser,url,colorScheme){
     return ok({turns:persisted});
    }
    if(u.pathname==='/api/grim/dm'){
-    if(req.method()==='GET')return ok({available:true});
+    if(req.method()==='GET')return ok({available:true,memory:true});
     sends.push(req.postDataJSON());
     await mockReply;
     const turn={id:'saved-turn-1',ts:Date.now(),message:req.postDataJSON().message,reply:'A private test reply.'};
@@ -60,7 +60,7 @@ async function run(browser,url,colorScheme){
   assert.equal(await p.locator('dialog.grim-dm-dialog').count(),0,'Grim uses the regular DM view');
   assert.equal(await p.evaluate(()=>MPDM.target()),null,'AI thread is never a real message target');
   const note=p.locator('.grim-dm-notice'); await note.waitFor();
-  assert.match(await note.textContent(),/Cloudflare/);
+  assert.match(await note.textContent(),/a few recent turns for context/);
   const composerMetrics=()=>p.locator('#chat .chat-inputrow').evaluate(el=>{
     const bounds=selector=>{const b=el.querySelector(selector).getBoundingClientRect();return {left:b.left,width:b.width};};
     return [bounds('.chat-plus'),bounds('.chat-inputbar'),bounds('textarea'),bounds('.chat-send')];
@@ -100,7 +100,7 @@ async function run(browser,url,colorScheme){
   assert.equal(await receivedAvatar.getAttribute('viewBox'),'4 4 120 120','transparent margins are not part of the visible icon size');
   await dots.waitFor({state:'detached'});
   await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.dmx-grim .grim-dm-header-avatar [data-ap-thinking-face]')).opacity)<.1);
-  assert.deepEqual(sends,[{message:'A private question.'}]);
+  assert.deepEqual(sends,[{message:'A private question.',context:true}],'client opts into bounded server-side memory without sending history');
   assert.equal(requests.filter(([m,u])=>m==='POST'&&(/\/api\/send|\/api\/dms\//).test(u)).length,0);
   assert.ok(!(await p.evaluate(()=>socketPackets.some(packet=>packet.t==='send'))),'no public socket send');
   await head.getByRole('button',{name:'Back to Chats'}).tap();
