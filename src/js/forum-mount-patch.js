@@ -1,4 +1,72 @@
 !(function () {
+  /* Scope the patch observers (lag fix, Dec 18): instead of every subtree
+     mutation on document.body, watch #forum and the other panels, the chat
+     chrome outside the message list, and body-level portals. Incoming chat /
+     DM messages land in #chat .chat-msgs, so they no longer wake these
+     observers. Each callback still runs for additions in the watched areas. */
+  function mpWatchScopes(o, cb) {
+    var deep = { childList: !0, subtree: !0 },
+      kids = { childList: !0, subtree: !1 },
+      seen = "function" == typeof WeakSet ? new WeakSet() : null,
+      list = [];
+    function fresh(n) {
+      if (seen) {
+        if (seen.has(n)) return !1;
+        seen.add(n);
+        return !0;
+      }
+      if (-1 !== list.indexOf(n)) return !1;
+      list.push(n);
+      return !0;
+    }
+    function deepOn(n) {
+      n && 1 === n.nodeType && fresh(n) && o.observe(n, deep);
+    }
+    function isMsgs(n) {
+      return n.classList && n.classList.contains("chat-msgs");
+    }
+    function scanChat(c) {
+      for (var i = 0; i < c.children.length; i++) isMsgs(c.children[i]) || deepOn(c.children[i]);
+    }
+    function chatOn(c) {
+      if (!c || 1 !== c.nodeType) return;
+      fresh(c) &&
+        new MutationObserver(function (r) {
+          (scanChat(c), cb(r));
+        }).observe(c, kids);
+      scanChat(c);
+    }
+    function panelOn(p) {
+      if (!p || 1 !== p.nodeType) return;
+      if ("journal" === p.id) {
+        var c = p.querySelector("#chat");
+        if (!c) return chatOn(p);
+        for (var i = 0; i < p.children.length; i++) p.children[i] !== c && deepOn(p.children[i]);
+        return chatOn(c);
+      }
+      deepOn(p);
+    }
+    function scanMain(m) {
+      for (var i = 0; i < m.children.length; i++) panelOn(m.children[i]);
+    }
+    function mainOn(m) {
+      fresh(m) &&
+        new MutationObserver(function (r) {
+          (scanMain(m), cb(r));
+        }).observe(m, kids);
+      scanMain(m);
+    }
+    function scanBody() {
+      for (var i = 0, b = document.body.children; i < b.length; i++)
+        "MAIN" === b[i].tagName ? mainOn(b[i]) : deepOn(b[i]);
+      var f = document.getElementById("forum");
+      f && deepOn(f);
+    }
+    new MutationObserver(function (r) {
+      (scanBody(), cb(r));
+    }).observe(document.body, kids);
+    scanBody();
+  }
   function t() {
     var t = document.querySelector("#forum-reply-editor .forum-editor-mount");
     t && (window.mount = t);
@@ -31,7 +99,7 @@
       document.head.appendChild(n));
   } catch (t) {}
   try {
-    new MutationObserver(function (r) {
+    mpWatchScopes(new MutationObserver(function (r) {
       (!(function () {
         var t = document.querySelectorAll(".forum-notif-panel");
         if (t.length > 1) for (var e = 0; e < t.length - 1; e++) t[e].remove();
@@ -57,7 +125,33 @@
                 for (var o = a.querySelectorAll("div"), l = 0; l < o.length; l++) e(o[l]);
             }
         })(r));
-    }).observe(document.body, { childList: !0, subtree: !0 });
+    }), function (r) {
+      (!(function () {
+        var t = document.querySelectorAll(".forum-notif-panel");
+        if (t.length > 1) for (var e = 0; e < t.length - 1; e++) t[e].remove();
+        var r = document.querySelector(".forum-notif-panel");
+        if (r && !r._posFixed) {
+          var n = Array.from(document.querySelectorAll(".chat-head")).find(function(el){var r=el.getBoundingClientRect();return r.width>0&&r.height>0;});
+          if (n) {
+            var i = n.getBoundingClientRect();
+            ((r.style.top = i.bottom + 8 + "px"),
+              (r.style.left = "auto"),
+              (r.style.right = window.innerWidth - i.right + "px"),
+              (r.style.width = "280px"),
+              (r._posFixed = !0));
+          }
+        }
+      })(),
+        t(),
+        (function (t) {
+          for (var r = 0; r < t.length; r++)
+            for (var n = t[r].addedNodes, i = 0; i < n.length; i++) {
+              var a = n[i];
+              if (a && 1 === a.nodeType && (e(a), a.querySelectorAll))
+                for (var o = a.querySelectorAll("div"), l = 0; l < o.length; l++) e(o[l]);
+            }
+        })(r));
+    });
   } catch (t) {}
   function i() {
     window.PHIcon &&
@@ -114,7 +208,7 @@
     });
   }
   try {
-    new MutationObserver(function (t) {
+    mpWatchScopes(new MutationObserver(function (t) {
       t.forEach(function (t) {
         t.addedNodes.forEach(function (t) {
           1 === t.nodeType &&
@@ -125,7 +219,18 @@
             o();
         });
       });
-    }).observe(document.body, { childList: !0, subtree: !0 });
+    }), function (t) {
+      t.forEach(function (t) {
+        t.addedNodes.forEach(function (t) {
+          1 === t.nodeType &&
+            ("forum-bell" === t.id ||
+              "chat-bell" === t.id ||
+              (t.querySelector &&
+                (t.querySelector("#forum-bell") || t.querySelector("#chat-bell")))) &&
+            o();
+        });
+      });
+    });
   } catch (t) {}
   setTimeout(o, 100);
   var l = setInterval(function () {
@@ -140,7 +245,7 @@
     clearInterval(l);
   }, 2e4);
   try {
-    new MutationObserver(function (t) {
+    mpWatchScopes(new MutationObserver(function (t) {
       var e = !1;
       (t.forEach(function (t) {
         t.addedNodes.forEach(function (t) {
@@ -151,7 +256,18 @@
         });
       }),
         e && s());
-    }).observe(document.body, { childList: !0, subtree: !0 });
+    }), function (t) {
+      var e = !1;
+      (t.forEach(function (t) {
+        t.addedNodes.forEach(function (t) {
+          1 === t.nodeType &&
+            ((t.classList && t.classList.contains("chat-title")) ||
+              (t.querySelector && t.querySelector(".chat-title"))) &&
+            (e = !0);
+        });
+      }),
+        e && s());
+    });
   } catch (t) {}
   setTimeout(s, 100);
   function c() {
@@ -186,9 +302,11 @@
   }
   setTimeout(c, 500);
   try {
-    new MutationObserver(function () {
+    mpWatchScopes(new MutationObserver(function () {
       c();
-    }).observe(document.body, { childList: !0, subtree: !0 });
+    }), function () {
+      c();
+    });
   } catch (t) {}
   function u() {
     document.querySelectorAll("button").forEach(function (t) {
@@ -416,9 +534,11 @@
         }
       }
       try {
-        new MutationObserver(function () {
+        mpWatchScopes(new MutationObserver(function () {
           document.getElementById("chart-briefing") || t();
-        }).observe(document.body, { childList: !0, subtree: !0 });
+        }), function () {
+          document.getElementById("chart-briefing") || t();
+        });
       } catch (t) {}
       setTimeout(t, 2e3);
       var e = setInterval(function () {
@@ -435,7 +555,7 @@
       }
     })());
   try {
-    new MutationObserver(function () {
+    mpWatchScopes(new MutationObserver(function () {
       var t = !1;
       (document.querySelectorAll("div").forEach(function (e) {
         "Newest Users" === e.textContent.trim() && 0 === e.children.length && (t = !0);
@@ -444,15 +564,29 @@
           !document.getElementById("countries-section") &&
           "function" == typeof addCountriesSection &&
           addCountriesSection());
-    }).observe(document.body, { childList: !0, subtree: !0 });
+    }), function () {
+      var t = !1;
+      (document.querySelectorAll("div").forEach(function (e) {
+        "Newest Users" === e.textContent.trim() && 0 === e.children.length && (t = !0);
+      }),
+        t &&
+          !document.getElementById("countries-section") &&
+          "function" == typeof addCountriesSection &&
+          addCountriesSection());
+    });
   } catch (t) {}
   var h = null;
   try {
-    new MutationObserver(function () {
+    mpWatchScopes(new MutationObserver(function () {
       (h && clearTimeout(h),
         (h = setTimeout(function () {
           u();
         }, 400)));
-    }).observe(document.body, { childList: !0, subtree: !0 });
+    }), function () {
+      (h && clearTimeout(h),
+        (h = setTimeout(function () {
+          u();
+        }, 400)));
+    });
   } catch (t) {}
 })();

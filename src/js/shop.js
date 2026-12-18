@@ -1390,7 +1390,7 @@ var MPShop = (function () {
       if (sk) {
         var sx = p.querySelector(".stars-3d .vip-3d-stage");
         // Start loading Stars at product entry. Only show a still if the script fails.
-        if (sx) t = lazy3d("MPStars3D", "js/stars3d.js?v=24", sx, {
+        if (sx) t = lazy3d("MPStars3D", "js/stars3d.js?v=25", sx, {
           onError: function () {
             if (sx.querySelector("[data-stars-still], canvas")) return;
             var image = document.createElement("img");
