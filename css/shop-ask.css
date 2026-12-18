@@ -57,7 +57,6 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 @media(prefers-contrast:more){.mp-ap-surface,[data-theme=light] .mp-ap-surface{--ask-blue:#005ac1}}
 
 /* The glass sheen fades to the base fill before the tail, keeping the edge continuous. */
-#mp-shop-ask .mp-ap-title{margin:0 0 9px 4px;font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:12px;line-height:1.2;font-weight:720;letter-spacing:0;color:var(--ink)}
 #mp-shop-ask .mp-ap-bubble{background-image:linear-gradient(172deg,rgba(255,255,255,.26),rgba(255,255,255,.10) 27%,transparent 57%);box-shadow:inset 0 .6px 0 rgba(255,255,255,.40),inset 0 -.6px 0 rgba(0,0,0,.09)}
 #mp-shop-ask .mp-ap-row--received .mp-ap-bubble{background-image:linear-gradient(172deg,rgba(255,255,255,.72),rgba(255,255,255,.24) 28%,transparent 58%);box-shadow:inset 0 .6px 0 rgba(255,255,255,.88),inset 0 -.6px 0 rgba(10,18,48,.11)}
 @media(prefers-contrast:more){#mp-shop-ask .mp-ap-bubble,#mp-shop-ask .mp-ap-row--received .mp-ap-bubble{background-image:none}}
@@ -113,12 +112,13 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 
 /* Match the matte grouping in the new reference; no gloss or outline on replies. */
 #mp-shop-ask .mp-ap-row--received .mp-ap-bubble{background-image:none;box-shadow:none}
-#mp-shop-ask .mp-ap-surface{--ap-frost-tint:rgba(29,29,32,.32)}
-[data-theme=light] #mp-shop-ask .mp-ap-surface{--ap-frost-bright:.63}
+#mp-shop-ask .mp-ap-surface{--ap-frost-tint:rgba(131,134,145,.32)}
+[data-theme=light] #mp-shop-ask .mp-ap-surface{--ap-frost-tint:rgba(29,29,32,.32);--ap-frost-bright:.63}
 #mp-shop-ask .mp-ap-single-frost.mp-ap-typing::before,
 #mp-shop-ask .mp-ap-single-frost.mp-ap-typing::after{background:var(--ap-frost-tint);-webkit-backdrop-filter:blur(6px) brightness(var(--ap-frost-bright,.94));backdrop-filter:blur(6px) brightness(var(--ap-frost-bright,.94))}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
  #mp-shop-ask .mp-ap-single-frost.mp-ap-typing::before,
  #mp-shop-ask .mp-ap-single-frost.mp-ap-typing::after{background:#454348;-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
 

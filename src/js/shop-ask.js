@@ -59,8 +59,8 @@ SOFTWARE.
   const tail='<svg class="mp-ap-tail" viewBox="0 0 22 22" aria-hidden="true"><path d="M0 0h21.5c-.5 4-2.3 7.4-5.5 10.2-3.2 2.8-3.3 6.3-.5 9.3 1.5 1.7.9 2.8-1 2.1-3.5-1.3-6.1-3.3-9.3-4.9C3.8 16.2 2.5 16 0 16Z"/></svg>';
   const panel=document.createElement('section');
   panel.id='mp-shop-ask';
-  panel.setAttribute('aria-labelledby','mp-ap-title');
-  panel.innerHTML='<div class="mp-ap-surface mp-cd-box"><h2 class="mp-ap-title" id="mp-ap-title">Ask Grim</h2><div class="mp-ap-chat"><div class="mp-ap-messages" role="log" aria-label="Conversation" aria-live="polite"></div><div class="mp-ap-prompts" aria-label="Questions"></div></div></div>';
+  panel.setAttribute('aria-label','Ask Grim');
+  panel.innerHTML='<div class="mp-ap-surface mp-cd-box"><div class="mp-ap-chat"><div class="mp-ap-messages" role="log" aria-label="Conversation" aria-live="polite"></div><div class="mp-ap-prompts" aria-label="Questions"></div></div></div>';
   const surface=panel.querySelector('.mp-ap-surface');
   const messages=panel.querySelector('.mp-ap-messages');
   const prompts=panel.querySelector('.mp-ap-prompts');
@@ -217,5 +217,6 @@ SOFTWARE.
   new MutationObserver(mount).observe(grid,{childList:true});
   mount();
 })();
+
 
 
