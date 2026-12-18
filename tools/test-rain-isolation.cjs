@@ -6,7 +6,7 @@ const server=http.createServer((req,res)=>{
  if(req.url.includes('.js')){res.setHeader('Content-Type','text/javascript');res.end(src);return;}
  const fallback=req.url.includes('fallback');
  res.setHeader('Content-Type','text/html');
- res.end(`<!doctype html><html data-theme="light"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0} canvas{display:block;width:390px;height:130px;--sky-ext:16px;background:#b7c3d3}</style><script>
+ res.end(`<!doctype html><html data-theme="light"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0} canvas{display:block;width:390px;height:130px;--sky-ext:16px;background:#b7c3d3}[data-theme="light"].mp-chat-keyboard-transit canvas.hero-rain{visibility:hidden}</style><script>
  let Native=window.Worker, workingTicks=[];
  window.Worker=function(...args){ ${fallback?"throw Error('fixture blocked worker');":""} var w=new Native(...args);w.addEventListener('message',e=>{if(e.data?.tick)workingTicks.push(e.data.tick);if(e.data==='drawn')window.__drawn=true;});return w;};
  window.__workingTicks=workingTicks;
@@ -28,7 +28,16 @@ const server=http.createServer((req,res)=>{
     const actual=fallback?window.__ticks:window.__workingTicks;
     return{total:actual.length,during:actual.filter(t=>t>start&&t<end).length,drawn:!!window.__drawn};
   },{start,end,fallback});
-  assert.ok(fallback?data.during===0:data.during>=2,JSON.stringify(data));reports.push({fallback,...data});await p.close();
+  assert.ok(fallback?data.during===0:data.during>=2,JSON.stringify(data));reports.push({fallback,...data});
+  const ticks=()=>p.evaluate(f=>(f?window.__ticks:window.__workingTicks).length,fallback);
+  await p.evaluate(()=>document.documentElement.classList.add('mp-chat-keyboard-transit'));
+  await p.waitForTimeout(140);
+  const paused=await ticks();
+  await p.waitForTimeout(160);
+  assert.equal(await ticks(),paused,'a CSS-hidden rain canvas must stop drawing behind the keyboard');
+  await p.evaluate(()=>document.documentElement.classList.remove('mp-chat-keyboard-transit'));
+  await p.waitForFunction(({fallback,paused})=>(fallback?window.__ticks:window.__workingTicks).length>paused+2,{fallback,paused});
+  await p.close();
  }
  console.log(kind,JSON.stringify(reports));
  const reduced=await b.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},reducedMotion:'reduce'});

@@ -2779,19 +2779,41 @@
       } catch (e) {}
     var n = c.querySelector(".chat-inputbar"),
       a = n.querySelector("textarea");
+    const draftMin=36, draftMax=136;
+    let draftHeight=draftMin, measuredDraft="", draftResize=null, draftShrinking=false;
     function grow(laneChange){
-      const instant = laneChange === true;
-      if (!instant && mpKeyboardHistory && Se()) mpKeepKeyboardHistoryAtEnd();
-      const before = instant ? null : a.getBoundingClientRect().height;
-      a.getAnimations().forEach(x=>x.cancel());
-      a.style.height="36px";
-      const target=a.value?Math.max(36,Math.min(136,a.scrollHeight)):36;
-      a.classList.toggle("is-multiline",target>36);
-      c.style.setProperty("--draft-extra",(target-36)+"px");
+      const instant=laneChange===true, value=a.value;
+      // An ordinary append cannot remove a line. Read the native textarea's
+      // current scroll height without collapsing and repainting the composer.
+      // Replacements, deletion and lane restores can shrink, so remeasure
+      // from the minimum on those paths.
+      const canShrink=instant || !value.startsWith(measuredDraft);
+      measuredDraft=value;
+      if(!instant && draftHeight===draftMin && !value)return;
+      const resizing=draftResize?.playState==="running";
+      const reset=!!value && ((resizing && draftShrinking) || (canShrink && draftHeight>draftMin));
+      let before=draftHeight, atEdge=false;
+      if(reset){
+        if(!instant && mpKeyboardHistory)atEdge=Se();
+        if(resizing){before=a.getBoundingClientRect().height;draftResize.cancel();}
+        a.style.height=draftMin+"px";
+      }
+      const target=value?Math.max(draftMin,Math.min(draftMax,a.scrollHeight)):draftMin;
+      if(target===draftHeight && !reset && !instant)return;
+      if(!instant && target!==draftHeight && (reset ? atEdge : mpKeyboardHistory && Se()))mpKeepKeyboardHistoryAtEnd();
+      if(resizing && !reset){before=a.getBoundingClientRect().height;draftResize.cancel();}
+      if(target!==draftHeight || instant){
+        a.classList.toggle("is-multiline",target>draftMin);
+        c.style.setProperty("--draft-extra",(target-draftMin)+"px");
+      }
       a.style.height=target+"px";
-      if(!instant && before!==target)window.MPDock?.kb?.();
-      if(!instant && before!==target&&a.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
-        a.animate([{height:before+"px"},{height:target+"px"}],{duration:220,easing:"cubic-bezier(.32,.72,0,1)"});
+      draftHeight=target;
+      if(!instant && before!==target){
+        window.MPDock?.kb?.();
+        if(a.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+          draftShrinking=before>target;
+          draftResize=a.animate([{height:before+"px"},{height:target+"px"}],{duration:220,easing:"cubic-bezier(.32,.72,0,1)"});
+        }
       }
     }
     a.addEventListener("input",grow);
