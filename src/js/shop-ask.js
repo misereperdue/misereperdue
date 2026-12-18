@@ -97,37 +97,39 @@ SOFTWARE.
     content.className=thinking?'mp-ap-content mp-ap-dot-row':'mp-ap-content';
     if(thinking)content.innerHTML='<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>';
     else content.textContent=text;
-    bubble.replaceChildren(content);
+    const previous=bubble.querySelector('.mp-ap-content');
+    if(previous)previous.replaceWith(content);else bubble.append(content);
+    bubble.querySelector('.mp-ap-tail')?.remove();
     if(!thinking)bubble.insertAdjacentHTML('beforeend',tail);
-    if(bubble.classList.contains('mp-ap-incoming'))syncReceivedFrost(bubble,thinking);
+    if(bubble.classList.contains('mp-ap-incoming'))syncReceivedFrost(bubble);
   }
-  let frostObserver;
-  function syncReceivedFrost(bubble,thinking) {
-    frostObserver?.disconnect();frostObserver=null;
-    bubble.classList.remove('mp-ap-single-frost');
-    if(thinking||!window.ResizeObserver||!window.CSS?.supports('clip-path','path("M0 0 H10 V10 Z")'))return;
+  let frostGeometry;
+  function syncReceivedFrost(bubble) {
+    if(frostGeometry?.bubble===bubble){frostGeometry.update();return;}
+    frostGeometry?.observer.disconnect();frostGeometry=null;
+    if(!window.ResizeObserver||!window.CSS?.supports('clip-path','path("M0 0 H10 V10 Z")'))return;
     const frost=document.createElement('span');
-    frost.className='mp-ap-frost-shell';frost.setAttribute('aria-hidden','true');
-    const ns='http://www.w3.org/2000/svg',edge=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
-    edge.setAttribute('aria-hidden','true');edge.classList.add('mp-ap-frost-edge');edge.append(path);
-    bubble.prepend(frost,edge);
-    frostObserver=new ResizeObserver(([entry])=>{
+    frost.className='mp-ap-frost-shell';frost.setAttribute('aria-hidden','true');bubble.prepend(frost);
+    const update=(entry)=>{
       if(!bubble.isConnected)return;
-      const size=entry.borderBoxSize?.[0],w=size?.inlineSize??bubble.offsetWidth,h=size?.blockSize??bubble.offsetHeight;
+      const size=entry?.borderBoxSize?.[0],w=size?.inlineSize??bubble.offsetWidth,h=size?.blockSize??bubble.offsetHeight;
       if(w<30||h<23)return;
       const r=Math.min(19,h/2,w/2),left=.45,right=w-.45,top=.45,bottom=h-.45,arc=Math.max(1,r-.45),
         shoulder=Math.min(22,w/2);
+      const foot=bubble.classList.contains('mp-ap-typing')
+        ? ' H '+r+' A '+arc+' '+arc+' 0 0 1 '+left+' '+(h-r)
+        : ' H '+shoulder+' C 17 '+bottom+' 13 '+(h+4.9)+' 8 '+(h+6.1)+
+          ' Q 5.6 '+(h+6.7)+' 7.4 '+(h+4.5)+
+          ' C 10.1 '+(h+1.1)+' 10.3 '+(h-1.5)+' 7.5 '+(h-4.1)+
+          ' Q '+left+' '+(h-10)+' '+left+' '+(h-r);
       const outline='M '+r+' '+top+' H '+(w-r)+' A '+arc+' '+arc+' 0 0 1 '+right+' '+r+
-        ' V '+(h-r)+' A '+arc+' '+arc+' 0 0 1 '+(w-r)+' '+bottom+' H '+shoulder+
-        ' C 17 '+bottom+' 13 '+(h+4.9)+' 8 '+(h+6.1)+
-        ' Q 5.6 '+(h+6.7)+' 7.4 '+(h+4.5)+
-        ' C 10.1 '+(h+1.1)+' 10.3 '+(h-1.5)+' 7.5 '+(h-4.1)+
-        ' Q '+left+' '+(h-10)+' '+left+' '+(h-r)+' V '+r+
-        ' A '+arc+' '+arc+' 0 0 1 '+r+' '+top+' Z';
-      frost.style.clipPath='path("'+outline+'")';path.setAttribute('d',outline);
-      bubble.classList.add('mp-ap-single-frost');
-    });
-    frostObserver.observe(bubble);
+        ' V '+(h-r)+' A '+arc+' '+arc+' 0 0 1 '+(w-r)+' '+bottom+foot+
+        ' V '+r+' A '+arc+' '+arc+' 0 0 1 '+r+' '+top+' Z';
+      frost.style.clipPath='path("'+outline+'")';bubble.classList.add('mp-ap-single-frost');
+    };
+    const observer=new ResizeObserver(([entry])=>update(entry));
+    frostGeometry={bubble,observer,update};
+    observer.observe(bubble);update();
   }
   function morphReply(bubble,text) {
     const start=bubble.getBoundingClientRect();
@@ -215,4 +217,5 @@ SOFTWARE.
   new MutationObserver(mount).observe(grid,{childList:true});
   mount();
 })();
+
 
