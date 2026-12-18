@@ -2550,7 +2550,8 @@
     rail.setAttribute("role","group");rail.setAttribute("aria-label","Message actions");
     function button(label,icon,fn) {
       const b=document.createElement("button");
-      b.type="button";b.className="mp-cd-box";b.setAttribute("aria-label",label);b.innerHTML=icon;
+      b.type="button";b.setAttribute("aria-label",label);
+      b.innerHTML='<span class="mp-cd-box chat-action-face" aria-hidden="true">'+icon+'</span>';
       b.addEventListener("click",fn);
       rail.appendChild(b);return b;
     }
@@ -2558,7 +2559,7 @@
       mpCloseMessageActions();
       document.dispatchEvent(new CustomEvent("mp-chat-compose-reply",{detail:{id:options.id,focus:event.isTrusted}}));
     });
-    if(options.mayDelete())button("Delete message",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v1.5M6.5 6.5l.8 12a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12M10 10.5v6M14 10.5v6"/></svg>',event=>{
+    if(options.mayDelete())button("Delete message",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg>',event=>{
       const control=event.currentTarget;
       if(control.disabled||!options.mayDelete())return;
       control.disabled=true;
