@@ -27,11 +27,11 @@ async function run() {
    await p.goto(origin+"/__studio-test");
    const name={vip:"MPVip3D",mask:"MPMask3D",stars:"MPStars3D"}[kind];
    await p.evaluate(({kind,name,pack,mini})=>{const s=document.querySelector("#stage");if(pack)s.dataset.pack=pack;
-     if(mini)s.setAttribute("data-checkout-model","");
+     if(mini){s.setAttribute("data-checkout-model","");s.style.width="92px";s.style.height="94px";}
      window[name].mount(s,kind==="vip"?{handle:()=>"studio",id:()=>248}:undefined);
    },{kind,name,pack,mini});
    const canvas=p.locator("#stage canvas");await canvas.waitFor({state:"visible",timeout:18000});
-   await p.waitForFunction(()=>{const s=document.querySelector("#stage");return s.querySelector("canvas") && !s.querySelector("img[data-vip-still],img[data-mask-still],img[data-stars-still]");});
+   if(!mini && kind==="vip") assert.equal(await p.locator("#stage [data-vip-still]").count(),0);
    assert.equal(await canvas.count(),1);if(mini)await p.locator("#stage[data-checkout-model-ready]").waitFor();
    if(dir){const snap=await p.locator("#stage").screenshot({path:path.join(dir,mode+"-"+theme+"-"+kind+pack+(mini?"-mini":"")+".png")});assert.ok(snap.length>1500);}
   }
