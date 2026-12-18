@@ -20,13 +20,13 @@
       "lv_belt chanel_belt fendi_belt ferragamo_belt gucci_belt",
       "dior_bag mcm_stark chrome_hearts hermes_kelly goyard_saint_louis lv_keepall rimowa_silver holt saks",
       "burberry_socks chrome_hearts_socks timberland chanel_boots_black chanel_boots_pink ugg",
-      "burberry_scarf keffiyeh moose_knuckles moncler_maya versace luxury_hanger",
-      "cartier chanel_goggles lv_millionaires rolls_royce_umbrella creed dior valentino"
+      "burberry_scarf keffiyeh red_bandana blue_bandana vv_sleep_mask moose_knuckles moncler_maya bape_shark_hoodie versace luxury_hanger",
+      "cartier chanel_goggles lv_millionaires rolls_royce_umbrella creed dior valentino baccarat_rouge_540"
     ],
     "Jewelry":[
-      "ap_swatch richard_mille royal_oak",
+      "ap_swatch richard_mille royal_oak rainbow_rolex_daytona bust_down_cartier_santos",
       "cartier_love cartier_juste_un_clou",
-      "cuban alhambra raptors_ring icebox rolex_box cartier_case diamond_grillz"
+      "cuban chanel_pearl_necklace alhambra raptors_ring icebox rolex_box cartier_case diamond_grillz"
     ],
     "City & Sport":[
       "cn rogers scotiabank_arena toronto_sign yorkdale toronto_night highway_401 44_toronto misery_2027",
@@ -36,12 +36,12 @@
     ],
     "Objects":[
       "meta mavic sony_xplod",
-      "scale tattoo switchblade glock_19 face_mask",
-      "candle chanel_black_candle chanel_compact chrome_hearts_beanbag pyrex"
+      "scale tattoo switchblade glock_19 draco arp ak_47 face_mask",
+      "candle chanel_black_candle chanel_compact chrome_hearts_beanbag pyrex rose_vibrator"
     ],
     "Expressions":[
-      "couple black_heart",
-      "masked thobe_runner"
+      "couple black_heart diamond_heart barbed_wire_heart",
+      "masked nike_shiesty_shush thobe_runner"
     ],
     "Drink":[
       "fiji evian voss faygo redbull monster_energy tim_hortons starbucks_matcha",
@@ -88,7 +88,7 @@
   const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   function catalog() {
     if (ready) return ready;
-    ready=fetch(BASE+"catalog.json?v=85").then(r=>{
+    ready=fetch(BASE+"catalog.json?v=86").then(r=>{
       if(!r.ok)throw Error("emoji catalog");
       return r.json();
     }).then(data=>{
@@ -106,7 +106,7 @@
   function loadColorFont(input) {
     if(fontState)return fontState.then(active=>{if(active)input.classList.add("mp-ep-font");return active;});
     if(!window.FontFace||!document.fonts)return Promise.resolve(false);
-    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=16") format("woff")');
+    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=17") format("woff")');
     fontState=face.load().then(f=>{
       document.fonts.add(f);
       // Some desktop engines load the outline table but ignore sbix. A color
@@ -127,7 +127,7 @@
     });
     return fontState;
   }
-  const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(["7","7","7","9","12","5","2","1","1","1"][i]||"1");
+  const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(["7","7","7","9","12","5","3","1","1","2"][i]||"1");
   function art(item,fit=false) {
     const span=document.createElement("span"), cell=item.index%16;
     span.className="mp-ep-art";
