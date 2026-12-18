@@ -27,7 +27,7 @@ SOFTWARE.
   const endpoint = 'https://api.misereperdue.com/api/grim/dm';
   const bearer = () => {try{return localStorage.getItem('chat_token')||''}catch{return ''}};
   const lane='grim:assistant';
-  let ready=false, memoryReady=false, webSearchReady=false, lookup=null, checkedAt=0, serial=0, tile, view, archive=[], session='';
+  let ready=false, memoryReady=false, webSearchReady=false, automaticSearchReady=false, clearHistoryReady=false, lookup=null, checkedAt=0, serial=0, tile, view, archive=[], session='', historyGeneration=null, clearing=null;
   const stamp=(extra='',fillSlot=false)=>'<span class="grim-dm-stamp '+extra+'" aria-hidden="true">'+
     (fillSlot?teary.replace('viewBox="0 0 128 128"','viewBox="4 4 120 120"'):teary)
       .replaceAll('wf-askteary-', 'wf-grimdm-'+(++serial)+'-')+'</span>';
@@ -39,8 +39,10 @@ SOFTWARE.
       .then(value=>{
         lookup=null;
         const available=value?.available===true, memory=available&&value.memory===true, search=available&&value.webSearch===true;
-        if(memory!==memoryReady||search!==webSearchReady){
-          memoryReady=memory;webSearchReady=search;
+        const automatic=search&&value.automaticSearch===true;
+        clearHistoryReady=value?.clearHistory===true;
+        if(memory!==memoryReady||search!==webSearchReady||automatic!==automaticSearchReady){
+          memoryReady=memory;webSearchReady=search;automaticSearchReady=automatic;
           if(view?.notice)view.notice.textContent=disclosure();
         }
         if(available!==ready){ready=available;document.dispatchEvent(new Event('mp-grim-dm-ready'));}
@@ -156,6 +158,44 @@ SOFTWARE.
     archive.forEach(turn=>paintTurn(current,turn));
     if(atEnd)scroll();
   }
+  const validGeneration=value=>typeof value==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(value);
+  function forgetArchive(){
+    archive=[];
+    if(!view)return;
+    view.request?.abort();
+    view.request=null;
+    view.pendingHistory=null;
+    view.rendered.clear();
+    view.error?.remove();
+    view.log.querySelectorAll('.grim-dm-row:not(.grim-dm-note)').forEach(node=>node.remove());
+  }
+  async function clearHistory(){
+    const key=bearer();
+    if(!key||!clearHistoryReady)return false;
+    if(clearing?.key===key)return clearing.job;
+    const pending={key,job:null};
+    clearing=pending;
+    pending.job=(async ()=>{
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),6500);
+      try{
+        const res=await fetch(endpoint+'/history',{method:'DELETE',headers:{Authorization:'Bearer '+key},
+          credentials:'omit',redirect:'error',cache:'no-store',signal:controller.signal});
+        const payload=await res.json();
+        if(!res.ok||payload?.cleared!==true||key!==bearer())return false;
+        session=key;
+        historyGeneration=validGeneration(payload.generation)?payload.generation:null;
+        view?.history?.abort();
+        forgetArchive();
+        if(view)loadHistory(view,key);
+        return true;
+      }catch{return false;}finally{
+        clearTimeout(timeout);
+        if(clearing===pending)clearing=null;
+      }
+    })();
+    return pending.job;
+  }
   async function loadHistory(current,key){
     const controller=new AbortController();current.history=controller;
     const timeout=setTimeout(()=>controller.abort(),6500);
@@ -164,7 +204,12 @@ SOFTWARE.
         redirect:'error',cache:'no-store',signal:controller.signal});
       if(!res.ok||!stillViewing(current,key))return;
       const payload=await res.json();
-      if(!stillViewing(current,key)||!Array.isArray(payload?.turns))return;
+      if(controller.signal.aborted||!stillViewing(current,key)||!Array.isArray(payload?.turns))return;
+      const generation=validGeneration(payload.generation)?payload.generation:null;
+      if(generation&&generation!==historyGeneration){
+        historyGeneration=generation;
+        forgetArchive();
+      }
       const turns=payload.turns.slice(-100).filter(validTurn);
       // Do not change the active turn underneath a typing animation.
       if(current.request)current.pendingHistory=turns;
@@ -177,12 +222,12 @@ SOFTWARE.
     const core=memoryReady
       ? 'Grim saves your recent turns to your account. When you send a message, Cloudflare’s AI can use it and a few recent turns for context. Don’t share private information.'
       : 'Grim saves your recent turns to your account. Only the message you send now goes to Cloudflare’s AI. Don’t share private information.';
-    return core+(webSearchReady?' Type /search followed by a public topic. Grim sends only those search terms to Exa.':'');
+    return core+(automaticSearchReady?' For public questions that need a lookup, Grim sends only the search terms to Exa. You can also use /search.':webSearchReady?' Type /search followed by a public topic. Grim sends only those search terms to Exa.':'');
   }
   function mount(root,head,back){
     const key=bearer(), log=root.querySelector('.chat-msgs');
     if(!key||!log||!head)return;
-    if(session!==key){session=key;archive=[];}
+    if(session!==key){session=key;archive=[];historyGeneration=null;}
     if(view?.log===log && view.head===head)return;
     closeView();
     head.innerHTML='<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">'+back+'</button>'+
@@ -198,7 +243,7 @@ SOFTWARE.
   async function send(input,clear,restore){
     const current=view, key=bearer(), draft=input.value.trim();
     const message=window.MPChatEmoji?.encode?.(draft)??draft;
-    if(!current||current.request||!message||!active()||key!==session)return;
+    if(!current||current.request||clearing?.key===key||!message||!active()||key!==session)return;
     current.error?.remove();
     if(new TextEncoder().encode(JSON.stringify(message)).length>1200){
       current.error=row(current.log,'note','That message is too long for Grim.');scroll();return;
@@ -210,10 +255,10 @@ SOFTWARE.
     const started=performance.now();
     clear();
     scroll();
-    const timeout=setTimeout(()=>controller.abort(),15000);
-    const stillHere=()=>stillViewing(current,key);
+    const timeout=setTimeout(()=>controller.abort(),webSearchReady?27000:15000);
+    const stillHere=()=>stillViewing(current,key)&&current.request===controller;
     try{
-      const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},credentials:'omit',redirect:'error',cache:'no-store',body:JSON.stringify(memoryReady?{message,context:true}:{message}),signal:controller.signal});
+      const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},credentials:'omit',redirect:'error',cache:'no-store',body:JSON.stringify({message,...(memoryReady?{context:true}:{}),...(automaticSearchReady?{automaticSearch:true}:{})}),signal:controller.signal});
       const body=await res.json();
       if(!stillHere())return;
       if(controller.signal.aborted||!res.ok||typeof body.reply!=='string'||!body.reply.trim())
@@ -237,21 +282,23 @@ SOFTWARE.
       scroll();
     }finally{
       typing.remove();clearTimeout(timeout);
-      if(current.request===controller)current.request=null;
-      if(stillHere()&&current.pendingHistory){
-        const turns=current.pendingHistory;current.pendingHistory=null;
-        applyHistory(current,turns);
+      if(current.request===controller){
+        if(stillHere()&&current.pendingHistory){
+          const turns=current.pendingHistory;current.pendingHistory=null;
+          applyHistory(current,turns);
+        }
+        current.request=null;
       }
     }
   }
   function resetIfChanged(){
     if(session===bearer())return;
-    session='';archive=[];closeView();
+    session='';archive=[];historyGeneration=null;closeView();
     if(active())window.MPDM.open('dms');
   }
   document.addEventListener('mp-auth',resetIfChanged);
   addEventListener('storage',e=>{if(e.key==='chat_token')resetIfChanged();});
   document.addEventListener('mp-chat-view-change',()=>{if(!active())closeView();});
-  window.MPGrimDM={makeTile,available,mount,send};
+  window.MPGrimDM={makeTile,available,mount,send,clearHistory,canClearHistory:()=>clearHistoryReady};
   document.dispatchEvent(new Event('mp-grim-dm-ready'));
 })();
