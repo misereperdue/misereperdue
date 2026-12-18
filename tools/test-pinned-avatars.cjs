@@ -79,6 +79,15 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       assert.ok(icon.width>=56&&icon.width<=66,'pins stay compact rather than swelling to fill the inbox');
       const label=await p.locator('[data-inbox-section=pinned]').boundingBox();
       assert.ok(Math.abs(icon.x-label.x-12)<=1,'first avatar matches the left inset of PINNED text');
+      for (const [section, glyph] of [['pinned','pin'],['inbox','tray']]) {
+        const header=p.locator('[data-inbox-section='+section+']');
+        const design=await header.evaluate(el=>{
+          const svg=el.firstElementChild;
+          const text=el.querySelector('span');
+          return {name:svg?.dataset.dmxGlyph,hidden:svg?.getAttribute('aria-hidden'),size:svg?.getBoundingClientRect().width,font:parseFloat(getComputedStyle(el).fontSize),color:svg&&getComputedStyle(svg).color,headingColor:getComputedStyle(el).color,left:svg&&text&&svg.getBoundingClientRect().right<=text.getBoundingClientRect().left};
+        });
+        assert.deepEqual(design,{name:glyph,hidden:'true',size:design.font,font:design.font,color:design.headingColor,headingColor:design.headingColor,left:true});
+      }
       const inboxLabel=await p.locator('[data-inbox-section=inbox]').boundingBox();
       const firstInbox=await p.locator('.dmx-inbox-rows > .dmx-row-shell > button.dmx-row').first().boundingBox();
       assert.ok(Math.abs((icon.y-label.y-label.height)-(firstInbox.y-inboxLabel.y-inboxLabel.height))<=1,'PINNED-to-avatar and INBOX-to-row gaps match');
@@ -94,6 +103,7 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       const actions=p.getByRole('dialog',{name:'Chat actions for amy'});
       const unpin=actions.getByRole('button',{name:'Unpin',exact:true});
       const del=actions.getByRole('button',{name:'Delete',exact:true});
+      assert.equal(await unpin.locator('[data-dmx-glyph=unpin] path[fill=currentColor]').count(),1,'unpin uses the selected solid tack');
       const [unpinRect,deleteRect]=await Promise.all([unpin.boundingBox(),del.boundingBox()]);
       assert.equal(unpinRect.y,deleteRect.y,'pinned actions sit in the same row');
       assert.ok(unpinRect.x+unpinRect.width<=deleteRect.x,'tap targets do not overlap');
@@ -103,6 +113,11 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       await unpin.tap();
       await p.locator('.dmx-inbox-rows > .dmx-row-shell [data-open="amy"]').waitFor();
       assert.equal(await amy.count(),0);
+      const restored=p.locator('.dmx-inbox-rows > .dmx-row-shell [data-open="amy"]');
+      await restored.focus();
+      await restored.press('Shift+F10');
+      assert.equal(await p.getByRole('button',{name:'Pin',exact:true}).locator('svg[data-dmx-glyph=pin] path[fill=currentColor]').count(),1,'regular Inbox also uses the solid pin');
+      await p.keyboard.press('Escape');
       await pin('brad').tap();
       await p.waitForFunction(()=>window.MPDM.target()==='brad');
       const bell=p.getByRole('button',{name:'Chat notifications off for 30 minutes'});

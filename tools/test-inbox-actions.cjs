@@ -85,8 +85,9 @@ const fixtures=[
    assert.equal(await p.evaluate(()=>MPDM.target()),null,'hold does not enter thread');
    assert.equal(await menu.getByRole('button',{name:'Delete',exact:true}).count(),0);
    assert.ok(await menu.getByRole('button',{name:'Leave group',exact:true}).isVisible());
-   assert.equal(await menu.locator('img,svg').count(),0,'stickers are no longer shown');
-   assert.deepEqual(await menu.getByRole('button').allTextContents(),['Pin','Leave group']);
+   assert.equal(await menu.locator('img').count(),0,'stickers are no longer shown');
+   assert.equal(await menu.getByRole('button',{name:'Pin',exact:true}).locator('.dmx-action-puck svg[data-dmx-glyph=pin]').count(),1,'the pin remains inside the action pill');
+   assert.deepEqual(await menu.getByRole('button').evaluateAll(buttons=>buttons.map(button=>button.getAttribute('aria-label'))),['Pin','Leave group']);
    await menu.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{}))));
    const avatar=await solo.locator('.dmx-av').first().evaluate(img=>{
     const rect=img.getBoundingClientRect(), hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);

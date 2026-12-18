@@ -287,14 +287,27 @@
     motion.onfinish = finish;
     dialog.addEventListener("close",function(){clearTimeout(deadline);motion.cancel();},{once:true});
   }
-  var pinnedActionGlyphs = {
-    unpin:'M3 3l18 18M9 5l1.5-1.5 10 10L19 15M17 13l-2 2v3l-1 1-3.8-3.8M7.8 12.8 5 10l1-1h3l1.4-1.4M10.2 15.2 5 20',
-    delete:'M6 6l12 12M18 6 6 18',
-    leave:'M11 4H5v16h6m3-13 5 5-5 5m-5-5h10'
+  var solidInboxPin = '<g transform="rotate(32 12 12)"><path fill="currentColor" stroke="none" d="M8.3 3h7.4a1.2 1.2 0 0 1 .3 2.35v4.85l2.65 3.55a1.55 1.55 0 0 1-1.25 2.45H6.6a1.55 1.55 0 0 1-1.25-2.45L8 10.2V5.35A1.2 1.2 0 0 1 8.3 3Z"/><path d="M12 16v5"/></g>';
+  var inboxActionGlyphs = {
+    pin:solidInboxPin,
+    tray:'<path d="M4 13.7 7 6h10l3 7.7V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Zm0 .3h5l1.5 2h3l1.5-2h5"/>',
+    delete:'<path d="M6 6l12 12M18 6 6 18"/>',
+    leave:'<path d="M11 4H5v16h6m3-13 5 5-5 5m-5-5h10"/>'
   };
+  var inboxUnpinSerial = 0;
+  function inboxGlyph(name) {
+    var art = inboxActionGlyphs[name];
+    if (name === "unpin") {
+      var id = "dmx-unpin-mask-" + (++inboxUnpinSerial);
+      art = '<defs><mask id="' + id + '" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="white" stroke="none"/><path d="M4 4l16 16" stroke="black" stroke-width="4.8"/></mask></defs><g mask="url(#' + id + ')">' + solidInboxPin + '</g><path d="M4 4l16 16" stroke-width="1.7"/>';
+    }
+    return '<svg data-dmx-glyph="' + name + '" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (name === "pin" || name === "unpin" || name === "tray" ? 1.65 : 2) + '" stroke-linecap="round" stroke-linejoin="round">' + art + '</svg>';
+  }
   function inboxAction(choice, label, glyph) {
-    var icon = glyph ? '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + pinnedActionGlyphs[glyph] + '"/></svg>' : label;
-    return '<button type="button" data-choice="' + choice + '" aria-label="' + label + '"><span class="dmx-action-puck">' + icon + '</span></button>';
+    return '<button type="button" data-choice="' + choice + '" aria-label="' + label + '"><span class="dmx-action-puck">' + (glyph ? inboxGlyph(glyph) : label) + '</span></button>';
+  }
+  function inboxSectionLabel(section, text) {
+    return '<h3 class="dmx-inbox-section-label" data-inbox-section="' + section + '">' + inboxGlyph(section === "pinned" ? "pin" : "tray") + '<span>' + text + '</span></h3>';
   }
   function showInboxActions(row, keyboard) {
     var t = thread(row.dataset.open), key = inboxPrefsKey(), inbox = pane?.querySelector(".dmx-inbox");
@@ -308,7 +321,7 @@
     dialog.dataset.threadId = t.id;
     dialog.setAttribute("aria-label", "Chat actions for " + title(t));
     dialog.innerHTML = '<div class="dmx-actions-tray">'
-      + inboxAction("pin",pinned ? "Unpin" : "Pin",pinned ? "unpin" : "")
+      + inboxAction("pin",pinned ? "Unpin" : "Pin",pinned ? "unpin" : "pin")
       + inboxAction("remove",group ? "Leave group" : "Delete",pinned ? (group ? "leave" : "delete") : "") + '</div>';
     inboxActions = dialog;
     carrier.appendChild(dialog);
@@ -1301,9 +1314,9 @@
     var chats = filtered.filter(t=>!prefs.pins.has(t.id));
     var grim = inboxFilter !== "groups" && window.MPGrimDM?.makeTile?.();
     var hasPins = pins.length || grim;
-    var rows = (hasPins ? '<h3 class="dmx-inbox-section-label" data-inbox-section="pinned">PINNED</h3>' +
+    var rows = (hasPins ? inboxSectionLabel("pinned","PINNED") +
       '<div class="dmx-pinned-grid">' + pins.map(pinnedTile).join("") + '</div>' : "") +
-      (chats.length ? (hasPins ? '<h3 class="dmx-inbox-section-label" data-inbox-section="inbox">INBOX</h3>' : "") + chats.map(row).join("") : "");
+      (chats.length ? (hasPins ? inboxSectionLabel("inbox","INBOX") : "") + chats.map(row).join("") : "");
     var list = pane.querySelector(".dmx-inbox-rows");
     if (!list) {
       var filters = [["all","All",I.globe],["dms","DMs",I.msg],["groups","Groups",I.group]].map(function (item) {
