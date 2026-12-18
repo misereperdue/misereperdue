@@ -234,6 +234,13 @@ async function exam(browser, base, theme, width){
     assert.equal(await response.locator('.grim-dm-message-avatar svg').count(),1,'Grim replies use the animated avatar');
     assert.equal(await response.locator('[aria-label="View grim\'s profile"]').count(),0,'Grim reply does not open a normal user profile');
     if(process.env.MP_GRIM_SCREENSHOTS && lane==='group') await response.screenshot({path:process.env.MP_GRIM_SCREENSHOTS+'/reply-'+theme+'.png'});
+    const badge=response.locator('.chat-msg-head > strong + .chat-badge-robot');
+    assert.equal(await badge.count(),1,'one bot badge immediately after grim’s name');
+    assert.equal(await badge.locator('[data-bot-badge="dome"]').count(),1,'uses the existing Dome artwork');
+    assert.equal(await badge.evaluate(el=>getComputedStyle(el).position),'static');
+    assert.equal(await response.locator('.chat-avatar-wrap .chat-badge-robot').count(),0);
+    assert.equal(await p.locator('.chat-msg.mine .chat-msg-head .chat-badge-robot').count(),0);
+    if(process.env.MP_TEST_ARTIFACTS&&lane==='group')await response.locator('.chat-msg-head').screenshot({path:path.join(process.env.MP_TEST_ARTIFACTS,engine+'-'+theme+'-dome.png')});
     const quote=response.locator('.chat-reply-quote');
     await quote.waitFor();
     assert.match(await quote.textContent(),new RegExp(slash.replace('?','')));

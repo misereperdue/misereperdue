@@ -1626,6 +1626,7 @@
       list.querySelectorAll(".chat-msg:not(.chat-typing-msg)");
     var same = function (a, b) {
       return !!(a && b && a.getAttribute("data-user") && a.getAttribute("data-user") === b.getAttribute("data-user") &&
+        a.hasAttribute("data-grim-reply") === b.hasAttribute("data-grim-reply") &&
         Math.abs((+b.getAttribute("data-ts") || 0) - (+a.getAttribute("data-ts") || 0)) < 3e5);
     };
     var lanes = new Map();
@@ -7310,6 +7311,7 @@
           (g && f.insertAdjacentHTML("beforeend", g), ee(f, e.user, true), o.appendChild(f));
         } else {
           const grimReply=mpIsGrimReply(e);
+          if(grimReply)o.setAttribute("data-grim-reply","");
           const botAvatar=grimReply&&window.MPGrimDM?.messageAvatar?.();
           const b=botAvatar||J(e.user,e.avatar,null,e.av);
           if(!grimReply){
@@ -7324,6 +7326,7 @@
           C.className = "chat-msg-head";
           var x = document.createElement("strong");
           ((x.textContent = mpName(e.user) || "?"), C.appendChild(x));
+          if(grimReply)C.insertAdjacentHTML("beforeend",M("robot"));
           var E = document.createElement("span");
           ((E.className = "chat-time"),
             (E.textContent = e.ts
@@ -7350,8 +7353,8 @@
           LP && !S && !linkPeer ? ((k.className = "chat-bubble chat-photo-only"), k.appendChild(LP)) : !LP && L && k.appendChild(L);
           LP && (S || linkPeer) && ((k.className = "chat-bubble"), o.classList.add("chat-photo-text"), w.appendChild(LP));
           if (S) {
-            var M = document.createElement("div");
-            ((M.className = "chat-text"), (M.innerHTML = plain ? plainChatText(S) : _e(S)), k.appendChild(M));
+            const bodyText = document.createElement("div");
+            ((bodyText.className = "chat-text"), (bodyText.innerHTML = plain ? plainChatText(S) : _e(S)), k.appendChild(bodyText));
           }
           if (linkPeer) { if (!S && (!e.media || LP)) k.classList.add("chat-link-only"); linkPeer.cards.forEach(function (card) { k.appendChild(mpChatLinkCard(card)); }); }
           F(e.user) && Z(k); V(e.user) && W(k);
