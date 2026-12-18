@@ -130,6 +130,16 @@ async function exam(browser, base, theme, width){
     await field.fill(value);
     assert.equal(await hint.getAttribute("data-cue"),expected);
     if(expected){
+     const element=cue.locator('[data-cue-kind="'+expected+'"]');
+     assert.equal(await element.evaluate(el=>el.classList.contains('mp-cd-box')),true,'active cue uses actual Shop countdown shell');
+     await element.evaluate(el=>{
+      const ref=document.createElement('span');ref.className='mp-cd-box';el.parentNode.append(ref);
+      try{
+       const cue=getComputedStyle(el),shop=getComputedStyle(ref);
+       for(const key of ['backgroundColor','boxShadow','borderRadius'])
+        if(cue[key]!==shop[key])throw Error('Shop countdown shell '+key+': '+cue[key]+' instead of '+shop[key]);
+      }finally{ref.remove();}
+     });
      assert.equal(await cue.locator('[data-cue-kind="'+expected+'"]').getAttribute("aria-hidden"),"false");
      const box=await hint.boundingBox();
      assert.equal(box.height,20,"cue does not add space above composer");
@@ -139,6 +149,12 @@ async function exam(browser, base, theme, width){
      }
     }
    };
+   await cueState("+","music");
+   assert.equal((await cue.locator('[data-cue-kind="music"]').textContent()).trim(),"Music");
+   assert.equal(await hint.locator('.chat-command-announcement').textContent(),"Share music");
+   await cueState("+fixture song","music");
+   await cueState(String.fromCharCode(92)+"+","");
+   await cueState("chat + normal","");
    await cueState(">",lane==='grim'?'':'expiry');
    await cueState("/",lane==='grim'?'':'grim');
    await cueState(String.fromCharCode(92)+">","");

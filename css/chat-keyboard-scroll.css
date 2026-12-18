@@ -53,11 +53,11 @@ html.mp-bnav.mp-chat-inner-scroll[data-theme="dark"] #journal.on #chat:is(.dmx-t
 #chat .chat-command-menu,
 #chat [data-cue-kind]{
   box-sizing:border-box;display:flex;align-items:center;width:max-content;max-width:100%;height:20px;
-  padding-inline:8px;gap:6px;border-radius:999px;white-space:nowrap;transform-origin:left bottom;
+  padding-inline:8px;gap:6px;white-space:nowrap;transform-origin:left bottom;
   transition:opacity 180ms ease-out,transform 240ms cubic-bezier(.32,.72,0,1)
 }
 #chat .chat-command-menu{
-  background:#07080a;color:#f6f6f8;white-space:nowrap;pointer-events:none;
+  border-radius:999px;background:#07080a;color:#f6f6f8;white-space:nowrap;pointer-events:none;
   font:680 10.5px/1 var(--font);letter-spacing:.016em;text-shadow:0 1px rgb(0 0 0 / .3);
   box-shadow:inset 0 1px 0 rgb(255 255 255 / .15),inset 0 0 0 1px rgb(255 255 255 / .11),0 1px 2px rgb(0 0 0 / .18);
 }
@@ -68,15 +68,11 @@ html[data-theme="dark"] #chat .chat-command-menu{
 #chat .chat-command-cue{position:absolute;inset:0;pointer-events:none}
 #chat [data-cue-kind]{
   position:absolute;inset-inline-start:0;inset-block-start:0;opacity:0;transform:translateY(5px) scale(.985);
-  background:var(--command-cue-bg);color:var(--command-cue-ink);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 18%,transparent);
+  padding-block:0;color:var(--ink);
   font:720 11px/1 var(--font)
 }
-#chat [data-cue-kind="expiry"]{--command-cue-bg:#e0e6f4;--command-cue-ink:#333e62}
-#chat [data-cue-kind="grim"]{--command-cue-bg:#e0edf8;--command-cue-ink:#0a1230}
-html[data-theme="dark"] #chat [data-cue-kind="expiry"]{--command-cue-bg:#293450;--command-cue-ink:#ced8f9}
-html[data-theme="dark"] #chat [data-cue-kind="grim"]{--command-cue-bg:#162d46;--command-cue-ink:#a9d7f5}
 #chat .chat-command-hint:not([data-cue=""]) .chat-command-menu{opacity:0;transform:translateY(2px) scale(.985)}
+#chat [data-cue="music"] [data-cue-kind="music"],
 #chat [data-cue="expiry"] [data-cue-kind="expiry"],
 #chat [data-cue="grim"] [data-cue-kind="grim"]{opacity:1;transform:none}
 #chat .chat-command-cue .grim-dm-stamp{width:14px;height:14px}
