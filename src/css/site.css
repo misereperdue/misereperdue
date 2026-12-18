@@ -14668,7 +14668,7 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 
 /* The mute mark sits against the lower-right edge of the bell, not its ring. */
 .dmx-notify.fd-thbell[data-mute-stage]:not([data-mute-stage="on"])::before{
-  content:"×";position:absolute;inset:auto 6px 5px auto;width:8px;height:8px;
+  content:"\00d7";position:absolute;inset:auto 6px 5px auto;width:8px;height:8px;
   color:currentColor;font:700 10px/8px ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
   text-align:center;pointer-events:none;z-index:1;
 }
