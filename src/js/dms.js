@@ -18,7 +18,7 @@
     try { localStorage.removeItem(recentKey); } catch (_) {}
   }
   function revisionTag(owner, t) {
-    return JSON.stringify([owner, t.id, t.lastTs, t.membersV || 0]);
+    return JSON.stringify([owner, t.id, t.lastTs, t.membersV || 0, t.clearedThrough || 0]);
   }
   async function rememberRecent(owner, j) {
     try {
@@ -58,7 +58,7 @@
   function usableWarm(id, owner) {
     var w = warmHistory, t = thread(id);
     return w && t && w.id === id && w.owner === owner && !revoked.has(id) &&
-      Date.now() - w.at < warmMaxAge && w.membersV === (t.membersV || 0) && w.lastTs === (t.lastTs || 0) ? w : null;
+      Date.now() - w.at < warmMaxAge && w.membersV === (t.membersV || 0) && w.clearVersion === (t.clearVersion || 0) && w.lastTs === (t.lastTs || 0) ? w : null;
   }
   function dropWarmThread() {
     var w = warmHistory;
@@ -74,7 +74,7 @@
     dropWarmThread();
     var abort = window.AbortController ? new AbortController() : null;
     var expiry = abort && setTimeout(function(){abort.abort();},warmMaxAge);
-    var w = {id:id, owner:owner, membersV:t.membersV || 0, lastTs:t.lastTs || 0, at:Date.now(), pending:true, abort:abort};
+    var w = {id:id, owner:owner, membersV:t.membersV || 0, clearVersion:t.clearVersion || 0, lastTs:t.lastTs || 0, at:Date.now(), pending:true, abort:abort};
     warmHistory = w;
     C().api(historyPath(id), {priority:"low", quiet:true, signal:abort?.signal}).then(function (snapshot) {
       if (warmHistory === w && snapshot?.ok && snapshot.thread?.id === id && !staleMembership(snapshot.thread)) w.snapshot = snapshot;
@@ -231,14 +231,23 @@
   function thread(id) { return S.threads.filter(function (t) { return t.id === id; })[0] || null; }
   function staleMembership(t) {
     return (revoked.has(t.id) && Number.isSafeInteger(t.membersV) && t.membersV <= revoked.get(t.id)) ||
-      (t.membersV || 0) < (thread(t.id)?.membersV || 0);
+      (t.membersV || 0) < (thread(t.id)?.membersV || 0) ||
+      (t.clearVersion || 0) < (thread(t.id)?.clearVersion || 0);
   }
   function keepNewerPreview(t, previous) {
-    if(previous && (previous.lastTs||0)>(t.lastTs||0)){t.last=previous.last;t.lastTs=previous.lastTs;t.unread=previous.unread;}
+    if(previous && (previous.lastTs||0)>Math.max(t.lastTs||0,t.clearedThrough||0)){t.last=previous.last;t.lastTs=previous.lastTs;t.unread=previous.unread;}
     return t;
   }
   function noteUnreadSnapshot(t) { unreadSnapshot.set(t.id, Math.max(unreadSnapshot.get(t.id) || 0, t.lastTs || 0)); }
-  function upsert(t) { if(staleMembership(t))return false;revoked.delete(t.id);versions[t.id]=++revision; var i = S.threads.findIndex(function (x) { return x.id === t.id; }); i >= 0 ? (S.threads[i] = t) : S.threads.unshift(t); S.threads.sort(function (a, b) { return (b.lastTs || 0) - (a.lastTs || 0); }); return true; }
+  function forgetClearedRows(t, previous) {
+    if (!(t.clearedThrough > (previous?.clearedThrough || 0))) return;
+    provisional.delete(t.id);
+    clearRecent();
+    if (warmHistory?.id === t.id) dropWarmThread();
+    if (S.cur === t.id) { threadEpoch++; historyRequest=null; }
+    if(C().dmForget)C().dmForget(t.id);
+  }
+  function upsert(t) { if(staleMembership(t))return false;forgetClearedRows(t,thread(t.id));revoked.delete(t.id);versions[t.id]=++revision; var i = S.threads.findIndex(function (x) { return x.id === t.id; }); i >= 0 ? (S.threads[i] = t) : S.threads.unshift(t); S.threads.sort(function (a, b) { return (b.lastTs || 0) - (a.lastTs || 0); }); return true; }
 
   /* ---------- shell ---------- */
   var inboxTouchUntil = 0, inboxTouchRefresh = 0;
@@ -264,7 +273,8 @@
     } catch (_) { return {pins:new Set(), removed:new Map()}; }
   }
   function isRemovedFromInbox(t, removed) {
-    return removed.has(t.id) && (Number(t.lastTs || t.last?.ts) || 0) <= removed.get(t.id);
+    const latest=Number(t.lastTs || t.last?.ts)||0;
+    return (t.hiddenForMe && latest <= (t.clearedThrough || 0)) || (removed.has(t.id) && latest <= removed.get(t.id));
   }
   function saveInboxPrefs(key, prefs) {
     if (!key || key !== inboxPrefsKey()) return false;
@@ -368,8 +378,8 @@
         dialog.close();
         return leaveGroup(current,b);
       } else {
-        prefs.pins.delete(t.id);
-        prefs.removed.set(t.id,Number(current.lastTs || current.last?.ts) || 0);
+        dialog.close();
+        return clearSoloDM(current, key);
       }
       if (!saveInboxPrefs(key,prefs)) return;
       dialog.close();
@@ -384,6 +394,32 @@
     document.addEventListener("click",dismissTap,true);
     document.addEventListener("keydown",dismissKey,true);
     return true;
+  }
+  var pendingClear=new Set();
+  function clearSoloDM(t, key) {
+    if (!Number.isSafeInteger(t.clearVersion)) return toast("Clearing chats isn’t available yet.");
+    if (pendingClear.has(t.id)) return;
+    pendingClear.add(t.id);
+    api("/api/dms/"+encodeURIComponent(t.id)+"/clear-for-me",{op:crypto.randomUUID(),version:t.clearVersion}).then(function(r){
+      if(key!==inboxPrefsKey())return;
+      if(!r?.ok || r.thread?.id!==t.id || !Number.isSafeInteger(r.thread.clearVersion)) {
+        load();
+        return toast("Couldn’t clear the chat. Try again.");
+      }
+      acceptClear(r.thread);
+    }).catch(function(){if(key===inboxPrefsKey())toast("Couldn’t clear the chat. Try again.");}).finally(()=>pendingClear.delete(t.id));
+  }
+  function acceptClear(t) {
+    const previous=thread(t.id), advanced=t.clearedThrough>(previous?.clearedThrough||0);
+    if(!upsert(keepNewerPreview(t,previous)))return;
+    const key=inboxPrefsKey(),prefs=inboxPrefs(key);
+    if((advanced||t.hiddenForMe) && (prefs.pins.delete(t.id) || prefs.removed.has(t.id))){
+      prefs.removed.delete(t.id);
+      saveInboxPrefs(key,prefs);
+    }
+    if(S.cur===t.id)syncThread(t.id,false);
+    else if(S.mode==="dms"&&!S.cur)renderInbox();
+    paintPill();
   }
   function mount() {
     chat = document.getElementById("chat");
@@ -1094,7 +1130,7 @@
       loadError=false;inboxReady=true;inboxSyncedAt=Date.now();
       // Merge around newer live events/read receipts rather than issuing another inbox fetch.
       var old=S.threads,seen=new Set();
-      S.threads=j.threads.filter(function(t){return !(revoked.has(t.id)&&Number.isSafeInteger(t.membersV)&&t.membersV<=revoked.get(t.id))&&!((versions[t.id]||0)>rev&&!old.some(function(x){return x.id===t.id;}));}).map(function(t){seen.add(t.id);var newer=old.find(function(x){return x.id===t.id;});if(newer&&((versions[t.id]||0)>rev||(newer.membersV||0)>(t.membersV||0)))return newer;revoked.delete(t.id);noteUnreadSnapshot(t);return keepNewerPreview(t,newer);});
+      S.threads=j.threads.filter(function(t){return !(revoked.has(t.id)&&Number.isSafeInteger(t.membersV)&&t.membersV<=revoked.get(t.id))&&!((versions[t.id]||0)>rev&&!old.some(function(x){return x.id===t.id;}));}).map(function(t){seen.add(t.id);var newer=old.find(function(x){return x.id===t.id;});if(newer&&((versions[t.id]||0)>rev||(newer.membersV||0)>(t.membersV||0)||(newer.clearVersion||0)>(t.clearVersion||0)))return newer;forgetClearedRows(t,newer);revoked.delete(t.id);noteUnreadSnapshot(t);return keepNewerPreview(t,newer);});
       old.forEach(function(t){if(!seen.has(t.id)&&(versions[t.id]||0)>rev)S.threads.push(t);});
       S.threads.sort(function(a,b){return(b.lastTs||0)-(a.lastTs||0);});
       paintPill();
@@ -1963,7 +1999,7 @@
     });
   }
   function addMsg(id, m) {
-    if (!me() || !thread(id) || revoked.has(id)) return;
+    if (!me() || !thread(id) || revoked.has(id) || (m.ts || 0) <= (thread(id)?.clearedThrough || 0)) return;
     if(m.id&&delivered.has(m.id))return;
     pinTyping.get(id)?.delete(low(m.user));
     if(m.id){delivered.add(m.id);if(delivered.size>512)delivered.delete(delivered.values().next().value);}
@@ -2306,6 +2342,7 @@
         if (S.cur === d.threadId) scheduleLivePaint();
       }
     }
+    else if (d.t === "dm_cleared" && d.thread && me() && Number.isSafeInteger(d.thread.clearVersion)) acceptClear(d.thread);
     else if (d.t === "dm_removed" && Number.isSafeInteger(d.membersV)) { forgetGroup(d.threadId,d.membersV,d.left?"":"You were removed from this group"); }
     else if (d.t === "dm_thread" && d.thread && !staleMembership(d.thread)) { noteUnreadSnapshot(d.thread); upsert(keepNewerPreview(d.thread,thread(d.thread.id))); paintPill(); S.mode === "dms" && !S.cur && renderInbox(); if (S.cur === d.thread.id) { renderHead(); paintReceipts(d.thread.id); } }
   });
@@ -2358,7 +2395,7 @@
     if(S.cur){scheduleLivePaint();recheckRead();}
   });
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { isReturning:function(){return chatBackPending;}, watchedPins:watchedPins, finishSwipeBack:animateBackToInbox, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, isGrim: isGrim, target: function () { return S.mode === "dms" && S.cur && !isGrim() ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { isClearedMessage:function(id, m){return !!thread(id)?.clearedThrough && (m?.ts || 0) <= thread(id).clearedThrough;}, isReturning:function(){return chatBackPending;}, watchedPins:watchedPins, finishSwipeBack:animateBackToInbox, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, isGrim: isGrim, target: function () { return S.mode === "dms" && S.cur && !isGrim() ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
     closeInboxActions();
