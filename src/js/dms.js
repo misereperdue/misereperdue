@@ -118,7 +118,7 @@
     send: '<svg viewBox="0 0 24 24" data-keyline="arrow-up"><path d="M5 11.8771L11.5875 5.17385C11.8153 4.94205 12.1847 4.94205 12.4125 5.17385L19 11.8771M12 19V5.94129"/></svg>',
     x: '<svg viewBox="0 0 24 24" data-keyline="x"><path d="M7 7L17 17M17 7L7 17"/></svg>'
   };
-  function avUrl(m) { return m && m.hasAvatarImg ? API + "/api/avatarimg/" + encodeURIComponent(m.username) + "?v=" + (parseInt(m.avatarV, 10) || 0) : "img/default-avatar.jpg"; }
+  function avUrl(m) { return m && m.hasAvatarImg ? API + "/api/avatarimg/" + encodeURIComponent(m.username) + "?v=" + (parseInt(m.avatarV, 10) || 0) : MPDefaultAvatar.url(m && m.username); }
   function av(m, size, extra) { return '<img class="dmx-av' + (extra ? " " + extra : "") + '" draggable="false" data-u="' + esc(low(m.username)) + '" alt="" src="' + esc(avUrl(m)) + '" style="width:' + size + "px;height:" + size + 'px" decoding="async"' + (extra === "dmx-preview-avatar" ? ' loading="lazy"' : "") + ">"; }
   function others(t) { var u = low((me() || {}).username); return (t.members || []).filter(function (m) { return low(m.username) !== u; }); }
   function title(t) { if (t.title) return t.title; var o = others(t).map(function (m) { return m.username; }); if (!o.length) return "just you"; if (o.length === 1) return o[0]; return o.slice(0, -1).join(", ") + " & " + o[o.length - 1]; }
@@ -432,7 +432,10 @@
     }, {passive:false});
     pane.addEventListener("error", function (e) {
       var image = e.target;
-      if (image.matches && image.matches(".dmx-inbox img.dmx-av") && !image.src.endsWith("/default-avatar.jpg")) image.src = "img/default-avatar.jpg";
+      if (image.matches && image.matches("img.dmx-av[data-u]")) {
+        var fallback = MPDefaultAvatar.url(image.dataset.u);
+        if (image.getAttribute("src") !== fallback) image.src = fallback;
+      }
     }, true);
     pane.addEventListener("submit", onDropSubmit);
     try { new MutationObserver(heal).observe(chat, { childList: true }); } catch (e) {}

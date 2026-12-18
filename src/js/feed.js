@@ -100,13 +100,13 @@
   function star(cls) { return window.MPStar ? MPStar(cls) : '<span class="' + cls + '" aria-hidden="true">★</span>'; }
   function avatarNode(name, info, size) {
     try { if (window.MPChat && MPChat.avatarNode) return MPChat.avatarNode(name, info && info.avatar, size || "sm", info && info.hasAvatarImg ? info.avatarV : void 0); } catch (e) {}
-    return el("span", "chat-avatar-wrap");
+    return directoryAvatar(name, info);
   }
   /* Search summaries can omit avatar metadata. The public avatar route is still
      authoritative, and rendering it here avoids depending on Chat's initialization. */
   function directoryAvatar(name, info) {
     var wrap=el("span","chat-avatar-wrap"), img=el("img","chat-avatar-img sm");
-    var username=lc(name), fallback="/img/default-avatar.jpg", version=Number(info&&info.avatarV);
+    var username=lc(name), fallback=MPDefaultAvatar.url(username), version=Number(info&&info.avatarV);
     img.alt="";img.decoding="async";img.loading="lazy";img.width=36;img.height=36;
     if (/^[a-z0-9_]{1,16}$/.test(username) && (!info || info.hasAvatarImg !== false)) {
       // Use the actual upload version when known. Unversioned search authors
@@ -1181,7 +1181,7 @@
     if (!u && opts.reply && opts.bar) {
       var guest = btn("fd-compose fd-rbar fd-guest-reply", "", "Sign in to reply");
       var rail = el("span", "fd-railcol"), av = el("span", "fd-av"), wrap = el("span", "chat-avatar-wrap");
-      var img = el("img", "chat-avatar-img sm"); img.src = "/img/default-avatar.jpg"; img.alt = "";
+      var img = el("img", "chat-avatar-img sm"); img.src = MPDefaultAvatar.url(); img.alt = "";
       wrap.append(img); av.append(wrap); rail.append(av);
       var main = el("span", "fd-c-main"), label = el("span", "fd-c-text");
       label.textContent = opts.placeholder || "Reply…"; main.append(label); guest.append(rail, main);
