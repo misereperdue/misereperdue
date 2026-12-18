@@ -287,6 +287,15 @@
     motion.onfinish = finish;
     dialog.addEventListener("close",function(){clearTimeout(deadline);motion.cancel();},{once:true});
   }
+  var pinnedActionGlyphs = {
+    unpin:'M3 3l18 18M9 5l1.5-1.5 10 10L19 15M17 13l-2 2v3l-1 1-3.8-3.8M7.8 12.8 5 10l1-1h3l1.4-1.4M10.2 15.2 5 20',
+    delete:'M6 6l12 12M18 6 6 18',
+    leave:'M11 4H5v16h6m3-13 5 5-5 5m-5-5h10'
+  };
+  function inboxAction(choice, label, glyph) {
+    var icon = glyph ? '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + pinnedActionGlyphs[glyph] + '"/></svg>' : label;
+    return '<button type="button" data-choice="' + choice + '" aria-label="' + label + '"><span class="dmx-action-puck">' + icon + '</span></button>';
+  }
   function showInboxActions(row, keyboard) {
     var t = thread(row.dataset.open), key = inboxPrefsKey(), inbox = pane?.querySelector(".dmx-inbox");
     if (!key || !t || !row.isConnected || !inbox?.contains(row) || S.cur || S.mode !== "dms") return false;
@@ -299,8 +308,8 @@
     dialog.dataset.threadId = t.id;
     dialog.setAttribute("aria-label", "Chat actions for " + title(t));
     dialog.innerHTML = '<div class="dmx-actions-tray">'
-      + '<button type="button" data-choice="pin"><span class="dmx-action-puck">' + (pinned ? "Unpin" : "Pin") + '</span></button>'
-      + '<button type="button" data-choice="remove"><span class="dmx-action-puck">' + (group ? "Leave group" : "Delete") + '</span></button></div>';
+      + inboxAction("pin",pinned ? "Unpin" : "Pin",pinned ? "unpin" : "")
+      + inboxAction("remove",group ? "Leave group" : "Delete",pinned ? (group ? "leave" : "delete") : "") + '</div>';
     inboxActions = dialog;
     carrier.appendChild(dialog);
     function dismissTap(e){
