@@ -1132,8 +1132,8 @@ var MPShop = (function () {
         s = c(i),
         p = document.getElementById("product-view"),
         f = null;
-      // Mask and Stars already have posters during the entrance. VIP has
-      // no loading poster, so its renderer starts as soon as the route is active.
+      // Mask has a poster during the entrance. VIP and Stars start their
+      // renderers as soon as the route is active without a loading poster.
       var finishIntro, intro=new Promise(function(resolve){finishIntro=resolve;});
       var sk = starsPack(i) && i.sizes && i.sizes.length ? starsSizes(i) : null;
       (n(i) &&
@@ -1196,7 +1196,7 @@ var MPShop = (function () {
           : a(i)
             ? '<div class="vip-3d mask-3d"><div class="vip-3d-stage"><img data-mask-still src="/img/mask-stage-studio.webp" alt="V_V Mask" draggable="false"></div>' + h
             : sk
-              ? '<div class="vip-3d stars-3d"><div class="vip-3d-stage" data-pack="' + l(sk[0]) + '"><img data-stars-still style="position:absolute;inset:0;pointer-events:none" src="' + l(starsImg(sk[0])) + '" alt="Stars" decoding="async" draggable="false"></div>' + h
+              ? '<div class="vip-3d stars-3d"><div class="vip-3d-stage" data-pack="' + l(sk[0]) + '"></div>' + h
             : (function (t, e) {
                 var n = (t && t.length ? t : []).filter(Boolean);
                 if (!n.length)
@@ -1416,7 +1416,18 @@ var MPShop = (function () {
       if (sk) {
         var sx = p.querySelector(".stars-3d .vip-3d-stage"),
           sh = p.querySelector(".stars-3d .vip-3d-hint");
-        if (sx && ((t = lazy3d("MPStars3D", "js/stars3d.js?v=24", sx, null, intro)), sh)) {
+        // Start loading Stars at product entry. Only show a still if the script fails.
+        if (sx && ((t = lazy3d("MPStars3D", "js/stars3d.js?v=24", sx, {
+          onError: function () {
+            if (sx.querySelector("[data-stars-still], canvas")) return;
+            var image = document.createElement("img");
+            image.dataset.starsStill = "";
+            image.src = starsImg(sx.getAttribute("data-pack"));
+            image.alt = "Stars";
+            image.draggable = false;
+            sx.appendChild(image);
+          }
+        }, Promise.resolve())), sh)) {
           var sT = 0,
             sz = function () {
               (sT && clearTimeout(sT),
