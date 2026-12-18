@@ -7111,7 +7111,7 @@ svg[data-hi].hi-play {
 .chat-inputrow > .chat-attach {
   position: absolute;
   inset-inline: 0;
-  bottom: calc(100% + var(--cr-up, 8px) + var(--reply-h, 0px));
+  bottom: calc(100% + var(--cr-up, 8px) + var(--reply-h, 0px) + var(--chat-command-h,0px));
   display: grid;
   justify-items: start;
   gap: 4px;
@@ -8362,7 +8362,7 @@ input[type=checkbox]:not(.mp-check-cb):not(.chat-poll-cb):focus-visible{outline:
 .chat-poll-q3d .chat-poll-opt.is-mine{background:rgba(169,215,245,.12)!important}
 .chat-poll-q3d .chat-poll-opt.is-mine:active{background:rgba(169,215,245,.18)!important}
 .chat-inputbar { position: relative; }
-.chat-msgs { padding-bottom: calc(100px + var(--kb-shift, 0px) + var(--tray-h, 0px) + var(--pm-h, 0px) + var(--reply-h, 0px)) !important; }
+.chat-msgs { padding-bottom: calc(100px + var(--kb-shift, 0px) + var(--tray-h, 0px) + var(--pm-h, 0px) + var(--reply-h, 0px) + var(--chat-command-h,0px)) !important; }
 /* ---------- Profile bubble (per dc): Safari-safe glass + tip ----------
    Body = rounded-rect glass (opacity 1 always; both backdrop prefixes).
    Tip = LARGE rotated square (≳20px) with SAME backdrop-filter + tint, mostly
@@ -11437,7 +11437,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-rain,[data-theme="light"] html.
 html.mp-bnav main.page .forum-head>.forum-back{display:none!important}
 /* Chat: the shape floats above the message box; the list keeps clear of both */
 html.mp-bnav body.home:has(#journal.on){padding-bottom:0!important}
-html.mp-bnav .chat-msgs{min-height:calc(100vh - var(--mpd-top) + var(--kb-shift,0px));padding-bottom:calc(var(--chat-base-clear,112px) + var(--draft-extra,0px) + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--reply-h,0px))!important}
+html.mp-bnav .chat-msgs{min-height:calc(100vh - var(--mpd-top) + var(--kb-shift,0px));padding-bottom:calc(var(--chat-base-clear,112px) + var(--draft-extra,0px) + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--reply-h,0px) + var(--chat-command-h,0px))!important}
 /* typing: the dock steps aside and its room under the messages eases away with the keyboard (no jump, no gap above the box) */
 /* (the chat keeps its bottom room while typing: dropping it shifted the messages as the keyboard opened) */
 html.mp-bnav .mp-toast{bottom:calc(var(--mpd-clear) + 6px)}
@@ -14299,7 +14299,7 @@ html body .mp-profile-bar .mp-settings-group[data-settings="Notifications"]>.mp-
 .chat-reply-quote span,.chat-reply-blurb small{font:450 var(--t-caption)/1.2 var(--font);color:var(--muted)}
 .chat-reply-quote[aria-disabled="true"]{cursor:default}
 .chat-reply-tray[hidden]{display:none}
-.chat-reply-tray{position:absolute;inset-inline:54px 0;bottom:calc(100% + var(--cr-up,8px));display:flex;align-items:center;gap:var(--s-1);height:var(--reply-tag-height);padding-inline-start:var(--s-1);color:var(--ink)}
+.chat-reply-tray{position:absolute;inset-inline:54px 0;bottom:calc(100% + var(--cr-up,8px) + var(--chat-command-h,0px));display:flex;align-items:center;gap:var(--s-1);height:var(--reply-tag-height);padding-inline-start:var(--s-1);color:var(--ink)}
 .chat-reply-blurb{display:flex;flex:1;align-items:center;gap:var(--s-2);min-width:0}
 .chat-reply-blurb strong{flex:0 1 auto;max-width:55%;padding:5px 7px;background:var(--chat-frost-hi,var(--fill))}
 .chat-reply-blurb small{flex:1}

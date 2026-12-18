@@ -116,9 +116,32 @@ SOFTWARE.
     return node;
   }
   const compareTurns=(a,b)=>(a.ts-b.ts)||a.id.localeCompare(b.id);
+  let expiryTimer=0;
+  function pruneGrimExpiry(){
+    clearTimeout(expiryTimer);
+    const now=Date.now(), all=new Map(archive.map(turn=>[turn.id,turn]));
+    // The rendered transcript can be longer than the 100-turn warm archive.
+    view?.rendered.forEach(({turn},id)=>all.set(id,turn));
+    const expired=[...all.values()].filter(turn=>turn.expiresAt!=null&&!window.MPChatCommands?.live(turn,now));
+    let next=Infinity;
+    if(expired.length){
+      const current=view, mark=window.MPChat?.captureTranscriptPosition?.();
+      for(const turn of expired){
+        const rendered=current?.rendered.get(turn.id);
+        rendered?.sent.remove();rendered?.received.remove();current?.rendered.delete(turn.id);
+      }
+      const ids=new Set(expired.map(turn=>turn.id));
+      archive=archive.filter(turn=>!ids.has(turn.id));
+      if(current)window.MPChat?.restoreTranscriptPosition?.(mark);
+    }
+    for(const turn of all.values())if(turn.expiresAt>now)next=Math.min(next,turn.expiresAt);
+    if(Number.isFinite(next))expiryTimer=setTimeout(pruneGrimExpiry,Math.max(0,next-Date.now()));
+  }
+  addEventListener('pageshow',pruneGrimExpiry);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pruneGrimExpiry();});
   function validTurn(turn){
     return turn&&typeof turn.id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(turn.id)&&
-      Number.isSafeInteger(turn.ts)&&turn.ts>=0&&
+      Number.isSafeInteger(turn.ts)&&turn.ts>=0&&(turn.expiresAt==null||window.MPChatCommands?.live(turn))&&
       typeof turn.message==='string'&&turn.message.length>0&&turn.message.length<=1200&&
       typeof turn.reply==='string'&&turn.reply.length>0&&turn.reply.length<=4096;
   }
@@ -126,9 +149,10 @@ SOFTWARE.
     const unique=new Map(archive.map(turn=>[turn.id,turn]));
     for(const entry of entries)if(validTurn(entry))unique.set(entry.id,entry);
     archive=[...unique.values()].sort(compareTurns).slice(-100);
+    pruneGrimExpiry();
   }
   function paintTurn(current,turn){
-    if(current.rendered.has(turn.id))return;
+    if(!validTurn(turn)||current.rendered.has(turn.id))return;
     const next=[...current.rendered.values()].filter(entry=>compareTurns(entry.turn,turn)>0)
       .sort((a,b)=>compareTurns(a.turn,b.turn))[0];
     const before=next?.sent||null;
@@ -149,7 +173,7 @@ SOFTWARE.
   }
   const validGeneration=value=>typeof value==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(value);
   function forgetArchive(){
-    archive=[];
+    archive=[];clearTimeout(expiryTimer);
     if(!view)return;
     view.request?.abort();
     view.request=null;
@@ -189,7 +213,7 @@ SOFTWARE.
     const controller=new AbortController();current.history=controller;
     const timeout=setTimeout(()=>controller.abort(),6500);
     try{
-      const res=await fetch(endpoint+'/history',{headers:{Authorization:'Bearer '+key},credentials:'omit',
+      const res=await fetch(endpoint+'/history?disappearing=1',{headers:{Authorization:'Bearer '+key},credentials:'omit',
         redirect:'error',cache:'no-store',signal:controller.signal});
       if(!res.ok||!stillViewing(current,key))return;
       const payload=await res.json();
@@ -218,14 +242,15 @@ SOFTWARE.
       '<span class="dmx-head-id"><span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">grim</b></span></span>';
     view={root,head,log,request:null,history:null,rendered:new Map()};
     row(log,'note','Grim is in beta\nand may make mistakes');
+    pruneGrimExpiry();
     archive.forEach(turn=>paintTurn(view,turn));
     loadHistory(view,key);
   }
   const scroll=()=>window.MPChat?.scrollToLatest?.(true);
   function active(){return window.MPDM?.isGrim?.();}
-  async function send(input,clear,restore){
-    const current=view, key=bearer(), draft=input.value.trim();
-    const message=window.MPChatEmoji?.encode?.(draft)??draft;
+  async function send(input,clear,restore,options={}){
+    const current=view, key=bearer(), draft=input.value.trim(), timed=options.timed===true;
+    const message=options.message??(window.MPChatEmoji?.encode?.(draft)??draft);
     if(!current||current.request||clearing?.key===key||!message||!active()||key!==session)return;
     current.error?.remove();
     if(new TextEncoder().encode(JSON.stringify(message)).length>1200){
@@ -236,32 +261,44 @@ SOFTWARE.
     const sentAt=Date.now();
     const pending=row(current.log,'sent',message,sentAt), typing=row(current.log,'typing','');
     const started=performance.now();
-    clear();
+    if(!timed)clear();
     scroll();
-    const timeout=setTimeout(()=>controller.abort(),webSearchReady?34000:15000);
+    const timeout=setTimeout(()=>controller.abort(),!timed&&webSearchReady?34000:15000);
     const stillHere=()=>stillViewing(current,key)&&current.request===controller;
     try{
-      const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},credentials:'omit',redirect:'error',cache:'no-store',body:JSON.stringify({message,...(memoryReady?{context:true}:{}),...(automaticSearchReady?{automaticSearch:true}:{})}),signal:controller.signal});
-      const body=await res.json();
-      if(!stillHere())return;
-      if(controller.signal.aborted||!res.ok||typeof body.reply!=='string'||!body.reply.trim())
-        throw new Error(typeof body.error==='string'&&/^(?:grim has reached|Web search|Search only|Enter a short public topic)/i.test(body.error)?body.error.replace(/\bGrim\b/g,'grim'):'grim couldn’t reply. Try again.');
+      let body;
+      if(timed){
+        body=await window.MPChatCommands.send({lane:'grim',text:message,token:key,
+          api:(path,opts)=>options.api(path,{...opts,signal:controller.signal}),canSend:()=>stillHere()&&options.canSend()});
+      }else{
+        const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},credentials:'omit',redirect:'error',cache:'no-store',body:JSON.stringify({message,...(memoryReady?{context:true}:{}),...(automaticSearchReady?{automaticSearch:true}:{})}),signal:controller.signal});
+        body=await res.json();
+        if(!stillHere())return;
+        if(controller.signal.aborted||!res.ok||typeof body.reply!=='string'||!body.reply.trim())
+          throw new Error(typeof body.error==='string'&&/^(?:grim has reached|Web search|Search only|Enter a short public topic)/i.test(body.error)?body.error.replace(/\bGrim\b/g,'grim'):'grim couldn’t reply. Try again.');
+      }
       const rest=(matchMedia('(prefers-reduced-motion:reduce)').matches?0:420)-(performance.now()-started);
       if(rest>0)await new Promise(resolve=>setTimeout(resolve,rest));
       if(!stillHere())return;
       const atEnd=window.MPChat?.isNearLatest?.()!==false;
       typing.remove();
-      const turn={id:body.id,ts:body.ts,message,reply:body.reply,sources:body.sources};
-      // Continue working with older backend deployments during rollout.
-      if(!validTurn(turn)){turn.id='local-'+(++serial)+'-'+Date.now();turn.ts=sentAt;}
+      const turn={id:body.id,ts:body.ts,message,reply:body.reply,sources:body.sources,expiresAt:body.expiresAt};
+      // Older ordinary Grim replies may lack an id, but timed turns must
+      // have a real 24-hour receipt. Never promote them to local-only turns.
+      if(!validTurn(turn)){
+        if(timed)throw Error('Disappearing message delivery unconfirmed. Try again.');
+        turn.id='local-'+(++serial)+'-'+Date.now();turn.ts=sentAt;
+      }
+      if(timed)clear();
       remember([turn]);
       pending.remove();
       paintTurn(current,turn);
       if(atEnd)scroll();
     }catch(error){
       if(!stillHere())return;
-      pending.remove();restore(draft);
-      current.error=row(current.log,'note',/^(?:grim |Web search|Search only|Enter a short public topic)/.test(error.message) ? error.message : 'grim couldn’t reply. Try again.');
+      pending.remove();if(!timed)restore(draft);
+      current.error=row(current.log,'note',/^(?:grim |Web search|Search only|Enter a short public topic|Disappearing|Chat changed|Too many)/.test(error.message) ? error.message :
+        timed?'Disappearing message delivery unconfirmed. Try again.':'grim couldn’t reply. Try again.');
       scroll();
     }finally{
       typing.remove();clearTimeout(timeout);
@@ -276,7 +313,7 @@ SOFTWARE.
   }
   function resetIfChanged(){
     if(session===bearer())return;
-    session='';archive=[];historyGeneration=null;closeView();
+    session='';archive=[];clearTimeout(expiryTimer);historyGeneration=null;closeView();
     if(active())window.MPDM.open('dms');
   }
   document.addEventListener('mp-auth',resetIfChanged);
