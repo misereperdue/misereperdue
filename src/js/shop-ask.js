@@ -60,7 +60,7 @@ SOFTWARE.
   const panel=document.createElement('section');
   panel.id='mp-shop-ask';
   panel.setAttribute('aria-label','Ask Grim');
-  panel.innerHTML='<div class="mp-ap-surface mp-cd-box"><div class="mp-ap-chat"><div class="mp-ap-messages" role="log" aria-label="Conversation" aria-live="polite"></div><div class="mp-ap-prompts" aria-label="Questions"></div></div></div>';
+  panel.innerHTML='<div class="mp-ap-surface mp-cd-box"><div class="mp-ap-chat"><div class="mp-ap-messages" role="log" aria-label="Conversation" aria-live="polite"></div><div class="mp-ap-prompts" aria-label="Questions"></div><small class="mp-ap-credit">Powered by Grim</small></div></div>';
   const surface=panel.querySelector('.mp-ap-surface');
   const messages=panel.querySelector('.mp-ap-messages');
   const prompts=panel.querySelector('.mp-ap-prompts');
