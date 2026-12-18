@@ -14550,8 +14550,12 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 .chat-message-actions{display:flex;position:absolute;align-items:center;gap:6px;z-index:2;translate:6px -50%;opacity:0;pointer-events:none;transition:translate 180ms var(--ease),opacity 150ms var(--ease)}
 .chat-actions-drag>.chat-message-actions{translate:calc(6px - 6px * var(--chat-action-progress,0)) -50%;opacity:var(--chat-action-progress,0);transition:none}
 .chat-actions-open>.chat-message-actions{translate:0 -50%;opacity:1;pointer-events:auto}
-.chat-message-actions>.mp-cd-box{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background-color:var(--bg);color:var(--ink);cursor:pointer;transition:scale 150ms var(--ease)}
-.chat-message-actions button svg{width:19px;height:19px}
+.chat-message-actions>.mp-cd-box{flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background-color:var(--bg);color:var(--ink);cursor:pointer;transition:scale 150ms var(--ease);background-image:linear-gradient(0deg,var(--chat-action-tint,transparent),transparent 83%)}
+.chat-message-actions>button[aria-label="Reply"]{--chat-action-tint:rgba(134,206,252,.44)}
+.chat-message-actions>button[aria-label="Delete message"]{--chat-action-tint:rgba(245,82,109,.46)}
+[data-theme="light"] .chat-message-actions>button[aria-label="Reply"]{--chat-action-tint:rgba(111,185,239,.50)}
+[data-theme="light"] .chat-message-actions>button[aria-label="Delete message"]{--chat-action-tint:rgba(226,69,96,.32)}
+.chat-message-actions button svg{width:16px;height:16px}
 .chat-message-actions button:active{scale:.91}
 .chat-message-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .chat-action-surface{translate:0;transition:translate 200ms var(--ease)}
