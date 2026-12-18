@@ -7354,11 +7354,15 @@
     }
   }
   function mpQueueOlderDM() {
+    if (window.MPDM?.isReturning?.()) return;
     if (!mpDMOlderFrame && window.MPDM?.target() && mpDMOlderHistory.get(MPDM.target())?.size)
       mpDMOlderFrame=requestAnimationFrame(mpFillOlderDM);
   }
   function mpFillOlderDM() {
     mpDMOlderFrame=0;
+    // The outgoing route has re-seated the document to the inbox scroll
+    // position. That artificial near-top is not a request to build history.
+    if (window.MPDM?.isReturning?.()) return;
     var id=window.MPDM?.target(), pending=mpDMOlderHistory.get(id), box=Le();
     if (!id || !pending?.size || !box || !c.closest("#journal.on") ||
         box.getAttribute("aria-busy")==="true" || window.__chatBatchLoading ||

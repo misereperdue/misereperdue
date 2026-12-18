@@ -1,0 +1,113 @@
+// Full-site fixture: ordinary member, local mocked endpoints, no production writes.
+const pw=require(process.env.MP_PLAYWRIGHT||'playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
+const ROOT=path.resolve(__dirname,'..'),ORIGIN='https://misereperdue.com';
+const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.mp4':'video/mp4','.avif':'image/avif'};
+let revisedFeed=false;
+const size=+(process.env.MP_HEAVY_DM||70),end=Date.now();
+const dmFixture=Array.from({length:size},(_,i)=>({id:'dm-'+(i+1),text:'Fixture '+i+' '+(i%3===0?'Longer text '.repeat(9):'short reply'),user:i%2?'tester':'other',ts:end-(size-i)*60000,...(size>20&&i%6===0?{media:{id:'fixture-'+i,kind:'image'}}:{})}));
+const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true};
+(async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch({executablePath:process.env.MP_WEBKIT_PATH}) : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+ const installed=!!process.env.MP_STANDALONE;
+ const c=await browser.newContext({viewport:{width:installed?375:390,height:844},reducedMotion:process.env.MP_REDUCE?'reduce':'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true,serviceWorkers:'block'});const errors=[],reacts=[];
+ await c.addInitScript(installed=>{
+ window.__backMotions=[];
+ window.__olderBatches=[];
+ document.addEventListener("mp-chat-older-dm",e=>window.__olderBatches.push({at:performance.now(),closing:!!window.__backMotions.some(x=>x.a.id==="dm-swipe-release"&&x.a.playState==="running"),thread:e.detail}));
+ window.__inboxSync=[];
+ const now=Date.now, fetcher=window.fetch;
+ Date.now=()=>now()+(window.__staleInbox||0);
+ window.fetch=function(url,...args){
+   if(window.__staleInbox && String(url).endsWith('/api/dms')){
+     const inbound=window.__backMotions.find(x=>x.a.id==='dm-chat-return');
+     window.__inboxSync.push({at:performance.now(),inbound:inbound?.at??null});
+   }
+   return fetcher.call(this,url,...args);
+ };
+ const animate=Element.prototype.animate;
+ Element.prototype.animate=function(...args){
+   const a=animate.apply(this,args);
+   if(this.matches('#chat .chat-msgs,#chat .dmx-inbox'))window.__backMotions.push({a,at:performance.now(),node:this,flow:this.inert && getComputedStyle(this).position!=="fixed" && this.style.opacity!=="0",top:this.inert?this.getBoundingClientRect().top:null,staged:this.inert,chatActive:!!document.querySelector('#chat:is(.dmx-room,.dmx-thread)')});
+   return a;
+ };
+if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
+ await c.routeWebSocket(/api\.misereperdue\.com/,s=>{setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there',ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{}})),40);});
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(installed && u.pathname==='/css/site.css'){
+    const body=fs.readFileSync(f,'utf8').replace(/env\(safe-area-inset-top[^)]*\)/g,'59px');
+    return r.fulfill({body,contentType:'text/css'});
+  }
+  if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
+  if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
+  if(u.pathname==='/api/feed/post/p1')d={ok:true,post:{id:'p1',author:'other',authorInfo:other,text:'Open post',createdAt:Date.now(),replies:[],stars:2,replyCount:3}};
+  else if((process.env.MP_POST_RETURN || process.env.MP_GLOBE_ENTRY) && u.pathname==='/api/feed')d={ok:true,posts:revisedFeed?[{id:'p72',author:'other',authorInfo:other,text:'Fresh Globe post',createdAt:Date.now(),stars:0,replyCount:0}]:Array.from({length:60},(_,i)=>({id:'p'+(i+1),author:'other',authorInfo:other,text:'Post '+(i+1),...(process.env.MP_GLOBE_ENTRY && i===0?{media:['hero-photo']}:{}),createdAt:Date.now()-60000*i,stars:0,replyCount:0}))};
+  else if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
+  else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
+  else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:dmFixture};
+  else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
+  return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
+
+ const p=await c.newPage();p.setDefaultTimeout(14000);p.on('pageerror',e=>errors.push(e.message));const cdp=webkit?null:await c.newCDPSession(p);
+ let touchX=0,touchY=0;
+ const touch=(type,x,y)=>cdp?cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]}):p.evaluate(([type,x,y])=>{
+  const event=new Event(type.toLowerCase(),{bubbles:true,cancelable:true});
+  const changed=[{clientX:x,clientY:y,identifier:0}];
+  Object.defineProperties(event,{touches:{value:type==='touchEnd'?[]:changed},changedTouches:{value:changed}});
+  if(type==='touchStart')window.__mpTestTouchTarget=document.elementFromPoint(x,y);
+  window.__mpTestTouchTarget.dispatchEvent(event);
+ },[type,touchX=x??touchX,touchY=y??touchY]);
+
+ const active=()=>p.locator('main.page > .panel.on').getAttribute('id');
+ async function swipe(x,y,dx,dy){
+  await touch('touchStart',x,y);
+  for(let i=1;i<=7;i++)await touch('touchMove',x+dx*i/7,y+dy*i/7);
+  await touch('touchEnd');
+  const motion = await p.evaluate(()=>{
+   const animates=e=>e.getAnimations().some(a=>a.effect.getKeyframes().some(f=>f.translate));
+   return {content:[...document.querySelectorAll('main.page > .panel.on :is(.fd-pull-body,.dmx-inbox-rows)')].some(animates),tabs:[...document.querySelectorAll('.dmx-inbox-filters,.fd-tabs')].some(animates)};
+  });
+  await p.waitForTimeout(400);
+  return motion;
+ }
+ async function chats(expected) {
+  assert.equal(await active(),'journal');
+  assert.equal(await p.locator('.dmx-inbox-filters [aria-pressed=true]').getAttribute('data-filter'),expected);
+ }
+ async function globe(expected) {
+  assert.equal(await active(),'forum');
+  assert.equal(await p.locator('.fd-tabs').getAttribute('data-active'),expected);
+ }
+ await p.goto(ORIGIN+'/#journal');await p.evaluate(theme=>{if(theme)document.documentElement.dataset.theme=theme;},process.env.MP_THEME);await p.locator('.dmx-inbox-filters').waitFor();
+ await p.locator('html.mp-show-splash,html.mp-loading').waitFor({state:'detached'});
+ await p.waitForFunction(()=>!document.elementFromPoint(200,435)?.closest('#mp-splash'));
+ assert.equal(await p.evaluate(()=>!!navigator.standalone),installed);
+ await chats('all');
+ async function checkInset(selector,min){
+   if(!installed)return;
+   const rect=await p.locator(selector).first().boundingBox();
+   assert.ok(rect?.y>=min,selector+' below Island fade '+JSON.stringify(rect));
+ }
+ await checkInset('.dmx-inbox-h',88);
+ assert.ok(size>=60,'run this fixture with a long DM');
+ const id='test-dm';
+ const open=async()=>{
+   await p.locator('[data-open="'+id+'"]').tap();
+   await p.locator('#chat.dmx-thread .chat-msg[data-dm="'+id+'"][data-id="dm-'+size+'"]').waitFor({state:'attached'});
+   await p.waitForFunction(()=>!document.querySelector('.dmx-history-skeleton'));
+   await p.waitForTimeout(420);
+ };
+ await open();
+ await p.evaluate(()=>{window.__olderBatches=[];window.__backMotions=[];MPChat.scrollToLatest(true);});
+ await p.locator('.dmx-head [data-act=back]').tap();
+ await p.locator('#chat.dmx-on:not(.dmx-thread) .dmx-inbox:not([inert])').waitFor();
+ const outcome=await p.evaluate(()=>({
+   transitions:window.__backMotions.filter(x=>x.a.id==='dm-swipe-release'||x.a.id==='dm-chat-return').map(x=>x.a.effect.getTiming().duration),
+   older:window.__olderBatches
+ }));
+ assert.deepEqual(outcome.transitions,[340,340],'the original overlapping motion still plays in full');
+ assert.deepEqual(outcome.older,[],'handoff to inbox scroll is not a request to prepend old messages');
+ await open();
+ await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await p.waitForFunction(()=>window.__olderBatches.some(x=>!x.closing));
+ assert.deepEqual(errors,[]);
+ await browser.close();
+ console.log('long DM Back avoids history during the animation, but real scrollback still works');
+})().catch(e=>{console.error(e);process.exit(1)});

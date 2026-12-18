@@ -2358,7 +2358,7 @@
     if(S.cur){scheduleLivePaint();recheckRead();}
   });
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { watchedPins:watchedPins, finishSwipeBack:animateBackToInbox, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, isGrim: isGrim, target: function () { return S.mode === "dms" && S.cur && !isGrim() ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { isReturning:function(){return chatBackPending;}, watchedPins:watchedPins, finishSwipeBack:animateBackToInbox, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, isGrim: isGrim, target: function () { return S.mode === "dms" && S.cur && !isGrim() ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
     closeInboxActions();
