@@ -24,7 +24,7 @@
     try {
       var t = j.thread, generation = ++recentGeneration;
       if (!t.lastTs || !j.messages?.length) return clearRecent();
-      var rows = j.messages.slice(-28).filter(m => m?.id && !m.deleted && !m.private && !m.to);
+      var rows = j.messages.slice(-28).filter(m => m?.id && !m.deleted && !m.private && !m.to && m.expiresAt==null);
       var bytes = new TextEncoder().encode(JSON.stringify({at:Date.now(), rows}));
       if (!rows.length || bytes.length > 32768) return clearRecent();
       var key = await C().recentHistoryKey(owner);
@@ -49,12 +49,12 @@
         additionalData:new TextEncoder().encode(tag)},key,bytes.slice(12));
       var saved = JSON.parse(new TextDecoder().decode(data)), age = Date.now()-saved.at;
       if (age > 900000) { if (generation === recentGeneration) clearRecent(); return; }
-      if (age >= 0 && generation === recentGeneration && !revoked.has(id) && tag === revisionTag(owner,thread(id))) return saved.rows;
+      if (age >= 0 && generation === recentGeneration && !revoked.has(id) && tag === revisionTag(owner,thread(id))) return saved.rows.filter(row=>row?.expiresAt==null);
     } catch (_) { /* New account, revision or damaged data: use the server. */ }
   }
   document.addEventListener("mp-chat-reply-removed",clearRecent);
   window.addEventListener("storage",function(e){if(e.key==="chat_token")clearRecent();});
-  function historyPath(id) { return "/api/dms/" + encodeURIComponent(id) + "/messages"; }
+  function historyPath(id) { return "/api/dms/" + encodeURIComponent(id) + "/messages?disappearing=1"; }
   function usableWarm(id, owner) {
     var w = warmHistory, t = thread(id);
     return w && t && w.id === id && w.owner === owner && !revoked.has(id) &&
@@ -2015,7 +2015,7 @@
       // A partial read must not dismiss later, offscreen messages.
       var cleared = prev && Number(row.dataset.ts) >= (t.lastTs || 0);
       if (cleared) { t.unread = 0; versions[id] = ++revision; paintPill(); if(savedInbox)paintPinnedBubbles(savedInbox); }
-      api("/api/dms/" + encodeURIComponent(id) + "/read", { messageId: messageId }).then(function(j) {
+      api("/api/dms/" + encodeURIComponent(id) + "/read?disappearing=1", { messageId: messageId }).then(function(j) {
         if (!j || !j.ok) throw Error("unread");
       }).catch(function() {
         if (low((me() || {}).username) !== owner || S.readSent[id]?.id !== messageId) return;
@@ -2042,12 +2042,13 @@
     });
   }
   function addMsg(id, m) {
+    if (m.expiresAt!=null&&!window.MPChatCommands?.live(m))return;
     if (!me() || !thread(id) || revoked.has(id) || (m.ts || 0) <= (thread(id)?.clearedThrough || 0)) return;
     if(m.id&&delivered.has(m.id))return;
     pinTyping.get(id)?.delete(low(m.user));
     if(m.id){delivered.add(m.id);if(delivered.size>512)delivered.delete(delivered.values().next().value);}
     var t = thread(id), mine = low(m.user) === low((me() || {}).username);
-    if (t && (m.ts || 0) >= (t.lastTs || 0)) { t.last = { user: m.user, text: m.text || (m.media ? "sent a photo" : ""), ts: m.ts }; t.lastTs = m.ts; }
+    if (t && (m.ts || 0) >= (t.lastTs || 0)) { t.last = { user: m.user, text: m.expiresAt!=null?"Disappearing message":m.text || (m.media ? "sent a photo" : ""), ts: m.ts }; t.lastTs = m.ts; }
     if (threadVisible(id) && !mine) markRead(id);
     if (t && !mine && (m.ts || 0) > (unreadSnapshot.get(id) || 0)) { t.unread = (t.unread || 0) + 1; }
     if (t) upsert(t);

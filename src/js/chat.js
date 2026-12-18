@@ -2119,7 +2119,7 @@
   var mpReplyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h9a6 6 0 0 1 6 6"/></svg>';
   function mpChatReplyTarget(id, threadId) {
     const m = typeof id === "string" && De[id];
-    return m && !m.deleted && !m.private && !m.to && (m.threadId || null) === (threadId || null) &&
+    return m && !m.deleted && m.expiresAt==null && !m.private && !m.to && (m.threadId || null) === (threadId || null) &&
       !window.mpHide?.is?.(m.user) ? m : null;
   }
   function mpReplyText(m) {
@@ -2612,7 +2612,7 @@
     if(!message||!s||/^opt-/.test(id)||message.deleted)return null;
     const privateMessage=message.private||message.to||row.classList.contains("chat-private");
     const mayDelete=()=>!!s&&(pwKey(message.user||row.dataset.user)===pwKey(s.username)||!!s.owner&&!threadId&&!privateMessage);
-    const canReply=mpChatReplyEnabled&&!privateMessage;
+    const canReply=mpChatReplyEnabled&&!privateMessage&&message.expiresAt==null;
     return canReply||mayDelete()?{id,threadId,mayDelete,canReply}:null;
   }
   function mpOpenMessageActions(row,bubble,keyboard,tracking) {
@@ -2757,6 +2757,7 @@
       (Ue = []),
       (mpDMOlderHistory.clear()),
       (mpDeletedChatIds.clear()),
+      (mpTimedRows?.clear(),clearTimeout(mpTimedWake)),
       (window.__chatMsgsLoaded = false),
       (window.__chatFromCache = false),
       (m = 0),
@@ -2779,6 +2780,42 @@
       } catch (e) {}
     var n = c.querySelector(".chat-inputbar"),
       a = n.querySelector("textarea");
+    var commandHint=document.createElement("div");
+    commandHint.className="chat-command-hint";
+    commandHint.hidden=true;
+    commandHint.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></svg><span data-command-music><b>+</b> music,</span><span><b>&gt;</b> disappearing</span>';
+    n.appendChild(commandHint);
+    const commandMusic=commandHint.querySelector("[data-command-music]");
+    let commandKeyboard=false, commandPending=null;
+    function commandLane(){
+      if(composerLane==="globe"||composerLane==="grim")return composerLane;
+      if(!composerLane?.startsWith("dm:"))return "";
+      const thread=window.MPDM?.state.threads.find(t=>t.id===composerLane.slice(3));
+      return thread?.kind==="group"?"group":thread?.kind==="dm"?"dm":"";
+    }
+    function commandApi(path, options){return E(path,{...options, quiet:true});}
+    function setCommandHint(visible, lane){
+      if(visible&&commandMusic.hidden!==(lane==="grim"))commandMusic.hidden=lane==="grim";
+      if(visible===!commandHint.hidden)return;
+      const atEdge=composerVisible()&&Se();
+      if(mpKeyboardHistory&&atEdge)mpKeepKeyboardHistoryAtEnd();
+      commandHint.hidden=!visible;
+      c.classList.toggle("has-chat-command-hint",visible);
+      if(mpKeyboardHistory)i();
+      else if(atEdge)Ae(true);
+      qe();
+    }
+    function commandKeyboardChanged(open){
+      open=!!open;
+      if(open===commandKeyboard)return;
+      commandKeyboard=open;
+      const commands=window.MPChatCommands, lane=commandLane(), before=composerLane, token=d;
+      if(!open||!commands||!lane||!token){setCommandHint(false);return;}
+      commands.capability(commandApi,token).then(caps=>{
+        if(a.isConnected&&commandKeyboard&&composerLane===before&&d===token)
+          setCommandHint(caps?.[lane]===true,lane);
+      });
+    }
     const draftMin=36, draftMax=136;
     let draftHeight=draftMin, measuredDraft="", draftResize=null, draftShrinking=false;
     function grow(laneChange){
@@ -2968,13 +3005,64 @@
     }
     function l() {
       switchComposerLane();
-      if(window.MPDM?.isGrim?.()){
-        window.MPGrimDM?.send?.(a,()=>{
-          window.MPChatEmoji?.close();a.value="";grow();
-        },text=>{if(!a.value){a.value=text;grow();}});
+      const draft=a.value, commands=window.MPChatCommands;
+      const command=commands?.parse(draft);
+      // A stale/reloading client must never send the timer prefix as permanent text.
+      if(!command&&/^\s*>/.test(draft)){y("Disappearing messages are unavailable right now.");return;}
+      const isGrim=!!window.MPDM?.isGrim?.();
+      const e=(window.MPChatEmoji?.encode(command?.text??draft) ?? command?.text ?? draft).trim();
+      if(command?.action==="music"){
+        if(!commandLane()||isGrim){y("Music isn’t available in this chat.");return;}
+        if(H.length||mpReplyDraft){y("Remove attachments or the reply before sharing music.");return;}
+        const row=kbRow();
+        let menu=row?.querySelector(".chat-plus-menu.is-in");
+        if(menu?.classList.contains("chat-pbig-music")){
+          const input=menu.querySelector(".chat-music-q");
+          if(input){input.value=command.text;input.dispatchEvent(new Event("input"));}
+          return;
+        }
+        if(menu?.classList.contains("chat-pbig")){menu._close?.();menu=null;}
+        if(!menu){row?.querySelector(".chat-plus")?.click();menu=row?.querySelector(".chat-plus-menu.is-in");}
+        const music=menu?.querySelector('[data-act="music"]');
+        if(!music||music.disabled){y("Couldn’t open the music picker.");return;}
+        menu._mpCommandQuery=command.text;music.click();
+        a.value="";grow();
         return;
       }
-      var e = (window.MPChatEmoji?.encode(a.value) ?? a.value).trim(), dmT = composerLane.startsWith("dm:") ? composerLane.slice(3) : null,
+      if(command?.action==="disappearing"){
+        const lane=commandLane();
+        if(!lane||!s?.username||!d){y("Disappearing messages aren’t available here.");return;}
+        if(!e){y("Type a message after >.");return;}
+        if(H.length||mpReplyDraft){y("Disappearing messages can’t include attachments or replies.");return;}
+        if(e.length>500){y("Shorten the message to fit its custom emoji.");return;}
+        if(commandPending)return;
+        const generation=composerEpoch, token=d, startedLane=composerLane;
+        const threadId=startedLane.startsWith("dm:")?startedLane.slice(3):null;
+        const canSend=()=>a.isConnected&&composerVisible()&&composerEpoch===generation&&d===token;
+        const clear=()=>{if(canSend()&&a.value===draft){window.MPChatEmoji?.close();a.value="";grow();}};
+        if(isGrim){
+          window.MPGrimDM.send(a,clear,()=>{}, {message:e,timed:true,api:commandApi,canSend});
+          return;
+        }
+        const pending={};
+        commandPending=pending;
+        commands.send({lane,id:threadId,text:e,token,api:commandApi,canSend}).then(row=>{
+          if(d!==token||(threadId&&window.MPDM?.isRevoked?.(threadId)))return;
+          if(threadId)document.dispatchEvent(new CustomEvent("mp-dm",{detail:{t:"dm_msg",threadId,m:row}}));
+          if(!threadId||window.MPDM?.target?.()===threadId)
+            Fe({...row,...(threadId?{threadId}:{})});
+          clear();
+        }).catch(error=>{if(canSend())y(/^(?:Disappearing|Chat changed|Too many)/.test(error.message)?error.message:"Disappearing message delivery unconfirmed. Try again.");})
+          .finally(()=>{if(commandPending===pending)commandPending=null;});
+        return;
+      }
+      if(isGrim){
+        window.MPGrimDM?.send?.(a,()=>{
+          window.MPChatEmoji?.close();a.value="";grow();
+        },text=>{if(!a.value){a.value=text;grow();}}, {message:e});
+        return;
+      }
+      var dmT = composerLane.startsWith("dm:") ? composerLane.slice(3) : null,
         to = composerLane.startsWith("whisper:") ? composerLane.slice(8) : null;
       if(!s?.username||!d||composerLane==="inbox"||(dmT&&!/^[a-z0-9-]{6,40}$/.test(dmT)))return;
       if (H.some(function (e) { return e.uploading; })) return;
@@ -3226,7 +3314,7 @@
       }, dockClosingAt && performance.now() - dockClosingAt > 100 ? 90 : 180);
     }
     function releaseHiddenComposer() {
-      if (!composerVisible()) { cancelKeyboardOpening(); keyboardTopBar(false); }
+      if (!composerVisible()) { commandKeyboardChanged(false); cancelKeyboardOpening(); keyboardTopBar(false); }
       if (!composerVisible() && document.activeElement === a) {
         keepKeyboardUntil = 0;
         lastSendPointer = -Infinity;
@@ -3260,6 +3348,7 @@
     function keyboardFrame() {
       var open = rememberKeyboardFrame();
       releaseHiddenComposer();
+      commandKeyboardChanged(open&&composerFocused()&&composerVisible());
       if (iosAccessory && vv?.scale === 1 && composerVisible() && c.matches(".dmx-thread,.dmx-room")) {
         var depth=keyboardGap();
         if (depth > 12) cancelKeyboardOpening();
@@ -3322,6 +3411,7 @@
       keyboardFrame();
     });
     a.addEventListener("blur", function () {
+      commandKeyboardChanged(false);
       keyboardNeedsPreflight = false;
       cancelKeyboardOpening();
       restoreReplyInput(); KB.seen = 0; KB.pinOpening = false;
@@ -3359,6 +3449,7 @@
     composerVisibilityObserver.observe(c, {attributes:true,attributeFilter:["class"]});
     kbWatch.signal.addEventListener("abort", function () {
       composerVisibilityObserver.disconnect();
+      commandKeyboardChanged(false);
       keyboardResize && keyboardResize.disconnect();
       mpKeyboardScrollClose(false);
       fixedOrigin.remove();
@@ -3507,6 +3598,8 @@
       composerDrafts.delete(to);
       composerLane = to;
       composerEpoch++;
+      commandKeyboardChanged(false);
+      commandKeyboardChanged(rememberKeyboardFrame()&&composerFocused()&&composerVisible());
       a.value = next?.text || "";
       H = next?.media || [];
       // An empty-to-empty lane has no draft geometry or attachment tray to rebuild.
@@ -3989,7 +4082,7 @@
         var b = Le();
         b && b.querySelectorAll(".chat-msg").forEach(function (n) { n.setAttribute("data-cached", "1"); });
       })(),
-      (bootTake("msgs") || E("/api/messages?limit=200&_=" + Date.now()))
+      (bootTake("msgs") || E("/api/messages?disappearing=1&limit=200&_=" + Date.now()))
         .then(function (e) {
           if (historyToken !== d || !s) return;
           e && e.caps && e.caps.private && mpPMEnable();
@@ -4062,14 +4155,14 @@
     if (!k || !list || !list.length) return;
     try {
       for (var i = localStorage.length - 1; i >= 0; i--) { var kk = localStorage.key(i); kk && kk.indexOf("mp_chat_cache_v1:") === 0 && kk !== k && localStorage.removeItem(kk); }
-      var keep = list.filter(function (m) { return m && m.id && String(m.id).indexOf("opt-") !== 0; }).slice(-40);
+      var keep = list.filter(function (m) { return m && m.id && m.expiresAt==null && String(m.id).indexOf("opt-") !== 0; }).slice(-40);
       localStorage.setItem(k, JSON.stringify({ at: Date.now(), messages: keep, pw: pw || null }));
     } catch (_) {}
   }
   function mpChatCacheLoad() {
     var k = mpChatCacheKey();
     if (!k) return null;
-    try { var c = JSON.parse(localStorage.getItem(k) || "null"); if (c && Array.isArray(c.messages) && c.messages.length && Date.now() - (c.at || 0) < 14 * 864e5) return c; } catch (_) {}
+    try { var c = JSON.parse(localStorage.getItem(k) || "null"); if (c && Array.isArray(c.messages) && c.messages.length && Date.now() - (c.at || 0) < 14 * 864e5) return {...c,messages:c.messages.filter(m=>m?.expiresAt==null)}; } catch (_) {}
     return null;
   }
   /* A full history list (the socket's hello or the history request): when the screen was filled from the device
@@ -4097,8 +4190,14 @@
     if (entries.length || history) document.dispatchEvent(new CustomEvent("mp-globe-activity", {detail:{entries:entries,history:history}}));
   }
   function mpIngestHistory(list) {
+    list = (list || []).filter(function (message) {
+      if(message?.expiresAt!=null){
+        if(!window.MPChatCommands?.live(message))return false;
+        mpTrackExpiry(message);
+      }
+      return !mpAcceptChatSend(message);
+    });
     mpGlobeActivity(list, true);
-    list = (list || []).filter(function (message) { return !mpAcceptChatSend(message); });
     if (window.__chatMsgsLoaded) {
       var bx0 = Le(), oldest = Infinity;
       bx0 && bx0.querySelectorAll(".chat-msg[data-ts]:not([data-dm])").forEach(function (n) { var ts = +n.getAttribute("data-ts") || 0; ts && ts < oldest && (oldest = ts); });
@@ -4208,12 +4307,13 @@
     var header = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
     var head = header?.getBoundingClientRect(), composer = row?.getBoundingClientRect();
     var reply = row?.querySelector(".chat-reply-tray:not([hidden])")?.getBoundingClientRect();
+    var hint = row?.querySelector(".chat-command-hint:not([hidden])")?.getBoundingClientRect();
     var clip = current?.getBoundingClientRect();
     // The keyboard transcript is itself the clip; visualViewport offsetTop
     // can still be stale when the standalone layout has already moved.
     return {
       top: Math.max(clip?.top ?? viewportTop, head?.height ? head.bottom : 0),
-      bottom: Math.min(clip?.bottom ?? viewportBottom, composer?.height ? composer.top : Infinity, reply?.height ? reply.top : Infinity)
+      bottom: Math.min(clip?.bottom ?? viewportBottom, composer?.height ? composer.top : Infinity, reply?.height ? reply.top : Infinity, hint?.height ? hint.top : Infinity)
     };
   }
   function mpCaptureTranscriptPosition(ignore) {
@@ -4440,6 +4540,8 @@
     }
     var reply = t?.querySelector(".chat-reply-tray:not([hidden])");
     if (reply) a = Math.min(a, reply.getBoundingClientRect().top);
+    var hint = t?.querySelector(".chat-command-hint:not([hidden])");
+    if(hint)a=Math.min(a,hint.getBoundingClientRect().top);
     var d = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 200;
     var clampFade = reply;
     var boxes = Array.from(fadeCandidates(list), function(row) { return [row,row.getBoundingClientRect()]; });
@@ -6134,6 +6236,7 @@
     var observer = new MutationObserver(function () { if (!menu.isConnected) dispose(); });
     observer.observe(menu.parentElement, { childList:true }); menu._dispose = dispose;
     window.addEventListener("resize", fit); if (window.visualViewport) { window.visualViewport.addEventListener("resize", fit); window.visualViewport.addEventListener("scroll", fit); }
+    if(menu._mpCommandQuery){input.value=menu._mpCommandQuery;delete menu._mpCommandQuery;}
     search(); fit();
   }
   function mpGpWire(m, close) {
@@ -7063,8 +7166,36 @@
   var Ue = [],
     De = Object.create(null),
     ze = !1;
+  function plainChatText(text){return x(text);}
+  var mpTimedRows=new Map(),mpTimedWake=0;
+  function mpTrackExpiry(row) {
+    if(mpTimedRows.has(row.id))return;
+    mpTimedRows.set(row.id,row.expiresAt);mpScheduleExpiry();
+  }
+  function mpScheduleExpiry() {
+    clearTimeout(mpTimedWake);
+    let next=Infinity;
+    for(const at of mpTimedRows.values())next=Math.min(next,at);
+    if(Number.isFinite(next))mpTimedWake=setTimeout(mpExpireVisible,Math.max(0,next-Date.now()));
+  }
+  function mpExpireVisible() {
+    const now=Date.now(), gone=[...mpTimedRows].filter(([,at])=>at<=now);
+    if(gone.length){
+      const list=Le(), mark=mpCaptureTranscriptPosition(list?.querySelector('.chat-msg[data-id="'+CSS.escape(gone[0][0])+'"]'));
+      for(const [id] of gone)Ze(id);
+      if(list)mpGroupMsgs(list,window.MPDM?.target?.());
+      mpRestoreTranscriptPosition(mark);
+      qe();
+    }
+    mpScheduleExpiry();
+  }
+  addEventListener("pageshow",mpExpireVisible);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)mpExpireVisible();});
   function Fe(e, t, place) {
     if (e && e.id && !e.deleted && !u[e.id]) {
+      const ephemeral=e.expiresAt!=null;
+      if(ephemeral&&!window.MPChatCommands?.live(e))return;
+      if(ephemeral)mpTrackExpiry(e);
       ((u[e.id] = !0), (De[e.id] = e));
       for (var n = 0; n < Ue.length; n++)
         if (Ue[n] && Ue[n].id === e.id) {
@@ -7104,8 +7235,8 @@
           o.classList.contains("mine"))
         ) {
           var i = document.createElement("div");
-          var gC = !e.media && mpGifEl(e.text);
-          var linkMine = !gC && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews, !!(e.threadId || e.private || e.to));
+          var gC = !ephemeral && !e.media && mpGifEl(e.text);
+          var linkMine = !ephemeral && !gC && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews, !!(e.threadId || e.private || e.to));
           var l = gC ? "" : linkMine ? linkMine.text : e.text;
           i.className = "chat-bubble" + (e.media ? " chat-bubble-media" : "");
           var c = gC || He(e.media),
@@ -7113,7 +7244,7 @@
           cP && !l && !linkMine ? ((i.className = "chat-bubble chat-photo-only"), i.appendChild(cP)) : !cP && c && i.appendChild(c);
           if (l) {
             var d = document.createElement("div");
-            ((d.className = "chat-text"), (d.innerHTML = _e(l)), i.appendChild(d));
+            ((d.className = "chat-text"), (d.innerHTML = ephemeral ? plainChatText(l) : _e(l)), i.appendChild(d));
           }
           if (linkMine) { if (!l && (!e.media || cP)) i.classList.add("chat-link-only"); linkMine.cards.forEach(function (card) { i.appendChild(mpChatLinkCard(card)); }); }
           F(e.user) && Z(i); V(e.user) && W(i);
@@ -7121,7 +7252,7 @@
             ((i.className = "chat-bubble"), o.classList.add("chat-photo-text"));
             var cW = document.createElement("div");
             ((cW.className = "chat-photo-col"), cW.appendChild(cP), cW.appendChild(i), mpMineMain(o, e).appendChild(cW));
-          } else (!e.media && (!linkMine || mpMusicRef(e.text)) && mpNowListening(i, e.text, e.user, o), mpGlobeEmbed(i, e.text), mpMineMain(o, e).appendChild(i));
+          } else (!ephemeral && !e.media && (!linkMine || mpMusicRef(e.text)) && mpNowListening(i, e.text, e.user, o), !ephemeral && mpGlobeEmbed(i, e.text), mpMineMain(o, e).appendChild(i));
           var f = J(e.user, e.avatar, "sm", void 0 !== e.av ? e.av : X()),
             g = _(e);
           (g && f.insertAdjacentHTML("beforeend", g), ee(f, e.user, true), o.appendChild(f));
@@ -7152,8 +7283,8 @@
             C.appendChild(E),
             w.appendChild(C));
           var k = document.createElement("div");
-          var gL = !e.media && mpGifEl(e.text);
-          var linkPeer = !gL && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews, !!(e.threadId || e.private || e.to));
+          var gL = !ephemeral && !e.media && mpGifEl(e.text);
+          var linkPeer = !ephemeral && !gL && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews, !!(e.threadId || e.private || e.to));
           var S = gL ? "" : linkPeer ? linkPeer.text : e.text;
           k.className = "chat-bubble" + (e.media ? " chat-bubble-media" : "");
           var L = gL || He(e.media),
@@ -7162,11 +7293,11 @@
           LP && (S || linkPeer) && ((k.className = "chat-bubble"), o.classList.add("chat-photo-text"), w.appendChild(LP));
           if (S) {
             var M = document.createElement("div");
-            ((M.className = "chat-text"), (M.innerHTML = _e(S)), k.appendChild(M));
+            ((M.className = "chat-text"), (M.innerHTML = ephemeral ? plainChatText(S) : _e(S)), k.appendChild(M));
           }
           if (linkPeer) { if (!S && (!e.media || LP)) k.classList.add("chat-link-only"); linkPeer.cards.forEach(function (card) { k.appendChild(mpChatLinkCard(card)); }); }
           F(e.user) && Z(k); V(e.user) && W(k);
-          (!e.media && (!linkPeer || mpMusicRef(e.text)) && mpNowListening(k, e.text, e.user, o), mpGlobeEmbed(k, e.text), w.appendChild(k), o.appendChild(w));
+          (!ephemeral && !e.media && (!linkPeer || mpMusicRef(e.text)) && mpNowListening(k, e.text, e.user, o), !ephemeral && mpGlobeEmbed(k, e.text), w.appendChild(k), o.appendChild(w));
         }
         if(e.replyTo) mpPlaceReply(o, e);
         if (
@@ -7388,7 +7519,7 @@
     var base='.chat-msg[data-dm="' + CSS.escape(id) + '"][data-id]';
     var current = Array.from(bx.querySelectorAll(base));
     var known = new Set(current.map(function (node) { return node.dataset.id; }));
-    var sorted = (list || []).filter(function (m) { return m?.id && !m.deleted && !mpDeletedChatIds.has(String(m.id)); }).sort(function (x,y) { return (x.ts||0)-(y.ts||0); });
+    var sorted = (list || []).filter(function (m) { return m?.id && !m.deleted && (m.expiresAt==null||window.MPChatCommands?.live(m)) && !mpDeletedChatIds.has(String(m.id)); }).sort(function (x,y) { return (x.ts||0)-(y.ts||0); });
     if (snapshot) {
       sorted = mpStageOlderDM(id,sorted,current,known);
       if (mpDMOlderHistory.get(id)?.size === 0) mpDMOlderHistory.delete(id);
@@ -7478,7 +7609,9 @@
   }
   function Ze(e) {
     var key=String(e);
+    if(mpTimedRows.delete(key))mpScheduleExpiry();
     mpDeletedChatIds.add(key);
+    Ue=Ue.filter(row=>row?.id!==key);
     if (mpDeletedChatIds.size>512) mpDeletedChatIds.delete(mpDeletedChatIds.values().next().value);
     mpDMOlderHistory.forEach(function (rows) { rows.delete(key); });
     var t = c.querySelector('.chat-msg[data-id="' + CSS.escape(e) + '"]');
@@ -7762,7 +7895,7 @@
         p = new WebSocket(
           (function (t) {
             return (
-              e.replace(/^http/, "ws") + "/api/ws" + (t ? "?ticket=" + encodeURIComponent(t) : "")
+              e.replace(/^http/, "ws") + "/api/ws?disappearing=1" + (t ? "&ticket=" + encodeURIComponent(t) : "")
             );
           })(t),
         );
@@ -8041,7 +8174,7 @@
   function ut() {
     if (catchUpRequest) return catchUpRequest;
     var token = d;
-    catchUpRequest = E("/api/messages?since=" + Math.max(0, m - 1500) + "&limit=200")
+    catchUpRequest = E("/api/messages?disappearing=1&since=" + Math.max(0, m - 1500) + "&limit=200")
       .then(function (e) {
         if (token !== d) return;
         if (e && e.badges) for (var t in e.badges) T[t] = e.badges[t];
@@ -10460,7 +10593,7 @@
   function bootPrefetch() {
     if (!d || (p && p.readyState <= 1)) return;
     var b = { at: Date.now(), tok: d };
-    b.msgs = E("/api/messages?limit=200&_=" + Date.now());
+    b.msgs = E("/api/messages?disappearing=1&limit=200&_=" + Date.now());
     b.ticket = E("/api/ws-ticket", { method: "POST", body: {} });
     b.msgs.catch(function () {});
     b.ticket.catch(function () {});
