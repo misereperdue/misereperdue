@@ -12,10 +12,19 @@ async function exam(browser, base, theme, width){
  const context=await browser.newContext({...pw.devices['iPhone 13'], viewport:{width,height:844},colorScheme:theme,serviceWorkers:'block'});
  const posts=[], errors=[], sent={}, past={id:'past-expired',user:member.username,text:'Older timed content',ts:Date.now()-once-1000,expiresAt:Date.now()-1000};
  past.expiresAt=past.ts+once;
- let malformed=true, now; const asks=[];
+ let malformed=true, now; const asks=[], imageRequests=[], imageHistory=[];
+ const visual={url:'https://cdn.marvel.com/fixture/iron-man.png',sourceUrl:'https://www.marvel.com/characters/iron-man',title:'Iron Man'};
+ const broken={url:'https://cdn.marvel.com/fixture/unavailable.png',sourceUrl:'https://www.marvel.com/characters/iron-man',title:'Unavailable picture'};
+ const visualBad={...visual,url:'https://unknown-image-host.invalid/test.png'};
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAGAAAABICAIAAACGBWc0AAABVklEQVR4nO3QwRGCMBBGYTuxEwuwBPvQVujIi3XYgmeZgUGHgZCQZPcH3szLMcnud2qebwp0cp9APIAAAggggIQDCCCAAAJoqs/rMRdAIR1jI0WgRR1LIzmgSB0zIy2gJB0bI4AAAggggAACaJ9A58sNoFmaLi2gVKOqNKJA8Ua1aXSBYowMaKSBwkY2NOpAtVukOS5QJM0RgZJoeqDrvelyn16NZgz0n/s+CjQhoH1gZdLEAm0Oq52zCM0aIFmsYaqCNLlA7lijGYrTlAQyw5r8sRJND9Se4kZlsQLvV6X5AQ3Vk0rFWnzNgGYCyEZqDivyrhlNCMhMKiljmiggESkXmjQgLylHmpVAZlLuNLlA9aTcUQoDFZRy56gLlCPlDmEKlCTlTuAJFJZyX14IaCTlvrYu0OYCCCCAAAJIOIAAAggggIQDCCCAAAJIOIAAAggggIT7AszfcrbghaidAAAAAElFTkSuQmCC','base64');
  try{
   await context.route(/^https:/,async route=>{
    const req=route.request(),u=new URL(req.url());
+   if(u.hostname==='cdn.marvel.com'||u.hostname==='unknown-image-host.invalid'){
+    imageRequests.push(req.url());
+    if(req.url()===visual.url)return route.fulfill({contentType:'image/png',body:png});
+    return route.fulfill({status:404,body:'Fixture image not available'});
+   }
    if(u.hostname==='itunes.apple.com')return route.fulfill({json:{results:[
     {trackName:'Fixture Song',artistName:'Fixture Artist',trackId:111,trackViewUrl:'https://music.apple.com/ca/album/fixture/111?i=111'}
    ]},headers:{'access-control-allow-origin':'*'}});
@@ -27,6 +36,12 @@ async function exam(browser, base, theme, width){
     posts.push({path:u.pathname,body:req.postDataJSON()});
     if(u.pathname==='/api/grim/dm'){
      const text=req.postDataJSON().message;
+     const image=text==='Show me a picture of Iron Man'?visual:text==='Show me a picture of an unsafe host'?visualBad:
+       text==='Show me a picture with a missing thumbnail'?broken:null;
+     if(image){
+      const turn={id:'grim-img-'+posts.length,ts:Date.now(),message:text,reply:'Picture result for this request.',image};
+      imageHistory.push(turn);return ok({ok:true,...turn});
+     }
      return ok({ok:true,id:'grim-plain-'+posts.length,ts:Date.now(),reply:text.startsWith('https://')?'A private music answer.':'A private slash answer.'});
     }
     if(u.pathname.endsWith('/ask-grim')){
@@ -44,14 +59,14 @@ async function exam(browser, base, theme, width){
      assert.equal(req.headers().authorization,'Bearer fixture-only');
      if(u.pathname.includes('fixture-solo')&&malformed){malformed=false;return ok({ok:true,message:{...d,expiresAt:0}});}
      now=ts;sent[u.pathname]=d;
-     if(u.pathname.includes('/grim/'))return ok({ok:true,...d,reply:'A timed Grim answer.'});
+     if(u.pathname.includes('/grim/'))return ok({ok:true,...d,reply:'A timed Grim answer.',image:visual});
      return ok({ok:true,message:d});
     }
    }
    if(u.pathname==='/api/chat/ask-grim'&&req.method()==='GET')return ok({ok:true,askGrimV1:{dm:true,group:true,globe:true}});
    if(u.pathname==='/api/chat/disappearing'&&req.method()==='GET')return ok(capability);
    if(u.pathname==='/api/grim/dm'&&req.method()==='GET')return ok({available:true,memory:true});
-   if(u.pathname==='/api/grim/dm/history'){assert.equal(u.searchParams.get('disappearing'),'1');return ok({turns:[{...past,message:past.text,reply:'An expired Grim answer.'}]});}
+   if(u.pathname==='/api/grim/dm/history'){assert.equal(u.searchParams.get('disappearing'),'1');return ok({turns:[{...past,message:past.text,reply:'An expired Grim answer.'},...imageHistory]});}
    if(u.pathname.endsWith('/read'))assert.equal(u.searchParams.get('disappearing'),'1');
    if(u.pathname==='/api/dms')return ok({ok:true,threads});
    if(u.pathname.startsWith('/api/dms/')&&u.pathname.endsWith('/messages')){assert.equal(u.searchParams.get('disappearing'),'1');return ok({ok:true,thread:threads.find(t=>u.pathname.includes(t.id)),messages:[past]});}
@@ -210,7 +225,10 @@ async function exam(browser, base, theme, width){
    // Move the clock to the precise server deadline without waiting a day.
    await p.evaluate(t=>jumpToTime(t),now+once);
    await message.waitFor({state:'detached'});
-   if(lane==='grim')assert.equal(await p.getByText('A timed Grim answer.',{exact:true}).count(),0);
+   if(lane==='grim'){
+    assert.equal(await p.getByText('A timed Grim answer.',{exact:true}).count(),0);
+    assert.deepEqual(imageRequests,[],'timed turns cannot become image requests');
+   }
    await p.evaluate(()=>jumpToTime(0));
    inSoloTimed=false;
    const slash=lane+' question?', submit=async value=>{
@@ -229,6 +247,28 @@ async function exam(browser, base, theme, width){
     await p.getByText('A private music answer.',{exact:true}).waitFor();
     assert.equal(posts.at(-1).path,'/api/grim/dm');
     assert.match(posts.at(-1).body.message,/^https:\/\/music\.apple\.com\//);
+    await submit('Show me a picture of Iron Man');
+    const card=p.locator('.grim-dm-image-card').filter({has:p.getByRole('img',{name:'Iron Man'})});
+    await card.waitFor();
+    assert.equal(await card.getAttribute('href'),visual.sourceUrl);
+    const image=card.getByRole('img',{name:'Iron Man'});
+    assert.equal(await image.getAttribute('referrerpolicy'),'no-referrer');
+    await image.evaluate(el=>el.decode());
+    if(process.env.MP_TEST_ARTIFACTS)await card.screenshot({path:path.join(process.env.MP_TEST_ARTIFACTS,engine+'-'+theme+'-image.png')});
+    await submit('Show me a picture of an unsafe host');
+    await p.getByText('Picture result for this request.',{exact:true}).nth(1).waitFor();
+    assert.equal(await p.locator('.grim-dm-image-card').count(),1);
+    assert.ok(!imageRequests.includes(visualBad.url));
+    await submit('Show me a picture with a missing thumbnail');
+    await p.locator('.grim-dm-image-card img[alt="Unavailable picture"]',{}).evaluate(el=>el.loading='eager');
+    await p.locator('.grim-dm-image-fallback:not([hidden])').waitFor();
+    await p.getByRole('button',{name:'Back to Chats'}).tap();
+    await p.locator('.dmx-inbox:not([inert])').waitFor();
+    await p.reload();
+    await p.locator(open).tap();
+    await card.waitFor();
+    await p.locator('.grim-dm-image-card').last().scrollIntoViewIfNeeded();
+    await p.locator('.grim-dm-image-fallback:not([hidden])').waitFor();
    }else{
     const typing=p.locator('.chat-typing-msg[aria-label="@grim is typing"]');
     let record=asks.at(-1);
