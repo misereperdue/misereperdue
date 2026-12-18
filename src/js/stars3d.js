@@ -98,7 +98,7 @@ var MPStars3D = (function () {
         } catch (e) {
           return fallback();
         }
-        renderer.setPixelRatio(still ? dpr : Math.min(dpr, 3));
+        renderer.setPixelRatio(still ? dpr : Math.min(dpr, 2));
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = still ? 1.1 : 1.06;
         renderer.outputColorSpace = THREE.SRGBColorSpace;

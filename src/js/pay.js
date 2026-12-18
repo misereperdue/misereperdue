@@ -410,7 +410,7 @@
   // for visible checkout content; WebGL never blocks quotes or payment controls.
   function checkoutModels(body) {
     var active={}, dead=false;
-    var specs={vip:["MPVip3D","vip3d.js?v=23"],mask:["MPMask3D","mask3d.js?v=12"],stars:["MPStars3D","stars3d.js?v=24"]};
+    var specs={vip:["MPVip3D","vip3d.js?v=23"],mask:["MPMask3D","mask3d.js?v=12"],stars:["MPStars3D","stars3d.js?v=25"]};
     function enqueue(entry, spec) {
       function fail() {
         if (dead || entry.closed || entry.el.hasAttribute("data-checkout-model-ready")) return;
