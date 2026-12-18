@@ -11,7 +11,7 @@ const msg={id:'one',user:peer.username,text:'A seeded message',ts:Date.now()-100
  try{
   const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},serviceWorkers:'block'});
   const packets=[];let remote;
-  await c.addInitScript(()=>{localStorage.setItem('chat_token','fixture');sessionStorage.setItem('mp-splash-shown','1');sessionStorage.setItem('rc_later','1');});
+  await c.addInitScript(()=>{localStorage.setItem('chat_token','fixture');sessionStorage.setItem('mp-splash-shown','1');sessionStorage.setItem('rc_later','1');localStorage.setItem('mp-inbox-actions-v1:id:1',JSON.stringify({pins:['fixture-room']}));});
   await c.routeWebSocket(/api\.misereperdue\.com/,ws=>{
    remote=ws;ws.onMessage(raw=>packets.push(JSON.parse(raw)));
    setTimeout(()=>ws.send(JSON.stringify({t:'hello',you:me,messages:[msg],online:2,caps:{dm:1}})),30);
@@ -30,6 +30,11 @@ const msg={id:'one',user:peer.username,text:'A seeded message',ts:Date.now()-100
    return send({ok:true,ticket:'fixture',users:[me,peer],threads:[],posts:[],messages:[]});
   });
   const p=await c.newPage();await p.goto(origin+'/#journal');
+  await p.locator('.dmx-pinned-tile[data-open="fixture-room"]').waitFor();
+  for(let i=0;i<40&&!packets.some(x=>x.t==="chat_view"&&x.lane==="inbox");i++)await p.waitForTimeout(50);
+  assert.deepEqual(packets.find(x=>x.t==="chat_view"&&x.lane==="inbox")?.pins,["fixture-room"],"socket subscribes only to pinned chats");
+  remote.send(JSON.stringify({t:"dm_pin_typing",threadId:"fixture-room",user:peer.username}));
+  await p.locator(".dmx-pinned-tile[data-open=fixture-room] .dmx-pinned-typing").waitFor();
   await p.locator('.dmx-globe-row').tap();
   const chat=p.locator('#chat.dmx-room'),input=chat.locator('textarea');await chat.waitFor();
   const typing=()=>packets.filter(x=>x.t==='typing');

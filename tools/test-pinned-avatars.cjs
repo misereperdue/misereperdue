@@ -9,7 +9,7 @@ const page = `<!doctype html><html data-theme="dark"><meta charset="utf-8"><meta
 <script>
 const now = Date.now(), me = {username:'tester',numId:7};
 function thread(id, user, text, unread, offset, group) {
-  return {id, kind:group?'group':'dm', title:group?'Group chat':'', unread, members:[me,{username:id},...(group?[{username:'member'}]:[])],
+  return {id:'fixture-'+id, kind:group?'group':'dm', title:group?'Group chat':'', unread, members:[me,{username:id},...(group?[{username:'member'}]:[])],
     last:{user,text,ts:now-offset},lastTs:now-offset};
 }
 const threads = [
@@ -30,6 +30,7 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
 };
 </script><script src="/js/default-avatar.js"></script><script src="/js/dms.js"></script></body>`;
 (async()=>{
+  if (process.env.MP_SHOTS) fs.mkdirSync(process.env.MP_SHOTS,{recursive:true});
   const mime={'.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};
   const server=http.createServer((req,res)=>{
     const url=new URL(req.url,'http://localhost');
@@ -47,7 +48,7 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       const p=await context.newPage();
       p.on("pageerror",e=>console.error(e.message));
       await p.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
-      const pin=id=>p.locator('.dmx-pinned-grid .dmx-pinned-tile[data-open="'+id+'"]');
+      const pin=id=>p.locator('.dmx-pinned-grid .dmx-pinned-tile[data-open="fixture-'+id+'"]');
       const amy=pin('amy');
       await amy.waitFor({timeout:10000});
       await p.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
@@ -68,7 +69,39 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       await amy.waitFor();
       const preview=amy.locator('.dmx-pinned-preview');
       assert.equal(await preview.textContent(),'let us meet…');
-      assert.match(await amy.getAttribute('aria-label'),/amy, 2 unread/);
+      assert.ok((await preview.boundingBox()).height >= 25,'preview is slightly taller and easier to read');
+      await p.emulateMedia({reducedMotion:'no-preference'});
+      await p.evaluate(packet => document.dispatchEvent(new CustomEvent("mp-dm",{detail:packet})), {t:"dm_pin_typing",threadId:"fixture-amy",user:"intruder"});
+      assert.equal(await amy.locator(".dmx-pinned-typing").count(),0,"an unknown member never paints typing");
+      const notify = (type, tid, user) => p.evaluate(detail => document.dispatchEvent(new CustomEvent("mp-dm",{detail})), {t:type,threadId:tid,user});
+      await notify("dm_pin_typing","fixture-amy","amy");
+      const typing = amy.locator(".dmx-pinned-typing");
+      await typing.waitFor();
+      assert.match(await amy.getAttribute("aria-label"),/amy is typing/);
+      await typing.evaluate(node => node.dataset.reused = "yes");
+      await notify("dm_pin_typing","fixture-amy","amy");
+      assert.equal(await typing.getAttribute("data-reused"),"yes","typing heartbeats do not restart the bubble");
+      const end = await p.evaluate(() => {
+        const tile = document.querySelector('.dmx-pinned-tile[data-open=fixture-amy]');
+        const seen=[], animate=Element.prototype.animate;
+        Element.prototype.animate=function(...args){
+          const a=animate.apply(this,args);
+          if(this.matches(".dmx-pinned-typing"))seen.push(a);
+          return a;
+        };
+        document.dispatchEvent(new CustomEvent("mp-dm",{detail:{t:"dm_msg",threadId:"fixture-amy",m:{id:"typing-reply",user:"amy",ts:Date.now()+5000,text:"The actual reply"}}}));
+        return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
+          Element.prototype.animate=animate;
+          resolve({exit:seen.some(a=>a.id==="dm-pin-bubble-out"),
+            stable:tile===document.querySelector('.dmx-pinned-tile[data-open=fixture-amy]')});
+        })));
+      });
+      assert.deepEqual(end,{exit:true,stable:true},"typing animates out on the same pinned avatar");
+      await typing.waitFor({state:"detached"});
+      await preview.filter({hasText:"The actual reply"}).waitFor();
+      assert.match(await amy.getAttribute("aria-label"),/amy, 3 unread/);
+      await p.emulateMedia({reducedMotion:'reduce'});
+
       assert.equal(await pin('brad').locator('.dmx-pinned-preview').count(),0,'an outgoing message never produces a preview');
       assert.equal(await pin('casey').locator('.dmx-pinned-preview').count(),0,'an opened message never produces a preview');
       assert.equal(await pin('group').locator('.dmx-pinned-preview').textContent(),'another group message');
@@ -96,7 +129,7 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       assert.ok(second.x-first.x<105,'pin columns stay grouped on the left');
       const bubble=await preview.boundingBox();
       assert.ok(bubble.y<icon.y && bubble.y+bubble.height>icon.y,'preview overlaps the upper edge of its avatar');
-      assert.equal(await p.locator('[data-open="dan"] .dmx-row-m small').textContent(),'regular row stays');
+      assert.equal(await p.locator('[data-open="fixture-dan"] .dmx-row-m small').textContent(),'regular row stays');
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,'no horizontal overflow');
       if(process.env.MP_SHOTS)await p.locator('.dmx-inbox-rows').screenshot({path:path.join(process.env.MP_SHOTS,theme+'-pinned.png')});
       await amy.focus();
@@ -112,15 +145,15 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       const controls=await actions.locator('button').evaluateAll(nodes=>nodes.map(n=>({text:n.textContent,svg:n.querySelector('svg')?.getAttribute('aria-hidden')})));
       assert.deepEqual(controls,[{text:'',svg:'true'},{text:'',svg:'true'}],'visible icons retain their accessible button names');
       await unpin.tap();
-      await p.locator('.dmx-inbox-rows > .dmx-row-shell [data-open="amy"]').waitFor();
+      await p.locator('.dmx-inbox-rows > .dmx-row-shell [data-open="fixture-amy"]').waitFor();
       assert.equal(await amy.count(),0);
-      const restored=p.locator('.dmx-inbox-rows > .dmx-row-shell [data-open="amy"]');
+      const restored=p.locator('.dmx-inbox-rows > .dmx-row-shell [data-open="fixture-amy"]');
       await restored.focus();
       await restored.press('Shift+F10');
       assert.equal(await p.getByRole('button',{name:'Pin',exact:true}).locator('svg[data-dmx-glyph=pin] path[fill=currentColor]').count(),1,'regular Inbox also uses the solid pin');
       await p.keyboard.press('Escape');
       await pin('brad').tap();
-      await p.waitForFunction(()=>window.MPDM.target()==='brad');
+      await p.waitForFunction(()=>window.MPDM.target()==='fixture-brad');
       const bell=p.getByRole('button',{name:'Chat notifications off for 30 minutes'});
       await bell.waitFor();
       assert.equal(await bell.locator('.dmx-notify-duration g').textContent(),'30m','timed mute duration stays visible');
