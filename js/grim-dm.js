@@ -294,6 +294,7 @@ SOFTWARE.
       pending.remove();
       paintTurn(current,turn);
       if(atEnd)scroll();
+      return true;
     }catch(error){
       if(!stillHere())return;
       pending.remove();if(!timed)restore(draft);
@@ -311,6 +312,16 @@ SOFTWARE.
       }
     }
   }
+  async function sendMusicLink(text){
+    let url;
+    try{url=new URL(text);}catch{throw Error("Couldn’t open that Apple Music link.");}
+    if(url.protocol!=="https:"||url.hostname!=="music.apple.com"||url.port||url.username||url.password)
+      throw Error("Only Apple Music links can be sent here.");
+    if(!active()||!view||view.request)throw Error("Grim is already replying or this chat changed.");
+    const sent=await send({value:""},()=>{},()=>{}, {message:url.href});
+    if(!sent)throw Error("Grim couldn’t read that link. Try again.");
+    return true;
+  }
   function resetIfChanged(){
     if(session===bearer())return;
     session='';archive=[];clearTimeout(expiryTimer);historyGeneration=null;closeView();
@@ -319,6 +330,6 @@ SOFTWARE.
   document.addEventListener('mp-auth',resetIfChanged);
   addEventListener('storage',e=>{if(e.key==='chat_token')resetIfChanged();});
   document.addEventListener('mp-chat-view-change',()=>{if(!active())closeView();});
-  window.MPGrimDM={makeTile,available,mount,send,clearHistory,canClearHistory:()=>clearHistoryReady};
+  window.MPGrimDM={makeTile,available,mount,send,sendMusicLink,clearHistory,canClearHistory:()=>clearHistoryReady};
   document.dispatchEvent(new Event('mp-grim-dm-ready'));
 })();

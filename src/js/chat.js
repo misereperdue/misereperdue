@@ -2195,6 +2195,7 @@
     mpGlobeXReturn = null;
     if (mpGlobeAuth) mpGlobeAuth.sheet.close(true);
     mpInitialHistoryReady = false; mpChatReplyEnabled = false;
+    mpGrimAsks?.clear();mpGrimTyping?.clear();clearTimeout(mpGrimAskWake);
     if (mpComposerViewport) { mpComposerViewport.abort(); mpComposerViewport = null; }
     (mt(),
       (s = null),
@@ -2783,9 +2784,10 @@
     var commandHint=document.createElement("div");
     commandHint.className="chat-command-hint";
     commandHint.hidden=true;
-    commandHint.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></svg><span data-command-music><b>+</b> music,</span><span><b>&gt;</b> disappearing</span>';
+    commandHint.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></svg><span data-command-music><b>+</b> music<span data-command-comma>,</span></span><span data-command-disappearing><b>&gt;</b> disappearing</span>';
     n.appendChild(commandHint);
-    const commandMusic=commandHint.querySelector("[data-command-music]");
+    const commandComma=commandHint.querySelector("[data-command-comma]"),
+      commandDisappearing=commandHint.querySelector("[data-command-disappearing]");
     let commandKeyboard=false, commandPending=null;
     function commandLane(){
       if(composerLane==="globe"||composerLane==="grim")return composerLane;
@@ -2795,7 +2797,7 @@
     }
     function commandApi(path, options){return E(path,{...options, quiet:true});}
     function setCommandHint(visible, lane){
-      if(visible&&commandMusic.hidden!==(lane==="grim"))commandMusic.hidden=lane==="grim";
+      if(visible)commandComma.hidden=commandDisappearing.hidden=lane==="grim";
       if(visible===!commandHint.hidden)return;
       const atEdge=composerVisible()&&Se();
       if(mpKeyboardHistory&&atEdge)mpKeepKeyboardHistoryAtEnd();
@@ -2811,6 +2813,7 @@
       commandKeyboard=open;
       const commands=window.MPChatCommands, lane=commandLane(), before=composerLane, token=d;
       if(!open||!commands||!lane||!token){setCommandHint(false);return;}
+      if(lane==="grim"){setCommandHint(true,lane);return;}
       commands.capability(commandApi,token).then(caps=>{
         if(a.isConnected&&commandKeyboard&&composerLane===before&&d===token)
           setCommandHint(caps?.[lane]===true,lane);
@@ -3006,13 +3009,13 @@
     function l() {
       switchComposerLane();
       const draft=a.value, commands=window.MPChatCommands;
-      const command=commands?.parse(draft);
-      // A stale/reloading client must never send the timer prefix as permanent text.
-      if(!command&&/^\s*>/.test(draft)){y("Disappearing messages are unavailable right now.");return;}
-      const isGrim=!!window.MPDM?.isGrim?.();
+      const isGrim=!!window.MPDM?.isGrim?.(), allowAsk=!isGrim&&!composerLane.startsWith("whisper:");
+      const command=commands?.parse(draft,{ask:allowAsk});
+      // Never fall through to plain chat while the command module is missing.
+      if(!command&&(/^\s*[>+]/.test(draft)||(allowAsk&&/^\s*\//.test(draft)))){y("Chat commands are unavailable right now.");return;}
       const e=(window.MPChatEmoji?.encode(command?.text??draft) ?? command?.text ?? draft).trim();
       if(command?.action==="music"){
-        if(!commandLane()||isGrim){y("Music isn’t available in this chat.");return;}
+        if(!commandLane()){y("Music isn’t available in this chat.");return;}
         if(H.length||mpReplyDraft){y("Remove attachments or the reply before sharing music.");return;}
         const row=kbRow();
         let menu=row?.querySelector(".chat-plus-menu.is-in");
@@ -3024,9 +3027,22 @@
         if(menu?.classList.contains("chat-pbig")){menu._close?.();menu=null;}
         if(!menu){row?.querySelector(".chat-plus")?.click();menu=row?.querySelector(".chat-plus-menu.is-in");}
         const music=menu?.querySelector('[data-act="music"]');
-        if(!music||music.disabled){y("Couldn’t open the music picker.");return;}
-        menu._mpCommandQuery=command.text;music.click();
+        if(!music||(!isGrim&&music.disabled)){y("Couldn’t open the music picker.");return;}
+        menu._mpCommandQuery=command.text;
+        if(isGrim)mpMorph(menu,"music",menu._close);
+        else music.click();
         a.value="";grow();
+        return;
+      }
+      if(command?.action==="askGrim"){
+        const lane=commandLane(), id=lane==="globe"?null:composerLane.slice(3), token=d, generation=composerEpoch;
+        if(!lane||!token||!s?.username){y("Grim isn’t available in this chat.");return;}
+        if(!e){y("Type a question after /.");return;}
+        if(e.length>500){y("Shorten your question to 500 characters.");return;}
+        if(H.length||mpReplyDraft){y("Remove attachments or the reply before asking Grim.");return;}
+        const live=()=>a.isConnected&&composerVisible()&&composerEpoch===generation&&d===token;
+        const accepted=()=>{if(live()&&a.value===draft){window.MPChatEmoji?.close();a.value="";grow();}};
+        mpAskGrimStart({commands,lane,id,token,text:e,user:s.username,accepted,notice:msg=>{if(live())y(msg);}});
         return;
       }
       if(command?.action==="disappearing"){
@@ -5564,18 +5580,20 @@
   }
   // Capture the picker’s conversation before search/preview animations. Never infer
   // Globe when the original DM disappears, changes, or loses access.
-  function mpShareTarget() {
+  function mpShareTarget(allowGrim) {
     var dm = window.MPDM?.target(), isDM = window.MPDM?.state?.mode === "dms" || c?.classList.contains("dmx-on");
     if (!d || !s?.username || !c?.closest("#journal.on")) return null;
+    if(allowGrim&&window.MPDM?.isGrim?.())return {token:d,user:s.username,grim:true};
     if (isDM || dm) return /^[a-z0-9-]{6,40}$/.test(dm || "") && !window.MPDM?.isRevoked?.(dm)
       ? {token:d, user:s.username, dm:dm} : null;
     return {token:d, user:s.username, to:mpPM.to || null};
   }
   function mpSendPickedShare(target, text, cid) {
-    var current = mpShareTarget();
+    var current = mpShareTarget(target?.grim);
     if (!target || !current || current.token !== target.token || current.user !== target.user ||
-        current.dm !== target.dm || current.to !== target.to)
+        current.dm !== target.dm || current.to !== target.to || current.grim!==target.grim)
       return Promise.reject(new Error("This chat changed. Reopen the picker to send."));
+    if(target.grim)return window.MPGrimDM.sendMusicLink(text);
     var endpoint = target.dm ? "/api/dms/" + encodeURIComponent(target.dm) + "/messages" : "/api/send";
     return E(endpoint, {method:"POST",token:target.token,body:{text:text,cid:cid,to:target.to || void 0}})
       .then(function (r) {
@@ -5639,7 +5657,7 @@
         mpGpBusy = true; snd.disabled = true; row.classList.add("is-gp-sending");
         if (!songDraft.cid) songDraft.cid = "music-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,8);
         mpSendPickedShare(songDraft.target, songDraft.url, songDraft.cid).then(function(sent){
-          if (sent && !songDraft.target.dm && !songDraft.target.to) mpListenFromSong(songDraft.url);
+          if (sent && !songDraft.target.grim && !songDraft.target.dm && !songDraft.target.to) mpListenFromSong(songDraft.url);
           if (mpGpDraft === songDraft) mpGpClearPreview();
         }).catch(function(error){if(mpGpDraft!==songDraft)return;mpGpBusy=false;snd.disabled=false;row.classList.remove("is-gp-sending");mpToast(error.message);});
         return;
@@ -5893,7 +5911,7 @@
   }
   window.mpScrollLockState = function () { return mpLock ? { y: mpLock.y, end: mpLock.end } : null; };
   function mpMorph(m, kind, close) {
-    var shareTarget = mpShareTarget();
+    var shareTarget = mpShareTarget(kind==="music");
     m._launchMotion?.cancel();
     mpGpClearPreview();
     var r0 = m.getBoundingClientRect(), row = m.parentNode, red = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -7192,8 +7210,10 @@
   addEventListener("pageshow",mpExpireVisible);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)mpExpireVisible();});
   function Fe(e, t, place) {
+    if(e?.grimAsk||e?.cid&&mpGrimAsks?.has(e.cid))mpObserveAskRow(e);
     if (e && e.id && !e.deleted && !u[e.id]) {
       const ephemeral=e.expiresAt!=null;
+      const plain=ephemeral||e.grimAsk===true;
       if(ephemeral&&!window.MPChatCommands?.live(e))return;
       if(ephemeral)mpTrackExpiry(e);
       ((u[e.id] = !0), (De[e.id] = e));
@@ -7235,8 +7255,8 @@
           o.classList.contains("mine"))
         ) {
           var i = document.createElement("div");
-          var gC = !ephemeral && !e.media && mpGifEl(e.text);
-          var linkMine = !ephemeral && !gC && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews, !!(e.threadId || e.private || e.to));
+          var gC = !plain && !e.media && mpGifEl(e.text);
+          var linkMine = !plain && !gC && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews, !!(e.threadId || e.private || e.to));
           var l = gC ? "" : linkMine ? linkMine.text : e.text;
           i.className = "chat-bubble" + (e.media ? " chat-bubble-media" : "");
           var c = gC || He(e.media),
@@ -7244,7 +7264,7 @@
           cP && !l && !linkMine ? ((i.className = "chat-bubble chat-photo-only"), i.appendChild(cP)) : !cP && c && i.appendChild(c);
           if (l) {
             var d = document.createElement("div");
-            ((d.className = "chat-text"), (d.innerHTML = ephemeral ? plainChatText(l) : _e(l)), i.appendChild(d));
+            ((d.className = "chat-text"), (d.innerHTML = plain ? plainChatText(l) : _e(l)), i.appendChild(d));
           }
           if (linkMine) { if (!l && (!e.media || cP)) i.classList.add("chat-link-only"); linkMine.cards.forEach(function (card) { i.appendChild(mpChatLinkCard(card)); }); }
           F(e.user) && Z(i); V(e.user) && W(i);
@@ -7252,7 +7272,7 @@
             ((i.className = "chat-bubble"), o.classList.add("chat-photo-text"));
             var cW = document.createElement("div");
             ((cW.className = "chat-photo-col"), cW.appendChild(cP), cW.appendChild(i), mpMineMain(o, e).appendChild(cW));
-          } else (!ephemeral && !e.media && (!linkMine || mpMusicRef(e.text)) && mpNowListening(i, e.text, e.user, o), !ephemeral && mpGlobeEmbed(i, e.text), mpMineMain(o, e).appendChild(i));
+          } else (!plain && !e.media && (!linkMine || mpMusicRef(e.text)) && mpNowListening(i, e.text, e.user, o), !plain && mpGlobeEmbed(i, e.text), mpMineMain(o, e).appendChild(i));
           var f = J(e.user, e.avatar, "sm", void 0 !== e.av ? e.av : X()),
             g = _(e);
           (g && f.insertAdjacentHTML("beforeend", g), ee(f, e.user, true), o.appendChild(f));
@@ -7283,8 +7303,8 @@
             C.appendChild(E),
             w.appendChild(C));
           var k = document.createElement("div");
-          var gL = !ephemeral && !e.media && mpGifEl(e.text);
-          var linkPeer = !ephemeral && !gL && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews, !!(e.threadId || e.private || e.to));
+          var gL = !plain && !e.media && mpGifEl(e.text);
+          var linkPeer = !plain && !gL && !e.poll && mpChatLinks(e.text, e.embed, e._linkPreviews, !!(e.threadId || e.private || e.to));
           var S = gL ? "" : linkPeer ? linkPeer.text : e.text;
           k.className = "chat-bubble" + (e.media ? " chat-bubble-media" : "");
           var L = gL || He(e.media),
@@ -7293,11 +7313,11 @@
           LP && (S || linkPeer) && ((k.className = "chat-bubble"), o.classList.add("chat-photo-text"), w.appendChild(LP));
           if (S) {
             var M = document.createElement("div");
-            ((M.className = "chat-text"), (M.innerHTML = ephemeral ? plainChatText(S) : _e(S)), k.appendChild(M));
+            ((M.className = "chat-text"), (M.innerHTML = plain ? plainChatText(S) : _e(S)), k.appendChild(M));
           }
           if (linkPeer) { if (!S && (!e.media || LP)) k.classList.add("chat-link-only"); linkPeer.cards.forEach(function (card) { k.appendChild(mpChatLinkCard(card)); }); }
           F(e.user) && Z(k); V(e.user) && W(k);
-          (!ephemeral && !e.media && (!linkPeer || mpMusicRef(e.text)) && mpNowListening(k, e.text, e.user, o), !ephemeral && mpGlobeEmbed(k, e.text), w.appendChild(k), o.appendChild(w));
+          (!plain && !e.media && (!linkPeer || mpMusicRef(e.text)) && mpNowListening(k, e.text, e.user, o), !plain && mpGlobeEmbed(k, e.text), w.appendChild(k), o.appendChild(w));
         }
         if(e.replyTo) mpPlaceReply(o, e);
         if (
@@ -7797,6 +7817,131 @@
   // without exhausting the budget and disappearing during a long draft.
   const mpTypingInterval=6100, mpTypingLifetime=7400;
   let mpTypingLane=null, mpTypingCapSocket=null;
+  var mpGrimAsks=new Map(),mpGrimTyping=new Map(),mpGrimAskWake=0;
+  function mpAskGrimCurrent(id,token){
+    return !!token&&d===token&&!mpPM.to&&!!c.closest("#journal.on")&&
+      (id?window.MPDM?.target?.()===id&&!window.MPDM?.isRevoked?.(id):c.classList.contains("dmx-room"));
+  }
+  function mpAskGrimDots(key,lane,active,until){
+    clearTimeout(mpGrimAskWake);
+    if(active){
+      if(mpGrimTyping.size>=64)mpGrimTyping.delete(mpGrimTyping.keys().next().value);
+      const now=Date.now();
+      mpGrimTyping.set(key,{lane,until:Number.isFinite(until)?Math.min(now+60000,until):now+55000});
+    }else mpGrimTyping.delete(key);
+    function tick(){
+      clearTimeout(mpGrimAskWake);
+      let next=Infinity, now=Date.now();
+      for(const [k,typing] of mpGrimTyping){
+        if(typing.until<=now)mpGrimTyping.delete(k);
+        else next=Math.min(next,typing.until);
+      }
+      if(next<Infinity)mpGrimAskWake=setTimeout(tick,Math.max(1,next-now));
+      queueMicrotask(nt);
+    }
+    tick();
+  }
+  function mpReceiveGrimTyping(evt){
+    const id=evt.threadId||null;
+    if(!d||!s||id&&window.MPDM?.isRevoked?.(id)||!/^[a-z0-9_-]{1,80}$/i.test(evt.questionId||"")||typeof evt.active!=="boolean")return;
+    mpAskGrimDots("socket:"+(id||"room")+":"+evt.questionId,id||"room",evt.active,evt.until);
+  }
+  function mpObserveAskRow(row){
+    if(row.grimAsk===true&&row.user?.toLowerCase()==="grim"&&row.replyTo){
+      const id=row.threadId||"room";
+      mpAskGrimDots("socket:"+id+":"+row.replyTo,id,false);
+      for(const rec of mpGrimAsks.values())if(rec.laneKey===id&&rec.questionId===row.replyTo)mpFinishAskGrim(rec);
+    }
+    const rec=mpGrimAsks.get(row.cid);
+    if(rec?.token===d&&rec.laneKey===(row.threadId||"room")&&row.user?.toLowerCase()===rec.user.toLowerCase()){
+      rec.questionId=row.id;rec.accepted?.();rec.accepted=null;
+      if(rec.status==="uncertain"||rec.status==="failed")queueMicrotask(()=>mpPaintAskFailure(rec));
+    }
+  }
+  function mpFinishAskGrim(rec){
+    if(rec.finished)return;
+    rec.finished=true;
+    mpGrimAsks.delete(rec.clientId);
+    mpAskGrimDots("local:"+rec.clientId,rec.laneKey,false);
+    rec.control?.remove();rec.control=null;
+  }
+  function mpPaintAskFailure(rec){
+    if(rec.finished||!mpAskGrimCurrent(rec.id,rec.token)||!rec.questionId)return;
+    const row=c.querySelector('.chat-msg[data-id="'+CSS.escape(rec.questionId)+'"].mine');
+    if(!row)return;
+    rec.control?.remove();
+    const canRetry=rec.status==="uncertain"||rec.canRetry;
+    const note=document.createElement(canRetry?"button":"span");
+    note.className="chat-failed";
+    note.textContent=rec.status==="uncertain"?"Grim delivery unconfirmed · Check again":
+      rec.canRetry?"Grim couldn’t reply · Retry":"Grim couldn’t reply";
+    const pin=Se();
+    if(canRetry){
+      note.type="button";
+      note.addEventListener("mousedown",event=>{if(event.button===0&&mpChatTyping())event.preventDefault();});
+      note.addEventListener("click",event=>{event.stopPropagation();mpRunAskGrim(rec,rec.canRetry);});
+    }
+    (row.querySelector(".chat-msg-main")||row).appendChild(note);rec.control=note;
+    if(pin)Ae(true);
+    else qe();
+  }
+  function mpAskGrimStart(args){
+    let rec=[...mpGrimAsks.values()].find(r=>r.token===args.token&&r.id===args.id&&r.text===args.text);
+    if(!rec){
+      for(const [key,old] of mpGrimAsks)if(old.token!==args.token||!old.running&&Date.now()-old.at>24*3600000)mpGrimAsks.delete(key);
+      if(mpGrimAsks.size>=32){args.notice("Too many unconfirmed Grim questions.");return;}
+      rec={...args,clientId:crypto.randomUUID(),laneKey:args.id||"room",at:Date.now()};
+      mpGrimAsks.set(rec.clientId,rec);
+    }else{rec.accepted=args.accepted;rec.notice=args.notice;}
+    mpRunAskGrim(rec,rec.canRetry);
+  }
+  async function mpRunAskGrim(rec,retry){
+    if(rec.running||rec.finished||!mpAskGrimCurrent(rec.id,rec.token))return;
+    const {commands,lane,id,text,token,clientId,laneKey}=rec;
+    rec.running=true;rec.control?.remove();rec.control=null;
+    const canSend=()=>mpAskGrimCurrent(id,token);
+    const api=(path,opts)=>E(path,{...opts,quiet:true});
+    const onStart=()=>mpAskGrimDots("local:"+clientId,laneKey,true);
+    const valid=row=>typeof row?.id==="string"&&/^[a-z0-9_-]{1,80}$/i.test(row.id)&&typeof row.text==="string"&&Number.isSafeInteger(row.ts)&&
+      (row.threadId==null||row.threadId===id)&&!row.private&&!row.to;
+    const paint=row=>{
+      const message=id?{...row,threadId:id}:row;
+      if(id&&!message.deleted)document.dispatchEvent(new CustomEvent("mp-dm",{detail:{t:"dm_msg",threadId:id,m:message}}));
+      if(canSend())Fe(message);
+    };
+    try{
+      let result=await commands.askGrim({lane,id,text,token,clientId,api,canSend,onStart,retry});
+      // A reload/refresh is not itself permission to rerun the model.
+      for(let poll=0;poll<8&&result?.pending===true&&!rec.finished&&canSend();poll++){
+        await new Promise(resolve=>setTimeout(resolve,1800));
+        if(!rec.finished&&canSend())result=await commands.askGrim({lane,id,text,token,clientId,api,canSend,onStart});
+      }
+      if(rec.finished||token!==d||id&&window.MPDM?.isRevoked?.(id))return;
+      const q=result?.question;
+      if(valid(q)&&q.cid===clientId&&q.user?.toLowerCase()===rec.user.toLowerCase()){
+        rec.questionId=q.id;rec.accepted?.();rec.accepted=null;paint(q);
+      }
+      const reply=result?.reply;
+      if(result?.ok===true&&rec.questionId&&valid(reply)&&reply.replyTo===rec.questionId&&reply.grimAsk===true&&reply.user?.toLowerCase()==="grim"){
+        paint(reply);mpFinishAskGrim(rec);return;
+      }
+      if(rec.questionId){
+        rec.status=result?.pending===true?"uncertain":"failed";rec.canRetry=result?.canRetry===true;
+        mpPaintAskFailure(rec);
+      }else{
+        rec.status="uncertain";
+        rec.notice("Grim couldn’t confirm your question. Try again.");
+      }
+    }catch(error){
+      if(!rec.finished&&token===d){
+        rec.status="uncertain";rec.canRetry=false;
+        if(rec.questionId)mpPaintAskFailure(rec);
+        else rec.notice(/^Grim isn|^Chat changed/.test(error?.message||"")?error.message:"Grim delivery unconfirmed. Try again.");
+      }
+    }finally{
+      rec.running=false;mpAskGrimDots("local:"+clientId,laneKey,false);
+    }
+  }
   function mpCurrentTypingLane() {
     if(!s||document.hidden||mpPM.to||!c.closest("#journal.on"))return null;
     if(c.classList.contains("dmx-room"))return "room";
@@ -7828,6 +7973,10 @@
       var oldHeight = pinned ? root.scrollHeight : 0;
       const lane=mpCurrentTypingLane();
       const names=lane&&lane===mpTypingLane?Object.keys(Ge).filter(name=>!window.mpHide?.is?.(name)).slice(0,3):[];
+      if(lane&&[...mpGrimTyping.values()].some(entry=>entry.lane===lane)&&!names.includes("grim")){
+        if(names.length===3)names.pop();
+        names.push("grim");
+      }
       const rendered=Array.from(e.querySelectorAll(".chat-typing-msg"));
       if(rendered.length===names.length&&rendered.every((row,i)=>row.dataset.user===names[i]))return;
       rendered.forEach(row=>row.remove());
@@ -7940,7 +8089,8 @@
                 Array.isArray(t.messages) && (mpIngestHistory(t.messages), mpInitialHistoryDone(d)),
                 followHello && Ne(!0),
                 window.MPFM && MPFM.setMe(s), mpStatusEmit());
-            } else if ("status" === t.t && t.user) {
+            } else if ("grim_typing" === t.t) mpReceiveGrimTyping(t);
+            else if ("status" === t.t && t.user) {
               /* status (per dc): yours from another device, or anyone's for open profiles / online list */
               if (s && s.username && pwKey(t.user) === pwKey(s.username) && t.status) s.status = t.status;
               mpStatusMap[pwKey(t.user)] = t.status || null;
