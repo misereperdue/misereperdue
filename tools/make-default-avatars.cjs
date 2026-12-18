@@ -19,11 +19,18 @@ function beam(seed){
 }
 const presets=["nocturne","arctic","cirrus","clear","still","drift","lowlight","fog","frost","orbit","black","velvet"];
 if(presets.length!==12)throw new Error("Pass the 12 Beam preset seeds.");
-function render(seed){
+// Shape/position remain the exact Beam presets, with restrained white features.
+function render(seed,index){
   const a=beam(seed);
-  const mouth=a.open?
-    '<path d="M15 '+(19+a.mouth)+'c2 1 4 1 6 0" stroke="'+white+'" fill="none" stroke-linecap="round"/>':
-    '<path d="M13 '+(19+a.mouth)+'a5 1.4 0 0 0 10 0Z" fill="'+white+'"/>';
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><defs><clipPath id="beam"><circle cx="18" cy="18" r="18"/></clipPath></defs><g clip-path="url(#beam)"><rect width="36" height="36" fill="'+ice+'"/><rect width="36" height="36" rx="'+(a.round?36:6)+'" transform="translate('+a.x+' '+a.y+') rotate('+a.shapeAngle+' 18 18) scale('+a.size+')" fill="'+navy+'"/><g transform="translate('+a.faceX+' '+a.faceY+') rotate('+a.faceAngle+' 18 18)" fill="'+white+'">'+mouth+'<rect x="'+(14-a.eyes)+'" y="14" width="1.5" height="2" rx="1"/><rect x="'+(20+a.eyes)+'" y="14" width="1.5" height="2" rx="1"/></g></g></svg>\n';
+  const face=[
+    [5,1.25,0],[4,0,1],[5,1.8,0],[3.5,.95,1],[4,1.4,0],[5,.8,0],
+    [3.5,0,1],[5,1.5,0],[4,1.1,1],[4.75,0,0],[4,1.6,0],[5,.7,1]
+  ][index];
+  const [width,bend,lidded]=face,y=20+a.mouth;
+  const mouth='<path d="M'+(18-width/2)+' '+y+'q'+width/2+' '+(-bend)+' '+width+' 0" stroke="'+white+'" stroke-width=".95" fill="none" stroke-linecap="round"/>';
+  const eye=(x,side)=>lidded
+    ? '<path d="M'+x+' 14.25l1.7 '+(side*.32)+'" fill="none" stroke="'+white+'" stroke-width="1.1" stroke-linecap="round"/>'
+    : '<rect x="'+x+'" y="14" width="1.45" height="1.8" rx=".725"/>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><defs><clipPath id="beam"><circle cx="18" cy="18" r="18"/></clipPath></defs><g clip-path="url(#beam)"><rect width="36" height="36" fill="'+ice+'"/><rect width="36" height="36" rx="'+(a.round?36:6)+'" transform="translate('+a.x+' '+a.y+') rotate('+a.shapeAngle+' 18 18) scale('+a.size+')" fill="'+navy+'"/><g transform="translate('+a.faceX+' '+a.faceY+') rotate('+a.faceAngle+' 18 18)" fill="'+white+'">'+mouth+eye(14-a.eyes,1)+eye(20+a.eyes,-1)+'</g></g></svg>\n';
 }
-presets.forEach((seed,i)=>fs.writeFileSync(path.join(root,"img/default-avatar/beam-"+(i+1)+".svg"),render(seed)));
+presets.forEach((seed,i)=>fs.writeFileSync(path.join(root,"img/default-avatar/beam-"+(i+1)+".svg"),render(seed,i)));

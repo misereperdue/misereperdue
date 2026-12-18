@@ -4,7 +4,7 @@
 // Cache-first for static assets, local launch for the current release, network-first for other pages.
 
 /* P-H1: CACHE derives from a single version constant matching the sw.js ?v= in index.html */
-var SW_VERSION = 1280;
+var SW_VERSION = 1281;
 var CACHE = "mp-shell-v" + SW_VERSION;
 // Emoji images (/emoji/<set>/<key>.svg, Twemoji, see js/emoji.js) live in
 // their own cache: filled on first use (never precached: ~4,000 files), kept
@@ -35,7 +35,7 @@ var SHELL = [
   "/js/social-logos.js?v=3",
   "/js/profile-cards.js?v=107",
   "/js/power-icons.js?v=17",
-  "/js/default-avatar.js?v=1",
+  "/js/default-avatar.js?v=2",
   "/js/chat.js?v=757",
   "/js/chat-pocket.js?v=34",
   "/css/chat-pocket.css?v=20",
@@ -56,18 +56,18 @@ var SHELL = [
   "/img/vip-pass-stage-studio.webp",
   "/img/mask-stage-studio.webp",
   "/img/default-avatar.jpg",
-  "/img/default-avatar/beam-1.svg",
-  "/img/default-avatar/beam-2.svg",
-  "/img/default-avatar/beam-3.svg",
-  "/img/default-avatar/beam-4.svg",
-  "/img/default-avatar/beam-5.svg",
-  "/img/default-avatar/beam-6.svg",
-  "/img/default-avatar/beam-7.svg",
-  "/img/default-avatar/beam-8.svg",
-  "/img/default-avatar/beam-9.svg",
-  "/img/default-avatar/beam-10.svg",
-  "/img/default-avatar/beam-11.svg",
-  "/img/default-avatar/beam-12.svg",
+  "/img/default-avatar/beam-1.svg?v=2",
+  "/img/default-avatar/beam-2.svg?v=2",
+  "/img/default-avatar/beam-3.svg?v=2",
+  "/img/default-avatar/beam-4.svg?v=2",
+  "/img/default-avatar/beam-5.svg?v=2",
+  "/img/default-avatar/beam-6.svg?v=2",
+  "/img/default-avatar/beam-7.svg?v=2",
+  "/img/default-avatar/beam-8.svg?v=2",
+  "/img/default-avatar/beam-9.svg?v=2",
+  "/img/default-avatar/beam-10.svg?v=2",
+  "/img/default-avatar/beam-11.svg?v=2",
+  "/img/default-avatar/beam-12.svg?v=2",
   "/img/app-icon-tint-192.png?v=23",
   "/img/app-icon-tint-512.png?v=23",
   "/img/app-icon-tint-maskable-512.png?v=23",
