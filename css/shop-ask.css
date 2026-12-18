@@ -125,5 +125,6 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 /* Frameless Shop chat: the bubbles supply the visual grouping. */
 #mp-shop-ask .mp-ap-surface{background:none;box-shadow:none;border:0;padding:7px 0 8px}
 #mp-shop-ask .mp-ap-chat{margin-inline:5px}
+#shop-grid>.st-install:not([hidden])+#mp-shop-ask{margin-block-start:calc(-1 * var(--s-3,12px))}
 
 #mp-shop-ask .mp-ap-credit{justify-self:end;margin:-3px 2px 0 0;color:var(--muted);font:600 10px/1.2 ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;white-space:nowrap}
