@@ -144,7 +144,8 @@ var MPVip3D=(function(){
      const p=m.pbrMetallicRoughness,c=p.baseColorFactor;
      // Satin-machined trim: soften specular hot spots without changing either marked face.
      const rim=m.name==="Polished edge",face=m.name==="Graphite satin";
-     return new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(rim?.65:1),metalness:rim?.53:p.metallicFactor,roughness:rim?.61:face?p.roughnessFactor*255/238:p.roughnessFactor,roughnessMap:face?fingerFinish(T):null,envMapIntensity:rim?.63:face?1.42:1.07,side:T.FrontSide});
+     if(rim)return new T.MeshPhysicalMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(.66),metalness:.43,roughness:.69,specularIntensity:.36,envMapIntensity:.74,emissive:new T.Color(.008,.010,.013),side:T.FrontSide});
+     return new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]),metalness:p.metallicFactor,roughness:face?p.roughnessFactor*255/238:p.roughnessFactor,roughnessMap:face?fingerFinish(T):null,envMapIntensity:face?1.42:1.07,side:T.FrontSide});
    });
    function node(i){
      const d=j.nodes[i],o=new T.Group();o.name=d.name||"";
@@ -210,13 +211,13 @@ var MPVip3D=(function(){
       renderer.domElement.dataset.vipCanvas="";
       Object.assign(renderer.domElement.style,{position:"absolute",inset:"0",touchAction:"pan-y",visibility:"hidden"});
       const camera=new T.PerspectiveCamera(38,1,.1,100);scene=new T.Scene();scene.add(card);
-      const pm=new T.PMREMGenerator(renderer),room=studio.overheadRoom(new R.RoomEnvironment());
+      const pm=new T.PMREMGenerator(renderer),room=studio.overheadRoom(new R.RoomEnvironment(),"satin-metal");
       env=pm.fromScene(room,.04);room.dispose?.();pm.dispose();scene.environment=env.texture;
       // Fixed overhead key; two quiet bounces keep the engraving legible on either face.
-      const key=new T.DirectionalLight(0xfff0e4,2.6),fill=new T.DirectionalLight(0xe1edff,.76);
-      const returnFill=new T.DirectionalLight(0xebefff,.84);
+      const key=new T.DirectionalLight(0xfff0e4,2.35),fill=new T.DirectionalLight(0xe1edff,1.31);
+      const returnFill=new T.DirectionalLight(0xebefff,1.36);
       const sky=new T.HemisphereLight(0xe2edff,0x8490ac,.82);
-      key.position.set(0,9,3.2);fill.position.set(0,4.6,6.3);returnFill.position.set(0,5.0,-6.0);
+      key.position.set(0,9,3.2);fill.position.set(0,4.6,6.7);returnFill.position.set(0,5.0,-6.6);
       scene.add(key,fill,returnFill,sky);
       host.appendChild(renderer.domElement);
       const sized=()=>{const w=host.clientWidth||300,h=host.clientHeight||375;camera.aspect=w/h;camera.position.z=Math.max(4.72,4.93/camera.aspect)/(2*Math.tan(19*Math.PI/180));camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.domElement.style.width=w+"px";renderer.domElement.style.height=h+"px";kick();};
