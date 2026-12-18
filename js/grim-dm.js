@@ -43,7 +43,6 @@ SOFTWARE.
         clearHistoryReady=value?.clearHistory===true;
         if(memory!==memoryReady||search!==webSearchReady||automatic!==automaticSearchReady){
           memoryReady=memory;webSearchReady=search;automaticSearchReady=automatic;
-          if(view?.notice)view.notice.textContent=disclosure();
         }
         if(available!==ready){ready=available;document.dispatchEvent(new Event('mp-grim-dm-ready'));}
       });
@@ -208,12 +207,6 @@ SOFTWARE.
       clearTimeout(timeout);if(current.history===controller)current.history=null;
     }
   }
-  function disclosure(){
-    const core=memoryReady
-      ? 'Cloudflare AI uses recent saved messages.'
-      : 'Messages are saved. AI sees only this one.';
-    return core+(automaticSearchReady?'\nExa gets only public search terms.':webSearchReady?'\nExa gets only public /search terms.':'');
-  }
   function mount(root,head,back){
     const key=bearer(), log=root.querySelector('.chat-msgs');
     if(!key||!log||!head)return;
@@ -224,7 +217,7 @@ SOFTWARE.
       '<span class="dmx-head-avatars">'+stamp('grim-dm-header-avatar')+'</span>'+
       '<span class="dmx-head-id"><span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">grim</b></span></span>';
     view={root,head,log,request:null,history:null,rendered:new Map()};
-    view.notice=row(log,'note',disclosure()).querySelector('.chat-text');
+    row(log,'note','Grim is in beta\nand may make mistakes.');
     archive.forEach(turn=>paintTurn(view,turn));
     loadHistory(view,key);
   }

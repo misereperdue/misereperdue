@@ -70,15 +70,16 @@ async function run(browser,url,colorScheme){
   assert.equal(await p.locator('dialog.grim-dm-dialog').count(),0,'Grim uses the regular DM view');
   assert.equal(await p.evaluate(()=>MPDM.target()),null,'AI thread is never a real message target');
   const note=p.locator('.grim-dm-notice'); await note.waitFor();
-  assert.equal(await note.textContent(),'Cloudflare AI uses recent saved messages.\nExa gets only public search terms.');
+  assert.equal(await note.textContent(),'Grim is in beta\nand may make mistakes.');
   await p.setViewportSize({width:320,height:740});
-  const legalLines=await note.locator('.chat-text').evaluate(el=>{
+  const noticeLines=await note.locator('.chat-text').evaluate(el=>{
    const range=document.createRange();
    range.selectNodeContents(el);
    return new Set([...range.getClientRects()].filter(rect=>rect.width>0).map(rect=>rect.top)).size;
   });
-  assert.equal(legalLines,2,'privacy disclosure fits in two visible lines at 320px');
+  assert.equal(noticeLines,2,'beta notice fits in two visible lines at 320px');
   await p.setViewportSize({width:390,height:844});
+  if(process.env.MP_TEST_ARTIFACTS)await note.screenshot({path:path.join(process.env.MP_TEST_ARTIFACTS,'grim-beta-'+colorScheme+'.png')});
   const composerMetrics=()=>p.locator('#chat .chat-inputrow').evaluate(el=>{
     const bounds=selector=>{const b=el.querySelector(selector).getBoundingClientRect();return {left:b.left,width:b.width};};
     return [bounds('.chat-plus'),bounds('.chat-inputbar'),bounds('textarea'),bounds('.chat-send')];
@@ -174,7 +175,7 @@ async function run(browser,url,colorScheme){
   await p.waitForFunction(()=>document.querySelectorAll('.grim-dm-row.mine .mp-ep-art').length===2);
   assert.equal(sends.length,2,'reload restores both types of saved emoji without another AI send');
 
-  assert.match(await note.textContent(),/Exa gets only public search terms/);
+  assert.equal(await note.textContent(),'Grim is in beta\nand may make mistakes.','the beta notice persists after reloading chat history');
   await text.fill('/search penguin exhibit');
   await p.locator('#chat.dmx-grim .chat-send').tap();
   const searchReply=p.getByText('The exhibit is open.',{exact:true});
