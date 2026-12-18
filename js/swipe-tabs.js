@@ -112,12 +112,32 @@
   }
   function animate(el, from, opacity, ms, ease) {
     if (!el.animate) return;
-    var frames = [{translate:from+"px 0",opacity:opacity},{translate:"0px 0",opacity:1}];
+    var frames = [{translate:from+"px 0"},{translate:"0px 0"}];
+    if (opacity !== null) { frames[0].opacity = opacity; frames[1].opacity = 1; }
     var anim = el.animate(frames,{duration:ms,easing:ease || EASE});
     effects.push(anim);
     anim.onfinish = anim.oncancel = function () {
       var i = effects.indexOf(anim); if (i >= 0) effects.splice(i,1);
     };
+    return anim;
+  }
+  var globeFlight = null;
+  function prepareGlobe(p) {
+    if (!p || RM.matches || document.hidden) return null;
+    if (globeFlight?.panel === p) return globeFlight;
+    globeFlight?.finish();
+    // Stage the cheap material before the first visible paint, not partway
+    // through the glide. The original tint, border and shadow never move.
+    p.classList.add("mp-globe-flight");
+    var token = {panel:p,finish:function () {
+      if (globeFlight !== token) return;
+      clearTimeout(token.watch);
+      globeFlight = null;
+      p.classList.remove("mp-globe-flight");
+    }};
+    globeFlight = token;
+    token.watch = setTimeout(token.finish, 550);
+    return token;
   }
   function visibleFeedMovers(body) {
     var v = window.visualViewport, top = (v?.offsetTop || 0) - 32;
@@ -153,15 +173,25 @@
     // A single translated/translucent feed can promote every loaded photo
     // and video at once. On tab entry keep the same easing and distance, but
     // move only the visible pieces, leaving the fixed Globe controls alone.
-    if (routeEntry && p.id === "forum" && targets[0]?.classList.contains("fd-pull-body")) {
+    var token = null;
+    if (routeEntry && p.id === "forum") {
+      token = prepareGlobe(p);
       var body = targets[0];
       // Keep the cold skeleton attached to its parent animation if real
       // posts replace it while the transition is still running.
-      if (body.querySelector(".fd-post")) targets = visibleFeedMovers(body);
+      if (body?.classList.contains("fd-pull-body") && body.querySelector(".fd-post")) targets = visibleFeedMovers(body);
     }
-    targets.forEach(function (el) { animate(el,from,.82,duration,"cubic-bezier(.16,.70,.24,1)"); });
+    // Globe's tall, photo-led cards don't need a translucent group layer
+    // over their own glass controls. Translate in one pass, at the same pace.
+    var motions = targets.map(function (el) {
+      return animate(el,from,token ? null : .82,duration,"cubic-bezier(.16,.70,.24,1)");
+    }).filter(Boolean);
+    if (token) Promise.allSettled(motions.map(function (a) { return a.finished; })).then(token.finish);
   }
-  function clearEffects() { effects.splice(0).forEach(function (a) { a.cancel(); }); }
+  function clearEffects() {
+    effects.splice(0).forEach(function (a) { a.cancel(); });
+    globeFlight?.finish();
+  }
   function detach(st) {
     clearTimeout(watchdog);
     if (frame) cancelAnimationFrame(frame); frame = 0;
@@ -297,10 +327,11 @@
   page.addEventListener("touchend",end,{passive:true});
   page.addEventListener("touchcancel",cancel,{passive:true});
   nav.addEventListener("click",function (e) {
-    if (swiping) return;
     var before = panel(), button = e.target.closest("button[data-view]:not(#post-btn)");
     if (!before || !button || route(before) === button.dataset.view || before.id === "product") return;
-    abandon();
+    if (!swiping) abandon();
+    if (button.dataset.view === "forum") prepareGlobe(document.getElementById("forum"));
+    if (swiping) return;
     var ordered = tabs(route(before));
     var direction = Math.sign(ordered.indexOf(button) - ordered.findIndex(function (tab) { return tab.dataset.view === route(before); })) || 1;
     requestAnimationFrame(function () {

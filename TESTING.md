@@ -142,3 +142,7 @@ For VIP, `node tools/test-vip-cold-open.cjs` holds the model request to confirm
 the main product stage never inserts a temporary still. The Shop entry test
 also checks that a missing WebGL context still gets static artwork and that
 the model begins mounting while the existing product entrance plays.
+
+The Globe entry fixture includes a large first photo with glass controls.
+It verifies that the card translates at the original pace without animating
+group opacity or sampling live backdrop blur, and that glass returns on settle.
