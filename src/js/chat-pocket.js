@@ -178,9 +178,20 @@
     const plain=text.textContent.replace(tokenRE,(token,id)=>ids.has(id)?" 😀 ":token);
     text.classList.toggle("mp-ep-only",fitsBigEmoji(plain));
   }
-  function prepareMessage(text) {
+  function prepareMessage(text,recoverComposerGlyphs=false) {
     const bubble=text.closest(".chat-bubble");
     if(!bubble)return;
+    if(recoverComposerGlyphs&&/[\ue100-\ue1ff]/.test(text.textContent)){
+      // Older Grim turns stored the composition glyph rather than the wire token.
+      // Recover it from the same emoji registry; never apply this conversion to other chat lanes.
+      const recover=()=>{
+        if(!text.isConnected)return;
+        text.textContent=encode(text.textContent);
+        return prepareMessage(text,false);
+      };
+      if(items.length)return recover();
+      return catalog().then(data=>{if(data)return recover();});
+    }
     if(!text.textContent.includes(":mp_")){sizeMessage(text,bubble);return;}
     if(items.length){decorate(bubble);sizeMessage(text,bubble);return;}
     // On a cold start, measure the bubble once the actual glyphs are in place.

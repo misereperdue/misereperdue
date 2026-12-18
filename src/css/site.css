@@ -14664,9 +14664,10 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 }
 .dmx-notify-duration g{transform:translateY(2.5px)}
 .dmx-notify-duration text{
-  fill:#fff;stroke:none;font:600 7px ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
-  letter-spacing:.18px;
+  --dmx-timer-ink:#fff;
+  fill:var(--dmx-timer-ink);stroke:var(--dmx-timer-ink);stroke-width:.22px;stroke-linejoin:round;paint-order:stroke fill;
+  font:650 7px ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.18px;
 }
-[data-theme="light"] .dmx-notify-duration text{fill:#000}
+[data-theme="light"] .dmx-notify-duration text{--dmx-timer-ink:#000}
 .dmx-notify:is([data-mute-stage="30m"],[data-mute-stage="1h"],[data-mute-stage="24h"])>svg:not(.dmx-notify-duration){translate:0 4px}
 .dmx-notify.is-jingle>svg.dmx-notify-duration,.dmx-notify.is-jingle>svg.dmx-notify-duration path{animation:none}

@@ -99,6 +99,13 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       const bell=p.getByRole('button',{name:'Chat notifications off for 30 minutes'});
       await bell.waitFor();
       assert.equal(await bell.locator('.dmx-notify-duration g').textContent(),'30m','timed mute duration stays visible');
+      const glyphStyle=await bell.locator('.dmx-notify-duration text').first().evaluate(el=>{
+        const s=getComputedStyle(el);return {font:s.fontSize,weight:s.fontWeight,stroke:s.stroke,fill:s.fill};
+      });
+      assert.equal(glyphStyle.font,'7px','timer size is unchanged');
+      assert.equal(glyphStyle.weight,'650','timer weight sits closer to the bell line');
+      assert.equal(glyphStyle.stroke,glyphStyle.fill,'timer strokes use the existing theme ink');
+
       assert.equal(await bell.evaluate(el=>getComputedStyle(el,'::before').content),'none','muted bell has no x overlay');
       await p.getByRole('button',{name:'Back to Chats'}).tap();
       await pin('brad').waitFor();
