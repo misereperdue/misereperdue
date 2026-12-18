@@ -114,7 +114,7 @@ async function model(p, kind) {
         const checkout=sheet(page);
         await checkout.locator('.fake-ece').waitFor();
         const perks=checkout.locator('.pay-vip-perks li');
-        assert.deepEqual(await perks.locator('b').allTextContents(),['Early access to releases','VIP badge in Globe and Chat','Personalized VIP pass','Larger video uploads']);
+        assert.deepEqual(await perks.locator('b').allTextContents(),['Early access to releases','VIP badge in Globe and Chat','Personalized VIP pass']);
         const details=await perks.locator('small').allTextContents();
         assert.equal(details[0],'Shop select releases before everybody else');
         assert.ok(details.every(x=>!x.trimEnd().endsWith('.')));
@@ -279,7 +279,7 @@ async function model(p, kind) {
   assert.equal(await big(sheet(p).locator('.pay-big')), 'CA$5.64');
   assert.equal(await sheet(p).locator('.pay-sub').innerText(), 'Membership');
   assert.match(await sheet(p).locator('.pay-vip-renewal').innerText(), /every 30 days/);
-  assert.equal(await sheet(p).locator('.pay-vip-perks li').count(),4);
+  assert.equal(await sheet(p).locator('.pay-vip-perks li').count(),3);
   await model(p,'vip');
   assert.equal(await sheet(p).locator('.pay-packs').count(), 0);
   assert.equal(await p.evaluate(() => window.__expressCheckout.buttonTheme.applePay), 'white', 'white Apple Pay on the dark sheet');

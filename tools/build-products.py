@@ -12,7 +12,7 @@ BRAND = "Misère Perdue (Misery)"  # per dc: every title ends "| Misère Perdue 
 # built from the "+" bullets.
 SEO = {
     "misery-v_v-sleeping-mask": ("V_V Mask", "V_V Mask", "Plush silk sleeping mask with MISERY eyes embroidery and elastic straps, in a gift box. SS27 from Misère Perdue."),
-    "membership": ("VIP Membership", "VIP membership", "Join VIP for early access to Misère Perdue drops, a VIP badge in Misery Globe and Chat, and VIP-only boards. From {price}."),
+    "membership": ("VIP Membership", "VIP membership", "VIP includes early access to select releases, a VIP badge in Globe and Chat, and a personalized digital VIP pass. From {price}."),
     "stars": ("Stars", "Stars", "Star packs for Misère Perdue: buy powers and send gifts in Misery Globe and Chat. From {price}."),
 }
 SHOP_ORDER = ["misery-v_v-sleeping-mask", "membership", "stars"]  # same as the site's shop (shopRank)
