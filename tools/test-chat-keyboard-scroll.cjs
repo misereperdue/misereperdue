@@ -144,6 +144,20 @@ async function run(browser, url, colorScheme) {
     assert.equal(await log.evaluate(el=>getComputedStyle(el).overflowY),'auto',
       'with a keyboard, the transcript must be an independent native scrolling surface');
     await p.waitForTimeout(380);
+    await input.fill('');
+    const oneLineWrites=await input.evaluate(async el=>{
+      const observer=new MutationObserver(()=>{});
+      observer.observe(el,{attributes:true,attributeFilter:["style"]});
+      for(const text of ["a","ab","abc","abcd","abcde","abcdef"]){
+        el.value=text;
+        el.dispatchEvent(new InputEvent("input",{bubbles:true,data:text.at(-1),inputType:"insertText"}));
+      }
+      const records=observer.takeRecords().length;
+      observer.disconnect();
+      return records;
+    });
+    assert.equal(oneLineWrites,0,'single-line typing should not relayout the composer by resetting its height');
+    await input.fill('hold this draft');
     const before=await p.evaluate(()=>({doc:scrollY,scroll:MPChat.scrollRoot().scrollTop,
       bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom}));
     assert.equal(await log.evaluate(el=>el===MPChat.scrollRoot()),true);

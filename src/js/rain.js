@@ -531,12 +531,12 @@
   var visible = true, local = null, worker = null, transferred = false, timer = 0;
   var ro, io, lastState, previousKey;
   function state() {
-    var box = cv.getBoundingClientRect();
+    var box = cv.getBoundingClientRect(), style = getComputedStyle(cv);
     return {
       w: Math.max(1, Math.round(box.width)), h: Math.max(1, Math.round(box.height)),
-      dpr: devicePixelRatio || 1, ext: parseFloat(getComputedStyle(cv).getPropertyValue("--sky-ext")) || 0,
+      dpr: devicePixelRatio || 1, ext: parseFloat(style.getPropertyValue("--sky-ext")) || 0,
       theme: root.getAttribute("data-theme") === "light" ? "light" : "dark",
-      visible: visible && !document.hidden,
+      visible: visible && !document.hidden && style.visibility === "visible",
       reduced: !!rm?.matches, coarse: !!touch?.matches
     };
   }
@@ -580,7 +580,16 @@
     touch?.addEventListener?.("change", update);
     document.addEventListener("visibilitychange", update);
     window.addEventListener("pageshow", update);
-    if (window.MutationObserver) new MutationObserver(update).observe(root, {attributes:true,attributeFilter:["data-theme"]});
+    // IntersectionObserver still intersects a visibility:hidden canvas.
+    // Follow keyboard paint visibility changes once, not each resize frame.
+    var keyboardFlags = () => root.matches(".mp-kb,.mp-chat-keyboard-transit");
+    var keyboard = keyboardFlags();
+    if (window.MutationObserver) new MutationObserver(function (records) {
+      var next = keyboardFlags(), changed = keyboard !== next;
+      keyboard = next;
+      if (changed || records.some(record => record.attributeName === "data-theme")) update();
+    }).observe(root, {attributes:true,attributeFilter:["data-theme","class"]});
+    document.addEventListener("mp-chat-view-change",function () { if (keyboard) update(); });
     if (!scriptURL || !window.Worker || !cv.transferControlToOffscreen) return fallback();
     try {
       worker = new Worker(scriptURL);
