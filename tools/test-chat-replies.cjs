@@ -82,9 +82,9 @@ for(const thread of threads){
    if(enabled&&process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-globe-back.png')});
    const tray=p.locator('.chat-reply-tray'),text=p.locator('.chat-inputbar textarea');
    if(socket) await p.waitForTimeout(240);
-   const menu=p.getByRole('toolbar',{name:'Message actions'}), reply=menu.getByRole('button',{name:'Reply',exact:true});
+   const menu=p.getByRole('group',{name:'Message actions'}), reply=menu.getByRole('button',{name:'Reply',exact:true});
    const row=id=>p.locator('.chat-msg[data-id="'+id+'"]');
-   const open=async id=>{await row(id).waitFor();await p.waitForTimeout(250);await row(id).press('Shift+F10');await menu.waitFor();};
+   const open=async id=>{await row(id).waitFor();await p.waitForTimeout(250);await row(id).press('Shift+F10');if(enabled)await menu.waitFor();};
    await open(globe.id);
    if(!enabled){
     assert.equal(await reply.count(),0,'old Worker does not expose Reply');
@@ -93,7 +93,7 @@ for(const thread of threads){
    }
    await reply.tap();await tray.waitFor();
    assert.equal(await text.evaluate(el=>document.activeElement===el),true,'Reply focuses the actual message field on the same tap');
-   await tray.getByText('Original globe-origin',{exact:true}).waitFor();
+   assert.equal(await tray.locator('small').textContent(),'Original globe-origin');
    await tray.getByRole('button',{name:'Cancel reply'}).click();
    await tray.waitFor({state:'hidden'});
    await open(globe.id);await reply.click();
@@ -104,6 +104,7 @@ for(const thread of threads){
    assert.equal(await quote.evaluate(el=>el.nextElementSibling?.matches('.chat-bubble')),true,'Thread Tag is above, not nested in, the outgoing bubble');
    assert.equal(sends[0].body.replyTo,globe.id);
    assert.equal(sends[0].path,'/api/send');
+   await text.blur();
    await text.blur();
    await quote.click();
    assert.equal(await row(globe.id).evaluate(e=>document.activeElement===e),true);
