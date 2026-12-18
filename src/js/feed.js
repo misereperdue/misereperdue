@@ -2541,6 +2541,7 @@
     // A transformed ancestor traps the fixed Globe pills. Move only their sibling.
     content: function () { return document.querySelector("#forum.on .fd-pull-body")||document.querySelector("#forum.on"); },
     chrome: function () { return document.querySelector("#forum.on .gl-nav"); },
+    chromeGap: 20,
     refresh: function () { return S.view === "post" ? (renderPost(S.postId) || Promise.resolve()) : reload(); }
   });
   window.MPFeed = {

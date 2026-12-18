@@ -1380,6 +1380,57 @@
     while(next.content.firstElementChild!==newGrid)list.insertBefore(next.content.firstElementChild,grid);
     newGrid.remove(); list.append(next.content);
   }
+  // The inbox API ships lightweight member cards. Only hydrate badges for
+  // visible people, using the same public-profile cache as the DM info pill.
+  var inboxBadgeObserver, inboxBadgeQueue=new Set(), inboxBadgeActive=0;
+  function inboxBadgeMarkup(peer) {
+    return peer?.username ? '<span class="dmx-inbox-badge" data-badge-user="'+esc(low(peer.username))+'" hidden></span>' : "";
+  }
+  function setInboxBadge(slot, html) {
+    if(slot._badgeHTML===html)return;
+    slot._badgeHTML=html;slot.innerHTML=html;slot.hidden=!html;
+    slot.querySelectorAll("svg").forEach(function(svg){svg.setAttribute("data-ph","skip");});
+  }
+  function paintInboxBadge(name, html) {
+    pane?.querySelectorAll('.dmx-inbox-badge[data-badge-user="'+CSS.escape(name)+'"]').forEach(function(slot){setInboxBadge(slot,html);});
+  }
+  function pumpInboxBadges() {
+    if(document.hidden || S.cur || S.mode!=="dms" || !chat?.closest("#journal.on")){inboxBadgeQueue.clear();return;}
+    while(inboxBadgeActive<3 && inboxBadgeQueue.size){
+      var name=inboxBadgeQueue.values().next().value;inboxBadgeQueue.delete(name);
+      if(!pane?.querySelector('.dmx-inbox-badge[data-badge-user="'+CSS.escape(name)+'"]'))continue;
+      var entry=readPeerBadge({username:name});
+      if(!entry)continue;
+      paintInboxBadge(name,entry.html);
+      if(!entry.pending)continue;
+      inboxBadgeActive++;
+      entry.promise.finally(function(){inboxBadgeActive--;pumpInboxBadges();});
+    }
+  }
+  function trackInboxBadges() {
+    if(!pane || S.cur || S.mode!=="dms" || !C().badgeFor)return;
+    if(!inboxBadgeObserver && typeof IntersectionObserver==="function"){
+      inboxBadgeObserver=new IntersectionObserver(function(records){
+        records.forEach(function(record){
+          if(!record.isIntersecting)return;
+          inboxBadgeObserver.unobserve(record.target);
+          var name=record.target.querySelector(".dmx-inbox-badge")?.dataset.badgeUser;
+          if(name)inboxBadgeQueue.add(name);
+        });
+        pumpInboxBadges();
+      });
+    }
+    inboxBadgeObserver?.disconnect();
+    pane.querySelectorAll(".dmx-inbox-badge[data-badge-user]").forEach(function(slot){
+      var name=slot.dataset.badgeUser,entry=soloBadges.get(name);
+      if(entry)setInboxBadge(slot,entry.html);
+      if(entry?.pending || (entry && entry.until>Date.now()))return;
+      // Observe the portrait/name rather than the initially hidden badge.
+      if(inboxBadgeObserver)inboxBadgeObserver.observe(slot.parentElement);
+      else inboxBadgeQueue.add(name);
+    });
+    pumpInboxBadges();
+  }
   function renderInbox() {
     if (!pane || !me() || inboxReturnMotion) return;
     // A live preview update must not remove Safari's touch target mid-tap.
@@ -1403,7 +1454,8 @@
       var snippet = last ? (last.text || (last.media ? "Attachment" : "New message")) : "Say hi";
       var time = last?.ts || t.lastTs, n = Math.max(0, Number(t.unread) || 0);
       var members = group ? [...faces, ...(t.members || []).filter(function (m) { return low(m.username) === owner; })] : [], first = members.slice(0,3);
-      var icon = group ? '<span class="dmx-group-orb">' + (inboxGroupFaces(first, 24, false) || I.group) + '</span>' : av(faces[0] || { username: "?" }, 44, "dmx-preview-avatar");
+      var icon = group ? '<span class="dmx-group-orb">' + (inboxGroupFaces(first, 24, false) || I.group) + '</span>' :
+        '<span class="dmx-inbox-portrait">'+av(faces[0] || {username:"?"},44,"dmx-preview-avatar")+inboxBadgeMarkup(faces[0])+'</span>';
       var otherFaces = inboxGroupFaces(members.slice(3), 17, true);
       return '<div class="dmx-row-shell"><button type="button" class="dmx-row' + (n ? ' unread' : '') + '" aria-haspopup="dialog" aria-keyshortcuts="Shift+F10" data-open="' + esc(t.id) + '">' + icon
         + '<span class="dmx-row-m"><b>' + esc(title(t)) + '</b><small>' + esc(prefix) + previewText(snippet) + '</small>' + otherFaces + '</span><span class="dmx-row-r">'
@@ -1415,7 +1467,8 @@
         av(faces[0] || { username: "?" }, 80, "dmx-preview-avatar");
       return '<div class="dmx-row-shell dmx-pinned-shell"><button type="button" class="dmx-row dmx-pinned-tile" aria-label="' +
         esc(name) + '" aria-haspopup="dialog" aria-keyshortcuts="Shift+F10" data-open="' + esc(t.id) +
-        '"><span class="dmx-pinned-avatar" aria-hidden="true">' + icon + '</span><span class="dmx-pinned-title">' + esc(name) + '</span></button></div>';
+        '"><span class="dmx-pinned-avatar" aria-hidden="true">' + icon + '</span><span class="dmx-pinned-title"><span class="dmx-pinned-name">' +
+        esc(name) + '</span>' + (t.kind==="group"?"":inboxBadgeMarkup(faces[0])) + '</span></button></div>';
     }
     var pins = filtered.filter(t=>prefs.pins.has(t.id));
     var chats = filtered.filter(t=>!prefs.pins.has(t.id));
@@ -1467,6 +1520,7 @@
     }
     mountInboxWink();
     paintPinnedBubbles();
+    trackInboxBadges();
     announceWatchedPins();
     paintGlobePresence();
     queueWarmThread();
@@ -1676,26 +1730,34 @@
     historyRequest=req;return req.promise;
   }
   var soloBadges = new Map();
-  function readSoloBadge(peer, threadId) {
-    var name = low(peer && peer.username);
-    if (!name || !C().badgeFor) return "";
-    var entry = soloBadges.get(name);
-    if (entry?.pending || (entry && Date.now() < entry.until)) return entry.html;
-    var html = entry ? entry.html : C().badgeFor(peer);
-    entry = {html:html,pending:true,until:0};
+  function readPeerBadge(peer) {
+    var name=low(peer?.username);
+    if(!name || !C().badgeFor)return null;
+    var last=soloBadges.get(name);
+    if(last?.pending || (last && Date.now()<last.until))return last;
+    var entry={html:last?last.html:C().badgeFor(peer),pending:true,until:0};
     soloBadges.set(name,entry);
-    if (soloBadges.size > 80) soloBadges.delete(soloBadges.keys().next().value);
-    api("/api/user/"+encodeURIComponent(name)).then(function (r) {
-      if (!r?.ok || low(r.user?.username) !== name) throw Error();
-      entry.html = C().badgeFor(r.user);
-      entry.until = Date.now()+90e3;
-    }).catch(function () { entry.until = Date.now()+30e3; }).finally(function () {
-      entry.pending = false;
-      // Update only the current single-peer header, never a thread that has since replaced it.
-      var t = thread(S.cur);
-      if (S.cur === threadId && t?.kind !== "group" && low(others(t||{}).at(0)?.username) === name) renderHead(true);
+    if(soloBadges.size>160)soloBadges.delete(soloBadges.keys().next().value);
+    entry.promise=api("/api/user/"+encodeURIComponent(name)).then(function(r){
+      if(!r?.ok || low(r.user?.username)!==name)throw Error();
+      entry.html=C().badgeFor(r.user);
+      entry.until=Date.now()+90e3;
+    }).catch(function(){entry.until=Date.now()+30e3;}).finally(function(){
+      entry.pending=false;
+      if(soloBadges.get(name)===entry)paintInboxBadge(name,entry.html);
     });
-    return html;
+    return entry;
+  }
+  function readSoloBadge(peer, threadId) {
+    var entry=readPeerBadge(peer);
+    if(entry?.pending && entry.renderThread!==threadId){
+      entry.renderThread=threadId;
+      entry.promise.then(function(){
+        var t=thread(S.cur);
+        if(S.cur===threadId && t?.kind!=="group" && low(others(t||{}).at(0)?.username)===low(peer.username))renderHead(true);
+      });
+    }
+    return entry?.html||"";
   }
   var soloInkMetrics = new Map(), soloMeasure;
   function seatSoloName(name) {
@@ -2276,7 +2338,7 @@
       });
     } else if (tries > 60) clearInterval(boot);
   }, 500);
-  document.addEventListener("visibilitychange",function(){if(!document.hidden){catchUpDM();refreshPresence(false);if(globeVisible()){markGlobeRead();paintGlobeBell();updateGlobeMute(true);}
+  document.addEventListener("visibilitychange",function(){if(!document.hidden){trackInboxBadges();catchUpDM();refreshPresence(false);if(globeVisible()){markGlobeRead();paintGlobeBell();updateGlobeMute(true);}
     else if(S.cur&&S.mode==="dms")renderHead(true);}});
   document.addEventListener("mp-chat-history-ready",function(){
     if (S.mode === "room" && chatSkeleton) finishChatSkeleton();

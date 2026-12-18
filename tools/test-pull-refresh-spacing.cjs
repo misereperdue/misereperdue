@@ -44,7 +44,7 @@ const reducedMotion = process.env.MP_REDUCE ? "reduce" : "no-preference";
     await page.evaluate(t => document.documentElement.dataset.theme = t,theme);
     await page.locator("html.mp-show-splash,html.mp-loading").waitFor({state:"detached"});
     await page.waitForFunction(() => !document.elementFromPoint(innerWidth/2,410)?.closest("#mp-splash"));
-    async function check(name, first, rail) {
+    async function check(name, first, rail, gap=12) {
       await page.locator(first).first().waitFor();
       await page.waitForTimeout(650);
       // The event target matches a real touch below the header. Synthetic WebKit touch
@@ -73,7 +73,7 @@ const reducedMotion = process.env.MP_REDUCE ? "reduce" : "no-preference";
         return {above:pill.top-above,below:content.top-pill.bottom,pill:pill.top,content:content.top};
       },[first,rail]);
       console.log(engine,theme,name,JSON.stringify(box));
-      assert.ok(Math.abs(box.above-12)<1 && Math.abs(box.below-12)<1,name+" should leave 12px above and below");
+      assert.ok(Math.abs(box.above-gap)<1 && Math.abs(box.below-gap)<1,name+" should leave "+gap+"px above and below");
       if(process.env.MP_SHOTS) await page.screenshot({path:process.env.MP_SHOTS+"/"+engine+"-"+theme+"-"+name+".png"});
       if (reducedMotion === "reduce") await page.evaluate(() => window.ptrEvent("touchend",505));
       await page.locator(".mp-pr.is-on").waitFor({state:"detached"});
@@ -91,7 +91,7 @@ const reducedMotion = process.env.MP_REDUCE ? "reduce" : "no-preference";
     await page.evaluate(() => MPNav.show("journal"));
     await check("chats",".dmx-inbox-h h2",null);
     await page.evaluate(() => MPNav.show("forum"));
-    await check("globe","#forum .fd-pull-body :is(.fd-trend:not([hidden]),.fd-compose,.fd-post)","#forum .gl-nav");
+    await check("globe","#forum .fd-pull-body :is(.fd-trend:not([hidden]),.fd-compose,.fd-post)","#forum .gl-nav",20);
     await page.evaluate(() => MPFeed.openPost("p1"));
     await check("post","#forum .fd-thback",null);
   } finally { await browser.close(); }
