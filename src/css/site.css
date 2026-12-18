@@ -11434,7 +11434,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-rain,[data-theme="light"] html.
 html.mp-bnav main.page .forum-head>.forum-back{display:none!important}
 /* Chat: the shape floats above the message box; the list keeps clear of both */
 html.mp-bnav body.home:has(#journal.on){padding-bottom:0!important}
-html.mp-bnav .chat-msgs{min-height:calc(100vh - 14px - env(safe-area-inset-top,0px) + var(--kb-shift,0px));padding-bottom:calc(var(--chat-base-clear,112px) + var(--draft-extra,0px) + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--reply-h,0px))!important}
+html.mp-bnav .chat-msgs{min-height:calc(100vh - var(--mpd-top) + var(--kb-shift,0px));padding-bottom:calc(var(--chat-base-clear,112px) + var(--draft-extra,0px) + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--reply-h,0px))!important}
 /* typing: the dock steps aside and its room under the messages eases away with the keyboard (no jump, no gap above the box) */
 /* (the chat keeps its bottom room while typing: dropping it shifted the messages as the keyboard opened) */
 html.mp-bnav .mp-toast{bottom:calc(var(--mpd-clear) + 6px)}
@@ -14521,3 +14521,20 @@ html[data-theme="light"] body .mp-globe-sheet .chat-forgot:not([hidden]){backgro
 
 /* Keep the stacking context stable as edge fades cross opacity 1. */
 .chat-msgs > .chat-msg { isolation:isolate }
+
+/* Leave the native status-bar fade above the controls on tall iPhone insets.
+   Move the flow and its fixed controls together, including keyboard pans. */
+html.mp-bnav body.home:has(#journal.on,#forum.on){
+  --island-gap:clamp(0px,calc(env(safe-area-inset-top,0px) - 44px),16px);
+  --mpd-top:calc(env(safe-area-inset-top,0px) + 14px + var(--island-gap));
+}
+html.mp-bnav #forum.on .gl-nav{top:calc(env(safe-area-inset-top,0px) + 10px + var(--island-gap))}
+html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room) :is(.dmx-pane > .dmx-head,.dmx-room-nav){
+  margin-top:var(--island-gap);
+}
+html.mp-bnav #journal.on .dmx-head,
+html.mp-bnav #forum.on .gl-nav :is(.fd-tabs,.gl-search){
+  --header-blur:max(12px,calc(22px - var(--island-gap)));
+  -webkit-backdrop-filter:blur(var(--header-blur)) saturate(170%);
+  backdrop-filter:blur(var(--header-blur)) saturate(170%);
+}

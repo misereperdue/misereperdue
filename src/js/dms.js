@@ -752,7 +752,7 @@
     box.inert=true;
     box.setAttribute("aria-hidden","true");
     Object.assign(box.style,{position:"fixed",top:r.top+"px",left:r.left+"px",width:r.width+"px",
-      boxSizing:"border-box",margin:"0",zIndex:"45",pointerEvents:"none",opacity:"0",translate:"-24px 0px"});
+      boxSizing:"border-box",margin:"0",zIndex:"45",pointerEvents:"none",opacity:"0",translate:"-16px 0px"});
     pane.appendChild(box);
     return {node:box,restore:function(){
       pane.style.display=oldPane;
@@ -790,23 +790,20 @@
     try {
       nodes.forEach(function(node,i){
         if(!node?.animate)return;
-        var to=i===0?{translate:(x+12)+"px 0",opacity:stage?0:.62}:{opacity:stage?0:.64};
+        // Continue from the last painted drag. Use complementary curves for
+        // both surfaces so even a slow frame never exposes an empty screen.
         var from=i===0?{translate:x+"px 0",opacity:1}:{opacity:1};
-        var early=i===0?{translate:(x+6)+"px 0",opacity:.90,offset:.24}:{opacity:.90,offset:.24};
-        var late=i===0?{translate:(x+11)+"px 0",opacity:.30,offset:.62}:{opacity:.30,offset:.62};
-        // The title and new inbox controls occupy the same space. Fade
-        // fixed chrome first; only the timeline overlaps the incoming list.
-        var frames=stage?(i===0?[from,early,late,to]:[from,{opacity:0,offset:.33},to]):[from,to];
-        var a = node.animate(frames,{duration:duration,easing:stage?"linear":"cubic-bezier(.32,.52,.4,1)",fill:"both"});
+        var to={opacity:stage?0:.62};
+        if(i===0)to.translate=(x+18)+"px 0";
+        var a=node.animate([from,to],{duration:duration,easing:"cubic-bezier(.24,.58,.32,1)",fill:"both"});
         a.id = i===0 ? "dm-swipe-release" : "dm-swipe-release-chrome";
         animations.push(a);
       });
       if(stage) {
         glide=stage.node.animate([
-          {opacity:0,translate:"-24px 0px",offset:0},
-          {opacity:0,translate:"-24px 0px",offset:.30,easing:"cubic-bezier(.22,.61,.36,1)"},
-          {opacity:1,translate:"0px 0px",offset:1}
-        ],{duration:duration,fill:"both"});
+          {opacity:0,translate:"-16px 0px"},
+          {opacity:1,translate:"0px 0px"}
+        ],{duration:duration,easing:"cubic-bezier(.24,.58,.32,1)",fill:"both"});
         glide.id="dm-chat-return";
         animations.push(glide);
       }
@@ -814,8 +811,8 @@
     chatBackPending = true;
     finishPendingBack = function(){end(true);};
     chatMotions.add(cancel);
-    (glide || animations[0]).finished.then(function(){end(true);},cancel);
-    timer = setTimeout(function(){end(true);},duration+56);
+    Promise.all(animations.map(function(a){return a.finished;})).then(function(){end(true);},cancel);
+    timer = setTimeout(function(){end(true);},duration+300);
     return true;
   }
   function requestBack() {

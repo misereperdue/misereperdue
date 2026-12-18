@@ -21,12 +21,16 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  const animate=Element.prototype.animate;
  Element.prototype.animate=function(...args){
    const a=animate.apply(this,args);
-   if(this.matches('#chat .chat-msgs,#chat .dmx-inbox'))window.__backMotions.push({a,at:performance.now(),node:this,staged:this.inert,chatActive:!!document.querySelector('#chat:is(.dmx-room,.dmx-thread)')});
+   if(this.matches('#chat .chat-msgs,#chat .dmx-inbox'))window.__backMotions.push({a,at:performance.now(),node:this,top:this.inert?this.getBoundingClientRect().top:null,staged:this.inert,chatActive:!!document.querySelector('#chat:is(.dmx-room,.dmx-thread)')});
    return a;
  };
 if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
  await c.routeWebSocket(/api\.misereperdue\.com/,s=>{setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there',ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{}})),40);});
- await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(installed && u.pathname==='/css/site.css'){
+    const body=fs.readFileSync(f,'utf8').replace(/env\(safe-area-inset-top[^)]*\)/g,'59px');
+    return r.fulfill({body,contentType:'text/css'});
+  }
+  if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
   if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
   else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
@@ -69,6 +73,12 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await p.waitForFunction(()=>!document.elementFromPoint(200,435)?.closest('#mp-splash'));
  assert.equal(await p.evaluate(()=>!!navigator.standalone),installed);
  await chats('all');
+ async function checkInset(selector,min){
+   if(!installed)return;
+   const rect=await p.locator(selector).first().boundingBox();
+   assert.ok(rect?.y>=min,selector+' below Island fade '+JSON.stringify(rect));
+ }
+ await checkInset('.dmx-inbox-h',88);
  const motion=await swipe(300,545,-155,0);await chats('dms');assert.deepEqual(motion,{content:!process.env.MP_REDUCE,tabs:false});
  // Start a normal drag directly on a filter pill. A short horizontal swipe
  // should advance exactly one tab, not activate the tapped pill.
@@ -79,7 +89,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await swipe(8,545,155,0);await chats('dms');
  await p.waitForFunction(()=>!document.documentElement.classList.contains("mp-pr-hold"));
  await swipe(100,545,155,0);await chats('all');
- await swipe(100,545,155,0);await globe('all');
+ await swipe(100,545,155,0);await globe('all');await checkInset('.gl-nav',84);
  await swipe(300,430,-155,0);await globe('following');
  await swipe(300,430,-155,0);await globe('saved');
  await swipe(300,430,-155,0);await chats('all');
@@ -95,6 +105,8 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  const chrome=()=>p.evaluate(()=>['.dmx-room-nav','.chat-inputrow'].map(s=>{
    const r=document.querySelector('#chat '+s).getBoundingClientRect();return [r.left,r.top,r.width,r.height];
  }));
+ await checkInset('.dmx-room-nav',80);
+ if(installed)assert.match(await p.locator('.dmx-room-nav').evaluate(e=>getComputedStyle(e).backdropFilter||getComputedStyle(e).webkitBackdropFilter),/blur\(12px\)/);
  const beforeTurn=await chrome();
  await touch('touchStart',startX,startY);
  for(let i=1;i<=6;i++)await touch('touchMove',startX+83*i/6,startY+6*i/6);
@@ -138,6 +150,8 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    if(!out || !inbound)return {out:!!out,inbound:!!inbound};
    const f=out.a.effect.getKeyframes();
    return {out:true,inbound:true,duration:out.a.effect.getTiming().duration,
+     drift:Math.abs(inbound.top-inbound.node.getBoundingClientRect().top),
+     continuous:inbound.a.effect.getKeyframes().length===2 && inbound.a.effect.getTiming().easing===out.a.effect.getTiming().easing,
      elapsed:inbound.at-out.at,inDuration:inbound.a.effect.getTiming().duration,
      staged:inbound.staged&&inbound.chatActive, sameNode:inbound.node===document.querySelector('#chat .dmx-inbox'),
      overlap:inbound.at+inbound.a.effect.getTiming().delay<out.at+out.a.effect.getTiming().duration-65,
@@ -146,6 +160,8 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  });
  if(!reduce){
    assert.ok(release.out && release.inbound,'release must animate both sides of the handoff: '+JSON.stringify(release));
+   assert.ok(release.drift<1,'inbox must stay put at handoff '+JSON.stringify(release));
+   assert.ok(release.continuous,'the inbox starts fading in on the same curve without an empty interval');
    assert.ok(release.staged && release.overlap,'the inbox must begin presenting before chat disappears: '+JSON.stringify(release));
    assert.ok(release.sameNode && release.finalOpacity===1,'the same inbox becomes interactive at its settled pose: '+JSON.stringify(release));
    assert.ok(release.from>24 && release.to>release.from && release.to-release.from<=18,'release continues the existing drag without a page slide');
@@ -192,12 +208,16 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    await p.locator('.dmx-globe-row').tap();
    await p.locator('#chat.dmx-room').waitFor();
    await p.waitForTimeout(400);
-   await swipe(7,425,126,4);await chats('all');
+   await swipe(7,425,126,4);
+   await p.locator(".dmx-inbox:not([inert])").waitFor({timeout:1000});
+   await chats('all');
    await p.locator('[data-open="test-dm"]').tap();
    await p.locator('#chat.dmx-thread [data-id="dm-1"]').waitFor();
    await p.waitForTimeout(380);
    await p.evaluate(()=>{window.__backMotions=[];});
-   await swipe(6,410,105,8);await chats('all');
+   await swipe(6,410,105,8);
+   await p.locator(".dmx-inbox:not([inert])").waitFor({timeout:1000});
+   await chats('all');
    assert.equal(await p.evaluate(()=>document.querySelector('#chat .dmx-inbox').inert),false);
    if(!reduce)assert.ok(await p.evaluate(()=>window.__backMotions.some(x=>x.a.id==='dm-chat-return' && x.staged && x.chatActive)),'the installed edge uses the same continuous release in a DM');
  }
