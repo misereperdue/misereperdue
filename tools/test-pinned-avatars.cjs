@@ -82,16 +82,23 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       const dot=await amy.locator(".dmx-pinned-title").evaluate(el=>getComputedStyle(el,"::before").backgroundColor);
       assert.equal(dot,theme==="light"?"rgb(229, 72, 77)":"rgb(255, 90, 95)","unread pins use the theme's red instead of its accent");
       assert.equal(await rowBadge.getAttribute("title"),"member");
-      for(const glyph of [pinBadge,rowBadge]) {
-        const shell=await glyph.evaluate(el=>{
-          const actual=el.closest(".dmx-inbox-badge"), reference=document.createElement("span");
-          reference.className="mp-cd-box"; document.body.append(reference);
-          const a=getComputedStyle(actual), b=getComputedStyle(reference);
-          const match=a.backgroundColor===b.backgroundColor && a.boxShadow===b.boxShadow && a.borderRadius===b.borderRadius;
-          reference.remove(); return match;
-        });
-        assert.ok(shell,"badge housing reuses the Shop countdown finish");
-      }
+      const finishes=await p.evaluate(()=>{
+        const reference=document.createElement("span");reference.className="mp-cd-box"; document.body.append(reference);
+        const b=getComputedStyle(reference), p=document.querySelector('[data-open=fixture-amy] .dmx-inbox-badge'), r=document.querySelector('[data-open=fixture-dan] .dmx-inbox-badge');
+        const x=getComputedStyle(p), y=getComputedStyle(r);
+        const result={pinnedBare:!p.classList.contains("mp-cd-box")&&x.boxShadow==="none"&&x.backgroundColor==="rgba(0, 0, 0, 0)",
+          rowCountdown:y.backgroundColor===b.backgroundColor&&y.boxShadow===b.boxShadow&&y.borderRadius===b.borderRadius};
+        reference.remove();return result;
+      });
+      assert.deepEqual(finishes,{pinnedBare:true,rowCountdown:true},"only the avatar-corner badge uses the Shop countdown box");
+      const line=await amy.locator(".dmx-pinned-title").evaluate(el=>{
+        const mid=n=>{const r=n.getBoundingClientRect();return r.top+r.height/2;};
+        const style=getComputedStyle(el), dot=getComputedStyle(el,"::before");
+        return {centered:style.alignItems==="center"&&style.justifyContent==="center"&&style.flexWrap==="nowrap",
+          dotWidth:dot.width,dotShrink:dot.flexShrink,
+          centerDelta:Math.abs(mid(el.querySelector(".dmx-pinned-name"))-mid(el.querySelector(".dmx-inbox-badge")))};
+      });
+      assert.ok(line.centered&&line.dotWidth==="7px"&&line.dotShrink==="0"&&line.centerDelta<.5,"dot, name and glyph share one center line");
       const corner=await rowBadge.evaluate(el=>{
         const b=el.getBoundingClientRect(), a=el.closest(".dmx-inbox-portrait").querySelector("img").getBoundingClientRect();
         return {right:(b.left+b.width/2)>(a.left+a.width*.65),bottom:(b.top+b.height/2)>(a.top+a.height*.65),size:b.width};

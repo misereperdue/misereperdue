@@ -61,7 +61,7 @@ SOFTWARE.
     btn.dataset.open=lane;
     const botBadge=window.MPChat?.badgeFor?.({username:"grim",activeBadge:"robot"});
     btn.innerHTML=stamp()+'<span class="dmx-pinned-title"><span class="dmx-pinned-name">grim</span>'+
-      (botBadge?'<span class="dmx-inbox-badge mp-cd-box">'+botBadge+'</span>':'')+'</span>';
+      (botBadge?'<span class="dmx-inbox-badge">'+botBadge+'</span>':'')+'</span>';
     btn.setAttribute('aria-label','grim, AI chat');
     tile.append(btn);
     return tile;

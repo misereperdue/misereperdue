@@ -1383,8 +1383,8 @@
   // The inbox API ships lightweight member cards. Only hydrate badges for
   // visible people, using the same public-profile cache as the DM info pill.
   var inboxBadgeObserver, inboxBadgeQueue=new Set(), inboxBadgeActive=0;
-  function inboxBadgeMarkup(peer) {
-    return peer?.username ? '<span class="dmx-inbox-badge mp-cd-box" data-badge-user="'+esc(low(peer.username))+'" hidden></span>' : "";
+  function inboxBadgeMarkup(peer, boxed) {
+    return peer?.username ? '<span class="dmx-inbox-badge'+(boxed?" mp-cd-box":"")+'" data-badge-user="'+esc(low(peer.username))+'" hidden></span>' : "";
   }
   function setInboxBadge(slot, html) {
     if(slot._badgeHTML===html)return;
@@ -1455,7 +1455,7 @@
       var time = last?.ts || t.lastTs, n = Math.max(0, Number(t.unread) || 0);
       var members = group ? [...faces, ...(t.members || []).filter(function (m) { return low(m.username) === owner; })] : [], first = members.slice(0,3);
       var icon = group ? '<span class="dmx-group-orb">' + (inboxGroupFaces(first, 24, false) || I.group) + '</span>' :
-        '<span class="dmx-inbox-portrait">'+av(faces[0] || {username:"?"},44,"dmx-preview-avatar")+inboxBadgeMarkup(faces[0])+'</span>';
+        '<span class="dmx-inbox-portrait">'+av(faces[0] || {username:"?"},44,"dmx-preview-avatar")+inboxBadgeMarkup(faces[0],true)+'</span>';
       var otherFaces = inboxGroupFaces(members.slice(3), 17, true);
       return '<div class="dmx-row-shell"><button type="button" class="dmx-row' + (n ? ' unread' : '') + '" aria-haspopup="dialog" aria-keyshortcuts="Shift+F10" data-open="' + esc(t.id) + '">' + icon
         + '<span class="dmx-row-m"><b>' + esc(title(t)) + '</b><small>' + esc(prefix) + previewText(snippet) + '</small>' + otherFaces + '</span><span class="dmx-row-r">'
