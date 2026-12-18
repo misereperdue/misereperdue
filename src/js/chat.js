@@ -2784,11 +2784,16 @@
     var commandHint=document.createElement("div");
     commandHint.className="chat-command-hint";
     commandHint.hidden=true;
-    commandHint.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></svg><span data-command-music><b>+</b> music<span data-command-comma>,</span></span><span data-command-disappearing><b>&gt;</b> disappearing,</span><span data-command-ask-grim><b>/</b> grim</span>';
+    commandHint.dataset.cue="";
+    commandHint.innerHTML='<span class="chat-command-menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></svg><span data-command-music><b>+</b> music<span data-command-comma>,</span></span><span data-command-disappearing><b>&gt;</b> disappearing,</span><span data-command-ask-grim><b>/</b> grim</span></span><span class="chat-command-cue"><span data-cue-kind="expiry" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.7h5M12 2.7V6m5.9 1.5 1.4-1.4"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5"/></svg>Disappears in 24h</span><span data-cue-kind="grim" aria-hidden="true">Ask grim</span></span><span class="chat-command-announcement" role="status" aria-atomic="true"></span>';
     n.appendChild(commandHint);
     const commandComma=commandHint.querySelector("[data-command-comma]"),
       commandDisappearing=commandHint.querySelector("[data-command-disappearing]"),
       commandAskGrim=commandHint.querySelector("[data-command-ask-grim]");
+    const commandMenu=commandHint.querySelector(".chat-command-menu"),
+      commandExpiryCue=commandHint.querySelector('[data-cue-kind="expiry"]'),
+      commandGrimCue=commandHint.querySelector('[data-cue-kind="grim"]'),
+      commandAnnouncement=commandHint.querySelector(".chat-command-announcement");
     let commandKeyboard=false, commandPending=null;
     function commandLane(){
       if(composerLane==="globe"||composerLane==="grim")return composerLane;
@@ -2797,12 +2802,33 @@
       return thread?.kind==="group"?"group":thread?.kind==="dm"?"dm":"";
     }
     function commandApi(path, options){return E(path,{...options, quiet:true});}
+    function syncCommandCue(){
+      // Let the visible cue finish fading with the pill when the keyboard closes.
+      if(commandHint.hidden)return;
+      let mode="";
+      if(composerLane!=="grim"){
+        const action=window.MPChatCommands?.parse(a.value)?.action;
+        if(action==="disappearing")mode="expiry";
+        if(action==="askGrim")mode="grim";
+      }
+      if(commandHint.dataset.cue===mode)return;
+      if(mode==="grim"&&!commandGrimCue.firstElementChild){
+        const icon=window.MPGrimDM?.messageAvatar?.()?.firstElementChild;
+        if(icon)commandGrimCue.prepend(icon);
+      }
+      commandHint.dataset.cue=mode;
+      commandMenu.setAttribute("aria-hidden",String(!!mode));
+      commandExpiryCue.setAttribute("aria-hidden",String(mode!=="expiry"));
+      commandGrimCue.setAttribute("aria-hidden",String(mode!=="grim"));
+      commandAnnouncement.textContent=mode==="expiry"?"Disappears in 24 hours":mode==="grim"?"Ask grim":"";
+    }
     function setCommandHint(visible, lane){
       if(visible)commandComma.hidden=commandDisappearing.hidden=commandAskGrim.hidden=lane==="grim";
-      if(visible===!commandHint.hidden)return;
+      if(visible===!commandHint.hidden){syncCommandCue();return;}
       const atEdge=composerVisible()&&Se();
       if(mpKeyboardHistory&&atEdge)mpKeepKeyboardHistoryAtEnd();
       commandHint.hidden=!visible;
+      syncCommandCue();
       c.classList.toggle("has-chat-command-hint",visible);
       if(mpKeyboardHistory)i();
       else if(atEdge)Ae(true);
@@ -2823,6 +2849,7 @@
     const draftMin=36, draftMax=136;
     let draftHeight=draftMin, measuredDraft="", draftResize=null, draftShrinking=false;
     function grow(laneChange){
+      syncCommandCue();
       const instant=laneChange===true, value=a.value;
       // An ordinary append cannot remove a line. Read the native textarea's
       // current scroll height without collapsing and repainting the composer.
@@ -2858,6 +2885,7 @@
       }
     }
     a.addEventListener("input",grow);
+    a.addEventListener("mp-chat-draft-restored",syncCommandCue);
     a.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.isComposing&&!ev.shiftKey&&!ev.defaultPrevented&&!matchMedia("(pointer:coarse)").matches){ev.preventDefault();n.requestSubmit();}});
     a.addEventListener("input", rt);
     mpMention(a);

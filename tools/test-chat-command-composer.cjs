@@ -110,7 +110,7 @@ async function exam(browser, base, theme, width){
    if(process.env.MP_TEST_ARTIFACTS&&lane==='solo')await p.screenshot({path:path.join(process.env.MP_TEST_ARTIFACTS,engine+'-'+theme+'.png')});
    const geometry=await hint.evaluate(el=>{
     const box=el.getBoundingClientRect(), form=el.closest('form').getBoundingClientRect();
-    const log=document.querySelector('#chat .chat-msgs').getBoundingClientRect(), style=getComputedStyle(el);
+    const log=document.querySelector('#chat .chat-msgs').getBoundingClientRect(), style=getComputedStyle(el.querySelector(".chat-command-menu")||el);
     return {gap:form.top-box.bottom, left:form.left-box.left, transcript:log.bottom-box.top, width:box.width, height:box.height, fill:style.backgroundColor, ink:style.color,
      fits:box.right<=form.right+1&&[...el.children].every(child=>child.getBoundingClientRect().right<=box.right+1)};
    });
@@ -125,6 +125,26 @@ async function exam(browser, base, theme, width){
    assert.equal(await hint.locator('[data-command-comma]').isVisible(),lane!=='grim');
    assert.equal(await hint.locator('[data-command-ask-grim]').isVisible(),lane!=='grim');
    if(lane!=='grim')assert.equal((await hint.locator('[data-command-ask-grim]').textContent()).trim(),'/ grim');
+   const cue=hint.locator(".chat-command-cue");
+   const cueState=async (value, expected)=>{
+    await field.fill(value);
+    assert.equal(await hint.getAttribute("data-cue"),expected);
+    if(expected){
+     assert.equal(await cue.locator('[data-cue-kind="'+expected+'"]').getAttribute("aria-hidden"),"false");
+     const box=await hint.boundingBox();
+     assert.equal(box.height,20,"cue does not add space above composer");
+     if(process.env.MP_TEST_ARTIFACTS&&lane==='solo'){
+      await cue.locator('[data-cue-kind="'+expected+'"]').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
+      await hint.screenshot({path:path.join(process.env.MP_TEST_ARTIFACTS,engine+'-'+theme+'-'+expected+'.png')});
+     }
+    }
+   };
+   await cueState(">",lane==='grim'?'':'expiry');
+   await cueState("/",lane==='grim'?'':'grim');
+   await cueState(String.fromCharCode(92)+">","");
+   await cueState(String.fromCharCode(92)+"/","");
+   await cueState("chat / normal","");
+   await cueState("","");
    assert.equal(await p.getByText('Older timed content',{exact:true}).count(),0);
    if(lane==='solo'){
     await field.fill('>');
@@ -155,6 +175,7 @@ async function exam(browser, base, theme, width){
     await bar.evaluate(f=>f.requestSubmit());
    }
    await p.waitForFunction(()=>document.querySelector('.chat-inputbar textarea').value==='');
+   assert.equal(await hint.getAttribute('data-cue'),'');
    const wire=posts.filter(x=>x.path===endpoint);
    assert.ok(wire.length&&wire.every(x=>x.body.text===text&&typeof x.body.clientId==='string'));
    if(lane==='solo')assert.equal(wire[0].body.clientId,wire[1].body.clientId);
