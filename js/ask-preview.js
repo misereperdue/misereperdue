@@ -34,12 +34,11 @@ SOFTWARE.
   const modes = {out:['misery','globe'],in:['news','vip']};
   const root = document.documentElement;
   let mode='out', pending=false, typingTimer, answerTimer, serial=0, resize;
-  const arrow='<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const tail='<svg class="mp-ap-tail" viewBox="0 0 14 17" aria-hidden="true"><path d="M0 0h8c-.4 7.9 1 14.1 6 16.9C8.3 17.3 4.5 14.6 0 12z"/></svg>';
   const panel=document.createElement('section');
   panel.id='mp-ask-preview';
   panel.setAttribute('aria-labelledby','mp-ap-title');
-  panel.innerHTML='<aside class="mp-ap-switches" aria-label="Preview controls"><div class="mp-ap-switchset" role="group" aria-label="Demo sign-in state"><button type="button" data-ap-mode="out" aria-pressed="true">Signed out</button><button type="button" data-ap-mode="in" aria-pressed="false">Signed in</button></div><div class="mp-ap-switchset" role="group" aria-label="Preview appearance"><button type="button" data-ap-theme="light" aria-pressed="false">Light</button><button type="button" data-ap-theme="dark" aria-pressed="false">Dark</button></div></aside><div class="mp-ap-surface"><header class="mp-ap-heading"><span class="mp-ap-face" aria-hidden="true"></span><div><h2 id="mp-ap-title">Ask Misery</h2><p>Tap a question</p></div></header><div class="mp-ap-chat"><div class="mp-ap-messages" role="log" aria-label="Conversation" aria-live="polite"></div><div class="mp-ap-prompts" aria-label="Questions"></div></div></div>';
+  panel.innerHTML='<aside class="mp-ap-switches" aria-label="Preview controls"><div class="mp-ap-switchset" role="group" aria-label="Demo sign-in state"><button type="button" data-ap-mode="out" aria-pressed="true">Signed out</button><button type="button" data-ap-mode="in" aria-pressed="false">Signed in</button></div><div class="mp-ap-switchset" role="group" aria-label="Preview appearance"><button type="button" data-ap-theme="light" aria-pressed="false">Light</button><button type="button" data-ap-theme="dark" aria-pressed="false">Dark</button></div></aside><div class="mp-ap-surface mp-cd-box"><header class="mp-ap-heading"><span class="mp-ap-face" aria-hidden="true"></span><div><h2 id="mp-ap-title">Ask Misery</h2><p>Tap a question</p></div></header><div class="mp-ap-chat"><div class="mp-ap-messages" role="log" aria-label="Conversation" aria-live="polite"></div><div class="mp-ap-prompts" aria-label="Questions"></div></div></div>';
   const surface=panel.querySelector('.mp-ap-surface');
   const messages=panel.querySelector('.mp-ap-messages');
   const prompts=panel.querySelector('.mp-ap-prompts');
@@ -80,8 +79,9 @@ SOFTWARE.
   }
   function renderPrompts() {
     prompts.replaceChildren(...modes[mode].map(key=>{
-      const button=document.createElement('button');button.type='button';button.dataset.apQuestion=key;
-      button.textContent=questions[key][0];button.insertAdjacentHTML('beforeend',arrow);return button;
+      const row=document.createElement('div');row.className='mp-ap-row mp-ap-row--sent';
+      const button=document.createElement('button');button.type='button';button.className='mp-ap-bubble';button.dataset.apQuestion=key;
+      button.textContent=questions[key][0];button.insertAdjacentHTML('beforeend',tail);row.append(button);return row;
     }));
   }
   function reset(next) {
