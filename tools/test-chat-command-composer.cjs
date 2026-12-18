@@ -4,6 +4,7 @@ const pw=require('playwright'), root=path.join(__dirname,'..');
 const engine=process.env.MP_ENGINE||'chromium';
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
 const once=86400000;
+const globeMusicIcon=fs.readFileSync(path.join(root,'src/js/feed.js'),'utf8').match(/musicTool: '(<svg[^']*<\/svg>)'/)?.[1];
 const member={username:'writer',numId:1,member:true}, peer={username:'reader',numId:2,member:true}, third={username:'third',numId:3,member:true};
 const threads=[{id:'fixture-solo',kind:'dm',members:[member,peer],lastTs:1},{id:'fixture-group',kind:'group',title:'Test group',members:[member,peer,third],lastTs:1}];
 const capability={ok:true,disappearingV1:{dm:true,group:true,globe:true,grim:true}};
@@ -132,14 +133,16 @@ async function exam(browser, base, theme, width){
     if(expected){
      const element=cue.locator('[data-cue-kind="'+expected+'"]');
      assert.equal(await element.evaluate(el=>el.classList.contains('mp-cd-box')),true,'active cue uses actual Shop countdown shell');
-     await element.evaluate(el=>{
+     await element.evaluate((el,theme)=>{
       const ref=document.createElement('span');ref.className='mp-cd-box';el.parentNode.append(ref);
       try{
        const cue=getComputedStyle(el),shop=getComputedStyle(ref);
+       const expectedTint={music:theme==='dark'?'rgba(255, 69, 89, 0.24)':'rgba(230, 47, 69, 0.16)',grim:theme==='dark'?'rgba(169, 215, 245, 0.22)':'rgba(169, 215, 245, 0.48)',expiry:theme==='dark'?'rgba(255, 208, 64, 0.22)':'rgba(245, 190, 35, 0.27)'}[el.dataset.cueKind];
+       if(!cue.backgroundImage.includes(expectedTint))throw Error('Incorrect prefix tint '+cue.backgroundImage);
        for(const key of ['backgroundColor','boxShadow','borderRadius'])
         if(cue[key]!==shop[key])throw Error('Shop countdown shell '+key+': '+cue[key]+' instead of '+shop[key]);
       }finally{ref.remove();}
-     });
+     },theme);
      assert.equal(await cue.locator('[data-cue-kind="'+expected+'"]').getAttribute("aria-hidden"),"false");
      const box=await hint.boundingBox();
      assert.equal(box.height,20,"cue does not add space above composer");
@@ -150,8 +153,13 @@ async function exam(browser, base, theme, width){
     }
    };
    await cueState("+","music");
-   assert.equal((await cue.locator('[data-cue-kind="music"]').textContent()).trim(),"Music");
-   assert.equal(await hint.locator('.chat-command-announcement').textContent(),"Share music");
+   const musicCue=cue.locator('[data-cue-kind="music"]');
+   assert.equal((await musicCue.textContent()).trim(),"Add music");
+   assert.equal(await musicCue.locator('svg').evaluate((el,markup)=>{
+    const ref=document.createElement("template");ref.innerHTML=markup;
+    return el.isEqualNode(ref.content.firstElementChild);
+   },globeMusicIcon),true,"uses the exact Globe post composer icon");
+   assert.equal(await hint.locator('.chat-command-announcement').textContent(),"Add music");
    await cueState("+fixture song","music");
    await cueState(String.fromCharCode(92)+"+","");
    await cueState("chat + normal","");

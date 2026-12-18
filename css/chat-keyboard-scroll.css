@@ -68,9 +68,17 @@ html[data-theme="dark"] #chat .chat-command-menu{
 #chat .chat-command-cue{position:absolute;inset:0;pointer-events:none}
 #chat [data-cue-kind]{
   position:absolute;inset-inline-start:0;inset-block-start:0;opacity:0;transform:translateY(5px) scale(.985);
-  padding-block:0;color:var(--ink);
+  padding-block:0;color:var(--cue-ink,var(--ink));
+  /* Tint over the shared countdown well; leave its fill, bevel and radius intact. */
+  background-image:linear-gradient(var(--cue-tint,transparent),var(--cue-tint,transparent));
   font:720 11px/1 var(--font)
 }
+#chat [data-cue-kind="music"]{--cue-tint:rgba(255,69,89,.24);--cue-ink:#ffc4cc}
+#chat [data-cue-kind="grim"]{--cue-tint:rgba(169,215,245,.22);--cue-ink:#a9d7f5}
+#chat [data-cue-kind="expiry"]{--cue-tint:rgba(255,208,64,.22);--cue-ink:#ffe593}
+[data-theme="light"] #chat [data-cue-kind="music"]{--cue-tint:rgba(230,47,69,.16);--cue-ink:#8b2038}
+[data-theme="light"] #chat [data-cue-kind="grim"]{--cue-tint:rgba(169,215,245,.48);--cue-ink:#173c62}
+[data-theme="light"] #chat [data-cue-kind="expiry"]{--cue-tint:rgba(245,190,35,.27);--cue-ink:#5f4300}
 #chat .chat-command-hint:not([data-cue=""]) .chat-command-menu{opacity:0;transform:translateY(2px) scale(.985)}
 #chat [data-cue="music"] [data-cue-kind="music"],
 #chat [data-cue="expiry"] [data-cue-kind="expiry"],
