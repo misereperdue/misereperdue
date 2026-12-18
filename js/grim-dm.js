@@ -255,7 +255,7 @@ SOFTWARE.
     const started=performance.now();
     clear();
     scroll();
-    const timeout=setTimeout(()=>controller.abort(),webSearchReady?27000:15000);
+    const timeout=setTimeout(()=>controller.abort(),webSearchReady?34000:15000);
     const stillHere=()=>stillViewing(current,key)&&current.request===controller;
     try{
       const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},credentials:'omit',redirect:'error',cache:'no-store',body:JSON.stringify({message,...(memoryReady?{context:true}:{}),...(automaticSearchReady?{automaticSearch:true}:{})}),signal:controller.signal});
