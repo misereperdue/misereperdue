@@ -1,10 +1,10 @@
 // Misère Perdue — Service Worker
 // Caches the app shell (HTML/CSS/JS/icons) for instant web app launches.
 // API calls are never cached — they always go to the network.
-// Cache-first for static assets, network-first for HTML (so updates land fast).
+// Cache-first for static assets, local launch for the current release, network-first for other pages.
 
 /* P-H1: CACHE derives from a single version constant matching the sw.js ?v= in index.html */
-var SW_VERSION = 1270;
+var SW_VERSION = 1271;
 var CACHE = "mp-shell-v" + SW_VERSION;
 // Emoji images (/emoji/<set>/<key>.svg, Twemoji, see js/emoji.js) live in
 // their own cache: filled on first use (never precached: ~4,000 files), kept
@@ -30,16 +30,17 @@ var SHELL = [
   "/js/swipe-tabs.js?v=20",
   "/js/catalog.js?v=3",
   "/js/cart.js?v=3",
+  "/js/pay.js?v=44",
   "/js/shop.js?v=244",
   "/js/social-logos.js?v=3",
   "/js/profile-cards.js?v=106",
   "/js/power-icons.js?v=17",
-  "/js/chat.js?v=754",
+  "/js/chat.js?v=755",
   "/js/chat-pocket.js?v=34",
   "/css/chat-pocket.css?v=20",
   "/css/chat-keyboard-scroll.css?v=4",
   "/emoji/misere/v61/catalog.json?v=85",
-  "/js/dms.js?v=112",
+  "/js/dms.js?v=113",
   "/js/chat-globe-wire.js?v=2",
   "/js/social.js?v=24",
   "/js/menu-tabs.js?v=7",
@@ -53,6 +54,10 @@ var SHELL = [
   "/js/forum-mount-patch.js?v=1082",
   "/img/vip-pass-stage-studio.webp",
   "/img/mask-stage-studio.webp",
+  "/img/default-avatar.jpg",
+  "/img/app-icon-tint-192.png?v=23",
+  "/img/app-icon-tint-512.png?v=23",
+  "/img/app-icon-tint-maskable-512.png?v=23",
   "/img/icon-192.png",
   "/img/icon-512.png",
   "/img/splash-1290x2796.png?v=25",   "/img/splash-1179x2556.png?v=25",
@@ -80,7 +85,7 @@ function trimDynamic(cache) {
   SHELL.concat(OFFLINE_URL).forEach(function (u) { keep[new URL(u, self.location.href).href] = 1; });
   return cache.keys().then(function (keys) {
     var dyn = keys.filter(function (k) { return !keep[k.url]; });
-    for (var i = 0; i < dyn.length - DYN_MAX; i++) cache.delete(dyn[i]);
+    return Promise.all(dyn.slice(0, Math.max(0, dyn.length - DYN_MAX)).map(function (k) { return cache.delete(k); }));
   }).catch(function () {});
 }
 function canStore(res) {
@@ -92,13 +97,45 @@ function putDynamic(req, res) {
   }).catch(function () {});
 }
 
+// Only clean public launch HTML from this release can start the app locally.
+// Never replay a redirect, a checkout return, or a signed-in API response.
+async function saveLaunch(cache, res) {
+  if (!canStore(res) || res.status !== 200 || res.redirected ||
+      !/^text\/html\b/i.test(res.headers.get("content-type") || "")) return;
+  var match = (await res.clone().text()).match(/"sw\.js"\s*:\s*"\/?sw\.js\?v=(\d+)"/);
+  if (match && +match[1] === SW_VERSION) await cache.put("/", res);
+  else if (match && +match[1] > SW_VERSION) await cache.delete("/");
+}
+function pinned(url) {
+  return /^\?v=\d+$/.test(url.search) && /^\/(js|css|img|fonts|emoji)\//.test(url.pathname);
+}
 self.addEventListener("install", function (e) {
-  e.waitUntil(
-    caches.open(CACHE).then(function (cache) {
-      // P-H1: one failed entry must not fail the whole install.
-      return Promise.allSettled(SHELL.map(function (u) { return cache.add(u); }));
-    }).then(function () { return self.skipWaiting(); })
-  );
+  e.waitUntil((async function () {
+    var cache = await caches.open(CACHE);
+    var old = (await caches.keys()).filter(function (key) {
+      return /^mp-shell-v\d+$/.test(key) && key !== CACHE;
+    }).pop();
+    // Reuse exact immutable pins. Limit install traffic alongside the first page.
+    var queue = SHELL.slice();
+    async function fill() {
+      while (queue.length) {
+        var path = queue.shift();
+        try {
+          var url = new URL(path, self.location.href);
+          var hit = old && pinned(url) && await caches.match(path, {cacheName:old});
+          if (hit) await cache.put(path, hit);
+          else if (path === "/") await saveLaunch(cache, await fetch("/", {cache:"no-cache"}));
+          else {
+            var res = await fetch(path);
+            if (canStore(res) && !res.redirected &&
+                (!pinned(url) || !/text\/html/i.test(res.headers.get("content-type") || ""))) await cache.put(path,res);
+          }
+        } catch (_) { /* A missing asset is retried on demand. */ }
+      }
+    }
+    await Promise.all([fill(),fill(),fill(),fill()]);
+    return self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", function (e) {
@@ -127,7 +164,7 @@ self.addEventListener("fetch", function (e) {
 
   // Emoji images: the set folder is immutable, so cache-first with no
   // background revalidation (one network fetch per emoji, ever).
-  if (url.pathname.indexOf("/emoji/") === 0) {
+  if (url.pathname.indexOf("/emoji/") === 0 && e.request.destination === "image") {
     e.respondWith(
       caches.open(EMOJI_CACHE).then(function (cache) {
         return cache.match(e.request).then(function (hit) {
@@ -137,7 +174,7 @@ self.addEventListener("fetch", function (e) {
               e.waitUntil(cache.put(e.request, res.clone()).then(function () {
                 return cache.keys();
               }).then(function (keys) {
-                for (var i = 0; i < keys.length - EMOJI_MAX; i++) cache.delete(keys[i]);
+                return Promise.all(keys.slice(0, Math.max(0, keys.length - EMOJI_MAX)).map(function (k) { return cache.delete(k); }));
               }).catch(function () {}));
             }
             return res;
@@ -148,8 +185,8 @@ self.addEventListener("fetch", function (e) {
     return;
   }
 
-  // HTML: network-first (fresh file refs on every load), cache as offline fallback.
-  // Cache-first HTML served stale file versions (old JS/CSS refs) for days.
+  // Navigation preload refreshes the shell in parallel. Explicit reloads,
+  // callback URLs and other documents always reach the network.
   if (e.request.mode === "navigate" || url.pathname === "/" || url.pathname.endsWith(".html")) {
     // Opening the app with no connection shows the offline screen (per dc),
     // not a stale cached copy of the site.
@@ -161,25 +198,38 @@ self.addEventListener("fetch", function (e) {
     if (isNav && self.navigator && self.navigator.onLine === false) { e.respondWith(offline()); return; }
     // Navigation preload: use the response the browser already started fetching, if any.
     var pre = isNav && e.preloadResponse ? Promise.resolve(e.preloadResponse).catch(function () {}) : Promise.resolve();
-    e.respondWith(
-      pre.then(function (hit) { return hit || fetch(e.request); }).then(function (res) {
-        // pages opened with a query (share sheet text, ?paid= returns) are not kept
-        if (canStore(res) && !url.search) e.waitUntil(putDynamic(e.request, res.clone()));
+    var launch = isNav && url.pathname === "/" && !url.search;
+    var network = pre.then(function (hit) { return hit || fetch(e.request); });
+    if (launch) {
+      var local = caches.open(CACHE).then(function (cache) { return cache.match("/"); }).catch(function () {});
+      e.waitUntil(network.then(function (res) {
+        var copy = res.clone();
+        return caches.open(CACHE).then(function (cache) { return saveLaunch(cache, copy); });
+      }).catch(function () {}));
+      var fallback = network.catch(offline);
+      e.respondWith(local.then(function (hit) {
+        var age = hit && Date.now() - Date.parse(hit.headers.get("date"));
+        return hit && age >= -60000 && age < 86400000 &&
+          !/^(reload|no-cache)$/.test(e.request.cache) ? hit : fallback;
+      }));
+    } else {
+      e.respondWith(network.then(function (res) {
+        if (canStore(res) && !url.search && url.pathname !== "/") e.waitUntil(putDynamic(e.request, res.clone()));
         return res;
-      }).catch(offline)
-    );
+      }).catch(offline));
+    }
     return;
   }
 
-  // P-H1: versioned (?v=) assets are immutable — serve from cache only,
-  // never background-revalidate, never re-put. On a cache miss (e.g. a
-  // version bump the SW has not precached yet), fetch once without caching.
   if (url.searchParams.has("v")) {
-    e.respondWith(
-      caches.match(e.request).then(function (cached) {
-        return cached || fetch(e.request);
-      })
-    );
+    e.respondWith(caches.match(e.request, {cacheName:CACHE}).catch(function () {}).then(async function (hit) {
+      if (hit) return hit;
+      var res = await fetch(e.request);
+      if (pinned(url) && canStore(res) && !res.redirected && !/text\/html/i.test(res.headers.get("content-type") || "")) {
+        e.waitUntil(putDynamic(e.request, res.clone()));
+      }
+      return res;
+    }));
     return;
   }
 

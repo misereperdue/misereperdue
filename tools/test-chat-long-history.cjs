@@ -6,6 +6,7 @@ const dir=path.join(__dirname,'..'),engine=process.env.MP_ENGINE||'webkit',basel
 const shots=process.env.MP_SHOTS;
 const me={username:'fixture_me',numId:1}, other={username:'fixture_friend',numId:2};
 const thread={id:'long-test',kind:'group',title:'Studio',members:[me,other,{username:'fixture_third',numId:3}]};
+if(process.env.MP_LOCAL_HISTORY)thread.lastTs=Date.now();
 const now=Date.now(), lane='.chat-msg[data-dm="long-test"]';
 const messages=Array.from({length:140},(_,i)=>({id:'long-'+i,user:i%7<4?other.username:me.username,ts:now-(140-i)*9e3,text:'Fixture message '+i+(i%9===0?' • '+('Room for one more line of chat. '.repeat(14)):''),
  ...((i%13===1||i%13===2)?{media:{id:'fixture-'+i,kind:'image',width:i%2?180:300,height:i%2?300:180}}:{})
@@ -15,7 +16,7 @@ const ct={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'
 function gate(){let release; const wait=new Promise(r=>release=r);return{release,wait};}
 async function run(browser, url, colorScheme) {
   const context=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme,serviceWorkers:'block'});
-  const history=gate(), requests=[], reads=[];
+  let history=gate(), deleted=false; const requests=[], reads=[];
   try{
     await context.route(/^https:/,async r=>{
       const u=new URL(r.request().url());
@@ -31,7 +32,7 @@ async function run(browser, url, colorScheme) {
       if(u.pathname==='/api/dms/'+thread.id+'/messages'){
         requests.push(u.pathname);
         await history.wait;
-        return reply({ok:true,thread,messages,seen:{fixture_friend:messages[32].ts}});
+        return reply({ok:true,thread,messages:deleted?messages.filter(m=>m.id!=="long-138"):messages,seen:{fixture_friend:messages[32].ts}});
       }
       if(/^\/api\/media\/fixture-/.test(u.pathname)){
         const portrait=Number(u.pathname.split('-').at(-1))%2, w=portrait?180:300, nh=portrait?300:180;
@@ -41,7 +42,7 @@ async function run(browser, url, colorScheme) {
     });
     const p=await context.newPage();p.setDefaultTimeout(25000);
     await p.addInitScript(theme=>{
-      localStorage.setItem('chat_token','fixture-long-history');
+      localStorage.setItem('chat_token',sessionStorage.getItem('newToken')?'different-token':'fixture-long-history');
       localStorage.setItem('mp_theme',theme);
       sessionStorage.setItem('mp-splash-shown','1');
       window.seenPackets=[];
@@ -58,6 +59,7 @@ async function run(browser, url, colorScheme) {
       }
       Socket.OPEN=1;window.WebSocket=Socket;
     },colorScheme);
+    if(process.env.MP_LOCAL_HISTORY)await p.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{saveData:true}}));
     await p.goto(url+'/#chat',{waitUntil:'domcontentloaded'});
     const button=p.locator('[data-open="long-test"]');await button.waitFor();
     await p.evaluate(()=>{
@@ -86,6 +88,31 @@ async function run(browser, url, colorScheme) {
     if(shots){await p.waitForTimeout(220);await p.screenshot({path:path.join(shots,engine+'-'+colorScheme+'-loading.png')});}
     history.release();
     await p.getByText('Fixture message 139',{exact:true}).waitFor();
+    if(process.env.MP_LOCAL_HISTORY){
+      await p.waitForFunction(()=>localStorage.getItem("mp_recent_dm_v1"),null,{timeout:5000});
+      const stored = await p.evaluate(()=>localStorage.getItem("mp_recent_dm_v1"));
+      assert.ok(!stored.includes("Fixture message"));
+      for (const sameSession of [true,false]){
+        history=gate();
+        if(!sameSession)await p.evaluate(stored=>{
+          localStorage.setItem('mp_recent_dm_v1',stored);
+          sessionStorage.setItem('newToken','1');
+        },stored);
+        await p.reload();await button.waitFor();await button.tap();
+        if(sameSession){
+          await p.locator('[data-id="long-139"]').waitFor({timeout:12000});
+          await p.locator('[data-id="long-138"]').waitFor();
+          deleted=true;history.release();
+          await p.locator('[data-id="long-138"]').waitFor({state:'detached',timeout:5000});
+          assert.equal(await p.locator('[data-id="long-139"]').count(),1);
+        }else{
+          await p.waitForTimeout(800);
+          assert.equal(await p.locator(lane).count(),0);
+          history.release();
+        }
+      }
+      console.log('DM restored across reload, server deletion reconciled, other session denied');return;
+    }
     await shell.waitFor({state:'detached'});
     const summary=await p.evaluate(sel=>({rows:document.querySelectorAll(sel).length, metrics:ingestTimes, busy:document.querySelector('.chat-msgs').getAttribute('aria-busy'), edge:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight-scrollY}),lane);
     assert.ok(summary.edge<4,JSON.stringify(summary));

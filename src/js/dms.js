@@ -8,6 +8,50 @@
   var S = { mode: "dms", threads: [], cur: null, reads: Object.create(null), readSent: Object.create(null) };
   var historyRequest = null, lastHistorySync = 0, inboxSyncedAt = 0;
   var warmHistory = null, warmQueued = false, warmIdleKey = "", warmMaxAge = 6000;
+  // One bounded recent window. Only open it after this session's inbox has
+  // confirmed membership and the thread revision. Never cache API responses.
+  var recentKey = "mp_recent_dm_v1", recentGeneration = 0, provisional = new Map();
+  function clearRecent() {
+    recentGeneration++;
+    try { localStorage.removeItem(recentKey); } catch (_) {}
+  }
+  function revisionTag(owner, t) {
+    return JSON.stringify([owner, t.id, t.lastTs, t.membersV || 0]);
+  }
+  async function rememberRecent(owner, j) {
+    try {
+      var t = j.thread, generation = ++recentGeneration;
+      if (!t.lastTs || !j.messages?.length) return clearRecent();
+      var rows = j.messages.slice(-28).filter(m => m?.id && !m.deleted && !m.private && !m.to);
+      var bytes = new TextEncoder().encode(JSON.stringify({at:Date.now(), rows}));
+      if (!rows.length || bytes.length > 32768) return clearRecent();
+      var key = await C().recentHistoryKey(owner);
+      if (!key) return;
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      var additionalData = new TextEncoder().encode(revisionTag(owner,t));
+      var cipher = await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData},key,bytes);
+      if (generation !== recentGeneration || account !== owner || revoked.has(t.id)) return;
+      localStorage.setItem(recentKey, btoa(String.fromCharCode(...iv,...new Uint8Array(cipher))));
+    } catch (_) { /* Storage and Web Crypto are optional. */ }
+  }
+  async function readRecent(owner, id) {
+    try {
+      var t = thread(id), generation = recentGeneration;
+      if (!t?.lastTs || !inboxReady || loadError || Date.now()-inboxSyncedAt > 60000 || revoked.has(id)) return;
+      var stored = localStorage.getItem(recentKey);
+      if (!stored || stored.length > 45000) return;
+      var bytes = Uint8Array.from(atob(stored), c => c.charCodeAt(0));
+      var tag = revisionTag(owner,t), key = await C().recentHistoryKey(owner);
+      if (!key) return;
+      var data = await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12),
+        additionalData:new TextEncoder().encode(tag)},key,bytes.slice(12));
+      var saved = JSON.parse(new TextDecoder().decode(data)), age = Date.now()-saved.at;
+      if (age > 900000) { if (generation === recentGeneration) clearRecent(); return; }
+      if (age >= 0 && generation === recentGeneration && !revoked.has(id) && tag === revisionTag(owner,thread(id))) return saved.rows;
+    } catch (_) { /* New account, revision or damaged data: use the server. */ }
+  }
+  document.addEventListener("mp-chat-reply-removed",clearRecent);
+  window.addEventListener("storage",function(e){if(e.key==="chat_token")clearRecent();});
   function historyPath(id) { return "/api/dms/" + encodeURIComponent(id) + "/messages"; }
   function usableWarm(id, owner) {
     var w = warmHistory, t = thread(id);
@@ -433,6 +477,8 @@
     if (!pill) return;
     var user=low((me()||{}).username),on=!!user;
     if(account!==null&&account!==user){
+      clearRecent();
+      provisional.clear();
       stopInboxWink();
       presence=null;presenceRequest=null;presenceAt=0;clearTimeout(presenceTimer);presenceTimer=0;globeMute=undefined;globeMuteRequest=null;mutePending.clear();
       clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;savedInboxFrame=null;cancelChatMotion();loading=null;loadError=false;
@@ -1266,7 +1312,20 @@
     if (initial) dropWarmThread();
     // An in-flight speculative request must never gate an explicit tap.
     var snapshot = warm ? Promise.resolve(warm) : api(historyPath(id));
+    // Race local history against the normal fetch. Never delay a fast response,
+    // a handoff to a different account, or the opening animation.
+    var settled = false;
+    if (initial && !hadRows && !warm) {
+      Promise.all([readRecent(owner,id),arrival]).then(function (pair) {
+        var rows = pair[0];
+        if (!rows?.length || settled || !current() || !threadVisible(id) || dmRows(id).length) return;
+        provisional.set(id, rows.map(m => ({id:m.id, reactions:m.reactions})));
+        C().dmIngest(id,rows,true);
+        finishChatSkeleton(true);
+      }).catch(function () {});
+    }
     req.promise=Promise.all([snapshot,arrival]).then(function(result){
+      settled = true;
       var j = result[0];
       if(!current())return;
       if(!j||!j.ok||!j.thread){
@@ -1285,7 +1344,14 @@
       noteUnreadSnapshot({id:id,lastTs:snapshotTs});
       // Sample when the response arrives, not when the request starts: the
       // reader can scroll during catch-up, and batch ingestion doesn't pin.
-      var reading = (!initial || hadRows) && captureReadingPosition(id);
+      // Keep IDs across navigation and retries until a successful sync.
+      var restored = provisional.get(id);
+      var reading = (!initial || hadRows || restored) && captureReadingPosition(id);
+      if (restored) {
+        provisional.delete(id);
+        C().dmReconcileRecent(id,restored,j.messages || []);
+      }
+      if (initial || restored) rememberRecent(owner,j);
       if(C().dmIngest)C().dmIngest(id,j.messages||[],true);
       mergeReceipts(id,j.seen);paintReceipts(id, false);
       if(initial || (prev?.membersV||0)!==(j.thread.membersV||0) || prev?.notificationsMuted!==j.thread.notificationsMuted)renderHead();
@@ -1293,7 +1359,7 @@
       else restoreReadingPosition(id, reading);
       paintPill();
       markRead(id);
-    }).catch(function(){if(initial&&current()){clearChatSkeleton();toast("Couldn’t load messages yet. Retrying…");}}).finally(function(){if(historyRequest===req)historyRequest=null;});
+    }).catch(function(){settled=true;if(initial&&current()){clearChatSkeleton();toast("Couldn’t load messages yet. Retrying…");}}).finally(function(){if(historyRequest===req)historyRequest=null;});
     historyRequest=req;return req.promise;
   }
   var soloBadges = new Map();
@@ -1475,12 +1541,12 @@
     }
   }
   function markRead(id, attempt=0) {
-    if(!threadVisible(id))return;
+    if(!threadVisible(id) || provisional.has(id))return;
     if (readTimers.has(id)) return;
     var owner = low((me() || {}).username);
     readTimers.set(id, setTimeout(function() {
       readTimers.delete(id);
-      if (!owner || low((me() || {}).username) !== owner || !threadVisible(id)) return;
+      if (!owner || low((me() || {}).username) !== owner || !threadVisible(id) || provisional.has(id)) return;
       var row=visibleReadRow(id,S.readSent[id]?.ts||0);
       if(!row)return;
       var messageId = row.dataset.id, t = thread(id), prev = t && t.unread || 0;
@@ -1761,6 +1827,8 @@
   }
   function forgetGroup(id, at, notice) {
     if(!id || !/^[a-z0-9-]{6,40}$/.test(id) || (thread(id)?.membersV||0)>at)return;
+    clearRecent();
+    provisional.delete(id);
     if (warmHistory?.id === id) dropWarmThread();
     revoked.set(id,Math.max(at,revoked.get(id)??0)); versions[id]=++revision;
     unreadSnapshot.delete(id);
@@ -1855,6 +1923,7 @@
   mount();
   document.addEventListener("mp-auth", function () {
     closeInboxActions();
+    if (!me() && account) clearRecent();
     if (!mount()) return;
     paintPill();
     if (me() && S.mode === "dms" && !S.cur) {
