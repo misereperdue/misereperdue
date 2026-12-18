@@ -71,7 +71,7 @@ SOFTWARE.
     closing.history?.abort();
     closing.root.querySelectorAll('.grim-dm-row').forEach(node=>node.remove());
   }
-  function row(log,kind,text,ts=Date.now(),before=null,sources){
+  function row(log,kind,text,ts=Date.now(),before=null){
     const sent=kind==='sent', typing=kind==='typing', note=kind==='note';
     const node=document.createElement('div');
     node.className='chat-msg grim-dm-row'+(sent?' mine':'')+(typing?' grim-dm-typing':'')+(note?' grim-dm-note':'');
@@ -107,28 +107,12 @@ SOFTWARE.
       body.textContent=text;
       if(note)node.setAttribute('role','status');
       bubble.append(body);
-      if(kind==='received')appendSources(bubble,sources);
       main.append(bubble);
     }
     if(!main.parentNode)node.append(main);
     log.insertBefore(node,before);
     if(!note&&!typing)window.MPChatEmoji?.prepareMessage?.(main.querySelector('.chat-text'),true);
     return node;
-  }
-  function appendSources(bubble,sources){
-    if(!Array.isArray(sources))return;
-    const links=document.createElement('div');links.className='grim-dm-sources';
-    links.setAttribute('aria-label','Web sources');
-    const label=document.createElement('span');label.textContent='Sources';links.append(label);
-    for(const source of sources.slice(0,3)){
-      if(typeof source?.title!=='string'||!Number.isInteger(source.number)||source.number<1||source.number>3||typeof source.url!=='string'||source.url.length>500)continue;
-      let url;try{url=new URL(source.url);}catch{continue;}
-      if(url.protocol!=='https:'||url.username||url.password)continue;
-      const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
-      link.textContent='['+source.number+'] '+source.title.slice(0,100);
-      links.append(link);
-    }
-    if(links.children.length>1)bubble.append(links);
   }
   const compareTurns=(a,b)=>(a.ts-b.ts)||a.id.localeCompare(b.id);
   function validTurn(turn){
@@ -148,7 +132,11 @@ SOFTWARE.
       .sort((a,b)=>compareTurns(a.turn,b.turn))[0];
     const before=next?.sent||null;
     const outgoing=row(current.log,'sent',turn.message,turn.ts,before);
-    const incoming=row(current.log,'received',turn.reply,turn.ts,before,turn.sources);
+    // Older search replies can still contain numbered citations in the saved text.
+    const reply=Array.isArray(turn.sources)&&turn.sources.length
+      ? turn.reply.replace(/[ \t]*\[\d{1,2}(?:[ \t]*,[ \t]*\d{1,2})*\]/g,'').trim() || turn.reply
+      : turn.reply;
+    const incoming=row(current.log,'received',reply,turn.ts,before);
     current.rendered.set(turn.id,{turn,sent:outgoing,received:incoming});
   }
   function stillViewing(current,key){return current===view&&active()&&current.log.isConnected&&key===bearer();}
