@@ -37,7 +37,7 @@ function syntax(code, label, isModule) {
 const jsFiles = ['sw.js',
   ...fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f),
   ...(fs.existsSync(path.join(ROOT, 'src/js')) ? fs.readdirSync(path.join(ROOT, 'src/js')).filter(f => f.endsWith('.js')).map(f => 'src/js/' + f) : [])];
-for (const f of jsFiles) syntax(fs.readFileSync(path.join(ROOT, f), 'utf8'), f, /-page\.js$/.test(f));
+for (const f of jsFiles) syntax(fs.readFileSync(path.join(ROOT, f), 'utf8'), f, /(?:-page|\/product-studio)\.js$/.test(f));
 
 // HTML pages
 const pages = [];

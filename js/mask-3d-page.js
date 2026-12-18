@@ -1,5 +1,5 @@
 import * as THREE from '/vendor/three-0.160.0/build/three.module.min.js';
-import { RoomEnvironment } from '/vendor/three-0.160.0/examples/jsm/environments/RoomEnvironment.js?v=2';
+import { productReflection } from '/js/product-studio.js?v=1';
 import { mergeVertices } from '/vendor/three-0.160.0/examples/jsm/utils/BufferGeometryUtils.js?v=2';
 
 const stage = document.getElementById('stage');
@@ -25,8 +25,8 @@ stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const studio = productReflection(THREE, renderer, 'mask');
+scene.environment = studio.texture;
 
 const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
 // Fit the whole mask (strap loop included) inside the frame at any aspect —

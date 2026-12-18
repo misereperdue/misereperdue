@@ -34,7 +34,7 @@ var MPMask3D = (function () {
       return (
         Promise.all([
           import("/vendor/three-0.160.0/build/three.module.min.js"),
-          import("/vendor/three-0.160.0/examples/jsm/environments/RoomEnvironment.js?v=2"),
+          import("/js/product-studio.js?v=1"),
           import("/vendor/three-0.160.0/examples/jsm/utils/BufferGeometryUtils.js?v=2"),
         ])
           .then(function (i) {
@@ -49,16 +49,14 @@ var MPMask3D = (function () {
                   }
                   (n.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)),
                     (n.toneMapping = i.ACESFilmicToneMapping),
-                    (n.toneMappingExposure = u ? 1.06 : 1),
+                    (n.toneMappingExposure = u ? 1.03 : 1.04),
                     (n.outputColorSpace = i.SRGBColorSpace),
                     (n.shadowMap.enabled = !0),
                     (n.shadowMap.type = i.PCFShadowMap),
                     (n.domElement.style.visibility = "hidden"),
                     e.appendChild(n.domElement));
-                  var p = new i.Scene(),
-                    l = new i.PMREMGenerator(n);
-                  var studio=new s();
-                  envTarget=l.fromScene(studio,.04);p.environment=envTarget.texture;studio.dispose();l.dispose();
+                  var p = new i.Scene();
+                  envTarget=s(i,n,"mask");p.environment=envTarget.texture;
                   var radius = 0, d = new i.PerspectiveCamera(38, 1, 0.1, 100);
                   function h() {
                     var t = e.clientWidth || 300,
@@ -72,7 +70,7 @@ var MPMask3D = (function () {
                     if(mini)kickLoop();
                   }
                   (h(), window.ResizeObserver && (r = new ResizeObserver(h)).observe(e));
-                  var f = new i.DirectionalLight(0xfff0e4, u ? 2.1 : 1.9);
+                  var f = new i.DirectionalLight(0xfff3e8, u ? 1.82 : 1.77);
                   (f.position.set(-3.8, 4.5, 6.3),
                     (f.castShadow = !0),
                     f.shadow.mapSize.set(1024, 1024),
@@ -85,8 +83,8 @@ var MPMask3D = (function () {
                     (f.shadow.camera.far = 24),
                     (f.shadow.bias = -2e-4),
                     p.add(f));
-                  var m = new i.DirectionalLight(0xc5dcff,u?.95:1.15),
-                    fill=new i.DirectionalLight(0xdce8ff,u?.58:.68);
+                  var m = new i.DirectionalLight(0xd8e7ff,u?1.24:1.39),
+                    fill=new i.DirectionalLight(0xebf0ff,u?.72:.85);
                   m.position.set(3.5,1.1,-4.8);fill.position.set(3.8,-.4,4.8);
                   p.add(m,fill);
                   var g = [
@@ -310,14 +308,14 @@ var MPMask3D = (function () {
                     (_.colorSpace = i.SRGBColorSpace),
                     (_.anisotropy = 4));
                   var N = {
-                    roughness: 0.57,
+                    roughness: 0.67,
                     metalness: 0,
-                    sheen: 0.59,
-                    sheenRoughness: 0.5,
+                    sheen: 0.52,
+                    sheenRoughness: 0.63,
                     sheenColor: 15134197,
-                    clearcoat: 0.05,
+                    clearcoat: 0.018,
                     clearcoatRoughness: 0.6,
-                    envMapIntensity: 0.58,
+                    envMapIntensity: 0.73,
                   };
                   function q(e) {
                     for (var t = (e = c(e, 1e-4)).attributes.position, a = 0; a < t.count; a++) {
@@ -449,7 +447,7 @@ var MPMask3D = (function () {
                       Object.assign({}, N, {
                         map: U,
                         bumpMap: D,
-                        bumpScale: 1.1,
+                        bumpScale: 0.76,
                         polygonOffset: !0,
                         polygonOffsetFactor: -2,
                       }),
@@ -469,7 +467,7 @@ var MPMask3D = (function () {
                       Object.assign({}, N, {
                         map: H,
                         bumpMap: W,
-                        bumpScale: 0.5,
+                        bumpScale: 0.43,
                         polygonOffset: !0,
                         polygonOffsetFactor: -2,
                       }),
@@ -549,12 +547,12 @@ var MPMask3D = (function () {
                       map: _,
                       bumpMap: _,
                       bumpScale: 0.15,
-                      roughness: 0.58,
+                      roughness: 0.65,
                       metalness: 0,
-                      sheen: 0.6,
-                      sheenRoughness: 0.45,
+                      sheen: 0.54,
+                      sheenRoughness: 0.53,
                       sheenColor: 14542318,
-                      envMapIntensity: 0.45,
+                      envMapIntensity: 0.60,
                     }),
                     He = new i.Mesh(Ue, De);
                   ((He.castShadow = !0), (He.receiveShadow = !0), R.add(He), p.add(R));
@@ -642,7 +640,7 @@ var MPMask3D = (function () {
                   h();
                   textures.onLoad=function(){if(t)return;if(failedTextures){o();return;}loop=ot;kickLoop();};
                   if(mini)at.addEventListener("webglcontextlost",function(){if(!t)o();},{once:true});
-                })(i[0], i[1].RoomEnvironment, i[2].mergeVertices);
+                })(i[0], i[1].productReflection, i[2].mergeVertices);
               } catch (e) {
                 o();
               }

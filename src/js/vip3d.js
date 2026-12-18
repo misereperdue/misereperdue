@@ -144,7 +144,7 @@ var MPVip3D=(function(){
      const p=m.pbrMetallicRoughness,c=p.baseColorFactor;
      // The old chrome rim clipped to white as the card caught the key light.
      const rim=m.name==="Polished edge",face=m.name==="Graphite satin";
-     return new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(rim?.56:1),metalness:rim?.66:p.metallicFactor,roughness:rim?.46:face?p.roughnessFactor*255/238:p.roughnessFactor,roughnessMap:face?fingerFinish(T):null,envMapIntensity:rim?.82:face?1.42:1.07,side:T.FrontSide});
+     return new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(rim?.69:1),metalness:rim?.78:p.metallicFactor,roughness:rim?.32:face?p.roughnessFactor*.94:p.roughnessFactor,roughnessMap:face?fingerFinish(T):null,envMapIntensity:rim?1.14:face?1.16:1.03,side:T.FrontSide});
    });
    function node(i){
      const d=j.nodes[i],o=new T.Group();o.name=d.name||"";
@@ -198,24 +198,23 @@ var MPVip3D=(function(){
    }
    Promise.all([
       import("/vendor/three-0.160.0/build/three.module.min.js"),
-      import("/vendor/three-0.160.0/examples/jsm/environments/RoomEnvironment.js?v=2"),
+      import("/js/product-studio.js?v=1"),
       fetch("/img/vip-member-pass-preview.glb",{signal:cancel.signal}).then(r=>{if(!r.ok)throw Error("VIP artwork unavailable");return r.arrayBuffer();})
    ]).then(([T,R,ab])=>{
       if(dead)return;
       card=readGLB(T,ab);
       renderer=new T.WebGLRenderer({antialias:true,alpha:true});
       renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-      renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+      renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
       renderer.domElement.dataset.vipCanvas="";
       Object.assign(renderer.domElement.style,{position:"absolute",inset:"0",touchAction:"pan-y",visibility:"hidden"});
       const camera=new T.PerspectiveCamera(38,1,.1,100);scene=new T.Scene();scene.add(card);
-      const pm=new T.PMREMGenerator(renderer),room=new R.RoomEnvironment();
-      env=pm.fromScene(room,.04);room.dispose?.();pm.dispose();scene.environment=env.texture;
+      env=R.productReflection(T,renderer,"vip");scene.environment=env.texture;
       // Give the pass a broad key plus a steady base on both faces. The
       // moving side light reveals machining and fingerprints without a black frame.
-      const key=new T.DirectionalLight(0xfff0e4,2.12),side=new T.DirectionalLight(0xe1edff,2.28);
-      const edge=new T.DirectionalLight(0xc8ddff,1.65),returnFill=new T.DirectionalLight(0xebefff,1.25);
-      const sky=new T.HemisphereLight(0xe2edff,0x8490ac,.82);
+      const key=new T.DirectionalLight(0xfff1e6,1.74),side=new T.DirectionalLight(0xe5efff,1.82);
+      const edge=new T.DirectionalLight(0xd1e1fb,1.46),returnFill=new T.DirectionalLight(0xf0f1fb,1.34);
+      const sky=new T.HemisphereLight(0xe8efff,0x8490aa,.89);
       key.position.set(-4.0,5.6,6.3);returnFill.position.set(1.8,2.6,-6.0);
       scene.add(key,side,edge,returnFill,sky);
       function aimLights(phase){
