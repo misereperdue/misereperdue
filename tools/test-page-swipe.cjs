@@ -21,7 +21,7 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  const animate=Element.prototype.animate;
  Element.prototype.animate=function(...args){
    const a=animate.apply(this,args);
-   if(this.matches('#chat .chat-msgs,#chat .dmx-inbox'))window.__backMotions.push({a,at:performance.now(),node:this,top:this.inert?this.getBoundingClientRect().top:null,staged:this.inert,chatActive:!!document.querySelector('#chat:is(.dmx-room,.dmx-thread)')});
+   if(this.matches('#chat .chat-msgs,#chat .dmx-inbox'))window.__backMotions.push({a,at:performance.now(),node:this,flow:this.inert && getComputedStyle(this).position!=="fixed" && this.style.opacity!=="0",top:this.inert?this.getBoundingClientRect().top:null,staged:this.inert,chatActive:!!document.querySelector('#chat:is(.dmx-room,.dmx-thread)')});
    return a;
  };
 if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
@@ -255,6 +255,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    if(!out || !inbound)return {out:!!out,inbound:!!inbound};
    const f=out.a.effect.getKeyframes();
    return {out:true,inbound:true,duration:out.a.effect.getTiming().duration,
+     flow:inbound.flow,
      drift:Math.abs(inbound.top-inbound.node.getBoundingClientRect().top),
      continuous:inbound.a.effect.getKeyframes().length===2 && inbound.a.effect.getTiming().easing===out.a.effect.getTiming().easing,
      elapsed:inbound.at-out.at,inDuration:inbound.a.effect.getTiming().duration,
@@ -265,6 +266,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  });
  if(!reduce){
    assert.ok(release.out && release.inbound,'release must animate both sides of the handoff: '+JSON.stringify(release));
+   assert.ok(release.flow,"inbox is visible in normal flow before animation cleanup");
    assert.ok(release.drift<1,'inbox must stay put at handoff '+JSON.stringify(release));
    assert.ok(release.continuous,'the inbox starts fading in on the same curve without an empty interval');
    assert.ok(release.staged && release.overlap,'the inbox must begin presenting before chat disappears: '+JSON.stringify(release));
@@ -324,7 +326,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    await p.locator(".dmx-inbox:not([inert])").waitFor({timeout:1000});
    await chats('all');
    assert.equal(await p.evaluate(()=>document.querySelector('#chat .dmx-inbox').inert),false);
-   if(!reduce)assert.ok(await p.evaluate(()=>window.__backMotions.some(x=>x.a.id==='dm-chat-return' && x.staged && x.chatActive)),'the installed edge uses the same continuous release in a DM');
+   if(!reduce)assert.ok(await p.evaluate(()=>window.__backMotions.some(x=>x.a.id==='dm-chat-return' && x.staged && x.chatActive && x.flow)),'the installed edge uses the same continuous release in a DM');
  }
  await p.goto(ORIGIN+'/#globe/tag/test');
  await p.locator('html.mp-show-splash,html.mp-loading').waitFor({state:'detached'});
