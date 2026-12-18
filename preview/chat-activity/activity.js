@@ -2,13 +2,20 @@ document.documentElement.dataset.theme=matchMedia("(prefers-color-scheme: light)
 document.addEventListener("DOMContentLoaded",()=>{
   const root=document.documentElement;
   const bubble=document.getElementById("activity-bubble");
-  for(const [id,key] of [["demo-fm","fm"],["demo-unread","unread"]]){
-    const toggle=document.getElementById(id);
-    toggle.addEventListener("click",()=>{
-      bubble.dataset[key]=String(bubble.dataset[key]!=="true");
-      toggle.setAttribute("aria-pressed",bubble.dataset[key]);
-      const label=bubble.dataset.fm==="true"?"Misery FM is live":"Latest Powers: Sphere, then Glow";
-      bubble.setAttribute("aria-label",label+(bubble.dataset.unread==="true"?"; unread notification":""));
+  const choices=[...document.querySelectorAll("[data-demo-visual]")];
+  const label={
+    powers:["Latest Powers: Sphere, then Glow","Sample Powers: Sphere and Glow"],
+    fm:["Misery FM is live","Misery FM live · sample cover"],
+    notice:["Unread notification","Unread notification · separate animation"]
+  };
+  const caption=document.getElementById("demo-caption");
+  for(const button of choices){
+    button.addEventListener("click",()=>{
+      const key=button.dataset.demoVisual;
+      bubble.dataset.visual=key;
+      bubble.setAttribute("aria-label",label[key][0]);
+      caption.textContent=label[key][1];
+      for(const choice of choices)choice.setAttribute("aria-pressed",String(choice===button));
     });
   }
   const theme=document.getElementById("demo-theme");
