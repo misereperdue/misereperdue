@@ -13919,6 +13919,9 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-pinned-grid+.dmx-inbox-section-label{margin-block-start:var(--s-1)}
 .dmx-inbox .dmx-pinned-grid button.dmx-pinned-tile{display:grid;justify-items:center;align-content:start;gap:5px;min-height:0;width:100%;padding:7px 0 2px;border:0;border-radius:var(--r-3);background:none;box-shadow:none;isolation:isolate}
 .dmx-pinned-grid .grim-dm-tile .grim-dm-stamp{width:var(--dmx-pin-avatar);height:var(--dmx-pin-avatar)}
+/* Seat the first row at the same grid gap as the first Inbox row. */
+.dmx-inbox .dmx-pinned-grid>.dmx-pinned-shell:nth-child(-n+3)>button.dmx-pinned-tile{padding-block-start:0}
+.dmx-pinned-grid>.dmx-pinned-shell:nth-child(-n+3) .dmx-pinned-preview{inset-block-start:-4px}
 .dmx-pinned-avatar{position:relative;width:var(--dmx-pin-avatar);aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--chat-frost-hi)}
 .dmx-pinned-avatar::after,.dmx-open-pin-frame{--dmx-pin-rim:#afc1e75e;--dmx-pin-edge:#122338b3;box-sizing:border-box;border:2px solid var(--dmx-pin-rim);border-radius:50%;box-shadow:inset 0 0 0 1px var(--dmx-pin-edge);pointer-events:none}
 [data-theme="light"] .dmx-pinned-avatar::after,[data-theme="light"] .dmx-open-pin-frame{--dmx-pin-rim:#63768b66;--dmx-pin-edge:#fff9}

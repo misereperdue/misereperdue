@@ -39,6 +39,8 @@ async function run(browser,url,colorScheme){
   await p.goto(url+'/#chat',{waitUntil:'domcontentloaded'});
   const pinned=p.getByRole('button',{name:'Grim, AI chat',exact:true});
   await pinned.waitFor();
+  const themeInk=colorScheme==='dark'?'rgb(169, 215, 245)':'rgb(10, 18, 48)';
+  assert.equal(await pinned.locator('.grim-dm-stamp').evaluate(el=>getComputedStyle(el).color),themeInk,'inbox Grim matches the DM theme');
   await pinned.tap();
   const head=p.locator('#chat.dmx-grim .dmx-head.dmx-solo-head');
   const text=p.locator('#chat.dmx-grim .chat-inputbar textarea');
@@ -65,17 +67,24 @@ async function run(browser,url,colorScheme){
   await p.evaluate(()=>MPChatEmoji.close());
   await menu.waitFor({state:'detached'});
   const avatar=head.locator('.grim-dm-header-avatar svg');
-  assert.equal((await avatar.boundingBox()).width,20,'Grim header stamp is smaller');
-  assert.equal(await avatar.evaluate(el=>getComputedStyle(el).color),colorScheme==='dark'?'rgb(169, 215, 245)':'rgb(10, 18, 48)');
+  assert.equal((await avatar.boundingBox()).width,26,'Grim header stamp fills the normal avatar slot');
+  assert.equal(await avatar.evaluate(el=>getComputedStyle(el).color),themeInk);
 
   await text.fill('A private question.');
   await p.locator('#chat.dmx-grim .chat-send').tap();
   const dots=p.getByRole('status',{name:'Grim is typing'});
   await dots.waitFor();
+  const face=head.locator('[data-ap-thinking-face]');
+  await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.dmx-grim .grim-dm-header-avatar [data-ap-thinking-face]')).opacity)>.9);
+  assert.equal(await face.locator('[data-ap-gaze]').evaluate(el=>getComputedStyle(el).animationName),'mpAPConsider');
+  assert.equal(await dots.locator('[data-ap-thinking-face]').evaluate(el=>getComputedStyle(el).opacity),'1','typing avatar shares the Shop thinking expression');
   assert.equal(await p.locator('.grim-dm-row.mine .chat-bubble').textContent(),'A private question.');
   reply();
   const answer=p.getByText('A private test reply.',{exact:true});await answer.waitFor();
+  const receivedAvatar=p.locator('.grim-dm-message-avatar svg');
+  assert.ok((await receivedAvatar.boundingBox()).width>=26,'Grim’s message avatar is readable');
   await dots.waitFor({state:'detached'});
+  await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.dmx-grim .grim-dm-header-avatar [data-ap-thinking-face]')).opacity)<.1);
   assert.deepEqual(sends,[{message:'A private question.'}]);
   assert.equal(requests.filter(([m,u])=>m==='POST'&&(/\/api\/send|\/api\/dms\//).test(u)).length,0);
   assert.ok(!(await p.evaluate(()=>socketPackets.some(packet=>packet.t==='send'))),'no public socket send');

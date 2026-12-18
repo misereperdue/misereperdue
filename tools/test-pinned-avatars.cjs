@@ -79,6 +79,10 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       assert.ok(icon.width>=56&&icon.width<=66,'pins stay compact rather than swelling to fill the inbox');
       const label=await p.locator('[data-inbox-section=pinned]').boundingBox();
       assert.ok(Math.abs(icon.x-label.x-12)<=1,'first avatar matches the left inset of PINNED text');
+      const inboxLabel=await p.locator('[data-inbox-section=inbox]').boundingBox();
+      const firstInbox=await p.locator('.dmx-inbox-rows > .dmx-row-shell > button.dmx-row').first().boundingBox();
+      assert.ok(Math.abs((icon.y-label.y-label.height)-(firstInbox.y-inboxLabel.y-inboxLabel.height))<=1,'PINNED-to-avatar and INBOX-to-row gaps match');
+
       assert.ok(second.x-first.x<105,'pin columns stay grouped on the left');
       const bubble=await preview.boundingBox();
       assert.ok(bubble.y<icon.y && bubble.y+bubble.height>icon.y,'preview overlaps the upper edge of its avatar');
