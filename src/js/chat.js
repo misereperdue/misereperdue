@@ -2523,8 +2523,12 @@
     active.rail.inert=true;
     cancelAnimationFrame(active.frame);
     active.row.classList.remove("chat-actions-open","chat-actions-drag");
+    active.row.style.removeProperty("--chat-action-progress");
     active.bubble.style.removeProperty("--chat-action-x");
-    setTimeout(()=>active.rail.remove(),210);
+    setTimeout(()=>{
+      active.rail.remove();
+      if(mpMessageActions?.bubble!==active.bubble)active.bubble.classList.remove("chat-action-surface");
+    },260);
     if(focus&&active.row.isConnected&&!mpChatTyping())active.row.focus({preventScroll:true});
   }
   function mpMessageActionOptions(row) {
@@ -2539,8 +2543,10 @@
     const options=mpMessageActionOptions(row);
     if(!options)return false;
     mpCloseMessageActions();
+    const mine=row.classList.contains("mine");
+    row.querySelector(":scope > .chat-message-actions")?.remove();
     const rail=document.createElement("div");
-    rail.className="chat-message-actions";
+    rail.className=mine?"chat-message-actions":"chat-message-actions is-leading";
     rail.setAttribute("role","group");rail.setAttribute("aria-label","Message actions");
     function button(label,icon,fn) {
       const b=document.createElement("button");
@@ -2566,20 +2572,26 @@
     row.classList.add("chat-actions-anchor");
     row.appendChild(rail);
     const rowBox=row.getBoundingClientRect(), bubbleBox=bubble.getBoundingClientRect();
-    const right=row.classList.contains("mine")?bubbleBox.right:
-      Math.min(innerWidth-12,row.closest(".chat-msgs").getBoundingClientRect().right-10);
+    // If the same row is reopened mid-close, measure its unshifted bounds.
+    const shift=parseFloat(getComputedStyle(bubble).translate)||0;
+    const bubbleLeft=bubbleBox.left-shift,bubbleRight=bubbleBox.right-shift;
+    const listBox=row.closest(".chat-msgs").getBoundingClientRect();
     const width=rail.offsetWidth, header=c.querySelector(".dmx-thread .dmx-head,.dmx-room-nav"),
       composer=c.querySelector(".chat-inputrow"), half=rail.offsetHeight/2;
     const upper=(header?.getBoundingClientRect().bottom||0)+half+4,
       lower=(composer?.getBoundingClientRect().top||innerHeight)-half-4;
     const y=Math.min(lower,Math.max(upper,bubbleBox.top+bubbleBox.height/2));
-    const actionGap=7, railLeft=Math.max(rowBox.left,Math.min(right-width,bubbleBox.right+actionGap));
+    const actionGap=7, railLeft=mine
+      ? Math.max(8,listBox.left,bubbleRight-width)
+      : Math.max(8,listBox.left,Math.min(bubbleLeft,listBox.right-width-8));
     rail.style.left=(railLeft-rowBox.left)+"px";
     rail.style.top=(y-rowBox.top)+"px";
     bubble.classList.add("chat-action-surface");
-    // A wide bubble must clear the whole action rail, even if its leading edge slides offscreen.
-    bubble.style.setProperty("--chat-action-x",-Math.max(0,bubbleBox.right+actionGap-railLeft)+"px");
-    mpMessageActions={row,bubble,rail,frame:0};
+    // Fully clear the rail on either side, even for a nearly full-width message.
+    const travel=mine?Math.min(0,railLeft-actionGap-bubbleRight)
+      :Math.max(0,railLeft+width+actionGap-bubbleLeft);
+    bubble.style.setProperty("--chat-action-x",travel+"px");
+    mpMessageActions={row,bubble,rail,frame:0,dragDistance:Math.max(44,Math.abs(travel))};
     if(tracking) {
       rail.inert=true;
       row.classList.add("chat-actions-drag");
@@ -2597,25 +2609,25 @@
       const bubble=hit(e), t=e.touches[0], row=bubble?.closest(".chat-msg[data-id]");
       if(!row||e.touches.length!==1||t.clientX<26||innerWidth-t.clientX<26||
          e.target.closest("a,button,.chat-embed,.chat-inline-media,video")||row.classList.contains("chat-photo-stacked")||!mpMessageActionOptions(row))return;
-      mpActionDrag={row,bubble,x:t.clientX,y:t.clientY,armed:false};
+      mpActionDrag={row,bubble,x:t.clientX,y:t.clientY,direction:row.classList.contains("mine")?-1:1,armed:false};
     },{passive:true,capture:true});
     document.addEventListener("touchmove",e=>{
       const d=mpActionDrag,t=e.touches[0];
       if(!d||e.touches.length!==1){if(d?.armed)mpCloseMessageActions();mpActionDrag=null;return;}
-      const dx=t.clientX-d.x,dy=t.clientY-d.y;
+      const dx=t.clientX-d.x,dy=t.clientY-d.y,pull=dx*d.direction;
       if(!d.armed){
-        if(Math.abs(dy)>10&&Math.abs(dx)<Math.abs(dy)*1.4||dx>12){mpActionDrag=null;return;}
-        if(dx>-10||Math.abs(dx)<Math.abs(dy)*1.45)return;
+        if((Math.abs(dy)>10&&Math.abs(dx)<Math.abs(dy)*1.4)||pull<-12){mpActionDrag=null;return;}
+        if(pull<10||pull<Math.abs(dy)*1.45)return;
         if(!mpOpenMessageActions(d.row,d.bubble,false,true)){mpActionDrag=null;return;}
         d.armed=true;
       }
       if(e.cancelable)e.preventDefault();
       e._mpMessageSwipe=true;
-      d.dx=dx;
+      d.pull=pull;
       const active=mpMessageActions;
       if(active?.row===d.row&&!active.frame)active.frame=requestAnimationFrame(()=>{
         active.frame=0;
-        if(mpMessageActions===active)active.row.style.setProperty("--chat-action-progress",String(Math.max(0,Math.min(1,-d.dx/58))));
+        if(mpMessageActions===active)active.row.style.setProperty("--chat-action-progress",String(Math.max(0,Math.min(1,d.pull/active.dragDistance))));
       });
     },{passive:false,capture:true});
     document.addEventListener("touchend",e=>{
@@ -2627,7 +2639,11 @@
       if(active?.row!==d.row)return;
       cancelAnimationFrame(active.frame);active.frame=0;
       d.row.classList.remove("chat-actions-drag");
-      if(d.dx<-34&&d.row.isConnected){active.rail.inert=false;d.row.classList.add("chat-actions-open");}
+      if(d.pull>=34&&d.row.isConnected){
+        d.row.style.removeProperty("--chat-action-progress");
+        active.rail.inert=false;
+        d.row.classList.add("chat-actions-open");
+      }
       else mpCloseMessageActions();
     },{passive:false,capture:true});
     document.addEventListener("touchcancel",()=>{if(mpActionDrag?.armed)mpCloseMessageActions();mpActionDrag=null;},{passive:true});
