@@ -58,9 +58,10 @@ SOFTWARE.
     if(!view)return;
     const closing=view;view=null;
     closing.request?.abort();
+    closing.history?.abort();
     closing.root.querySelectorAll('.grim-dm-row').forEach(node=>node.remove());
   }
-  function row(log,kind,text,ts=Date.now()){
+  function row(log,kind,text,ts=Date.now(),before=null){
     const sent=kind==='sent', typing=kind==='typing', note=kind==='note';
     const node=document.createElement('div');
     node.className='chat-msg grim-dm-row'+(sent?' mine':'')+(typing?' grim-dm-typing':'')+(note?' grim-dm-note':'');
@@ -98,8 +99,53 @@ SOFTWARE.
       bubble.append(body);main.append(bubble);
     }
     if(!main.parentNode)node.append(main);
-    log.append(node);
+    log.insertBefore(node,before);
     return node;
+  }
+  const compareTurns=(a,b)=>(a.ts-b.ts)||a.id.localeCompare(b.id);
+  function validTurn(turn){
+    return turn&&typeof turn.id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(turn.id)&&
+      Number.isSafeInteger(turn.ts)&&turn.ts>=0&&
+      typeof turn.message==='string'&&turn.message.length>0&&turn.message.length<=1200&&
+      typeof turn.reply==='string'&&turn.reply.length>0&&turn.reply.length<=4096;
+  }
+  function remember(entries){
+    const unique=new Map(archive.map(turn=>[turn.id,turn]));
+    for(const entry of entries)if(validTurn(entry))unique.set(entry.id,entry);
+    archive=[...unique.values()].sort(compareTurns).slice(-100);
+  }
+  function paintTurn(current,turn){
+    if(current.rendered.has(turn.id))return;
+    const next=[...current.rendered.values()].filter(entry=>compareTurns(entry.turn,turn)>0)
+      .sort((a,b)=>compareTurns(a.turn,b.turn))[0];
+    const before=next?.sent||null;
+    const outgoing=row(current.log,'sent',turn.message,turn.ts,before);
+    const incoming=row(current.log,'received',turn.reply,turn.ts,before);
+    current.rendered.set(turn.id,{turn,sent:outgoing,received:incoming});
+  }
+  function stillViewing(current,key){return current===view&&active()&&current.log.isConnected&&key===bearer();}
+  function applyHistory(current,turns){
+    const atEnd=window.MPChat?.isNearLatest?.()!==false;
+    remember(turns);
+    archive.forEach(turn=>paintTurn(current,turn));
+    if(atEnd)scroll();
+  }
+  async function loadHistory(current,key){
+    const controller=new AbortController();current.history=controller;
+    const timeout=setTimeout(()=>controller.abort(),6500);
+    try{
+      const res=await fetch(endpoint+'/history',{headers:{Authorization:'Bearer '+key},credentials:'omit',
+        redirect:'error',cache:'no-store',signal:controller.signal});
+      if(!res.ok||!stillViewing(current,key))return;
+      const payload=await res.json();
+      if(!stillViewing(current,key)||!Array.isArray(payload?.turns))return;
+      const turns=payload.turns.slice(-100).filter(validTurn);
+      // Do not change the active turn underneath a typing animation.
+      if(current.request)current.pendingHistory=turns;
+      else applyHistory(current,turns);
+    }catch{}finally{
+      clearTimeout(timeout);if(current.history===controller)current.history=null;
+    }
   }
   function mount(root,head,back){
     const key=bearer(), log=root.querySelector('.chat-msgs');
@@ -110,9 +156,10 @@ SOFTWARE.
     head.innerHTML='<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">'+back+'</button>'+
       '<span class="dmx-head-avatars">'+stamp('grim-dm-header-avatar')+'</span>'+
       '<span class="dmx-head-id"><span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">Grim</b></span></span>';
-    view={root,head,log,request:null};
-    row(log,'note','Only messages you send to Grim go to Cloudflare’s AI. Don’t share private information.');
-    archive.forEach(entry=>row(log,...entry));
+    view={root,head,log,request:null,history:null,rendered:new Map()};
+    row(log,'note','Grim saves your recent turns to your account. Only the message you send now goes to Cloudflare’s AI. Don’t share private information.');
+    archive.forEach(turn=>paintTurn(view,turn));
+    loadHistory(view,key);
   }
   const scroll=()=>window.MPChat?.scrollToLatest?.(true);
   function active(){return window.MPDM?.isGrim?.();}
@@ -131,7 +178,7 @@ SOFTWARE.
     clear();
     scroll();
     const timeout=setTimeout(()=>controller.abort(),15000);
-    const stillHere=()=>current===view && active() && current.log.isConnected && key===bearer();
+    const stillHere=()=>stillViewing(current,key);
     try{
       const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},credentials:'omit',redirect:'error',cache:'no-store',body:JSON.stringify({message}),signal:controller.signal});
       const body=await res.json();
@@ -143,10 +190,12 @@ SOFTWARE.
       if(!stillHere())return;
       const atEnd=window.MPChat?.isNearLatest?.()!==false;
       typing.remove();
-      const receivedAt=Date.now();
-      archive.push(['sent',message,sentAt],['received',body.reply,receivedAt]);
-      archive=archive.slice(-40);
-      row(current.log,'received',body.reply,receivedAt);
+      const turn={id:body.id,ts:body.ts,message,reply:body.reply};
+      // Continue working with older backend deployments during rollout.
+      if(!validTurn(turn)){turn.id='local-'+(++serial)+'-'+Date.now();turn.ts=sentAt;}
+      remember([turn]);
+      pending.remove();
+      paintTurn(current,turn);
       if(atEnd)scroll();
     }catch(error){
       if(!stillHere())return;
@@ -156,6 +205,10 @@ SOFTWARE.
     }finally{
       typing.remove();clearTimeout(timeout);
       if(current.request===controller)current.request=null;
+      if(stillHere()&&current.pendingHistory){
+        const turns=current.pendingHistory;current.pendingHistory=null;
+        applyHistory(current,turns);
+      }
     }
   }
   function resetIfChanged(){
