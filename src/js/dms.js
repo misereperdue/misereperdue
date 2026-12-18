@@ -310,19 +310,20 @@
     return '<h3 class="dmx-inbox-section-label" data-inbox-section="' + section + '">' + inboxGlyph(section === "pinned" ? "pin" : "tray") + '<span>' + text + '</span></h3>';
   }
   function showInboxActions(row, keyboard) {
-    var t = thread(row.dataset.open), key = inboxPrefsKey(), inbox = pane?.querySelector(".dmx-inbox");
-    if (!key || !t || !row.isConnected || !inbox?.contains(row) || S.cur || S.mode !== "dms") return false;
-    if (inboxActions?.open && inboxActions.dataset.threadId === t.id && !("closing" in inboxActions.dataset)) return true;
+    var id = row.dataset.open, grim = id === GRIM_LANE, t = grim ? null : thread(id), key = inboxPrefsKey(), inbox = pane?.querySelector(".dmx-inbox");
+    if (!key || (grim ? !window.MPGrimDM?.canClearHistory?.() : !t) || !row.isConnected || !inbox?.contains(row) || S.cur || S.mode !== "dms") return false;
+    if (inboxActions?.open && inboxActions.dataset.threadId === id && !("closing" in inboxActions.dataset)) return true;
     closeInboxActions();
-    var prefs = inboxPrefs(key), group = t.kind === "group", pinned = prefs.pins.has(t.id), dialog = document.createElement("dialog");
+    var prefs = inboxPrefs(key), group = t?.kind === "group", pinned = prefs.pins.has(id), dialog = document.createElement("dialog");
     var carrier = row.closest(".dmx-row-shell");
     if (!carrier) return false;
     dialog.className = "dmx-inbox-actions-menu";
-    dialog.dataset.threadId = t.id;
-    dialog.setAttribute("aria-label", "Chat actions for " + title(t));
-    dialog.innerHTML = '<div class="dmx-actions-tray">'
-      + inboxAction("pin",pinned ? "Unpin" : "Pin",pinned ? "unpin" : "pin")
-      + inboxAction("remove",group ? "Leave group" : "Delete",group ? "leave" : pinned ? "delete" : "") + '</div>';
+    dialog.dataset.threadId = id;
+    dialog.setAttribute("aria-label", "Chat actions for " + (grim ? "Grim" : title(t)));
+    dialog.innerHTML = '<div class="dmx-actions-tray">' + (grim
+      ? inboxAction("remove","Clear chat")
+      : inboxAction("pin",pinned ? "Unpin" : "Pin",pinned ? "unpin" : "pin")
+        + inboxAction("remove",group ? "Leave group" : "Delete",group ? "leave" : pinned ? "delete" : "")) + '</div>';
     inboxActions = dialog;
     carrier.appendChild(dialog);
     function dismissTap(e){
@@ -344,14 +345,22 @@
       if (wasCurrent) inboxActions = null;
       dialog.remove();
       if (keyboard && wasCurrent && !S.cur && !document.activeElement?.closest(".dmx-inbox")) {
-        (pane?.querySelector('[data-open="' + CSS.escape(t.id) + '"]') || pane?.querySelector(".dmx-new"))?.focus({preventScroll:true});
+        (pane?.querySelector('[data-open="' + CSS.escape(id) + '"]') || pane?.querySelector(".dmx-new"))?.focus({preventScroll:true});
       }
     });
     dialog.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-choice]");
       if (!b) return dismissInboxActions(dialog);
+      if (key !== inboxPrefsKey()) return dialog.close();
+      if (grim) {
+        dialog.close();
+        window.MPGrimDM.clearHistory().then(function (cleared) {
+          if (key === inboxPrefsKey()) toast(cleared ? "Grim chat cleared." : "Couldn’t clear Grim’s chat. Try again.");
+        });
+        return;
+      }
       var current = thread(t.id);
-      if (!current || key !== inboxPrefsKey()) return dialog.close();
+      if (!current) return dialog.close();
       if (b.dataset.choice === "pin") {
         if (prefs.pins.has(t.id)) prefs.pins.delete(t.id); else prefs.pins.add(t.id);
       } else if (group) {
@@ -445,7 +454,7 @@
     }, {passive:true});});
     pane.addEventListener("contextmenu", function (e) {
       var row = e.target.closest("button[data-open]");
-      if (!row || row.dataset.open===GRIM_LANE || S.cur) return;
+      if (!row || S.cur) return;
       e.preventDefault();
       if (showPress(row)) tap = null;
     });

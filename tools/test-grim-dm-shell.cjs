@@ -7,22 +7,27 @@ const me={username:'fixture_me',numId:17},other={username:'fixture_friend',numId
 const thread={id:'grim-fixture-real-dm',kind:'dm',members:[me,other],notificationsMuted:false,lastTs:Date.now()};
 async function run(browser,url,colorScheme){
  const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme,serviceWorkers:'block'});
- const requests=[],sends=[],persisted=[]; let reply;
+ const requests=[],sends=[],persisted=[]; let reply, generation, rejectClear=true;
  const mockReply=new Promise(resolve=>reply=resolve);
  try{
   await c.route(/^https:/,async route=>{
    const req=route.request(),u=new URL(req.url());
    if(u.hostname!=='api.misereperdue.com')return route.abort();
-   const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*'};
+   const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,DELETE,OPTIONS','access-control-allow-headers':'*'};
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
    requests.push([req.method(),u.pathname]);
    const ok=data=>route.fulfill({status:200,headers,json:data});
    if(u.pathname==='/api/grim/dm/history'){
     assert.equal(req.headers().authorization,'Bearer not-a-real-token','history uses the active account');
-    return ok({turns:persisted});
+    if(req.method()==='DELETE'){
+     if(rejectClear){rejectClear=false;return route.fulfill({status:503,headers,json:{error:'Unavailable'}});}
+     persisted.length=0;generation='186dfe89-001c-4b11-a1fd-daf20d406e6f';
+     return ok({cleared:true,generation});
+    }
+    return ok({turns:persisted,generation});
    }
    if(u.pathname==='/api/grim/dm'){
-    if(req.method()==='GET')return ok({available:true,memory:true,webSearch:true});
+    if(req.method()==='GET')return ok({available:true,memory:true,webSearch:true,automaticSearch:true,clearHistory:true});
     sends.push(req.postDataJSON());
     await mockReply;
     const message=req.postDataJSON().message;
@@ -107,7 +112,7 @@ async function run(browser,url,colorScheme){
   assert.equal(await receivedAvatar.getAttribute('viewBox'),'4 4 120 120','transparent margins are not part of the visible icon size');
   await dots.waitFor({state:'detached'});
   await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.dmx-grim .grim-dm-header-avatar [data-ap-thinking-face]')).opacity)<.1);
-  assert.deepEqual(sends,[{message:'A private question.',context:true}],'client opts into bounded server-side memory without sending history');
+  assert.deepEqual(sends,[{message:'A private question.',context:true,automaticSearch:true}],'client opts into bounded server-side memory without sending history');
   assert.equal(requests.filter(([m,u])=>m==='POST'&&(/\/api\/send|\/api\/dms\//).test(u)).length,0);
   assert.ok(!(await p.evaluate(()=>socketPackets.some(packet=>packet.t==='send'))),'no public socket send');
   await head.getByRole('button',{name:'Back to Chats'}).tap();
@@ -147,7 +152,7 @@ async function run(browser,url,colorScheme){
   await text.fill(special);
   await p.locator('#chat.dmx-grim .chat-send').tap();
   await p.getByText('That emoji came through.',{exact:true}).waitFor();
-  assert.deepEqual(sends[1],{message:encoded,context:true},'Grim sends the stable emoji token, not the private-use font character');
+  assert.deepEqual(sends[1],{message:encoded,context:true,automaticSearch:true},'Grim sends the stable emoji token, not the private-use font character');
   const emoji=p.locator('.grim-dm-row.mine .chat-bubble .mp-ep-art');
   await emoji.waitFor();
   assert.ok(await emoji.getAttribute('aria-label'),'custom emoji renders with its catalog label');
@@ -158,7 +163,7 @@ async function run(browser,url,colorScheme){
   await p.waitForFunction(()=>document.querySelectorAll('.grim-dm-row.mine .mp-ep-art').length===2);
   assert.equal(sends.length,2,'reload restores both types of saved emoji without another AI send');
 
-  assert.match(await note.textContent(),/only those search terms to Exa/i);
+  assert.match(await note.textContent(),/only the search terms to Exa/i);
   await text.fill('/search penguin exhibit');
   await p.locator('#chat.dmx-grim .chat-send').tap();
   const source=p.getByRole('link',{name:'[1] Public exhibit page',exact:true});
@@ -170,6 +175,39 @@ async function run(browser,url,colorScheme){
   await pinned.waitFor(); await pinned.tap(); await source.waitFor();
   assert.equal(await source.count(),1,'sources survive reload without re-running search');
   assert.equal(sends.length,3);
+  const clear=p.getByRole('button',{name:'Clear chat',exact:true});
+  const holdMenu=p.getByRole('dialog',{name:'Chat actions for Grim'});
+  await p.getByRole('button',{name:'Back to Chats'}).tap();
+  await pinned.press('Shift+F10');
+  await clear.waitFor();
+  assert.equal(await holdMenu.getByRole('button').count(),1,'Grim cannot be unpinned or removed');
+  assert.equal(requests.filter(([m])=>m==='DELETE').length,0,'opening the action never clears history');
+  await p.keyboard.press('Escape');await holdMenu.waitFor({state:'detached'});
+  await pinned.tap();await source.waitFor();
+  await p.getByRole('button',{name:'Back to Chats'}).tap();
+  await pinned.dispatchEvent('contextmenu');await clear.waitFor();await clear.tap();
+  await holdMenu.waitFor({state:'detached'});
+  await pinned.tap();await source.waitFor();
+  assert.equal(persisted.length,4,'failed clear keeps history');
+  await p.getByRole('button',{name:'Back to Chats'}).tap();
+  await pinned.press('Shift+F10');await clear.tap();
+  await holdMenu.waitFor({state:'detached'});
+  await pinned.tap();await note.waitFor();
+  assert.equal(await source.count(),0,'successful clear removes saved sources and messages');
+  assert.equal(persisted.length,0);
+  const regularPin=p.locator('.dmx-pinned-grid [data-open="'+thread.id+'"]');
+  await p.getByRole('button',{name:'Back to Chats'}).tap();
+  assert.ok(await regularPin.isVisible(),'other pinned chats remain');
+  await pinned.tap();await note.waitFor();
+  await text.fill('Starting a new conversation');
+  await p.getByRole('button',{name:'Send',exact:true}).tap();
+  await p.getByText('Starting a new conversation',{exact:true}).waitFor();
+  await p.getByText('That emoji came through.',{exact:true}).waitFor();
+  await p.getByRole('button',{name:'Back to Chats'}).tap();
+  persisted.length=0;generation='f06d3cd6-23e9-415c-9e66-d8d46316801d';
+  await pinned.tap();await note.waitFor();
+  await p.getByText('Starting a new conversation',{exact:true}).waitFor({state:'detached'});
+
   assert.ok(requests.some(([m,u])=>m==='GET'&&u==='/api/grim/dm/history'));
   console.log(engine,colorScheme,'Grim DM reuse, request isolation, typing and history pass');
  }finally{reply();await c.close();}
