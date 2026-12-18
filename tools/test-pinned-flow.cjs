@@ -40,6 +40,25 @@ async function run(browser,url,colorScheme){
   await p.goto(url+'/#chat',{waitUntil:'domcontentloaded'});
   const pinned=p.getByRole('button',{name:'grim, AI chat',exact:true});
   await pinned.waitFor();
+  const badge=pinned.locator(".dmx-pinned-title > .dmx-inbox-badge.mp-cd-box");
+  const dome=badge.locator("svg[data-bot-badge=dome]");
+  await dome.waitFor({timeout:3000});
+  const mark=await dome.evaluate(svg=>{
+    const shell=svg.closest(".mp-cd-box"), name=shell.previousElementSibling;
+    const reference=document.createElement("span");reference.className="mp-cd-box";document.body.append(reference);
+    const cs=getComputedStyle(shell),expected=getComputedStyle(reference);
+    const result={regularBadge:!!svg.closest(".chat-badge[aria-label='Bot badge']"),name:name.textContent,
+      shell:cs.backgroundColor===expected.backgroundColor&&cs.boxShadow===expected.boxShadow,
+      glyph:getComputedStyle(svg).color,accent:getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
+      x:svg.getBoundingClientRect().width,
+      eyes:svg.querySelectorAll("[data-dome-eye]").length};
+    reference.remove();return result;
+  });
+  assert.deepEqual(mark,{regularBadge:true,name:"grim",shell:true,glyph:colorScheme==="dark"?"rgb(169, 215, 245)":"rgb(10, 18, 48)",accent:colorScheme==="dark"?"#a9d7f5":"#0a1230",x:14,eyes:2});
+  if(process.env.MP_SHOTS) {
+    fs.mkdirSync(process.env.MP_SHOTS,{recursive:true});
+    await pinned.screenshot({path:path.join(process.env.MP_SHOTS,"dome-"+colorScheme+".png")});
+  }
   const tapAndInspect=(name)=>p.evaluate(name=>{
     const source=document.querySelector(name==='Grim'?'.grim-dm-tile':'.dmx-pinned-grid [data-open="grim-fixture-real-dm"]');
     source.click();

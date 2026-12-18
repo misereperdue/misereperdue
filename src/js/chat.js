@@ -372,7 +372,7 @@
       '"/><path class="vcheck" d="M8.5 12.3l2.1 2 4.9-5.2" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function M(e) {
     return "robot" === e
-        ? '<span class="chat-badge" title="Bot" aria-label="Bot badge">🤖</span>'
+        ? '<span class="chat-badge chat-badge-robot" title="Bot" aria-label="Bot badge"><svg viewBox="0 0 24 24" data-bot-badge="dome" data-ph="skip" focusable="false" aria-hidden="true"><path d="M12 6.7V3.85" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="12" cy="3.45" r="1.43" fill="currentColor" stroke="none"/><path d="M4.25 13.3a7.75 7.75 0 0 1 15.5 0v2.2a4.25 4.25 0 0 1-4.25 4.25h-7A4.25 4.25 0 0 1 4.25 15.5z" fill="currentColor" stroke="none"/><g fill="var(--bg)" stroke="none"><rect data-dome-eye="" x="8.25" y="11.25" width="2.05" height="3.35" rx="1"/><rect data-dome-eye="" x="13.7" y="11.25" width="2.05" height="3.35" rx="1"/></g></svg></span>'
         : "member" === e
           ? '<span class="chat-badge chat-badge-member" title="VIP" aria-label="VIP badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11l4 5.2h-19Z" fill="#ffe08a"/><path d="M9 4h6l1.8 5.2H7.2Z" fill="#fff4cc"/><path d="M2.5 9.2h4.7L12 21Z" fill="#f5b82e"/><path d="M7.2 9.2h9.6L12 21Z" fill="#ffcf4d"/><path d="M16.8 9.2h4.7L12 21Z" fill="#d98a0b"/><path d="M6.5 4h11l4 5.2L12 21 2.5 9.2Z" fill="none" stroke="#a86400" stroke-width=".8" stroke-linejoin="round"/></svg></span>'
           : "kitty" === e

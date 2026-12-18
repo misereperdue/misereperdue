@@ -12788,6 +12788,8 @@ html body .chat-badge.chat-badge-every .cbe.cbe svg{display:none!important}
 html body .chat-badge.chat-badge-every .cbe.cbe::before,html body .chat-badge.chat-badge-every .cbe.cbe::after{content:none!important}
 html body .chat-badge.chat-badge-every{background:none!important;box-shadow:none!important}
 html body .chat-badge.chat-badge-member svg{display:block}
+.chat-badge.chat-badge-robot{color:var(--accent)}
+.chat-badge-robot svg{display:block;width:100%;height:100%;pointer-events:none}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill{--t:#a3abc4;height:26px!important;min-height:26px!important;padding:0 var(--s-3) 0 var(--s-1)!important;gap:var(--s-1)!important;border:0!important;border-radius:var(--r-pill)!important;font:600 var(--t-small)/1 var(--font)!important;background:color-mix(in srgb,var(--t) 22%,rgba(255,255,255,.04))!important;color:color-mix(in srgb,var(--t) 35%,#fff)!important;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--t) 45%,transparent)!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill::before,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill::after,html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill .pill-ring{content:none!important;display:none!important}
 html body .mp-profile-bar .mp-pb-stats .chat-badge-pill.chat-badge-pill>:is(.chat-badge,.chat-badge-kitty,.chat-badge-mask,.chat-verified,.chat-badge-every){width:18px!important;height:18px!important;background:none!important;box-shadow:none!important;border-radius:0!important;font-size:var(--t-small)!important;line-height:1!important}
@@ -13965,9 +13967,9 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 }
 /* One active profile badge per DM. Group rows have no single badge owner. */
 .dmx-inbox-portrait{position:relative;display:grid;place-items:center;flex:none;inline-size:44px;block-size:44px}
-.dmx-inbox-badge{--dmx-badge-size:14px;display:inline-grid;place-items:center;flex:none;min-inline-size:0;line-height:1;color:var(--ink)}
+.dmx-inbox-badge.mp-cd-box{--dmx-badge-size:14px;display:inline-grid;place-items:center;flex:none;min-inline-size:0;padding:2px 3px;line-height:1;color:var(--ink);pointer-events:none}
 .dmx-inbox-badge[hidden]{display:none}
-.dmx-inbox-portrait>.dmx-inbox-badge{position:absolute;z-index:1;inset-inline-end:-3px;inset-block-end:-2px;padding:2px;border-radius:50%;background:var(--bg)}
+.dmx-inbox-portrait>.dmx-inbox-badge{position:absolute;z-index:1;inset-inline-end:-4px;inset-block-end:-3px}
 .dmx-pinned-title:has(>.dmx-inbox-badge){display:flex;align-items:center;justify-content:center;gap:3px;box-sizing:border-box}
 .dmx-pinned-title:has(>.dmx-inbox-badge)::before{flex:none;margin-inline-end:0}
 .dmx-pinned-name{min-width:0;overflow:hidden;text-overflow:ellipsis}

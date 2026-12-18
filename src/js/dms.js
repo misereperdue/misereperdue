@@ -1384,7 +1384,7 @@
   // visible people, using the same public-profile cache as the DM info pill.
   var inboxBadgeObserver, inboxBadgeQueue=new Set(), inboxBadgeActive=0;
   function inboxBadgeMarkup(peer) {
-    return peer?.username ? '<span class="dmx-inbox-badge" data-badge-user="'+esc(low(peer.username))+'" hidden></span>' : "";
+    return peer?.username ? '<span class="dmx-inbox-badge mp-cd-box" data-badge-user="'+esc(low(peer.username))+'" hidden></span>' : "";
   }
   function setInboxBadge(slot, html) {
     if(slot._badgeHTML===html)return;
