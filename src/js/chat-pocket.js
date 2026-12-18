@@ -5,8 +5,8 @@
   const tokenRE=/:mp_([a-z0-9_]{1,36}):/g;
   let nextPickerId=0, globeControl, globeObserver;
   const globeMounts=new Map();
-  // Winkfold 2.4.0, blots/snooze. Original paths and motion, MIT (LICENSE-WINKFOLD.txt).
-  const snooze="<svg viewBox=\"0 0 100 100\" data-wf-id=\"blots/snooze\" data-wf-pack=\"blots\" data-wf-motion=\"auto\" data-wf-shape=\"auto\" data-wf-interactive=\"true\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"currentColor\"/><g data-part=\"face\" fill=\"#000000\"><g data-part=\"mood\"><g data-part=\"eyes\"><path fill-rule=\"evenodd\" d=\"M12 43C14 41 15 43 17 45C22 50 30 48 34 43Q37 40 38 44C36 54 18 57 12 47Q10 45 12 43ZM61 44Q62 41 65 44C70 50 80 51 84 46C87 42 90 46 87 49C80 57 66 55 61 47Z\"/></g><g data-part=\"mouth\"><path fill-rule=\"evenodd\" d=\"M51 56C58 56 59 68 52 69C44 70 43 57 51 56Z\"/></g></g></g></svg>";
+  // Winkfold 2.4.0, blots/sob. Original paths and motion, MIT (LICENSE-WINKFOLD.txt).
+  const sob="<svg viewBox=\"0 0 100 100\" data-wf-id=\"blots/sob\" data-wf-pack=\"blots\" data-wf-motion=\"auto\" data-wf-shape=\"auto\" data-wf-interactive=\"true\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"currentColor\"/><g data-part=\"face\" fill=\"#000000\"><g data-part=\"mood\"><g data-part=\"eyes\"><path fill-rule=\"evenodd\" d=\"M14 42C21 40 26 38 31 33Q35 30 36 34C38 42 24 52 15 48Q9 46 14 42ZM65 33Q67 30 70 33Q75 39 86 40C90 41 89 46 85 47C75 50 62 40 65 33Z\"/></g><g data-part=\"mouth\"><path fill-rule=\"evenodd\" d=\"M37 65Q41 51 50 51C57 51 63 59 64 65C65 70 61 71 57 69Q51 66 42 70C38 72 35 69 37 65Z\"/></g><g data-part=\"drip\"><path fill-rule=\"evenodd\" d=\"M22 52C21 54 16 58 17 62C18 68 26 66 26 61Q26 57 22 52Z\"/></g><g data-part=\"drop\"><path fill-rule=\"evenodd\" d=\"M79 50C77 54 74 58 75 61C77 67 84 64 84 60Q83 55 79 50Z\"/></g></g></g></svg>";
   // Display order only. Catalog indexes are wired to the atlas, font, and sent emoji.
   // Each line is a related set; future items without a group keep catalog order at the end.
   const pickerGroups={
@@ -217,8 +217,8 @@
     const bar=input.form, row=globe?bar:bar?.closest(".chat-inputrow"), list=globe?null:chat.querySelector(".chat-msgs"), send=globe?null:bar?.querySelector(".chat-send");
     if(!row||(!globe&&(!send||!list)))return;
     const scope=new AbortController(), events={signal:scope.signal}, id=++nextPickerId;
-    const button=document.createElement("button");button.type="button";button.className="mp-ep-trigger"+(globe?" fd-tool":"");button.innerHTML=snooze;
-    const snoozeSvg=button.firstElementChild;
+    const button=document.createElement("button");button.type="button";button.className="mp-ep-trigger"+(globe?" fd-tool":"");button.innerHTML=sob;
+    const sobSvg=button.firstElementChild;
     button.setAttribute("aria-label","Custom emoji");button.setAttribute("aria-expanded","false");
     const panel=document.createElement("section");panel.className="mp-ep-panel";panel.id=globe?"mp-globe-pocket-"+id:"mp-emoji-pocket";panel.hidden=true;panel.setAttribute("aria-label","Custom emoji picker");
     button.setAttribute("aria-controls",panel.id);
@@ -443,34 +443,34 @@
     function togglePocket() {
       const on=!opened;
       set(on);
-      snoozePop();
+      sobPop();
     }
     // Winkfold 2.4.0's native pop: retrigger the same class and timing on
     // the outer picker button so iOS focus handling and keyboard stay intact.
-    function snoozePop() {
+    function sobPop() {
       if(reduced())return;
       clearTimeout(popTimer);
-      snoozeSvg.removeAttribute("data-wf-pop");
-      void snoozeSvg.getBoundingClientRect();
-      snoozeSvg.setAttribute("data-wf-pop","true");
-      popTimer=setTimeout(()=>snoozeSvg.removeAttribute("data-wf-pop"),350);
+      sobSvg.removeAttribute("data-wf-pop");
+      void sobSvg.getBoundingClientRect();
+      sobSvg.setAttribute("data-wf-pop","true");
+      popTimer=setTimeout(()=>sobSvg.removeAttribute("data-wf-pop"),350);
     }
     button.addEventListener("pointermove",e=>{
       if(e.pointerType!=="mouse"||reduced())return;
-      const box=snoozeSvg.getBoundingClientRect();
+      const box=sobSvg.getBoundingClientRect();
       if(box.width<=0||box.height<=0)return;
       const nx=Math.max(-1,Math.min(1,((e.clientX-box.left)/box.width-.5)*2));
       const ny=Math.max(-1,Math.min(1,((e.clientY-box.top)/box.height-.5)*2));
-      snoozeSvg.setAttribute("data-wf-tracking","true");
-      snoozeSvg.style.setProperty("--wf-shift-x",(nx*2.4).toFixed(2)+"px");
-      snoozeSvg.style.setProperty("--wf-shift-y",(ny*2.0).toFixed(2)+"px");
-      snoozeSvg.style.setProperty("--wf-tilt",(nx*5.5).toFixed(2)+"deg");
+      sobSvg.setAttribute("data-wf-tracking","true");
+      sobSvg.style.setProperty("--wf-shift-x",(nx*2.4).toFixed(2)+"px");
+      sobSvg.style.setProperty("--wf-shift-y",(ny*2.0).toFixed(2)+"px");
+      sobSvg.style.setProperty("--wf-tilt",(nx*5.5).toFixed(2)+"deg");
     },events);
     button.addEventListener("pointerleave",()=>{
-      snoozeSvg.removeAttribute("data-wf-tracking");
-      snoozeSvg.style.setProperty("--wf-shift-x","0px");
-      snoozeSvg.style.setProperty("--wf-shift-y","0px");
-      snoozeSvg.style.setProperty("--wf-tilt","0deg");
+      sobSvg.removeAttribute("data-wf-tracking");
+      sobSvg.style.setProperty("--wf-shift-x","0px");
+      sobSvg.style.setProperty("--wf-shift-y","0px");
+      sobSvg.style.setProperty("--wf-tilt","0deg");
     },events);
     let touch, lastHandledTouch=-Infinity;
     // Keep iOS focus through the native touch sequence itself. Preventing
