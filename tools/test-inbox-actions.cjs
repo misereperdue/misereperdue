@@ -199,7 +199,13 @@ const fixtures=[
    await solo.waitFor();assert.match(await solo.textContent(),/New/);
    await group.focus();await group.press('Shift+F10');await menu.waitFor();
    const unpin=menu.getByRole('button',{name:'Unpin',exact:true});
-   assert.equal((await unpin.textContent()).trim(),'Unpin');
+   assert.equal(await unpin.getAttribute('aria-label'),'Unpin');
+   assert.equal(await unpin.locator('svg[aria-hidden=true]').count(),1);
+   const leavePinned=menu.getByRole('button',{name:'Leave group',exact:true});
+   assert.equal(await leavePinned.locator('svg[aria-hidden=true]').count(),1);
+   await unpin.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+   await leavePinned.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+   assert.equal((await unpin.boundingBox()).y,(await leavePinned.boundingBox()).y);
    if(process.env.MP_SHOTS)await p.screenshot({path:path.join(process.env.MP_SHOTS,theme+'-unpin.png')});
    await unpin.click();
    await pinned.waitFor({state:'hidden'});

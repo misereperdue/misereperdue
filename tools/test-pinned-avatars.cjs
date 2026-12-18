@@ -91,7 +91,16 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       if(process.env.MP_SHOTS)await p.locator('.dmx-inbox-rows').screenshot({path:path.join(process.env.MP_SHOTS,theme+'-pinned.png')});
       await amy.focus();
       await amy.press('Shift+F10');
-      await p.getByRole('button',{name:'Unpin',exact:true}).tap();
+      const actions=p.getByRole('dialog',{name:'Chat actions for amy'});
+      const unpin=actions.getByRole('button',{name:'Unpin',exact:true});
+      const del=actions.getByRole('button',{name:'Delete',exact:true});
+      const [unpinRect,deleteRect]=await Promise.all([unpin.boundingBox(),del.boundingBox()]);
+      assert.equal(unpinRect.y,deleteRect.y,'pinned actions sit in the same row');
+      assert.ok(unpinRect.x+unpinRect.width<=deleteRect.x,'tap targets do not overlap');
+      assert.ok(unpinRect.width>=44 && deleteRect.width>=44 && unpinRect.height>=44,'compact visuals keep generous tap targets');
+      const controls=await actions.locator('button').evaluateAll(nodes=>nodes.map(n=>({text:n.textContent,svg:n.querySelector('svg')?.getAttribute('aria-hidden')})));
+      assert.deepEqual(controls,[{text:'',svg:'true'},{text:'',svg:'true'}],'visible icons retain their accessible button names');
+      await unpin.tap();
       await p.locator('.dmx-inbox-rows > .dmx-row-shell [data-open="amy"]').waitFor();
       assert.equal(await amy.count(),0);
       await pin('brad').tap();
