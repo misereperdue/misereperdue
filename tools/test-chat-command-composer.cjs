@@ -184,7 +184,6 @@ async function exam(browser, base, theme, width){
     assert.match(posts.at(-1).body.message,/^https:\/\/music\.apple\.com\//);
    }else{
     const typing=p.locator('.chat-typing-msg[aria-label="@grim is typing"]');
-    await typing.waitFor();
     let record=asks.at(-1);
     for(let i=0;(!record||record.body.text!==slash)&&i<50;i++){
      await new Promise(r=>setTimeout(r,50));record=asks.at(-1);
@@ -192,6 +191,12 @@ async function exam(browser, base, theme, width){
     assert.equal(record.body.text,slash);
     const post=posts.findLast(x=>x.path.endsWith('/ask-grim'));
     assert.equal(post.path,endpoint.replace('/disappearing','/ask-grim'),'same origin lane');
+    assert.equal(await typing.count(),0,'Grim does not show typing immediately');
+    if(lane==='group'){
+     await typing.waitFor();
+     assert.equal(await typing.locator('.grim-dm-message-avatar svg').count(),1,'Grim typing uses the animated avatar');
+     if(process.env.MP_GRIM_SCREENSHOTS) await typing.screenshot({path:process.env.MP_GRIM_SCREENSHOTS+'/typing-'+theme+'.png'});
+    }
     record.finish();
     if(lane==='solo'){
      const retry=p.getByRole('button',{name:'Grim couldn’t reply · Retry',exact:true});
@@ -205,6 +210,9 @@ async function exam(browser, base, theme, width){
     }
     const response=p.locator('.chat-msg').filter({has:p.locator('.chat-text',{hasText:'Grim answer for '+slash})});
     await response.waitFor();
+    assert.equal(await response.locator('.grim-dm-message-avatar svg').count(),1,'Grim replies use the animated avatar');
+    assert.equal(await response.locator('[aria-label="View grim\'s profile"]').count(),0,'Grim reply does not open a normal user profile');
+    if(process.env.MP_GRIM_SCREENSHOTS && lane==='group') await response.screenshot({path:process.env.MP_GRIM_SCREENSHOTS+'/reply-'+theme+'.png'});
     const quote=response.locator('.chat-reply-quote');
     await quote.waitFor();
     assert.match(await quote.textContent(),new RegExp(slash.replace('?','')));

@@ -31,6 +31,12 @@ SOFTWARE.
   const stamp=(extra='',fillSlot=false)=>'<span class="grim-dm-stamp '+extra+'" aria-hidden="true">'+
     (fillSlot?teary.replace('viewBox="0 0 128 128"','viewBox="4 4 120 120"'):teary)
       .replaceAll('wf-askteary-', 'wf-grimdm-'+(++serial)+'-')+'</span>';
+  function messageAvatar(){
+    const avatar=document.createElement('span');
+    avatar.className='chat-avatar-wrap grim-dm-message-avatar';
+    avatar.innerHTML=stamp('',true);
+    return avatar;
+  }
   function capability() {
     if(lookup || Date.now()-checkedAt<60000)return;
     checkedAt=Date.now();
@@ -84,10 +90,7 @@ SOFTWARE.
         const own=window.MPChat?.grimSelfAvatar?.();
         node.append(main);if(own)node.append(own);
       }else{
-        const avatar=document.createElement('span');
-        avatar.className='chat-avatar-wrap grim-dm-message-avatar';
-        avatar.innerHTML=stamp('',true);
-        node.append(avatar,main);
+        node.append(messageAvatar(),main);
       }
     }
     if(typing){
@@ -330,6 +333,6 @@ SOFTWARE.
   document.addEventListener('mp-auth',resetIfChanged);
   addEventListener('storage',e=>{if(e.key==='chat_token')resetIfChanged();});
   document.addEventListener('mp-chat-view-change',()=>{if(!active())closeView();});
-  window.MPGrimDM={makeTile,available,mount,send,sendMusicLink,clearHistory,canClearHistory:()=>clearHistoryReady};
+  window.MPGrimDM={messageAvatar,makeTile,available,mount,send,sendMusicLink,clearHistory,canClearHistory:()=>clearHistoryReady};
   document.dispatchEvent(new Event('mp-grim-dm-ready'));
 })();
