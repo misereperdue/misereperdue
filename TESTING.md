@@ -146,3 +146,10 @@ the model begins mounting while the existing product entrance plays.
 The Globe entry fixture includes a large first photo with glass controls.
 It verifies that the card translates at the original pace without animating
 group opacity or sampling live backdrop blur, and that glass returns on settle.
+
+### Header weather
+
+`node tools/test-rain-render.cjs` checks lightweight batched streaks, the mobile canvas
+resolution cap, a stationary sky during flashes, and reduced motion in both themes.
+`node tools/test-rain-isolation.cjs chromium` (or `webkit`) checks worker isolation
+and pixel parity between the worker and the main-thread fallback in reduced motion.

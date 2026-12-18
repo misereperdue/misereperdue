@@ -9,10 +9,8 @@
  *    crescent turned a quarter-turn clockwise then mirrored left-right, lit
  *    limb low-right; the halo, inner glow and shine-through centre on the lit
  *    crescent and fade smoothly to nothing (no earthshine, no disc outline).
- *  - Lightning every ~8-20 s: a cloud-lit glow (brightness capped, never a
- *    page-wide white), 2-3 pulses within ~400 ms (<= 3 per second), sometimes
- *    a faint branching bolt between cloud layers; "thunder" is a slight cloud
- *    swell + tiny shake a moment later. No audio.
+ *  - Lightning every ~8–20 s: a localized in-cloud flash and sometimes
+ *    a thin branched channel. No full-header wash, shake or audio.
  *  - Paused when the tab is hidden or the header is offscreen; one static frame
  *    (moon, no lightning) under prefers-reduced-motion.
  *  - Re-themes when <html data-theme> changes. */
@@ -33,20 +31,20 @@
       cloud: [[44, 62, 108], [60, 84, 138], [84, 110, 166]],
       cloudA: [0.62, 0.55, 0.45],
       rain: "190,214,245",
-      rainA: [0.12, 0.22, 0.36],
+      rainA: [0.13, 0.19, 0.26],
       mist: "120,150,200",
       stars: 1, moon: [222, 234, 250], moonA: 0.36, halo: "170,200,240", haloA: 0.18,
-      flash: "205,222,255", flashA: 0.3, bolt: "232,240,255",
+      flash: "205,222,255", flashA: 0.21, bolt: "232,240,255",
     },
     light: {
       sky: ["#b7c3d3", "#cdd6e2", "#dfe5ee"],
       cloud: [[126, 139, 160], [158, 171, 192], [246, 248, 252]],
       cloudA: [0.62, 0.62, 0.7],
       rain: "52,70,104",
-      rainA: [0.1, 0.17, 0.26],
+      rainA: [0.095, 0.14, 0.21],
       mist: "255,255,255",
       stars: 0, moon: [255, 255, 255], moonA: 0.48, halo: "120,138,166", haloA: 0.145,
-      flash: "255,255,255", flashA: 0.16, bolt: "255,255,255",
+      flash: "255,255,255", flashA: 0.125, bolt: "255,255,255",
     },
   };
 
@@ -199,8 +197,9 @@
         l: layer,
         x: r() * (W + 60) - 30,
         y: r() * HF,
-        v: (380 + layer * 210) * (0.85 + r() * 0.3), // CSS px / s
-        len: (7 + layer * 6) * (0.8 + r() * 0.4),
+        v: (360 + layer * 180) * (0.76 + r() * 0.49), // CSS px / s
+        len: (6 + layer * 6) * (0.62 + r() * 0.80),
+        slant: 0.115 + layer * 0.027 + r() * 0.095,
       });
     }
   }
@@ -274,43 +273,53 @@
   }
 
   // ---- lightning ----
-  var flashAt = -1, nextFlash = 6 + Math.random() * 6, pulses = [], bolt = null, flashX = 0;
+  var flashAt = -1, nextFlash = 6 + Math.random() * 6, returnStroke = false, bolt = null, flashX = 0, flashY = 0;
   function scheduleFlash(t) { nextFlash = t + 8 + Math.random() * 12; }
   function trigger(t) {
     flashAt = t;
     flashX = W * (0.15 + Math.random() * 0.7);
-    // 2-3 pulses inside ~400 ms (<= 3 flashes per second); [start, dur, peak]
-    pulses = [[0, 0.07, 1], [0.13, 0.06, 0.55]];
-    if (Math.random() < 0.6) pulses.push([0.27, 0.11, 0.8]);
+    flashY = H * (0.13 + Math.random() * 0.13);
+    returnStroke = Math.random() < 0.24;
     bolt = null;
-    if (Math.random() < 0.45) {
-      var x = flashX, y = -4, segs = [], br = [], i;
-      for (i = 0; i < 9 && y < H * 0.62; i++) {
-        var nx = x + (Math.random() - 0.5) * 14, ny = y + 6 + Math.random() * 9;
-        segs.push([x, y, nx, ny]);
-        if (i > 1 && Math.random() < 0.3) br.push([nx, ny, nx + (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 12), ny + 8 + Math.random() * 10]);
-        x = nx; y = ny;
+    if (Math.random() < 0.32) {
+      var x = flashX - 12, y = flashY - 5, points = [[x, y]], branches = [], drift = (Math.random() - 0.5) * 15;
+      for (var i = 0; i < 12 && y < H * 0.63; i++) {
+        x += (Math.random() - 0.5) * 14 + drift * 0.22;
+        y += 2 + Math.random() * (i % 3 ? 8 : 17);
+        points.push([x, y]);
+        if ((i === 3 || i === 6) && Math.random() < 0.77) {
+          var side = i === 3 ? -1 : 1, bx = x + side * (5 + Math.random() * 7);
+          branches.push([[x,y],[bx,y + 4],[bx + side * 4,y + 13],[bx + side * 11,y + 24]]);
+        }
       }
-      bolt = { segs: segs, br: br };
+      bolt = { points: points, branches: branches };
     }
     scheduleFlash(t);
   }
   function flashLevel(t) {
-    if (flashAt < 0) return 0;
-    var e = t - flashAt, f = 0;
-    for (var i = 0; i < pulses.length; i++) {
-      var p = pulses[i], q = (e - p[0]) / p[1];
-      if (q >= 0 && q <= 1) f = Math.max(f, p[2] * (q < 0.25 ? q / 0.25 : 1 - (q - 0.25) / 0.75));
-    }
-    return f;
+    var age = t - flashAt;
+    if (flashAt < 0 || age < 0 || age > 0.38) return 0;
+    // Quick onset, longer cloud afterglow; on the occasional return only
+    // a small, weaker pulse, rather than multiple equal flashes.
+    var glow = Math.min(1, age / 0.021) * Math.exp(-Math.max(0, age - 0.021) / 0.074);
+    if (returnStroke && age > 0.148) glow += 0.20 * Math.min(1, (age - 0.148) / 0.016) * Math.exp(-Math.max(0, age - 0.164) / 0.047);
+    return glow;
   }
-  function thunderLevel(t) { // swell ~0.7-1.9 s after the flash
-    if (flashAt < 0) return 0;
-    var e = t - flashAt - 0.7;
-    return e > 0 && e < 1.2 ? Math.sin((e / 1.2) * Math.PI) : 0;
+  function cloudFlash(level) {
+    var radius = Math.min(W * 0.58, H * 1.45), a = pal.flashA * level;
+    ctx.save();
+    ctx.translate(flashX, flashY);
+    ctx.scale(1, 0.51);
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+    g.addColorStop(0, "rgba(" + pal.flash + "," + a.toFixed(3) + ")");
+    g.addColorStop(0.34, "rgba(" + pal.flash + "," + (a * 0.48).toFixed(3) + ")");
+    g.addColorStop(1, "rgba(" + pal.flash + ",0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+    ctx.restore();
   }
 
-  var t0 = 0, last = 0, SLANT = 0.2;
+  var t0 = 0, last = 0;
   // Each tile is at least as wide as the viewport. Only draw the wrapped copy
   // when it can touch the canvas; don't enqueue offscreen bitmap work alongside chat.
   function drawCloud(k, x, y, w, h) {
@@ -322,8 +331,7 @@
     if (!W) return;
     var t = (t0 += dt), k, i, still = state.reduced;
     if (!still && dt > 0 && t >= nextFlash) trigger(t);
-    var fl = still ? 0 : flashLevel(t), th = still ? 0 : thunderLevel(t);
-    var shake = th ? Math.sin(t * 38) * 0.6 * th : 0;
+    var fl = still ? 0 : flashLevel(t);
 
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, W, HF);
@@ -335,7 +343,7 @@
       offs.push(-((t * L.speed) % tw));
       cover += coverAt(k, mp.x, mp.y, offs[k], tw, H * L.h, H * L.y);
     }
-    if (pal.stars) drawStars(t, offs, Math.max(0, 1 - fl * 2.2));
+    if (pal.stars) drawStars(t, offs, 1 - fl * 0.38);
     var clear = Math.max(0, 1 - cover * 1.1), breathe = 0.82 + 0.18 * Math.sin(t * 0.9);
     // layered glow centred on the lit crescent: wide breathing halo + tight glow
     var lx = mp.x + MOON_LIT[0] * mp.r * 0.49, ly = mp.y + MOON_LIT[1] * mp.r * 0.49;
@@ -349,9 +357,12 @@
     // clouds: each texture spans a tile of (W*scale) and wraps horizontally;
     // a lightning bolt (if any) sits between the far and mid layers
     for (k = 0; k < 3; k++) {
-      var L2 = LAYERS[k], tw2 = Math.max(W, 390) * L2.scale, th2 = H * L2.h, y = H * L2.y + shake * (k + 1) * 0.5, off = offs[k];
+      var L2 = LAYERS[k], tw2 = Math.max(W, 390) * L2.scale, th2 = H * L2.h, y = H * L2.y, off = offs[k];
       drawCloud(k, off, y, tw2, th2);
-      if (k === 0 && bolt && fl > 0.05) drawBolt(fl);
+      if (k === 0 && fl > 0.025) {
+        cloudFlash(fl);
+        if (bolt && fl > 0.10) drawBolt(fl);
+      }
     }
 
     // the moon shines through passing cloud: soft glow + crescent re-drawn on top
@@ -363,56 +374,46 @@
       ctx.globalAlpha = 1;
     }
 
-    // lightning glow lights the clouds from within; thunder = slight swell
-    var glow = fl * pal.flashA + th * 0.05;
-    if (glow > 0.004) {
-      ctx.globalCompositeOperation = "lighter";
-      var gr = ctx.createRadialGradient(flashX, H * 0.25, 0, flashX, H * 0.25, W * 0.6);
-      gr.addColorStop(0, "rgba(" + pal.flash + "," + Math.min(0.34, glow).toFixed(3) + ")");
-      gr.addColorStop(1, "rgba(" + pal.flash + ",0)");
-      ctx.fillStyle = gr;
-      ctx.fillRect(0, 0, W, H);
-      ctx.globalAlpha = Math.min(0.5, glow * 1.3);
-      for (k = 1; k < 3; k++) {
-        var L3 = LAYERS[k], tw3 = Math.max(W, 390) * L3.scale;
-        drawCloud(k, offs[k], H * L3.y, tw3, H * L3.h);
-      }
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "source-over";
-    }
-
-    // rain: one stroke per depth layer
-    ctx.lineCap = "round";
+    // Rain: finer, variable streaks sharing a wind direction. Keep one
+    // stroke per depth, including on the main-thread fallback.
+    ctx.lineCap = "butt";
     for (k = 0; k < 3; k++) {
       ctx.beginPath();
       for (i = k; i < drops.length; i += 3) {
         var d = drops[i];
         d.y += d.v * dt;
-        d.x += d.v * SLANT * dt;
-        if (d.y - d.len > HF) { d.y = -Math.random() * 20; d.x = Math.random() * (W + 60) - 60; }
+        d.x += d.v * d.slant * dt;
+        if (d.y - d.len > HF) { d.y = -Math.random() * 20; d.x = Math.random() * (W + 60) - 30; }
         if (d.x > W + 30) d.x -= W + 60;
         ctx.moveTo(d.x, d.y);
-        ctx.lineTo(d.x - d.len * SLANT, d.y - d.len);
+        ctx.lineTo(d.x - d.len * d.slant, d.y - d.len);
       }
-      ctx.strokeStyle = "rgba(" + pal.rain + "," + Math.min(0.6, pal.rainA[k] * (1 + fl)) + ")";
-      ctx.lineWidth = 0.6 + k * 0.35;
+      ctx.strokeStyle = "rgba(" + pal.rain + "," + pal.rainA[k] + ")";
+      ctx.lineWidth = 0.52 + k * 0.18;
       ctx.stroke();
     }
     ctx.fillStyle = mistGrad;
     ctx.fillRect(0, H * 0.45, W, H * 0.55);
   }
   function drawBolt(fl) {
-    var i, s;
-    ctx.lineCap = "round";
+    function trace(points) {
+      ctx.moveTo(points[0][0], points[0][1]);
+      for (var i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    }
+    ctx.lineCap = "butt";
+    ctx.lineJoin = "round";
     ctx.beginPath();
-    for (i = 0; i < bolt.segs.length; i++) { s = bolt.segs[i]; ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); }
-    for (i = 0; i < bolt.br.length; i++) { s = bolt.br[i]; ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); }
-    ctx.strokeStyle = "rgba(" + pal.bolt + "," + (0.12 * fl).toFixed(3) + ")";
-    ctx.lineWidth = 3.2;
+    trace(bolt.points);
+    ctx.strokeStyle = "rgba(" + pal.bolt + "," + (0.39 * fl).toFixed(3) + ")";
+    ctx.lineWidth = 0.72;
     ctx.stroke();
-    ctx.strokeStyle = "rgba(" + pal.bolt + "," + (0.5 * fl).toFixed(3) + ")";
-    ctx.lineWidth = 0.9;
-    ctx.stroke();
+    if (bolt.branches.length) {
+      ctx.beginPath();
+      bolt.branches.forEach(trace);
+      ctx.strokeStyle = "rgba(" + pal.bolt + "," + (0.22 * fl).toFixed(3) + ")";
+      ctx.lineWidth = 0.46;
+      ctx.stroke();
+    }
   }
 
   var raf = 0;
