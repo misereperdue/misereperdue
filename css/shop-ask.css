@@ -1,6 +1,6 @@
 #mp-shop-ask{grid-column:1/-1;min-width:0;color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
-.mp-ap-surface{--ask-avatar:#a9d7f5;--ask-blue:#2996ff;--ask-in:#28282a;--ask-reply-ink:#f5f5f7;--ask-dots:#8e8e93}#mp-shop-ask .mp-ap-surface{display:block;position:relative;padding:14px 13px 15px;overflow:visible;box-sizing:border-box}
-[data-theme=light] .mp-ap-surface{--ask-avatar:#0a1230;--ask-blue:#36abfb;--ask-in:#eaeaea;--ask-reply-ink:#101011}
+.mp-ap-surface{--ask-avatar:#a9d7f5;--ask-blue:#2996ff;--ask-in:#eaeaea;--ask-reply-ink:#101011;--ask-dots:#8e8e93}#mp-shop-ask .mp-ap-surface{display:block;position:relative;padding:14px 13px 15px;overflow:visible;box-sizing:border-box}
+[data-theme=light] .mp-ap-surface{--ask-avatar:#0a1230;--ask-blue:#36abfb}
 .mp-ap-face{width:36px;height:36px;color:var(--ask-avatar);display:grid;place-items:center;flex:none}
 .mp-ap-face svg{width:100%;height:100%;display:block}
 .mp-ap-face svg [data-part=face]{fill:#071029}
@@ -55,3 +55,9 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 .mp-ap-content.mp-ap-dot-row{display:inline-flex}
 
 @media(prefers-contrast:more){.mp-ap-surface,[data-theme=light] .mp-ap-surface{--ask-blue:#005ac1}}
+
+/* The glass sheen fades to the base fill before the tail, keeping the edge continuous. */
+#mp-shop-ask .mp-ap-title{margin:0 0 9px 4px;font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:12px;line-height:1.2;font-weight:720;letter-spacing:0;color:var(--ink)}
+#mp-shop-ask .mp-ap-bubble{background-image:linear-gradient(172deg,rgba(255,255,255,.26),rgba(255,255,255,.10) 27%,transparent 57%);box-shadow:inset 0 .6px 0 rgba(255,255,255,.40),inset 0 -.6px 0 rgba(0,0,0,.09)}
+#mp-shop-ask .mp-ap-row--received .mp-ap-bubble{background-image:linear-gradient(172deg,rgba(255,255,255,.72),rgba(255,255,255,.24) 28%,transparent 58%);box-shadow:inset 0 .6px 0 rgba(255,255,255,.88),inset 0 -.6px 0 rgba(10,18,48,.11)}
+@media(prefers-contrast:more){#mp-shop-ask .mp-ap-bubble,#mp-shop-ask .mp-ap-row--received .mp-ap-bubble{background-image:none}}
