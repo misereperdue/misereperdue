@@ -19,8 +19,13 @@ var MPShop = (function () {
   // product with a 3D stage is opened. Returns a cleanup fn like mount().
   function lazy3d(name, src, el, options, intro) {
     var dead = !1, inner = null;
+    function fail() { if (!dead && el.closest("#product.on")) options?.onError?.(); }
     function go() {
-      function mount() { if (!dead && window[name] && (!intro || el.closest("#product.on"))) inner = window[name].mount(el, options); }
+      function mount() {
+        if (dead || (intro && !el.closest("#product.on"))) return;
+        if (window[name]?.mount) inner = window[name].mount(el, options);
+        else fail();
+      }
       if (intro) intro.then(mount); else mount();
     }
     if (window[name]) go();
@@ -36,12 +41,22 @@ var MPShop = (function () {
         });
         document.head.appendChild(s);
       }
-      s.addEventListener("load", go);
+      s.addEventListener("load", go, {once:true});
+      if (options?.onError) s.addEventListener("error", fail, {once:true});
     }
     return function () {
       dead = !0;
       inner && (inner(), (inner = null));
     };
+  }
+  function vipLoadFallback(stage) {
+    if (stage.querySelector("[data-vip-still]")) return;
+    var img = document.createElement("img");
+    img.dataset.vipStill = "";
+    img.alt = "VIP Member Pass";
+    img.draggable = false;
+    img.src = "/img/vip-pass-stage-studio.webp";
+    stage.appendChild(img);
   }
   function n(t) {
     return !!t && ("membership" === t.handle || /membership/i.test(t.name || ""));
@@ -1117,8 +1132,8 @@ var MPShop = (function () {
         s = c(i),
         p = document.getElementById("product-view"),
         f = null;
-      // Module downloads can overlap the entrance, but renderer allocation and
-      // shader compilation must wait until the existing keyframes settle.
+      // Mask and Stars already have posters during the entrance. VIP has
+      // no loading poster, so its renderer starts as soon as the route is active.
       var finishIntro, intro=new Promise(function(resolve){finishIntro=resolve;});
       var sk = starsPack(i) && i.sizes && i.sizes.length ? starsSizes(i) : null;
       (n(i) &&
@@ -1177,7 +1192,7 @@ var MPShop = (function () {
         h =
           '<div class="vip-3d-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-hi="rotate"><circle cx="12" cy="12" r="10"/><path d="M2 12C7.18491 16.8269 16.4642 16.3877 22 12.3556"/><path d="M11.5368 2C6.98945 6.5 6.48414 17 11.9941 22"/></svg><span>Drag to spin</span></div></div>',
         g = n(i)
-          ? '<div class="vip-3d vip-pass-stage"><div class="vip-3d-stage"><img data-vip-still src="/img/vip-pass-stage-studio.webp" alt="VIP card" fetchpriority="high" draggable="false"></div>' + h.replace('class="vip-3d-hint"', 'class="vip-3d-hint" hidden')
+          ? '<div class="vip-3d vip-pass-stage"><div class="vip-3d-stage"></div>' + h.replace('class="vip-3d-hint"', 'class="vip-3d-hint" hidden')
           : a(i)
             ? '<div class="vip-3d mask-3d"><div class="vip-3d-stage"><img data-mask-still src="/img/mask-stage-studio.webp" alt="V_V Mask" draggable="false"></div>' + h
             : sk
@@ -1366,7 +1381,8 @@ var MPShop = (function () {
           M.addEventListener("mp-vip-card-state", refreshVipHint);
           M.addEventListener("mp-vip-ready", refreshVipHint);
           M.addEventListener("pointerdown", function () { if (M.hasAttribute("data-vip-ready")) { touched = true; refreshVipHint(); } });
-          t = lazy3d("MPVip3D", "js/vip3d.js?v=21", M, {
+          t = lazy3d("MPVip3D", "js/vip3d.js?v=22", M, {
+            onError: function () { vipLoadFallback(M); },
             readExpiry: function () {
               var state = vipCardState.get(M);
               return state && state.token === mpTok() ? state.until : null;
@@ -1375,7 +1391,7 @@ var MPShop = (function () {
               M.addEventListener("mp-vip-card-state", notify);
               return function () { M.removeEventListener("mp-vip-card-state", notify); };
             }
-          }, intro);
+          }, Promise.resolve());
           refreshVipHint();
         }
       }

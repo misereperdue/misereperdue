@@ -119,12 +119,47 @@
       var i = effects.indexOf(anim); if (i >= 0) effects.splice(i,1);
     };
   }
-  function enter(p, from, velocity) {
+  function visibleFeedMovers(body) {
+    var v = window.visualViewport, top = (v?.offsetTop || 0) - 32;
+    var bottom = top + (v?.height || window.innerHeight) + 64, nodes = [];
+    function visible(el) {
+      var r = el.getBoundingClientRect();
+      if (r.height && r.bottom > top && r.top < bottom) nodes.push(el);
+    }
+    for (var child = body.firstElementChild; child; child = child.nextElementSibling) {
+      if (!child.classList.contains("fd-list")) { visible(child); continue; }
+      // The list is in vertical DOM order. Find the first visible row without
+      // reading the geometry of an entire paginated feed on entry.
+      var rows = child.children, lo = 0, hi = rows.length;
+      while (lo < hi) {
+        var mid = (lo + hi) >>> 1;
+        if (rows[mid].getBoundingClientRect().bottom <= top) lo = mid + 1;
+        else hi = mid;
+      }
+      for (var i = lo; i < rows.length; i++) {
+        var r = rows[i].getBoundingClientRect();
+        if (r.top >= bottom) break;
+        if (r.height && r.bottom > top) nodes.push(rows[i]);
+      }
+    }
+    return nodes;
+  }
+  function enter(p, from, velocity, routeEntry) {
     if (RM.matches || document.hidden) return;
     // Carry the flick into the destination, then let it settle without an
     // intermediate, almost-blank page. Only the content pieces move.
     var duration = velocity > .7 ? 255 : 300;
-    movers(p).forEach(function (el) { animate(el,from,.82,duration,"cubic-bezier(.16,.70,.24,1)"); });
+    var targets = movers(p);
+    // A single translated/translucent feed can promote every loaded photo
+    // and video at once. On tab entry keep the same easing and distance, but
+    // move only the visible pieces, leaving the fixed Globe controls alone.
+    if (routeEntry && p.id === "forum" && targets[0]?.classList.contains("fd-pull-body")) {
+      var body = targets[0];
+      // Keep the cold skeleton attached to its parent animation if real
+      // posts replace it while the transition is still running.
+      if (body.querySelector(".fd-post")) targets = visibleFeedMovers(body);
+    }
+    targets.forEach(function (el) { animate(el,from,.82,duration,"cubic-bezier(.16,.70,.24,1)"); });
   }
   function clearEffects() { effects.splice(0).forEach(function (a) { a.cancel(); }); }
   function detach(st) {
@@ -249,7 +284,7 @@
       var next = panel(), velocity = flick ? Math.abs(st.velocity) : 0;
       if (next && (next !== st.p || target.back || target.local)) {
         var distance = target.local ? Math.min(62, 26 + Math.abs(st.x)*.38) : Math.min(132,width*.34,56+Math.abs(st.x)*.52+velocity*18);
-        enter(next,dir*distance,velocity);
+        enter(next,dir*distance,velocity,!target.local && !target.back);
       }
     } finally { swiping = false; }
   }
@@ -270,7 +305,7 @@
     var direction = Math.sign(ordered.indexOf(button) - ordered.findIndex(function (tab) { return tab.dataset.view === route(before); })) || 1;
     requestAnimationFrame(function () {
       var after = panel();
-      if (after && after !== before && route(after) === button.dataset.view) enter(after,direction*34,0);
+      if (after && after !== before && route(after) === button.dataset.view) enter(after,direction*34,0,true);
     });
   },true);
   // A browser Back fires popstate before the route changes which panel is on.
@@ -290,7 +325,7 @@
       if (after.id === "forum" && after.querySelector(".fd-detail[inert]")) return;
       if (onlyIfChanged && after === before && oldFeed && oldFeed === after.querySelector("#feed-root > .fd")) return;
       clearEffects();
-      enter(after,-Math.min(78,document.documentElement.clientWidth*.18),0);
+      enter(after,-Math.min(78,document.documentElement.clientWidth*.18),0,after !== before);
     });
   }
   window.addEventListener("popstate",function () { reverseFrom(panel(),false); },true);
