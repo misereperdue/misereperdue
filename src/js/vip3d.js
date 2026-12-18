@@ -142,9 +142,35 @@ var MPVip3D=(function(){
    }
    const materials=j.materials.map(m=>{
      const p=m.pbrMetallicRoughness,c=p.baseColorFactor;
-     // The old chrome rim clipped to white as the card caught the key light.
+     // Satin-machined trim: soften specular hot spots without changing either marked face.
      const rim=m.name==="Polished edge",face=m.name==="Graphite satin";
-     return new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(rim?.56:1),metalness:rim?.66:p.metallicFactor,roughness:rim?.46:face?p.roughnessFactor*255/238:p.roughnessFactor,roughnessMap:face?fingerFinish(T):null,envMapIntensity:rim?.82:face?1.42:1.07,side:T.FrontSide});
+     // The GLB's graphite slot is shared by the face planes (normal Y=1)
+     // and the flat perimeter spine (normal Y=0). Limit only the edge's
+     // brightest grazing pixels, not fingerprint/etching or face lighting.
+     function tameTrim(material, graphite){
+       material.onBeforeCompile=shader=>{
+         if(graphite){
+           shader.vertexShader="varying float vMpSatinSpine;\n"+shader.vertexShader.replace("#include <beginnormal_vertex>", `
+             #include <beginnormal_vertex>
+             vMpSatinSpine = 1.0 - step(0.35, abs(normal.y));
+           `);
+           shader.fragmentShader="varying float vMpSatinSpine;\n"+shader.fragmentShader;
+         }
+         shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>", `
+           float trimLum = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+           float trimPeak = max(trimLum - 0.19, 0.0);
+           float trimMapped = min(trimLum, 0.19) + trimPeak / (1.0 + 4.4 * trimPeak);
+           float trimRatio = trimMapped / max(trimLum, 0.00001);
+           outgoingLight *= mix(1.0, trimRatio, ${graphite?"vMpSatinSpine":"1.0"});
+           #include <opaque_fragment>
+         `);
+       };
+       material.customProgramCacheKey=()=>graphite?"vip-satin-spine-1":"vip-satin-trim-1";
+       return material;
+     }
+     if(rim)return tameTrim(new T.MeshPhysicalMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(.36),metalness:.43,roughness:.70,specularIntensity:.31,envMapIntensity:.68,side:T.FrontSide}),false);
+     const base = new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]),metalness:p.metallicFactor,roughness:face?p.roughnessFactor*255/238:p.roughnessFactor,roughnessMap:face?fingerFinish(T):null,envMapIntensity:face?1.42:1.07,side:T.FrontSide});
+     return face?tameTrim(base,true):base;
    });
    function node(i){
      const d=j.nodes[i],o=new T.Group();o.name=d.name||"";
@@ -199,8 +225,9 @@ var MPVip3D=(function(){
    Promise.all([
       import("/vendor/three-0.160.0/build/three.module.min.js"),
       import("/vendor/three-0.160.0/examples/jsm/environments/RoomEnvironment.js?v=2"),
+          import("/js/product-overhead-page.js?v=1"),
       fetch("/img/vip-member-pass-preview.glb",{signal:cancel.signal}).then(r=>{if(!r.ok)throw Error("VIP artwork unavailable");return r.arrayBuffer();})
-   ]).then(([T,R,ab])=>{
+   ]).then(([T,R,studio,ab])=>{
       if(dead)return;
       card=readGLB(T,ab);
       renderer=new T.WebGLRenderer({antialias:true,alpha:true});
@@ -209,23 +236,18 @@ var MPVip3D=(function(){
       renderer.domElement.dataset.vipCanvas="";
       Object.assign(renderer.domElement.style,{position:"absolute",inset:"0",touchAction:"pan-y",visibility:"hidden"});
       const camera=new T.PerspectiveCamera(38,1,.1,100);scene=new T.Scene();scene.add(card);
-      const pm=new T.PMREMGenerator(renderer),room=new R.RoomEnvironment();
+      const pm=new T.PMREMGenerator(renderer),room=studio.overheadRoom(new R.RoomEnvironment(),"satin-metal");
       env=pm.fromScene(room,.04);room.dispose?.();pm.dispose();scene.environment=env.texture;
-      // Give the pass a broad key plus a steady base on both faces. The
-      // moving side light reveals machining and fingerprints without a black frame.
-      const key=new T.DirectionalLight(0xfff0e4,2.12),side=new T.DirectionalLight(0xe1edff,2.28);
-      const edge=new T.DirectionalLight(0xc8ddff,1.65),returnFill=new T.DirectionalLight(0xebefff,1.25);
+      // Fixed overhead key; two quiet bounces keep the engraving legible on either face.
+      const key=new T.DirectionalLight(0xfff0e4,2.35),fill=new T.DirectionalLight(0xe1edff,1.31);
+      const returnFill=new T.DirectionalLight(0xebefff,1.36);
       const sky=new T.HemisphereLight(0xe2edff,0x8490ac,.82);
-      key.position.set(-4.0,5.6,6.3);returnFill.position.set(1.8,2.6,-6.0);
-      scene.add(key,side,edge,returnFill,sky);
-      function aimLights(phase){
-        side.position.set(5.5*Math.sin(phase),2.0+1.55*Math.cos(phase+.3),4.35+1.8*Math.cos(phase));
-        edge.position.set(-3.8*Math.cos(phase+.22),1.45+.88*Math.sin(phase),-4.7+1.15*Math.sin(phase-.4));
-      }
+      key.position.set(0,9,3.2);fill.position.set(0,4.6,6.7);returnFill.position.set(0,5.0,-6.6);
+      scene.add(key,fill,returnFill,sky);
       host.appendChild(renderer.domElement);
       const sized=()=>{const w=host.clientWidth||300,h=host.clientHeight||375;camera.aspect=w/h;camera.position.z=Math.max(4.72,4.93/camera.aspect)/(2*Math.tan(19*Math.PI/180));camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.domElement.style.width=w+"px";renderer.domElement.style.height=h+"px";kick();};
       const basePitch=.07;
-      let first=true,rx=reduce.matches?0:basePitch,ry=reduce.matches?0:-.14,speed=0,pitchSpeed=0,drag=null,lightPhase=.66,resumeAt=performance.now(),lastTouch=resumeAt;
+      let first=true,rx=reduce.matches?0:basePitch,ry=reduce.matches?0:-.14,speed=0,pitchSpeed=0,drag=null,resumeAt=performance.now(),lastTouch=resumeAt;
       draw=()=>{
         frame=0;if(dead||paused()){lastFrame=0;return;}
         const now=performance.now();
@@ -237,7 +259,6 @@ var MPVip3D=(function(){
           if(mini){
             const resume=Math.max(0,Math.min(1,(now-resumeAt)/650));
             ry+=(speed+.0048*resume)*step;
-            lightPhase=(lightPhase+dt*.00082*resume)%(2*Math.PI);
             speed*=Math.pow(.85,step);if(Math.abs(speed)<.0004)speed=0;
           }else{
             // Match the Stars/Mask product turntable, including its pitch spring.
@@ -247,11 +268,10 @@ var MPVip3D=(function(){
             rx+=pitchSpeed*step;
             if(now-lastTouch>2600&&Math.abs(speed)<.002){
               ry+=.0035*step;
-              lightPhase=(lightPhase+dt*.00082)%(2*Math.PI);
             }
           }
         }
-        card.rotation.set(rx,ry,0);aimLights(lightPhase+ry*.34);renderer.render(scene,camera);
+        card.rotation.set(rx,ry,0);renderer.render(scene,camera);
         if(first){first=false;if(!mini&&!drag)lastTouch=now;renderer.domElement.style.visibility="";if(mini){host.setAttribute("data-checkout-model-ready","");host.dispatchEvent(new Event("mp-checkout-model-ready"));}else placeholder.remove();host.setAttribute("data-vip-ready","");host.dispatchEvent(new Event("mp-vip-ready"));window.dispatchEvent(new Event("mp-3d-ready"));}
         if(!drag&&!reduce.matches)kick();
       };
