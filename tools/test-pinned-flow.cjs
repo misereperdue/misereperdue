@@ -38,7 +38,7 @@ async function run(browser,url,colorScheme){
    Socket.OPEN=1;window.WebSocket=Socket;
   },colorScheme);
   await p.goto(url+'/#chat',{waitUntil:'domcontentloaded'});
-  const pinned=p.getByRole('button',{name:'Grim, AI chat',exact:true});
+  const pinned=p.getByRole('button',{name:'grim, AI chat',exact:true});
   await pinned.waitFor();
   const tapAndInspect=(name)=>p.evaluate(name=>{
     const source=document.querySelector(name==='Grim'?'.grim-dm-tile':'.dmx-pinned-grid [data-open="grim-fixture-real-dm"]');

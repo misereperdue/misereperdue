@@ -319,7 +319,7 @@
     if (!carrier) return false;
     dialog.className = "dmx-inbox-actions-menu";
     dialog.dataset.threadId = id;
-    dialog.setAttribute("aria-label", "Chat actions for " + (grim ? "Grim" : title(t)));
+    dialog.setAttribute("aria-label", "Chat actions for " + (grim ? "grim" : title(t)));
     dialog.innerHTML = '<div class="dmx-actions-tray">' + (grim
       ? inboxAction("remove","Clear chat")
       : inboxAction("pin",pinned ? "Unpin" : "Pin",pinned ? "unpin" : "pin")
@@ -355,7 +355,7 @@
       if (grim) {
         dialog.close();
         window.MPGrimDM.clearHistory().then(function (cleared) {
-          if (key === inboxPrefsKey()) toast(cleared ? "Grim chat cleared." : "Couldn’t clear Grim’s chat. Try again.");
+          if (key === inboxPrefsKey()) toast(cleared ? "grim chat cleared." : "Couldn’t clear grim’s chat. Try again.");
         });
         return;
       }
