@@ -24,7 +24,7 @@ dc tests in the iPhone home-screen app, in light and dark. His latest instructio
 Visual tokens, colours and icon drawing rules live in the [guide](DESIGN_GUIDE.md). Powers and hats details are in the [playbook](DESIGN_PLAYBOOK.md). In short:
 
 - Surfaces use the `--glass-*` tokens. Accents are navy `#0a1230` and ice `#a9d7f5`. No rainbow, no gimmicks, no pulsing rings or sheen unless asked. Honour `prefers-reduced-motion`.
-- Icons are Hugeicons-style: 24×24, 1.8 stroke, round caps and joins, `currentColor`.
+- Generic flat icons use rounded Keyline SVGs: 24×24, round caps and joins, `currentColor`. Keep 3D, SF and custom artwork intact.
 - Confirms use `mpTwoTap`. The armed state turns red.
 - Dividers fade at both ends (dc's divider).
 - Inputs are 16px. Usernames are lowercase. "misery fm" is lowercase in user-facing copy. Page titles are `Misère Perdue · <page>`.

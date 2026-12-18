@@ -155,7 +155,7 @@ Honour `prefers-reduced-motion: reduce`: drop travel to ~`0.01s`, skip entrance 
 
 ## 5. Icons and logos
 
-- Hand-draw SVGs on a **24×24** viewBox, Hugeicons style: `fill="none"`, `stroke="currentColor"`, **stroke-width 1.8**, `stroke-linecap="round"`, `stroke-linejoin="round"`. A soft `fill-opacity: .14` body fill is allowed on power icons.
+- Use locally vendored [Keyline Icons](https://keylineicons.com/icons) for generic flat controls, rounded on a 24×24 grid with `currentColor`. Keep existing optical stroke weight and filled vs. outline roles. [MIT license](../LICENSE-KEYLINE.txt). Do not replace 3D, SF, brand, Powers, product, or custom animated artwork. A soft `fill-opacity: .14` body fill is still allowed on power icons.
 - They inherit navy or ice through `currentColor`. Nav icons render at 20–22px; keep optical size by insetting in the viewBox, not with CSS padding (padding plus a rounded clip cuts off corner strokes).
 - Show new icon options in the real nav, in light and dark, when he has not picked one.
 - Power icons also get a distinctive round bubble in `site.css`. Hats, Sphere and badge construction: [DESIGN_PLAYBOOK.md](DESIGN_PLAYBOOK.md) §§3–4.
