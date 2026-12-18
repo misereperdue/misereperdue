@@ -13,6 +13,6 @@
     h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
     return ((h ^ (h >>> 16)) >>> 0) % count + 1;
   }
-  function url(name) { return "/img/default-avatar/beam-" + slot(name) + ".svg"; }
+  function url(name) { return "/img/default-avatar/beam-" + slot(name) + ".svg?v=2"; }
   window.MPDefaultAvatar = Object.freeze({ url: url, slot: slot, count: count });
 })();
