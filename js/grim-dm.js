@@ -217,7 +217,7 @@ SOFTWARE.
       '<span class="dmx-head-avatars">'+stamp('grim-dm-header-avatar')+'</span>'+
       '<span class="dmx-head-id"><span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">grim</b></span></span>';
     view={root,head,log,request:null,history:null,rendered:new Map()};
-    row(log,'note','Grim is in beta\nand may make mistakes.');
+    row(log,'note','Grim is in beta\nand may make mistakes');
     archive.forEach(turn=>paintTurn(view,turn));
     loadHistory(view,key);
   }
