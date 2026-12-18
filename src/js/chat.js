@@ -7790,6 +7790,7 @@
             if(!t.m?.deleted)document.dispatchEvent(new CustomEvent("mp-dm", { detail: t }));
             /* DM messages draw through the normal Chat path (reactions, powers, media); dms.js filters the list */
             if ("dm_msg" !== t.t || !t.m || window.MPDM?.isRevoked?.(t.threadId)) return;
+            if (window.MPDM?.isClearedMessage?.(t.threadId,t.m)) return;
             t = { t: "msg", m: Object.assign({ threadId: t.threadId }, t.m) };
           }
           if (t && t.t)

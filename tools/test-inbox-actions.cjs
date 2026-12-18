@@ -7,7 +7,7 @@ const me={username:'fixture',numId:1,member:true,hasRecovery:true};
 const peer={username:'solo',numId:2,member:true}, other={username:'peer',numId:3,member:true};
 const now=Date.now();
 const fixtures=[
- {id:'solo-1',kind:'dm',members:[me,peer],lastTs:now-1000,last:{text:'Hi!',user:'solo',ts:now-1000}},
+ {id:'solo-1',kind:'dm',members:[me,peer],clearVersion:0,clearedThrough:0,lastTs:now-1000,last:{text:'Hi!',user:'solo',ts:now-1000}},
  {id:'group-1',kind:'group',title:'Weekend',members:[me,peer,other],lastTs:now-2000,membersV:1}
 ];
 (async()=>{
@@ -16,8 +16,8 @@ const fixtures=[
  try{
   for(const theme of ['dark','light']){
    const c=await browser.newContext({...pw.devices['iPhone 13'],viewport:{width:375,height:812},colorScheme:theme,serviceWorkers:'block'});
-   const leaves=[],openErrors=[];
-   let threads=fixtures.slice();
+   const leaves=[],openErrors=[],clears=[];
+   let threads=structuredClone(fixtures);
    await c.addInitScript(theme=>{
     localStorage.setItem('mp_theme',theme);localStorage.setItem('chat_token','fixture');
     sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');
@@ -34,6 +34,19 @@ const fixtures=[
     if(u.hostname!=='api.misereperdue.com')return r.abort();
     const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'};
     if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
+    const soloThread=threads.find(t=>t.id==='solo-1');
+    const old={id:'old-solo-test',text:'An old message before Delete',user:'solo',ts:now-1000};
+    if(u.pathname.endsWith('/clear-for-me')){
+     const data=r.request().postDataJSON();clears.push(data);
+     assert.equal(data.version,soloThread.clearVersion);
+     Object.assign(soloThread,{clearVersion:1,clearedThrough:now-1000,last:null,hiddenForMe:true});
+     return r.fulfill({json:{ok:true,thread:soloThread},headers});
+    }
+    if(u.pathname==='/api/dms'&&r.request().method()==='POST'){
+     if(soloThread.hiddenForMe)Object.assign(soloThread,{hiddenForMe:false,clearVersion:2});
+     return r.fulfill({json:{ok:true,thread:soloThread},headers});
+    }
+    if(u.pathname==='/api/dms/solo-1/messages')return r.fulfill({json:{ok:true,thread:soloThread,messages:soloThread.clearedThrough?[]:[old]},headers});
     if(u.pathname.endsWith('/leave')){
      leaves.push(u.pathname);
      threads=threads.filter(t=>t.id!=='group-1');
@@ -199,8 +212,16 @@ const fixtures=[
    assert.deepEqual(leaves,[]);
    await p.reload({waitUntil:'domcontentloaded'});await group.waitFor();
    assert.equal(await solo.count(),0,'deleted row stays out of inbox after reload');
+   assert.equal(clears.length,1,'frontend persisted Delete once');
+   assert.equal(await p.evaluate(()=>MPDM.dmUser('solo')),true,'starting a new DM opens the canonical thread');
+   await p.locator('#chat.dmx-thread .dmx-solo-name').waitFor();
+   await p.waitForFunction(()=>!document.querySelector('.dmx-history-skeleton'));
+   assert.equal(await p.locator('#chat .chat-msg[data-dm="solo-1"]').count(),0,'reopened DM starts without old messages');
+   assert.equal(await p.evaluate(ts=>MPDM.isClearedMessage('solo-1',{ts}),now-1000),true,'a delayed old socket message is also blocked');
+   await p.locator('.dmx-head [data-act=back]').tap();
+   await solo.waitFor();
    await p.evaluate(ts=>document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_msg',threadId:'solo-1',m:{id:'fresh',text:'New',ts,user:'solo'}}})),now+1000);
-   await solo.waitFor();assert.match(await solo.textContent(),/New/);
+   await solo.waitFor();await solo.getByText('New',{exact:true}).waitFor();
    await group.focus();await group.press('Shift+F10');await menu.waitFor();
    const unpin=menu.getByRole('button',{name:'Unpin',exact:true});
    assert.equal(await unpin.getAttribute('aria-label'),'Unpin');
