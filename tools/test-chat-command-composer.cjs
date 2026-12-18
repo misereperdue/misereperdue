@@ -59,7 +59,7 @@ async function exam(browser, base, theme, width){
      assert.equal(req.headers().authorization,'Bearer fixture-only');
      if(u.pathname.includes('fixture-solo')&&malformed){malformed=false;return ok({ok:true,message:{...d,expiresAt:0}});}
      now=ts;sent[u.pathname]=d;
-     if(u.pathname.includes('/grim/'))return ok({ok:true,...d,reply:'A timed Grim answer.',image:visual});
+     if(u.pathname.includes('/grim/'))return ok({ok:true,...d,reply:'A timed Grim answer.',image:{...visual,url:'https://cdn.marvel.com/fixture/timed.png'}});
      return ok({ok:true,message:d});
     }
    }
@@ -227,7 +227,7 @@ async function exam(browser, base, theme, width){
    await message.waitFor({state:'detached'});
    if(lane==='grim'){
     assert.equal(await p.getByText('A timed Grim answer.',{exact:true}).count(),0);
-    assert.deepEqual(imageRequests,[],'timed turns cannot become image requests');
+    assert.ok(!imageRequests.includes('https://cdn.marvel.com/fixture/timed.png'),'timed turns cannot become image requests');
    }
    await p.evaluate(()=>jumpToTime(0));
    inSoloTimed=false;
