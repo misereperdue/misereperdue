@@ -5,13 +5,8 @@
   const tokenRE=/:mp_([a-z0-9_]{1,36}):/g;
   let nextPickerId=0, globeControl, globeObserver;
   const globeMounts=new Map();
-  // Filled silhouette and cutouts at keyboard scale: inner brows lift and the
-  // eyes look down. The mouth drops into a tight, uneven sob, not a gasp.
-  function face(id) {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask maskUnits="userSpaceOnUse" id="'+id+'"><rect width="24" height="24" fill="white"/><g fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round"><path class="mp-ep-brows" d="M5.7 8.05q1.8-.3 3.75-1.95 M18.3 8.05q-1.8-.3-3.75-1.95" stroke-width="1.55"/><g class="mp-ep-gloom-eyes" data-expression="pensive" fill="black" stroke="none"><ellipse cx="8.25" cy="11.35" rx="1.27" ry="1.55"/><ellipse cx="15.75" cy="11.35" rx="1.27" ry="1.55"/></g><g class="mp-ep-cry-eyes" fill="black" stroke="none"><path d="M6.78 10.62C7.58 10.94 8.49 11.02 9.47 10.72C9.8 12.38 9.1 13.95 8.13 13.95C7.04 13.95 6.41 12.3 6.78 10.62Z"/><path d="M17.22 10.62C16.42 10.94 15.51 11.02 14.53 10.72C14.2 12.38 14.9 13.95 15.87 13.95C16.96 13.95 17.59 12.3 17.22 10.62Z"/></g><path class="mp-ep-mouth" stroke-width="1.68"/></g></mask></defs><circle cx="12" cy="12" r="11.45" fill="currentColor" mask="url(#'+id+')"/></svg>';
-  }
-  const frown=[8.1,17.7,9.3,16.9,10.65,16.34,12,16.37,13.35,16.4,14.7,16.97,15.9,17.7];
-  const sob=[7.6,18.47,9.4,17.45,10.56,16.41,12,16.77,13.48,16.08,15.05,17.12,16.35,18.31];
+  // Winkfold 2.4.0, blots/snooze. Original paths and motion, MIT (LICENSE-WINKFOLD.txt).
+  const snooze="<svg viewBox=\"0 0 100 100\" data-wf-id=\"blots/snooze\" data-wf-pack=\"blots\" data-wf-motion=\"auto\" data-wf-shape=\"auto\" data-wf-interactive=\"true\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"currentColor\"/><g data-part=\"face\" fill=\"#000000\"><g data-part=\"mood\"><g data-part=\"eyes\"><path fill-rule=\"evenodd\" d=\"M12 43C14 41 15 43 17 45C22 50 30 48 34 43Q37 40 38 44C36 54 18 57 12 47Q10 45 12 43ZM61 44Q62 41 65 44C70 50 80 51 84 46C87 42 90 46 87 49C80 57 66 55 61 47Z\"/></g><g data-part=\"mouth\"><path fill-rule=\"evenodd\" d=\"M51 56C58 56 59 68 52 69C44 70 43 57 51 56Z\"/></g></g></g></svg>";
   // Display order only. Catalog indexes are wired to the atlas, font, and sent emoji.
   // Each line is a related set; future items without a group keep catalog order at the end.
   const pickerGroups={
@@ -72,35 +67,6 @@
     const order=pickerRanks.get(category);
     return items.filter(item=>selectable(item)&&item.category===category).sort((a,b)=>
       (order?.get(a.id)??items.length)-(order?.get(b.id)??items.length)||a.index-b.index);
-  }
-  function paintFace(button,x){
-    const a=frown.map((v,i)=>v+(sob[i]-v)*x);
-    button.querySelector(".mp-ep-mouth").setAttribute("d","M"+a.slice(0,2).join(" ")+"C"+a.slice(2,8).join(" ")+"C"+a.slice(8,14).join(" "));
-    button.querySelector(".mp-ep-gloom-eyes").style.opacity=1-x;
-    button.querySelector(".mp-ep-cry-eyes").style.opacity=x;
-  }
-  function clearTears(button) {
-    const layer=button.querySelector(".mp-ep-tears");
-    if(!layer)return;
-    for(const animation of layer.getAnimations({subtree:true}))animation.cancel();
-    layer.remove();
-  }
-  function shedTears(button) {
-    clearTears(button);
-    const layer=document.createElement("span");layer.className="mp-ep-tears";layer.setAttribute("aria-hidden","true");
-    button.append(layer);
-    // One drop per eye. A brief cheek slide gives way to a quicker fall.
-    const drops=[-1,1].map((side,i)=>{
-      const drop=document.createElement("i");layer.append(drop);
-      return drop.animate([
-        {transform:`translate(${side*2.8}px,1px) scale(.48)`,opacity:0},
-        {transform:`translate(${side*3.1}px,3.5px) scale(.84)`,opacity:.64,offset:.27},
-        {transform:`translate(${side*3.6}px,6px) scale(1)`,opacity:.72,offset:.58},
-        {transform:`translate(${side*4}px,8.8px) scale(.9)`,opacity:.45,offset:.83},
-        {transform:`translate(${side*4.4}px,11px) scale(.7)`,opacity:0}
-      ],{duration:430+i*35,delay:68+i*115,easing:"linear",fill:"both"}).finished;
-    });
-    Promise.allSettled(drops).then(()=>layer.remove());
   }
   // RGI sequences count as a single emoji, including flags, skin tones and families.
   let emojiMessage, graphemes;
@@ -251,8 +217,8 @@
     const bar=input.form, row=globe?bar:bar?.closest(".chat-inputrow"), list=globe?null:chat.querySelector(".chat-msgs"), send=globe?null:bar?.querySelector(".chat-send");
     if(!row||(!globe&&(!send||!list)))return;
     const scope=new AbortController(), events={signal:scope.signal}, id=++nextPickerId;
-    const button=document.createElement("button");button.type="button";button.className="mp-ep-trigger"+(globe?" fd-tool":"");button.innerHTML=face("mp-ep-face-"+id);
-    paintFace(button,0);
+    const button=document.createElement("button");button.type="button";button.className="mp-ep-trigger"+(globe?" fd-tool":"");button.innerHTML=snooze;
+    const snoozeSvg=button.firstElementChild;
     button.setAttribute("aria-label","Custom emoji");button.setAttribute("aria-expanded","false");
     const panel=document.createElement("section");panel.className="mp-ep-panel";panel.id=globe?"mp-globe-pocket-"+id:"mp-emoji-pocket";panel.hidden=true;panel.setAttribute("aria-label","Custom emoji picker");
     button.setAttribute("aria-controls",panel.id);
@@ -288,20 +254,9 @@
         icon.dataset.categoryEmoji=emoji;label.replaceChildren(icon);
       }
     }
-    let recents=readRecents(), cat="Recents", opened=false, faceFrame=0, faceValue=0;
+    let recents=readRecents(), cat="Recents", opened=false, popTimer;
     let sequence=0, motion, observer, resize, settleTimer, tabFrame=0, needsRecents=false;
     let seeking=null;
-    function animateExpression(on,quiet){
-      cancelAnimationFrame(faceFrame);
-      const from=faceValue,to=on?1:0, start=performance.now();
-      if(quiet||reduced()){faceValue=to;paintFace(button,to);return;}
-      const step=at=>{
-        const t=Math.max(0,Math.min(1,(at-start)/205));
-        faceValue=from+(to-from)*(1-Math.pow(1-t,3));paintFace(button,faceValue);
-        if(t<1)faceFrame=requestAnimationFrame(step);
-      };
-      faceFrame=requestAnimationFrame(step);
-    }
     function draftMetrics(){
       input.classList.toggle("mp-ep-bitmap-draft",colorFont&&/[\ue100-\ue1ff]/.test(input.value));
     }
@@ -409,8 +364,6 @@
       // composer shell. Finish that handoff before independently resizing the shelf.
       const interruptPost=globe?.post&&!on&&globe.isMorphing?.();
       opened=on;
-      animateExpression(on,quiet);
-      if(!on)clearTears(button);
       if(globe&&on){
         if(globeControl&&globeControl!==handle)globeControl.close();
         globeControl=handle;
@@ -490,8 +443,35 @@
     function togglePocket() {
       const on=!opened;
       set(on);
-      if(on&&!reduced()&&button.firstElementChild.animate)shedTears(button);
+      snoozePop();
     }
+    // Winkfold 2.4.0's native pop: retrigger the same class and timing on
+    // the outer picker button so iOS focus handling and keyboard stay intact.
+    function snoozePop() {
+      if(reduced())return;
+      clearTimeout(popTimer);
+      snoozeSvg.removeAttribute("data-wf-pop");
+      void snoozeSvg.getBoundingClientRect();
+      snoozeSvg.setAttribute("data-wf-pop","true");
+      popTimer=setTimeout(()=>snoozeSvg.removeAttribute("data-wf-pop"),350);
+    }
+    button.addEventListener("pointermove",e=>{
+      if(e.pointerType!=="mouse"||reduced())return;
+      const box=snoozeSvg.getBoundingClientRect();
+      if(box.width<=0||box.height<=0)return;
+      const nx=Math.max(-1,Math.min(1,((e.clientX-box.left)/box.width-.5)*2));
+      const ny=Math.max(-1,Math.min(1,((e.clientY-box.top)/box.height-.5)*2));
+      snoozeSvg.setAttribute("data-wf-tracking","true");
+      snoozeSvg.style.setProperty("--wf-shift-x",(nx*2.4).toFixed(2)+"px");
+      snoozeSvg.style.setProperty("--wf-shift-y",(ny*2.0).toFixed(2)+"px");
+      snoozeSvg.style.setProperty("--wf-tilt",(nx*5.5).toFixed(2)+"deg");
+    },events);
+    button.addEventListener("pointerleave",()=>{
+      snoozeSvg.removeAttribute("data-wf-tracking");
+      snoozeSvg.style.setProperty("--wf-shift-x","0px");
+      snoozeSvg.style.setProperty("--wf-shift-y","0px");
+      snoozeSvg.style.setProperty("--wf-tilt","0deg");
+    },events);
     let touch, lastHandledTouch=-Infinity;
     // Keep iOS focus through the native touch sequence itself. Preventing
     // pointerdown alone still leaves WebKit's touch-generated focus action.
@@ -553,7 +533,7 @@
       sizeCells();
     });resize.observe(panel);}
     const handle={input,syncDraft:draftMetrics,close:()=>set(false,true),destroy(){
-      set(false,true);cancelAnimationFrame(tabFrame);cancelAnimationFrame(faceFrame);scope.abort();observer?.disconnect();resize?.disconnect();button.remove();panel.remove();
+      set(false,true);cancelAnimationFrame(tabFrame);clearTimeout(popTimer);scope.abort();observer?.disconnect();resize?.disconnect();button.remove();panel.remove();
     }};
     if(globe){
       globeMounts.set(row,handle);
