@@ -6463,8 +6463,10 @@ html.rc-lock body {
 .chat-bubble {
   isolation: isolate;
 }
-.chat-msg[data-fade="0.00"] .owner-sparkle-star,
-.chat-msg[data-fade="0.00"] .kitty-heart {
+html:not(.mp-chat-keyboard-transit) .chat-msgs[data-chat-fades]>.chat-msg[data-fade]{opacity:var(--mp-row-alpha,1)}
+html:not(.mp-chat-keyboard-transit) .chat-msgs[data-chat-fades]>.chat-msg[data-fade-blocked]{pointer-events:none}
+html:not(.mp-chat-keyboard-transit) .chat-msgs[data-chat-fades]>.chat-msg[data-fade="0.00"] .owner-sparkle-star,
+html:not(.mp-chat-keyboard-transit) .chat-msgs[data-chat-fades]>.chat-msg[data-fade="0.00"] .kitty-heart {
   animation-play-state: paused;
   visibility: hidden;
 }
@@ -10960,7 +10962,7 @@ html.mp-morphing :is(.pw-melt .chat-msg-head strong,.pw-melt .mp-pb-name-t,.pw-g
 @media (display-mode: standalone){html,body,*{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;background:transparent!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}}
 html.mp-app,html.mp-app *{scrollbar-width:none!important}html.mp-app::-webkit-scrollbar,html.mp-app *::-webkit-scrollbar,html.mp-app *::-webkit-scrollbar-thumb,html.mp-app *::-webkit-scrollbar-track{display:none!important;width:0!important;height:0!important;background:transparent!important}
 /* Speed: power animations on messages that are fully faded out (scrolled off screen) pause; they resume when the message fades back in. */
-.chat-msg.chat-msg[data-fade="0.00"][class*="pw-"] :is(.chat-msg-head strong,.chat-avatar-wrap),.chat-msg.chat-msg[data-fade="0.00"][class*="pw-"] :is(.chat-msg-head strong,.chat-avatar-wrap)::before,.chat-msg.chat-msg[data-fade="0.00"][class*="pw-"] :is(.chat-msg-head strong,.chat-avatar-wrap)::after{animation-play-state:paused!important}
+html:not(.mp-chat-keyboard-transit) .chat-msgs[data-chat-fades]>.chat-msg[data-fade="0.00"][class*="pw-"] :is(.chat-msg-head strong,.chat-avatar-wrap),html:not(.mp-chat-keyboard-transit) .chat-msgs[data-chat-fades]>.chat-msg[data-fade="0.00"][class*="pw-"] :is(.chat-msg-head strong,.chat-avatar-wrap)::before,html:not(.mp-chat-keyboard-transit) .chat-msgs[data-chat-fades]>.chat-msg[data-fade="0.00"][class*="pw-"] :is(.chat-msg-head strong,.chat-avatar-wrap)::after{animation-play-state:paused!important}
 /* Song previews (per dc): a frosted glass play disc centred on the cover. While a clip plays the cover dims,
    the glyph cross-fades to pause and a glowing ring traces the 30 seconds; while it loads a short arc spins. */
 .mp-pv-host{position:relative}

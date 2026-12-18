@@ -2896,7 +2896,13 @@
           r = 0;
           var inChat = composerVisible() && c.matches(".dmx-thread,.dmx-room");
           var focused = composerFocused();
-          var gap = keyboardGap(), tracking = iosAccessory && vv?.scale === 1 && inChat &&
+          var gap = keyboardGap();
+          // Let WebKit accept the trusted focus before touching transcript layout.
+          // If the first viewport change wins the race, that same frame stages it.
+          var preflight = keyboardNeedsPreflight && focused;
+          keyboardNeedsPreflight = false;
+          if (preflight && gap <= 12 && prepareKeyboardOpening()) return;
+          var tracking = iosAccessory && vv?.scale === 1 && inChat &&
             ((focused && (gap > 12 || mpKeyboardHistory)) || (keyboardDismiss && !!mpKeyboardHistory));
           var geometry = kbMeasure(tracking, gap), w = geometry.shift;
           clearTimeout(KB.t);
@@ -3026,7 +3032,7 @@
        focus, iOS can leave that toolbar floating over the Send button. Detect the open
        phase on viewport events (not after a debounce that can miss a quick open/close).
        Release stale focus only after the viewport is full again, never while typing. */
-    var keyboardCloseTimer=0, keyboardDismiss=0, keyboardOpening=0, keepKeyboardUntil=0, lastSendPointer=-Infinity;
+    var keyboardCloseTimer=0, keyboardDismiss=0, keyboardOpening=0, keyboardNeedsPreflight=false, keepKeyboardUntil=0, lastSendPointer=-Infinity;
     function ownsKeyboardMotion() {
       return iosAccessory && vv?.scale === 1 && composerVisible() && c.matches(".dmx-thread,.dmx-room");
     }
@@ -3036,8 +3042,8 @@
     }
     function prepareKeyboardOpening() {
       if (!ownsKeyboardMotion() || mpKeyboardHistory || keyboardGap() > 12) return;
-      // Switch the scroll owner before WebKit reveals the input, not halfway
-      // through the first native keyboard paint. Keep the original DOM nodes.
+      // Stage the same transcript on the first paint after focus; the parked
+      // textarea can already request the native keyboard without a page pan.
       const geometry=kbMeasure(true,0), row=kbRow();
       const header=c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
       if (!row || geometry.origin == null) return;
@@ -3049,6 +3055,7 @@
         keyboardOpening=0;
         if (keyboardGap() <= 12) finishKeyboardMotion(composerVisible());
       },640); // Hardware keyboard or a focus that did not raise the keyboard.
+      return !!mpKeyboardHistory;
     }
     function keyboardGap() {
       return vv ? Math.max(0, (KB.max || vv.height) - Math.min(vv.height, window.innerHeight)) : 0;
@@ -3129,7 +3136,6 @@
     function focusReplyInput(direct = false) {
       if (document.activeElement === a || a.disabled) return;
       parkComposerInput(direct);
-      prepareKeyboardOpening();
       a.focus({preventScroll:true});
       if (document.activeElement !== a) restoreReplyInput();
     }
@@ -3290,10 +3296,11 @@
       // Some WebKit builds focus directly at touchend, without mousedown.
       if (shortComposerTap() && !replyFocusTimer && keyboardGap() <= 12) parkComposerInput(true);
       composerTap=null;
-      prepareKeyboardOpening();
+      keyboardNeedsPreflight = ownsKeyboardMotion();
       keyboardFrame();
     });
     a.addEventListener("blur", function () {
+      keyboardNeedsPreflight = false;
       cancelKeyboardOpening();
       restoreReplyInput(); KB.seen = 0; KB.pinOpening = false;
       clearTimeout(KB.t); cancelKeyboardClose();
@@ -4336,18 +4343,19 @@
       (e || Se()) &&
       (mpChatScroll(mpChatScrollRoot().scrollHeight,"smooth"), qe());
   }
-  var fadeList, plainTypingList, fadeWatch, fadeObserve, fadeNearby = new Set();
+  var fadeList, fadeWatch, fadeObserve, fadeNearby = new Set();
   function writeChatFade(row, opacity) {
     var value = opacity.toFixed(2);
     if (row.dataset.fade !== value) {
       row.dataset.fade = value;
-      row.style.opacity = value;
-      row.style.pointerEvents = opacity < .2 ? "none" : "";
+      row.style.setProperty("--mp-row-alpha",value);
+      row.toggleAttribute("data-fade-blocked",opacity < .2);
     }
   }
   function fadeCandidates(list) {
     if (!window.IntersectionObserver || !window.MutationObserver) return list.querySelectorAll(".chat-msg");
     if (list === fadeList) return fadeNearby;
+    fadeList?.removeAttribute("data-chat-fades");
     fadeWatch?.disconnect();
     fadeObserve?.disconnect();
     fadeList = list;
@@ -4379,24 +4387,17 @@
     var list = Le();
     if (!list || list.getAttribute("aria-busy") === "true") return;
     if (document.documentElement.classList.contains("mp-chat-keyboard-transit")) {
-      // Use normal viewport clipping when the keyboard is open. Reading
-      // every row against moving chrome and writing alpha while Safari is
-      // panning can briefly hide the whole visible transcript.
-      if (plainTypingList !== list) {
-        plainTypingList = list;
+      // Use native clipping as one viewport switch, not dozens of row
+      // mutations while WebKit is trying to paint the keyboard's first frame.
+      if (list.hasAttribute("data-chat-fades")) list.removeAttribute("data-chat-fades");
+      if (fadeList) {
         fadeWatch?.disconnect();
         fadeObserve?.disconnect();
         fadeList = null;
         fadeNearby.clear();
-        for (var row of list.querySelectorAll(".chat-msg[data-fade]")) {
-          delete row.dataset.fade;
-          row.style.removeProperty("opacity");
-          row.style.removeProperty("pointer-events");
-        }
       }
       return;
     }
-    plainTypingList = null;
     /* Speed: measure every message first, then write. Reading a box right after writing a style on
        the previous message made the browser redo layout once per message on every scroll frame. */
     var e = c.querySelector(".fm-bar:not([hidden])") || c.querySelector(".chat-head"),
@@ -4435,6 +4436,8 @@
         u = Math.min(u, Math.max(0, (a - i.top) / Math.max(1, i.height)));
       writeChatFade(row, i.height ? Math.min(l,u) : 0);
     }
+    // After keyboard close, apply fades only once fresh row positions exist.
+    if (boxes.length && !list.hasAttribute("data-chat-fades")) list.setAttribute("data-chat-fades","");
   }
   function qe() {
     Pe || (Pe = requestAnimationFrame(Ie));

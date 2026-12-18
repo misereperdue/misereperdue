@@ -89,11 +89,25 @@ async function run(browser, url, colorScheme) {
     await pin();
     const input=p.getByRole('textbox',{name:'Message',exact:true});
     const log=p.locator('#chat>.chat-msgs');
-    await input.evaluate(e=>e.addEventListener('focus',()=>{window.focusParkedOnTap=e.hasAttribute('data-direct-focus-parked');},{once:true}));
+    await input.evaluate(e=>{
+      const list=document.querySelector('#chat>.chat-msgs');
+      window.openingFadeRemovals=0;
+      const watch=new MutationObserver(records=>{
+        openingFadeRemovals+=records.filter(r=>r.oldValue!==null&&!r.target.hasAttribute('data-fade')).length;
+      });
+      watch.observe(list,{subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['data-fade']});
+      document.addEventListener('focus',function capture(ev){
+        if(ev.target!==e)return;
+        document.removeEventListener('focus',capture,true);
+        window.focusUsesDocument=MPChat.scrollRoot()===document.scrollingElement;
+      },true);
+      e.addEventListener('focus',()=>{window.focusParkedOnTap=e.hasAttribute('data-direct-focus-parked');},{once:true});
+    });
     await input.tap();
     assert.equal(await p.evaluate(()=>focusParkedOnTap),true,'the empty tap parks the same input before native focus reveal');
-    assert.ok(await p.evaluate(()=>MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs')),
-      'focus prepares the transcript before the first native viewport event');
+    assert.equal(await p.evaluate(()=>focusUsesDocument),true,'focus asks WebKit for the keyboard before the transcript relayout');
+    await p.waitForFunction(()=>MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'));
+    assert.equal(await p.evaluate(()=>openingFadeRemovals),0,'opening does not write every row to remove stale fade values');
     assert.equal(await input.evaluate(el=>document.activeElement===el),true,'the same textarea keeps native focus');
     await input.fill('hold this draft');
     const keyboardFrames=(frames)=>p.evaluate(async frames=>{
