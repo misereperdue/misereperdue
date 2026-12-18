@@ -268,7 +268,7 @@ def globe_page(items):
             + "<h1>Misery Globe</h1>\n"
             + "<p>Misery Globe is a secure online discussion board run by Misère Perdue, a merchandise brand. "
               "Members discuss fashion, music and more. Posting and chatting earns stars, and VIP members get "
-              "exclusive boards and perks (see <a href=\"/p/membership\">VIP</a>).</p>\n"
+              "a badge in Globe and Chat (see <a href=\"/p/membership\">VIP</a>).</p>\n"
             + heading
             + f'<div class="cta"><a href="{SITE}/#globe">Open Misery Globe on misereperdue.com &rarr;</a></div>\n'
             + "</main>\n</body>\n</html>\n")
