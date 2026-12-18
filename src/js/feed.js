@@ -1997,9 +1997,11 @@
     var key = curKey(), st = feedState(key);
     if (st.loading || st.done || S.view !== "list") return;
     st.loading = true; st.error = false;
-    return api(feedQuery(st)).then(function (r) {
+    var generation = st.loadGeneration = (st.loadGeneration || 0) + 1;
+    function current(){return F[key]===st && st.loadGeneration===generation;}
+    return api(feedQuery(st)).then(async function (r) {
       if (!(r && r.ok)) throw new Error();
-      if(F[key]!==st)return;var live = S.view === "list" && curKey() === key && list;
+      if(!current())return;var live = S.view === "list" && curKey() === key && list;
       var sk = live && list.querySelector(".fd-skel"); sk && sk.remove();
       var batch=(r.posts||[]).filter(p=>!blockedForVisitor(p.id));
       if(key==="following")batch=batch.filter(p=>p.authorInfo?.following);
@@ -2008,23 +2010,40 @@
         batch.sort((a,b)=>score(b)-score(a));
       }
       var ids = new Set(st.posts.map(function(p){return p.id;}));
-      var rows = live && document.createDocumentFragment();
+      var append=[];
       batch.forEach(function (p) {
         if (ids.has(p.id)) return;
         ids.add(p.id);
-        st.posts.push(p); if (live) rows.appendChild(card(p));
+        st.posts.push(p);
+        if(live)append.push(p);
       });
-      if (live) list.appendChild(rows);
       st.next = r.next; st.done = !r.next; st.loaded = true;
-      if(live&&key==="following"&&r.next&&(st.posts.length<8||!batch.length)){
+      // Store the response once, then build expensive cards in visible batches.
+      // A changed list can draw from st.posts itself; never append to it here.
+      function viewStillCurrent(){return current() && live===list && live.isConnected && S.view==="list" && curKey()===key;}
+      for(var start=0;start<append.length&&viewStillCurrent();start+=5){
+        var rows=document.createDocumentFragment();
+        append.slice(start,start+5).forEach(function(p){
+          if(st.posts.includes(p) && !live.querySelector('.fd-post[data-id="'+CSS.escape(String(p.id))+'"]'))rows.appendChild(card(p));
+        });
+        live.appendChild(rows);
+        if(start+5<append.length){
+          await new Promise(function(done){
+            var timeout=setTimeout(finish,85), frame=requestAnimationFrame(finish);
+            function finish(){clearTimeout(timeout);cancelAnimationFrame(frame);done();}
+          });
+        }
+      }
+      if(live&&viewStillCurrent()&&key==="following"&&r.next&&(st.posts.length<8||!batch.length)){
         st.scans=(st.scans||0)+1;
-        if(st.scans<4)setTimeout(()=>{if(curKey()===key&&F[key]===st)loadMore();},30);
+        if(st.scans<4)setTimeout(()=>{if(curKey()===key&&current())loadMore();},30);
         else {
           const more=btn("fd-btn","Load older posts");
           more.onclick=()=>{more.remove();st.scans=0;loadMore();};list.append(more);
         }
       }
     }).catch(function () {
+      if(!current())return;
       st.error = true;
       if (list && S.view === "list" && curKey() === key) {
         var sk = list.querySelector(".fd-skel"); sk && sk.remove();
@@ -2033,10 +2052,17 @@
           b.addEventListener("click", function () { er.remove(); loadMore(); }); er.appendChild(b); list.appendChild(er);
         }
       }
-    }).then(function () { st.loading = false; emptyState(); });
+    }).then(function () {
+      if(!current())return;
+      st.loading=false;emptyState();
+      // The sentinel may have crossed the threshold while cards were
+      // appending and loading was still true. Let it re-evaluate once.
+      if(!st.error&&!st.done&&key!=="following"&&S.view==="list"&&curKey()===key)watch();
+    });
   }
   function reload() {
     var st = feedState(curKey());
+    st.loadGeneration = (st.loadGeneration || 0) + 1;
     st.posts = []; st.next = null; st.done = false; st.queued = []; st.loading = false; st.loaded = false;
     if (S.view !== "list") return Promise.resolve();
     if (list) { list.innerHTML = ""; list.appendChild(skeleton()); }
