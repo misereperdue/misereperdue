@@ -2516,13 +2516,17 @@
   }
   var mpMessageActions = null, mpActionDrag = null;
   const mpLocalDeletes=new Map();
-  let mpDeletePuff=null;
+  const mpDeletePuffs=new Map(), mpDeleteGlides=new Map();
+  const mpDeleteMotionPref=matchMedia("(prefers-reduced-motion: reduce)");
+  mpDeleteMotionPref.addEventListener("change",()=>{if(mpDeleteMotionPref.matches)mpClearDeletePuff();});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)mpClearDeletePuff();});
   function mpClearDeletePuff() {
-    mpDeletePuff?.remove();
-    mpDeletePuff=null;
+    for(const stop of mpDeletePuffs.values())stop(false);
+    for(const animation of mpDeleteGlides.values())animation.cancel();
+    mpDeleteGlides.clear();
   }
   function mpReadDeleteMotion(row) {
-    if(!row?.closest("#journal.on")||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches)return null;
+    if(!row?.closest("#journal.on")||document.hidden||mpDeleteMotionPref.matches)return null;
     const bubble=row.querySelector(".chat-bubble,.chat-photo-card")||row;
     const rect=bubble.getBoundingClientRect(), visible=mpTranscriptVisibility();
     const left=Math.max(0,rect.left), right=Math.min(innerWidth,rect.right),
@@ -2541,13 +2545,23 @@
     return {left,right,top,bottom,nearby,mark:mpCaptureTranscriptPosition(row)};
   }
   function mpPlayDeleteMotion(motion) {
-    mpClearDeletePuff();
     const {left,right,top,bottom,nearby}=motion;
-    const glide=nearby.filter(([n])=>n.isConnected).map(([n,y])=>[n,y-n.getBoundingClientRect().top]);
-    glide.forEach(([n,dy])=>{
-      if(Math.abs(dy)>=1)n.animate?.([{translate:`0 ${dy}px`},{translate:"0 0"}],
-        {duration:280,easing:"cubic-bezier(.2,.72,.28,1)"});
-    });
+    const glides=[];
+    for(const [row,y] of nearby){
+      if(!row.isConnected)continue;
+      // Preserve the actual visible position if a second deletion overlaps.
+      mpDeleteGlides.get(row)?.cancel();
+      const dy=y-row.getBoundingClientRect().top;
+      if(Math.abs(dy)<1||!row.animate)continue;
+      const animation=row.animate([{translate:`0 ${dy}px`},{translate:"0 0"}],
+        {duration:280,easing:"cubic-bezier(.2,.72,.28,1)",fill:"backwards"});
+      animation.pause();
+      animation.currentTime=0;
+      mpDeleteGlides.set(row,animation);
+      glides.push([row,animation]);
+      function forget(){if(mpDeleteGlides.get(row)===animation)mpDeleteGlides.delete(row);}
+      animation.finished.then(forget,forget);
+    }
     // An empty, decorative puff only: don't clone a deleted message or its media.
     const puff=document.createElement("div");
     puff.className="chat-delete-poof";puff.setAttribute("aria-hidden","true");
@@ -2559,8 +2573,23 @@
       mote.style.setProperty("--puff-x",x+"px");mote.style.setProperty("--puff-y",y+"px");
       mote.style.setProperty("--puff-size",size+"px");puff.appendChild(mote);
     });
-    document.body.appendChild(puff);mpDeletePuff=puff;
-    setTimeout(()=>{if(mpDeletePuff===puff)mpClearDeletePuff();},350);
+    function finish(glide) {
+      if(!mpDeletePuffs.delete(puff))return;
+      clearTimeout(timeout);
+      puff.remove();
+      const visible=glide&&!document.hidden&&!mpDeleteMotionPref.matches;
+      for(const [row,animation] of glides){
+        if(mpDeleteGlides.get(row)!==animation)continue;
+        if(visible&&row.isConnected&&row.closest("#journal.on"))animation.play();
+        else animation.cancel();
+      }
+    }
+    // The final mote completes the effect, not the initial cloud. A fallback
+    // handles interrupted CSS animation events without pinning the list.
+    puff.lastElementChild.addEventListener("animationend",()=>finish(true),{once:true});
+    const timeout=setTimeout(()=>finish(true),680);
+    mpDeletePuffs.set(puff,finish);
+    document.body.appendChild(puff);
   }
   function mpCloseMessageActions(restore) {
     const active=mpMessageActions;

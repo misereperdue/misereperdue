@@ -14605,29 +14605,30 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 .chat-actions-open .chat-action-surface{translate:var(--chat-action-x,0px) 0}
 @media(prefers-reduced-motion:reduce){.chat-message-actions,.chat-message-actions>button,.chat-msg .chat-action-surface{transition:none}}
 
-/* One short, neutral puff: scale and opacity only, with no message content. */
+/* Give the cloud room to disperse before the surrounding messages move. */
 .chat-delete-poof{
-  position:fixed;z-index:8;height:30px;translate:-50% -50%;pointer-events:none;
-  --chat-puff:color-mix(in srgb,var(--accent) 54%,transparent);
+  position:fixed;z-index:8;height:38px;translate:-50% -50%;pointer-events:none;
+  --chat-puff:color-mix(in srgb,var(--ink) 33%,var(--accent));
 }
 .chat-delete-poof::before{
   content:"";position:absolute;inset:0;border-radius:50%;
-  background:radial-gradient(ellipse,var(--chat-puff),transparent 72%);
-  animation:chat-delete-cloud 315ms cubic-bezier(.2,.62,.3,1) both;
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--chat-puff) 68%,transparent),transparent 73%);
+  animation:chat-delete-cloud 475ms cubic-bezier(.2,.62,.3,1) both;
 }
 .chat-delete-poof i{
   position:absolute;left:50%;top:50%;width:var(--puff-size);height:var(--puff-size);border-radius:50%;
   background:radial-gradient(circle,var(--chat-puff),transparent 73%);
-  animation:chat-delete-mote 330ms cubic-bezier(.14,.62,.26,1) both;
+  animation:chat-delete-mote 540ms cubic-bezier(.14,.62,.26,1) both;
 }
 @keyframes chat-delete-cloud{
   from{transform:scale(.62,.48);opacity:.85}
-  38%{opacity:.58}
+  35%{opacity:.78}
   to{transform:scale(1.48,1.2);opacity:0}
 }
 @keyframes chat-delete-mote{
   from{transform:translate(-50%,-50%) scale(.46);opacity:0}
-  25%{opacity:.94}
+  22%{opacity:.94}
+  56%{opacity:.64}
   to{transform:translate(calc(-50% + var(--puff-x)),calc(-50% + var(--puff-y))) scale(1.46);opacity:0}
 }
 @media(prefers-reduced-motion:reduce){.chat-delete-poof{display:none}}
