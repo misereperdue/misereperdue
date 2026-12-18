@@ -5,8 +5,9 @@
 .grim-dm-stamp [data-part="face"]{fill:var(--grim-avatar-face)}
 .grim-dm-header-avatar{width:26px;height:26px}
 .grim-dm-header-avatar svg{width:26px;height:26px;display:block}
+.chat-avatar-wrap.grim-dm-message-avatar{width:28px;height:28px;flex:none}
 .grim-dm-message-avatar>.grim-dm-stamp svg{width:100%;height:100%;display:block}
-.grim-dm-message-avatar>.grim-dm-stamp{background:none;border:0;border-radius:0;overflow:visible}
+.grim-dm-message-avatar>.grim-dm-stamp{width:100%;height:100%;align-self:center}
 #chat.dmx-grim .chat-plus-launch>.chat-pmenu-row:disabled{opacity:.5;cursor:default;pointer-events:none}
 .grim-plus-note{margin:1px 10px 4px;color:var(--muted);font:500 var(--t-caption)/1.3 var(--font)}
 #chat.dmx-grim .grim-dm-note{align-self:center;justify-content:center;padding:4px 8px}

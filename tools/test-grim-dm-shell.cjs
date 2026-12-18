@@ -81,7 +81,7 @@ async function run(browser,url,colorScheme){
   const avatar=head.locator('.grim-dm-header-avatar svg');
   assert.equal((await avatar.boundingBox()).width,26,'Grim header stamp fills the normal avatar slot');
   assert.equal(await avatar.evaluate(el=>getComputedStyle(el).color),themeInk);
-  assert.equal(await avatar.getAttribute('viewBox'),'4 4 120 120','the header crops away the same transparent padding');
+  assert.equal(await avatar.getAttribute('viewBox'),'0 0 128 128','the DM header artwork stays unchanged');
   const grimHeaderSize=await avatar.boundingBox();
 
   await text.fill('A private question.');
@@ -97,9 +97,10 @@ async function run(browser,url,colorScheme){
   const answer=p.getByText('A private test reply.',{exact:true});await answer.waitFor();
   const receivedAvatar=p.locator('.grim-dm-message-avatar svg');
   const ownAvatar=p.locator('.grim-dm-row.mine .chat-avatar-wrap');
-  assert.equal(await receivedAvatar.locator('..').evaluate(el=>el.matches('.chat-avatar-img:not(.sm)')),true,'Grim uses the same size rule as regular message avatars');
   const [sentSize,receivedSize]=await Promise.all([ownAvatar.boundingBox(),receivedAvatar.boundingBox()]);
-  assert.equal(sentSize.width,32,'the outgoing avatar keeps its regular smaller size');
+  assert.equal(sentSize.width,32,'the outgoing avatar keeps its regular size');
+  assert.equal(receivedSize.width,28,'Grim’s visible DM message avatar is 28 px');
+  assert.equal(receivedSize.height,28,'Grim stays square and undistorted');
   assert.equal(await receivedAvatar.getAttribute('viewBox'),'4 4 120 120','transparent margins are not part of the visible icon size');
   await dots.waitFor({state:'detached'});
   await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.dmx-grim .grim-dm-header-avatar [data-ap-thinking-face]')).opacity)<.1);
@@ -117,8 +118,8 @@ async function run(browser,url,colorScheme){
   await realHeader.waitFor();
   const [regularSize,regularHeaderSize]=await Promise.all([regularMessage.boundingBox(),realHeader.boundingBox()]);
   for(const axis of ['width','height']){
-   assert.ok(Math.abs(regularSize[axis]-receivedSize[axis])<.5,'Grim matches the regular incoming DM message avatar '+axis);
-   assert.ok(Math.abs(regularHeaderSize[axis]-grimHeaderSize[axis])<.5,'Grim matches the regular DM info pill avatar '+axis);
+   assert.equal(regularSize[axis],34,'regular incoming DM avatars are unchanged');
+   assert.ok(Math.abs(regularHeaderSize[axis]-grimHeaderSize[axis])<.5,'Grim keeps the same DM info pill size '+axis);
   }
   const dmMetrics=await composerMetrics();
   for(let i=0;i<grimMetrics.length;i++)for(const metric of ['left','width'])assert.ok(Math.abs(grimMetrics[i][metric]-dmMetrics[i][metric])<1,'Grim and regular DM composer align');
