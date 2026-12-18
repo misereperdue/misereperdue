@@ -5,7 +5,7 @@ const app = path.join(__dirname,'..');
 const engine = process.env.MP_ENGINE || 'webkit';
 const page = `<!doctype html><html data-theme="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/css/site.css"><body><div id="journal" class="panel on"><div id="chat"><div class="chat-msgs"></div>
-<div class="chat-inputrow"><textarea aria-label="Message"></textarea></div></div></div>
+<div class="chat-inputrow"><form class="chat-inputbar"><textarea aria-label="Message"></textarea></form></div></div></div>
 <script>
 const now = Date.now(), me = {username:'tester',numId:7};
 function thread(id, user, text, unread, offset, group) {
@@ -19,6 +19,7 @@ const threads = [
   thread('group','member','another group message',1,30,true),
   thread('dan','dan','regular row stays',1,40)
 ];
+Object.assign(threads[1],{notificationsMuted:true,notificationMuteMinutes:30,notificationsMutedUntil:now+360000});
 localStorage.setItem('mp-inbox-actions-v1:id:7',JSON.stringify({pins:threads.slice(0,4).map(t=>t.id)}));
 window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
   api(url) {
@@ -52,6 +53,19 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       await p.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
       await p.evaluate(()=>document.fonts.ready);
       assert.equal(await p.locator('.dmx-pinned-grid .dmx-pinned-tile').count(),4);
+      const composer=p.locator('.chat-inputbar textarea');
+      assert.equal(await composer.evaluate(el=>getComputedStyle(el).borderRadius),'0px','textarea corners do not crop glyphs inside the glass shell');
+      await p.emulateMedia({reducedMotion:'no-preference'});
+      const globeMotion=await p.evaluate(()=>{
+        document.querySelector('.dmx-globe-row').click();
+        const name=document.querySelector('.dmx-globe-info .dmx-head-t b');
+        const motion=document.querySelector('.dmx-globe-info').getAnimations().find(a=>a.id==='dm-chat-room-enter');
+        return {name:name.textContent, duration:motion?.effect.getTiming().duration, clone:!!document.querySelector('.dmx-open-identity')};
+      });
+      assert.deepEqual(globeMotion,{name:'Globe',duration:290,clone:false},'real full Globe header glides in, without the inbox clone');
+      await p.emulateMedia({reducedMotion:'reduce'});
+      await p.locator('.dmx-room-nav .dmx-room-back').tap();
+      await amy.waitFor();
       const preview=amy.locator('.dmx-pinned-preview');
       assert.equal(await preview.textContent(),'let us meet…');
       assert.match(await amy.getAttribute('aria-label'),/amy, 2 unread/);
@@ -62,6 +76,10 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       assert.ok(first.x<second.x && second.x<third.x && first.y===second.y,'contacts line up from the left');
       const icon=await amy.locator('.dmx-pinned-avatar').boundingBox();
       assert.equal(icon.width,icon.height,'avatar is a circle');
+      assert.ok(icon.width>=56&&icon.width<=66,'pins stay compact rather than swelling to fill the inbox');
+      const label=await p.locator('[data-inbox-section=pinned]').boundingBox();
+      assert.ok(Math.abs(icon.x-label.x-12)<=1,'first avatar matches the left inset of PINNED text');
+      assert.ok(second.x-first.x<105,'pin columns stay grouped on the left');
       const bubble=await preview.boundingBox();
       assert.ok(bubble.y<icon.y && bubble.y+bubble.height>icon.y,'preview overlaps the upper edge of its avatar');
       assert.equal(await p.locator('[data-open="dan"] .dmx-row-m small').textContent(),'regular row stays');
@@ -74,6 +92,10 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       assert.equal(await amy.count(),0);
       await pin('brad').tap();
       await p.waitForFunction(()=>window.MPDM.target()==='brad');
+      const bell=p.getByRole('button',{name:'Chat notifications off for 30 minutes'});
+      await bell.waitFor();
+      assert.equal(await bell.locator('.dmx-notify-duration g').textContent(),'30m','timed mute duration stays visible');
+      assert.equal(await bell.evaluate(el=>getComputedStyle(el,'::before').content),'none','muted bell has no x overlay');
       await p.getByRole('button',{name:'Back to Chats'}).tap();
       await pin('brad').waitFor();
       console.log(engine,theme,width,'pinned avatars and inbox actions passed');

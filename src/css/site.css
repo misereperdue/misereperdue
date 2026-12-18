@@ -2544,6 +2544,7 @@ html {
   backdrop-filter: var(--glass-regular);
 }
 .chat-inputbar textarea {
+  border-radius: 0;
   flex: 1;
   min-width: 0;
   border: 0;
@@ -13914,9 +13915,10 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 @media(prefers-reduced-motion:reduce){.dmx-inbox .dmx-row.dmx-is-pressing{transform:none}}
 
 /* Pinned conversations are contacts, not duplicate inbox rows. */
-.dmx-pinned-grid{--dmx-pin-avatar:clamp(58px,19vw,82px);display:grid;grid-template-columns:repeat(3,minmax(0,112px));justify-content:start;align-items:start;column-gap:var(--s-2);row-gap:var(--s-3);padding-inline:var(--s-1)}
-.dmx-pinned-grid+.dmx-inbox-section-label{margin-block-start:var(--s-2)}
-.dmx-inbox .dmx-pinned-grid button.dmx-pinned-tile{display:grid;justify-items:center;align-content:start;gap:var(--s-1);min-height:0;width:100%;padding:var(--s-2) 0 var(--s-1);border:0;border-radius:var(--r-3);background:none;box-shadow:none;isolation:isolate}
+.dmx-pinned-grid{--dmx-pin-avatar:clamp(58px,17vw,66px);--dmx-pin-column:calc(var(--dmx-pin-avatar) + 24px);display:grid;grid-template-columns:repeat(3,minmax(0,var(--dmx-pin-column)));justify-content:start;align-items:start;column-gap:var(--s-2);row-gap:var(--s-1)}
+.dmx-pinned-grid+.dmx-inbox-section-label{margin-block-start:var(--s-1)}
+.dmx-inbox .dmx-pinned-grid button.dmx-pinned-tile{display:grid;justify-items:center;align-content:start;gap:5px;min-height:0;width:100%;padding:7px 0 2px;border:0;border-radius:var(--r-3);background:none;box-shadow:none;isolation:isolate}
+.dmx-pinned-grid .grim-dm-tile .grim-dm-stamp{width:var(--dmx-pin-avatar);height:var(--dmx-pin-avatar)}
 .dmx-pinned-avatar{position:relative;width:var(--dmx-pin-avatar);aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--chat-frost-hi)}
 .dmx-pinned-avatar::after,.dmx-open-pin-frame{--dmx-pin-rim:#afc1e75e;--dmx-pin-edge:#122338b3;box-sizing:border-box;border:2px solid var(--dmx-pin-rim);border-radius:50%;box-shadow:inset 0 0 0 1px var(--dmx-pin-edge);pointer-events:none}
 [data-theme="light"] .dmx-pinned-avatar::after,[data-theme="light"] .dmx-open-pin-frame{--dmx-pin-rim:#63768b66;--dmx-pin-edge:#fff9}
@@ -13924,7 +13926,7 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-pinned-avatar>.dmx-preview-avatar{display:block;width:100%!important;height:100%!important;object-fit:cover}
 .dmx-pinned-title{position:relative;display:block;width:100%;padding-inline:var(--s-1);text-align:center;color:var(--ink);font:600 var(--t-small)/1.2 var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmx-pinned-tile.unread .dmx-pinned-title::before{content:"";display:inline-block;inline-size:7px;block-size:7px;margin-inline-end:var(--s-1);border-radius:50%;background:var(--accent);vertical-align:1px}
-.dmx-pinned-preview{position:absolute;inset-block-start:0;inset-inline-start:50%;transform:translateX(-50%);inline-size:calc(100% - var(--s-1));box-sizing:border-box;border-radius:var(--r-2);background:#353842;color:#f7f9fc;box-shadow:0 2px 7px #0003;padding:var(--s-1) var(--s-2);font:550 var(--t-caption)/1.2 var(--font);z-index:1}
+.dmx-pinned-preview{position:absolute;inset-block-start:0;inset-inline-start:50%;transform:translateX(-50%);inline-size:max-content;max-inline-size:calc(100% - var(--s-1));box-sizing:border-box;border-radius:var(--r-2);background:#353842;color:#f7f9fc;box-shadow:0 2px 7px #0003;padding:var(--s-1) var(--s-2);font:550 var(--t-caption)/1.2 var(--font);z-index:1}
 [data-theme="light"] .dmx-pinned-preview{background:#dfe1e7;color:#242830;box-shadow:0 2px 7px #18233316}
 .dmx-pinned-preview>span{display:block;min-block-size:1.2em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmx-pinned-preview::after{content:"";position:absolute;inset-block-end:-3px;inset-inline-end:var(--s-3);inline-size:8px;block-size:8px;border-radius:2px;transform:rotate(45deg);background:inherit}
@@ -14665,11 +14667,3 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 [data-theme="light"] .dmx-notify-duration text{fill:#000}
 .dmx-notify:is([data-mute-stage="30m"],[data-mute-stage="1h"],[data-mute-stage="24h"])>svg:not(.dmx-notify-duration){translate:0 4px}
 .dmx-notify.is-jingle>svg.dmx-notify-duration,.dmx-notify.is-jingle>svg.dmx-notify-duration path{animation:none}
-
-/* The mute mark sits against the lower-right edge of the bell, not its ring. */
-.dmx-notify.fd-thbell[data-mute-stage]:not([data-mute-stage="on"])::before{
-  content:"\00d7";position:absolute;inset:auto 6px 5px auto;width:8px;height:8px;
-  color:currentColor;font:700 10px/8px ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
-  text-align:center;pointer-events:none;z-index:1;
-}
-.dmx-notify.fd-thbell:is([data-mute-stage="30m"],[data-mute-stage="1h"],[data-mute-stage="24h"])::before{bottom:2px}

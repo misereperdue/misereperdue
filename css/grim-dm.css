@@ -1,29 +1,12 @@
 .grim-dm-stamp{display:inline-grid;place-items:center;color:#b6bbc8;flex:none;background:none;border:0;border-radius:0;box-shadow:none}
 .grim-dm-tile .grim-dm-stamp svg{width:52px;height:52px;display:block}
-.grim-dm-dialog{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:0;border:0;background:#101421;color:#f5f5f7;font:inherit}
-.grim-dm-dialog::backdrop{background:#0b0c13}
-.grim-dm-view{box-sizing:border-box;height:100%;max-width:740px;margin:auto;display:grid;grid-template-rows:auto auto 1fr auto auto;padding:max(10px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom));gap:8px}
-.grim-dm-view header,.grim-dm-view form{display:flex;align-items:center;gap:8px}
-.grim-dm-view h2{font-size:17px;margin:0;font-weight:650}
-.grim-dm-ai{font-size:10px;font-weight:700;letter-spacing:.04em;padding:3px 6px;border-radius:6px;background:#ffffff19}
-.grim-dm-view button,.grim-dm-view input{font:inherit;color:inherit;background:#ffffff19;border:0;border-radius:22px;min-height:44px}
-.grim-dm-view button{cursor:pointer;padding:0 15px}
-.grim-dm-view button:disabled{opacity:.45}
-.grim-dm-view button:active{transform:scale(.96)}
-.grim-dm-view .grim-dm-back{width:44px;padding:10px;display:grid;place-items:center}
-.grim-dm-back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.grim-dm-disclosure,.grim-dm-status{margin:0;font-size:12px;opacity:.78}
-.grim-dm-status:empty{display:none}
-.grim-dm-log{min-height:0;overflow-y:auto;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:6px 0;overscroll-behavior:contain}
-.grim-dm-log p{max-width:80%;overflow-wrap:anywhere;white-space:pre-wrap;padding:9px 13px;margin:0;border-radius:18px;background:#ffffff19}
-.grim-dm-log [data-role=sent]{align-self:flex-end;background:#294367}
-.grim-dm-view input{min-width:0;flex:1;box-sizing:border-box;font-size:16px;padding:0 13px}
-:root[data-theme=light] .grim-dm-dialog{color:#161923;background:#f3f5f9}:root[data-theme=light] :is(.grim-dm-view button,.grim-dm-view input,.grim-dm-log p,.grim-dm-ai){background:#10142112}:root[data-theme=light] .grim-dm-log [data-role=sent]{background:#d1e3ff}
-
-/* Same compact three-dot language as chat; never part of the saved transcript. */
-.grim-dm-log .grim-dm-typing{display:flex;align-items:center;gap:5px;min-height:16px;align-self:flex-start}
-.grim-dm-typing i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.45;animation:grim-dm-dot 1.05s ease-in-out infinite}
-.grim-dm-typing i:nth-child(2){animation-delay:.12s}
-.grim-dm-typing i:nth-child(3){animation-delay:.24s}
-@keyframes grim-dm-dot{0%,60%,100%{opacity:.4;transform:translateY(0)}30%{opacity:.85;transform:translateY(-2px)}}
-@media(prefers-reduced-motion:reduce){.grim-dm-typing i{animation:none}}
+.grim-dm-header-avatar svg{width:26px;height:26px;display:block}
+.grim-dm-message-avatar>.grim-dm-stamp svg{width:100%;height:100%;display:block}
+.grim-dm-message-avatar>.grim-dm-stamp{width:100%;height:100%;align-self:start}
+#chat.dmx-grim .chat-plus{visibility:hidden;pointer-events:none}
+#chat.dmx-grim .grim-dm-note{align-self:center;justify-content:center;padding:4px 8px}
+#chat.dmx-grim .grim-dm-note>.chat-msg-main{max-width:min(100%,320px);min-width:0;text-align:center}
+#chat.dmx-grim .grim-dm-notice{font:500 11px/1.35 var(--font);color:var(--muted)}
+#chat.dmx-grim .grim-dm-row .chat-text{white-space:pre-wrap;overflow-wrap:anywhere}
+#chat.dmx-grim .grim-dm-typing .chat-bubble{display:inline-flex;align-items:center;justify-content:center;min-height:36px}
+@media(prefers-reduced-motion:reduce){#chat.dmx-grim .grim-dm-typing .chat-typing-dots i{animation:none}}
