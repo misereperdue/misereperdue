@@ -42,3 +42,9 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 .mp-ap-row .mp-ap-face{width:24px;height:24px}
 .mp-ap-row--received .mp-ap-face{animation:mpAPFaceIn 180ms ease-out both}
 @keyframes mpAPFaceIn{from{opacity:0}to{opacity:1}}
+/* Quick replies stay visually distinct from messages already sent. */
+.mp-ap-prompts{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:2px;font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.mp-ap-prompts button{appearance:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:38px;padding:0 11px;background:var(--fill);border:1px solid var(--hairline);border-radius:99px;color:var(--ink);font:inherit;font-size:12px;font-weight:680;cursor:pointer;touch-action:manipulation;transition:transform 150ms,filter 160ms}
+.mp-ap-prompts button:active{transform:scale(.955)}
+.mp-ap-prompts button[aria-disabled=true]{opacity:.65;cursor:default}
+.mp-ap-prompts svg{width:12px;height:12px;color:var(--muted)}

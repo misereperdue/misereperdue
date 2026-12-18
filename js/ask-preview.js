@@ -33,7 +33,8 @@ SOFTWARE.
   };
   const modes = {out:['misery','globe'],in:['news','vip']};
   const root = document.documentElement;
-  let mode='out', pending=false, selected=null, typingTimer, answerTimer, serial=0, resize;
+  let mode='out', pending=false, typingTimer, answerTimer, serial=0, resize;
+  const arrow='<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const tail='<svg class="mp-ap-tail" viewBox="0 0 14 17" aria-hidden="true"><path d="M0 0h8c-.4 7.9 1 14.1 6 16.9C8.3 17.3 4.5 14.6 0 12z"/></svg>';
   const panel=document.createElement('section');
   panel.id='mp-ask-preview';
@@ -48,16 +49,15 @@ SOFTWARE.
     return target;
   }
   face(panel.querySelector('.mp-ap-heading .mp-ap-face'));
-  function makeRow(kind, text, choice=null) {
+  function makeRow(kind, text) {
     const row=document.createElement('div');
     row.className='mp-ap-row mp-ap-row--'+kind;
     if (kind==='received') {
       const av=document.createElement('span');
       av.className='mp-ap-face';av.setAttribute('aria-hidden','true');row.append(face(av));
     }
-    const bubble=document.createElement(choice?'button':'span');
+    const bubble=document.createElement('span');
     bubble.className='mp-ap-bubble';
-    if(choice){bubble.type='button';bubble.dataset.apQuestion=choice;if(pending)bubble.setAttribute('aria-disabled','true')}
     if(text===null){
       bubble.classList.add('mp-ap-typing');
       bubble.setAttribute('aria-label','Misery is typing');
@@ -79,20 +79,22 @@ SOFTWARE.
       resize=surface.animate([{height:old+'px'},{height:next+'px'}],{duration:245,easing:'cubic-bezier(.22,.74,.30,1)'});
   }
   function renderPrompts() {
-    const list=modes[mode].filter(key=>key!==selected);
-    prompts.replaceChildren(...list.map(key=>makeRow('sent',questions[key][0],key)));
-    prompts.hidden=!list.length;
+    prompts.replaceChildren(...modes[mode].map(key=>{
+      const button=document.createElement('button');button.type='button';button.dataset.apQuestion=key;
+      button.textContent=questions[key][0];button.insertAdjacentHTML('beforeend',arrow);return button;
+    }));
   }
   function reset(next) {
     clearTimeout(typingTimer);clearTimeout(answerTimer);
-    mode=next;selected=null;pending=false;
+    mode=next;pending=false;
     panel.querySelectorAll('[data-ap-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.apMode===mode)));
     update(()=>{messages.replaceChildren();renderPrompts()});
   }
   function send(key) {
-    if(pending||selected===key||!modes[mode].includes(key))return;
-    selected=key;pending=true;
-    update(()=>{messages.replaceChildren(makeRow('sent',questions[key][0]));renderPrompts()});
+    if(pending||!modes[mode].includes(key))return;
+    pending=true;
+    prompts.querySelectorAll('button').forEach(b=>b.setAttribute('aria-disabled','true'));
+    update(()=>messages.replaceChildren(makeRow('sent',questions[key][0])));
     const typing = makeRow('received',null);
     typingTimer=setTimeout(()=>update(()=>messages.append(typing)),180);
     answerTimer=setTimeout(()=>{
