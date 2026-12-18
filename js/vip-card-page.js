@@ -2,7 +2,6 @@ import * as THREE from '/vendor/three-0.160.0/build/three.module.min.js';
 import { RoomEnvironment } from '/vendor/three-0.160.0/examples/jsm/environments/RoomEnvironment.js?v=2';
 
 const stage = document.getElementById('stage');
-const hint = document.getElementById('hint');
 
 let renderer;
 try {
@@ -328,7 +327,6 @@ el.addEventListener('pointerdown', (e) => {
   lastX = e.clientX; lastY = e.clientY; lastT = performance.now();
   velX = 0; velY = 0;
   el.setPointerCapture(e.pointerId);
-  hint.classList.add('gone');
   lastInteract = performance.now();
 });
 el.addEventListener('pointermove', (e) => {
