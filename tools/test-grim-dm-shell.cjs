@@ -22,12 +22,15 @@ async function run(browser,url,colorScheme){
     return ok({turns:persisted});
    }
    if(u.pathname==='/api/grim/dm'){
-    if(req.method()==='GET')return ok({available:true,memory:true});
+    if(req.method()==='GET')return ok({available:true,memory:true,webSearch:true});
     sends.push(req.postDataJSON());
     await mockReply;
-    const turn={id:'saved-turn-'+sends.length,ts:Date.now(),message:req.postDataJSON().message,reply:sends.length===1?'A private test reply.':'That emoji came through.'};
+    const message=req.postDataJSON().message;
+    const search=message.startsWith('/search ');
+    const turn={id:'saved-turn-'+sends.length,ts:Date.now(),message,reply:search?'The exhibit is open. [1]':sends.length===1?'A private test reply.':'That emoji came through.'};
+    if(search)turn.sources=[{number:1,title:'Public exhibit page',url:'https://public.example/exhibit'}, {number:2,title:'Unsafe result',url:'javascript:alert(1)'}];
     persisted.push(turn);
-    return ok({reply:turn.reply,id:turn.id,ts:turn.ts});
+    return ok({reply:turn.reply,id:turn.id,ts:turn.ts,sources:turn.sources});
    }
    if(u.pathname==='/api/dms')return ok({ok:true,threads:[thread]});
    if(u.pathname==='/api/dms/'+thread.id+'/messages')return ok({ok:true,thread,messages:[{id:'fixture-peer-message',user:other.username,text:'An ordinary DM reply.',ts:thread.lastTs}]});
@@ -155,6 +158,18 @@ async function run(browser,url,colorScheme){
   await p.waitForFunction(()=>document.querySelectorAll('.grim-dm-row.mine .mp-ep-art').length===2);
   assert.equal(sends.length,2,'reload restores both types of saved emoji without another AI send');
 
+  assert.match(await note.textContent(),/only those search terms to Exa/i);
+  await text.fill('/search penguin exhibit');
+  await p.locator('#chat.dmx-grim .chat-send').tap();
+  const source=p.getByRole('link',{name:'[1] Public exhibit page',exact:true});
+  await source.waitFor();
+  assert.equal(await source.getAttribute('href'),'https://public.example/exhibit');
+  assert.equal(await source.getAttribute('rel'),'noopener noreferrer');
+  assert.equal(await p.getByRole('link',{name:/Unsafe result/}).count(),0);
+  await p.reload({waitUntil:'domcontentloaded'});
+  await pinned.waitFor(); await pinned.tap(); await source.waitFor();
+  assert.equal(await source.count(),1,'sources survive reload without re-running search');
+  assert.equal(sends.length,3);
   assert.ok(requests.some(([m,u])=>m==='GET'&&u==='/api/grim/dm/history'));
   console.log(engine,colorScheme,'Grim DM reuse, request isolation, typing and history pass');
  }finally{reply();await c.close();}

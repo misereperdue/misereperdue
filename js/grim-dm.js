@@ -27,7 +27,7 @@ SOFTWARE.
   const endpoint = 'https://api.misereperdue.com/api/grim/dm';
   const bearer = () => {try{return localStorage.getItem('chat_token')||''}catch{return ''}};
   const lane='grim:assistant';
-  let ready=false, memoryReady=false, lookup=null, checkedAt=0, serial=0, tile, view, archive=[], session='';
+  let ready=false, memoryReady=false, webSearchReady=false, lookup=null, checkedAt=0, serial=0, tile, view, archive=[], session='';
   const stamp=(extra='',fillSlot=false)=>'<span class="grim-dm-stamp '+extra+'" aria-hidden="true">'+
     (fillSlot?teary.replace('viewBox="0 0 128 128"','viewBox="4 4 120 120"'):teary)
       .replaceAll('wf-askteary-', 'wf-grimdm-'+(++serial)+'-')+'</span>';
@@ -38,9 +38,9 @@ SOFTWARE.
       .then(async r=>r.ok?await r.json():null).catch(()=>null)
       .then(value=>{
         lookup=null;
-        const available=value?.available===true, memory=available&&value.memory===true;
-        if(memory!==memoryReady){
-          memoryReady=memory;
+        const available=value?.available===true, memory=available&&value.memory===true, search=available&&value.webSearch===true;
+        if(memory!==memoryReady||search!==webSearchReady){
+          memoryReady=memory;webSearchReady=search;
           if(view?.notice)view.notice.textContent=disclosure();
         }
         if(available!==ready){ready=available;document.dispatchEvent(new Event('mp-grim-dm-ready'));}
@@ -69,7 +69,7 @@ SOFTWARE.
     closing.history?.abort();
     closing.root.querySelectorAll('.grim-dm-row').forEach(node=>node.remove());
   }
-  function row(log,kind,text,ts=Date.now(),before=null){
+  function row(log,kind,text,ts=Date.now(),before=null,sources){
     const sent=kind==='sent', typing=kind==='typing', note=kind==='note';
     const node=document.createElement('div');
     node.className='chat-msg grim-dm-row'+(sent?' mine':'')+(typing?' grim-dm-typing':'')+(note?' grim-dm-note':'');
@@ -104,12 +104,29 @@ SOFTWARE.
       body.className='chat-text';
       body.textContent=text;
       if(note)node.setAttribute('role','status');
-      bubble.append(body);main.append(bubble);
+      bubble.append(body);
+      if(kind==='received')appendSources(bubble,sources);
+      main.append(bubble);
     }
     if(!main.parentNode)node.append(main);
     log.insertBefore(node,before);
     if(!note&&!typing)window.MPChatEmoji?.prepareMessage?.(main.querySelector('.chat-text'),true);
     return node;
+  }
+  function appendSources(bubble,sources){
+    if(!Array.isArray(sources))return;
+    const links=document.createElement('div');links.className='grim-dm-sources';
+    links.setAttribute('aria-label','Web sources');
+    const label=document.createElement('span');label.textContent='Sources';links.append(label);
+    for(const source of sources.slice(0,3)){
+      if(typeof source?.title!=='string'||!Number.isInteger(source.number)||source.number<1||source.number>3||typeof source.url!=='string'||source.url.length>500)continue;
+      let url;try{url=new URL(source.url);}catch{continue;}
+      if(url.protocol!=='https:'||url.username||url.password)continue;
+      const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
+      link.textContent='['+source.number+'] '+source.title.slice(0,100);
+      links.append(link);
+    }
+    if(links.children.length>1)bubble.append(links);
   }
   const compareTurns=(a,b)=>(a.ts-b.ts)||a.id.localeCompare(b.id);
   function validTurn(turn){
@@ -129,7 +146,7 @@ SOFTWARE.
       .sort((a,b)=>compareTurns(a.turn,b.turn))[0];
     const before=next?.sent||null;
     const outgoing=row(current.log,'sent',turn.message,turn.ts,before);
-    const incoming=row(current.log,'received',turn.reply,turn.ts,before);
+    const incoming=row(current.log,'received',turn.reply,turn.ts,before,turn.sources);
     current.rendered.set(turn.id,{turn,sent:outgoing,received:incoming});
   }
   function stillViewing(current,key){return current===view&&active()&&current.log.isConnected&&key===bearer();}
@@ -157,9 +174,10 @@ SOFTWARE.
     }
   }
   function disclosure(){
-    return memoryReady
+    const core=memoryReady
       ? 'Grim saves your recent turns to your account. When you send a message, Cloudflare’s AI can use it and a few recent turns for context. Don’t share private information.'
       : 'Grim saves your recent turns to your account. Only the message you send now goes to Cloudflare’s AI. Don’t share private information.';
+    return core+(webSearchReady?' Type /search followed by a public topic. Grim sends only those search terms to Exa.':'');
   }
   function mount(root,head,back){
     const key=bearer(), log=root.querySelector('.chat-msgs');
@@ -199,13 +217,13 @@ SOFTWARE.
       const body=await res.json();
       if(!stillHere())return;
       if(controller.signal.aborted||!res.ok||typeof body.reply!=='string'||!body.reply.trim())
-        throw new Error(res.status===429?'Grim has reached its free message limit. Try again later.':'Grim couldn’t reply. Try again.');
+        throw new Error(typeof body.error==='string'&&/^(?:Grim has reached|Web search|Search only|Enter a short public topic)/.test(body.error)?body.error:'Grim couldn’t reply. Try again.');
       const rest=(matchMedia('(prefers-reduced-motion:reduce)').matches?0:420)-(performance.now()-started);
       if(rest>0)await new Promise(resolve=>setTimeout(resolve,rest));
       if(!stillHere())return;
       const atEnd=window.MPChat?.isNearLatest?.()!==false;
       typing.remove();
-      const turn={id:body.id,ts:body.ts,message,reply:body.reply};
+      const turn={id:body.id,ts:body.ts,message,reply:body.reply,sources:body.sources};
       // Continue working with older backend deployments during rollout.
       if(!validTurn(turn)){turn.id='local-'+(++serial)+'-'+Date.now();turn.ts=sentAt;}
       remember([turn]);
@@ -215,7 +233,7 @@ SOFTWARE.
     }catch(error){
       if(!stillHere())return;
       pending.remove();restore(draft);
-      current.error=row(current.log,'note',error.message.startsWith('Grim ') ? error.message : 'Grim couldn’t reply. Try again.');
+      current.error=row(current.log,'note',/^(?:Grim |Web search|Search only|Enter a short public topic)/.test(error.message) ? error.message : 'Grim couldn’t reply. Try again.');
       scroll();
     }finally{
       typing.remove();clearTimeout(timeout);
