@@ -1,0 +1,27 @@
+<!doctype html><html lang="en" data-theme="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>VIP Studio preview · Misère Perdue</title>
+<style>
+:root{color-scheme:dark;--ink:#f2f4f8;--muted:#acb5ca;--bg:#0c1230;--glow:#18234f;--line:rgba(255,255,255,.17)}
+:root[data-theme=light]{color-scheme:light;--ink:#161d32;--muted:#51586a;--bg:#d8d9dd;--glow:#e6e7ea;--line:rgba(20,26,44,.20)}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.4 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+main{max-width:550px;margin:auto;padding:20px;box-sizing:border-box}
+h1{font-size:21px;margin:0 0 4px}p{font-size:13px;color:var(--muted);margin:4px 0 12px}
+#studio{position:relative;aspect-ratio:1.12;background:radial-gradient(ellipse at center,var(--glow),var(--bg));border-radius:16px;overflow:hidden}
+#studio canvas,#studio img{position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;color:var(--ink);border:1px solid var(--line);background:transparent;border-radius:999px;min-height:44px;padding:0 13px;cursor:pointer}
+</style>
+<main><h1>VIP Studio</h1><p>Sample account · drag to rotate</p>
+<div id="studio" data-still data-angle='[-0.16,-0.40,0.13]'></div>
+<div class="controls"><button id="side" type="button">Show back</button><button id="theme" type="button">Light mode</button></div></main>
+<script src="/js/vip-studio-preview.js"></script>
+<script>
+const host=document.getElementById('studio'),root=document.documentElement,theme=document.getElementById('theme'),side=document.getElementById('side');
+const paid=new Date(2027,0,14,12).getTime();
+window.MPAuthUser={numId:248,username:'midnight'};
+let dispose=null,back=false;
+function pose(){const a=back?[.12,Math.PI+.36,-.10]:[-.16,-.40,.13];host.dataset.angle=JSON.stringify(a);host.studioPose?.(...a);side.textContent=back?'Show front':'Show back';}
+function choose(t){dispose?.();root.dataset.theme=t;theme.textContent=t==='dark'?'Light mode':'Dark mode';delete host.studioPose;pose();dispose=MPVip3D.mount(host,{readExpiry:()=>paid});}
+theme.onclick=()=>choose(root.dataset.theme==='dark'?'light':'dark');
+side.onclick=()=>{back=!back;pose();};
+choose(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');
+</script></html>
