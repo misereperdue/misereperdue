@@ -111,17 +111,20 @@ async function exam(browser, base, theme, width){
    const geometry=await hint.evaluate(el=>{
     const box=el.getBoundingClientRect(), form=el.closest('form').getBoundingClientRect();
     const log=document.querySelector('#chat .chat-msgs').getBoundingClientRect(), style=getComputedStyle(el);
-    return {gap:form.top-box.bottom, left:form.left-box.left, transcript:log.bottom-box.top, width:box.width, height:box.height, fill:style.backgroundColor, ink:style.color};
+    return {gap:form.top-box.bottom, left:form.left-box.left, transcript:log.bottom-box.top, width:box.width, height:box.height, fill:style.backgroundColor, ink:style.color,
+     fits:box.right<=form.right+1&&[...el.children].every(child=>child.getBoundingClientRect().right<=box.right+1)};
    });
    assert.ok(Math.abs(geometry.left)<2 && Math.abs(geometry.gap-4)<1,JSON.stringify({geometry,lane,theme,width}));
    assert.ok(geometry.transcript<=1,JSON.stringify({geometry,lane}));
    assert.equal(geometry.height,20);
-   assert.ok(geometry.width<180,'the prefix bar is a compact pill');
+   assert.ok(geometry.fits&&geometry.width<225,'the prefix bar must fit at mobile widths '+JSON.stringify(geometry));
    assert.equal(geometry.fill,theme==='dark'?'rgb(255, 255, 255)':'rgb(7, 8, 10)');
    assert.equal(geometry.ink,theme==='dark'?'rgb(16, 17, 20)':'rgb(246, 246, 248)');
    assert.equal(await hint.locator('[data-command-music]').isVisible(),true);
    assert.equal(await hint.locator('[data-command-disappearing]').isVisible(),lane!=='grim');
    assert.equal(await hint.locator('[data-command-comma]').isVisible(),lane!=='grim');
+   assert.equal(await hint.locator('[data-command-ask-grim]').isVisible(),lane!=='grim');
+   if(lane!=='grim')assert.equal((await hint.locator('[data-command-ask-grim]').textContent()).trim(),'/ grim');
    assert.equal(await p.getByText('Older timed content',{exact:true}).count(),0);
    if(lane==='solo'){
     await field.fill('>');
