@@ -2784,10 +2784,11 @@
     var commandHint=document.createElement("div");
     commandHint.className="chat-command-hint";
     commandHint.hidden=true;
-    commandHint.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></svg><span data-command-music><b>+</b> music<span data-command-comma>,</span></span><span data-command-disappearing><b>&gt;</b> disappearing</span>';
+    commandHint.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></svg><span data-command-music><b>+</b> music<span data-command-comma>,</span></span><span data-command-disappearing><b>&gt;</b> disappearing,</span><span data-command-ask-grim><b>/</b> grim</span>';
     n.appendChild(commandHint);
     const commandComma=commandHint.querySelector("[data-command-comma]"),
-      commandDisappearing=commandHint.querySelector("[data-command-disappearing]");
+      commandDisappearing=commandHint.querySelector("[data-command-disappearing]"),
+      commandAskGrim=commandHint.querySelector("[data-command-ask-grim]");
     let commandKeyboard=false, commandPending=null;
     function commandLane(){
       if(composerLane==="globe"||composerLane==="grim")return composerLane;
@@ -2797,7 +2798,7 @@
     }
     function commandApi(path, options){return E(path,{...options, quiet:true});}
     function setCommandHint(visible, lane){
-      if(visible)commandComma.hidden=commandDisappearing.hidden=lane==="grim";
+      if(visible)commandComma.hidden=commandDisappearing.hidden=commandAskGrim.hidden=lane==="grim";
       if(visible===!commandHint.hidden)return;
       const atEdge=composerVisible()&&Se();
       if(mpKeyboardHistory&&atEdge)mpKeepKeyboardHistoryAtEnd();
