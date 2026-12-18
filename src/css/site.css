@@ -14543,3 +14543,9 @@ html.mp-bnav #forum.on .gl-nav :is(.fd-tabs,.gl-search){
 html .fd-list .fd-distant :is(.fd-name,.fd-music-eq i,.fd-music-line),
 html .fd-list .fd-distant :is(.fd-name,.fd-melt)::before,
 html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:paused!important}
+
+/* For the Globe tab handoff only, keep the glass material but skip live
+   backdrop sampling while the photo cards glide behind and with it. */
+#forum.mp-globe-flight :is(.gl-nav .fd-tabs,.gl-search,.fd-compose.fd-cpill,.fd-acts,.fd-ph-play,.fd-ph-snd,.fd-ph-exp,.fd-ph-brands .fd-brand){
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important
+}

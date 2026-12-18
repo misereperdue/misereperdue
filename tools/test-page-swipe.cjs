@@ -33,7 +33,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
   if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
   if(u.pathname==='/api/feed/post/p1')d={ok:true,post:{id:'p1',author:'other',authorInfo:other,text:'Open post',createdAt:Date.now(),replies:[],stars:2,replyCount:0}};
-  else if((process.env.MP_POST_RETURN || process.env.MP_GLOBE_ENTRY) && u.pathname==='/api/feed')d={ok:true,posts:Array.from({length:60},(_,i)=>({id:'p'+(i+1),author:'other',authorInfo:other,text:'Post '+(i+1),createdAt:Date.now()-60000*i,stars:0,replyCount:0}))};
+  else if((process.env.MP_POST_RETURN || process.env.MP_GLOBE_ENTRY) && u.pathname==='/api/feed')d={ok:true,posts:Array.from({length:60},(_,i)=>({id:'p'+(i+1),author:'other',authorInfo:other,text:'Post '+(i+1),...(process.env.MP_GLOBE_ENTRY && i===0?{media:['hero-photo']}:{}),createdAt:Date.now()-60000*i,stars:0,replyCount:0}))};
   else if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
   else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
   else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
@@ -86,6 +86,12 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    // desktop. A long, warmed feed must not become one accelerated surface.
    await p.evaluate(()=>MPNav.show('forum'));
    await p.waitForFunction(()=>document.querySelectorAll('#forum.on .fd-list>.fd-post').length===60);
+   const photo=p.locator('#forum .fd-post[data-id=p1] .fd-ph img');
+   await photo.evaluate(e=>e.decode());
+   const pill=p.locator('#forum .fd-post[data-id=p1] .fd-acts');
+   const glow=e=>getComputedStyle(e).backdropFilter||getComputedStyle(e).webkitBackdropFilter;
+   const resting=await pill.evaluate(glow);
+   assert.match(resting,/blur/);
    await p.evaluate(()=>MPNav.show('journal'));
    await p.evaluate(()=>{
      window.__globeEntry=[];
@@ -94,7 +100,10 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
        const a=animate.apply(this,args);
        if(this.closest('#forum') && args[0].some(k=>k.translate)){
          const r=this.getBoundingClientRect();
+         const actions=this.querySelector('.fd-acts');
          window.__globeEntry.push({node:this.className,height:r.height,top:r.top,duration:a.effect.getTiming().duration,
+           hasOpacity:args[0].some(k=>k.opacity!==undefined),
+           liveBlur:actions && (getComputedStyle(actions).backdropFilter||getComputedStyle(actions).webkitBackdropFilter),
            id:this.dataset.id||null});
        }
        return a;
@@ -116,9 +125,14 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
          'the existing glide stays visible without animating a feed-sized surface: '+JSON.stringify(result));
        assert.ok(result.moves.every(m=>!m.id||m.top<result.viewport+40),'offscreen cards are not promoted');
        assert.ok(!result.moves.some(m=>m.node.includes('gl-nav')),'the Globe controls remain anchored');
+       const hero=result.moves.find(m=>m.id==='p1');
+       assert.ok(hero && !hero.hasOpacity && hero.liveBlur==='none',
+         'the media card translates without Group opacity or live backdrop filters: '+JSON.stringify(hero));
        console.log((bySwipe?'swipe':'tap')+': '+result.moves.length+' visible surfaces; largest '+Math.ceil(Math.max(...result.moves.map(m=>m.height)))+'px');
      }
-     await p.waitForTimeout(320);
+     await p.waitForTimeout(350);
+     assert.equal(await pill.evaluate(glow),resting,'original glass returns after the glide');
+     assert.equal(await p.locator('#forum.mp-globe-flight').count(),0);
      await p.evaluate(()=>MPNav.show('journal'));
    }
    if(process.env.MP_SHOTS){await p.evaluate(()=>MPNav.show('forum'));await p.screenshot({path:process.env.MP_SHOTS});}
