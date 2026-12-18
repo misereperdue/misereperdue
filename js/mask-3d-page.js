@@ -1,5 +1,6 @@
 import * as THREE from '/vendor/three-0.160.0/build/three.module.min.js';
 import { RoomEnvironment } from '/vendor/three-0.160.0/examples/jsm/environments/RoomEnvironment.js?v=2';
+import { overheadRoom } from '/js/product-overhead-page.js?v=1';
 import { mergeVertices } from '/vendor/three-0.160.0/examples/jsm/utils/BufferGeometryUtils.js?v=2';
 
 const stage = document.getElementById('stage');
@@ -26,7 +27,10 @@ stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const room = overheadRoom(new RoomEnvironment());
+scene.environment = pmrem.fromScene(room, 0.04).texture;
+room.dispose();
+pmrem.dispose();
 
 const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
 // Fit the whole mask (strap loop included) inside the frame at any aspect —
@@ -47,8 +51,8 @@ fitCamera();
 // the VIP card's: same softness (radius 6), same darkness, same
 // high-front angle so it sits behind the object. The room environment
 // stays low, as fill only.
-const key = new THREE.DirectionalLight(0xfff2e2, 0.9);
-key.position.set(0, 3, 9);
+const key = new THREE.DirectionalLight(0xfff2e2, 1.48);
+key.position.set(0, 8.3, 3.5);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
 key.shadow.radius = 6;
@@ -58,7 +62,7 @@ key.shadow.camera.near = 1; key.shadow.camera.far = 24;
 key.shadow.bias = -0.0002;
 scene.add(key);
 const rim = new THREE.DirectionalLight(0xdfe8ff, 0.3);
-rim.position.set(0, 2, -6);
+rim.position.set(0, 5.5, -6);
 scene.add(rim);
 
 // Backdrop that catches the mask's real shadow as it spins (kept at

@@ -1,0 +1,1 @@
+export function overheadRoom(o){const i=o.children.filter(o=>o.isMesh&&o.material?.isMeshBasicMaterial),t=i.reduce((o,i)=>!o||i.position.y/i.position.length()>o.position.y/o.position.length()?i:o,null);for(const o of i)o===t?(o.position.set(0,17.5,1.8),o.scale.set(5.6,.1,4.3),o.material.color.multiplyScalar(.48)):o.material.color.multiplyScalar(.24);return o}
