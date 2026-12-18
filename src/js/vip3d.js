@@ -168,7 +168,7 @@ var MPVip3D=(function(){
        material.customProgramCacheKey=()=>graphite?"vip-satin-spine-1":"vip-satin-trim-1";
        return material;
      }
-     if(rim)return tameTrim(new T.MeshPhysicalMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(.66),metalness:.43,roughness:.69,specularIntensity:.36,envMapIntensity:.74,emissive:new T.Color(.008,.010,.013),side:T.FrontSide}),false);
+     if(rim)return tameTrim(new T.MeshPhysicalMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(.36),metalness:.43,roughness:.70,specularIntensity:.31,envMapIntensity:.68,side:T.FrontSide}),false);
      const base = new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]),metalness:p.metallicFactor,roughness:face?p.roughnessFactor*255/238:p.roughnessFactor,roughnessMap:face?fingerFinish(T):null,envMapIntensity:face?1.42:1.07,side:T.FrontSide});
      return face?tameTrim(base,true):base;
    });
