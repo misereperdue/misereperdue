@@ -7552,6 +7552,33 @@
       if (!u[key]) De[key]=item;
     }
   }
+  function mpParkInactiveDM(id) {
+    // The thread has closed. Keep a bounded warm DOM; its older messages
+    // remain in the same authoritative model and anchored history pipeline.
+    if (!id || window.MPDM?.target() || mpKeyboardHistory ||
+        window.__chatBatchLoading || document.getSelection()?.isCollapsed === false ||
+        document.activeElement?.closest(".chat-inputrow") || c?.querySelector("#msg-popup,.chat-zoom")) return false;
+    var box=Le();
+    if (!box) return false;
+    var rows=Array.from(box.querySelectorAll('.chat-msg[data-dm="' + CSS.escape(id) + '"][data-id]'));
+    if (rows.length <= 36 || rows.some(row=>row.dataset.id.startsWith("opt-") ||
+        row.contains(document.activeElement) || Array.from(row.querySelectorAll("video,audio")).some(media=>!media.paused))) return false;
+    var cut=Math.min(32,rows.length-28);
+    // Never split a visible photo stack at the new window boundary.
+    while (cut>0 && rows[cut]?.classList.contains("chat-photo-follow")) cut--;
+    if (!cut) return false;
+    var older=rows.slice(0,cut), records=older.map(row=>De[row.dataset.id]);
+    if (records.some((record,i)=>!record?.id || record.threadId!==id || record.id!==older[i].dataset.id)) return false;
+    var queued=mpDMOlderHistory.get(id);
+    if (!queued) mpDMOlderHistory.set(id,queued=new Map());
+    older.forEach((row,i)=>{
+      queued.set(row.dataset.id,records[i]); // Keep the live record; reactions/expiry still reconcile.
+      row.remove();
+    });
+    // Its first retained text bubble may have belonged to a now-parked run.
+    mpGroupMsgs(box,id);
+    return rows.length-cut>36;
+  }
   function mpQueueOlderDM() {
     if (window.MPDM?.isReturning?.()) return;
     if (!mpDMOlderFrame && window.MPDM?.target() && mpDMOlderHistory.get(MPDM.target())?.size)
@@ -7573,7 +7600,12 @@
       return;
     }
     var reading=mpCaptureTranscriptPosition();
-    var batch=Array.from(pending.values()).sort(function(a,b){return(a.ts||0)-(b.ts||0);}).slice(-18);
+    var batch=Array.from(pending.values()).sort(function(a,b){return(a.ts||0)-(b.ts||0);}).slice(-18).map(function(m){
+      var latest=De[m.id];
+      // A previously rendered row can receive a newer socket reaction while
+      // parked, even after a snapshot replaced its staged record.
+      return u[m.id] && latest?.threadId===id ? Object.assign({},m,{reactions:latest.reactions}) : m;
+    });
     batch.forEach(function(m){pending.delete(String(m.id));});
     if (!pending.size) mpDMOlderHistory.delete(id);
     mpIngestDM(id,batch,false);
@@ -11524,6 +11556,7 @@
         }
       }
     }),
+    (window.MPChat.parkInactiveDM = mpParkInactiveDM),
     (window.MPChat.dmIngest = function (id, list, snapshot) {
       mpIngestDM(id,list,snapshot);
     }),

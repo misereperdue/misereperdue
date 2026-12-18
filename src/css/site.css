@@ -14042,7 +14042,8 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 [data-theme="light"] #chat:is(.dmx-thread,.dmx-room) .chat-bubble .chat-mention{color:#254d85}
 
 /* A conversation is its own screen. Only the regular dock is hidden; profile and other morph sheets still work. */
-html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room)) #mp-dock:not(.is-profile-bar){display:none!important}
+html.mp-bnav:has(#journal.on #chat:is(.dmx-thread,.dmx-room):not([data-dmx-dock-return])) #mp-dock:not(.is-profile-bar){display:none!important}
+html.mp-bnav:has(#journal.on #chat[data-dmx-dock-return]) #mp-dock:not(.is-profile-bar){pointer-events:none}
 html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-base-clear:74px}
 .dmx-head.dmx-room-nav{display:none}
 #journal.on #chat.dmx-room .dmx-room-nav{display:flex}

@@ -1087,6 +1087,7 @@
     var x = Math.max(0, parseFloat(timeline[0].style.translate) || 0);
     var opacity = rows && rows.map(function(node){return getComputedStyle(node).opacity;});
     var stage=ready || stageInboxReturn(list, !!rows), glide, duration=stage?340:168;
+    var dock, dockWasInert;
     // Only the timeline travels. The real inbox begins its short glide on
     // release, before the chat disappears, and stays mounted at the swap.
     var nodes = timeline.concat(chat.querySelector(".chat-inputrow"), S.cur ? pane.querySelector(".dmx-head") : chat.querySelector(".dmx-room-nav"));
@@ -1100,6 +1101,10 @@
       else if(stage) {
         stage.node.remove();
         stage.restore();
+      }
+      if (dock) {
+        chat.removeAttribute("data-dmx-dock-return");
+        dock.inert = dockWasInert;
       }
       animations.forEach(function(a){a.cancel();});
     }
@@ -1127,6 +1132,22 @@
         ],{duration:duration,easing:"cubic-bezier(.24,.58,.32,1)",fill:"both"});
         glide.id="dm-chat-return";
         animations.push(glide);
+        // Reveal the actual dock during the same handoff, not one full
+        // animation later when the conversation flag finally clears.
+        var nav=document.querySelector("html.mp-bnav #mp-dock.is-ready:not(.is-profile-bar)");
+        if (nav?.animate) {
+          dock=nav;
+          dockWasInert=dock.inert;
+          dock.inert=true;
+          chat.setAttribute("data-dmx-dock-return","");
+          var dockFade=dock.animate([
+            {opacity:0},
+            {opacity:0,offset:.56,easing:"cubic-bezier(.24,.58,.32,1)"},
+            {opacity:1}
+          ],{duration:duration,fill:"both"});
+          dockFade.id="dm-chat-return-dock";
+          animations.push(dockFade);
+        }
       }
     } catch (_) { cancel(); return false; }
     chatBackPending = true;
@@ -1144,7 +1165,20 @@
   function backToInbox(fromSwipe,stage) {
     var active = document.activeElement;
     if (active?.closest(".chat-inputrow")) active.blur();
+    var departed = S.mode==="dms" && S.cur!==GRIM_LANE ? S.cur : null;
     setMode("dms", null, null, fromSwipe === true,stage);
+    if (!departed) return;
+    var epoch=threadEpoch;
+    function park(){
+      if (epoch!==threadEpoch || document.hidden || S.cur || S.mode!=="dms" || !chat?.closest("#journal.on") ||
+          document.documentElement.matches(".mp-kb,.mp-chat-keyboard-transit") || window.MPMotion?.busy()) return;
+      if (C().parkInactiveDM?.(departed)) schedule();
+    }
+    function schedule(){
+      if (window.requestIdleCallback) requestIdleCallback(park,{timeout:580});
+      else setTimeout(park,64);
+    }
+    setTimeout(schedule,245);
   }
   function setMode(m, id, origin, fromSwipe, stage) {
     if (!mount()) return;

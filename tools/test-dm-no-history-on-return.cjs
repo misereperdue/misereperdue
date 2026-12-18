@@ -26,7 +26,7 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  const animate=Element.prototype.animate;
  Element.prototype.animate=function(...args){
    const a=animate.apply(this,args);
-   if(this.matches('#chat .chat-msgs,#chat .chat-msgs > *,#chat .dmx-inbox'))window.__backMotions.push({a,at:performance.now(),node:this,flow:this.inert && getComputedStyle(this).position!=="fixed" && this.style.opacity!=="0",top:this.inert?this.getBoundingClientRect().top:null,staged:this.inert,chatActive:!!document.querySelector('#chat:is(.dmx-room,.dmx-thread)'),scroll:scrollY});
+   if(this.matches('#chat .chat-msgs,#chat .chat-msgs > *,#chat .dmx-inbox,#mp-dock'))window.__backMotions.push({a,at:performance.now(),node:this,wasRow:this.matches('.chat-msgs > *'),flow:this.inert && getComputedStyle(this).position!=="fixed" && this.style.opacity!=="0",top:this.inert?this.getBoundingClientRect().top:null,staged:this.inert,chatActive:!!document.querySelector('#chat:is(.dmx-room,.dmx-thread)'),scroll:scrollY});
    return a;
  };
 if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};},installed);
@@ -138,12 +138,16 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    const release=await p.evaluate(()=>{
      const outgoing=window.__backMotions.filter(x=>x.a.id==='dm-swipe-release'||x.a.id==='dm-swipe-release-row');
      const inbox=window.__backMotions.find(x=>x.a.id==='dm-chat-return');
-     return {n:outgoing.length,rows:outgoing.every(x=>x.node.matches('.chat-msgs > *')),
+     const dock=window.__backMotions.find(x=>x.a.id==='dm-chat-return-dock');
+     return {dock:!!dock, dockInert:dock?.staged, dockReal:dock?.node===document.getElementById('mp-dock'),
+       dockSettled:!document.getElementById('mp-dock').inert, dockDuration:dock?.a.effect.getTiming().duration,dockDelay:dock?.a.effect.getKeyframes()[1].offset,n:outgoing.length,rows:outgoing.every(x=>x.wasRow),
        from:parseFloat(outgoing[0]?.a.effect.getKeyframes()[0].translate),
        scroll:outgoing[0]?.scroll,
        duration:outgoing[0]?.a.effect.getTiming().duration,
        drift:Math.abs(inbox.top-inbox.node.getBoundingClientRect().top)};
    });
+   assert.deepEqual([release.dock,release.dockInert,release.dockReal,release.dockSettled,release.dockDuration,release.dockDelay],
+     [true,true,true,true,340,.56],'the real dock fades in during the existing handoff and is inert only until commit');
    assert.equal(release.n,drag.moving,'only the dragged rows should animate on release');
    assert.equal(release.rows,true);
    assert.equal(release.scroll,drag.scroll,'do not jump the document to inbox scroll before the release has painted');
