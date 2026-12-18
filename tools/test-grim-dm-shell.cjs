@@ -65,6 +65,7 @@ async function run(browser,url,colorScheme){
   await pinned.tap();
   const head=p.locator('#chat.dmx-grim .dmx-head.dmx-solo-head');
   const text=p.locator('#chat.dmx-grim .chat-inputbar textarea');
+  assert.equal(await text.getAttribute("placeholder"),"Message grim","grim is lowercase in the message bar");
   await head.getByText('grim',{exact:true}).waitFor();
   assert.equal(await p.locator('dialog.grim-dm-dialog').count(),0,'Grim uses the regular DM view');
   assert.equal(await p.evaluate(()=>MPDM.target()),null,'AI thread is never a real message target');
