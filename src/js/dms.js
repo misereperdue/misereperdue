@@ -642,12 +642,12 @@
   }
   function captureChatTile(row) {
     if (!row?.isConnected || !row.matches(".dmx-row") || !canMoveChat()) return null;
-    var visual = row.querySelector(".dmx-pinned-avatar") || row;
+    var pin = row.querySelector(".dmx-pinned-avatar"), visual = pin || row;
     var rect = visual.getBoundingClientRect();
     if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= innerHeight) return null;
     var skin = getComputedStyle(visual), label = row.querySelector(".dmx-pinned-title,.dmx-row-m b");
     var identity = null;
-    if (label?.textContent) {
+    if (!pin && label?.textContent) {
       var style = getComputedStyle(label);
       identity={text:label.textContent,rect:label.getBoundingClientRect(),font:style.font,fontSize:parseFloat(style.fontSize),letterSpacing:style.letterSpacing,color:style.color};
     }
@@ -656,7 +656,7 @@
     }).slice(0,3).map(function (img) {
       return {user:img.dataset.u,src:img.currentSrc || img.src,rect:img.getBoundingClientRect()};
     });
-    return {rect:rect,identity:identity,background:skin.backgroundColor,gradient:skin.backgroundImage,avatars:avatars,
+    return {rect:rect,pin:!!pin,identity:identity,background:skin.backgroundColor,gradient:skin.backgroundImage,avatars:avatars,
       radius:Math.min(rect.height/2,parseFloat(skin.borderTopLeftRadius)||0)};
   }
   function morphChatTile(snapshot, head) {
@@ -665,13 +665,16 @@
     if (!to.width || !to.height) return null;
     var title = head.querySelector(".dmx-head-t b"), targetTitle = title?.getBoundingClientRect();
     var targetSize = title && parseFloat(getComputedStyle(title).fontSize);
-    var targetFaces = head.querySelectorAll(".dmx-head-avatars img.dmx-av");
+    var avatarSlot = head.querySelector(".dmx-head-avatars");
+    var targetFaces = avatarSlot?.querySelectorAll("img.dmx-av") || [];
+    var pinSpot = snapshot.pin && avatarSlot?.getBoundingClientRect();
+    if (snapshot.pin && !pinSpot?.width) return null;
     var surface = getComputedStyle(head).getPropertyValue("--chat-frost-hi").trim() || "var(--fill)";
     var layer = document.createElement("div"), shell = document.createElement("div");
     layer.setAttribute("aria-hidden","true");
     layer.inert = true;
     layer.style.cssText = "position:fixed;inset:0;z-index:48;pointer-events:none;overflow:hidden";
-    shell.className = "dmx-open-proxy";
+    shell.className = snapshot.pin ? "dmx-open-pin-frame" : "dmx-open-proxy";
     function place(node,r,extra) {
       Object.assign(node.style,{position:"absolute",width:r.width+"px",height:r.height+"px",left:r.left+"px",top:r.top+"px",
         transformOrigin:"0 0"},extra);
@@ -680,7 +683,7 @@
     // A single lightweight surface, name and matching loaded avatars. No old
     // preview message, duplicate controls, canvas, blur, or animated layout.
     var ink = snapshot.background;
-    place(shell,from,{background:ink && ink!=="transparent" && ink!=="rgba(0, 0, 0, 0)" ? ink : surface,
+    if (!snapshot.pin) place(shell,from,{background:ink && ink!=="transparent" && ink!=="rgba(0, 0, 0, 0)" ? ink : surface,
       backgroundImage:snapshot.gradient,borderRadius:snapshot.radius+"px",boxShadow:"inset 0 0 0 1px var(--hairline)"});
     var label, faces=[];
     if (snapshot.identity && targetTitle?.height) {
@@ -697,13 +700,16 @@
       var bounds=dest?.getBoundingClientRect();
       if(!bounds?.width || !avatar.rect.width)return;
       var img=document.createElement("img"); img.src=avatar.src; img.alt=""; img.draggable=false;
+      if (snapshot.pin) img.dataset.u=avatar.user;
       place(img,avatar.rect,{borderRadius:"50%",objectFit:"cover"});
       faces.push({node:img,from:avatar.rect,to:bounds});
     });
+    if (snapshot.pin) place(shell,from,faces.length===1 && targetFaces.length===1 ? {} : {background:ink});
+    if (snapshot.pin && (faces.length!==1 || targetFaces.length!==1)) layer.prepend(shell);
     document.body.append(layer);
     var effects=[], motion, early, watchdog, stopped=false, resolve;
     var settled=new Promise(function(done){resolve=done;});
-    var duration=352, seat=.81, landed=.985;
+    var duration=snapshot.pin?324:352, seat=.81, landed=.985;
     var curve="cubic-bezier(.24,.12,.27,1)", blend="cubic-bezier(.3,0,.7,1)";
     function stop() {
       if(stopped)return;
@@ -726,17 +732,51 @@
       effects.push(anim);
       return anim;
     }
+    function pinTravel(node,a,b,isFrame) {
+      // The circular contact lifts, arcs in, and shrinks to the real avatar.
+      // The wide pill appears behind it independently, not by stretching the contact.
+      var dx=b.left+b.width/2-a.left-a.width/2, dy=b.top+b.height/2-a.top-a.height/2;
+      var steer=Math.max(-20,Math.min(20,dx*.18)) || (dx>=0?8:-8);
+      var scale=b.width/a.width;
+      node.style.transformOrigin="center";
+      function pose(x,y,s) {return "translate3d("+x+"px,"+y+"px,0) scale("+s+")";}
+      var anim=node.animate([
+        {transform:pose(0,0,1),opacity:1,offset:0,easing:"cubic-bezier(.25,.48,.38,1)"},
+        {transform:pose(dx*.57-steer,dy*.7-8,1+(scale-1)*.72),opacity:1,offset:.42,easing:"cubic-bezier(.18,.68,.3,1)"},
+        {transform:pose(dx,dy,scale),opacity:isFrame ? .25 : 1,offset:.8,easing:blend},
+        {transform:pose(dx,dy,scale),opacity:0,offset:1}
+      ],{duration:duration,fill:"both"});
+      anim.id=isFrame?"dm-chat-pin-ring":"dm-chat-pin-face";
+      effects.push(anim);
+      return anim;
+    }
     try {
-      motion=travel(shell,from,to,to.width/from.width,to.height/from.height);
-      motion.id="dm-chat-tile-morph";
-      if(label) {
-        var scale=targetSize/snapshot.identity.fontSize || 1;
-        travel(label,snapshot.identity.rect,targetTitle,scale,scale);
+      if (snapshot.pin) {
+        var size=pinSpot.height;
+        motion=pinTravel(shell,from,{left:pinSpot.left+(pinSpot.width-size)/2,top:pinSpot.top,width:size,height:size},true);
+        faces.forEach(function(f){pinTravel(f.node,f.from,f.to,false);});
+        var pill=head.animate([
+          {opacity:0,translate:"0 5px",offset:0},
+          {opacity:0,translate:"0 5px",offset:.24,easing:"cubic-bezier(.2,.74,.26,1)"},
+          {opacity:1,translate:"0 0",offset:.76},
+          {opacity:1,translate:"0 0",offset:1}
+        ],{duration:duration,fill:"both"});
+        pill.id="dm-chat-pin-handoff"; effects.push(pill);
+        if(faces.length) effects.push(avatarSlot.animate([
+          {opacity:0,offset:0},{opacity:0,offset:.8,easing:blend},{opacity:1,offset:1}
+        ],{duration:duration,fill:"both"}));
+      } else {
+        motion=travel(shell,from,to,to.width/from.width,to.height/from.height);
+        motion.id="dm-chat-tile-morph";
+        if(label) {
+          var scale=targetSize/snapshot.identity.fontSize || 1;
+          travel(label,snapshot.identity.rect,targetTitle,scale,scale);
+        }
+        faces.forEach(function (f) { travel(f.node,f.from,f.to,f.to.width/f.from.width,f.to.height/f.from.height); });
+        var reveal=head.animate([{opacity:0,offset:0},{opacity:0,offset:seat,easing:blend},{opacity:1,offset:1}],
+          {duration:duration,fill:"both"});
+        reveal.id="dm-chat-pill-handoff"; effects.push(reveal);
       }
-      faces.forEach(function (f) { travel(f.node,f.from,f.to,f.to.width/f.from.width,f.to.height/f.from.height); });
-      var reveal=head.animate([{opacity:0,offset:0},{opacity:0,offset:seat,easing:blend},{opacity:1,offset:1}],
-        {duration:duration,fill:"both"});
-      reveal.id="dm-chat-pill-handoff"; effects.push(reveal);
     } catch (_) { stop();return null; }
     chatMotions.add(stop);
     motion.onfinish=motion.oncancel=stop;
