@@ -257,7 +257,7 @@ async function exam(browser, base, theme, width){
     if(process.env.MP_TEST_ARTIFACTS)await card.screenshot({path:path.join(process.env.MP_TEST_ARTIFACTS,engine+'-'+theme+'-image.png')});
     await submit('Show me a picture of an unsafe host');
     await p.getByText('Picture result for this request.',{exact:true}).nth(1).waitFor();
-    assert.equal(await p.locator('.grim-dm-image-card').count(),1);
+    assert.equal(await p.locator('.grim-dm-row .grim-dm-image-card').count(),1);
     assert.ok(!imageRequests.includes(visualBad.url));
     await submit('Show me a picture with a missing thumbnail');
     await p.locator('.grim-dm-image-card img[alt="Unavailable picture"]',{}).evaluate(el=>el.loading='eager');
@@ -267,7 +267,7 @@ async function exam(browser, base, theme, width){
     await p.reload();
     await p.locator(open).tap();
     await card.waitFor();
-    await p.locator('.grim-dm-image-card').last().scrollIntoViewIfNeeded();
+    await p.locator('.grim-dm-row .grim-dm-image-card').last().scrollIntoViewIfNeeded();
     await p.locator('.grim-dm-image-fallback:not([hidden])').waitFor();
    }else{
     const typing=p.locator('.chat-typing-msg[aria-label="@grim is typing"]');
