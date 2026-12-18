@@ -14545,3 +14545,16 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 #forum.mp-globe-flight :is(.gl-nav .fd-tabs,.gl-search,.fd-compose.fd-cpill,.fd-acts,.fd-ph-play,.fd-ph-snd,.fd-ph-exp,.fd-ph-brands .fd-brand){
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important
 }
+/* Chat-only swipe actions. Globe post reactions are separate. */
+.chat-actions-anchor{position:relative}
+.chat-message-actions{display:flex;position:absolute;align-items:center;gap:6px;z-index:2;translate:6px -50%;opacity:0;pointer-events:none;transition:translate 180ms var(--ease),opacity 150ms var(--ease)}
+.chat-actions-drag>.chat-message-actions{translate:calc(6px - 6px * var(--chat-action-progress,0)) -50%;opacity:var(--chat-action-progress,0);transition:none}
+.chat-actions-open>.chat-message-actions{translate:0 -50%;opacity:1;pointer-events:auto}
+.chat-message-actions>.mp-cd-box{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background-color:var(--bg);color:var(--ink);cursor:pointer;transition:scale 150ms var(--ease)}
+.chat-message-actions button svg{width:19px;height:19px}
+.chat-message-actions button:active{scale:.91}
+.chat-message-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chat-action-surface{translate:0;transition:translate 200ms var(--ease)}
+.chat-actions-drag .chat-action-surface{translate:calc(var(--chat-action-x,0px) * var(--chat-action-progress,0)) 0;transition:none}
+.chat-actions-open .chat-action-surface{translate:var(--chat-action-x,0px) 0}
+@media(prefers-reduced-motion:reduce){.chat-message-actions,.chat-message-actions>.mp-cd-box,.chat-action-surface{transition:none}}

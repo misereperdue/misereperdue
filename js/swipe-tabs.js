@@ -252,6 +252,7 @@
   function move(e) {
     var st = active;
     if (!st || e._mpPageMove) return;
+    if (e._mpMessageSwipe) { cancel(); return; }
     e._mpPageMove = true;
     var t = e.touches[0];
     // The live route is checked once per animation frame and again on release.
@@ -282,6 +283,7 @@
   }
   function end(e) {
     var st = active;
+    if (st && e._mpMessageSwipe) { cancel(); return; }
     if (!st || !Array.from(e.changedTouches).some(function (t) { return t.identifier === st.id; })) return;
     detach(st); active = null;
     var dir = st.dx < 0 ? 1 : -1, target = destination(st, dir);

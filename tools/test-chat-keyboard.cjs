@@ -52,60 +52,17 @@ if(whileTyping){
  await input.fill('Keep this unsent draft');
  await bubble.waitFor();
  const focus=()=>input.evaluate(el=>document.activeElement===el);
- const toolbar=p.getByRole('toolbar',{name:'Message actions'});
- async function hold(){
-  const rect=await bubble.boundingBox();
-  const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
-  await bubble.evaluate((el,point)=>{
-   const event=new Event('touchstart',{bubbles:true,cancelable:true});
-   Object.defineProperty(event,'touches',{value:[{clientX:point.x,clientY:point.y}]});
-   Object.defineProperty(event,'changedTouches',{value:event.touches});
+ const toolbar=p.getByRole('group',{name:'Message actions'});
+ await bubble.evaluate(el=>{
+  const r=el.getBoundingClientRect(),x=r.left+r.width*.8,y=r.top+r.height/2;
+  for(const [phase,dx] of [['touchstart',0],['touchmove',-20],['touchmove',-60],['touchend',-60]]){
+   const point={identifier:1,clientX:x+dx,clientY:y},event=new Event(phase,{bubbles:true,cancelable:true});
+   Object.defineProperties(event,{touches:{value:phase==='touchend'?[]:[point]},changedTouches:{value:[point]}});
    el.dispatchEvent(event);
-  },{x,y});
-  await toolbar.waitFor({timeout:1800});
-  await bubble.evaluate(el=>{
-   const event=new Event('touchend',{bubbles:true,cancelable:true});
-   Object.defineProperties(event,{touches:{value:[]},changedTouches:{value:[{clientX:0,clientY:0}]}});
-   el.dispatchEvent(event);
-  });
-  assert.ok(await focus(),'holding a message does not blur the draft');
- }
- await hold();
- // Safari can report another keyboard viewport frame after the pill opens.
- await p.evaluate(({height,offset})=>window.__kb(height,offset),{height:mode==='ios26'?407:480,offset:mode==='ios26'?355:0});
- await p.waitForTimeout(200);
- assert.ok(await toolbar.isVisible(),'the open reaction pill survives a keyboard viewport update');
- const [actions,composer,header]=await Promise.all([toolbar.boundingBox(),p.locator('.chat-inputrow').boundingBox(),p.locator('.dmx-room-nav').boundingBox()]);
- assert.ok(actions.y>=header.y+header.height+4,'the reaction pill stays clear of the room header');
- assert.ok(actions.y+actions.height<=composer.y-4,'the reaction pill does not cover the composer');
- if(mode==='classic'){
-  // A transient viewport height must not reset the composer just because
-  // innerHeight and visualViewport.height temporarily agree.
-  await p.evaluate(()=>window.__reportedHeight(480));
-  await p.waitForTimeout(180);
-  const during=await read();
-  assert.ok(Math.abs(during.view-during.rowBot-6)<=2,
-   'the focused composer stays above the keyboard when layout metrics disagree: '+JSON.stringify(during));
-  assert.ok(await focus());
-  await p.evaluate(()=>window.__reportedHeight(null));
-  const yBefore=await toolbar.evaluate(el=>el.getBoundingClientRect().top);
-  await p.evaluate(()=>{
-   // Model a layout/visual fixed-origin disagreement without panning the CSS content.
-   document.querySelector('.chat-react-layer').style.top='24px';
-   window.__kb(480,0);
-  });
-  await p.waitForTimeout(180);
-  const yAfter=await toolbar.evaluate(el=>el.getBoundingClientRect().top);
-  assert.ok(Math.abs(yAfter-yBefore)<=2,'the reaction pill stays anchored when its fixed origin shifts: '+JSON.stringify({yBefore,yAfter}));
-  await p.evaluate(()=>{document.querySelector('.chat-react-layer').style.top='';window.__kb(480,0);});
- }
- if(process.env.MP_PICKER_SCREENSHOTS)await p.screenshot({path:process.env.MP_PICKER_SCREENSHOTS+'-'+mode+'.png'});
- await toolbar.getByRole('button',{name:/^React /}).first().tap();
- await toolbar.waitFor({state:'detached',timeout:3000});
- await bubble.locator('.chat-react-badge').waitFor({timeout:3000});
- assert.ok(await focus(),'choosing a reaction keeps the real composer focused');
- await p.waitForTimeout(250);
- await hold();
+  }
+ });
+ await toolbar.waitFor({timeout:1800});
+ assert.ok(await focus(),'swipe actions do not blur the draft');
  await toolbar.getByRole('button',{name:'Reply',exact:true}).tap();
  await p.locator('.chat-reply-tray').waitFor({timeout:3000});
  assert.ok(await focus(),'Reply does not blur the composer when already typing');
