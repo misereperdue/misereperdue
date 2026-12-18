@@ -35,8 +35,19 @@ async function run(reduced){
  assert.deepEqual(labels(),["Ask me a question"]);
  panel.click({target:{closest:()=>p.children[0].children[0]}});
  assert.deepEqual(labels(),["Ask me a question","What’s Misery?"],"user prompt follows the greeting");
- if(!reduced) assert.equal(m.children[0].animation.frames[1].opacity,0,"whole greeting exits");
- await advance(180);
+ if(!reduced){
+  await advance(245);
+  const exit=m.children[0].animation;
+  assert.equal(m.children[0].className,"mp-ap-retiring");
+  assert.equal(exit.id,"mp-ap-turn-exit");
+  assert.equal(exit.frames[1].opacity,0,"whole greeting exits");
+  assert.equal(m.animation.frames[1].rowGap,"0px","no final jump from the parent grid gap");
+  assert.equal(exit.frames[1].height,"0px","old row space closes continuously");
+  assert.match(exit.frames[1].transform,/translateY\(calc\(-1/,"old turn climbs up and out");
+  await advance(440);
+  assert.deepEqual(labels(),["Ask me a question","What’s Misery?"],"rows persist through the exit transition");
+ }
+ await advance(605);
  assert.deepEqual(labels(),["What’s Misery?","*typing*"],"typing appears below user prompt");
  const typing=m.children.at(-1).querySelector(".mp-ap-bubble");assert.equal(typing.attrs["aria-label"],"Grim is typing");
  await advance(1530);
@@ -44,7 +55,7 @@ async function run(reduced){
  assert.equal(typing,m.children.at(-1).querySelector(".mp-ap-bubble"),"reply morph reuses fetched typing row");
  panel.click({target:{closest:()=>p.children[1].children[0]}});
  assert.equal(labels().at(-1),"What’s Globe?");
- await advance(1750);
+ await advance(2140);
  assert.deepEqual(labels(),["What’s Globe?","*typing*"]);
  await advance(3100);
  assert.equal(labels().length,2);assert.match(labels()[1],/^Globe is Misery/);
