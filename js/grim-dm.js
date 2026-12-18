@@ -28,7 +28,9 @@ SOFTWARE.
   const bearer = () => {try{return localStorage.getItem('chat_token')||''}catch{return ''}};
   const lane='grim:assistant';
   let ready=false, lookup=null, checkedAt=0, serial=0, tile, view, archive=[], session='';
-  const stamp=(extra='')=>'<span class="grim-dm-stamp '+extra+'" aria-hidden="true">'+teary.replaceAll('wf-askteary-', 'wf-grimdm-'+(++serial)+'-')+'</span>';
+  const stamp=(extra='',fillSlot=false)=>'<span class="grim-dm-stamp '+extra+'" aria-hidden="true">'+
+    (fillSlot?teary.replace('viewBox="0 0 128 128"','viewBox="4 4 120 120"'):teary)
+      .replaceAll('wf-askteary-', 'wf-grimdm-'+(++serial)+'-')+'</span>';
   function capability() {
     if(lookup || Date.now()-checkedAt<60000)return;
     checkedAt=Date.now();
@@ -72,7 +74,7 @@ SOFTWARE.
       }else{
         const avatar=document.createElement('span');
         avatar.className='chat-avatar-wrap grim-dm-message-avatar';
-        avatar.innerHTML=stamp();
+        avatar.innerHTML=stamp('',true);
         node.append(avatar,main);
       }
     }

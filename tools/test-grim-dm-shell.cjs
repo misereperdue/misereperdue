@@ -30,7 +30,8 @@ async function run(browser,url,colorScheme){
   });
   const p=await c.newPage();p.setDefaultTimeout(12000);
   await p.addInitScript(theme=>{
-   localStorage.setItem('chat_token','not-a-real-token');localStorage.setItem('mp_theme',theme);
+   localStorage.setItem('chat_token','not-a-real-token');
+   localStorage.setItem('mp-inbox-actions-v1:id:17',JSON.stringify({pins:['grim-fixture-real-dm']}));localStorage.setItem('mp_theme',theme);
    sessionStorage.setItem('mp-splash-shown','1');
    window.socketPackets=[];
    class Socket{constructor(){this.readyState=1}send(raw){socketPackets.push(JSON.parse(raw))}close(){}addEventListener(){}}
@@ -41,6 +42,11 @@ async function run(browser,url,colorScheme){
   await pinned.waitFor();
   const themeInk=colorScheme==='dark'?'rgb(169, 215, 245)':'rgb(10, 18, 48)';
   assert.equal(await pinned.locator('.grim-dm-stamp').evaluate(el=>getComputedStyle(el).color),themeInk,'inbox Grim matches the DM theme');
+  const pinContact=p.locator('.dmx-pinned-grid [data-open="'+thread.id+'"] .dmx-pinned-avatar');
+  await pinContact.waitFor();
+  const [pinGrim,otherPin]=await Promise.all([pinned.locator('.grim-dm-stamp svg').boundingBox(),pinContact.boundingBox()]);
+  assert.ok(Math.abs(pinGrim.y+pinGrim.height/2-otherPin.y-otherPin.height/2)<1,'Grim and contact pins share the same visual centerline');
+
   await pinned.tap();
   const head=p.locator('#chat.dmx-grim .dmx-head.dmx-solo-head');
   const text=p.locator('#chat.dmx-grim .chat-inputbar textarea');
@@ -82,7 +88,10 @@ async function run(browser,url,colorScheme){
   reply();
   const answer=p.getByText('A private test reply.',{exact:true});await answer.waitFor();
   const receivedAvatar=p.locator('.grim-dm-message-avatar svg');
-  assert.ok((await receivedAvatar.boundingBox()).width>=26,'Grim’s message avatar is readable');
+  const ownAvatar=p.locator('.grim-dm-row.mine .chat-avatar-wrap');
+  const [sentSize,receivedSize]=await Promise.all([ownAvatar.boundingBox(),receivedAvatar.boundingBox()]);
+  for(const axis of ['width','height'])assert.ok(Math.abs(sentSize[axis]-receivedSize[axis])<.5,'Grim’s message avatar matches the sender’s '+axis);
+  assert.equal(await receivedAvatar.getAttribute('viewBox'),'4 4 120 120','transparent margins are not part of the visible icon size');
   await dots.waitFor({state:'detached'});
   await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.dmx-grim .grim-dm-header-avatar [data-ap-thinking-face]')).opacity)<.1);
   assert.deepEqual(sends,[{message:'A private question.'}]);
