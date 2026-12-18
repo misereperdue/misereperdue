@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>Latest Powers in Chat · MISÈRE PERDUE preview</title>
-<script src="./activity.js?v=3"></script>
+<title>Chat activity · MISÈRE PERDUE preview · MISÈRE PERDUE preview</title>
+<script src="./activity.js?v=4"></script>
 <link rel="stylesheet" href="/css/site.css?v=1508">
 <script src="/js/rain.js?v=29" defer></script>
 <style>
@@ -21,6 +21,17 @@
   .power-stack img{position:absolute;display:block;object-fit:contain;filter:drop-shadow(0 1px 2px #0a12304d)}
   .power-stack .previous{right:0;top:2px;width:26px;height:26px}
   .power-stack .latest{left:0;bottom:0;width:32px;height:32px}
+  .power-stack,.fm-face{grid-area:1/1;transition:opacity 200ms ease,transform 280ms cubic-bezier(.22,.61,.36,1);pointer-events:none}
+  .fm-face{display:grid;justify-items:center;align-content:center;gap:2px;color:var(--accent);opacity:0;transform:translateY(4px) scale(.9)}
+  .fm-face svg{width:21px;height:21px;display:block}
+  .fm-live-label{font:800 8px/1 var(--font);letter-spacing:.07em}
+  .activity-bubble[data-fm="true"] .power-stack{opacity:0;transform:translateY(-4px) scale(.94)}
+  .activity-bubble[data-fm="true"] .fm-face{opacity:1;transform:none}
+  .activity-unread{position:absolute;right:6px;top:6px;width:9px;height:9px;border:2px solid var(--bg);border-radius:50%;background:var(--danger);opacity:0;transform:scale(.65);transition:opacity 180ms ease,transform 260ms cubic-bezier(.2,.85,.35,1.2)}
+  .activity-bubble[data-unread="true"] .activity-unread{opacity:1;transform:none}
+  .preview-states{display:flex;gap:6px;margin-top:8px}
+  .preview-tools .preview-states button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+  @media(prefers-reduced-motion:reduce){.power-stack,.fm-face,.activity-unread{transition:none}}
   .preview-tools button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   @media(prefers-reduced-motion:no-preference){
     .power-stack .previous{animation:power-stack-in 300ms cubic-bezier(.22,.61,.36,1) both}
@@ -43,7 +54,7 @@
   <section class="panel on" id="journal" aria-label="Example direct message">
     <div class="chat dmx-on dmx-thread" id="chat">
       <div class="dmx-pane">
-        <div class="activity-rail" aria-label="Chat info bar with latest Powers">
+        <div class="activity-rail" aria-label="Chat info bar with activity bubble">
           <div class="dmx-head dmx-solo-head">
             <div class="dmx-head-row">
               <button type="button" tabindex="-1" inert class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 18.5 8.5 12 15 5.5"/></svg></button>
@@ -56,11 +67,13 @@
               <button type="button" tabindex="-1" inert class="dmx-ib dmx-notify fd-thbell" aria-label="Chat notifications"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" data-hi="wiggle"><path d="M15.5 18C15.5 19.933 13.933 21.5 12 21.5C10.067 21.5 8.5 19.933 8.5 18"/><path d="M19.2311 18H4.76887C3.79195 18 3 17.208 3 16.2311C3 15.762 3.18636 15.3121 3.51809 14.9803L4.12132 14.3771C4.68393 13.8145 5 13.0514 5 12.2558V9.5C5 5.63401 8.13401 2.5 12 2.5C15.866 2.5 19 5.634 19 9.5V12.2558C19 13.0514 19.3161 13.8145 19.8787 14.3771L20.4819 14.9803C20.8136 15.3121 21 15.762 21 16.2311C21 17.208 20.208 18 19.2311 18Z"/></svg></button>
             </div>
           </div>
-          <div class="dmx-sheet activity-bubble" id="activity-bubble" role="img" aria-label="Latest Powers: Sphere, then Glow">
+          <div class="dmx-sheet activity-bubble" id="activity-bubble" role="img" aria-label="Latest Powers: Sphere, then Glow" data-fm="false" data-unread="false">
             <span class="power-stack" aria-hidden="true">
               <img class="previous" src="/img/powers/badges/glow.svg" width="26" height="26" alt="">
               <img class="latest" src="/img/powers/badges/sphere.svg" width="32" height="32" alt="">
             </span>
+            <span class="fm-face" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="14" r="6"/><circle cx="12" cy="14" r="1.65" fill="currentColor" stroke="none"/><path d="M12 8V4.6"/><path d="M9.15 3.85a6.4 6.4 0 0 1 5.7 0"/><path d="M7.1 2.25a9.5 9.5 0 0 1 9.8 0"/></svg><span class="fm-live-label">LIVE</span></span>
+            <span class="activity-unread" aria-hidden="true"></span>
           </div>
         </div>
       </div>
@@ -87,7 +100,11 @@
   </section>
 </main>
 <section class="dmx-sheet preview-tools" aria-label="Preview controls">
-  <div class="caption"><span>PREVIEW · LATEST POWERS</span><button class="mp-cd-box" id="demo-theme" type="button">Light mode</button></div>
+  <div class="caption"><span>PREVIEW · CHAT ACTIVITY</span><button class="mp-cd-box" id="demo-theme" type="button">Light mode</button></div>
+  <div class="preview-states" role="group" aria-label="Sample activity">
+    <button class="mp-cd-box" id="demo-fm" type="button" aria-pressed="false">FM live</button>
+    <button class="mp-cd-box" id="demo-unread" type="button" aria-pressed="false">Unread notification</button>
+  </div>
   <p>Sample Powers: Sphere and Glow</p>
 </section>
 </body>
