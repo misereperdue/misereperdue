@@ -29,3 +29,6 @@
 /* Center one compact icon in grim’s pinned action tray without reducing the tap target. */
 .grim-dm-shell .dmx-actions-tray>button{flex:1}
 .grim-dm-shell .dmx-actions-tray .dmx-action-puck{width:36px}
+
+/* The assistant badge belongs to the reply author line, not the stamp. */
+.chat-msg[data-grim-reply] .chat-msg-head > .chat-badge-robot{position:static;flex:0 0 13px;align-self:center;margin-inline-start:-4px;filter:none}
