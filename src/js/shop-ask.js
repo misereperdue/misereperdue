@@ -59,8 +59,8 @@ SOFTWARE.
   const tail='<svg class="mp-ap-tail" viewBox="0 0 22 22" aria-hidden="true"><path d="M0 0h21.5c-.5 4-2.3 7.4-5.5 10.2-3.2 2.8-3.3 6.3-.5 9.3 1.5 1.7.9 2.8-1 2.1-3.5-1.3-6.1-3.3-9.3-4.9C3.8 16.2 2.5 16 0 16Z"/></svg>';
   const panel=document.createElement('section');
   panel.id='mp-shop-ask';
-  panel.setAttribute('aria-labelledby','mp-ap-title');
-  panel.innerHTML='<div class="mp-ap-surface mp-cd-box"><header class="mp-ap-heading"><span class="mp-ap-face" aria-hidden="true"></span><h2 id="mp-ap-title">Ask Misery</h2></header><div class="mp-ap-chat"><div class="mp-ap-messages" role="log" aria-label="Conversation" aria-live="polite"></div><div class="mp-ap-prompts" aria-label="Questions"></div></div></div>';
+  panel.setAttribute('aria-label','Ask Misery');
+  panel.innerHTML='<div class="mp-ap-surface mp-cd-box"><div class="mp-ap-chat"><div class="mp-ap-messages" role="log" aria-label="Conversation" aria-live="polite"></div><div class="mp-ap-prompts" aria-label="Questions"></div></div></div>';
   const surface=panel.querySelector('.mp-ap-surface');
   const messages=panel.querySelector('.mp-ap-messages');
   const prompts=panel.querySelector('.mp-ap-prompts');
@@ -69,7 +69,6 @@ SOFTWARE.
     target.innerHTML=teary.replaceAll('wf-askteary-', 'wf-askteary-'+(++serial)+'-');
     return target;
   }
-  face(panel.querySelector('.mp-ap-heading .mp-ap-face'));
   function makeRow(kind, text) {
     const row=document.createElement('div');
     row.className='mp-ap-row mp-ap-row--'+kind;
@@ -79,17 +78,36 @@ SOFTWARE.
     }
     const bubble=document.createElement('span');
     bubble.className='mp-ap-bubble';
-    if(text===null){
-      bubble.classList.add('mp-ap-typing');
-      bubble.setAttribute('aria-label','Misery is typing');
-      bubble.setAttribute('role','status');
-      bubble.innerHTML='<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>';
-    } else {
-      bubble.textContent=text;
-      bubble.insertAdjacentHTML('beforeend',tail);
-    }
+    paintBubble(bubble,text);
     row.append(bubble);
     return row;
+  }
+  function paintBubble(bubble,text) {
+    const thinking=text===null;
+    bubble.classList.toggle('mp-ap-typing',thinking);
+    if(thinking){
+      bubble.setAttribute('role','status');
+      bubble.setAttribute('aria-label','Misery is typing');
+    }else{
+      bubble.removeAttribute('role');
+      bubble.removeAttribute('aria-label');
+    }
+    const content=document.createElement('span');
+    content.className=thinking?'mp-ap-content mp-ap-dot-row':'mp-ap-content';
+    if(thinking)content.innerHTML='<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>';
+    else content.textContent=text;
+    bubble.replaceChildren(content);
+    if(!thinking)bubble.insertAdjacentHTML('beforeend',tail);
+  }
+  function morphReply(bubble,text) {
+    const start=bubble.getBoundingClientRect();
+    bubble.getAnimations?.().filter(a=>a.id==='mp-ap-morph').forEach(a=>a.cancel());
+    paintBubble(bubble,text);
+    const end=bubble.getBoundingClientRect();
+    if(motion.matches||!bubble.animate)return;
+    const sizing=bubble.animate([{width:start.width+'px',height:start.height+'px'},{width:end.width+'px',height:end.height+'px'}],{duration:250,easing:'cubic-bezier(.22,.72,.24,1)'});
+    sizing.id='mp-ap-morph';
+    bubble.firstElementChild.animate([{opacity:0},{opacity:0,offset:.32},{opacity:1}],{duration:250,easing:'ease-out'});
   }
   function update(fn) {
     const old=surface.getBoundingClientRect().height;
@@ -125,16 +143,25 @@ SOFTWARE.
       answer=readVIP(bearer,vipRequest);
     }
     prompts.querySelectorAll('button').forEach(b=>b.setAttribute('aria-disabled','true'));
-    update(()=>messages.replaceChildren(makeRow('sent',questions[key][0])));
-    const typing=makeRow('received',null);
-    typingTimer=setTimeout(()=>{surface.dataset.apThinking='true';update(()=>messages.append(typing))},180);
+    const reply=messages.querySelector('.mp-ap-row--received .mp-ap-bubble');
+    if(!reply)return;
+    update(()=>{
+      messages.querySelector('.mp-ap-row--sent')?.remove();
+      messages.prepend(makeRow('sent',questions[key][0]));
+    });
+    if(!motion.matches&&reply.firstElementChild?.animate)
+      reply.firstElementChild.animate([{opacity:1},{opacity:0}],{duration:130,easing:'ease-in',fill:'forwards'});
+    typingTimer=setTimeout(()=>{
+      surface.dataset.apThinking='true';
+      update(()=>morphReply(reply,null));
+    },motion.matches?0:130);
     answerTimer=setTimeout(async()=>{
       const value=await answer;
       if(turn!==generation)return;
       pending=false;vipRequest=null;delete surface.dataset.apThinking;
       if(key==='vip'&&(mode!=='in'||bearer!==token())){
         update(()=>messages.replaceChildren(makeRow('received','Ask me a question')));
-      }else update(()=>typing.replaceWith(makeRow('received',value)));
+      }else update(()=>morphReply(reply,value));
       prompts.querySelectorAll('[aria-disabled]').forEach(b=>b.removeAttribute('aria-disabled'));
     },1470);
   }
