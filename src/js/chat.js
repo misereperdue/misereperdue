@@ -7016,7 +7016,7 @@
           Ue.splice(n, 1);
           break;
         }
-      (e.user && !e.threadId && !e.private && !e.to && Ge[e.user] && (delete Ge[e.user], nt()),
+      (e.user && (e.threadId||"room")===mpTypingLane && !e.private && !e.to && Ge[e.user] && (delete Ge[e.user], nt()),
         !e.threadId && e.ts && e.ts > m && 0 !== String(e.id).indexOf("opt-") && (m = e.ts));
       var a = window.__chatBatchRoot || Le();
       if (a) {
@@ -7136,7 +7136,7 @@
           !window.__chatBatchLoading && mpClampMsg(o),
           !t && !window.__chatBatchLoading && r)
         ) {
-          var lane = e.threadId ? '.chat-msg[data-dm="' + CSS.escape(e.threadId) + '"]' : ".chat-msg:not(.chat-typing-msg):not([data-dm])";
+          var lane = e.threadId ? '.chat-msg[data-dm="' + CSS.escape(e.threadId) + '"][data-id]' : ".chat-msg:not(.chat-typing-msg):not([data-dm])";
           for (var P = a.querySelectorAll(lane); P.length > 100;) {
             var I = P[0],
               q = I.getAttribute("data-id");
@@ -7326,7 +7326,7 @@
   function mpIngestDM(id, list, snapshot) {
     var bx = Le();
     if(!bx)return;
-    var base='.chat-msg[data-dm="' + CSS.escape(id) + '"]';
+    var base='.chat-msg[data-dm="' + CSS.escape(id) + '"][data-id]';
     var current = Array.from(bx.querySelectorAll(base));
     var known = new Set(current.map(function (node) { return node.dataset.id; }));
     var sorted = (list || []).filter(function (m) { return m?.id && !m.deleted && !mpDeletedChatIds.has(String(m.id)); }).sort(function (x,y) { return (x.ts||0)-(y.ts||0); });
@@ -7604,6 +7604,17 @@
   // Match the Worker's 10/minute socket budget. Refresh before expiry
   // without exhausting the budget and disappearing during a long draft.
   const mpTypingInterval=6100, mpTypingLifetime=7400;
+  let mpTypingLane=null, mpTypingCapSocket=null;
+  function mpCurrentTypingLane() {
+    if(!s||document.hidden||mpPM.to||!c.closest("#journal.on"))return null;
+    if(c.classList.contains("dmx-room"))return "room";
+    return c.classList.contains("dmx-thread")?window.MPDM?.target()||null:null;
+  }
+  function mpSwitchTypingLane() {
+    const lane=mpCurrentTypingLane();
+    if(lane===mpTypingLane)return;
+    mpTypingLane=lane;Ge=Object.create(null);clearTimeout(Ye);nt();
+  }
   function tt() {
     clearTimeout(Ye);
     const now=Date.now();
@@ -7621,10 +7632,10 @@
     if (e) {
       // Don't let a typing row push the next arrival off the live edge.
       var root = mpChatScrollRoot();
-      var pinned = !window.__chatBatchLoading && c.closest("#journal.on") && !c.classList.contains("dmx-on") && Te() && Se();
+      var pinned = !window.__chatBatchLoading && c.closest("#journal.on") && !!mpCurrentTypingLane() && Te() && Se();
       var oldHeight = pinned ? root.scrollHeight : 0;
-      const inRoom=c.classList.contains("dmx-room")&&!mpPM.to&&c.closest("#journal.on");
-      const names=inRoom?Object.keys(Ge).filter(name=>!window.mpHide?.is?.(name)).slice(0,3):[];
+      const lane=mpCurrentTypingLane();
+      const names=lane&&lane===mpTypingLane?Object.keys(Ge).filter(name=>!window.mpHide?.is?.(name)).slice(0,3):[];
       const rendered=Array.from(e.querySelectorAll(".chat-typing-msg"));
       if(rendered.length===names.length&&rendered.every((row,i)=>row.dataset.user===names[i]))return;
       rendered.forEach(row=>row.remove());
@@ -7634,6 +7645,7 @@
           var n = document.createElement("div");
           ((n.className = "chat-msg chat-typing-msg"), n.setAttribute("data-user", t));
           n.setAttribute("role","status");n.setAttribute("aria-label","@"+t+" is typing");
+          if(lane!=="room")n.dataset.dm=lane;
           var a = Je[t.toLowerCase()],
             r = J(t, a && a.avatar, null, a ? a.imgV : void 0),
             o = _({ user: t });
@@ -7656,16 +7668,19 @@
   }
   let mpTypingSocket=null, mpTypingSentAt=-Infinity;
   function rt(event) {
-    if(mpPM.to||!c.classList.contains("dmx-room")||!c.closest("#journal.on")||
-       document.hidden||!event?.target?.value?.trim()||!s||!p||p.readyState!==1)return;
+    const lane=mpCurrentTypingLane();
+    if(!lane||!event?.target?.value?.trim()||!p||p.readyState!==1||
+       (lane!=="room"&&p!==mpTypingCapSocket))return;
     const now=Date.now();
     if(p===mpTypingSocket&&now-mpTypingSentAt<mpTypingInterval)return;
     try {
-      p.send(JSON.stringify({t:"typing"}));
+      p.send(JSON.stringify(lane==="room"?{t:"typing"}:{t:"dm_typing",threadId:lane}));
       mpTypingSocket=p;mpTypingSentAt=now;
     } catch (_) {}
   }
-  document.addEventListener("mp-chat-view-change",()=>queueMicrotask(nt));
+  document.addEventListener("mp-chat-view-change",()=>queueMicrotask(mpSwitchTypingLane));
+  document.addEventListener("mp-chat-composer-leaving",()=>queueMicrotask(mpSwitchTypingLane));
+  document.addEventListener("visibilitychange",mpSwitchTypingLane);
   window.addEventListener("mp-hidden-change",nt);
   function ot() {
     ((v = !1),
@@ -7712,7 +7727,7 @@
           } catch (e) {
             return;
           }
-          if (t && t.t && /^dm_/.test(t.t)) {
+          if (t && t.t && t.t!=="dm_typing" && /^dm_/.test(t.t)) {
             if(!t.m?.deleted)document.dispatchEvent(new CustomEvent("mp-dm", { detail: t }));
             /* DM messages draw through the normal Chat path (reactions, powers, media); dms.js filters the list */
             if ("dm_msg" !== t.t || !t.m || window.MPDM?.isRevoked?.(t.threadId)) return;
@@ -7728,6 +7743,7 @@
                 t.pw && mpPwMerge(t.pw, !0),
                 t.caps && t.caps.private && mpPMEnable(),
                 t.caps?.chatReply && (mpChatReplyEnabled = true),
+                (mpTypingCapSocket=t.caps?.dmTyping===1?p:null),
                 Array.isArray(t.messages) && (mpIngestHistory(t.messages), mpInitialHistoryDone(d)),
                 followHello && Ne(!0),
                 window.MPFM && MPFM.setMe(s), mpStatusEmit());
@@ -7851,7 +7867,10 @@
               }
             } else if ("online" === t.t && "number" == typeof t.count) Xe(t.count);
             else if ("public_seen" === t.t) paintSeen(t);
-            else if ("typing" === t.t && t.user)
+            else if (("typing" === t.t || "dm_typing" === t.t) && t.user) {
+              const lane=mpCurrentTypingLane();
+              if(!lane||(t.t==="typing"?lane!=="room":p!==mpTypingCapSocket||lane!==t.threadId||window.MPDM?.isRevoked?.(lane)))return;
+              mpSwitchTypingLane();
               ((n = t.user),
                 (a = t.avatar),
                 (o = t.av),
@@ -7867,7 +7886,7 @@
                     }),
                   nt(),
                   tt()));
-            else if ("err" === t.t) {
+            } else if ("err" === t.t) {
               var g = String((t && (t.error || t.message)) || "Something went wrong.");
               // A correlated error belongs to that bubble, not a blocking global dialog.
               if(t.cid&&We[t.cid])We[t.cid].fail(g+" · Tap to retry");
@@ -7904,7 +7923,7 @@
               Ue=Ue.filter(function(msg){return msg&&msg.threadId;});
               Object.keys(De).forEach(function(key){if(!De[key]?.threadId){delete De[key];delete u[key];}});
               Object.keys(We).forEach(function(key){if(!We[key]?.lane){We[key].settle();delete We[key];}});
-              Ge=Object.create(null);clearTimeout(Ye);
+              if(mpTypingLane==="room"){Ge=Object.create(null);clearTimeout(Ye);}
               c.querySelectorAll(".chat-msg:not([data-dm])").forEach(function(row){row.remove();});
               qe();
             }
