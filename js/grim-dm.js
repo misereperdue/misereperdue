@@ -83,7 +83,7 @@ SOFTWARE.
       }else{
         const avatar=document.createElement('span');
         avatar.className='chat-avatar-wrap grim-dm-message-avatar';
-        avatar.innerHTML=stamp('',true);
+        avatar.innerHTML=stamp('chat-avatar-img',true);
         node.append(avatar,main);
       }
     }
@@ -168,7 +168,7 @@ SOFTWARE.
     if(view?.log===log && view.head===head)return;
     closeView();
     head.innerHTML='<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">'+back+'</button>'+
-      '<span class="dmx-head-avatars">'+stamp('grim-dm-header-avatar')+'</span>'+
+      '<span class="dmx-head-avatars">'+stamp('grim-dm-header-avatar',true)+'</span>'+
       '<span class="dmx-head-id"><span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">Grim</b></span></span>';
     view={root,head,log,request:null,history:null,rendered:new Map()};
     view.notice=row(log,'note',disclosure()).querySelector('.chat-text');
