@@ -96,9 +96,11 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
         const style=getComputedStyle(el), dot=getComputedStyle(el,"::before");
         return {centered:style.alignItems==="center"&&style.justifyContent==="center"&&style.flexWrap==="nowrap",
           dotWidth:dot.width,dotShrink:dot.flexShrink,
-          centerDelta:Math.abs(mid(el.querySelector(".dmx-pinned-name"))-mid(el.querySelector(".dmx-inbox-badge")))};
+          nameOffset:mid(el.querySelector(".dmx-pinned-name"))-mid(el),
+          badgeOffset:mid(el.querySelector(".dmx-inbox-badge"))-mid(el),
+          nameEllipsis:getComputedStyle(el.querySelector(".dmx-pinned-name")).textOverflow};
       });
-      assert.ok(line.centered&&line.dotWidth==="7px"&&line.dotShrink==="0"&&line.centerDelta<.5,"dot, name and glyph share one center line");
+      assert.ok(line.centered&&line.dotWidth==="7px"&&line.dotShrink==="0"&&Math.abs(line.nameOffset+1.5)<.25&&Math.abs(line.badgeOffset)<.25&&line.nameEllipsis==="ellipsis","the lowercase glyph is lifted without moving the badge or wrapping the row");
       const corner=await rowBadge.evaluate(el=>{
         const b=el.getBoundingClientRect(), a=el.closest(".dmx-inbox-portrait").querySelector("img").getBoundingClientRect();
         return {right:(b.left+b.width/2)>(a.left+a.width*.65),bottom:(b.top+b.height/2)>(a.top+a.height*.65),size:b.width};
