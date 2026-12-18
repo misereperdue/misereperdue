@@ -743,23 +743,35 @@
     }
   });
   var chatBackPending = false, finishPendingBack = null, inboxReturnMotion = null;
-  function stageInboxReturn() {
+  function stageInboxReturn(list) {
     var box=savedInbox, frame=savedInboxFrame;
     if(!box || box.isConnected || !frame || frame.viewport!==innerWidth ||
       document.documentElement.matches(".mp-kb,.mp-chat-keyboard-transit"))return null;
-    var r=frame.bounds, oldStyle=box.getAttribute("style"), oldPane=pane.style.display;
-    if (S.mode==="room") pane.style.display="contents"; // Keep Globe’s timeline height unchanged.
+    // WebKit can drop a frame when the incoming layer switches from fixed
+    // to normal flow as its animation is removed. Pin only the departing
+    // timeline. The inbox starts in its final layout with a visible base style.
+    var rect=list.getBoundingClientRect(), y=window.scrollY;
+    var x=parseFloat(list.style.translate)||0;
+    var previous=[];
+    function override(node,styles){
+      Object.keys(styles).forEach(function(key){
+        var old=node.style[key];
+        previous.push(function(){node.style[key]=old;});
+        node.style[key]=styles[key];
+      });
+    }
+    override(list,{position:"fixed",top:rect.top+"px",left:(rect.left-x)+"px",
+      width:rect.width+"px",boxSizing:"border-box",margin:"0",pointerEvents:"none"});
+    override(pane,{display:"block",paddingTop:"4px",minHeight:"calc(100dvh - var(--mpd-top,14px))"});
     box.inert=true;
     box.setAttribute("aria-hidden","true");
-    Object.assign(box.style,{position:"fixed",top:r.top+"px",left:r.left+"px",width:r.width+"px",
-      boxSizing:"border-box",margin:"0",zIndex:"45",pointerEvents:"none",opacity:"0",translate:"-16px 0px"});
     pane.appendChild(box);
+    window.scrollTo({top:inboxScroll,left:0,behavior:"instant"});
     return {node:box,restore:function(){
-      pane.style.display=oldPane;
+      previous.forEach(function(undo){undo();});
       box.inert=false;
       box.removeAttribute("aria-hidden");
-      if(oldStyle===null)box.removeAttribute("style");
-      else box.setAttribute("style",oldStyle);
+      if(!box.isConnected)window.scrollTo({top:y,left:0,behavior:"instant"});
     }};
   }
   function animateBackToInbox() {
@@ -768,7 +780,7 @@
     if (!canMoveChat() || !list?.animate || (S.mode !== "room" && !S.cur)) return false;
     cancelChatMotion();
     var epoch = threadEpoch, animations = [], timer, ended = false;
-    var stage=stageInboxReturn(), glide, duration=stage?340:168;
+    var stage=stageInboxReturn(list), glide, duration=stage?340:168;
     // Only the timeline travels. The real inbox begins its short glide on
     // release, before the chat disappears, and stays mounted at the swap.
     var x = Math.max(0, parseFloat(list.style.translate) || 0);
