@@ -40,21 +40,20 @@ async function run(browser,url,colorScheme){
   await p.goto(url+'/#chat',{waitUntil:'domcontentloaded'});
   const pinned=p.getByRole('button',{name:'grim, AI chat',exact:true});
   await pinned.waitFor();
-  const badge=pinned.locator(".dmx-pinned-title > .dmx-inbox-badge.mp-cd-box");
+  const badge=pinned.locator(".dmx-pinned-title > .dmx-inbox-badge");
   const dome=badge.locator("svg[data-bot-badge=dome]");
   await dome.waitFor({timeout:3000});
   const mark=await dome.evaluate(svg=>{
-    const shell=svg.closest(".mp-cd-box"), name=shell.previousElementSibling;
-    const reference=document.createElement("span");reference.className="mp-cd-box";document.body.append(reference);
-    const cs=getComputedStyle(shell),expected=getComputedStyle(reference);
+    const shell=svg.closest(".dmx-inbox-badge"), name=shell.previousElementSibling;
+    const cs=getComputedStyle(shell);
     const result={regularBadge:!!svg.closest(".chat-badge[aria-label='Bot badge']"),name:name.textContent,
-      shell:cs.backgroundColor===expected.backgroundColor&&cs.boxShadow===expected.boxShadow,
+      boxed:shell.classList.contains("mp-cd-box") || cs.boxShadow!=="none" || cs.backgroundColor!=="rgba(0, 0, 0, 0)",
       glyph:getComputedStyle(svg).color,accent:getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
       x:svg.getBoundingClientRect().width,
       eyes:svg.querySelectorAll("[data-dome-eye]").length};
-    reference.remove();return result;
+    return result;
   });
-  assert.deepEqual(mark,{regularBadge:true,name:"grim",shell:true,glyph:colorScheme==="dark"?"rgb(169, 215, 245)":"rgb(10, 18, 48)",accent:colorScheme==="dark"?"#a9d7f5":"#0a1230",x:14,eyes:2});
+  assert.deepEqual(mark,{regularBadge:true,name:"grim",boxed:false,glyph:colorScheme==="dark"?"rgb(169, 215, 245)":"rgb(10, 18, 48)",accent:colorScheme==="dark"?"#a9d7f5":"#0a1230",x:14,eyes:2});
   if(process.env.MP_SHOTS) {
     fs.mkdirSync(process.env.MP_SHOTS,{recursive:true});
     await pinned.screenshot({path:path.join(process.env.MP_SHOTS,"dome-"+colorScheme+".png")});
