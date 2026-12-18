@@ -182,6 +182,11 @@ async function run(browser,url,colorScheme){
   await p.getByRole('button',{name:'Back to Chats'}).tap();
   await pinned.press('Shift+F10');
   await clear.waitFor();
+  const clearGlyph=clear.locator('svg[data-dmx-glyph=clear]');
+  assert.equal(await clearGlyph.count(),1,'Clear chat uses the selected bubble-minus glyph');
+  assert.equal(await clear.textContent(),'','only the icon is visible');
+  assert.equal(await clear.getAttribute('aria-label'),'Clear chat','accessible text still describes the destructive action');
+  assert.ok((await clear.boundingBox()).height>=44,'the hold menu icon preserves a 44px touch target');
   assert.equal(await holdMenu.getByRole('button').count(),1,'Grim cannot be unpinned or removed');
   assert.equal(requests.filter(([m])=>m==='DELETE').length,0,'opening the action never clears history');
   await p.keyboard.press('Escape');await holdMenu.waitFor({state:'detached'});
