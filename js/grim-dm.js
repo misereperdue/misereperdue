@@ -59,7 +59,9 @@ SOFTWARE.
     const btn=document.createElement('button');
     btn.type='button';btn.className='dmx-row dmx-pinned-tile grim-dm-tile';
     btn.dataset.open=lane;
-    btn.innerHTML=stamp()+'<span class="dmx-pinned-title">grim</span>';
+    const botBadge=window.MPChat?.badgeFor?.({username:"grim",activeBadge:"robot"});
+    btn.innerHTML=stamp()+'<span class="dmx-pinned-title"><span class="dmx-pinned-name">grim</span>'+
+      (botBadge?'<span class="dmx-inbox-badge mp-cd-box">'+botBadge+'</span>':'')+'</span>';
     btn.setAttribute('aria-label','grim, AI chat');
     tile.append(btn);
     return tile;

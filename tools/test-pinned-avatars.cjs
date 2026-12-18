@@ -82,6 +82,16 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       const dot=await amy.locator(".dmx-pinned-title").evaluate(el=>getComputedStyle(el,"::before").backgroundColor);
       assert.equal(dot,theme==="light"?"rgb(229, 72, 77)":"rgb(255, 90, 95)","unread pins use the theme's red instead of its accent");
       assert.equal(await rowBadge.getAttribute("title"),"member");
+      for(const glyph of [pinBadge,rowBadge]) {
+        const shell=await glyph.evaluate(el=>{
+          const actual=el.closest(".dmx-inbox-badge"), reference=document.createElement("span");
+          reference.className="mp-cd-box"; document.body.append(reference);
+          const a=getComputedStyle(actual), b=getComputedStyle(reference);
+          const match=a.backgroundColor===b.backgroundColor && a.boxShadow===b.boxShadow && a.borderRadius===b.borderRadius;
+          reference.remove(); return match;
+        });
+        assert.ok(shell,"badge housing reuses the Shop countdown finish");
+      }
       const corner=await rowBadge.evaluate(el=>{
         const b=el.getBoundingClientRect(), a=el.closest(".dmx-inbox-portrait").querySelector("img").getBoundingClientRect();
         return {right:(b.left+b.width/2)>(a.left+a.width*.65),bottom:(b.top+b.height/2)>(a.top+a.height*.65),size:b.width};
