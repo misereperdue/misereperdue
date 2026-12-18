@@ -126,10 +126,10 @@ if(process.env.MP_TEST_REC_PAN){
   row.style.transform='translateY(-180px)';
   window.dispatchEvent(new Event('scroll'));
   await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
-  return {alpha:row.style.opacity,fade:row.hasAttribute('data-fade')};
+  return {alpha:getComputedStyle(row).opacity,fade:row.parentElement.hasAttribute('data-chat-fades')};
  });
  assert.equal(bubbles.fade,false,'a keyboard-open transcript does not fade rows using moving viewport coordinates');
- assert.equal(bubbles.alpha,'');
+ assert.equal(bubbles.alpha,'1');
 }
 assert.equal(await p.locator('.chat-inputbar textarea').getAttribute('data-reply-focus-parked'),null,'field is restored after the viewport settles');
 const r=await read();
