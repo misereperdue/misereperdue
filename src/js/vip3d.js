@@ -144,7 +144,22 @@ var MPVip3D=(function(){
      const p=m.pbrMetallicRoughness,c=p.baseColorFactor;
      // Satin-machined trim: soften specular hot spots without changing either marked face.
      const rim=m.name==="Polished edge",face=m.name==="Graphite satin";
-     if(rim)return new T.MeshPhysicalMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(.66),metalness:.43,roughness:.69,specularIntensity:.36,envMapIntensity:.74,emissive:new T.Color(.008,.010,.013),side:T.FrontSide});
+     if(rim){
+       const edge=new T.MeshPhysicalMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(.66),metalness:.43,roughness:.69,specularIntensity:.36,envMapIntensity:.74,emissive:new T.Color(.008,.010,.013),side:T.FrontSide});
+       // Keep bright edge-on reflections below clipping. A soft shoulder on
+       // this material only leaves the lower satin tones and both faces intact.
+       edge.onBeforeCompile=shader=>{
+         shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>", `
+           float trimLum = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+           float trimPeak = max(trimLum - 0.19, 0.0);
+           float trimMapped = min(trimLum, 0.19) + trimPeak / (1.0 + 4.4 * trimPeak);
+           outgoingLight *= trimMapped / max(trimLum, 0.00001);
+           #include <opaque_fragment>
+         `);
+       };
+       edge.customProgramCacheKey=()=>"vip-satin-trim-1";
+       return edge;
+     }
      return new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]),metalness:p.metallicFactor,roughness:face?p.roughnessFactor*255/238:p.roughnessFactor,roughnessMap:face?fingerFinish(T):null,envMapIntensity:face?1.42:1.07,side:T.FrontSide});
    });
    function node(i){
