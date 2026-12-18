@@ -5033,8 +5033,8 @@ html.mp-ptr-hold body {
   .mp-pull-indicator-arrow { transform: none; }
 }
 
-/* Shop / product pull-to-refresh (js/pull-refresh.js) */
-.mp-pr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:40;width:60px;height:32px;margin:0 0 0 -30px;border-radius:var(--r-pill);display:grid;place-items:center;color:var(--ink);background:var(--glass-clear-tint);border:var(--glass-hairline);box-shadow:var(--glass-spec);-webkit-backdrop-filter:var(--glass-clear);backdrop-filter:var(--glass-clear);opacity:0;pointer-events:none;transform:translate3d(0,-10px,0) scale(.86);will-change:transform,opacity}
+/* Shared home-screen pull-to-refresh (js/pull-refresh.js) */
+.mp-pr{position:fixed;left:50%;top:calc(var(--mp-pr-anchor,env(safe-area-inset-top,0px)) + 12px);z-index:40;width:60px;height:32px;margin:0 0 0 -30px;border-radius:var(--r-pill);display:grid;place-items:center;color:var(--ink);background:var(--glass-clear-tint);border:var(--glass-hairline);box-shadow:var(--glass-spec);-webkit-backdrop-filter:var(--glass-clear);backdrop-filter:var(--glass-clear);opacity:0;pointer-events:none;transform:translate3d(0,-10px,0) scale(.86);will-change:transform,opacity}
 .mp-pr.is-on{opacity:1}
 .mp-pr.is-dragging{transition:none}
 .mp-pr:not(.is-dragging){transition:transform .38s var(--nv-spring,var(--ease)),opacity 250ms cubic-bezier(.32,.72,0,1)}
