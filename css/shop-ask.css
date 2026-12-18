@@ -122,3 +122,7 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 }
 
 
+
+/* Frameless Shop chat: the bubbles supply the visual grouping. */
+#mp-shop-ask .mp-ap-surface{background:none;box-shadow:none;border:0;padding:7px 0 8px}
+#mp-shop-ask .mp-ap-chat{margin-inline:5px}
