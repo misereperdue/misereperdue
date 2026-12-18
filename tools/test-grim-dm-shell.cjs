@@ -52,8 +52,9 @@ async function run(browser,url,colorScheme){
    Socket.OPEN=1;window.WebSocket=Socket;
   },colorScheme);
   await p.goto(url+'/#chat',{waitUntil:'domcontentloaded'});
-  const pinned=p.getByRole('button',{name:'Grim, AI chat',exact:true});
+  const pinned=p.getByRole('button',{name:'grim, AI chat',exact:true});
   await pinned.waitFor();
+  assert.equal(await pinned.locator(".dmx-pinned-title").textContent(),"grim");
   const themeInk=colorScheme==='dark'?'rgb(169, 215, 245)':'rgb(10, 18, 48)';
   assert.equal(await pinned.locator('.grim-dm-stamp').evaluate(el=>getComputedStyle(el).color),themeInk,'inbox Grim matches the DM theme');
   const pinContact=p.locator('.dmx-pinned-grid [data-open="'+thread.id+'"] .dmx-pinned-avatar');
@@ -64,7 +65,7 @@ async function run(browser,url,colorScheme){
   await pinned.tap();
   const head=p.locator('#chat.dmx-grim .dmx-head.dmx-solo-head');
   const text=p.locator('#chat.dmx-grim .chat-inputbar textarea');
-  await head.getByText('Grim',{exact:true}).waitFor();
+  await head.getByText('grim',{exact:true}).waitFor();
   assert.equal(await p.locator('dialog.grim-dm-dialog').count(),0,'Grim uses the regular DM view');
   assert.equal(await p.evaluate(()=>MPDM.target()),null,'AI thread is never a real message target');
   const note=p.locator('.grim-dm-notice'); await note.waitFor();
@@ -94,7 +95,7 @@ async function run(browser,url,colorScheme){
 
   await text.fill('A private question.');
   await p.locator('#chat.dmx-grim .chat-send').tap();
-  const dots=p.getByRole('status',{name:'Grim is typing'});
+  const dots=p.getByRole('status',{name:'grim is typing'});
   await dots.waitFor();
   const face=head.locator('[data-ap-thinking-face]');
   await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.dmx-grim .grim-dm-header-avatar [data-ap-thinking-face]')).opacity)>.9);
@@ -104,6 +105,7 @@ async function run(browser,url,colorScheme){
   reply();
   const answer=p.getByText('A private test reply.',{exact:true});await answer.waitFor();
   const receivedAvatar=p.locator('.grim-dm-message-avatar svg');
+  assert.equal(await p.locator('.grim-dm-row:not(.mine) .chat-msg-head strong').textContent(),'grim');
   const ownAvatar=p.locator('.grim-dm-row.mine .chat-avatar-wrap');
   const [sentSize,receivedSize]=await Promise.all([ownAvatar.boundingBox(),receivedAvatar.boundingBox()]);
   assert.equal(sentSize.width,32,'the outgoing avatar keeps its regular size');
@@ -176,10 +178,15 @@ async function run(browser,url,colorScheme){
   assert.equal(await source.count(),1,'sources survive reload without re-running search');
   assert.equal(sends.length,3);
   const clear=p.getByRole('button',{name:'Clear chat',exact:true});
-  const holdMenu=p.getByRole('dialog',{name:'Chat actions for Grim'});
+  const holdMenu=p.getByRole('dialog',{name:'Chat actions for grim'});
   await p.getByRole('button',{name:'Back to Chats'}).tap();
   await pinned.press('Shift+F10');
   await clear.waitFor();
+  const clearGlyph=clear.locator('svg[data-dmx-glyph=clear]');
+  assert.equal(await clearGlyph.count(),1,'Clear chat uses the selected bubble-minus glyph');
+  assert.equal(await clear.textContent(),'','only the icon is visible');
+  assert.equal(await clear.getAttribute('aria-label'),'Clear chat','accessible text still describes the destructive action');
+  assert.ok((await clear.boundingBox()).height>=44,'the hold menu icon preserves a 44px touch target');
   assert.equal(await holdMenu.getByRole('button').count(),1,'Grim cannot be unpinned or removed');
   assert.equal(requests.filter(([m])=>m==='DELETE').length,0,'opening the action never clears history');
   await p.keyboard.press('Escape');await holdMenu.waitFor({state:'detached'});

@@ -59,8 +59,8 @@ SOFTWARE.
     const btn=document.createElement('button');
     btn.type='button';btn.className='dmx-row dmx-pinned-tile grim-dm-tile';
     btn.dataset.open=lane;
-    btn.innerHTML=stamp()+'<span class="dmx-pinned-title">Grim</span>';
-    btn.setAttribute('aria-label','Grim, AI chat');
+    btn.innerHTML=stamp()+'<span class="dmx-pinned-title">grim</span>';
+    btn.setAttribute('aria-label','grim, AI chat');
     tile.append(btn);
     return tile;
   }
@@ -90,13 +90,13 @@ SOFTWARE.
       }
     }
     if(typing){
-      node.setAttribute('role','status');node.setAttribute('aria-label','Grim is typing');
+      node.setAttribute('role','status');node.setAttribute('aria-label','grim is typing');
       main.innerHTML='<div class="chat-bubble"><span class="chat-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>';
     }else{
       if(!note){
         const name=document.createElement('strong'), time=document.createElement('span'), line=document.createElement('div');
         line.className='chat-msg-head';time.className='chat-time';
-        name.textContent=sent?(window.MPChat?.getMe?.()?.username||'You'):'Grim';
+        name.textContent=sent?(window.MPChat?.getMe?.()?.username||'You'):'grim';
         time.textContent=window.MPChat?.grimRelativeTime?.(ts)||'';
         node.dataset.user=sent?name.textContent:lane;node.dataset.ts=String(ts);
         line.append(name,time);main.append(line);
@@ -220,9 +220,9 @@ SOFTWARE.
   }
   function disclosure(){
     const core=memoryReady
-      ? 'Grim saves your recent turns to your account. When you send a message, Cloudflare’s AI can use it and a few recent turns for context. Don’t share private information.'
-      : 'Grim saves your recent turns to your account. Only the message you send now goes to Cloudflare’s AI. Don’t share private information.';
-    return core+(automaticSearchReady?' For public questions that need a lookup, Grim sends only the search terms to Exa. You can also use /search.':webSearchReady?' Type /search followed by a public topic. Grim sends only those search terms to Exa.':'');
+      ? 'grim saves your recent turns to your account. When you send a message, Cloudflare’s AI can use it and a few recent turns for context. Don’t share private information.'
+      : 'grim saves your recent turns to your account. Only the message you send now goes to Cloudflare’s AI. Don’t share private information.';
+    return core+(automaticSearchReady?' For public questions that need a lookup, grim sends only the search terms to Exa. You can also use /search.':webSearchReady?' Type /search followed by a public topic. grim sends only those search terms to Exa.':'');
   }
   function mount(root,head,back){
     const key=bearer(), log=root.querySelector('.chat-msgs');
@@ -232,7 +232,7 @@ SOFTWARE.
     closeView();
     head.innerHTML='<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">'+back+'</button>'+
       '<span class="dmx-head-avatars">'+stamp('grim-dm-header-avatar')+'</span>'+
-      '<span class="dmx-head-id"><span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">Grim</b></span></span>';
+      '<span class="dmx-head-id"><span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">grim</b></span></span>';
     view={root,head,log,request:null,history:null,rendered:new Map()};
     view.notice=row(log,'note',disclosure()).querySelector('.chat-text');
     archive.forEach(turn=>paintTurn(view,turn));
@@ -246,7 +246,7 @@ SOFTWARE.
     if(!current||current.request||clearing?.key===key||!message||!active()||key!==session)return;
     current.error?.remove();
     if(new TextEncoder().encode(JSON.stringify(message)).length>1200){
-      current.error=row(current.log,'note','That message is too long for Grim.');scroll();return;
+      current.error=row(current.log,'note','That message is too long for grim.');scroll();return;
     }
     const controller=new AbortController();
     current.request=controller;
@@ -262,7 +262,7 @@ SOFTWARE.
       const body=await res.json();
       if(!stillHere())return;
       if(controller.signal.aborted||!res.ok||typeof body.reply!=='string'||!body.reply.trim())
-        throw new Error(typeof body.error==='string'&&/^(?:Grim has reached|Web search|Search only|Enter a short public topic)/.test(body.error)?body.error:'Grim couldn’t reply. Try again.');
+        throw new Error(typeof body.error==='string'&&/^(?:grim has reached|Web search|Search only|Enter a short public topic)/i.test(body.error)?body.error.replace(/\bGrim\b/g,'grim'):'grim couldn’t reply. Try again.');
       const rest=(matchMedia('(prefers-reduced-motion:reduce)').matches?0:420)-(performance.now()-started);
       if(rest>0)await new Promise(resolve=>setTimeout(resolve,rest));
       if(!stillHere())return;
@@ -278,7 +278,7 @@ SOFTWARE.
     }catch(error){
       if(!stillHere())return;
       pending.remove();restore(draft);
-      current.error=row(current.log,'note',/^(?:Grim |Web search|Search only|Enter a short public topic)/.test(error.message) ? error.message : 'Grim couldn’t reply. Try again.');
+      current.error=row(current.log,'note',/^(?:grim |Web search|Search only|Enter a short public topic)/.test(error.message) ? error.message : 'grim couldn’t reply. Try again.');
       scroll();
     }finally{
       typing.remove();clearTimeout(timeout);

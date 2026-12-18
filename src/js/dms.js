@@ -292,7 +292,8 @@
     pin:solidInboxPin,
     tray:'<path fill="currentColor" fill-rule="evenodd" stroke="none" d="M6.3 5.7h11.4c.7 0 1.3.4 1.55 1.05l2.03 5.45c.15.4.22.82.22 1.24v4.36a2.3 2.3 0 0 1-2.3 2.3H4.8a2.3 2.3 0 0 1-2.3-2.3v-4.36c0-.42.07-.84.22-1.24l2.03-5.45A1.65 1.65 0 0 1 6.3 5.7Zm.2 1.8-1.8 4.9h4.22c.36 0 .68.18.86.47l.61 1.03c.19.31.51.5.87.5h1.48c.36 0 .68-.19.87-.5l.61-1.03c.18-.29.5-.47.86-.47h4.22l-1.8-4.9Z"/>',
     delete:'<path d="M6 6l12 12M18 6 6 18"/>',
-    leave:'<path d="M10 4H6a1.4 1.4 0 0 0-1.4 1.4v13.2A1.4 1.4 0 0 0 6 20h4m-.3-8H21m-4-4 4 4-4 4"/>'
+    leave:'<path d="M10 4H6a1.4 1.4 0 0 0-1.4 1.4v13.2A1.4 1.4 0 0 0 6 20h4m-.3-8H21m-4-4 4 4-4 4"/>',
+    clear:'<path d="M12 4.8c-4.9 0-8.6 2.9-8.6 7.2 0 1.6.7 3.1 1.9 4.3l-.9 3.3 3.8-1.5c1.1.4 2.4.6 3.8.6 4.8 0 8.6-2.8 8.6-6.7S16.9 4.8 12 4.8ZM8.5 12h7"/>'
   };
   var inboxUnpinSerial = 0;
   function inboxGlyph(name) {
@@ -319,9 +320,9 @@
     if (!carrier) return false;
     dialog.className = "dmx-inbox-actions-menu";
     dialog.dataset.threadId = id;
-    dialog.setAttribute("aria-label", "Chat actions for " + (grim ? "Grim" : title(t)));
+    dialog.setAttribute("aria-label", "Chat actions for " + (grim ? "grim" : title(t)));
     dialog.innerHTML = '<div class="dmx-actions-tray">' + (grim
-      ? inboxAction("remove","Clear chat")
+      ? inboxAction("remove","Clear chat","clear")
       : inboxAction("pin",pinned ? "Unpin" : "Pin",pinned ? "unpin" : "pin")
         + inboxAction("remove",group ? "Leave group" : "Delete",group ? "leave" : pinned ? "delete" : "")) + '</div>';
     inboxActions = dialog;
@@ -355,7 +356,7 @@
       if (grim) {
         dialog.close();
         window.MPGrimDM.clearHistory().then(function (cleared) {
-          if (key === inboxPrefsKey()) toast(cleared ? "Grim chat cleared." : "Couldn’t clear Grim’s chat. Try again.");
+          if (key === inboxPrefsKey()) toast(cleared ? "grim chat cleared." : "Couldn’t clear grim’s chat. Try again.");
         });
         return;
       }

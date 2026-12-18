@@ -29,6 +29,6 @@
  #chat.dmx-grim:has(.grim-dm-typing) :is(.grim-dm-header-avatar,.grim-dm-typing .grim-dm-stamp) [data-ap-gaze]{animation:mpAPConsider 1.04s cubic-bezier(.2,.75,.25,1) both}
 }
 
-/* One labeled action fills Grim's compact pinned action tray. */
+/* Center one compact icon in grim’s pinned action tray without reducing the tap target. */
 .grim-dm-shell .dmx-actions-tray>button{flex:1}
-.grim-dm-shell .dmx-actions-tray .dmx-action-puck{width:100%}
+.grim-dm-shell .dmx-actions-tray .dmx-action-puck{width:36px}
