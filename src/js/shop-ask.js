@@ -175,26 +175,32 @@ SOFTWARE.
       answer=readVIP(bearer,vipRequest);
     }
     prompts.querySelectorAll('button').forEach(b=>b.setAttribute('aria-disabled','true'));
-    const reply=messages.querySelector('.mp-ap-row--received .mp-ap-bubble');
-    if(!reply)return;
-    update(()=>{
-      messages.querySelector('.mp-ap-row--sent')?.remove();
-      messages.prepend(makeRow('sent',questions[key][0]));
-    });
-    const oldContent=reply.querySelector('.mp-ap-content');
-    if(!motion.matches&&oldContent?.animate)
-      oldContent.animate([{opacity:1},{opacity:0}],{duration:130,easing:'ease-in',fill:'forwards'});
+    const previousRows=[...messages.children];
+    update(()=>messages.append(makeRow('sent',questions[key][0])));
+    // The new send lands after the existing reply, then the old turn recedes.
+    // Keep the dots in a new incoming row below the send, never over the old one.
+    const fade=motion.matches?0:165;
+    if(fade)previousRows.forEach(row=>row.animate?.(
+      [{opacity:1},{opacity:0}],{duration:fade,easing:'ease-in',fill:'forwards'}
+    ));
+    let reply;
     typingTimer=setTimeout(()=>{
+      if(turn!==generation)return;
       surface.dataset.apThinking='true';
-      update(()=>morphReply(reply,null));
-    },motion.matches?0:130);
+      update(()=>{
+        previousRows.forEach(row=>row.remove());
+        const row=makeRow('received',null);
+        messages.append(row);
+        reply=row.querySelector('.mp-ap-bubble');
+      });
+    },fade);
     answerTimer=setTimeout(async()=>{
       const value=await answer;
       if(turn!==generation)return;
       pending=false;vipRequest=null;delete surface.dataset.apThinking;
       if(key==='vip'&&(mode!=='in'||bearer!==token())){
         update(()=>messages.replaceChildren(makeRow('received','Ask me a question')));
-      }else update(()=>morphReply(reply,value));
+      }else if(reply) update(()=>morphReply(reply,value));
       prompts.querySelectorAll('[aria-disabled]').forEach(b=>b.removeAttribute('aria-disabled'));
     },1470);
   }

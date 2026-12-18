@@ -24,8 +24,9 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 .mp-ap-messages .mp-ap-bubble,.mp-ap-row--received .mp-ap-face{animation:mpAPAppear 245ms cubic-bezier(.22,.74,.30,1) both}
 .mp-ap-typing{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:55px;min-height:32px;padding:7px 11px}
 .mp-ap-typing::before,.mp-ap-typing::after{content:"";position:absolute;background:var(--ask-in);border-radius:50%;pointer-events:none}
-.mp-ap-typing::before{width:10px;height:10px;bottom:-1px;left:-1px}
-.mp-ap-typing::after{width:5px;height:5px;left:-5px;bottom:-5px}
+/* Separate the glass dots from the curved edge so their translucent fills never stack. */
+.mp-ap-typing::before{width:8px;height:8px;bottom:-5px;left:0}
+.mp-ap-typing::after{width:5px;height:5px;left:-6px;bottom:-10px}
 .mp-ap-typing i{width:7px;height:7px;border-radius:50%;background:var(--ask-dots);animation:mpAPDot 1.06s ease-in-out infinite}
 .mp-ap-typing i:nth-child(2){animation-delay:.14s}.mp-ap-typing i:nth-child(3){animation-delay:.28s}
 @keyframes mpAPDot{0%,65%,100%{opacity:.45;transform:none}30%{opacity:1;transform:translateY(-2px)}}

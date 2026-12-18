@@ -4,6 +4,8 @@
 (function () {
   "use strict";
   if (window.MPDM) return;
+  const GRIM_LANE = 'grim:assistant';
+  function isGrim(){return S.mode==='dms'&&S.cur===GRIM_LANE;}
   var API = "https://api.misereperdue.com";
   var S = { mode: "dms", threads: [], cur: null, reads: Object.create(null), readSent: Object.create(null) };
   var historyRequest = null, lastHistorySync = 0, inboxSyncedAt = 0;
@@ -421,7 +423,7 @@
     }, {passive:true});});
     pane.addEventListener("contextmenu", function (e) {
       var row = e.target.closest("button[data-open]");
-      if (!row || S.cur) return;
+      if (!row || row.dataset.open===GRIM_LANE || S.cur) return;
       e.preventDefault();
       if (showPress(row)) tap = null;
     });
@@ -506,17 +508,18 @@
      stylesheet shows only the open thread's messages there, and keeps DM messages out of Globe chat. */
   function paintFilter() {
     if (!filt) return;
-    var id = S.mode === "dms" && S.cur ? String(S.cur).replace(/[^a-z0-9-]/g, "") : "";
+    var id = isGrim() ? GRIM_LANE : S.mode === "dms" && S.cur ? String(S.cur).replace(/[^a-z0-9-]/g, "") : "";
     var rules = id ? '#chat.dmx-on .chat-msgs>:not(.chat-msg[data-dm="' + id + '"],.dmx-history-skeleton){display:none!important}' : "#chat .chat-msgs>.chat-msg[data-dm]{display:none!important}";
     if(filt.textContent!==rules)filt.textContent=rules;
     chat && chat.classList.toggle("dmx-thread", !!id);
+    chat && chat.classList.toggle("dmx-grim",isGrim());
     var viewKey = S.mode + ":" + id;
     if (paintFilter.viewKey !== viewKey) {
       paintFilter.viewKey = viewKey;
       document.dispatchEvent(new Event("mp-chat-view-change"));
     }
     var inp = chat && chat.querySelector(".chat-inputrow textarea");
-    if (inp) { var t = id && thread(id); if (id || !inp.closest(".chat-pm-mode")) inp.placeholder = t?.kind==="group" ? "Message group" : t ? "Message @" + title(t).replace(/^@/,"") : S.mode==="room" ? "Message Globe" : "Message"; }
+    if (inp) { var t = id && thread(id); if (id || !inp.closest(".chat-pm-mode")) inp.placeholder = isGrim() ? "Message Grim" : t?.kind==="group" ? "Message group" : t ? "Message @" + title(t).replace(/^@/,"") : S.mode==="room" ? "Message Globe" : "Message"; }
   }
   function paintPill() {
     if (!pill) return;
@@ -926,7 +929,7 @@
   function setMode(m, id, origin, fromSwipe, stage) {
     if (!mount()) return;
     paintPill();
-    var wasRoom = S.mode === "room", previous = S.cur, tile = m === "room" ? captureChatTile(origin) : null;
+    var wasRoom = S.mode === "room", previous = S.cur;
     var returning = wasRoom || !!previous;
     cancelChatMotion();
     clearChatSkeleton();
@@ -939,7 +942,9 @@
       S.cur = null; markGlobeRead(); pane.replaceChildren(); paintFilter(); paintPill();
       document.dispatchEvent(new Event("mp-chat-open-room"));
       var list = chat.querySelector(".chat-msgs");
-      enterConversation(chat.querySelector(".dmx-room-nav"), list, tile);
+      var roomHead = chat.querySelector(".dmx-room-nav .dmx-globe-info");
+      enterChrome(roomHead, 0, 8, 290, .25, "dm-chat-room-enter", "cubic-bezier(.22,.58,.3,1)", .98);
+      enterChrome(list, 0, 0, 256, .62, "dm-chat-timeline", "cubic-bezier(.22,.58,.3,1)");
       if (me() && C().initialHistoryReady?.() === false &&
           !list?.querySelector(".chat-msg:not([data-dm],.chat-typing-msg)")) {
         showChatSkeleton(list);
@@ -1398,6 +1403,7 @@
 
   /* ---------- thread ---------- */
   function openThread(id, animate, origin) {
+    if(id===GRIM_LANE&&!window.MPGrimDM?.available?.())return;
     var tile = animate === false ? null : captureChatTile(origin);
     cancelChatMotion();
     clearChatSkeleton();
@@ -1407,7 +1413,14 @@
     stopInboxWink();
     saveInbox();
     pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Chat</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div>';
-    var list = chat.querySelector(".chat-msgs"), cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
+    var list = chat.querySelector(".chat-msgs");
+    if(id===GRIM_LANE){
+      renderHead(true);paintFilter();
+      if(animate!==false)enterConversation(pane.querySelector(".dmx-head"),list,tile);
+      requestAnimationFrame(()=>{if(isGrim())C().scrollToLatest?.(true);});
+      return;
+    }
+    var cached = list?.querySelector('.chat-msg[data-dm="' + CSS.escape(id) + '"]');
     // Build and mask the interactive shell before changing lanes. History starts
     // now, but the tap can paint before cached scrolling or a large batch lays out.
     showChatSkeleton(list, !!cached || historySeen.has(id));
@@ -1423,7 +1436,7 @@
     thread(id) || load();
   }
   function syncThread(id, initial, arrival) {
-    if(!id || S.mode!=="dms" || S.cur!==id || (!initial&&!threadVisible(id))) return;
+    if(!id || id===GRIM_LANE || S.mode!=="dms" || S.cur!==id || (!initial&&!threadVisible(id))) return;
     var epoch=threadEpoch, owner=low((me()||{}).username);
     if(!owner)return;
     if(historyRequest&&historyRequest.epoch===epoch&&historyRequest.owner===owner)return historyRequest.promise;
@@ -1534,6 +1547,13 @@
   }
   function renderHead(skipFilter) {
     var t = thread(S.cur), h = pane && pane.querySelector(".dmx-head-row");
+    if(isGrim()&&h){
+      h.closest(".dmx-head").classList.add("dmx-solo-head");
+      window.MPGrimDM?.mount?.(chat,h,I.back);
+      seatSoloName(h.querySelector(".dmx-solo-name"));
+      if(!skipFilter)paintFilter();
+      return;
+    }
     if (!t || !h) return;
     var peers=others(t), o1=peers[0], g=t.kind==="group", open=!!pane.querySelector(".dmx-head.open"),
       person=presence&&o1&&presence.get(low(o1.username)), status=person?(person.status||"online"):presence?"offline":"unknown";
@@ -1667,7 +1687,7 @@
     }
   }
   function markRead(id, attempt=0) {
-    if(!threadVisible(id) || provisional.has(id))return;
+    if(id===GRIM_LANE || !threadVisible(id) || provisional.has(id))return;
     if (readTimers.has(id)) return;
     var owner = low((me() || {}).username);
     readTimers.set(id, setTimeout(function() {
@@ -2100,7 +2120,7 @@
     if(S.cur){scheduleLivePaint();recheckRead();}
   });
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { finishSwipeBack:animateBackToInbox, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, target: function () { return S.mode === "dms" && S.cur ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { finishSwipeBack:animateBackToInbox, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, isGrim: isGrim, target: function () { return S.mode === "dms" && S.cur && !isGrim() ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
     closeInboxActions();

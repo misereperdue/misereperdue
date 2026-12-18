@@ -1,0 +1,85 @@
+// Exercise the shared inbox, header, composer and real rendered bubbles with fake accounts.
+const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
+const {chromium,webkit,devices}=require('playwright');
+const root=path.join(__dirname,'..'),engine=process.env.MP_ENGINE||'webkit';
+const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml'};
+const me={username:'fixture_me',numId:17},other={username:'fixture_friend',numId:18};
+const thread={id:'grim-fixture-real-dm',kind:'dm',members:[me,other],notificationsMuted:false,lastTs:Date.now()};
+async function run(browser,url,colorScheme){
+ const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme,serviceWorkers:'block'});
+ const requests=[],sends=[]; let reply;
+ const mockReply=new Promise(resolve=>reply=resolve);
+ try{
+  await c.route(/^https:/,async route=>{
+   const req=route.request(),u=new URL(req.url());
+   if(u.hostname!=='api.misereperdue.com')return route.abort();
+   const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*'};
+   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+   requests.push([req.method(),u.pathname]);
+   const ok=data=>route.fulfill({status:200,headers,json:data});
+   if(u.pathname==='/api/grim/dm'){
+    if(req.method()==='GET')return ok({available:true});
+    sends.push(req.postDataJSON());
+    await mockReply;
+    return ok({reply:'A private test reply.'});
+   }
+   if(u.pathname==='/api/dms')return ok({ok:true,threads:[thread]});
+   if(u.pathname==='/api/dms/'+thread.id+'/messages')return ok({ok:true,thread,messages:[]});
+   if(u.pathname==='/api/messages')return ok({ok:true,messages:[],caps:{chatReply:1,dm:1}});
+   return ok({ok:true,user:me,threads:[],users:[],posts:[],messages:[],ticket:'fixture'});
+  });
+  const p=await c.newPage();p.setDefaultTimeout(12000);
+  await p.addInitScript(theme=>{
+   localStorage.setItem('chat_token','not-a-real-token');localStorage.setItem('mp_theme',theme);
+   sessionStorage.setItem('mp-splash-shown','1');
+   window.socketPackets=[];
+   class Socket{constructor(){this.readyState=1}send(raw){socketPackets.push(JSON.parse(raw))}close(){}addEventListener(){}}
+   Socket.OPEN=1;window.WebSocket=Socket;
+  },colorScheme);
+  await p.goto(url+'/#chat',{waitUntil:'domcontentloaded'});
+  const pinned=p.getByRole('button',{name:'Grim, AI chat',exact:true});
+  await pinned.waitFor();
+  await pinned.tap();
+  const head=p.locator('#chat.dmx-grim .dmx-head.dmx-solo-head');
+  const text=p.locator('#chat.dmx-grim .chat-inputbar textarea');
+  await head.getByText('Grim',{exact:true}).waitFor();
+  assert.equal(await p.locator('dialog.grim-dm-dialog').count(),0,'Grim uses the regular DM view');
+  assert.equal(await p.evaluate(()=>MPDM.target()),null,'AI thread is never a real message target');
+  const note=p.locator('.grim-dm-notice'); await note.waitFor();
+  assert.match(await note.textContent(),/Cloudflare/);
+  await text.fill('A private question.');
+  await p.locator('#chat.dmx-grim .chat-send').tap();
+  const dots=p.getByRole('status',{name:'Grim is typing'});
+  await dots.waitFor();
+  assert.equal(await p.locator('.grim-dm-row.mine .chat-bubble').textContent(),'A private question.');
+  reply();
+  const answer=p.getByText('A private test reply.',{exact:true});await answer.waitFor();
+  await dots.waitFor({state:'detached'});
+  assert.deepEqual(sends,[{message:'A private question.'}]);
+  assert.equal(requests.filter(([m,u])=>m==='POST'&&(/\/api\/send|\/api\/dms\//).test(u)).length,0);
+  assert.ok(!(await p.evaluate(()=>socketPackets.some(packet=>packet.t==='send'))),'no public socket send');
+  await head.getByRole('button',{name:'Back to Chats'}).tap();
+  await pinned.waitFor();
+  await p.locator('[data-open="'+thread.id+'"]').tap();
+  await p.waitForFunction(id=>window.MPDM.target()===id,thread.id);
+  assert.equal(await p.locator('.grim-dm-row').count(),0,'Grim DOM leaves with its lane');
+  assert.equal(await p.locator('.chat-inputbar textarea').inputValue(),'','Grim draft stays out of regular DMs');
+  await p.getByRole('button',{name:'Back to Chats'}).tap();await pinned.tap();
+  await answer.waitFor();
+  console.log(engine,colorScheme,'Grim DM reuse, request isolation, typing and history pass');
+ }finally{reply();await c.close();}
+}
+(async()=>{
+ const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const s=http.createServer((req,res)=>{
+  const route=new URL(req.url,'http://localhost').pathname;
+  if(route==='/'){res.setHeader('content-type','text/html');return res.end(index);}
+  const f=path.join(root,route);if(!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();
+  res.setHeader('content-type',types[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res);
+ });
+ await new Promise(r=>s.listen(0,'127.0.0.1',r));let b;
+ try{
+  b=engine==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  for(const theme of ['dark','light'])await run(b,'http://127.0.0.1:'+s.address().port,theme);
+ }finally{await b?.close();s.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

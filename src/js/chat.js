@@ -2940,6 +2940,12 @@
     }
     function l() {
       switchComposerLane();
+      if(window.MPDM?.isGrim?.()){
+        window.MPGrimDM?.send?.(a,()=>{
+          window.MPChatEmoji?.close();a.value="";grow();
+        },text=>{if(!a.value){a.value=text;grow();}});
+        return;
+      }
       var e = (window.MPChatEmoji?.encode(a.value) ?? a.value).trim(), dmT = composerLane.startsWith("dm:") ? composerLane.slice(3) : null,
         to = composerLane.startsWith("whisper:") ? composerLane.slice(8) : null;
       if(!s?.username||!d||composerLane==="inbox"||(dmT&&!/^[a-z0-9-]{6,40}$/.test(dmT)))return;
@@ -3429,6 +3435,7 @@
       }
     },{signal:mpComposerViewport.signal});
     function getComposerLane() {
+      if(window.MPDM?.isGrim?.())return "grim";
       var id = window.MPDM?.target();
       return id ? "dm:" + id : c.classList.contains("dmx-on") ? "inbox" :
         mpPM.to ? "whisper:" + String(mpPM.to).toLowerCase() : "globe";
@@ -3739,6 +3746,7 @@
     }
     // The native picker and paste share the same draft and upload pipeline.
     function queueChatMedia(files, epoch) {
+      if(window.MPDM?.isGrim?.())return;
       if (epoch !== composerEpoch || !composerVisible() || !d || !s?.username) return;
       var token = d, username = s.username;
       var room = Math.max(0, 10 - H.length), entries = [], error = "";
@@ -4135,7 +4143,7 @@
   }
   function mpHistoryAnchor(list, top, bottom = Infinity, ignore) {
     for (var row = list.firstElementChild; row; row = row.nextElementSibling) {
-      if (row === ignore || !row.matches(".chat-msg[data-id]")) continue;
+      if (row === ignore || !row.matches(".chat-msg[data-id],.grim-dm-row[data-ts]")) continue;
       var box = row.getBoundingClientRect();
       if (box.height && box.bottom > top + 2 && box.top < bottom) return {row, offset:box.top - top};
     }
@@ -11134,6 +11142,8 @@
       document.dispatchEvent(new CustomEvent("mp-chat-dm-forgotten",{detail:id}));
       Le()?.querySelectorAll('.chat-msg[data-dm="' + CSS.escape(id) + '"]').forEach(function(node){node.remove();});
     }),
+    (window.MPChat.grimSelfAvatar = function () { return s?.username ? J(s.username,s.avatar,"sm",X()) : null; }),
+    (window.MPChat.grimRelativeTime = mpRelTime),
     (window.MPChat.wsSend = function (o) { try { if (p && 1 === p.readyState) { p.send(JSON.stringify(o)); return !0; } } catch (e) {} return !1; }),
     (window.MPChat.closeMsgPopup = Ve),
     (window.MPChat.setPaused = st),
