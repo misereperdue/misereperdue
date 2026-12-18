@@ -5,7 +5,7 @@ window.MPFollowSwap=function(btn,on,instant){
   var label=on?'Following':'Follow';if(btn.dataset.fsLabel===label&&btn.querySelector('.fs-new'))return;
   var w0=btn.getBoundingClientRect().width,old=(btn.querySelector('.fs-new')||btn).textContent.trim();
   btn.dataset.fsLabel=label;btn.classList.toggle('is-on',on);btn.setAttribute('aria-pressed',String(on));
-  var ck=on?'<svg class="fs-ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-keyline="check"><path d="M5 12L9.66667 17L19 7"/></svg>':'';
+  var ck=on?'<svg class="fs-ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7"/></svg>':'';
   btn.innerHTML='<span class="fs-new">'+ck+label+'</span>';
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(instant||reduce||!btn.animate||!w0||old===label)return;

@@ -59,7 +59,42 @@
         })(r));
     }).observe(document.body, { childList: !0, subtree: !0 });
   } catch (t) {}
-  // Generic glyphs render directly; never scan and rewrite custom SVGs.
+  function i() {
+    window.PHIcon &&
+      document.querySelectorAll("svg:not([data-ph])").forEach(function (t) {
+        if (!t.classList.contains("mark")) {
+          var e = t.querySelectorAll("path");
+          if (e.length) {
+            var r = e[0].getAttribute("d") || "",
+              n = null,
+              i = t.getAttribute("class") || "";
+            if (
+              (-1 !== r.indexOf("M14.5 5.5L8 12l6.5 6.5")
+                ? (n = "back")
+                : -1 !== r.indexOf("M9.5 5.5L16 12l-6.5 6.5")
+                  ? (n = "forward")
+                  : -1 !== r.indexOf("M12 15V3")
+                    ? (n = "share")
+                    : (-1 === t.innerHTML.indexOf("star") && -1 === i.indexOf("star")) ||
+                      (n = "star"),
+              n)
+            ) {
+              var a = document.createElement("div");
+              a.innerHTML = window.PHIcon(n, i);
+              var o = a.firstChild;
+              (o.setAttribute("data-ph", "1"), t.replaceWith(o));
+            } else t.setAttribute("data-ph", "skip");
+          }
+        }
+      });
+  }
+  setTimeout(i, 1e3);
+  var a = setInterval(function () {
+    i();
+  }, 2e3);
+  setTimeout(function () {
+    clearInterval(a);
+  }, 2e4);
   function o() {
     ["forum-bell", "chat-bell"].forEach(function (t) {
       var e = document.getElementById(t);
