@@ -12595,6 +12595,7 @@ html .mp-toast .mp-toast-hit:focus-visible{outline:2px solid var(--accent);outli
 .fd .fd-acts .fd-act{width:32px;min-width:32px;height:30px}
 html body .fd .fd-acts .fd-act svg,html body .fd .fd-acts .fd-act .fd-star-ic{width:17px;height:17px}
 .fd .fd-acts .fd-act .fd-n{top:-1px;right:-3px}
+.fd-post>.fd-body>.fd-acts .fd-act .fd-n,.fd-post.is-detail>.fd-acts .fd-act .fd-n{top:1px;right:0;pointer-events:none}
 .fd .fd-r .fd-acts .fd-act,.fd .fd-tr .fd-acts .fd-act{width:28px;min-width:28px;height:26px}
 html body .fd .fd-r .fd-acts .fd-act svg,html body .fd .fd-tr .fd-acts .fd-act svg,html body .fd .fd-r .fd-acts .fd-act .fd-star-ic{width:16px;height:16px}
 .fd .fd-acts.has-time{width:fit-content;max-width:100%;margin:var(--s-3) 0 var(--s-1)}
@@ -14567,9 +14568,9 @@ html .fd-list .fd-distant :is(.fd-name,.fd-music-eq i,.fd-music-line),
 html .fd-list .fd-distant :is(.fd-name,.fd-melt)::before,
 html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:paused!important}
 
-/* For the Globe tab handoff only, keep the glass material but skip live
-   backdrop sampling while the photo cards glide behind and with it. */
-#forum.mp-globe-flight :is(.gl-nav .fd-tabs,.gl-search,.fd-compose.fd-cpill,.fd-acts,.fd-ph-play,.fd-ph-snd,.fd-ph-exp,.fd-ph-brands .fd-brand){
+/* Preserve the glass tint and rim, but don't resample live blur during a Globe glide. */
+#forum.mp-globe-post-return :is(.fd-thb,.fd-thmid,.fd-rbar),
+#forum:is(.mp-globe-flight,.mp-globe-post-return) :is(.gl-nav .fd-tabs,.gl-search,.fd-compose.fd-cpill,.fd-acts,.fd-ph-play,.fd-ph-snd,.fd-ph-exp,.fd-ph-brands .fd-brand){
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important
 }
 /* Chat-only swipe actions. Globe post reactions are separate. */

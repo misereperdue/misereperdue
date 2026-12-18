@@ -32,7 +32,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
   }
   if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
-  if(u.pathname==='/api/feed/post/p1')d={ok:true,post:{id:'p1',author:'other',authorInfo:other,text:'Open post',createdAt:Date.now(),replies:[],stars:2,replyCount:0}};
+  if(u.pathname==='/api/feed/post/p1')d={ok:true,post:{id:'p1',author:'other',authorInfo:other,text:'Open post',createdAt:Date.now(),replies:[],stars:2,replyCount:3}};
   else if((process.env.MP_POST_RETURN || process.env.MP_GLOBE_ENTRY) && u.pathname==='/api/feed')d={ok:true,posts:Array.from({length:60},(_,i)=>({id:'p'+(i+1),author:'other',authorInfo:other,text:'Post '+(i+1),...(process.env.MP_GLOBE_ENTRY && i===0?{media:['hero-photo']}:{}),createdAt:Date.now()-60000*i,stars:0,replyCount:0}))};
   else if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
   else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
@@ -142,46 +142,85 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  if(process.env.MP_POST_RETURN){
    await p.evaluate(()=>MPNav.show('forum'));
    await p.waitForFunction(()=>document.querySelectorAll('#forum.on .fd-list>.fd-post').length===60);
-   for(const drag of [false,true]){
+   for(const method of ['button','swipe','history']){
      await p.evaluate(()=>{
        scrollTo(0,650);window.oldRows=new Set(document.querySelectorAll('.fd-list>.fd-post'));
        window.moves=[];
        const animate=Element.prototype.animate;
        if(!window.tracking)Element.prototype.animate=function(...args){
          const a=animate.apply(this,args);
-         if(this.matches('.fd-pull-body,.fd-post-holder'))window.moves.push(a);
+         if(this.closest('#forum')){
+           const r=this.getBoundingClientRect();
+           const badge=this.querySelector('.fd-acts');
+           window.moves.push({a,node:this,top:r.top,height:r.height,
+             list:this.matches('.fd-pull-body,.fd-tabview'),insideFeed:!!this.closest('#feed-root'),
+             inert:this.inert||!!this.closest('[inert]'),
+             liveBlur:badge && getComputedStyle(badge).backdropFilter});
+         }
          return a;
        };
        window.tracking=true;
        MPFeed.openPost('p1');
      });
      await p.locator('.fd-detail .is-detail').waitFor();
+     const counts=await p.locator('.fd-detail .fd-acts.has-time').evaluate(el=>Array.from(el.querySelectorAll('.fd-n:not(:empty)'),n=>{
+       const a=n.getBoundingClientRect(), i=n.parentElement.querySelector('svg').getBoundingClientRect();
+       return {dx:Math.round(a.left+a.width/2-i.left-i.width/2),dy:Math.round(i.top+i.height/2-a.top-a.height/2)};
+     }));
+     if(process.env.MP_SHOTS && method==='button')await p.screenshot({path:process.env.MP_SHOTS.replace(/\.png$/,'-post.png')});
+     const drag=method==='swipe';
      if(drag){
-       await touch('touchStart',78,420);
-       await touch('touchMove',135,420);
-       await touch('touchMove',190,420);
+       const x=installed?7:78;
+       await touch('touchStart',x,420);
+       await touch('touchMove',x+57,420);
+       await touch('touchMove',x+112,420);
        if(!process.env.MP_REDUCE)await p.waitForFunction(()=>parseFloat(document.querySelector('.fd-post-holder').style.translate)>20);
        await touch('touchEnd');
-     }
-     else await p.locator('.fd-detail .fd-thback').click();
+     } else if(method==='history') await p.evaluate(()=>history.back());
+     else await p.locator('.fd-detail .fd-thback').tap();
      await p.locator('#feed-root .fd-list').waitFor();
      await p.locator('.fd-detail').waitFor({state:'detached'});
-     const result=await p.evaluate(()=>({
-       y:scrollY, reused:[...document.querySelectorAll('.fd-list>.fd-post')].filter(n=>oldRows.has(n)).length,
-       motions:moves.map(a=>[a.id,a.effect.getTiming().duration,parseFloat(a.effect.getKeyframes()[0].translate)])
-     }));
-     console.log(result);
+     const result=await p.evaluate(()=>{
+       const motion=x=>({duration:x.a.effect.getTiming().duration,ease:x.a.effect.getTiming().easing,from:parseFloat(x.a.effect.getKeyframes()[0].translate),to:parseFloat(x.a.effect.getKeyframes().at(-1).translate),top:x.top,height:x.height,insideFeed:x.insideFeed,inert:x.inert,stillConnected:x.node.isConnected,list:x.list,liveBlur:x.liveBlur});
+       return {y:scrollY,reused:[...document.querySelectorAll('.fd-list>.fd-post')].filter(n=>oldRows.has(n)).length,
+         outgoing:moves.filter(x=>x.a.id==='fd-post-release'&&x.node.matches('.fd-post-holder')).map(motion),
+         incoming:moves.filter(x=>x.a.id==='fd-list-return'&&x.a.effect.getKeyframes()[0].translate).map(motion),
+         viewport:innerHeight,leaks:document.querySelectorAll('#forum .fd-tabview[inert],#forum.mp-globe-post-return').length};
+     });
      assert.equal(result.reused,59);assert.equal(result.y,650);
      await p.waitForFunction(()=>document.querySelector(".fd-list>.fd-post:last-child.fd-distant"));
-     if(process.env.MP_REDUCE)assert.deepEqual(result.motions,[]);
+     if(process.env.MP_REDUCE){assert.deepEqual(result.incoming,[]);assert.deepEqual(result.outgoing,[]);}
      else {
-       assert.equal(result.motions.length,2);
-       assert.deepEqual(result.motions[1],['fd-list-return',340,-16]);
-       assert.equal(result.motions[0][0],'fd-post-release');
-       assert.equal(result.motions[0][2]>0,drag);
+       const out=result.outgoing[0],ins=result.incoming;
+       assert.equal(result.outgoing.length,1);
+       assert.ok(out.insideFeed&&out.inert,'post stays in the same feed until the release finishes');
+       assert.equal(out.from>0,drag);assert.equal(out.to-out.from,18);
+       assert.ok(ins.length>0&&ins.every(m=>!m.list&&m.height<=result.viewport+40&&m.top<result.viewport+40),'only visible rows move, not the whole feed');
+       assert.ok(ins.every(m=>m.insideFeed&&m.inert&&m.stillConnected&&m.duration===340&&m.ease===out.ease&&m.from===-16&&m.to===0),'feed waits in its final layout and glides on the same curve');
+       assert.ok(ins.some(m=>m.liveBlur==='none'),'animated cards avoid live blur during the handoff');
      }
+     assert.equal(result.leaks,0);
+     assert.ok(counts.length===2&&counts.every(({dx,dy})=>dx>=5&&dx<=10&&dy>=5&&dy<=8),'counts hug their icon: '+JSON.stringify(counts));
+     console.log(method,result.y,result.reused,result.incoming.length,counts);
    }
    if(process.env.MP_SHOTS)await p.screenshot({path:process.env.MP_SHOTS});
+   // A short, slow pull settles without navigating; a fresh deep link can
+   // still Back to Globe even though there is no in-app history to pop.
+   await p.evaluate(()=>MPFeed.openPost('p1'));
+   await p.locator('.fd-detail .is-detail').waitFor();
+   await touch('touchStart',78,420);
+   await touch('touchMove',104,420);
+   await p.waitForTimeout(135);
+   await touch('touchEnd');
+   await p.waitForFunction(()=>document.querySelector('.fd-post-holder')?.style.translate==='');
+   assert.equal(new URL(p.url()).hash,'#globe/p1');
+   await p.reload();
+   await p.locator('.fd-detail .is-detail').waitFor();
+   await p.locator('html.mp-show-splash,html.mp-loading').waitFor({state:'detached'});
+   await p.locator('.fd-detail .fd-thback').tap();
+   await p.locator('#feed-root .fd-list').waitFor();
+   await p.locator('.fd-detail').waitFor({state:'detached'});
+   assert.equal(new URL(p.url()).hash,'#globe');
    assert.deepEqual(errors,[]);await browser.close();return;
  }
  const motion=await swipe(300,545,-155,0);await chats('dms');assert.deepEqual(motion,{content:!process.env.MP_REDUCE,tabs:false});

@@ -1867,11 +1867,11 @@
   function closeFeedDirectory() {
     if (mainFeedShell) mainFeedShell.nav._closeDirectory();
   }
-  function prepareFeedShell(subpage) {
+  function prepareFeedShell(subpage, departing) {
     if (subpage) {
       closeFeedDirectory();
       var nested = el("div", "fd fd-tagview");
-      root.replaceChildren(nested);
+      if (departing) root.append(nested); else root.replaceChildren(nested);
       return nested;
     }
     var account = meKey();
@@ -1886,7 +1886,7 @@
     shell.strip._select(S.feed);
     if (shell.wrap.parentNode !== root) {
       closeFeedDirectory();
-      root.replaceChildren(shell.wrap);
+      if (departing) root.append(shell.wrap); else root.replaceChildren(shell.wrap);
     }
     shell.content.replaceChildren();
     return shell.content;
@@ -1898,11 +1898,11 @@
       if (r.post.tags && r.post.tags.length) { S.trendAt = 0; loadTrend(); }
     });
   }
-  function renderList(fromTab) {
+  function renderList(fromTab, departing) {
     nearPosts?.disconnect();
     releaseReplyBar();
     S.view = "list"; closeMenu(); S.authKey = meKey(); S.stale = false; S.pendingShown = authPending();
-    var wrap = prepareFeedShell(S.feed === "tag" || S.feed === "brand" || S.feed === "place");
+    var wrap = prepareFeedShell(S.feed === "tag" || S.feed === "brand" || S.feed === "place", departing);
     if (S.feed === "place") {
       /* a place's page (per dc, Dec 9): its flag and name, every post from there since */
       var pq = S.placeQ.split("|"), pcity = pq[0], pcc = pq[1] || "", pcn = pcc;
@@ -2271,8 +2271,16 @@
     push("#globe/place/" + cc + (city ? "/" + encodeURIComponent(city) : ""));
     ensureRoot(); renderList(); window.scrollTo(0, 0);
   }
+  var pendingPostBack = null;
   function goBack() {
-    if (/^#globe\/./.test(location.hash) && history.length > 1 && S.navved) { history.back(); return; }
+    if (/^#globe\/./.test(location.hash) && history.length > 1 && S.navved) {
+      if (S.view === "post") {
+        if (pendingPostBack?.hash === location.hash && performance.now() < pendingPostBack.until) return;
+        pendingPostBack = {hash:location.hash,until:performance.now()+650};
+      }
+      history.back();
+      return;
+    }
     S.feed = "all"; S.tag = ""; S.brand = ""; S.placeQ = ""; S.postId = null;
     try { history.replaceState(null, "", "#globe"); } catch (e) {}
     showFromHash();
@@ -2288,25 +2296,29 @@
     return { view: "list", feed: "all" };
   }
   var returningCards, endReturn;
-  function postReturn(detail, rect) {
-    var incoming = root.firstElementChild;
-    if (!incoming || !detail.animate || RM.matches || document.hidden) return;
-    var holder = detail.querySelector(".fd-post-holder");
-    var x = parseFloat(holder.style.translate) || 0;
-    // Keep fixed controls out of translated ancestors. The old thread is
-    // inert and outside the live feed so its controls cannot receive input.
+  function stagePostReturn(detail) {
+    if (!detail?.animate || RM.matches || document.hidden) return null;
+    var holder = detail.querySelector(".fd-post-holder"), rect = detail.getBoundingClientRect();
+    if (!holder || !rect.width) return null;
+    var panel = root.closest("#forum");
+    var x = Math.max(0,parseFloat(holder.style.translate)||0);
+    var animations=[], timer;
+    // Leave the post connected at the exact painted position. Reparenting it
+    // loses the first frame on Safari, especially with an image in view.
     detail.inert = true;
     detail.setAttribute("aria-hidden","true");
     Object.assign(detail.style,{position:"fixed",top:rect.top+"px",left:rect.left+"px",
-      width:rect.width+"px",boxSizing:"border-box",margin:"0",pointerEvents:"none"});
-    root.before(detail);
-    var animations=[], timer;
+      width:rect.width+"px",boxSizing:"border-box",margin:"0",pointerEvents:"none",zIndex:"1"});
+    panel.classList.add("mp-globe-post-return");
+    var incoming;
     function finish(){
       if (endReturn !== finish) return;
       endReturn = null;
       clearTimeout(timer);
       detail.remove();
+      if (incoming) { incoming.inert = false; incoming.removeAttribute("aria-hidden"); }
       animations.forEach(function(a){a.cancel();});
+      panel.classList.remove("mp-globe-post-return");
     }
     endReturn = finish;
     function move(node, from, to, entering){
@@ -2316,22 +2328,54 @@
       a.id=entering?"fd-list-return":"fd-post-release";
       animations.push(a);
     }
-    try {
-      Array.from(detail.children).forEach(function(n){if(n===holder)move(n,x,x+18,false);else move(n,null,null,false);});
-      if(incoming.matches(".fd-tabview")){
-        Array.from(incoming.children).forEach(function(n){move(n,-16,0,true);});
-      } else move(incoming,-16,0,true);
-      Promise.all(animations.map(function(a){return a.finished;})).then(finish,finish);
-      timer=setTimeout(finish,640);
-    } catch(e){finish();}
+    function enterPart(node){
+      var r=node.getBoundingClientRect(), vp=window.visualViewport;
+      var top=vp?.offsetTop||0, bottom=top+(vp?.height||innerHeight);
+      if (r.height && r.bottom > top && r.top < bottom) move(node,-16,0,true);
+    }
+    return function reveal(){
+      incoming = root.lastElementChild;
+      if (!incoming || incoming === detail) { finish(); return; }
+      incoming.inert = true;
+      incoming.setAttribute("aria-hidden","true");
+      try {
+        Array.from(detail.children).forEach(function(n){if(n===holder)move(n,x,x+18,false);else move(n,null,null,false);});
+        // The feed is already in normal flow at its saved scroll position.
+        // Keep the chrome anchored, and never translate the paginated list.
+        var nav = incoming.querySelector(":scope > .gl-nav");
+        if(nav) move(nav,null,null,true);
+        var body = incoming.querySelector(":scope > .fd-pull-body")||incoming;
+        Array.from(body.children).forEach(function(n){
+          if(n!==nav && n!==list) enterPart(n);
+        });
+        if (list && incoming.contains(list)) {
+          var rows=list.children, lo=0,hi=rows.length, vp=window.visualViewport;
+          var top=vp?.offsetTop||0, bottom=top+(vp?.height||innerHeight);
+          while(lo<hi){
+            var mid=(lo+hi)>>>1;
+            if(rows[mid].getBoundingClientRect().bottom<=top)lo=mid+1;else hi=mid;
+          }
+          for(var i=lo;i<rows.length;i++){
+            var r=rows[i].getBoundingClientRect();
+            if(r.top>=bottom)break;
+            if(r.height&&r.bottom>top)move(rows[i],-16,0,true);
+          }
+        }
+        Promise.all(animations.map(function(a){return a.finished;})).then(finish,finish);
+        timer=setTimeout(finish,640);
+      } catch(e){finish();}
+    };
   }
+  window.addEventListener("resize", function () { if(endReturn)endReturn(); });
+  window.addEventListener("pagehide", function () { if(endReturn)endReturn(); });
   function showFromHash() {
+    pendingPostBack = null;
     if(endReturn)endReturn();
     ensureRoot(); if (!root) return;
     var r = parse(location.hash || "");
     if (r.view === "post") { S.postId = r.id; renderPost(r.id); return; }
     var detail = S.view==="post" && S.authKey===meKey() && root.closest("#forum.on") && root.querySelector(".fd-detail");
-    var rect = detail && detail.getBoundingClientRect();
+    var reveal = stagePostReturn(detail);
     if(detail && list && mainFeedShell?.account===meKey() && mainFeedShell.content.contains(list)){
       returningCards=new Map();
       Array.from(list.children).forEach(function(n){
@@ -2341,10 +2385,10 @@
     }
     S.postId = null; S.post = null; replyForm = null;
     S.feed = r.feed; S.tag = r.tag || ""; S.brand = r.brand || ""; S.placeQ = r.placeQ || "";
-    try { renderList(); } finally { returningCards=null; }
+    try { renderList(false, reveal && detail); } finally { returningCards=null; }
     var y = feedState(curKey()).y || 0;
     window.scrollTo({top:y,behavior:"instant"});
-    if(detail) postReturn(detail,rect);
+    if(reveal) reveal();
   }
 
   /* ---------- live ---------- */
