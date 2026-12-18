@@ -52,14 +52,14 @@ async function exam(browser, base, theme, width){
      await new Promise(finish=>asks.push({finish,body,question}));
      if(id==='fixture-solo'&&!body.retry)return ok({ok:false,question,canRetry:true});
      return ok({ok:true,question,reply:{id:id+'-reply',text:'Grim answer for '+body.text,
-      user:'grim',ts:Date.now(),replyTo:question.id,grimAsk:true}});
+      user:'grim',ts:Date.now(),replyTo:question.id,grimAsk:true,actorId:'service:grim',...(body.text.includes('doctor doom')?{image:{...visual,title:'Doctor Doom'}}:{})}});
     }
     if(u.pathname.endsWith('/disappearing')){
      const ts=Date.now(), d={id:u.pathname.split('/').at(-2)+'-ack',user:member.username,ts,expiresAt:ts+once,text:req.postDataJSON().text};
      assert.equal(req.headers().authorization,'Bearer fixture-only');
      if(u.pathname.includes('fixture-solo')&&malformed){malformed=false;return ok({ok:true,message:{...d,expiresAt:0}});}
      now=ts;sent[u.pathname]=d;
-     if(u.pathname.includes('/grim/'))return ok({ok:true,...d,reply:'A timed Grim answer.',image:visual});
+     if(u.pathname.includes('/grim/'))return ok({ok:true,...d,reply:'A timed Grim answer.',image:{...visual,url:'https://cdn.marvel.com/fixture/timed.png'}});
      return ok({ok:true,message:d});
     }
    }
@@ -227,11 +227,11 @@ async function exam(browser, base, theme, width){
    await message.waitFor({state:'detached'});
    if(lane==='grim'){
     assert.equal(await p.getByText('A timed Grim answer.',{exact:true}).count(),0);
-    assert.deepEqual(imageRequests,[],'timed turns cannot become image requests');
+    assert.ok(!imageRequests.includes('https://cdn.marvel.com/fixture/timed.png'),'timed turns cannot become image requests');
    }
    await p.evaluate(()=>jumpToTime(0));
    inSoloTimed=false;
-   const slash=lane+' question?', submit=async value=>{
+   const slash=lane==='grim'?'grim question?':lane==='solo'?'show pictures of doctor doom':lane==='group'?'show images of doctor doom':'show pictures of doctor doom?', submit=async value=>{
     await field.fill(value);await bar.evaluate(f=>f.requestSubmit());
    };
    await submit('/'+slash);
@@ -257,7 +257,7 @@ async function exam(browser, base, theme, width){
     if(process.env.MP_TEST_ARTIFACTS)await card.screenshot({path:path.join(process.env.MP_TEST_ARTIFACTS,engine+'-'+theme+'-image.png')});
     await submit('Show me a picture of an unsafe host');
     await p.getByText('Picture result for this request.',{exact:true}).nth(1).waitFor();
-    assert.equal(await p.locator('.grim-dm-image-card').count(),1);
+    assert.equal(await p.locator('.grim-dm-row .grim-dm-image-card').count(),1);
     assert.ok(!imageRequests.includes(visualBad.url));
     await submit('Show me a picture with a missing thumbnail');
     await p.locator('.grim-dm-image-card img[alt="Unavailable picture"]',{}).evaluate(el=>el.loading='eager');
@@ -267,7 +267,7 @@ async function exam(browser, base, theme, width){
     await p.reload();
     await p.locator(open).tap();
     await card.waitFor();
-    await p.locator('.grim-dm-image-card').last().scrollIntoViewIfNeeded();
+    await p.locator('.grim-dm-row .grim-dm-image-card').last().scrollIntoViewIfNeeded();
     await p.locator('.grim-dm-image-fallback:not([hidden])').waitFor();
    }else{
     const typing=p.locator('.chat-typing-msg[aria-label="@grim is typing"]');
@@ -297,6 +297,16 @@ async function exam(browser, base, theme, width){
     }
     const response=p.locator('.chat-msg').filter({has:p.locator('.chat-text',{hasText:'Grim answer for '+slash})});
     await response.waitFor();
+    const image=response.getByRole('img',{name:'Doctor Doom'});
+    await image.waitFor();
+    assert.equal(await image.getAttribute('referrerpolicy'),'no-referrer');
+    const imageCard=response.locator('.grim-dm-image-card');
+    assert.equal(await imageCard.getAttribute('href'),visual.sourceUrl);
+    assert.equal(await imageCard.evaluate(el=>new Promise(resolve=>{
+      window.addEventListener('click',evt=>{const unhandled=!evt.defaultPrevented;evt.preventDefault();resolve(unhandled);},{once:true});
+      el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+    })),true,'image card opens the original, not the internal media viewer');
+    assert.equal(await p.locator('.chat-msg.mine .grim-dm-image-card').count(),0);
     assert.equal(await response.locator('.grim-dm-message-avatar svg').count(),1,'Grim replies use the animated avatar');
     assert.equal(await response.locator('[aria-label="View grim\'s profile"]').count(),0,'Grim reply does not open a normal user profile');
     if(process.env.MP_GRIM_SCREENSHOTS && lane==='group') await response.screenshot({path:process.env.MP_GRIM_SCREENSHOTS+'/reply-'+theme+'.png'});

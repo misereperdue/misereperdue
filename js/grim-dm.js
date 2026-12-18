@@ -179,7 +179,7 @@ SOFTWARE.
     const source=publicImageURL(image.sourceUrl,true)||url;
     const title=typeof image.title==='string'&&image.title.trim()?image.title.trim().slice(0,140):'Image result';
     const card=document.createElement('a'), thumb=document.createElement('img'), fallback=document.createElement('span');
-    card.className='chat-photo-card grim-dm-image-card';
+    card.className='chat-bubble grim-dm-image-card';
     card.href=source.href;card.target='_blank';card.rel='noopener noreferrer';
     card.setAttribute('aria-label','Open original: '+title);
     fallback.className='grim-dm-image-fallback';fallback.hidden=true;
@@ -372,6 +372,6 @@ SOFTWARE.
   document.addEventListener('mp-auth',resetIfChanged);
   addEventListener('storage',e=>{if(e.key==='chat_token')resetIfChanged();});
   document.addEventListener('mp-chat-view-change',()=>{if(!active())closeView();});
-  window.MPGrimDM={messageAvatar,makeTile,available,mount,send,sendMusicLink,clearHistory,canClearHistory:()=>clearHistoryReady};
+  window.MPGrimDM={messageAvatar,imageCard,makeTile,available,mount,send,sendMusicLink,clearHistory,canClearHistory:()=>clearHistoryReady};
   document.dispatchEvent(new Event('mp-grim-dm-ready'));
 })();

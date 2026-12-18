@@ -7362,6 +7362,10 @@
           if (linkPeer) { if (!S && (!e.media || LP)) k.classList.add("chat-link-only"); linkPeer.cards.forEach(function (card) { k.appendChild(mpChatLinkCard(card)); }); }
           F(e.user) && Z(k); V(e.user) && W(k);
           (!plain && !e.media && (!linkPeer || mpMusicRef(e.text)) && mpNowListening(k, e.text, e.user, o), !plain && mpGlobeEmbed(k, e.text), w.appendChild(k), o.appendChild(w));
+          if(grimReply&&e.actorId==="service:grim"&&!ephemeral&&!e.private&&!e.to){
+            const card=window.MPGrimDM?.imageCard?.(e.image);
+            if(card)w.appendChild(card);
+          }
         }
         if(e.replyTo) mpPlaceReply(o, e);
         if (
