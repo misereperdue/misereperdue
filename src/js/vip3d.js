@@ -144,23 +144,33 @@ var MPVip3D=(function(){
      const p=m.pbrMetallicRoughness,c=p.baseColorFactor;
      // Satin-machined trim: soften specular hot spots without changing either marked face.
      const rim=m.name==="Polished edge",face=m.name==="Graphite satin";
-     if(rim){
-       const edge=new T.MeshPhysicalMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(.66),metalness:.43,roughness:.69,specularIntensity:.36,envMapIntensity:.74,emissive:new T.Color(.008,.010,.013),side:T.FrontSide});
-       // Keep bright edge-on reflections below clipping. A soft shoulder on
-       // this material only leaves the lower satin tones and both faces intact.
-       edge.onBeforeCompile=shader=>{
+     // The GLB's graphite slot is shared by the face planes (normal Y=1)
+     // and the flat perimeter spine (normal Y=0). Limit only the edge's
+     // brightest grazing pixels, not fingerprint/etching or face lighting.
+     function tameTrim(material, graphite){
+       material.onBeforeCompile=shader=>{
+         if(graphite){
+           shader.vertexShader="varying float vMpSatinSpine;\n"+shader.vertexShader.replace("#include <beginnormal_vertex>", `
+             #include <beginnormal_vertex>
+             vMpSatinSpine = 1.0 - step(0.35, abs(normal.y));
+           `);
+           shader.fragmentShader="varying float vMpSatinSpine;\n"+shader.fragmentShader;
+         }
          shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>", `
            float trimLum = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
            float trimPeak = max(trimLum - 0.19, 0.0);
            float trimMapped = min(trimLum, 0.19) + trimPeak / (1.0 + 4.4 * trimPeak);
-           outgoingLight *= trimMapped / max(trimLum, 0.00001);
+           float trimRatio = trimMapped / max(trimLum, 0.00001);
+           outgoingLight *= mix(1.0, trimRatio, ${graphite?"vMpSatinSpine":"1.0"});
            #include <opaque_fragment>
          `);
        };
-       edge.customProgramCacheKey=()=>"vip-satin-trim-1";
-       return edge;
+       material.customProgramCacheKey=()=>graphite?"vip-satin-spine-1":"vip-satin-trim-1";
+       return material;
      }
-     return new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]),metalness:p.metallicFactor,roughness:face?p.roughnessFactor*255/238:p.roughnessFactor,roughnessMap:face?fingerFinish(T):null,envMapIntensity:face?1.42:1.07,side:T.FrontSide});
+     if(rim)return tameTrim(new T.MeshPhysicalMaterial({color:new T.Color(c[0],c[1],c[2]).multiplyScalar(.66),metalness:.43,roughness:.69,specularIntensity:.36,envMapIntensity:.74,emissive:new T.Color(.008,.010,.013),side:T.FrontSide}),false);
+     const base = new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]),metalness:p.metallicFactor,roughness:face?p.roughnessFactor*255/238:p.roughnessFactor,roughnessMap:face?fingerFinish(T):null,envMapIntensity:face?1.42:1.07,side:T.FrontSide});
+     return face?tameTrim(base,true):base;
    });
    function node(i){
      const d=j.nodes[i],o=new T.Group();o.name=d.name||"";
