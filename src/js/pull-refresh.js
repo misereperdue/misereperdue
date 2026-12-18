@@ -12,6 +12,7 @@
       scroller: opts.scroller || function () { return window; },
       content: opts.content,
       chrome: opts.chrome,
+      chromeGap: opts.chromeGap,
       singleWink: opts.singleWink === true,
       refresh: opts.refresh
     };
@@ -180,7 +181,7 @@
 
   function paintTip(p, y, dragging) {
     if (!tip) return;
-    var reveal = natTop == null || !dragging ? p : Math.min(p, Math.max(0, Math.min(1, (natTop + y - pillBottom) / GAP)));
+    var reveal = natTop == null || !dragging ? p : Math.min(p, Math.max(0, Math.min(1, (natTop + y - pillBottom) / pocketGap)));
     tip.style.transform = "translate3d(0," + ((1 - reveal) * 5).toFixed(2) + "px,0) scale(" + (0.86 + 0.14 * reveal).toFixed(3) + ")";
     tip.style.opacity = String(reveal);
     /* the right eye peeks open over the last stretch of the pull */
@@ -199,7 +200,7 @@
   /* A single pocket: 12px from the status area or fixed Globe controls,
      then the wink, then 12px to the first painted content. Measure only
      once per gesture; moving frames still write transforms only. */
-  var GAP = 12, natTop = null, pillBottom = 0, restY = REST;
+  var GAP = 12, pocketGap = GAP, natTop = null, pillBottom = 0, restY = REST;
   function seen(e) {
     var st = getComputedStyle(e);
     if (st.display === "none" || st.visibility === "hidden" || st.position === "fixed" || +st.opacity === 0) return 0;
@@ -227,10 +228,12 @@
   function measurePocket() {
     natTop = pullEl ? firstSeenTop(pullEl) : null;
     var rail = active.chrome && active.chrome(), bottom = rail && rail.getBoundingClientRect().bottom;
+    pocketGap = bottom > 0 && active.chromeGap > 0 ? active.chromeGap : GAP;
+    tip.style.setProperty("--mp-pr-gap", pocketGap + "px");
     if (bottom > 0) tip.style.setProperty("--mp-pr-anchor", bottom + "px");
     else tip.style.removeProperty("--mp-pr-anchor");
     pillBottom = parseFloat(getComputedStyle(tip).top) + tip.offsetHeight;
-    restY = natTop == null ? REST : Math.max(0, pillBottom + GAP - natTop);
+    restY = natTop == null ? REST : Math.max(0, pillBottom + pocketGap - natTop);
   }
 
   function settleMs() { return RM.matches ? 0 : 380; }

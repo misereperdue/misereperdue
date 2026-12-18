@@ -22,8 +22,13 @@ const threads = [
 Object.assign(threads[1],{notificationsMuted:true,notificationMuteMinutes:30,notificationsMutedUntil:now+360000});
 localStorage.setItem('mp-inbox-actions-v1:id:7',JSON.stringify({pins:threads.slice(0,4).map(t=>t.id)}));
 window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
+  badgeFor:user=>user.activeBadge ? '<span class="chat-badge" title="'+user.activeBadge+'"><svg viewBox="0 0 24 24"><path d="M2 2h20v20H2z"/></svg></span>' : '',
   api(url) {
     if (url==='/api/dms') return Promise.resolve({ok:true,threads});
+    if (url.startsWith('/api/user/')) {
+      const username=url.split('/').pop();
+      return Promise.resolve({ok:true,user:{username,activeBadge:username==='amy'?'verified':username==='dan'?'member':null}});
+    }
     const t = threads.find(t=>url.includes('/'+t.id+'/'));
     return Promise.resolve({ok:true,thread:t,messages:[]});
   }
@@ -69,6 +74,20 @@ window.MPChat = { getMe:()=>me, dmIngest(){}, scrollToLatest(){},
       await amy.waitFor();
       const preview=amy.locator('.dmx-pinned-preview');
       assert.equal(await preview.textContent(),'let us meet…');
+      const pinBadge=amy.locator('.dmx-pinned-title .dmx-inbox-badge .chat-badge');
+      const rowBadge=p.locator('[data-open=fixture-dan] .dmx-inbox-portrait .dmx-inbox-badge .chat-badge');
+      await pinBadge.waitFor({timeout:5000});
+      await rowBadge.waitFor({timeout:5000});
+      assert.equal(await pinBadge.getAttribute("title"),"verified");
+      const dot=await amy.locator(".dmx-pinned-title").evaluate(el=>getComputedStyle(el,"::before").backgroundColor);
+      assert.equal(dot,theme==="light"?"rgb(229, 72, 77)":"rgb(255, 90, 95)","unread pins use the theme's red instead of its accent");
+      assert.equal(await rowBadge.getAttribute("title"),"member");
+      const corner=await rowBadge.evaluate(el=>{
+        const b=el.getBoundingClientRect(), a=el.closest(".dmx-inbox-portrait").querySelector("img").getBoundingClientRect();
+        return {right:(b.left+b.width/2)>(a.left+a.width*.65),bottom:(b.top+b.height/2)>(a.top+a.height*.65),size:b.width};
+      });
+      assert.deepEqual(corner,{right:true,bottom:true,size:14});
+      assert.equal(await pin('brad').locator('.dmx-inbox-badge:not([hidden])').count(),0,"no placeholder badge for a user with None");
       assert.ok((await preview.boundingBox()).height >= 25,'preview is slightly taller and easier to read');
       await p.emulateMedia({reducedMotion:'no-preference'});
       await p.evaluate(packet => document.dispatchEvent(new CustomEvent("mp-dm",{detail:packet})), {t:"dm_pin_typing",threadId:"fixture-amy",user:"intruder"});
