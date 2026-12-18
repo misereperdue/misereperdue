@@ -2573,10 +2573,12 @@
     const upper=(header?.getBoundingClientRect().bottom||0)+half+4,
       lower=(composer?.getBoundingClientRect().top||innerHeight)-half-4;
     const y=Math.min(lower,Math.max(upper,bubbleBox.top+bubbleBox.height/2));
-    rail.style.left=(Math.min(right-width,Math.max(rowBox.left,bubbleBox.right+8))-rowBox.left)+"px";
+    const actionGap=7, railLeft=Math.max(rowBox.left,Math.min(right-width,bubbleBox.right+actionGap));
+    rail.style.left=(railLeft-rowBox.left)+"px";
     rail.style.top=(y-rowBox.top)+"px";
     bubble.classList.add("chat-action-surface");
-    bubble.style.setProperty("--chat-action-x",-Math.min(Math.max(0,bubbleBox.left-4),Math.max(12,bubbleBox.right-(right-width)+8))+"px");
+    // A wide bubble must clear the whole action rail, even if its leading edge slides offscreen.
+    bubble.style.setProperty("--chat-action-x",-Math.max(0,bubbleBox.right+actionGap-railLeft)+"px");
     mpMessageActions={row,bubble,rail,frame:0};
     if(tracking) {
       rail.inert=true;
