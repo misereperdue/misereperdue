@@ -7546,7 +7546,7 @@
       sorted.slice(0,-coldLimit).forEach(function(m){if(!known.has(String(m.id)))stash(m);});
       return sorted.slice(-coldLimit);
     }
-    if (!pending?.size) return sorted;
+    if (!pending) return sorted;
     var floor = Number(current[0]?.dataset.ts) || 0;
     return sorted.filter(function(m) {
       if (!known.has(String(m.id)) && (pending.has(String(m.id)) || (floor && m.ts < floor))) {
@@ -7593,7 +7593,11 @@
     var current = Array.from(bx.querySelectorAll(base));
     var known = new Set(current.map(function (node) { return node.dataset.id; }));
     var sorted = (list || []).filter(function (m) { return m?.id && !m.deleted && !mpDeletedChatIds.has(String(m.id)); }).sort(function (x,y) { return (x.ts||0)-(y.ts||0); });
-    if (snapshot) sorted = mpStageOlderDM(id,sorted,current,known);
+    if (snapshot) {
+      sorted = mpStageOlderDM(id,sorted,current,known);
+      if (mpDMOlderHistory.get(id)?.size === 0) mpDMOlderHistory.delete(id);
+      else if (current.length) mpQueueOlderDM();
+    }
     var added = [], cursor = 0, wasBatching = window.__chatBatchLoading, fragment = null, anchor = null;
     var typing = bx.querySelector(".chat-typing-msg");
     function flush() {
@@ -11320,6 +11324,31 @@
     }),
     (window.MPChat.api = E),
     (window.MPChat.media = { fits:mediaFits, notice:MEDIA_SEND_NOTICE, upload:sendBlobMedia }),
+    // Bind the disk cache to the active authenticated session without passing
+    // a bearer token to the DM module. This is local storage, not E2EE.
+    (window.MPChat.recentHistoryKey = async function (owner) {
+      if (!d || !owner || s?.username?.toLowerCase() !== owner || d !== localStorage.getItem(r)) return;
+      var material = new TextEncoder().encode("mp/recent-history/v1:" + d);
+      var digest = await crypto.subtle.digest("SHA-256",material);
+      return crypto.subtle.importKey("raw",digest,"AES-GCM",false,["encrypt","decrypt"]);
+    }),
+    (window.MPChat.dmReconcileRecent = function (id, restored, messages) {
+      // The local window already painted. Stage older server rows as on a
+      // cold open, instead of inserting the whole transcript at once.
+      if (!mpDMOlderHistory.has(id)) mpDMOlderHistory.set(id,new Map());
+      var latest = new Map(messages.map(m => [m.id,m]));
+      for (var saved of restored) {
+        var key = saved.id, current = De[key], live = latest.get(key);
+        if (current?.threadId !== id) continue;
+        if (!live || live.deleted) { Ze(key); continue; }
+        // Preserve any more recent optimistic or socket reaction.
+        var old = JSON.stringify(saved.reactions || {});
+        if (old === JSON.stringify(current.reactions || {}) && old !== JSON.stringify(live.reactions || {})) {
+          current.reactions = live.reactions || {};
+          we(key,current.reactions);
+        }
+      }
+    }),
     (window.MPChat.dmIngest = function (id, list, snapshot) {
       mpIngestDM(id,list,snapshot);
     }),
