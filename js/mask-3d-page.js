@@ -4,7 +4,6 @@ import { overheadRoom } from '/js/product-overhead-page.js?v=1';
 import { mergeVertices } from '/vendor/three-0.160.0/examples/jsm/utils/BufferGeometryUtils.js?v=2';
 
 const stage = document.getElementById('stage');
-const hint = document.getElementById('hint');
 const params = new URLSearchParams(location.search);
 const STILL = params.has('still');
 
@@ -461,7 +460,6 @@ el.addEventListener('pointerdown', (e) => {
   lastX = e.clientX; lastY = e.clientY; lastT = performance.now();
   velX = 0; velY = 0;
   el.setPointerCapture(e.pointerId);
-  hint.classList.add('gone');
   lastInteract = performance.now();
 });
 el.addEventListener('pointermove', (e) => {

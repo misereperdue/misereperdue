@@ -28,20 +28,20 @@ try{
   await stage.waitFor();
   assert.equal(await still.count(),0,"no product poster before the first 3D frame");
   assert.equal(await p.locator('#bag-action .btn-spin').count(),0,'no phantom CTA spinner');
-  assert.equal(await p.locator('.vip-3d-hint').isVisible(),false,'no hint while model is loading');
+  assert.equal(await p.locator('.vip-3d-hint').count(),0,'no hint while model is loading');
   const start=performance.now();while(!modelSeen && performance.now()-start<5000)await p.waitForTimeout(35);
   assert.equal(modelSeen,true);
   assert.equal(await still.count(),0,'slow model requests do not reveal the poster');
   releaseModel();await stage.locator('[data-vip-canvas]').waitFor({state:'visible',timeout:15000});
   assert.equal(await still.count(),0);
   if(member){
-   assert.equal(await p.locator('.vip-3d-hint').isVisible(),false,'no hint while entitlement is unresolved');
+   assert.equal(await p.locator('.vip-3d-hint').count(),0,'no hint while entitlement is unresolved');
    releaseEntitlement();
    await p.waitForFunction(()=>document.querySelector('#bag-action')?.getAttribute('aria-busy')!=='true');
-   assert.equal(await p.locator('.vip-3d-hint').isVisible(),false,'no hint for a VIP member');
+   assert.equal(await p.locator('.vip-3d-hint').count(),0,'no hint for a VIP member');
    assert.equal(await p.locator('#bag-action button').count(),0);
   }else{
-   await p.locator('.vip-3d-hint').waitFor({state:'visible'});
+   assert.equal(await p.locator('.vip-3d-hint').count(),0,'no drag hint for a guest');
    await p.getByRole('button',{name:'Sign in to upgrade'}).waitFor();
   }
   if(process.env.MP_SHOTS)await stage.screenshot({path:path.join(process.env.MP_SHOTS,`vip-${theme}-${member?'member':'guest'}-ready.png`)});
