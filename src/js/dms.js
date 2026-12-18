@@ -292,7 +292,7 @@
     pin:solidInboxPin,
     tray:'<path d="M4 13.7 7 6h10l3 7.7V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Zm0 .3h5l1.5 2h3l1.5-2h5"/>',
     delete:'<path d="M6 6l12 12M18 6 6 18"/>',
-    leave:'<path d="M11 4H5v16h6m3-13 5 5-5 5m-5-5h10"/>'
+    leave:'<path d="M10 4H6a1.4 1.4 0 0 0-1.4 1.4v13.2A1.4 1.4 0 0 0 6 20h4m-.3-8H21m-4-4 4 4-4 4"/>'
   };
   var inboxUnpinSerial = 0;
   function inboxGlyph(name) {
@@ -322,7 +322,7 @@
     dialog.setAttribute("aria-label", "Chat actions for " + title(t));
     dialog.innerHTML = '<div class="dmx-actions-tray">'
       + inboxAction("pin",pinned ? "Unpin" : "Pin",pinned ? "unpin" : "pin")
-      + inboxAction("remove",group ? "Leave group" : "Delete",pinned ? (group ? "leave" : "delete") : "") + '</div>';
+      + inboxAction("remove",group ? "Leave group" : "Delete",group ? "leave" : pinned ? "delete" : "") + '</div>';
     inboxActions = dialog;
     carrier.appendChild(dialog);
     function dismissTap(e){

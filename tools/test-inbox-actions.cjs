@@ -84,7 +84,10 @@ const fixtures=[
    await menu.waitFor();
    assert.equal(await p.evaluate(()=>MPDM.target()),null,'hold does not enter thread');
    assert.equal(await menu.getByRole('button',{name:'Delete',exact:true}).count(),0);
-   assert.ok(await menu.getByRole('button',{name:'Leave group',exact:true}).isVisible());
+   const leave=menu.getByRole('button',{name:'Leave group',exact:true});
+   assert.ok(await leave.isVisible());
+   assert.equal(await leave.locator('svg[data-dmx-glyph=leave] path').getAttribute('d',{timeout:1000}),'M10 4H6a1.4 1.4 0 0 0-1.4 1.4v13.2A1.4 1.4 0 0 0 6 20h4m-.3-8H21m-4-4 4 4-4 4');
+
    assert.equal(await menu.locator('img').count(),0,'stickers are no longer shown');
    assert.equal(await menu.getByRole('button',{name:'Pin',exact:true}).locator('.dmx-action-puck svg[data-dmx-glyph=pin]').count(),1,'the pin remains inside the action pill');
    assert.deepEqual(await menu.getByRole('button').evaluateAll(buttons=>buttons.map(button=>button.getAttribute('aria-label'))),['Pin','Leave group']);
@@ -203,7 +206,7 @@ const fixtures=[
    assert.equal(await unpin.getAttribute('aria-label'),'Unpin');
    assert.equal(await unpin.locator('svg[aria-hidden=true]').count(),1);
    const leavePinned=menu.getByRole('button',{name:'Leave group',exact:true});
-   assert.equal(await leavePinned.locator('svg[aria-hidden=true]').count(),1);
+   assert.equal(await leavePinned.locator('svg[data-dmx-glyph=leave][aria-hidden=true]').count(),1);
    await unpin.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
    await leavePinned.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
    assert.equal((await unpin.boundingBox()).y,(await leavePinned.boundingBox()).y);
