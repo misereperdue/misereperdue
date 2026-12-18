@@ -19,7 +19,7 @@
     "Style":[
       "lv_belt chanel_belt fendi_belt ferragamo_belt gucci_belt",
       "dior_bag mcm_stark chrome_hearts hermes_kelly goyard_saint_louis lv_keepall rimowa_silver holt saks",
-      "burberry_socks chrome_hearts_socks timberland chanel_boots_black chanel_boots_pink ugg",
+      "burberry_socks chrome_hearts_socks vs_lace_panties timberland chanel_boots_black chanel_boots_pink ugg",
       "burberry_scarf keffiyeh red_bandana blue_bandana vv_sleep_mask moose_knuckles moncler_maya bape_shark_hoodie versace luxury_hanger",
       "cartier chanel_goggles lv_millionaires rolls_royce_umbrella creed dior valentino baccarat_rouge_540"
     ],
@@ -41,7 +41,7 @@
     ],
     "Expressions":[
       "couple black_heart diamond_heart barbed_wire_heart",
-      "masked nike_shiesty_shush thobe_runner"
+      "masked nike_shiesty_shush nike_shiesty_headshot thobe_runner head_bleeding_out"
     ],
     "Drink":[
       "fiji evian voss faygo redbull monster_energy tim_hortons starbucks_matcha",
@@ -88,7 +88,7 @@
   const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   function catalog() {
     if (ready) return ready;
-    ready=fetch(BASE+"catalog.json?v=86").then(r=>{
+    ready=fetch(BASE+"catalog.json?v=87").then(r=>{
       if(!r.ok)throw Error("emoji catalog");
       return r.json();
     }).then(data=>{
@@ -106,7 +106,7 @@
   function loadColorFont(input) {
     if(fontState)return fontState.then(active=>{if(active)input.classList.add("mp-ep-font");return active;});
     if(!window.FontFace||!document.fonts)return Promise.resolve(false);
-    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=17") format("woff")');
+    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=18") format("woff")');
     fontState=face.load().then(f=>{
       document.fonts.add(f);
       // Some desktop engines load the outline table but ignore sbix. A color
@@ -127,7 +127,7 @@
     });
     return fontState;
   }
-  const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(["7","7","7","9","12","5","3","1","1","2"][i]||"1");
+  const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(["7","7","7","9","12","5","3","1","1","2","1"][i]||"1");
   function art(item,fit=false) {
     const span=document.createElement("span"), cell=item.index%16;
     span.className="mp-ep-art";

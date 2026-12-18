@@ -26,14 +26,14 @@ test("related cars, keys, belts, watches and cigars occupy consecutive picker sl
   adjacent(ids("Jewelry"),"ap_swatch","richard_mille","royal_oak");
   adjacent(ids("Lifestyles"),"honey_bourbon","russian_cream");
 });
-test("the active pack has exactly 158 selectable items and retains the retired indices",()=>{
+test("the active pack has exactly 161 selectable items and retains the retired indices",()=>{
   const categories=new Set(catalog.map(x=>x.category));
   for(const category of categories){
     const displayed=Array.from(order(catalog,category));
     const expected=catalog.filter(x=>x.category===category&&!["king_von_no_smoke","birkin"].includes(x.id));
     assert.deepEqual(displayed.slice().sort((a,b)=>a.index-b.index),expected);
   }
-  assert.equal([...categories].flatMap(category=>Array.from(order(catalog,category))).length,158);
+  assert.equal([...categories].flatMap(category=>Array.from(order(catalog,category))).length,161);
   assert.equal(catalog.find(x=>x.id==="king_von_no_smoke").index,69);
   assert.equal(catalog.find(x=>x.id==="toronto_police_cruiser").index,61);
   const next={id:"future_car",category:"Vehicles",index:catalog.length};
