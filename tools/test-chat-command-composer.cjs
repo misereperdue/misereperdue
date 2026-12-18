@@ -78,6 +78,8 @@ async function exam(browser, base, theme, width){
     const log=document.querySelector('#chat .chat-msgs[data-chat-inner-scroll]');
     return !!log&&log.getBoundingClientRect().bottom<=form.getBoundingClientRect().top+1;
    },null,{timeout:6000});
+   // Measure the resting pill after its entrance has played.
+   await hint.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
    if(process.env.MP_TEST_ARTIFACTS&&lane==='solo')await p.screenshot({path:path.join(process.env.MP_TEST_ARTIFACTS,engine+'-'+theme+'.png')});
    const geometry=await hint.evaluate(el=>{
     const box=el.getBoundingClientRect(), form=el.closest('form').getBoundingClientRect();

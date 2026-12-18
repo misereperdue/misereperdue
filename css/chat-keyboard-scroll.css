@@ -49,7 +49,9 @@ html.mp-bnav.mp-chat-inner-scroll[data-theme="dark"] #journal.on #chat:is(.dmx-t
   width:max-content;max-width:100%;height:20px;padding-inline:8px;gap:6px;border-radius:999px;
   background:#07080a;color:#f6f6f8;white-space:nowrap;pointer-events:none;
   font:680 10.5px/1 var(--font);letter-spacing:.016em;text-shadow:0 1px rgb(0 0 0 / .3);
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / .15),inset 0 0 0 1px rgb(255 255 255 / .11),0 1px 2px rgb(0 0 0 / .18)
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .15),inset 0 0 0 1px rgb(255 255 255 / .11),0 1px 2px rgb(0 0 0 / .18);
+  opacity:1;transform:none;
+  transition:opacity 180ms ease-out,transform 220ms cubic-bezier(.22,.61,.36,1),display 220ms allow-discrete
 }
 html[data-theme="dark"] #chat .chat-command-hint{
   background:#fff;color:#101114;text-shadow:none;
@@ -57,4 +59,13 @@ html[data-theme="dark"] #chat .chat-command-hint{
 }
 #chat .chat-command-hint b{font-size:12px;font-weight:690}
 #chat .chat-command-hint svg{flex:none;width:12px;height:12px}
-#chat .chat-command-hint[hidden],#chat .chat-command-hint [hidden]{display:none}
+/* Animate only the pill, never the keyboard viewport or message layout.
+   Browsers without discrete display transitions keep the instant fallback. */
+#chat .chat-command-hint[hidden]{display:none;opacity:0;transform:translateY(4px) scale(.985)}
+#chat .chat-command-hint [hidden]{display:none}
+@starting-style{
+  #chat .chat-command-hint:not([hidden]){opacity:0;transform:translateY(4px) scale(.985)}
+}
+@media (prefers-reduced-motion:reduce){
+  #chat .chat-command-hint{transition:none}
+}
