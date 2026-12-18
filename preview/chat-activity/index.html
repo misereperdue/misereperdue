@@ -20,11 +20,24 @@
   .activity-bubble:active{scale:.93}
   .activity-bubble:focus-visible,.preview-tools button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   .activity-bubble .activity-swap{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-  .activity-bubble .activity-swap>img,.activity-bubble .activity-swap>svg{display:block;width:21px;height:21px;object-fit:contain}
-  .activity-bubble .activity-swap>svg{stroke:currentColor;stroke-width:1.8;fill:none}
-  .activity-dot{position:absolute;inset-block-start:9px;inset-inline-end:10px;width:6px;height:6px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 1px var(--bg)}
-  .activity-dot.live{background:#30d158}
-  .activity-dot.live::after{content:"";position:absolute;inset:0;border-radius:inherit;background:inherit;animation:dmx-online-pulse 2.2s var(--ease) infinite}
+  .activity-art{position:relative;display:grid;place-items:center;width:34px;height:34px}
+  .activity-art svg{display:block}
+  .activity-power img{width:31px;height:31px;object-fit:contain;display:block;filter:drop-shadow(0 2px 3px #0a123033)}
+  .activity-power img{translate:-1px -1px}
+  .activity-confirm{position:absolute;inset:auto -1px 0 auto;width:15px;height:15px;display:grid;place-items:center;border:1px solid var(--bg);border-radius:50%;box-sizing:border-box;background:var(--accent);color:var(--bg);box-shadow:0 1px 3px #0a123033}
+  .activity-confirm svg{width:8px;height:8px;fill:none;stroke:currentColor;stroke-width:2.4}
+  .activity-notice .activity-bell{width:27px;height:27px;translate:-2px 1px;filter:drop-shadow(0 2px 2px #0a123038)}
+  .activity-bell path{fill:color-mix(in srgb,var(--accent) 22%,var(--bg));stroke:var(--accent);stroke-width:1.4}
+  .activity-bell path:last-child{fill:none}
+  .activity-bell .shine{fill:none;stroke:var(--bg);stroke-width:1.05;opacity:.78}
+  .activity-dot.notice-number{position:absolute;inset:0 -2px auto auto;min-width:15px;height:15px;display:grid;place-items:center;box-sizing:border-box;border:1px solid var(--bg);border-radius:8px;background:var(--danger);color:white;font:750 9px/1 var(--font);font-variant-numeric:tabular-nums;box-shadow:0 1px 3px #0a123032}
+  .activity-fm{gap:2px;align-content:center;--live-art:color-mix(in srgb,#27bd77 67%,var(--accent))}
+  [data-theme="dark"] .activity-fm{--live-art:#6eeab0}
+  .activity-fm .meter{height:16px;display:flex;gap:2px;align-items:center;justify-content:center;color:var(--live-art)}
+  .activity-fm .meter i{width:2.5px;height:var(--bar-h);display:block;border-radius:3px;background:currentColor;animation:activity-meter 1.15s ease-in-out var(--bar-delay) infinite alternate}
+  @keyframes activity-meter{from{scale:1 .64}to{scale:1 1}}
+  .activity-dot.live{position:relative;inset:auto;display:inline-flex;align-items:center;gap:2px;border-radius:6px;background:color-mix(in srgb,var(--live-art) 15%,transparent);color:var(--live-art);padding:2px 4px;font:750 7px/1 var(--font);letter-spacing:.02em}
+  .activity-dot.live::before{content:"";width:3px;height:3px;border-radius:50%;background:currentColor}
   .preview-tools{position:fixed;z-index:42;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 72px);inset-inline:0;margin-inline:auto;width:min(354px,calc(100% - 32px));padding:10px 12px 12px;border-radius:var(--r-3);box-sizing:border-box}
   .preview-tools .caption{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:var(--t-caption);letter-spacing:.04em}
   .preview-tools button{font:600 var(--t-caption)/1.1 var(--font);color:var(--ink);border:0;cursor:pointer;min-width:0;min-height:32px;align-items:center;white-space:nowrap;padding-inline:8px}
@@ -35,7 +48,7 @@
   .example-date{color:var(--muted);text-align:center;font:600 var(--t-caption)/1 var(--font);margin:6px auto 12px}
   .demo-transcript .chat-text{font:500 var(--t-body)/1.3 var(--font)}
   @media (max-width:350px){.activity-rail{gap:6px;grid-template-columns:minmax(0,1fr) 46px}.activity-rail .dmx-sheet.activity-bubble{width:46px;height:46px}.activity-rail .dmx-solo-meta{gap:4px}.preview-tools{padding-inline:9px}.preview-tools button{padding-inline:6px}}
-  @media (prefers-reduced-motion:reduce){.activity-dot.live::after{animation:none}.activity-bubble{transition:none}}
+  @media (prefers-reduced-motion:reduce){.activity-fm .meter i{animation:none}.activity-bubble{transition:none}}
 </style>
 </head>
 <body class="home">
@@ -58,7 +71,7 @@
             </div>
           </div>
           <button type="button" class="dmx-sheet activity-bubble" id="activity-bubble" aria-label="Recent activity. Tap to cycle" aria-describedby="active-description">
-            <span class="activity-swap" data-visual="0" aria-hidden="true"><img src="/img/powers/badges/sphere.svg" width="21" height="21" alt=""></span>
+            <span class="activity-swap" data-visual="0" aria-hidden="true"><span class="activity-art activity-power"><img src="/img/powers/badges/sphere.svg" width="31" height="31" alt=""><span class="activity-confirm"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.6 6.2 2.2 2.2 4.7-4.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></span>
           </button>
         </div>
       </div>
@@ -94,9 +107,9 @@
   </div>
   <p id="active-description" aria-live="off">Sphere power purchased</p>
 </section>
-<template id="visual-power"><img src="/img/powers/badges/sphere.svg" width="21" height="21" alt=""></template>
-<template id="visual-notify"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" data-hi="wiggle"><path d="M15.5 18C15.5 19.933 13.933 21.5 12 21.5C10.067 21.5 8.5 19.933 8.5 18"/><path d="M19.2311 18H4.76887C3.79195 18 3 17.208 3 16.2311C3 15.762 3.18636 15.3121 3.51809 14.9803L4.12132 14.3771C4.68393 13.8145 5 13.0514 5 12.2558V9.5C5 5.63401 8.13401 2.5 12 2.5C15.866 2.5 19 5.634 19 9.5V12.2558C19 13.0514 19.3161 13.8145 19.8787 14.3771L20.4819 14.9803C20.8136 15.3121 21 15.762 21 16.2311C21 17.208 20.208 18 19.2311 18Z"/></svg><i class="activity-dot"></i></template>
-<template id="visual-fm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.5 8C6.5 9 6 10.5 6 12C6 13.5 6.5 15 7.5 16"/><path d="M4.5 6C3 7.5 2 9.5 2 12C2 14.5 3 16.5 4.5 18"/><path d="M16.5 16C17.5 15 18 13.5 18 12C18 10.5 17.5 9 16.5 8"/><path d="M19.5 18C21 16.5 22 14.5 22 12C22 9.5 21 7.5 19.5 6"/></svg><i class="activity-dot live"></i></template>
+<template id="visual-power"><span class="activity-art activity-power"><img src="/img/powers/badges/sphere.svg" width="31" height="31" alt=""><span class="activity-confirm"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.6 6.2 2.2 2.2 4.7-4.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></template>
+<template id="visual-notify"><span class="activity-art activity-notice"><svg class="activity-bell" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" data-hi="wiggle"><path d="M15.5 18C15.5 19.933 13.933 21.5 12 21.5C10.067 21.5 8.5 19.933 8.5 18"/><path d="M19.2311 18H4.76887C3.79195 18 3 17.208 3 16.2311C3 15.762 3.18636 15.3121 3.51809 14.9803L4.12132 14.3771C4.68393 13.8145 5 13.0514 5 12.2558V9.5C5 5.63401 8.13401 2.5 12 2.5C15.866 2.5 19 5.634 19 9.5V12.2558C19 13.0514 19.3161 13.8145 19.8787 14.3771L20.4819 14.9803C20.8136 15.3121 21 15.762 21 16.2311C21 17.208 20.208 18 19.2311 18Z"/><path class="shine" d="M8.1 9.4c.2-2 1.2-3.1 2.5-3.4" stroke-linecap="round"/></svg><span class="activity-dot notice-number">1</span></span></template>
+<template id="visual-fm"><span class="activity-art activity-fm"><span class="meter"><i style="--bar-h:5px;--bar-delay:-80ms"></i><i style="--bar-h:10px;--bar-delay:-620ms"></i><i style="--bar-h:7px;--bar-delay:-320ms"></i><i style="--bar-h:16px;--bar-delay:-980ms"></i><i style="--bar-h:10px;--bar-delay:-190ms"></i><i style="--bar-h:13px;--bar-delay:-720ms"></i><i style="--bar-h:5px;--bar-delay:-490ms"></i></span><span class="activity-dot live">LIVE</span></span></template>
 
 </body>
 </html>
