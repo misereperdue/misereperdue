@@ -88,7 +88,7 @@ SOFTWARE.
     clearTimeout(typingTimer);clearTimeout(answerTimer);
     mode=next;pending=false;delete surface.dataset.apThinking;
     panel.querySelectorAll('[data-ap-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.apMode===mode)));
-    update(()=>{messages.replaceChildren();renderPrompts()});
+    update(()=>{messages.replaceChildren(makeRow('received','Can I help?'));renderPrompts()});
   }
   function send(key) {
     if(pending||!modes[mode].includes(key))return;
@@ -112,7 +112,7 @@ SOFTWARE.
     if(b.dataset.apMode&&mode!==b.dataset.apMode)reset(b.dataset.apMode);
     if(b.dataset.apTheme){root.dataset.theme=b.dataset.apTheme;appearance()}
   });
-  renderPrompts();appearance();
+  messages.append(makeRow('received','Can I help?'));renderPrompts();appearance();
   new MutationObserver(appearance).observe(root,{attributes:true,attributeFilter:['data-theme']});
   const grid=document.getElementById('shop-grid');
   if (!grid) return;

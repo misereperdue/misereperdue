@@ -52,3 +52,7 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 .mp-ap-surface[data-ap-thinking=true] .mp-ap-face [data-ap-gaze]{animation:mpAPConsider 1.04s cubic-bezier(.2,.75,.25,1) both}
 @keyframes mpAPConsider{0%{transform:translate(0,0)}36%,67%{transform:translate(4px,-4px)}100%{transform:translate(2px,-2px)}}
 .mp-ap-surface[data-ap-thinking=true] .mp-ap-face [data-part=face]>[data-part=tear]{animation:none}
+/* Preset prompts use the original bottom-left layout, with room for the tails. */
+.mp-ap-prompts{display:flex;justify-content:flex-start;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:3px 6px 1px 0}
+.mp-ap-prompts .mp-ap-row{justify-content:flex-start;max-width:100%}
+.mp-ap-prompts .mp-ap-bubble{max-width:100%;white-space:nowrap}
