@@ -94,19 +94,17 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
  -webkit-backdrop-filter:none;backdrop-filter:none
 }
 #mp-shop-ask .mp-ap-single-frost>.mp-ap-tail{display:none}
-.mp-ap-frost-shell,.mp-ap-frost-edge{
+.mp-ap-frost-shell{
  position:absolute;inset:0 0 -7px;width:100%;height:calc(100% + 7px);
  pointer-events:none;visibility:hidden
 }
-.mp-ap-single-frost>.mp-ap-frost-shell,.mp-ap-single-frost>.mp-ap-frost-edge{visibility:visible}
+.mp-ap-single-frost>.mp-ap-frost-shell{visibility:visible}
 .mp-ap-frost-shell{z-index:-1;background:#454348}
-.mp-ap-frost-edge{z-index:-1;overflow:visible}
-#mp-shop-ask .mp-ap-frost-edge{display:none}
 @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
  .mp-ap-frost-shell{
-  background:rgba(37,37,39,.49);
-  -webkit-backdrop-filter:blur(9px) saturate(.96) brightness(.76);
-  backdrop-filter:blur(9px) saturate(.96) brightness(.76)
+  background:var(--ap-frost-tint,rgba(29,29,32,.32));
+  -webkit-backdrop-filter:blur(6px) saturate(1.02) brightness(var(--ap-frost-bright,.94));
+  backdrop-filter:blur(6px) saturate(1.02) brightness(var(--ap-frost-bright,.94))
  }
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
@@ -114,4 +112,13 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 }
 
 /* Match the matte grouping in the new reference; no gloss or outline on replies. */
-#mp-shop-ask .mp-ap-row--received .mp-ap-bubble:not(.mp-ap-typing){background-image:none;box-shadow:none}
+#mp-shop-ask .mp-ap-row--received .mp-ap-bubble{background-image:none;box-shadow:none}
+#mp-shop-ask .mp-ap-surface{--ap-frost-tint:rgba(29,29,32,.32)}
+[data-theme=light] #mp-shop-ask .mp-ap-surface{--ap-frost-bright:.63}
+#mp-shop-ask .mp-ap-single-frost.mp-ap-typing::before,
+#mp-shop-ask .mp-ap-single-frost.mp-ap-typing::after{background:var(--ap-frost-tint);-webkit-backdrop-filter:blur(6px) brightness(var(--ap-frost-bright,.94));backdrop-filter:blur(6px) brightness(var(--ap-frost-bright,.94))}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ #mp-shop-ask .mp-ap-single-frost.mp-ap-typing::before,
+ #mp-shop-ask .mp-ap-single-frost.mp-ap-typing::after{background:#454348;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+
