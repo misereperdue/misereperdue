@@ -14551,31 +14551,35 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 .chat-message-actions{
   --chat-action-enter:-8px;
   --chat-action-ease:cubic-bezier(.2,.72,.24,1);
-  display:flex;position:absolute;align-items:center;gap:6px;z-index:2;
+  display:flex;position:absolute;align-items:center;z-index:2;
   translate:var(--chat-action-enter) -50%;pointer-events:none;
   transition:translate 245ms var(--chat-action-ease);
 }
 .chat-message-actions.is-leading{--chat-action-enter:8px}
 .chat-actions-open>.chat-message-actions{translate:0 -50%;pointer-events:auto}
-.chat-message-actions>.mp-cd-box{
-  flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;
-  background-color:var(--bg);
+.chat-message-actions>button{
+  flex:none;display:grid;place-items:center;width:34px;height:44px;padding:0;border:0;border-radius:8px;
+  background:none;color:var(--ink);cursor:pointer;
+  opacity:0;scale:.76;transition:scale 245ms var(--chat-action-ease),opacity 180ms var(--chat-action-ease);
+}
+/* The visible puck is smaller than its button's touch area. */
+.chat-message-actions .chat-action-face{
+  box-sizing:border-box;display:grid;place-items:center;width:28px;height:28px;min-width:0;
+  padding:0;border-radius:50%;pointer-events:none;background-color:var(--bg);
   background-image:
     radial-gradient(ellipse 68% 35% at 50% 103%,var(--chat-action-rim,transparent),transparent 78%),
     radial-gradient(ellipse 110% 86% at 50% 114%,var(--chat-action-glow,transparent),transparent 85%);
-  color:var(--ink);cursor:pointer;
-  opacity:0;scale:.76;transition:scale 245ms var(--chat-action-ease),opacity 180ms var(--chat-action-ease);
 }
-.chat-actions-open>.chat-message-actions>.mp-cd-box{opacity:1;scale:1}
-.chat-actions-open>.chat-message-actions>.mp-cd-box+button{transition-delay:24ms}
+.chat-actions-open>.chat-message-actions>button{opacity:1;scale:1}
+.chat-actions-open>.chat-message-actions>button+button{transition-delay:24ms}
 .chat-actions-drag>.chat-message-actions{
   translate:calc(var(--chat-action-enter) * (1 - var(--chat-action-progress,0))) -50%;transition:none;
 }
-.chat-actions-drag>.chat-message-actions>.mp-cd-box{
+.chat-actions-drag>.chat-message-actions>button{
   --chat-action-show:clamp(0,(var(--chat-action-progress,0) - .14) * 1.35,1);
   opacity:var(--chat-action-show);scale:calc(.76 + .24 * var(--chat-action-show));transition:none;
 }
-.chat-actions-drag>.chat-message-actions>.mp-cd-box+button{
+.chat-actions-drag>.chat-message-actions>button+button{
   --chat-action-show:clamp(0,(var(--chat-action-progress,0) - .25) * 1.5,1);
 }
 .chat-message-actions>button[aria-label="Reply"]{
@@ -14590,8 +14594,8 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 [data-theme="light"] .chat-message-actions>button[aria-label="Delete message"]{
   --chat-action-rim:rgba(241,99,120,.39);--chat-action-glow:rgba(242,118,137,.43);
 }
-.chat-message-actions button svg{width:16px;height:16px}
-.chat-message-actions>.mp-cd-box:active{scale:.91;transition-delay:0s!important}
+.chat-message-actions button svg{width:14px;height:14px}
+.chat-message-actions>button:active{scale:.91;transition-delay:0s!important}
 .chat-message-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .chat-msg .chat-action-surface{
   position:relative;z-index:3;translate:0;
@@ -14599,4 +14603,4 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 }
 .chat-actions-drag .chat-action-surface{translate:calc(var(--chat-action-x,0px) * var(--chat-action-progress,0)) 0;transition:none}
 .chat-actions-open .chat-action-surface{translate:var(--chat-action-x,0px) 0}
-@media(prefers-reduced-motion:reduce){.chat-message-actions,.chat-message-actions>.mp-cd-box,.chat-msg .chat-action-surface{transition:none}}
+@media(prefers-reduced-motion:reduce){.chat-message-actions,.chat-message-actions>button,.chat-msg .chat-action-surface{transition:none}}
