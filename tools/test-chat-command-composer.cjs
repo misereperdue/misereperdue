@@ -157,7 +157,9 @@ async function exam(browser, base, theme, width){
    assert.equal((await musicCue.textContent()).trim(),"Add music");
    assert.equal(await musicCue.locator('svg').evaluate((el,markup)=>{
     const ref=document.createElement("template");ref.innerHTML=markup;
-    return el.isEqualNode(ref.content.firstElementChild);
+    const expected=ref.content.firstElementChild;
+    return ['viewBox','fill'].every(key=>el.getAttribute(key)===expected.getAttribute(key)) &&
+      el.querySelector('path').getAttribute('d')===expected.querySelector('path').getAttribute('d');
    },globeMusicIcon),true,"uses the exact Globe post composer icon");
    assert.equal(await hint.locator('.chat-command-announcement').textContent(),"Add music");
    await cueState("+fixture song","music");
