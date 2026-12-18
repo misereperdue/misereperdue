@@ -70,7 +70,7 @@ async function run(browser,url,colorScheme){
   assert.equal(await p.locator('dialog.grim-dm-dialog').count(),0,'Grim uses the regular DM view');
   assert.equal(await p.evaluate(()=>MPDM.target()),null,'AI thread is never a real message target');
   const note=p.locator('.grim-dm-notice'); await note.waitFor();
-  assert.equal(await note.textContent(),'Grim is in beta\nand may make mistakes.');
+  assert.equal(await note.textContent(),'Grim is in beta\nand may make mistakes');
   await p.setViewportSize({width:320,height:740});
   const noticeLines=await note.locator('.chat-text').evaluate(el=>{
    const range=document.createRange();
@@ -175,7 +175,7 @@ async function run(browser,url,colorScheme){
   await p.waitForFunction(()=>document.querySelectorAll('.grim-dm-row.mine .mp-ep-art').length===2);
   assert.equal(sends.length,2,'reload restores both types of saved emoji without another AI send');
 
-  assert.equal(await note.textContent(),'Grim is in beta\nand may make mistakes.','the beta notice persists after reloading chat history');
+  assert.equal(await note.textContent(),'Grim is in beta\nand may make mistakes','the beta notice persists after reloading chat history');
   await text.fill('/search penguin exhibit');
   await p.locator('#chat.dmx-grim .chat-send').tap();
   const searchReply=p.getByText('The exhibit is open.',{exact:true});
