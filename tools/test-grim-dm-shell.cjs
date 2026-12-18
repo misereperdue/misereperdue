@@ -30,7 +30,7 @@ async function run(browser,url,colorScheme){
     return ok({reply:turn.reply,id:turn.id,ts:turn.ts});
    }
    if(u.pathname==='/api/dms')return ok({ok:true,threads:[thread]});
-   if(u.pathname==='/api/dms/'+thread.id+'/messages')return ok({ok:true,thread,messages:[]});
+   if(u.pathname==='/api/dms/'+thread.id+'/messages')return ok({ok:true,thread,messages:[{id:'fixture-peer-message',user:other.username,text:'An ordinary DM reply.',ts:thread.lastTs}]});
    if(u.pathname==='/api/messages')return ok({ok:true,messages:[],caps:{chatReply:1,dm:1}});
    return ok({ok:true,user:me,threads:[],users:[],posts:[],messages:[],ticket:'fixture'});
   });
@@ -81,6 +81,8 @@ async function run(browser,url,colorScheme){
   const avatar=head.locator('.grim-dm-header-avatar svg');
   assert.equal((await avatar.boundingBox()).width,26,'Grim header stamp fills the normal avatar slot');
   assert.equal(await avatar.evaluate(el=>getComputedStyle(el).color),themeInk);
+  assert.equal(await avatar.getAttribute('viewBox'),'0 0 128 128','the DM header artwork stays unchanged');
+  const grimHeaderSize=await avatar.boundingBox();
 
   await text.fill('A private question.');
   await p.locator('#chat.dmx-grim .chat-send').tap();
@@ -96,7 +98,9 @@ async function run(browser,url,colorScheme){
   const receivedAvatar=p.locator('.grim-dm-message-avatar svg');
   const ownAvatar=p.locator('.grim-dm-row.mine .chat-avatar-wrap');
   const [sentSize,receivedSize]=await Promise.all([ownAvatar.boundingBox(),receivedAvatar.boundingBox()]);
-  for(const axis of ['width','height'])assert.ok(Math.abs(sentSize[axis]-receivedSize[axis])<.5,'Grim’s message avatar matches the sender’s '+axis);
+  assert.equal(sentSize.width,32,'the outgoing avatar keeps its regular size');
+  assert.equal(receivedSize.width,28,'Grim’s visible DM message avatar is 28 px');
+  assert.equal(receivedSize.height,28,'Grim stays square and undistorted');
   assert.equal(await receivedAvatar.getAttribute('viewBox'),'4 4 120 120','transparent margins are not part of the visible icon size');
   await dots.waitFor({state:'detached'});
   await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.dmx-grim .grim-dm-header-avatar [data-ap-thinking-face]')).opacity)<.1);
@@ -108,6 +112,15 @@ async function run(browser,url,colorScheme){
   await p.locator('[data-open="'+thread.id+'"]').tap();
   await p.waitForFunction(id=>window.MPDM.target()===id,thread.id);
   assert.equal(await p.locator('.grim-dm-row').count(),0,'Grim DOM leaves with its lane');
+  const regularMessage=p.locator('#chat .chat-msg[data-dm="'+thread.id+'"] .chat-avatar-img');
+  await regularMessage.waitFor();
+  const realHeader=p.locator('#chat .dmx-solo-head .dmx-head-avatar .dmx-av');
+  await realHeader.waitFor();
+  const [regularSize,regularHeaderSize]=await Promise.all([regularMessage.boundingBox(),realHeader.boundingBox()]);
+  for(const axis of ['width','height']){
+   assert.equal(regularSize[axis],34,'regular incoming DM avatars are unchanged');
+   assert.ok(Math.abs(regularHeaderSize[axis]-grimHeaderSize[axis])<.5,'Grim keeps the same DM info pill size '+axis);
+  }
   const dmMetrics=await composerMetrics();
   for(let i=0;i<grimMetrics.length;i++)for(const metric of ['left','width'])assert.ok(Math.abs(grimMetrics[i][metric]-dmMetrics[i][metric])<1,'Grim and regular DM composer align');
   await plus.tap();
