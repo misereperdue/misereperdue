@@ -551,7 +551,7 @@
       document.dispatchEvent(new Event("mp-chat-view-change"));
     }
     var inp = chat && chat.querySelector(".chat-inputrow textarea");
-    if (inp) { var t = id && thread(id); if (id || !inp.closest(".chat-pm-mode")) inp.placeholder = isGrim() ? "Message Grim" : t?.kind==="group" ? "Message group" : t ? "Message @" + title(t).replace(/^@/,"") : S.mode==="room" ? "Message Globe" : "Message"; }
+    if (inp) { var t = id && thread(id); if (id || !inp.closest(".chat-pm-mode")) inp.placeholder = isGrim() ? "Message grim" : t?.kind==="group" ? "Message group" : t ? "Message @" + title(t).replace(/^@/,"") : S.mode==="room" ? "Message Globe" : "Message"; }
   }
   function paintPill() {
     if (!pill) return;
