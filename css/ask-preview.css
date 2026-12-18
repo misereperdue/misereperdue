@@ -56,3 +56,7 @@ button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 .mp-ap-prompts{display:flex;justify-content:flex-start;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:3px 6px 1px 0}
 .mp-ap-prompts .mp-ap-row{justify-content:flex-start;max-width:100%}
 .mp-ap-prompts .mp-ap-bubble{max-width:100%;white-space:nowrap}
+/* Match the countdown material without changing iMessage colors or silhouette. */
+.mp-ap-surface{--mp-ap-bubble-etch:inset 0 1px 2px rgba(0,0,0,.6),inset 0 -.5px 0 rgba(255,255,255,.05),0 1px 0 rgba(255,255,255,.06)}
+[data-theme=light] .mp-ap-surface{--mp-ap-bubble-etch:inset 0 1px 2px rgba(10,18,48,.2),inset 0 -.5px 0 rgba(255,255,255,.6),0 1px 0 rgba(255,255,255,.95)}
+#mp-ask-preview .mp-ap-bubble{box-shadow:var(--mp-ap-bubble-etch)}
