@@ -972,7 +972,7 @@ var MPShop = (function () {
       ? '<div class="in-bag"><span class="in-bag-label">In your bag</span><div class="bag-stepper"><button type="button" data-step="-1" aria-label="Remove one">−</button><span>' +
           n +
           '</span><button type="button" data-step="1" aria-label="Add one">+</button></div></div>' + note
-      : '<button class="btn accent morph-btn" id="add-bag" type="button"><span class="lbl">Add to bag</span><svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-keyline="check"><path d="M5 12L9.66667 17L19 7"/></svg></button>' + note;
+      : '<button class="btn accent morph-btn" id="add-bag" type="button"><span class="lbl">Add to bag</span><svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg></button>' + note;
   }
   function P(t, e) {
     var n = document.getElementById("bag-action");
@@ -1237,7 +1237,7 @@ var MPShop = (function () {
                       : "",
                   i =
                     n.length > 1
-                      ? '<button type="button" class="car-btn prev" aria-label="Previous image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-keyline="chevron-left"><path d="M15 6L9 12L15 18"/></svg></button><button type="button" class="car-btn next" aria-label="Next image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-keyline="chevron-right"><path d="M9 6L15 12L9 18"/></svg></button>'
+                      ? '<button type="button" class="car-btn prev" aria-label="Previous image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6C15 6 9.00001 10.4189 9 12C8.99999 13.5812 15 18 15 18"/></svg></button><button type="button" class="car-btn next" aria-label="Next image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.00005 6C9.00005 6 15 10.4189 15 12C15 13.5812 9 18 9 18"/></svg></button>'
                       : "";
                 return (
                   '<div class="carousel"><div class="carousel-track">' +
@@ -1253,7 +1253,7 @@ var MPShop = (function () {
                 );
               })(s, i.name);
       ((p.innerHTML =
-        '<div class="forum-head shop-product-head"><button type="button" class="shop-back" id="shop-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-keyline="chevron-left"><path d="M15 6L9 12L15 18"/></svg></button><button type="button" class="shop-back shop-share" aria-label="Share product"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-keyline="upload"><path d="M12 14V3M8 7L12 3L16 7M4 18V19C4 20.1046 4.89543 21 6 21H18C19.1046 21 20 20.1046 20 19V18"/></svg></button></div>' +
+        '<div class="forum-head shop-product-head"><button type="button" class="shop-back" id="shop-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg></button><button type="button" class="shop-back shop-share" aria-label="Share product"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.39584 4.5H8.35417C5.40789 4.5 3.93475 4.5 3.01946 5.37868C2.10417 6.25736 2.10417 7.67157 2.10417 10.5V14.5C2.10417 17.3284 2.10417 18.7426 3.01946 19.6213C3.93475 20.5 5.40789 20.5 8.35417 20.5H12.5608C15.5071 20.5 16.9802 20.5 17.8955 19.6213C18.4885 19.052 18.6973 18.2579 18.7708 17"/><path d="M16.1667 7V3.85355C16.1667 3.65829 16.3316 3.5 16.535 3.5C16.6326 3.5 16.7263 3.53725 16.7954 3.60355L21.5275 8.14645C21.7634 8.37282 21.8958 8.67986 21.8958 9C21.8958 9.32014 21.7634 9.62718 21.5275 9.85355L16.7954 14.3964C16.7263 14.4628 16.6326 14.5 16.535 14.5C16.3316 14.5 16.1667 14.3417 16.1667 14.1464V11H13.1157C8.875 11 7.3125 14.5 7.3125 14.5V12C7.3125 9.23858 9.64435 7 12.5208 7H16.1667Z"/></svg></button></div>' +
         '<article class="article-card">' +
         g +
         "<h1>" +
@@ -1849,7 +1849,7 @@ var MPShop = (function () {
           /* Gallery bag (dc, Dec 3, pick 2): each item is a card in a row you swipe through */
           return (
             '<div class="cg-card"><div class="cg-art">' + lineArt(e, t) +
-            '<button type="button" class="cg-del" data-del="' + l(t.key) + '" aria-label="Remove ' + l(t.name) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" data-keyline="x"><path d="M7 7L17 17M17 7L7 17"/></svg></button></div>' +
+            '<button type="button" class="cg-del" data-del="' + l(t.key) + '" aria-label="Remove ' + l(t.name) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>' +
             '<div class="cg-info"><div class="cg-txt"><strong>' + l(t.name) + "</strong>" + i + '<div class="cg-pr">' + MP.money(n * o) + '</div></div>' +
             '<div class="qty"><button type="button" data-dec="' + l(t.key) + '" aria-label="Decrease">−</button><span>' + o +
             '</span><button type="button" data-inc="' + l(t.key) + '" aria-label="Increase">+</button></div></div></div>'
@@ -1940,9 +1940,9 @@ var MPShop = (function () {
     });
     if (!ship && !tax) return;
     var IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
-    var truck = IC + '<path d="M14 18V7C14 5.34315 12.6569 4 11 4H5C3.34315 4 2 5.34315 2 7V17C2 17.5523 2.44772 18 3 18H4M10 18H14M20 18H21C21.5523 18 22 17.5523 22 17V13C22 12.4696 21.7893 11.9609 21.4142 11.5858L18.4142 8.58579C18.0391 8.21071 17.5304 8 17 8H14M9 18C9 19.1046 8.1046 20 7 20C5.8954 20 5 19.1046 5 18C5 16.8954 5.8954 16 7 16C8.1046 16 9 16.8954 9 18ZM19 18C19 19.1046 18.1046 20 17 20C15.8954 20 15 19.1046 15 18C15 16.8954 15.8954 16 17 16C18.1046 16 19 16.8954 19 18Z"/></svg>';
+    var truck = IC + '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17.5" cy="17.5" r="1.6"/></svg>';
     /* tax: a receipt with a percent sign (per dc, Dec 4; was a price tag) */
-    var tag = IC + '<path d="M8 9H12M8 13H16M4 5C4 3.34315 5.34315 2 7 2H17C18.6569 2 20 3.34315 20 5V20L16 22L12 20L8 22L4 20V5Z"/></svg>';
+    var tag = IC + '<path d="M6 3h12v18l-2.25-1.5L13.5 21 12 20l-1.5 1-2.25-1.5L6 21z"/><path d="m9.5 14.5 5-5"/><circle cx="9.75" cy="9.75" r=".9" fill="currentColor" stroke="none"/><circle cx="14.25" cy="14.25" r=".9" fill="currentColor" stroke="none"/></svg>';
     function card(cls, ic, t, sub) { return '<div class="cg-note ' + cls + '"><span class="cg-note-ic">' + ic + '</span><div class="cg-note-tx"><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>'; }
     var sv = ship ? ship.lastChild.textContent : "", sk = ship ? ship.firstChild.textContent : "";
     var st = sv === "Free" ? "Free shipping to Canada" : sv === "Canada only" ? "Ships within Canada only" : sv === "\u2014" ? "Nothing to ship" : sv === "At checkout" ? "Shipping calculated at checkout" : sv === "\u2026" ? "Estimating shipping\u2026" : /^Shipping to /.test(sk) ? "Shipping to Canada " + sv : sk + " " + sv;
