@@ -220,9 +220,9 @@ SOFTWARE.
   }
   function disclosure(){
     const core=memoryReady
-      ? 'grim saves your recent turns to your account. When you send a message, Cloudflare’s AI can use it and a few recent turns for context. Don’t share private information.'
-      : 'grim saves your recent turns to your account. Only the message you send now goes to Cloudflare’s AI. Don’t share private information.';
-    return core+(automaticSearchReady?' For public questions that need a lookup, grim sends only the search terms to Exa. You can also use /search.':webSearchReady?' Type /search followed by a public topic. grim sends only those search terms to Exa.':'');
+      ? 'Cloudflare AI uses recent saved messages.'
+      : 'Messages are saved. AI sees only this one.';
+    return core+(automaticSearchReady?'\nExa gets only public search terms.':webSearchReady?'\nExa gets only public /search terms.':'');
   }
   function mount(root,head,back){
     const key=bearer(), log=root.querySelector('.chat-msgs');
