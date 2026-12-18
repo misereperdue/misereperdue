@@ -14538,3 +14538,8 @@ html.mp-bnav #forum.on .gl-nav :is(.fd-tabs,.gl-search){
   -webkit-backdrop-filter:blur(var(--header-blur)) saturate(170%);
   backdrop-filter:blur(var(--header-blur)) saturate(170%);
 }
+
+/* Let decorative loops rest outside the Globe viewport. */
+html .fd-list .fd-distant :is(.fd-name,.fd-music-eq i,.fd-music-line),
+html .fd-list .fd-distant :is(.fd-name,.fd-melt)::before,
+html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:paused!important}
