@@ -940,14 +940,14 @@
     }
   });
   var chatBackPending = false, finishPendingBack = null, inboxReturnMotion = null;
-  function stageInboxReturn(list, keepTimeline) {
+  function stageInboxReturn(list, keepTimeline, warming) {
     var box=savedInbox, frame=savedInboxFrame;
     if(!box || box.isConnected || !frame || frame.viewport!==innerWidth ||
       document.documentElement.matches(".mp-kb,.mp-chat-keyboard-transit"))return null;
     // WebKit can drop a frame when the incoming layer switches from fixed
     // to normal flow as its animation is removed. Pin only the departing
     // timeline. The inbox starts in its final layout with a visible base style.
-    var y=window.scrollY;
+    var y=window.scrollY, align=null;
     var previous=[];
     function override(node,styles){
       Object.keys(styles).forEach(function(key){
@@ -962,24 +962,34 @@
       // document at finger-up caused a second layout before the first frame.
       // Position the real incoming inbox at the saved viewport location.
       override(pane,{display:"block",position:"relative"});
-      var anchor=pane.getBoundingClientRect(), bounds=frame.bounds;
-      override(box,{position:"absolute",top:(bounds.top-anchor.top)+"px",left:(bounds.left-anchor.left)+"px",
-        width:bounds.width+"px",boxSizing:"border-box",margin:"0"});
+      var bounds=frame.bounds;
+      override(box,{position:"absolute",top:"0px",left:"0px",width:bounds.width+"px",boxSizing:"border-box",margin:"0"});
+      align=function(){
+        var anchor=pane.getBoundingClientRect();
+        box.style.top=(bounds.top-anchor.top)+"px";
+        box.style.left=(bounds.left-anchor.left)+"px";
+      };
+      align();
     } else {
       var rect=list.getBoundingClientRect(), x=parseFloat(list.style.translate)||0;
       override(list,{position:"fixed",top:rect.top+"px",left:(rect.left-x)+"px",
         width:rect.width+"px",boxSizing:"border-box",margin:"0",pointerEvents:"none"});
       override(pane,{display:"block",paddingTop:"4px",minHeight:"calc(100dvh - var(--mpd-top,14px))"});
     }
+    if (warming) {
+      override(box,{opacity:"0",visibility:"hidden",pointerEvents:"none"});
+      box.setAttribute("data-swipe-warming","");
+    }
     box.inert=true;
     box.setAttribute("aria-hidden","true");
     pane.appendChild(box);
     if (!keepTimeline) window.scrollTo({top:inboxScroll,left:0,behavior:"instant"});
-    return {node:box,restore:function(){
+    return {node:box,align:align,restore:function(){
       previous.forEach(function(undo){undo();});
       box.inert=false;
       box.removeAttribute("aria-hidden");
-      if(!box.isConnected)window.scrollTo({top:y,left:0,behavior:"instant"});
+      box.removeAttribute("data-swipe-warming");
+      if(!keepTimeline && !box.isConnected)window.scrollTo({top:y,left:0,behavior:"instant"});
     }};
   }
   function visibleTimelineRows(list) {
@@ -1009,10 +1019,66 @@
     }
     return visible.length ? visible : null;
   }
+  var warmBack = null, warmBackTimer = 0, warmBackIdle = 0, lastBackTouch = 0, backTouching = false;
+  document.addEventListener("touchstart",function(){backTouching=true;lastBackTouch=performance.now();},{capture:true,passive:true});
+  function endBackTouch(event){backTouching=!!event.touches?.length;lastBackTouch=performance.now();}
+  document.addEventListener("touchend",endBackTouch,{capture:true,passive:true});
+  document.addEventListener("touchcancel",endBackTouch,{capture:true,passive:true});
+  document.addEventListener("mp-chat-view-change",function(){
+    clearTimeout(warmBackTimer);
+    if (warmBackIdle) window.cancelIdleCallback?.(warmBackIdle);
+    warmBackIdle=0;
+    var epoch=threadEpoch;
+    function prime(){
+      warmBackIdle=0;
+      if (epoch!==threadEpoch || document.hidden || !canMoveChat() || (S.mode!=="room"&&!S.cur)) return;
+      if (backTouching || performance.now()-lastBackTouch<220 || window.MPMotion?.busy()) {
+        warmBackTimer=setTimeout(schedule,240);return;
+      }
+      if (chat.querySelector(".chat-msgs")?.childElementCount>=16) warmBack=warmSwipeBack();
+    }
+    function schedule(){
+      if(window.requestIdleCallback)warmBackIdle=window.requestIdleCallback(prime);
+      else prime();
+    }
+    if(S.mode==="room"||S.cur) warmBackTimer=setTimeout(schedule,560);
+  });
+  function warmSwipeBack() {
+    if (chatBackPending || !canMoveChat()) return null;
+    var list = chat?.querySelector(".chat-msgs");
+    if (!list?.animate || (S.mode !== "room" && !S.cur)) return null;
+    // Insert and lay out the saved inbox during an idle moment in the open
+    // chat, not during the drag or release. It stays hidden and inert until
+    // Back takes ownership, without disturbing the document's scroll.
+    var stage = stageInboxReturn(list, true, true);
+    if (!stage) return null;
+    var prep = {stage:stage, list:list, epoch:threadEpoch, active:true};
+    prep.discard = function () {
+      if (!prep.active) return;
+      prep.active = false;
+      if(warmBack===prep)warmBack=null;
+      chatMotions.delete(prep.discard);
+      stage.node.remove();
+      stage.restore();
+    };
+    chatMotions.add(prep.discard);
+    return prep;
+  }
   function animateBackToInbox(dragRows) {
     if (chatBackPending) return true;
     var list = chat?.querySelector(".chat-msgs");
     if (!canMoveChat() || !list?.animate || (S.mode !== "room" && !S.cur)) return false;
+    var prepared = warmBack;
+    var ready = prepared?.active && prepared.list===list && prepared.epoch===threadEpoch &&
+      prepared.stage.node.isConnected && savedInboxFrame?.viewport===innerWidth &&
+      !document.documentElement.matches(".mp-kb,.mp-chat-keyboard-transit") ? prepared.stage : null;
+    if (ready) {
+      prepared.active = false;
+      warmBack = null;
+      chatMotions.delete(prepared.discard);
+      ready.node.removeAttribute("data-swipe-warming");
+      ready.align?.();
+    } else prepared?.discard?.();
     cancelChatMotion();
     var epoch = threadEpoch, animations = [], timer, ended = false;
     var rows = dragRows?.filter(function(node){return node.parentNode===list;});
@@ -1020,7 +1086,7 @@
     var timeline = rows || [list];
     var x = Math.max(0, parseFloat(timeline[0].style.translate) || 0);
     var opacity = rows && rows.map(function(node){return getComputedStyle(node).opacity;});
-    var stage=stageInboxReturn(list, !!rows), glide, duration=stage?340:168;
+    var stage=ready || stageInboxReturn(list, !!rows), glide, duration=stage?340:168;
     // Only the timeline travels. The real inbox begins its short glide on
     // release, before the chat disappears, and stays mounted at the swap.
     var nodes = timeline.concat(chat.querySelector(".chat-inputrow"), S.cur ? pane.querySelector(".dmx-head") : chat.querySelector(".dmx-room-nav"));
@@ -1052,6 +1118,9 @@
         animations.push(a);
       });
       if(stage) {
+        // Replace the warm opacity with the WAAPI start value in this same
+        // task. Never expose an intervening fully visible inbox frame.
+        if (ready) { ready.node.style.opacity = ""; ready.node.style.visibility = ""; }
         glide=stage.node.animate([
           {opacity:0,translate:"-16px 0px"},
           {opacity:1,translate:"0px 0px"}

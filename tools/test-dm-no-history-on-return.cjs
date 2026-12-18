@@ -121,15 +121,17 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
        list.insertBefore(hidden,row.nextSibling);
      }
    });
+   await p.locator('#chat .dmx-inbox[inert][data-swipe-warming]').waitFor({state:'attached',timeout:2500});
    await touch('touchStart',6,410);
    for(const x of [24,43,65,89,112])await touch('touchMove',x,410);
    await p.waitForTimeout(50);
    const drag=await p.evaluate(()=>{
      const list=document.querySelector('#chat .chat-msgs');
-     return {parent:list.style.translate,rows:list.querySelectorAll(':scope > [data-dm="test-dm"]').length,scroll:scrollY,
+     return {parent:list.style.translate,rows:list.querySelectorAll(':scope > [data-dm="test-dm"]').length,scroll:scrollY,warmed:!!document.querySelector('#chat .dmx-inbox[inert][data-swipe-warming]'),
        moving:[...list.children].filter(n=>parseFloat(n.style.translate)>0).length};
    });
    assert.equal(drag.parent,'','long history must stay out of the drag layer');
+   assert.equal(drag.warmed,true,'the inbox must be mounted inert/offscreen before finger-up');
    assert.ok(drag.moving>0&&drag.moving<drag.rows/2,JSON.stringify(drag));
    await touch('touchEnd');
    await p.locator('.dmx-inbox:not([inert])').waitFor();
@@ -151,11 +153,23 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    await open();
    await p.evaluate(()=>MPChat.scrollToLatest(true));
    await touch('touchStart',6,410);
-   await touch('touchMove',30,410);
+   await touch('touchMove',36,410);
+   await p.waitForTimeout(110);
    await touch('touchEnd');
    await p.waitForTimeout(260);
    assert.equal(await p.evaluate(()=>MPDM.target()),id,'an insufficient pull must leave the chat open');
+   assert.equal(await p.locator('#chat .dmx-inbox:not([inert])').count(),0,'canceling does not expose the warmed inbox');
    assert.equal(await p.evaluate(()=>[...document.querySelector('#chat .chat-msgs').children].some(n=>!!n.style.translate)),false,'canceled swipe resets all row offsets');
+   await p.locator('#chat .dmx-inbox[inert][data-swipe-warming]').waitFor({state:'attached',timeout:2500});
+   const usedWarmWhileKeyboard=await p.evaluate(()=>{
+     window.__backMotions=[];
+     document.documentElement.classList.add('mp-chat-keyboard-transit');
+     MPDM.finishSwipeBack();
+     document.documentElement.classList.remove('mp-chat-keyboard-transit');
+     return window.__backMotions.some(x=>x.a.id==='dm-chat-return'&&x.staged);
+   });
+   assert.equal(usedWarmWhileKeyboard,false,'do not reuse pre-keyboard geometry while the keyboard is moving');
+   await p.locator('.dmx-inbox:not([inert])').waitFor();
  }
  assert.deepEqual(errors,[]);
  await browser.close();
