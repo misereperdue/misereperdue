@@ -1,0 +1,44 @@
+#mp-ask-preview{grid-column:1/-1;min-width:0;color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.mp-ap-switches{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:9px;flex-wrap:wrap}
+.mp-ap-switchset{display:inline-flex;padding:2px;gap:2px;border:1px solid var(--hairline);border-radius:999px;background:var(--fill)}
+.mp-ap-switchset button{min-height:32px;border:0;border-radius:999px;background:transparent;padding:0 10px;color:var(--muted);font:inherit;font-size:11px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.mp-ap-switchset button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mp-ap-surface{--ask-avatar:#a9d7f5;--ask-blue:#0a84ff;--ask-in:#26262a;--ask-dots:#94949a;--ask-card:#11192f;position:relative;padding:14px 13px 15px;border-radius:24px;border:1px solid var(--hairline);background:var(--ask-card);box-shadow:inset 0 1px 0 #ffffff0b;box-sizing:border-box}
+[data-theme=light] .mp-ap-surface{--ask-avatar:#0a1230;--ask-blue:#007aff;--ask-in:#e9e9eb;--ask-dots:#8e8e93;--ask-card:#f9fafd}
+.mp-ap-heading{display:flex;align-items:center;gap:9px;min-height:38px}
+.mp-ap-heading h2{font-size:15px;font-weight:760;line-height:1.15;letter-spacing:-.18px;margin:0;color:var(--ink)}
+.mp-ap-heading p{font-size:11px;font-weight:620;line-height:1.2;margin:3px 0 0;color:var(--muted)}
+.mp-ap-face{width:36px;height:36px;color:var(--ask-avatar);display:grid;place-items:center;flex:none}
+.mp-ap-face svg{width:100%;height:100%;display:block}
+.mp-ap-face svg [data-part=face]{fill:#071029}
+[data-theme=light] .mp-ap-face svg [data-part=face]{fill:#e3f3ff}
+.mp-ap-chat{display:grid;gap:10px;margin:11px 4px 0;min-width:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+.mp-ap-messages,.mp-ap-prompts{display:grid;gap:10px;min-width:0}
+.mp-ap-messages:empty,.mp-ap-prompts[hidden]{display:none}
+.mp-ap-row{display:flex;align-items:flex-end;gap:8px;min-width:0}
+.mp-ap-row--sent{justify-content:flex-end}
+.mp-ap-row .mp-ap-face{width:23px;height:23px;margin-bottom:1px}
+.mp-ap-bubble{appearance:none;position:relative;isolation:isolate;background:var(--bubble-bg,var(--ask-in));color:var(--ink);font:inherit;font-size:15px;line-height:1.34;letter-spacing:-.19px;border:0;border-radius:18px;padding:8px 12px 9px;box-sizing:border-box;max-width:min(84%,33rem);text-align:left;overflow-wrap:anywhere}
+.mp-ap-row--sent .mp-ap-bubble{--bubble-bg:var(--ask-blue);color:#fff;transform-origin:bottom right}
+button.mp-ap-bubble{min-height:37px;cursor:pointer;touch-action:manipulation;transition:transform 170ms cubic-bezier(.18,.75,.25,1),filter 170ms}
+button.mp-ap-bubble:hover{filter:brightness(1.07)}
+button.mp-ap-bubble:active{transform:scale(.965)}
+button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
+#mp-ask-preview button:focus-visible{outline:2px solid var(--ask-blue,#0a84ff);outline-offset:3px}
+.mp-ap-tail{position:absolute;width:14px;height:17px;bottom:0;right:-5px;fill:var(--bubble-bg,var(--ask-in));pointer-events:none;z-index:-1}
+.mp-ap-row--received .mp-ap-tail{left:-5px;right:auto;transform:scaleX(-1)}
+.mp-ap-messages .mp-ap-bubble,.mp-ap-row--received .mp-ap-face{animation:mpAPAppear 245ms cubic-bezier(.22,.74,.30,1) both}
+.mp-ap-typing{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:55px;min-height:32px;padding:7px 11px}
+.mp-ap-typing::before,.mp-ap-typing::after{content:"";position:absolute;background:var(--ask-in);border-radius:50%;pointer-events:none}
+.mp-ap-typing::before{width:10px;height:10px;bottom:-1px;left:-1px}
+.mp-ap-typing::after{width:5px;height:5px;left:-5px;bottom:-5px}
+.mp-ap-typing i{width:7px;height:7px;border-radius:50%;background:var(--ask-dots);animation:mpAPDot 1.06s ease-in-out infinite}
+.mp-ap-typing i:nth-child(2){animation-delay:.14s}.mp-ap-typing i:nth-child(3){animation-delay:.28s}
+@keyframes mpAPDot{0%,65%,100%{opacity:.45;transform:none}30%{opacity:1;transform:translateY(-2px)}}
+@keyframes mpAPAppear{from{opacity:0;transform:translateY(5px) scale(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#mp-ask-preview *{animation-duration:0s!important;transition-duration:0s!important}}
+/* Let only the facial features animate; keep the stamp contour on a steady pixel grid. */
+.mp-ap-face svg{overflow:visible;shape-rendering:geometricPrecision}
+.mp-ap-row .mp-ap-face{width:24px;height:24px}
+.mp-ap-row--received .mp-ap-face{animation:mpAPFaceIn 180ms ease-out both}
+@keyframes mpAPFaceIn{from{opacity:0}to{opacity:1}}
