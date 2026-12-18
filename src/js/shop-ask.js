@@ -78,6 +78,7 @@ SOFTWARE.
     }
     const bubble=document.createElement('span');
     bubble.className='mp-ap-bubble';
+    if(kind==='received')bubble.classList.add('mp-ap-incoming');
     paintBubble(bubble,text);
     row.append(bubble);
     return row;
@@ -98,6 +99,35 @@ SOFTWARE.
     else content.textContent=text;
     bubble.replaceChildren(content);
     if(!thinking)bubble.insertAdjacentHTML('beforeend',tail);
+    if(bubble.classList.contains('mp-ap-incoming'))syncReceivedFrost(bubble,thinking);
+  }
+  let frostObserver;
+  function syncReceivedFrost(bubble,thinking) {
+    frostObserver?.disconnect();frostObserver=null;
+    bubble.classList.remove('mp-ap-single-frost');
+    if(thinking||!window.ResizeObserver||!window.CSS?.supports('clip-path','path("M0 0 H10 V10 Z")'))return;
+    const frost=document.createElement('span');
+    frost.className='mp-ap-frost-shell';frost.setAttribute('aria-hidden','true');
+    const ns='http://www.w3.org/2000/svg',edge=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+    edge.setAttribute('aria-hidden','true');edge.classList.add('mp-ap-frost-edge');edge.append(path);
+    bubble.prepend(frost,edge);
+    frostObserver=new ResizeObserver(([entry])=>{
+      if(!bubble.isConnected)return;
+      const size=entry.borderBoxSize?.[0],w=size?.inlineSize??bubble.offsetWidth,h=size?.blockSize??bubble.offsetHeight;
+      if(w<30||h<23)return;
+      const r=Math.min(19,h/2,w/2),left=.45,right=w-.45,top=.45,bottom=h-.45,arc=Math.max(1,r-.45),
+        shoulder=Math.min(22,w/2);
+      const outline='M '+r+' '+top+' H '+(w-r)+' A '+arc+' '+arc+' 0 0 1 '+right+' '+r+
+        ' V '+(h-r)+' A '+arc+' '+arc+' 0 0 1 '+(w-r)+' '+bottom+' H '+shoulder+
+        ' C 17 '+bottom+' 13 '+(h+4.9)+' 8 '+(h+6.1)+
+        ' Q 5.6 '+(h+6.7)+' 7.4 '+(h+4.5)+
+        ' C 10.1 '+(h+1.1)+' 10.3 '+(h-1.5)+' 7.5 '+(h-4.1)+
+        ' Q '+left+' '+(h-10)+' '+left+' '+(h-r)+' V '+r+
+        ' A '+arc+' '+arc+' 0 0 1 '+r+' '+top+' Z';
+      frost.style.clipPath='path("'+outline+'")';path.setAttribute('d',outline);
+      bubble.classList.add('mp-ap-single-frost');
+    });
+    frostObserver.observe(bubble);
   }
   function morphReply(bubble,text) {
     const start=bubble.getBoundingClientRect();
@@ -107,7 +137,7 @@ SOFTWARE.
     if(motion.matches||!bubble.animate)return;
     const sizing=bubble.animate([{width:start.width+'px',height:start.height+'px'},{width:end.width+'px',height:end.height+'px'}],{duration:250,easing:'cubic-bezier(.22,.72,.24,1)'});
     sizing.id='mp-ap-morph';
-    bubble.firstElementChild.animate([{opacity:0},{opacity:0,offset:.32},{opacity:1}],{duration:250,easing:'ease-out'});
+    bubble.querySelector('.mp-ap-content')?.animate([{opacity:0},{opacity:0,offset:.32},{opacity:1}],{duration:250,easing:'ease-out'});
   }
   function update(fn) {
     const old=surface.getBoundingClientRect().height;
@@ -149,8 +179,9 @@ SOFTWARE.
       messages.querySelector('.mp-ap-row--sent')?.remove();
       messages.prepend(makeRow('sent',questions[key][0]));
     });
-    if(!motion.matches&&reply.firstElementChild?.animate)
-      reply.firstElementChild.animate([{opacity:1},{opacity:0}],{duration:130,easing:'ease-in',fill:'forwards'});
+    const oldContent=reply.querySelector('.mp-ap-content');
+    if(!motion.matches&&oldContent?.animate)
+      oldContent.animate([{opacity:1},{opacity:0}],{duration:130,easing:'ease-in',fill:'forwards'});
     typingTimer=setTimeout(()=>{
       surface.dataset.apThinking='true';
       update(()=>morphReply(reply,null));
@@ -184,3 +215,4 @@ SOFTWARE.
   new MutationObserver(mount).observe(grid,{childList:true});
   mount();
 })();
+
