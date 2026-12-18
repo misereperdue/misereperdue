@@ -4,7 +4,7 @@
 // Cache-first for static assets, local launch for the current release, network-first for other pages.
 
 /* P-H1: CACHE derives from a single version constant matching the sw.js ?v= in index.html */
-var SW_VERSION = 1278;
+var SW_VERSION = 1279;
 var CACHE = "mp-shell-v" + SW_VERSION;
 // Emoji images (/emoji/<set>/<key>.svg, Twemoji, see js/emoji.js) live in
 // their own cache: filled on first use (never precached: ~4,000 files), kept
@@ -24,7 +24,7 @@ var SHELL = [
   "/js/beacon.js?v=1",
   "/js/app.js?v=46",
   "/js/pull-refresh.js?v=15",
-  "/js/feed.js?v=112",
+  "/js/feed.js?v=113",
   "/js/dock.js?v=69",
   "/js/skeleton-cascade.js?v=1",
   "/js/swipe-tabs.js?v=23",
@@ -35,19 +35,20 @@ var SHELL = [
   "/js/social-logos.js?v=3",
   "/js/profile-cards.js?v=107",
   "/js/power-icons.js?v=17",
-  "/js/chat.js?v=756",
+  "/js/default-avatar.js?v=1",
+  "/js/chat.js?v=757",
   "/js/chat-pocket.js?v=34",
   "/css/chat-pocket.css?v=20",
   "/css/chat-keyboard-scroll.css?v=4",
   "/emoji/misere/v61/catalog.json?v=85",
-  "/js/dms.js?v=115",
+  "/js/dms.js?v=116",
   "/js/chat-globe-wire.js?v=2",
   "/js/social.js?v=25",
   "/js/menu-tabs.js?v=7",
   "/js/sphere-orb.js?v=9",
   "/js/misery-fm.js?v=44",
   "/js/dashboard-v2.js?v=87",
-  "/js/forum3.js?v=1210",
+  "/js/forum3.js?v=1211",
   "/js/ui-glass.js?v=11",
   "/js/ui-icon-fx.js?v=5",
   "/js/ph-icons.js?v=13",
@@ -55,6 +56,18 @@ var SHELL = [
   "/img/vip-pass-stage-studio.webp",
   "/img/mask-stage-studio.webp",
   "/img/default-avatar.jpg",
+  "/img/default-avatar/beam-1.svg",
+  "/img/default-avatar/beam-2.svg",
+  "/img/default-avatar/beam-3.svg",
+  "/img/default-avatar/beam-4.svg",
+  "/img/default-avatar/beam-5.svg",
+  "/img/default-avatar/beam-6.svg",
+  "/img/default-avatar/beam-7.svg",
+  "/img/default-avatar/beam-8.svg",
+  "/img/default-avatar/beam-9.svg",
+  "/img/default-avatar/beam-10.svg",
+  "/img/default-avatar/beam-11.svg",
+  "/img/default-avatar/beam-12.svg",
   "/img/app-icon-tint-192.png?v=23",
   "/img/app-icon-tint-512.png?v=23",
   "/img/app-icon-tint-maskable-512.png?v=23",

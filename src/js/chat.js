@@ -557,7 +557,7 @@
       return Promise.all([
         n ? j(n, !0) : Promise.resolve(null),
         j("img/favicon.png", !1),
-        j("img/default-avatar.jpg", !1),
+        j(MPDefaultAvatar.url(t.username), !1),
       ]).then(function (e) {
         var n = e[0] || e[2],
           a = e[1],
@@ -873,7 +873,7 @@
           return e + "/api/avatarimg/" + encodeURIComponent(t) + "?v=" + (parseInt(n, 10) || 0);
         })(t, r)),
         (c.onerror = function () {
-          ((c.onerror = null), (c.src = "img/default-avatar.jpg"));
+          ((c.onerror = null), (c.src = MPDefaultAvatar.url(t)));
         }),
         o.appendChild(c));
     } else {
@@ -882,7 +882,7 @@
         (l.alt = ""),
         (l.decoding = "async"),
         (l.loading = "lazy"),
-        (l.src = "img/default-avatar.jpg"),
+        (l.src = MPDefaultAvatar.url(t)),
         o.appendChild(l));
     }
     return o;
@@ -974,7 +974,7 @@
                   (i.style.alignItems = "center"),
                   (i.style.justifyContent = "center"),
                   (i.innerHTML =
-                    '<img src="img/default-avatar.jpg" alt="" style="width:100%;height:100%;object-fit:cover;">'),
+                    '<img src="' + MPDefaultAvatar.url(n.username) + '" alt="" style="width:100%;height:100%;object-fit:cover;">'),
                   a.appendChild(i));
               }
               var c = function () {
@@ -1714,8 +1714,8 @@
       const version=Number(reader.av), profile=Je[reader.name.toLowerCase()];
       if(version>0 || profile?.hasImg){
         face.src=e+"/api/avatarimg/"+encodeURIComponent(reader.name)+"?v="+(version||profile.imgV||0);
-        face.addEventListener("error",()=>{face.src="img/default-avatar.jpg";},{once:true});
-      }else face.src="img/default-avatar.jpg";
+        face.addEventListener("error",()=>{face.src=MPDefaultAvatar.url(reader.name);},{once:true});
+      }else face.src=MPDefaultAvatar.url(reader.name);
       line.append(face);
     });
     if(remaining){const more=document.createElement("span");more.className="dmx-receipt-count";more.setAttribute("aria-hidden","true");more.textContent="+"+remaining;line.append(more);}
@@ -10190,14 +10190,7 @@
     if (info.hasImg || info.imgV != null) wrap = J(name, info.avatar, "sm", info.imgV);
     else if (s && String(name).toLowerCase() === String(s.username).toLowerCase() && X() != null)
       wrap = J(name, s.avatar, "sm", X());
-    else {
-      wrap = document.createElement("span");
-      wrap.className = "chat-avatar-wrap";
-      var i = document.createElement("span");
-      i.className = "chat-avatar sm";
-      i.textContent = String(name || "?").replace(/^@/, "").charAt(0).toUpperCase() || "?";
-      wrap.appendChild(i);
-    }
+    else wrap = J(name, null, "sm");
     ee(wrap, name);
     return wrap;
   }

@@ -363,8 +363,8 @@
             encodeURIComponent(a) +
             "?v=" +
             (t.avatarV || 0) +
-            '" alt="" data-fallback="img/default-avatar.jpg">'
-          : '<img src="img/default-avatar.jpg" alt="">') +
+            '" alt="" data-fallback="' + MPDefaultAvatar.url(a) + '">'
+          : '<img src="' + MPDefaultAvatar.url(a) + '" alt="">') +
         "</span></span>",
       d =
         r && void 0 !== t.authorPoints && null !== t.authorPoints
@@ -543,7 +543,7 @@
       var img = document.createElement("img");
       img.src = e + "/api/avatarimg/" + encodeURIComponent(n.from || "") + "?v=0";
       img.alt = "";
-      img.onerror = function () { img.src = "img/default-avatar.jpg"; };
+      img.onerror = function () { img.onerror = null; img.src = MPDefaultAvatar.url(n.from); };
       wrap.appendChild(img);
     }
     return wrap;
@@ -2133,8 +2133,8 @@ Array.prototype.slice.call(r.attributes).forEach(function (e) {
                     encodeURIComponent(o) +
                     "?v=" +
                     (a.avatarV || 0) +
-                    '" alt="" data-fallback="img/default-avatar.jpg">'
-                  : '<img src="img/default-avatar.jpg" alt="">') +
+                    '" alt="" data-fallback="' + MPDefaultAvatar.url(o) + '">'
+                  : '<img src="' + MPDefaultAvatar.url(o) + '" alt="">') +
                 '</span></span><span class="forum-thread-author-name">') +
               w(mpName(t.author)) +
               "</span>" +
@@ -2173,8 +2173,8 @@ Array.prototype.slice.call(r.attributes).forEach(function (e) {
                   encodeURIComponent(lr.author) +
                   "?v=" +
                   (lr.avatarV || 0) +
-                  '" alt="" data-fallback="img/default-avatar.jpg" loading="lazy" decoding="async">'
-                : '<img src="img/default-avatar.jpg" alt="" loading="lazy" decoding="async">') +
+                  '" alt="" data-fallback="' + MPDefaultAvatar.url(lr.author) + '" loading="lazy" decoding="async">'
+                : '<img src="' + MPDefaultAvatar.url(lr.author) + '" alt="" loading="lazy" decoding="async">') +
               '</span></span><span class="forum-thread-last-body">' +
               '<span class="forum-thread-last-who"><span class="forum-thread-last-name">' +
               w(lrName) +
@@ -2976,8 +2976,8 @@ Array.prototype.slice.call(r.attributes).forEach(function (e) {
                   encodeURIComponent(u.username) +
                   "?v=" +
                   (Number(u.avatarV) || 0) +
-                  '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" data-fallback="img/default-avatar.jpg">'
-                : w(u.avatar || "😀");
+                  '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" data-fallback="' + MPDefaultAvatar.url(u.username) + '">'
+                : '<img src="' + MPDefaultAvatar.url(u.username) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
               html +=
                 '<span title="' +
                 w(u.username) +
@@ -3826,8 +3826,8 @@ Array.prototype.slice.call(r.attributes).forEach(function (e) {
                         encodeURIComponent(t.username) +
                         "?v=" +
                         (Number(t.avatarV) || 0) +
-                        '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" data-fallback="img/default-avatar.jpg">'
-                      : w(t.avatar || "😀");
+                        '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" data-fallback="' + MPDefaultAvatar.url(t.username) + '">'
+                      : '<img src="' + MPDefaultAvatar.url(t.username) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
                     a +=
                       '<span title="' +
                       w(t.username) +
