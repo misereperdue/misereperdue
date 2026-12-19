@@ -2909,24 +2909,91 @@
       mpMusicRemember(ref,out);
       return {title:mpMusicTitle(out.title),artist:out.artist||"",art:out.art||"",ref:ref};
     }
+    /* Fast typeahead (per dc, Dec 19): no debounce and no aborting while the query
+       grows. Each keystroke starts its own small iTunes lookup right away, earlier
+       prefixes may finish and paint while typing, and a response only paints if no
+       newer response has painted yet. Cached candidate tracks paint instantly. */
+    const musicPreviewPool=[], musicPreviewPending=new Map();
+    let musicPreviewShownSeq=0, musicPreviewQueue=null, musicPreviewActive=0;
+    function musicPreviewHit(track){
+      const ref=track&&mpMusicRef(track.trackViewUrl);
+      if(!ref)return null;
+      const out=mpNPOut(track);
+      mpMusicRemember(ref,out);
+      return {title:mpMusicTitle(out.title),artist:out.artist||"",art:String(track.artworkUrl100||out.art||"").replace(/\/\d+x\d+bb\./,"/100x100bb."),ref:ref};
+    }
+    function musicPreviewNorm(text){
+      return String(text||"").toLowerCase().normalize("NFD").replace(/\p{M}+/gu,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+    }
+    function rememberMusicPool(tracks){
+      tracks.forEach(function(t){
+        if(!t||!t.trackViewUrl)return;
+        const i=musicPreviewPool.findIndex(x=>x.trackViewUrl===t.trackViewUrl);
+        if(i>=0)musicPreviewPool.splice(i,1);
+        musicPreviewPool.unshift(t);
+      });
+      if(musicPreviewPool.length>240)musicPreviewPool.length=240;
+    }
+    /* Best cached candidate whose title/artist words cover every query word
+       (the last word may be a prefix, still typing). Pool order keeps the
+       most recently matched songs first. */
+    function localMusicPreview(query){
+      const words=musicPreviewNorm(query).split(" ").filter(Boolean);
+      if(!words.length)return null;
+      for(const t of musicPreviewPool){
+        const tokens=musicPreviewNorm((t.trackName||"")+" "+(t.artistName||"")+" "+(t.collectionName||"")).split(" ");
+        const ok=words.every(function(w,i){return tokens.some(function(tok){return tok===w||(i===words.length-1&&tok.indexOf(w)===0);});});
+        if(ok)return musicPreviewHit(t);
+      }
+      return null;
+    }
+    function mpMusicPreviewSearch(query){
+      const key=query.toLowerCase();
+      if(musicPreviewPending.has(key))return musicPreviewPending.get(key);
+      const p=fetch("https://itunes.apple.com/search?entity=song&limit=6&country=ca&term="+encodeURIComponent(query))
+        .then(function(r){if(!r.ok)throw new Error("Catalog unavailable");return r.json();})
+        .then(function(j){return ((j&&j.results)||[]).filter(function(t){return t&&t.trackId&&t.trackName&&t.artistName&&mpMusicRef(t.trackViewUrl);});})
+        .finally(function(){musicPreviewPending.delete(key);});
+      musicPreviewPending.set(key,p);
+      return p;
+    }
+    function startMusicPreview(job){
+      musicPreviewActive++;
+      mpMusicPreviewSearch(job.query).then(function(tracks){
+        rememberMusicPool(tracks);
+        const hit=tracks.length?musicPreviewHit(tracks[0]):null;
+        if(hit)rememberMusicPreview(job.key,hit);
+        // An earlier prefix may still paint while the query keeps growing.
+        if(job.seq<musicPreviewShownSeq||musicPreviewKey.indexOf(job.key)!==0)return;
+        if(hit){musicPreviewShownSeq=job.seq;showMusicPreview(hit);}
+      }).catch(function(){}).finally(function(){
+        musicPreviewActive--;
+        if(musicPreviewQueue){const next=musicPreviewQueue;musicPreviewQueue=null;if(next.key===musicPreviewKey)startMusicPreview(next);}
+      });
+    }
     function syncMusicPreview(){
       const query=musicPreviewQuery(), key=query.toLowerCase();
       if(key===musicPreviewKey)return;
       musicPreviewKey=key;
       clearTimeout(musicPreviewTimer);
-      musicPreviewAbort?.abort();musicPreviewAbort=null;
       const seq=++musicPreviewSeq;
-      if(!query){showMusicPreview(null);return;}
-      if(musicPreviewCache.has(key)){showMusicPreview(musicPreviewCache.get(key));return;}
-      // Keep the previous match steady while the next lookup is in flight.
-      musicPreviewTimer=setTimeout(async ()=>{
-        const ac=new AbortController();musicPreviewAbort=ac;
-        let hit=null;
-        try{hit=await resolveMusicPreview(query,AbortSignal.any?AbortSignal.any([ac.signal,AbortSignal.timeout(7000)]):ac.signal);}catch(_){hit=null;}
-        if(seq!==musicPreviewSeq||ac.signal.aborted)return;
-        if(hit){rememberMusicPreview(key,hit);showMusicPreview(hit);}
-        else if(!musicPreview)showMusicPreview(null);
-      },90);
+      if(!query){musicPreviewQueue=null;musicPreviewShownSeq=seq;showMusicPreview(null);return;}
+      if(musicPreviewCache.has(key)){musicPreviewShownSeq=seq;showMusicPreview(musicPreviewCache.get(key));return;}
+      const given=mpMusicRef(query);
+      if(given||query.length>160){
+        if(!given)return;
+        resolveMusicPreview(query).then(function(hit){
+          if(!hit)return;
+          rememberMusicPreview(key,hit);
+          if(seq>musicPreviewShownSeq&&key===musicPreviewKey){musicPreviewShownSeq=seq;showMusicPreview(hit);}
+        }).catch(function(){});
+        return;
+      }
+      const local=localMusicPreview(query);
+      if(local){musicPreviewShownSeq=seq;rememberMusicPreview(key,local);showMusicPreview(local);}
+      const job={query:query,key:key,seq:seq};
+      if(musicPreviewActive>=3)musicPreviewQueue=job;
+      else startMusicPreview(job);
     }
     function setCommandHint(visible, lane){
       if(visible)commandComma.hidden=commandDisappearing.hidden=commandAskGrim.hidden=lane==="grim";
@@ -3225,6 +3292,8 @@
         return;
       }
       if(isGrim){
+        /* per dc (Dec 19): a song link or +song sent to Grim updates Listening too. */
+        if(!H.length)mpListenFromText(String(e).trim());
         const replyId=mpReplyDraft;
         window.MPGrimDM?.send?.(a,()=>{
           window.MPChatEmoji?.close();setComposerReply(null);a.value="";grow();
@@ -3258,7 +3327,8 @@
             dmT ? (packet.dm = dmT) : to && (packet.to = to);
             t && (packet.media = t);
             if (quoted) packet.replyTo = quoted;
-            !dmT && !to && !t && mpListenFromText(String(e).trim());
+            /* per dc (Dec 19): a music embed sent anywhere (Globe, DMs, groups, whispers) updates Listening. */
+            !t && mpListenFromText(String(e).trim());
             if(!owner)return;
             var tempId="opt-"+n, pending={id:tempId,user:owner,avatar:s.avatar,text:e,ts:Date.now()+tI};
             if(dmT)pending.threadId=dmT;
@@ -5794,7 +5864,19 @@
     if (!target || !current || current.token !== target.token || current.user !== target.user ||
         current.dm !== target.dm || current.to !== target.to || current.grim!==target.grim)
       return Promise.reject(new Error("This chat changed. Reopen the picker to send."));
-    if(target.grim)return window.MPGrimDM.sendMusicLink(text);
+    if(target.grim){
+      /* Grim's send resolves with no value even when the song went out, so sync on delivery instead. */
+      let grimPosted=false;
+      const grimFetch=window.fetch;
+      const watch=function(input,init){
+        const url=typeof input==="string"?input:(input&&input.url)||"";
+        const method=String((init&&init.method)||(input&&input.method)||"GET").toUpperCase();
+        return grimFetch.apply(this,arguments).then(function(res){if(method==="POST"&&/\/api\/grim\/dm(?:[?#]|$)/.test(url)&&res.ok)grimPosted=true;return res;});
+      };
+      window.fetch=watch;
+      const restore=function(){if(window.fetch===watch)window.fetch=grimFetch;};
+      return window.MPGrimDM.sendMusicLink(text).then(function(sent){restore();if(sent!==false||grimPosted)mpListenFromSong(text);return sent;},function(err){restore();if(grimPosted)mpListenFromSong(text);throw err;});
+    }
     var endpoint = target.dm ? "/api/dms/" + encodeURIComponent(target.dm) + "/messages" : "/api/send";
     return E(endpoint, {method:"POST",token:target.token,body:{text:text,cid:cid,to:target.to || void 0}})
       .then(function (r) {
@@ -5811,6 +5893,7 @@
         if (typeof r.points === "number") te(r.points);
         var active = mpShareTarget();
         if (active && active.dm === target.dm && active.to === target.to) Ne(true);
+        if (mpMusicRef(text)) mpListenFromSong(text);
         return true;
       });
   }
@@ -5858,7 +5941,7 @@
         mpGpBusy = true; snd.disabled = true; row.classList.add("is-gp-sending");
         if (!songDraft.cid) songDraft.cid = "music-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,8);
         mpSendPickedShare(songDraft.target, songDraft.url, songDraft.cid).then(function(sent){
-          if (sent && !songDraft.target.grim && !songDraft.target.dm && !songDraft.target.to) mpListenFromSong(songDraft.url);
+          /* Listening is updated inside mpSendPickedShare for every lane. */
           if (mpGpDraft === songDraft) mpGpClearPreview();
         }).catch(function(error){if(mpGpDraft!==songDraft)return;mpGpBusy=false;snd.disabled=false;row.classList.remove("is-gp-sending");mpToast(error.message);});
         return;

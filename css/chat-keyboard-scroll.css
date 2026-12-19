@@ -117,3 +117,15 @@ html[data-theme="dark"] #chat .chat-command-menu{
 #chat .chat-command-hint[data-music-preview] .chat-command-cue{position:static;display:flex;max-width:100%;min-width:0}
 #chat .chat-command-hint[data-music-preview] [data-cue-kind="music"]{position:relative;inset:auto;max-width:100%;min-width:0;overflow:hidden;padding-inline:3px 8px}
 
+
+/* per dc: in Grim chat the command menu is only "+ music", narrower than the
+   red "Add music" cue (and the Disappears/Ask grim cues can differ too), and the
+   absolutely placed cue was clipped to the menu width. While a cue shows, the
+   active cue sets the pill width instead. */
+#chat .chat-command-hint:not([data-cue=""]){max-width:calc(100% - 4px)}
+#chat .chat-command-hint:not([data-cue=""]) .chat-command-menu{position:absolute;inset-inline-start:0;inset-block-start:0}
+#chat .chat-command-hint:not([data-cue=""]) .chat-command-cue{position:static;display:flex;max-width:100%;min-width:0}
+#chat .chat-command-hint[data-cue="music"] [data-cue-kind="music"],
+#chat .chat-command-hint[data-cue="expiry"] [data-cue-kind="expiry"],
+#chat .chat-command-hint[data-cue="grim"] [data-cue-kind="grim"]{position:relative;inset:auto;max-width:100%;min-width:0}
+#chat .chat-command-hint[data-cue="music"]:not([data-music-preview]) [data-cue-kind="music"]{padding-inline:8px}

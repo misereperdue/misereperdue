@@ -1452,7 +1452,11 @@
       f.classList.add("is-busy"); refresh();
       opts.send(body).then(function () {
         /* a song in the post becomes your profile's now playing too (per dc, Dec 6e) */
-        try { body.music && body.music.url && window.MPChat && MPChat.listenFromSong && MPChat.listenFromSong(body.music.url); } catch (_) {}
+        try {
+          var songUrl = body.music && body.music.url;
+          if (!songUrl) { var m = String(body.text || "").match(/https:\/\/(?:music\.apple\.com|open\.spotify\.com|(?:www\.|m\.)?soundcloud\.com)\/[^\s]+/i); songUrl = m && m[0]; }
+          if (songUrl && window.MPChat && MPChat.listenFromSong) MPChat.listenFromSong(songUrl);
+        } catch (_) {}
         keep.photos.forEach(function (x) { x.url && URL.revokeObjectURL(x.url); });
       }).catch(function (er) {
         toast(er && er.message ? er.message : "Couldn't post. Try again.");
