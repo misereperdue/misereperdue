@@ -17,6 +17,15 @@ async function run(browser,url,colorScheme){
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
    requests.push([req.method(),u.pathname]);
    const ok=data=>route.fulfill({status:200,headers,json:data});
+   if(/^\/api\/grim\/dm\/history\/[^/]+\/message$/.test(u.pathname)){
+    assert.equal(req.method(),'DELETE');
+    assert.equal(req.headers().authorization,'Bearer not-a-real-token');
+    const id=u.pathname.split('/').at(-2), turn=persisted.find(x=>x.id===id);
+    assert.ok(turn);
+    turn.sentDeleted=true;turn.message='';
+    generation='9a43a983-76ac-4ebc-9b0b-c7295683223d';
+    return ok({deleted:true,id,generation});
+   }
    if(u.pathname==='/api/grim/dm/history'){
     assert.equal(req.headers().authorization,'Bearer not-a-real-token','history uses the active account');
     if(req.method()==='DELETE'){
@@ -27,15 +36,17 @@ async function run(browser,url,colorScheme){
     return ok({turns:persisted,generation});
    }
    if(u.pathname==='/api/grim/dm'){
-    if(req.method()==='GET')return ok({available:true,memory:true,webSearch:true,automaticSearch:true,clearHistory:true});
+    if(req.method()==='GET')return ok({available:true,memory:true,webSearch:true,automaticSearch:true,clearHistory:true,replyQuotes:true,deleteMessage:true});
     sends.push(req.postDataJSON());
     await mockReply;
     const message=req.postDataJSON().message;
     const search=message.startsWith('/search ');
-    const turn={id:'saved-turn-'+sends.length,ts:Date.now(),message,reply:search?'The exhibit is open. [1]':sends.length===1?'A private test reply.':'That emoji came through.'};
+    const replyTo=req.postDataJSON().replyTo;
+    const turn={id:'11111111-1111-4111-8111-'+String(sends.length).padStart(12,'0'),ts:Date.now(),message,
+      reply:replyTo?'Quoted response.':search?'The exhibit is open. [1]':sends.length===1?'A private test reply.':'That emoji came through.',...(replyTo?{replyTo}:{})};
     if(search)turn.sources=[{number:1,title:'Public exhibit page',url:'https://public.example/exhibit'}, {number:2,title:'Unsafe result',url:'javascript:alert(1)'}];
     persisted.push(turn);
-    return ok({reply:turn.reply,id:turn.id,ts:turn.ts,sources:turn.sources});
+    return ok({reply:turn.reply,id:turn.id,ts:turn.ts,sources:turn.sources,replyTo:turn.replyTo});
    }
    if(u.pathname==='/api/dms')return ok({ok:true,threads:[thread]});
    if(u.pathname==='/api/dms/'+thread.id+'/messages')return ok({ok:true,thread,messages:[{id:'fixture-peer-message',user:other.username,text:'An ordinary DM reply.',ts:thread.lastTs}]});
@@ -197,6 +208,34 @@ async function run(browser,url,colorScheme){
   assert.equal(await sources.count(),0,'saved web replies do not render source links');
   await searchReply.waitFor();
   assert.equal(sends.length,3);
+  const firstId=persisted[0].id, firstSent=p.locator('[data-id="grimrow-'+firstId+'-sent"]'), firstReply=p.locator('[data-id="grimrow-'+firstId+'-received"]');
+  const rail=p.getByRole('group',{name:'Message actions',exact:true});
+  await firstReply.press('Shift+F10');
+  await rail.getByRole('button',{name:'Reply',exact:true}).waitFor();
+  assert.equal(await rail.getByRole('button',{name:'Delete message',exact:true}).count(),0,'cannot delete the bot reply');
+  await p.keyboard.press('Escape');
+  await firstSent.press('Shift+F10');
+  await firstSent.getByRole('button',{name:'Reply',exact:true}).tap();
+  await p.locator(".chat-reply-tray:not([hidden])").getByText(/Replying to/).waitFor();
+  await text.fill('Follow up on this');
+  await p.locator('#chat.dmx-grim .chat-send').tap();
+  await p.getByText('Quoted response.',{exact:true}).waitFor();
+  assert.deepEqual(sends.at(-1).replyTo,{id:firstId,side:'sent'},'quote sends only an id and side');
+  assert.match(await p.locator('.grim-dm-row .chat-reply-quote').textContent(),/A private question/);
+  // The action rail belongs to a visible bubble. Finish scrolling before
+  // opening it so WebKit does not dismiss it on the next scroll event.
+  await text.blur();
+  await firstSent.scrollIntoViewIfNeeded();
+  await p.waitForTimeout(350);
+  await firstSent.press('Shift+F10');
+  await firstSent.getByRole('button',{name:'Delete message',exact:true}).tap();
+  await firstSent.waitFor({state:'detached'});
+  await firstReply.waitFor();
+  await p.locator('.grim-dm-row .chat-reply-quote').getByText('Original message unavailable').waitFor();
+  await p.reload({waitUntil:'domcontentloaded'});await pinned.waitFor();await pinned.tap();
+  await firstReply.waitFor();
+  assert.equal(await firstSent.count(),0,'only the own bubble stays deleted after reload');
+  assert.equal(await p.getByText('A private question.',{exact:true}).count(),0);
   const clear=p.getByRole('button',{name:'Clear chat',exact:true});
   const holdMenu=p.getByRole('dialog',{name:'Chat actions for grim'});
   await p.getByRole('button',{name:'Back to Chats'}).tap();
@@ -208,14 +247,14 @@ async function run(browser,url,colorScheme){
   assert.equal(await clear.getAttribute('aria-label'),'Clear chat','accessible text still describes the destructive action');
   assert.ok((await clear.boundingBox()).height>=44,'the hold menu icon preserves a 44px touch target');
   assert.equal(await holdMenu.getByRole('button').count(),1,'Grim cannot be unpinned or removed');
-  assert.equal(requests.filter(([m])=>m==='DELETE').length,0,'opening the action never clears history');
+  assert.equal(requests.filter(([m,u])=>m==='DELETE'&&u==='/api/grim/dm/history').length,0,'opening the action never clears history');
   await p.keyboard.press('Escape');await holdMenu.waitFor({state:'detached'});
   await pinned.tap();await searchReply.waitFor();
   await p.getByRole('button',{name:'Back to Chats'}).tap();
   await pinned.dispatchEvent('contextmenu');await clear.waitFor();await clear.tap();
   await holdMenu.waitFor({state:'detached'});
   await pinned.tap();await searchReply.waitFor();
-  assert.equal(persisted.length,4,'failed clear keeps history');
+  assert.equal(persisted.length,5,'failed clear keeps history');
   await p.getByRole('button',{name:'Back to Chats'}).tap();
   await pinned.press('Shift+F10');await clear.tap();
   await holdMenu.waitFor({state:'detached'});
@@ -249,7 +288,7 @@ async function run(browser,url,colorScheme){
  });
  await new Promise(r=>s.listen(0,'127.0.0.1',r));let b;
  try{
-  b=engine==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  b=engine==='webkit'?await webkit.launch({executablePath:process.env.MP_WEBKIT_PATH}):await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
   for(const theme of ['dark','light'])await run(b,'http://127.0.0.1:'+s.address().port,theme);
  }finally{await b?.close();s.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

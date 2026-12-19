@@ -2119,6 +2119,7 @@
   var mpInitialHistoryReady = false, mpChatReplyEnabled = false;
   var mpReplyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h9a6 6 0 0 1 6 6"/></svg>';
   function mpChatReplyTarget(id, threadId) {
+    if(threadId==="grim:assistant")return window.MPGrimDM?.getReplyTarget?.(id) || null;
     const m = typeof id === "string" && De[id];
     return m && !m.deleted && m.expiresAt==null && !m.private && !m.to && (m.threadId || null) === (threadId || null) &&
       !window.mpHide?.is?.(m.user) ? m : null;
@@ -2148,7 +2149,7 @@
     quote.addEventListener("click",function(ev) {
       ev.stopPropagation();
       if(!mpChatReplyTarget(m.replyTo,m.threadId))return;
-      const current=window.MPDM?.target() || null;
+      const current=window.MPDM?.isGrim?.() ? "grim:assistant" : window.MPDM?.target() || null;
       if ((m.threadId||null)!==current || (c.classList.contains("dmx-on") && !current)) return;
       const row=c.querySelector('.chat-msg[data-id="'+CSS.escape(m.replyTo)+'"]');
       if(!row?.getClientRects().length){mpToast("Scroll up to load the original message.");return;}
@@ -2610,6 +2611,7 @@
     if(focus&&active.row.isConnected&&!mpChatTyping())active.row.focus({preventScroll:true});
   }
   function mpMessageActionOptions(row) {
+    if(row?.dataset.dm==="grim:assistant")return window.MPGrimDM?.getActions?.(row.dataset.id)||null;
     const id=row?.dataset.id, message=id&&De[id], threadId=message?.threadId||row?.dataset.dm;
     if(!message||!s||/^opt-/.test(id)||message.deleted)return null;
     const privateMessage=message.private||message.to||row.classList.contains("chat-private");
@@ -2641,6 +2643,10 @@
       const control=event.currentTarget;
       if(control.disabled||!options.mayDelete())return;
       control.disabled=true;
+      if(options.deleteOwn){
+        options.deleteOwn().catch(error=>{control.disabled=false;mpToast(error.message);});
+        return;
+      }
       mpLocalDeletes.set(options.id,row);
       E("/api/delete",{method:"POST",body:{id:options.id,threadId:options.threadId}}).then(result=>{
         if(!result?.ok)throw Error(result?.error||"Couldn’t delete message");
@@ -3118,9 +3124,10 @@
         return;
       }
       if(isGrim){
+        const replyId=mpReplyDraft;
         window.MPGrimDM?.send?.(a,()=>{
-          window.MPChatEmoji?.close();a.value="";grow();
-        },text=>{if(!a.value){a.value=text;grow();}}, {message:e});
+          window.MPChatEmoji?.close();setComposerReply(null);a.value="";grow();
+        },text=>{if(!a.value){a.value=text;setComposerReply(replyId);grow();}}, {message:e,replyId});
         return;
       }
       var dmT = composerLane.startsWith("dm:") ? composerLane.slice(3) : null,
@@ -3577,8 +3584,8 @@
     replyCancel.addEventListener("pointerdown",e=>e.preventDefault());
     replyCancel.addEventListener("click",()=>setComposerReply(null));
     function setComposerReply(id, preserveScroll = false) {
-      const target = mpChatReplyTarget(id, composerLane.startsWith("dm:") ? composerLane.slice(3) : null);
-      const parent = (composerLane==="globe" || composerLane.startsWith("dm:")) ? target : null;
+      const target = mpChatReplyTarget(id, composerLane==="grim" ? "grim:assistant" : composerLane.startsWith("dm:") ? composerLane.slice(3) : null);
+      const parent = (composerLane==="grim" || composerLane==="globe" || composerLane.startsWith("dm:")) ? target : null;
       const changingHeight = !!parent !== !!mpReplyDraft;
       const root = mpChatScrollRoot();
       // At the newest message, iOS can leave a little distance between the
@@ -3597,7 +3604,7 @@
       else if(changingHeight) qe();
     }
     document.addEventListener("mp-chat-compose-reply",function(ev) {
-      if(!a.isConnected||!mpChatReplyEnabled)return;
+      if(!a.isConnected||(!mpChatReplyEnabled&&!window.MPDM?.isGrim?.()))return;
       var detail = ev.detail;
       switchComposerLane(); setComposerReply(typeof detail === "string" ? detail : detail?.id);
       if(mpReplyDraft && detail?.focus) focusReplyInput();
@@ -11600,6 +11607,21 @@
     }),
     (window.MPChat.grimSelfAvatar = function () { return s?.username ? J(s.username,s.avatar,"sm",X()) : null; }),
     (window.MPChat.grimRelativeTime = mpRelTime),
+    (window.MPChat.placeGrimQuote = function(row,replyTo) {
+      mpPlaceReply(row,{id:row.dataset.id,replyTo,threadId:"grim:assistant"});
+    }),
+    (window.MPChat.syncGrimQuotes = function() {
+      if(window.MPDM?.isGrim?.())mpResyncQuotes(null,true);
+    }),
+    (window.MPChat.removeGrimRow = function(row,id) {
+      if(!window.MPDM?.isGrim?.()||row.dataset.id!==id||row.dataset.dm!=="grim:assistant")return;
+      const motion=mpReadDeleteMotion(row);
+      const mark=motion?.mark || mpCaptureTranscriptPosition(row);
+      mpCloseMessageActions();
+      row.remove();
+      mpRestoreTranscriptPosition(mark);
+      if(motion)mpPlayDeleteMotion(motion);
+    }),
     (window.MPChat.renderSharedSong = function(bubble, text, username, row) {
       if (mpMusicRef(text)) mpNowListening(bubble,text,username,row);
     }),
