@@ -9,10 +9,10 @@ const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function finish(model,actor=false){
  model.traverse(n=>{
   if(!n.isMesh)return;
-  const glass=n.name==='glass';
+  const glass=n.name==='glass',cutaway=/^(west|east|rear|canopy|gallery|glass)$/.test(n.name);
   n.material=new T.ShaderMaterial({
-    uniforms:{time:clock,actor:{value:+actor},flooring:{value:+(n.name==='floor')},skin:{value:new T.Color(1,1,1)},cloth:{value:new T.Color(1,1,1)}},
-    side:glass?T.DoubleSide:T.FrontSide,vertexColors:true,transparent:glass,depthWrite:!glass,
+    uniforms:{reveal:{value:1},time:clock,actor:{value:+actor},flooring:{value:+(n.name==='floor')},skin:{value:new T.Color(1,1,1)},cloth:{value:new T.Color(1,1,1)}},
+    side:glass?T.DoubleSide:T.FrontSide,vertexColors:true,transparent:cutaway,depthWrite:!glass,
     vertexShader:`
     varying vec3 c,w,n,v;
     void main(){
@@ -24,7 +24,7 @@ function finish(model,actor=false){
     }`,
     fragmentShader:`
     varying vec3 c,w,n,v;
-    uniform float time,actor,flooring;
+    uniform float time,actor,flooring,reveal;
     uniform vec3 skin,cloth;
     float spot(vec2 p,float size){return 1./(1.+dot(p,p)*size);}
     void main(){
@@ -65,7 +65,7 @@ function finish(model,actor=false){
        rgb+=vec3(.92,.48,1.)*pow(max(0.,1.-dot(cell,cell)*9.),5.)*.5*f;
      }
      float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453);
-     gl_FragColor=vec4(rgb+(grain-.5)*.041,${glass?'.27':'1.'});
+     gl_FragColor=vec4(rgb+(grain-.5)*.041,reveal*${glass?'.27':'1.'});
     }`
   });
  });
@@ -76,7 +76,7 @@ function glowTexture(){
  [1,.54,.17,.052,0].forEach((a,i)=>g.addColorStop(i/4,'rgba(255,255,255,'+a+')'));
  ctx.fillStyle=g;ctx.fillRect(0,0,96,96);return new T.CanvasTexture(c);
 }
-export async function start(canvas){
+export async function start(canvas,bake=false){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'low-power'});
  renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-6,6,7,-7,.1,90);
@@ -99,7 +99,7 @@ export async function start(canvas){
    renderer.autoClear=false;renderer.info.autoReset=false;
  }
  const surfaces=baked?stage:club;
- let lastCamera='';
+ let lastCamera='',previousCamera='';
  const tex=glowTexture(), lights=[];
  function glow(obj,x,y,h,w,d,color,opacity=.52){
    const node=new T.Sprite(new T.SpriteMaterial({map:tex,color,opacity,blending:T.AdditiveBlending,depthWrite:false}));
@@ -147,6 +147,9 @@ export async function start(canvas){
     n.visible=true;
     if(slot>=0)n.visible=!!(mask&(1<<slot));
     if(group==='chain')n.visible=p.kind>0;
+    if(group==='phones')n.visible=p.kind===1;
+    if(group==='jewel')n.visible=[3,5,8].includes(p.kind);
+    if(group==='fur')n.visible=[3,6].includes(p.kind);
     if(group==='hair')n.visible=!(mask&4);
     if(group==='sock')n.visible=!(mask&8);
     if(group==='cap')n.visible=[1,4,7].includes(p.kind);
@@ -170,6 +173,47 @@ export async function start(canvas){
  }
  const extras=staff.map(([name,x,y,h],i)=>({id:'staff'+i,x,y,h,yaw:i===1?1.5:i>3?Math.PI+i*.7:0,wear:i===3?15:i%3?11:10,dance:i===0||name==='Guest',kind:i+1}));
  const rig=makeCamera(reduced);
+ function poseJoints(j,dance,phase,walking,t){
+     const swing=walking?sin(t*11)*.56:dance?.21*sin(phase):0;
+     for(const [i,k] of ['L','R'].entries()){
+       const s=i?1:-1;
+       j['leg'+k].rotation.x=s*swing;
+       j['arm'+k].rotation.x=dance?-.95+sin(phase)*.55:-s*swing*.74;
+       j['arm'+k].rotation.z=s*(dance?.77+cos(phase)*.29:.073);
+     }
+     j.torso.rotation.z=dance?.135*sin(phase):0;
+     j.head.rotation.y=.1*sin(phase*.39);
+     j.head.position.y=1.62+(dance?.054*Math.abs(sin(phase)):reduced?0:.009*sin(phase*.52));
+     for(const name of jointNames)j[name].updateMatrix();
+ }
+ let count=0;
+ for(const a of extras){a.row=count;count+=a.dance?8:1}
+ if(count!==44)throw Error("Rebuild staff atlas after changing the cast");
+ if(bake){
+   const studio=new T.Scene(),lens=new T.OrthographicCamera(-1.25,1.25,1.875,-1.875,.1,20);
+   renderer.setSize(64*32,96*22,false);
+   renderer.autoClear=false;renderer.clear();
+   lens.position.set(0,1.15+Math.sin(.58)*7,Math.cos(.58)*7);lens.lookAt(0,1.15,0);
+   for(const a of extras){
+     const p=person(a.id,a.kind);
+     wardrobe(p,a.wear);studio.add(p.node);
+     for(let k=0;k<(a.dance?8:1);k++){
+       poseJoints(p.joints,a.dance,k*Math.PI/4,false,0);
+       for(let d=0;d<16;d++){
+         renderer.setViewport((d+(a.row+k>=22?16:0))*64,(21-(a.row+k)%22)*96,64,96);
+         p.node.rotation.y=-d*Math.PI/8;
+         renderer.render(studio,lens);
+       }
+     }
+     studio.remove(p.node);
+   }
+   return canvas.toDataURL('image/webp',.92);
+ }
+ const quad=new T.PlaneGeometry(2.5,3.75);
+ let atlas=null;
+ new T.TextureLoader().load('./staff.webp',map=>{
+   map.minFilter=map.magFilter=T.NearestFilter;map.generateMipmaps=false;atlas=map;
+ });
  let [yaw,tilt,width]=rig.frame(0),quality=1.32,frames=0,last=performance.now(),fps=0;
  function project(){
   const aspect=canvas.clientHeight/Math.max(1,canvas.clientWidth);
@@ -184,9 +228,9 @@ export async function start(canvas){
   project();
  }
  new ResizeObserver(resize).observe(canvas);resize();
- function render(chars,self,dt,t){
+ function render(chars,self,dt,t,elapsed=dt){
    const oldWidth=width;
-   [yaw,tilt,width]=rig.frame(dt);
+   [yaw,tilt,width]=rig.frame(elapsed);
    if(width!==oldWidth)project();
    clock.value=reduced?0:t;
    const now=performance.now();frames++;
@@ -207,17 +251,29 @@ export async function start(canvas){
      p.shadow.position.copy(n.position);p.shadow.position.y+=.024;
      const dance=a.dance&&!reduced,phase=t*6.28+(a.kind||0)*2;
      p.age+=dt;
-     const swing=walking?sin(t*11)*.56:dance?.21*sin(phase):0;
-     for(const [i,k] of ['L','R'].entries()){
-       const s=i?1:-1;
-       j['leg'+k].rotation.x=s*swing;
-       j['arm'+k].rotation.x=dance?-.95+sin(phase)*.55:-s*swing*.74;
-       j['arm'+k].rotation.z=s*(dance?.77+cos(phase)*.29:.073);
-     }
-     j.torso.rotation.z=dance?.135*sin(phase):0;
-     j.head.rotation.y=.1*sin(phase*.39);
-     j.head.position.y=1.62+(dance?.054*Math.abs(sin(phase)):reduced?0:.009*sin(phase*.52));
-     for(const name of jointNames)j[name].updateMatrix();
+     const far=atlas && a.kind && width>9.5 && tilt<.81 && tilt>.41;
+     p.avatar.visible=!far;
+     if(far){
+       if(!p.flat){
+         const uniforms={sheet:{value:atlas},cell:{value:new T.Vector2()}};
+         const mat=new T.ShaderMaterial({uniforms,
+           vertexShader:`uniform vec2 cell; varying vec2 coord;
+            void main(){
+              coord=(cell+uv)/vec2(32.,22.);
+              vec4 pt=modelViewMatrix*vec4(0.,1.08,0.,1.);
+              pt.xy+=position.xy;
+              gl_Position=projectionMatrix*pt;
+            }`,
+           fragmentShader:`uniform sampler2D sheet;varying vec2 coord;
+             void main(){vec4 c=texture2D(sheet,coord);if(c.a<.48)discard;gl_FragColor=c;}`
+         });
+         p.flat=new T.Mesh(quad,mat);p.flat.frustumCulled=false;n.add(p.flat);
+       }
+       const dir=Math.round((yaw-n.rotation.y)*8/Math.PI);
+       const row=a.row+(dance?Math.floor(phase*4/Math.PI)%8:0);
+       p.flat.material.uniforms.cell.value.set((dir%16+16)%16+(row>=22?16:0),21-row%22);
+     }else poseJoints(j,dance,phase,walking,t);
+     if(p.flat)p.flat.visible=!!far;
      if(a.id===self){
         ring.position.copy(n.position);ring.position.y+=.043;aura.position.copy(ring.position);
         const follow=n.position.clone().multiplyScalar(.74);follow.y=n.position.y+1.95;
@@ -232,22 +288,37 @@ export async function start(canvas){
    camera.lookAt(center);
    for(let i=0;i<7;i++)lights[i].material.opacity=reduced?.33:.28+.14*sin(t*2.8+i);
    const side=sin(yaw),back=cos(yaw);
-   surfaces.getObjectByName('west').visible=side>-.15;
-   surfaces.getObjectByName('east').visible=side<.15;
-   surfaces.getObjectByName('rear').visible=back>-.12;
-   const clear=(back<-.15&&center.y<2.75)||(side<-.55&&center.x<0&&center.y<2.75);
-   surfaces.getObjectByName('canopy').visible=!clear&&center.z> -1.65;
-   surfaces.getObjectByName('gallery').visible=club.getObjectByName('glass').visible=!clear;
-   if(baked)renderer.info.reset();
-   if(baked&&quality>1){
-     renderer.clear();renderer.render(stage,camera);
-   }else if(baked){
+   // Feather cutaways across an angular interval, including direction reversals.
+   const ramp=T.MathUtils.smoothstep;
+   function reveal(obj,k){
+     obj.visible=k>.001;
+     obj.material.uniforms.reveal.value=k;
+   }
+   reveal(surfaces.getObjectByName('west'),ramp(side,-.29,-.015));
+   reveal(surfaces.getObjectByName('east'),ramp(-side,-.29,-.015));
+   reveal(surfaces.getObjectByName('rear'),ramp(back,-.27,.02));
+   const upper=ramp(center.y,2.55,2.95);
+   const sideClear=ramp(-side,.41,.68)*(1-ramp(center.x,-.38,.38));
+   const gallery=upper+(1-upper)*ramp(back,-.29,-.01)*(1-sideClear);
+   reveal(surfaces.getObjectByName('canopy'),gallery*ramp(center.z,-1.94,-1.36));
+   reveal(surfaces.getObjectByName('gallery'),gallery);
+   reveal(club.getObjectByName('glass'),gallery);
+   if(baked){
+     renderer.info.reset();
      const key=[yaw,tilt,width,center.x.toFixed(3),center.y.toFixed(3),center.z.toFixed(3)].join('/');
-     if(lastCamera!==key){
-       lastCamera=key;
-       renderer.setRenderTarget(baked);renderer.clear();renderer.render(stage,camera);renderer.setRenderTarget(null);
+     // Moving cameras would invalidate a new depth target on the next frame.
+     // Render directly during travel and cache only once we stop.
+     if(key!==previousCamera||quality>1.2){
+       lastCamera="";
+       renderer.clear();renderer.render(stage,camera);
+     }else{
+       if(lastCamera!==key){
+         lastCamera=key;
+         renderer.setRenderTarget(baked);renderer.clear();renderer.render(stage,camera);renderer.setRenderTarget(null);
+       }
+       renderer.clear();renderer.render(blit,camera);
      }
-     renderer.clear();renderer.render(blit,camera);
+     previousCamera=key;
    }
    renderer.render(scene,camera);
  }

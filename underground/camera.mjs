@@ -19,7 +19,7 @@ export function makeCamera(reduced=false){
    if(reduced)pose.splice(0,3,...home);
  }
  function frame(dt){
-   if(delay>0&&(delay-=dt)<=0)release();
+
    for(let i=0;i<3;i++){
      const d=pose[i]-target[i];
      if(!returning){
@@ -31,6 +31,7 @@ export function makeCamera(reduced=false){
      }
      if(Math.abs(pose[i]-target[i])<.00015){pose[i]=target[i];speed[i]=0}
    }
+   if(delay>0&&(delay-=dt)<=0)release();
    return [pose[0],pose[1],Math.exp(pose[2])];
  }
  return {grab,release,frame,

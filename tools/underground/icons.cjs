@@ -18,7 +18,7 @@ const {chromium}=require('playwright'),fs=require('node:fs');
     model.traverse(n=>{
       if(n.isMesh){
        n.material.metalness=0;n.material.roughness=.79;
-       if(/^(hair|cap|mane|shades|chain|base_leg|sock)/.test(n.name)&&name==='resident')n.visible=false;
+       if(/^(hair|cap|mane|shades|chain|base_leg|sock|fur|phones|jewel)/.test(n.name)&&name==='resident')n.visible=false;
       }
     });
     const bounds=new T.Box3().setFromObject(model),center=bounds.getCenter(new T.Vector3()),span=bounds.getSize(new T.Vector3());

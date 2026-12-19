@@ -90,14 +90,14 @@ function labelPlayers(){
 }
 let last=performance.now();
 function tick(now){
- const dt=Math.min(.08,(now-last)/1000);last=now;
+ const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.08,elapsed);last=now;
  const down=(a,b)=>+(keys.has(a)||keys.has(b));
  const [vx,vy]=world.direction(stick[0]+down('d','arrowright')-down('a','arrowleft'),stick[1]+down('s','arrowdown')-down('w','arrowup'));
  const len=Math.max(1,Math.hypot(vx,vy)),x=Math.round(vx/len*100)/100,y=Math.round(vy/len*100)/100;
  step(me,x,y,dt);
  const input=x+','+y;
  if(now-lastSent>58&&(input!==previous||now-lastSent>(x||y?120:5000))){send('move',{x,y});lastSent=now;previous=input}
- world.render(people,self,dt,(Date.now()%600000+offset)/1000);if(people.length>1||labels.size)labelPlayers();requestAnimationFrame(tick);
+ world.render(people,self,dt,(Date.now()%600000+offset)/1000,elapsed);if(people.length>1||labels.size)labelPlayers();requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
 function open(title){stop();$('h2').textContent=title;body.replaceChildren();sheet.hidden=false}
