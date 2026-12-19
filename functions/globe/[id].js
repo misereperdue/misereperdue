@@ -161,8 +161,8 @@ export async function onRequestGet({ request, params }) {
   let post = null;
   try {
     const r = await fetch(API + "/api/feed/post/" + encodeURIComponent(id), {
-      cache: "no-store", credentials: "omit", redirect: "error", signal: AbortSignal.timeout(4500),
-      headers: { accept: "application/json", "user-agent": "misereperdue-preview" },
+      cf: { cacheTtl: 0 }, redirect: "error", signal: AbortSignal.timeout(4500),
+      headers: { accept: "application/json", "cache-control": "no-cache", "user-agent": "misereperdue-preview" },
     });
     if (r.status !== 404 && r.status !== 410) {
       if (!r.ok) throw new Error("Public Globe post unavailable");

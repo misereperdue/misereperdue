@@ -19,10 +19,12 @@ test("sitemap advertises anonymous current post URLs, not page data or restricte
     assert.equal(url.origin, "https://api.misereperdue.com");
     assert.equal(url.pathname, "/api/feed");
     assert.equal(url.searchParams.get("limit"), "30");
-    assert.equal(init.credentials, "omit");
+    assert.equal(init.credentials, undefined);
     assert.equal(init.redirect, "error");
-    assert.equal(init.cache, "no-store");
-    assert.deepEqual(Object.keys(init.headers), ["accept"]);
+    assert.equal(init.cache, undefined);
+    assert.equal(init.cf.cacheTtl, 0);
+    assert.equal(init.headers["cache-control"], "no-cache");
+    assert.deepEqual(Object.keys(init.headers), ["accept", "cache-control"]);
     if (url.searchParams.get("before") === "p4") return response([post("p1"), post("p4")]);
     return response([post("p5","not copied"), post("p4"), {...post("p3"),visitorHidden:true},
       {...post("p2"),deleted:true}, post("p1/<x>")], "p4");
