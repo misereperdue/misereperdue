@@ -2922,7 +2922,7 @@
     var r = 0,
       // Keep a small gap to the edge iOS reserves for the native accessory.
       // The closed composer and other keyboard layouts keep their spacing.
-      KB = { shift: 0, room: 0, slide: 0, rest: 18, gap: 12, accessoryGap: 6, t: 0 };
+      KB = { shift: 0, room: 0, rest: 18, gap: 12, accessoryGap: 6, t: 0 };
     function kbRow() { return c.querySelector(".chat-inputrow"); }
     kbRow() && kbRow().setAttribute("data-rest", String(KB.rest));
     /* how far the box sits above its resting spot: the part of the screen hidden under the keyboard, plus a gap */
@@ -2934,9 +2934,9 @@
       var full = Math.max(window.innerHeight, (window.screen && screen.height) || 0);
       if (!tracking && v.height > full - 150) return rest; // hardware keyboard or desktop
       var r = row.getBoundingClientRect(), cb = parseFloat((tracking && row.style.transition === "none" && row.style.bottom) || getComputedStyle(row).bottom) || 0;
-      // Undo our own paint-only offset before measuring the fixed layout edge.
+      // Recover the fixed layout edge from the in-flow bottom inset.
       var origin = fixedOrigin.getBoundingClientRect().top;
-      var edge = r.bottom + cb - KB.slide, pan = vvTop(v);
+      var edge = r.bottom + cb, pan = vvTop(v);
       // On standalone iOS the layout can already stop at the accessory,
       // so hidden may be zero. In that case still tighten the resting inset.
       // Blend back to the normal inset over the last bit of dismissal.
@@ -2955,24 +2955,24 @@
       var row = kbRow(), list = Le();
       if (!row || !list) return;
       if (room == null) room = shift;
-      var slide = room - shift, roomChanged = room !== KB.room;
-      if (shift === KB.shift && !roomChanged && slide === KB.slide) return;
+      var roomChanged = room !== KB.room, shiftChanged = shift !== KB.shift;
+      if (!roomChanged && !shiftChanged) return;
       var pinned = !followingKeyboard && Se();
+      var rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      row.style.transition = anim && !rm ? "bottom 250ms cubic-bezier(.32,.72,0,1)" : "none";
+      // Keep visual-viewport pan in the real layout inset, not a transform
+      // on the focused textarea's ancestor. iOS may paint the native caret
+      // separately from a translated fixed layer.
+      var bottom = Math.max(KB.rest + room, -40) - (room - shift);
+      row.style.bottom = bottom === KB.rest ? "" : bottom + "px";
       if (roomChanged) {
         KB.room = room;
-        var rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        row.style.transition = anim && !rm ? "bottom 250ms cubic-bezier(.32,.72,0,1)" : "none";
-        row.style.bottom = room ? Math.max(KB.rest + room, -40) + "px" : "";
         list.style.transition = "none";
         // The fixed history viewport owns clearance once it is mounted; no
         // need to invalidate padding on every frame of the native keyboard.
         if (!followingKeyboard || !mpKeyboardHistory || !room) list.style.setProperty("--kb-shift", room + "px");
       }
       KB.shift = shift;
-      if (slide !== KB.slide) {
-        KB.slide = slide;
-        row.style.translate = slide ? "0 " + slide + "px" : "";
-      }
       // During iOS dismissal, scrolling the root while WebKit is still
       // panning can pin the app at the keyboard's old position.
       if (pinned) {
@@ -2996,6 +2996,7 @@
       r ||
         (r = requestAnimationFrame(function () {
           r = 0;
+          if (keyboardRestCandidate) return;
           var inChat = composerVisible() && c.matches(".dmx-thread,.dmx-room");
           var focused = composerFocused();
           var gap = keyboardGap();
@@ -3413,12 +3414,30 @@
       if (iosAccessory) holdChatDock();
       a.blur();
     }
-    function keyboardFrame() {
-      var open = rememberKeyboardFrame();
+    var keyboardRestCandidate = 0;
+    function cancelKeyboardRestCandidate() {
+      clearTimeout(keyboardRestCandidate);
+      keyboardRestCandidate = 0;
+    }
+    function keyboardFrame(confirmedRest) {
       releaseHiddenComposer();
+      var open = rememberKeyboardFrame();
+      var depth = keyboardGap();
+      if (confirmedRest !== true && ownsKeyboardMotion() && composerFocused() && KB.seen &&
+          depth <= 8 && topBarKeyboardGap > 110) {
+        // A focused, fully open keyboard can briefly report the full viewport
+        // during a system interruption. Do not collapse history or blur on
+        // that single step. Real progressive dismissal already has samples
+        // between the open and resting edges and does not take this path.
+        if (!keyboardRestCandidate) keyboardRestCandidate = setTimeout(function () {
+          keyboardRestCandidate = 0;
+          keyboardFrame(true);
+        }, 200);
+        return;
+      }
+      cancelKeyboardRestCandidate();
       commandKeyboardChanged(open&&composerFocused()&&composerVisible());
       if (iosAccessory && vv?.scale === 1 && composerVisible() && c.matches(".dmx-thread,.dmx-room")) {
-        var depth=keyboardGap();
         if (depth > 12) cancelKeyboardOpening();
         // Native Done and blur enter the same soft, visible retraction state.
         if (composerFocused() && topBarKeyboardPeak > 110 && topBarKeyboardPeak - depth > 20)
@@ -3479,6 +3498,7 @@
       keyboardFrame();
     });
     a.addEventListener("blur", function () {
+      cancelKeyboardRestCandidate();
       commandKeyboardChanged(false);
       keyboardNeedsPreflight = false;
       cancelKeyboardOpening();
@@ -3529,6 +3549,7 @@
       cancelKeyboardOpening();
       cancelAnimationFrame(r);
       clearTimeout(KB.t);
+      cancelKeyboardRestCandidate();
       cancelKeyboardClose();
       html.classList.remove("mp-chat-keyboard-transit");
     }, {once:true});
