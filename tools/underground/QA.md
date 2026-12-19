@@ -18,3 +18,18 @@ Tested against staging branch runtime cc961829. No production merge.
 2. Validate on actual iPhones, especially 12 mini. Profile sustained GPU frame times moving and at rest. Test installed display, rotation, safe areas, interruption and rejoin.
 3. Arrange staging-only authorized account login, full moderation and session invalidation. Keep Stars disabled until ledger and trading safety are separately tested.
 4. Extend club areas and gameplay only after art approval. See README for scope, controls, recovery and service boundaries.
+
+## Alpha 02 · staging runtime 84779088
+
+Compared Alpha 01 (68e0f5b7) with Alpha 02 on the same cloud computer. Playwright mobile emulation, 375×812 viewport and 375×532 canvas, one stationary player plus the club cast. One six-second sample per phase after six seconds of warm-up with adaptive resolution. The original app HUD readings above measured a different workload.
+
+| Browser | Idle FPS before → after | Orbit FPS before → after | Orbit p95 frame time |
+|---|---:|---:|---:|
+| WebKit | 54.5 → 55.6 | 21.8 → 44.8 | 76 → 32 ms |
+| Chromium | 19.8 → 45.6 | 9.6 → 18.1 | 200 → 83 ms |
+
+These are development measurements. Results vary with graphics tier and host load. Real iPhone Safari and the installed app remain untested. The 60 FPS target remains open.
+
+Camera tests cover 12/30/60/120 Hz returns, interruption, shortest angle and reduced motion. The cached staff poses reduce geometry at normal zoom. They have discrete facing and animation steps, unlike nearby rigs. Blender changes include the mask binding, clothing seams, shoe trim, DJ headphones and accessories. Additional art direction and rights review are still required.
+
+The Pages staging alias passed the portrait checks in WebKit and Chromium with camera pose instrumentation. The drag changed orientation and returned to its original pose without a reset tap. Chromium also passed a two-finger pinch and automatic zoom return. The stick did not change the resting angle. WebKit screenshots include the held and released views. Physical multi-touch still needs device confirmation.

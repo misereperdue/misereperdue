@@ -39,6 +39,8 @@ const pw=require('playwright'),assert=require('node:assert/strict');
   assert.ok(home);
   await p.mouse.move(55,340);await p.mouse.down();await p.mouse.move(332,391,{steps:5});
   await p.waitForFunction(y=>Math.abs(window.__pose[0]-y)>1,home[0]);
+  await p.waitForTimeout(450);
+  assert.ok(await p.evaluate(y=>Math.abs(window.__pose[0]-y)>1,home[0]));
   await p.screenshot({path:dir+'/'+engine+'-held.png'});
   await p.mouse.up();
   const returned=()=>p.waitForFunction(h=>h.every((v,i)=>Math.abs(v-window.__pose[i])<.0001),home,{timeout:5000});
