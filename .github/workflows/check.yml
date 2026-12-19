@@ -23,7 +23,9 @@ jobs:
         run: node tools/check.mjs
       - name: Service worker caching and notification delivery
         run: node --test tools/test-service-worker.cjs
+      - name: Public Globe search discovery
+        run: node --test tools/test-globe-discovery.mjs
       - name: Minified files match src/ (npm run verify)
         run: node tools/build.mjs --verify
       - name: Python syntax (build-sitemap.py)
-        run: python3 -m py_compile build-sitemap.py
+        run: python3 -m py_compile build-sitemap.py && python3 tools/test-search-products.py

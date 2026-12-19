@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://misereperdue.com/sitemap.xml
+Sitemap: https://misereperdue.com/sitemap-globe.xml

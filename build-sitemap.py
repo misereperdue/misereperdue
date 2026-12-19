@@ -11,7 +11,7 @@ clean form or Google sees a redirect for every entry.
 
 Also writes globe.html (/globe, crawlable Misery Globe landing) and sitemap.xml
 (/, /shop, /info, /globe, p/*, public t/*; no noindex pages). Dynamic Globe
-posts are not copied to static HTML or the sitemap; visibility is checked live.
+posts use sitemap-globe.xml and the Globe archive; visibility is checked live.
 tools/build-products.py runs this automatically after regenerating p/*.
 
 Usage:  python3 build-sitemap.py            # regenerate t/*.html + sitemap.xml
@@ -270,6 +270,7 @@ def globe_page(items):
               "Members discuss fashion, music and more. Posting and chatting earns stars, and VIP members get "
               "a badge in Globe and Chat (see <a href=\"/p/membership\">VIP</a>).</p>\n"
             + heading
+            + '<p><a href="/globe/archive">Browse public posts</a></p>\n'
             + f'<div class="cta"><a href="{SITE}/#globe">Open Misery Globe on misereperdue.com &rarr;</a></div>\n'
             + "</main>\n</body>\n</html>\n")
 
@@ -340,6 +341,7 @@ def home_page(threads_out):
                 lo = min(float(o["price"]) for o in offers); hi = max(float(o["price"]) for o in offers)
                 money = lambda a: ("%d" % a) if a == int(a) else ("%.2f" % a)
                 price = f"${money(lo)} CAD" if lo == hi else f"${money(lo)}–{money(hi)} CAD"
+                if fn == "membership.html": price += " every 30 days"
                 desc = html.unescape(re.search(r'<meta name="description" content="([^"]*)"', ps).group(1))
                 imgs = d.get("image") or []
                 # the square product card on our own domain (same look as the share image), else the store photo

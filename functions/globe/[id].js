@@ -3,6 +3,8 @@
 // previewers get a small page built from the post itself: "Misère Perdue · …" as the title, the post
 // text as the description, the post's image (or the author's avatar when it has none) as the
 // preview image, plus the dates, author, Stars, replies and views.
+import { unavailable } from "../../lib/globe-discovery.mjs";
+
 const SITE = "https://misereperdue.com";
 const API = "https://api.misereperdue.com";
 const DEFAULT_IMG = [SITE + "/img/og/default.jpg?v=1", 1200, 630];
@@ -150,18 +152,32 @@ export async function onRequestGet({ request, params }) {
   const id = String(params.id || "");
   if (!/^[A-Za-z0-9_-]{1,32}$/.test(id)) return new Response("Not found", { status: 404 });
   const ua = request.headers.get("user-agent") || "";
-  if (!BOTS.test(ua)) return Response.redirect(new URL("/#globe/" + id, request.url).toString(), 302);
+  if (!BOTS.test(ua)) return new Response(null, { status: 302, headers: {
+    location: new URL("/#globe/" + id, request.url).toString(),
+    "cache-control": "private, no-store", vary: "User-Agent",
+  } });
   // Check current public eligibility on every crawl or unfurl. Previously cached
   // HTML must not outlive a visibility change.
   let post = null;
   try {
-    const r = await fetch(API + "/api/feed/post/" + encodeURIComponent(id), { cache: "no-store", headers: { accept: "application/json", "user-agent": "misereperdue-preview" } });
-    if (r.ok) post = (await r.json()).post || null;
-  } catch (e) {}
+    const r = await fetch(API + "/api/feed/post/" + encodeURIComponent(id), {
+      cf: { cacheTtl: 0 }, redirect: "manual", signal: AbortSignal.timeout(4500),
+      headers: { accept: "application/json", "cache-control": "no-cache", "user-agent": "misereperdue-preview" },
+    });
+    if (r.status !== 404 && r.status !== 410) {
+      if (!r.ok) throw new Error("Public Globe post unavailable");
+      post = (await r.json()).post;
+      if (!post || post.id !== id) throw new Error("Invalid public Globe post");
+    }
+  } catch {
+    const retry = unavailable();
+    retry.headers.set("Vary", "User-Agent");
+    return retry;
+  }
   if (post && (post.deleted || post.visitorHidden || post.hidden || post.membersOnly || post.ownerOnly || post.private || post.moderated)) post = null;
   if (!post) {
     return new Response('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>Misère Perdue · Not found</title><p>This post isn\'t available. <a href="/globe">Open Misery Globe</a></p>',
-      { status: 404, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow", "cache-control": "private, no-store" } });
+      { status: 404, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow", "cache-control": "private, no-store", vary: "User-Agent" } });
   }
   return new Response(renderPost(post), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", vary: "User-Agent" } });
 }
