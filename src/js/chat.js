@@ -2941,34 +2941,123 @@
       const words=musicPreviewNorm(query).split(" ").filter(Boolean);
       if(!words.length)return null;
       for(const t of musicPreviewPool){
-        const tokens=musicPreviewNorm((t.trackName||"")+" "+(t.artistName||"")+" "+(t.collectionName||"")).split(" ");
+        const tokens=musicPreviewNorm((t.trackName||"")+" "+(t.artistName||"")).split(" ");
         const ok=words.every(function(w,i){return tokens.some(function(tok){return tok===w||(i===words.length-1&&tok.indexOf(w)===0);});});
         if(ok)return musicPreviewHit(t);
       }
       return null;
     }
-    function mpMusicPreviewSearch(query){
+    /* Accurate + fast typeahead (per dc, Dec 19, after #1158): iTunes alone misses songs
+       ("yfg fatso am I wrong", "lil durk opportunist") and ranks remixes first, while the
+       Worker's /api/music/search (Deezer relevance mapped to Apple) finds them. Each keystroke
+       asks both right away. Candidates are scored by how many query words appear in the
+       title + artist, so a track matching artist AND title beats a title-only hit. The latest
+       query always runs, even when earlier prefixes are still in flight. */
+    const musicPreviewJobs=new Map();
+    let musicPreviewLatest=null;
+    function previewTokens(text){return musicPreviewNorm(String(text||"").replace(/[\u2019'!！.]/g,"")).split(" ").filter(Boolean);}
+    function previewWordHit(tokens,w,last){
+      return tokens.some(function(t){return t===w||(last&&w.length>=2&&t.indexOf(w)===0)||(w.length>=5&&t.length>=5&&w.indexOf(t)===0);});
+    }
+    const previewJunk=/\b(karaoke|originally performed|tribute|cover|instrumental|lullaby|8 bit|ringtone|made famous|kidz bop|in the style of|rendition|parody)\b/;
+    const previewVariant=/\b(remix|mixed|live|acoustic|slowed|sped up|reverb|edit|demo|extended|instrumental|version)\b/;
+    function previewScore(query,t){
+      const words=previewTokens(query);
+      if(!words.length)return {score:-1e9,full:false};
+      const title=previewTokens(mpMusicTitle(t.trackName)), artist=previewTokens(t.artistName);
+      const raw=musicPreviewNorm(String(t.trackName||"")+" "+String(t.artistName||""));
+      const asked=words.join(" ");
+      let matched=0,inTitle=0,inArtist=0;
+      words.forEach(function(w,i){
+        const last=i===words.length-1;
+        const th=previewWordHit(title,w,last), ah=previewWordHit(artist,w,last);
+        if(th)inTitle++;
+        if(ah)inArtist++;
+        if(th||ah)matched++;
+      });
+      let score=matched*10;
+      const full=matched===words.length;
+      if(full)score+=25;
+      if(inTitle&&inArtist)score+=12;
+      score+=inTitle*2+inArtist*2;
+      if(title.join(" ")===asked)score+=6;
+      if(previewJunk.test(raw)&&!previewJunk.test(asked))score-=30;
+      if(previewVariant.test(musicPreviewNorm(t.trackName))&&!previewVariant.test(asked))score-=8;
+      if(/\bmixed\b/.test(musicPreviewNorm(t.trackName)))score-=4;
+      return {score:score,full:full,matched:matched};
+    }
+    function bestMusicPreview(query,tracks){
+      let best=null,bs=null;
+      tracks.forEach(function(t,i){
+        if(!t||!mpMusicRef(t.trackViewUrl))return;
+        const sc=previewScore(query,t);
+        const order=t._mpWorker?i-100:i;
+        if(!bs||sc.score>bs.score||(sc.score===bs.score&&order<bs.order)){best=t;bs={score:sc.score,full:sc.full,order:order};}
+      });
+      return best?{track:best,full:bs.full,score:bs.score}:null;
+    }
+    function previewCoversShown(query){
+      if(!musicPreview)return true;
+      const words=previewTokens(query);
+      const tokens=previewTokens((musicPreview.title||"")+" "+(musicPreview.artist||""));
+      return words.every(function(w,i){return previewWordHit(tokens,w,i===words.length-1);});
+    }
+    function mpMusicPreviewFetch(query){
       const key=query.toLowerCase();
       if(musicPreviewPending.has(key))return musicPreviewPending.get(key);
-      const p=fetch("https://itunes.apple.com/search?entity=song&limit=6&country=ca&term="+encodeURIComponent(query))
-        .then(function(r){if(!r.ok)throw new Error("Catalog unavailable");return r.json();})
-        .then(function(j){return ((j&&j.results)||[]).filter(function(t){return t&&t.trackId&&t.trackName&&t.artistName&&mpMusicRef(t.trackViewUrl);});})
-        .finally(function(){musicPreviewPending.delete(key);});
+      const clean=function(list){return (list||[]).filter(function(t){return t&&t.trackId&&t.trackName&&t.artistName&&mpMusicRef(t.trackViewUrl);});};
+      const itunes=fetch("https://itunes.apple.com/search?entity=song&limit=20&country=ca&term="+encodeURIComponent(query))
+        .then(function(r){return r.ok?r.json():null;}).then(function(j){return clean(j&&j.results);}).catch(function(){return [];});
+      const worker=fetch("https://api.misereperdue.com/api/music/search?q="+encodeURIComponent(query))
+        .then(function(r){return r.ok?r.json():null;}).then(function(j){return clean(j&&j.ok&&j.tracks).map(function(t){return Object.assign({},t,{_mpWorker:true});});}).catch(function(){return [];});
+      const p={itunes:itunes,worker:worker};
       musicPreviewPending.set(key,p);
+      Promise.all([itunes,worker]).finally(function(){musicPreviewPending.delete(key);});
       return p;
     }
     function startMusicPreview(job){
       musicPreviewActive++;
-      mpMusicPreviewSearch(job.query).then(function(tracks){
+      const src=mpMusicPreviewFetch(job.query);
+      const pool=[];
+      let done=0, workerDone=false;
+      const settle=function(tracks,isWorker){
+        done++;
+        if(isWorker)workerDone=true;
+        tracks.forEach(function(t){pool.push(t);});
         rememberMusicPool(tracks);
-        const hit=tracks.length?musicPreviewHit(tracks[0]):null;
-        if(hit)rememberMusicPreview(job.key,hit);
-        // An earlier prefix may still paint while the query keeps growing.
-        if(job.seq<musicPreviewShownSeq||musicPreviewKey.indexOf(job.key)!==0)return;
-        if(hit){musicPreviewShownSeq=job.seq;showMusicPreview(hit);}
-      }).catch(function(){}).finally(function(){
+        // Score against what is typed NOW, so a late prefix answer can only paint a
+        // track that matches every word of the current query.
+        const typed=musicPreviewQuery()||job.query;
+        const best=bestMusicPreview(typed,pool);
+        const current=job.key===musicPreviewKey;
+        if(musicPreviewKey.indexOf(job.key)!==0)return;
+        if(best&&best.full){
+          const hit=musicPreviewHit(best.track);
+          if(!hit)return;
+          // Paint fast picks right away; the Worker answer re-ranks when it lands.
+          if(current?job.seq>=musicPreviewShownSeq||workerDone:job.seq>=musicPreviewShownSeq){
+            musicPreviewShownSeq=Math.max(musicPreviewShownSeq,job.seq);
+            showMusicPreview(hit);
+          }
+          // Only the settled answer (Worker included) is what +query sends.
+          if(current&&done===2)rememberMusicPreview(musicPreviewKey,hit);
+          else if(current&&workerDone)rememberMusicPreview(musicPreviewKey,hit);
+          return;
+        }
+        // Nothing matches every typed word. Once both sources answered the current
+        // query, use the closest candidate (Worker order breaks ties), else clear a stale one.
+        if(current&&done===2){
+          if(best&&best.score>0){const hit=musicPreviewHit(best.track);if(hit){musicPreviewShownSeq=Math.max(musicPreviewShownSeq,job.seq);showMusicPreview(hit);rememberMusicPreview(job.key,hit);return;}}
+          if(!previewCoversShown(musicPreviewKey))showMusicPreview(null);
+        }
+      };
+      src.itunes.then(function(t){settle(t,false);});
+      src.worker.then(function(t){settle(t,true);});
+      Promise.all([src.itunes,src.worker]).catch(function(){}).finally(function(){
         musicPreviewActive--;
-        if(musicPreviewQueue){const next=musicPreviewQueue;musicPreviewQueue=null;if(next.key===musicPreviewKey)startMusicPreview(next);}
+        // The newest query must never be dropped by the concurrency cap.
+        const next=musicPreviewLatest;
+        if(next&&!next.started&&next.key===musicPreviewKey){next.started=true;startMusicPreview(next);}
       });
     }
     function syncMusicPreview(){
@@ -2977,7 +3066,7 @@
       musicPreviewKey=key;
       clearTimeout(musicPreviewTimer);
       const seq=++musicPreviewSeq;
-      if(!query){musicPreviewQueue=null;musicPreviewShownSeq=seq;showMusicPreview(null);return;}
+      if(!query){musicPreviewLatest=null;musicPreviewShownSeq=seq;showMusicPreview(null);return;}
       if(musicPreviewCache.has(key)){musicPreviewShownSeq=seq;showMusicPreview(musicPreviewCache.get(key));return;}
       const given=mpMusicRef(query);
       if(given||query.length>160){
@@ -2990,10 +3079,14 @@
         return;
       }
       const local=localMusicPreview(query);
-      if(local){musicPreviewShownSeq=seq;rememberMusicPreview(key,local);showMusicPreview(local);}
-      const job={query:query,key:key,seq:seq};
-      if(musicPreviewActive>=3)musicPreviewQueue=job;
-      else startMusicPreview(job);
+      if(local){musicPreviewShownSeq=seq;showMusicPreview(local);}
+      else if(!previewCoversShown(query)){musicPreviewShownSeq=seq;showMusicPreview(null);}
+      const job={query:query,key:key,seq:seq,started:false};
+      musicPreviewLatest=job;
+      if(musicPreviewActive<3||!job.started){
+        // Always dispatch the newest query right away, cap or no cap.
+        job.started=true;startMusicPreview(job);
+      }
     }
     function setCommandHint(visible, lane){
       if(visible)commandComma.hidden=commandDisappearing.hidden=commandAskGrim.hidden=lane==="grim";
