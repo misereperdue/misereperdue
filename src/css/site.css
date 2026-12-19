@@ -14307,8 +14307,10 @@ html body .mp-profile-bar .mp-settings-group[data-settings="Notifications"]>.mp-
 @media(hover:hover) and (pointer:fine){.chat-react-reply:hover{background:var(--wash)}}
 .chat-react-reply:focus-visible,.chat-reply-quote:focus-visible,.chat-reply-tray button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .chat-react-reply:is(:active,.is-hover){background:var(--wash)}
-#chat{--reply-tag-height:36px}
-#chat:has(.chat-reply-tray:not([hidden])){--reply-h:calc(var(--reply-tag-height) + var(--cr-up,8px))}
+#chat{--reply-tag-height:20px;--reply-near:0px}
+/* The prefix pill sits above the composer while typing, pull the reply pill 4px closer to it. */
+#chat.has-chat-command-hint{--reply-near:4px}
+#chat:has(.chat-reply-tray:not([hidden])){--reply-h:calc(var(--reply-tag-height) + var(--cr-up,8px) - var(--reply-near,0px))}
 /* Reserve the reply space on the first paint, not after the list's padding animation. */
 #chat:has(.chat-reply-tray:not([hidden]))>.chat-msgs{transition:none}
 .chat-reply-quote{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);align-items:center;gap:var(--s-2);width:fit-content;max-width:min(265px,100%);min-height:23px;min-width:0;margin:0 0 var(--s-1);padding:3px var(--s-2) 3px var(--s-1);border:0;border-radius:var(--r-pill);background:var(--chat-frost,var(--fill));color:var(--ink);text-align:start;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -14319,13 +14321,14 @@ html body .mp-profile-bar .mp-settings-group[data-settings="Notifications"]>.mp-
 .chat-reply-quote span,.chat-reply-blurb small{font:450 var(--t-caption)/1.2 var(--font);color:var(--muted)}
 .chat-reply-quote[aria-disabled="true"]{cursor:default}
 .chat-reply-tray[hidden]{display:none}
-.chat-reply-tray{position:absolute;inset-inline:54px 0;bottom:calc(100% + var(--cr-up,8px) + var(--chat-command-h,0px));display:flex;align-items:center;gap:var(--s-1);height:var(--reply-tag-height);padding-inline-start:var(--s-1);color:var(--ink)}
-.chat-reply-blurb{display:flex;flex:1;align-items:center;gap:var(--s-2);min-width:0}
-.chat-reply-blurb strong{flex:0 1 auto;max-width:55%;padding:5px 7px;background:var(--chat-frost-hi,var(--fill))}
-.chat-reply-blurb small{flex:1}
-.chat-reply-tray>button{position:relative;display:grid;place-items:center;width:44px;height:100%;flex:none;padding:0;border:0;border-radius:var(--r-pill);background:none;color:inherit;font:400 var(--t-title)/1 var(--font);touch-action:manipulation}
-.chat-reply-tray>button::before{content:"";position:absolute;inset-block:-4px;inset-inline:0}
-.chat-reply-tray>button>span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%}
+/* per dc: the "Replying to" tag, preview text and x share one frosted pill the height of the prefix pill. */
+.chat-reply-tray{position:absolute;inset-inline:54px 0;bottom:calc(100% + var(--cr-up,8px) + var(--chat-command-h,0px) - var(--reply-near,0px));box-sizing:border-box;display:flex;align-items:center;gap:6px;height:var(--reply-tag-height);padding:0 1px 0 2px;border-radius:999px;color:var(--ink);background-color:var(--lg-tint);background-image:var(--lg-sheen);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-shadow),inset 0 1px 0 var(--nv-rim,rgba(255,255,255,.16))}
+.chat-reply-blurb{display:flex;flex:1;align-items:center;gap:6px;min-width:0;height:100%}
+.chat-reply-blurb strong{flex:0 1 auto;max-width:55%;padding:2px 6px;line-height:12px;background:color-mix(in srgb,currentColor 10%,transparent)}
+.chat-reply-blurb small{flex:1;font-size:11px}
+.chat-reply-tray>button{position:relative;display:grid;place-items:center;width:26px;height:100%;flex:none;padding:0;border:0;border-radius:var(--r-pill);background:none;color:inherit;font:400 16px/1 var(--font);touch-action:manipulation}
+.chat-reply-tray>button::before{content:"";position:absolute;inset-block:-12px;inset-inline:-6px}
+.chat-reply-tray>button>span{display:grid;place-items:center;width:18px;height:18px;border-radius:50%}
 .chat-reply-quote:not([aria-disabled="true"]):active,.chat-reply-tray>button:active>span{background:var(--wash)}
 @media(hover:hover) and (pointer:fine){.chat-reply-quote:not([aria-disabled="true"]):hover,.chat-reply-tray>button:hover>span{background:var(--wash)}}
 .chat-msg.is-reply-target .chat-bubble{animation:mp-reply-anchor 950ms var(--ease)}
