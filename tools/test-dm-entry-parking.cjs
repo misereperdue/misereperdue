@@ -15,7 +15,7 @@ const ct={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'
 function gate(){let release; const wait=new Promise(r=>release=r);return{release,wait};}
 async function run(browser, url, colorScheme) {
   const context=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme,serviceWorkers:'block'});
-  let history=gate(), deleted=false; const requests=[], reads=[];
+  let history=gate(), deleted=false, lateSnapshot=false; const requests=[], reads=[];
   try{
     await context.route(/^https:/,async r=>{
       const u=new URL(r.request().url());
@@ -31,6 +31,7 @@ async function run(browser, url, colorScheme) {
       if(u.pathname==='/api/dms/'+thread.id+'/messages'){
         requests.push(u.pathname);
         await history.wait;
+        if(lateSnapshot) return reply({ok:true,thread,messages:[...messages,{id:'late-back-snapshot',user:other.username,text:'Replay while leaving',ts:Date.now()}]});
         return reply({ok:true,thread,messages:deleted?messages.filter(m=>m.id!=="long-138"):messages,seen:{fixture_friend:messages[Math.min(32,N-1)].ts}});
       }
       if(/^\/api\/media\/fixture/.test(u.pathname)){
@@ -116,8 +117,34 @@ async function run(browser, url, colorScheme) {
     }
     assert.equal(initial,N);
     const mounted=await p.locator(lane).count();
+    await p.evaluate(()=>{MPChat.scrollToLatest(true);window.scrollBy({top:-250,behavior:'instant'});});
+    const probe=await p.evaluate(sel=>{
+      const list=document.querySelector('#chat .chat-msgs');
+      const inactive=document.createElement('div');inactive.className='chat-msg';inactive.dataset.dm='other-lane';inactive.dataset.id='inactive-anchor';
+      list.children[110].before(inactive);
+      const view=MPChat.transcriptVisibility();
+      const expected=Array.from(list.querySelectorAll(sel)).find(n=>{const r=n.getBoundingClientRect();return r.height&&r.bottom>view.top+2&&r.top<view.bottom;});
+      const bounds=Element.prototype.getBoundingClientRect;
+      let count=0;
+      Element.prototype.getBoundingClientRect=function(){if(this.matches('.chat-msg'))count++;return bounds.call(this);};
+      try {const mark=MPChat.captureTranscriptPosition();return {count,actual:mark.anchor?.row.dataset.id,expected:expected?.dataset.id};}
+      finally{Element.prototype.getBoundingClientRect=bounds;inactive.remove();}
+    },lane);
+    assert.ok(probe.expected);
+    assert.equal(probe.actual,probe.expected,'history keeps the same visible scrollback anchor');
+    history=gate();
+    const before=requests.length;
+    await p.evaluate(()=>window.dispatchEvent(new Event('online')));
+    await p.waitForFunction(()=>!MPDM.isReturning());
+    for(let retry=0;requests.length===before&&retry<70;retry++) await p.waitForTimeout(20);
+    assert.ok(requests.length>before,'catch-up fetch has started before Back');
     await p.locator('.dmx-head [data-act="back"]').evaluate(x=>x.click());
+    await p.waitForFunction(()=>MPDM.isReturning());
+    lateSnapshot=true; history.release();
     await p.waitForFunction(()=>!MPDM.target());
+    assert.equal(await p.locator('[data-id="late-back-snapshot"]').count(),0,'a late snapshot should not draw rows behind the outgoing animation');
+    lateSnapshot=false;
+    assert.ok(probe.count<=24,'anchor geometry should not scan long history: '+JSON.stringify(probe));
     if (N>36) await p.waitForFunction(sel=>document.querySelectorAll(sel).length<=36,lane,{timeout:7000});
     const parked=await p.locator(lane).count();
     const warm=[];

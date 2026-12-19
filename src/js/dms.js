@@ -939,7 +939,7 @@
       else cancelChatMotion();
     }
   });
-  var chatBackPending = false, finishPendingBack = null, inboxReturnMotion = null;
+  var chatBackPending = false, finishPendingBack = null, inboxReturnMotion = null, backSettled = null;
   function stageInboxReturn(list, keepTimeline, warming) {
     var box=savedInbox, frame=savedInboxFrame;
     if(!box || box.isConnected || !frame || frame.viewport!==innerWidth ||
@@ -1080,7 +1080,7 @@
       ready.align?.();
     } else prepared?.discard?.();
     cancelChatMotion();
-    var epoch = threadEpoch, animations = [], timer, ended = false;
+    var epoch = threadEpoch, animations = [], timer, ended = false, resolveBack;
     var rows = dragRows?.filter(function(node){return node.parentNode===list;});
     if (!rows?.length) rows = visibleTimelineRows(list);
     var timeline = rows || [list];
@@ -1107,6 +1107,8 @@
         dock.inert = dockWasInert;
       }
       animations.forEach(function(a){a.cancel();});
+      backSettled = null;
+      resolveBack?.();
     }
     function cancel(){end(false);}
     try {
@@ -1151,6 +1153,7 @@
       }
     } catch (_) { cancel(); return false; }
     chatBackPending = true;
+    backSettled = new Promise(function(resolve){resolveBack = resolve;});
     finishPendingBack = function(){end(true);};
     chatMotions.add(cancel);
     Promise.all(animations.map(function(a){return a.finished;})).then(function(){end(true);},cancel);
@@ -1870,8 +1873,12 @@
         finishChatSkeleton(true);
       }).catch(function () {});
     }
-    req.promise=Promise.all([snapshot,arrival]).then(function(result){
+    req.promise=Promise.all([snapshot,arrival]).then(async function(result){
       settled = true;
+      // A catch-up response may arrive at finger-up or while Back is
+      // animating. Do not mutate the outgoing transcript or move its anchor.
+      // If navigation is canceled and the same lane survives, apply it then.
+      if (backSettled) await backSettled;
       var j = result[0];
       if(!current())return;
       if(!j||!j.ok||!j.thread){
