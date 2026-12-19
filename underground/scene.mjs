@@ -1,3 +1,4 @@
+import {makeCamera} from './camera.mjs';
 import {mergeGeometries} from '../vendor/three-0.160.0/examples/jsm/utils/BufferGeometryUtils.js';
 import * as T from '../vendor/three-0.160.0/build/three.module.min.js';
 import {GLTFLoader} from './GLTFLoader.js';
@@ -168,17 +169,25 @@ export async function start(canvas){
    clothMeshes.set(key,p.avatar.geometry);
  }
  const extras=staff.map(([name,x,y,h],i)=>({id:'staff'+i,x,y,h,yaw:i===1?1.5:i>3?Math.PI+i*.7:0,wear:i===3?15:i%3?11:10,dance:i===0||name==='Guest',kind:i+1}));
- let yaw=.64,tilt=.58,width=13.1,quality=1.32,frames=0,last=performance.now(),fps=0;
+ const rig=makeCamera(reduced);
+ let [yaw,tilt,width]=rig.frame(0),quality=1.32,frames=0,last=performance.now(),fps=0;
+ function project(){
+  const aspect=canvas.clientHeight/Math.max(1,canvas.clientWidth);
+  camera.left=-width/2;camera.right=width/2;camera.top=width*aspect/2;camera.bottom=-camera.top;
+  camera.updateProjectionMatrix();
+ }
  const center=new T.Vector3(0,1,0);
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight;
   renderer.setSize(Math.floor(w*quality),Math.floor(h*quality),false);
   baked?.setSize(canvas.width,canvas.height);lastCamera='';
-  camera.left=-width/2;camera.right=width/2;camera.top=width*h/w/2;camera.bottom=-camera.top;
-  camera.updateProjectionMatrix();
+  project();
  }
  new ResizeObserver(resize).observe(canvas);resize();
  function render(chars,self,dt,t){
+   const oldWidth=width;
+   [yaw,tilt,width]=rig.frame(dt);
+   if(width!==oldWidth)project();
    clock.value=reduced?0:t;
    const now=performance.now();frames++;
    if(now-last>1600){
@@ -248,7 +257,5 @@ export async function start(canvas){
    return [(p.x+1)*canvas.clientWidth/2,(1-p.y)*canvas.clientHeight/2];
  },stats:()=>({fps,quality,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}),
   direction:(x,y)=>[x*cos(yaw)+y*sin(yaw),x*sin(yaw)-y*cos(yaw)],
-  orbit(dx,dy){yaw+=dx*.009;tilt=T.MathUtils.clamp(tilt+dy*.004,.35,1.14)},
-  zoom(k){width=T.MathUtils.clamp(width*k,5.6,25);resize()},
-  reset(){yaw=.64;tilt=.58;width=13.1;resize()}};
+  orbit:rig.orbit,zoom:rig.zoom,grab:rig.grab,release:rig.release,reset:()=>rig.release()};
 }

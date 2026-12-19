@@ -53,11 +53,9 @@ function drag(e){
 }
 pad.onpointerdown=e=>{if(finger!==null)return;finger=e.pointerId;pad.setPointerCapture(finger);drag(e)};
 pad.onpointermove=drag;pad.onlostpointercapture=e=>{if(e.pointerId===finger)stop()};
-const touches=new Map();let lastTap=0;
+const touches=new Map();
 canvas.onpointerdown=e=>{
- sheet.hidden=true;canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,e);
- if(touches.size===1&&performance.now()-lastTap<260)world.reset();
- lastTap=performance.now();
+ world.grab();sheet.hidden=true;canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,e);
 };
 canvas.onpointermove=e=>{
  const old=touches.get(e.pointerId);if(!old)return;
@@ -66,12 +64,15 @@ canvas.onpointermove=e=>{
  else world.orbit(e.clientX-old.clientX,e.clientY-old.clientY);
  touches.set(e.pointerId,e);
 };
-canvas.onlostpointercapture=e=>touches.delete(e.pointerId);
-canvas.onwheel=e=>{e.preventDefault();world.zoom(Math.exp(.001*e.deltaY))};
+function lift(e){
+ if(touches.delete(e.pointerId)&&!touches.size)world.release(.042);
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=lift;
+canvas.onwheel=e=>{e.preventDefault();world.zoom(Math.exp(.001*e.deltaY));if(!touches.size)world.release(.15)};
 $('#home').onclick=world.reset;
 onkeydown=e=>{keys.add(e.key.toLowerCase());if(e.key==='Escape')sheet.hidden=true};
 onkeyup=e=>keys.delete(e.key.toLowerCase());
-onblur=stop;
+onblur=()=>{stop();touches.clear();world.reset()};
 document.onvisibilitychange=()=>{stop();if(document.hidden){clearTimeout(retry);socket?.close();audio?.suspend()}else{if(!socket||socket.readyState>=2)connect();if($('#audio').classList.contains('on'))audio?.resume()}};
 const labels=new Map();
 function labelPlayers(){
@@ -129,7 +130,7 @@ $('#room').onclick=$('#players').onclick=()=>{
 };
 $('#settings').onclick=()=>{
  open('UNDERGROUND · Alpha');
- row('Drag to orbit, pinch to zoom. Tap the eyes to reset. Use the stick or WASD to move.');
+ row('Drag to orbit, pinch to zoom. Release to return to your view. Use the stick or WASD to move.');
  row('Open tonight · Main floor, DJ stage, west bar, booths and mezzanine.');
  row('In development · East bars, Exchange, suites, lounge, Vault, tunnels, backstage, combat, trading, crews and progression.');
  row('44 Toronto inspired · Layout is fictional. No Stars or purchases.');
