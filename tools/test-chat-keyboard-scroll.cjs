@@ -354,6 +354,36 @@ async function run(browser, url, colorScheme) {
     await row('recovered-without-keyboard').waitFor({state:'attached'});
     await flush();
     assert.ok(Math.abs((await bounds(anchor)).top-beforeClosed)<2,'resting document keeps the same visible history on reconnect');
+    // A single full-height viewport sample must not tear down a live keyboard
+    // session before the viewport has a chance to report the open geometry again.
+    await input.focus();
+    const savedDraft = await input.inputValue();
+    await input.fill('draft for interrupted viewport');
+    const beforePause=await keyboardFrame(475);
+    assert.ok(beforePause.focused && beforePause.history);
+    const {premature,afterPause}=await p.evaluate(async()=>{
+      const read=()=>({bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom,
+        history:MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'),
+        focused:document.activeElement.matches('#journal .chat-inputbar textarea')});
+      fixtureKeyboard(0);
+      const recovered=new Promise(resolve=>setTimeout(()=>{fixtureKeyboard(475);resolve();},120));
+      const premature=await new Promise(resolve=>requestAnimationFrame(()=>resolve(read())));
+      await recovered;
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      return {premature,afterPause:read()};
+    });
+    assert.ok(premature.focused && premature.history && Math.abs(premature.bar-beforePause.bar)<=2,
+      'one abrupt full-height sample must not snap the composer or transcript: '+JSON.stringify(premature));
+    assert.ok(afterPause.focused && afterPause.history && Math.abs(afterPause.bar-beforePause.bar)<=2,
+      'the same session recovers after an interruption: '+JSON.stringify({beforePause,premature,afterPause}));
+    assert.equal(await input.inputValue(),'draft for interrupted viewport');
+    const pannedKeyboard=await keyboardFrame([475,25,0]);
+    assert.ok(pannedKeyboard.focused);
+    assert.equal(await p.locator('#chat>.chat-inputrow').evaluate(el=>getComputedStyle(el).translate),'none',
+      'a focused iOS textarea must not inherit a paint-only viewport translation');
+    await input.fill(savedDraft);
+    await input.blur();await keyboardFrame(0);
+    await p.waitForFunction(()=>MPChat.scrollRoot()===document.scrollingElement);
     // Native Done can leave the textarea focused until the viewport recovers.
     // A focus watchdog must not fire during normal keyboard retraction.
     await input.focus();
