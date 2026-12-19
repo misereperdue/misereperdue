@@ -378,6 +378,25 @@ body {
 html.mp-standalone #mp-tint {
   display: none;
 }
+/* Scrolled Shop, Globe and Chat content was painting through the clock and
+   Dynamic Island. This fade sits above the page and below the Globe tabs,
+   product Back, and dock. Gradients, not background-color, so Safari does
+   not flatten it into a second status-bar strip. */
+#mp-status-fade {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 8px);
+  /* Above the full-screen dock scrim (44), which iOS keeps composited even at opacity 0.
+     The strip is only the status-bar band, so the dock and Globe tabs stay clear. */
+  z-index: 46;
+  pointer-events: none;
+  background: linear-gradient(to bottom, #050b21 0, #050b21 62%, rgba(5, 11, 33, 0.7) 84%, transparent 100%);
+}
+[data-theme="light"] #mp-status-fade {
+  background: linear-gradient(to bottom, #b7c2d3 0, #b7c2d3 62%, rgba(183, 194, 211, 0.7) 84%, transparent 100%);
+}
 .hero video.soft {
   filter: blur(6px) saturate(0.35) brightness(0.7);
   transform: scale(1.03);
@@ -9487,7 +9506,7 @@ html[data-gcards="g3"] .forum-thread-more {
 .forum-replying-to button { margin:0 0 0 3px;padding:0;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 6%,transparent);font-size:17px; }
 .forum-replying-to button:focus-visible { outline:2px solid var(--accent);outline-offset:2px; }
 /* Music library: quiet idle branding, pill search and artwork-led result cards. */
-.chat-plus-menu.chat-pbig-music {transition:height 250ms var(--ease),opacity 150ms; }
+.chat-plus-menu.chat-pbig-music {transition:opacity 150ms,transform 250ms var(--ease); }
 .chat-pbig-music .chat-pbig-hd b { margin-right:auto;font-size:17px; }
 .chat-music-heading > svg { display:none; }
 .chat-music-search {background:color-mix(in srgb,var(--ink) 5%,transparent);border-color:color-mix(in srgb,var(--ink) 9%,transparent);padding-inline:16px; }
@@ -11331,8 +11350,8 @@ html[data-theme="light"] .nv-home-ic svg,html[data-theme="light"] .nv-home-ic sv
 .nv-count{position:absolute;top:4px;right:6px;min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;border-radius:var(--r-1);background:var(--nv-ice);color:#0a1230;font-size:var(--t-micro);font-weight:700;line-height:15px;text-align:center;font-style:normal;letter-spacing:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 .5px color-mix(in srgb,var(--nv-ice) 70%,#0a1230);transform-origin:center center}
 .nv-home-ic{display:grid;place-items:center;color:var(--nv-blue)}
 /* fm + you: an inner circle (icon / avatar) and labels that appear when the shape widens */
-.nv-in{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;display:grid;place-items:center;overflow:visible;transition:left .34s var(--nv-spring),top .34s var(--nv-spring),width .34s var(--nv-spring),height .34s var(--nv-spring),background-color .3s ease}
-.nv-glass>.nv-in{left:4px;top:4px;width:calc(100% - 8px);height:calc(100% - 8px)}
+.nv-in{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;display:grid;place-items:center;overflow:visible;transform:translate3d(0,0,0);transition:transform .34s var(--nv-spring),background-color .3s ease}
+.nv-glass>.nv-in{left:0;top:0;width:calc(100% - 8px);height:calc(100% - 8px);transform:translate3d(4px,4px,0)}
 .nv-wide>.nv-in{width:calc(var(--h,56px) - 8px);height:calc(100% - 8px)}
 .nv-fm-in{background:var(--nv-in)}
 .nv-glass.nv-fm:not(.nv-wide)>.nv-fm-in{background:none}
@@ -11376,8 +11395,8 @@ html[data-theme="light"] #mp-dock .nv-st[data-status="invisible"]{color:#555865}
 .nv-me.nv-wide .nv-tx{right:50px}
 .is-signed-in .nv-me.nv-wide .nv-tx{right:88px}
 /* status dot (no badge on the pill, per dc): sits on the avatar circle's lower-right edge, centred on the 45 degree point */
-.nv-marks{position:absolute;left:0;top:0;z-index:7;width:var(--h,40px);height:var(--h,40px);pointer-events:none;transition:left .34s var(--nv-spring),top .34s var(--nv-spring),width .34s var(--nv-spring),height .34s var(--nv-spring)}
-.nv-me.nv-glass .nv-marks{left:4px;top:4px;width:calc(var(--h,44px) - 8px);height:calc(var(--h,44px) - 8px)}
+.nv-marks{position:absolute;left:0;top:0;z-index:7;width:var(--h,40px);height:var(--h,40px);pointer-events:none;transform:translate3d(0,0,0);transition:transform .34s var(--nv-spring)}
+.nv-me.nv-glass .nv-marks{left:0;top:0;width:calc(var(--h,44px) - 8px);height:calc(var(--h,44px) - 8px);transform:translate3d(4px,4px,0)}
 #mp-dock .nv-marks>.nv-sbadge{position:absolute!important;right:-1px;bottom:-1px;left:auto;top:auto;width:12px!important;height:12px!important;min-width:0;margin:0;box-sizing:border-box;border-radius:50%;box-shadow:0 0 0 2px var(--bg),0 1px 3px rgba(0,0,0,.25);transition:opacity .25s ease,transform .45s var(--nv-spring)}
 #mp-dock .nv-marks>.nv-sbadge.nv-s-invisible{background:var(--bg);box-shadow:0 0 0 2px var(--bg),inset 0 0 0 2.5px #8e8e93}
 .nv-sbadge[hidden]{display:none}
@@ -11440,7 +11459,7 @@ html.mp-bnav body.home:has(#journal.on){padding-bottom:0!important}
 html.mp-bnav .chat-msgs{min-height:calc(100vh - var(--mpd-top) + var(--kb-shift,0px));padding-bottom:calc(var(--chat-base-clear,112px) + var(--draft-extra,0px) + var(--mpd-chat,48px) + var(--kb-shift,0px) + var(--tray-h,0px) + var(--pm-h,0px) + var(--reply-h,0px) + var(--chat-command-h,0px))!important}
 /* typing: the dock steps aside and its room under the messages eases away with the keyboard (no jump, no gap above the box) */
 /* (the chat keeps its bottom room while typing: dropping it shifted the messages as the keyboard opened) */
-html.mp-bnav .mp-toast{bottom:calc(var(--mpd-clear) + 6px)}
+html.mp-bnav .mp-toast{bottom:0}
 html.mp-bnav .mp-offline-banner{bottom:calc(var(--mpd-clear) + 6px)}
 /* one start line on every page (the first card/row/text sits at --mpd-top) */
 html.mp-bnav #shop-grid{margin-top:0!important}
@@ -11973,7 +11992,7 @@ html[data-theme="light"] #mp-dock.nv-skin-old .nv-tabs .nv-tab::before{box-shado
 .fd-skline.is-2{width:62%}
 
 /* ===== dc #462: toast: slim glass pill matching the nav (width, height, glass), above it, info bubble on the left ===== */
-html .mp-toast{position:fixed;left:50%;bottom:calc(var(--mpd-clear,calc(env(safe-area-inset-bottom,0px) + 80px)) + 2px);z-index:2147483001;display:flex;align-items:center;gap:12px;box-sizing:border-box;width:min(370px,calc(100% - 32px));min-height:44px;padding:8px 16px 8px 8px;border:0;border-radius:var(--r-4);background-color:var(--lg-tint,var(--sheet-bg));background-image:var(--lg-sheen,none);-webkit-backdrop-filter:var(--lg-blur,blur(24px) saturate(1.6));backdrop-filter:var(--lg-blur,blur(24px) saturate(1.6));box-shadow:var(--lg-shadow,var(--sheet-shadow));color:var(--ink);font:500 14px/1.3 var(--font);letter-spacing:-.005em;pointer-events:auto;cursor:default;opacity:0;transform:translate(-50%,10px) scale(.94);transition:transform 420ms var(--spring),opacity 250ms ease}
+html .mp-toast{position:fixed;left:50%;bottom:0;translate:0 calc(-1 * var(--toast-lift,calc(var(--mpd-clear,calc(env(safe-area-inset-bottom,0px) + 80px)) + 2px)));z-index:2147483001;display:flex;align-items:center;gap:12px;box-sizing:border-box;width:min(370px,calc(100% - 32px));min-height:44px;padding:8px 16px 8px 8px;border:0;border-radius:var(--r-4);background-color:var(--lg-tint,var(--sheet-bg));background-image:var(--lg-sheen,none);-webkit-backdrop-filter:var(--lg-blur,blur(24px) saturate(1.6));backdrop-filter:var(--lg-blur,blur(24px) saturate(1.6));box-shadow:var(--lg-shadow,var(--sheet-shadow));color:var(--ink);font:500 14px/1.3 var(--font);letter-spacing:-.005em;pointer-events:auto;cursor:default;opacity:0;transform:translate(-50%,10px) scale(.94);transition:transform 420ms var(--spring),translate 280ms var(--ease),opacity 250ms ease}
 html .mp-toast.is-in{opacity:1;transform:translate(-50%,0) scale(1)}
 html .mp-toast.is-out{opacity:0;transform:translate(-50%,6px) scale(.97);transition:transform 250ms ease,opacity 250ms ease}
 .mp-toast-i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
@@ -12152,7 +12171,7 @@ html[data-theme="light"] #mp-dock.nv-skin-old .nv-lens::before{background:var(--
 .fd-follow.is-on{background:var(--fill);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 /* the reply pill: right above the nav, the nav's width and height; rides on the keyboard while typing */
 .fd-detail{padding-bottom:80px}
-.fd-compose.fd-rbar{position:fixed;left:50%;z-index:44;width:var(--rb-w,343px);max-width:calc(100% - 32px);box-sizing:border-box;margin:0;min-height:48px;padding:6px var(--s-3) 6px 6px;border-radius:24px;transform:translateX(-50%);background-color:var(--nv-glass,var(--glass-regular-tint));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--nv-rim,var(--line)),var(--e-2);grid-template-columns:36px 1fr;column-gap:var(--s-2);align-items:center;transition:bottom .3s var(--ease),border-radius .3s var(--ease)}
+.fd-compose.fd-rbar{position:fixed;left:50%;z-index:44;width:var(--rb-w,343px);max-width:calc(100% - 32px);box-sizing:border-box;margin:0;min-height:48px;padding:6px var(--s-3) 6px 6px;border-radius:24px;transform:translateX(-50%) translateY(calc(-1 * var(--rb-lift,0px)));background-color:var(--nv-glass,var(--glass-regular-tint));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--nv-rim,var(--line)),var(--e-2);grid-template-columns:36px 1fr;column-gap:var(--s-2);align-items:center;transition:transform .3s var(--ease),border-radius .3s var(--ease)}
 [data-theme="dark"] .fd-compose.fd-rbar{background-color:rgba(22,28,52,.72)}
 html[data-theme="light"] .fd-compose.fd-rbar{background-color:rgba(255,255,255,.78)}
 .fd-compose.fd-rbar::after{display:none}
@@ -12586,7 +12605,7 @@ html body .fd-compose.fd-cpill .fd-c-post{width:36px;height:36px;padding:0!impor
 
 /* ---- dc, Dec 3: toast info icon, and it glides when the bar under it changes ---- */
 html .mp-toast{--tst-in:420ms}
-html .mp-toast.is-in{transition:transform var(--tst-in) var(--spring),opacity var(--d-base) var(--ease),bottom var(--d-move) var(--ease),width var(--d-move) var(--ease)}
+html .mp-toast.is-in{transition:transform var(--tst-in) var(--spring),translate var(--d-move) var(--ease),opacity var(--d-base) var(--ease),width var(--d-move) var(--ease)}
 .mp-toast-i{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 20%,transparent),color-mix(in srgb,var(--ink) 9%,transparent));box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 16%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 14%,transparent)}
 .mp-toast-i svg{width:18px;height:18px}
 .mp-toast-i.is-avatar{overflow:hidden;box-shadow:none}
@@ -14694,3 +14713,12 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 [data-theme="light"] .dmx-notify-duration text{--dmx-timer-ink:#000}
 .dmx-notify:is([data-mute-stage="30m"],[data-mute-stage="1h"],[data-mute-stage="24h"])>svg:not(.dmx-notify-duration){translate:0 4px}
 .dmx-notify.is-jingle>svg.dmx-notify-duration,.dmx-notify.is-jingle>svg.dmx-notify-duration path{animation:none}
+
+/* Search and the chat header keep their existing width springs. Scaling them
+   squashed the chat title on iOS, and a full-width search clip dropped taps. */
+
+/* Keep the resting glass, and stop resampling it on every scroll frame. */
+html.mp-ios-scroll :is(.card,.forum-thread-row,.forum-post,.forum-discuss,.fd-ac,.dz-card,.dz-person,.product-card.is-vip,.product-card.is-stars){
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
