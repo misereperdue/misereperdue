@@ -30,7 +30,12 @@ const pw=require('playwright'),assert=require('node:assert/strict');
   await p.locator('#close').tap();await p.locator('#dance').tap();
   await p.locator('#dance.on').waitFor();
   await p.mouse.move(55,340);await p.mouse.down();await p.mouse.move(332,391,{steps:5});await p.mouse.up();
-  await p.mouse.wheel(0,-602);await p.waitForTimeout(500);
+  if(engine==='chromium'){
+   const cdp=await p.context().newCDPSession(p);
+   for(const d of [38,54,76,97])await cdp.send('Input.dispatchTouchEvent',{type:d===38?'touchStart':'touchMove',touchPoints:[{x:183-d,y:301,id:1},{x:183+d,y:301,id:2}]});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }
+ await p.waitForTimeout(500);
   await p.screenshot({path:dir+'/'+engine+'-orbit.png'});
   await p.locator('#home').tap();
   const r=await p.locator('#pad').boundingBox();
