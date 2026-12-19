@@ -5,9 +5,12 @@ html.mp-chat-inner-scroll body{overflow-y:hidden!important;overscroll-behavior-y
 html.mp-chat-inner-scroll #journal.on #chat>.chat-msgs[data-chat-inner-scroll]{
   position:fixed;top:var(--mp-chat-scroll-top);left:var(--mp-chat-scroll-left);right:auto;bottom:auto;
   width:var(--mp-chat-scroll-width);min-height:0!important;
-  height:max(0px,calc(var(--mp-chat-scroll-height) + var(--mp-ep-lift,0px) - var(--tray-h,0px) - var(--pm-h,0px) - var(--reply-h,0px) - var(--chat-command-h,0px)));
+  /* per dc: no opaque band behind the reply line, prefix pill and composer.
+     The transcript runs on under them to the bottom of the composer pill, and
+     its bottom padding keeps the newest message resting above them. */
+  height:max(0px,calc(var(--mp-chat-scroll-height) + var(--mp-ep-lift,0px) - var(--tray-h,0px) - var(--pm-h,0px) + var(--mp-chat-under,0px)));
   overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;
-  padding-block:4px 10px!important;justify-content:flex-start;box-sizing:border-box;translate:none!important;
+  padding-block:4px calc(10px + var(--reply-h,0px) + var(--chat-command-h,0px) + var(--mp-chat-under,0px))!important;justify-content:flex-start;box-sizing:border-box;translate:none!important;
   touch-action:manipulation;scrollbar-width:none
 }
 html.mp-chat-inner-scroll #journal.on #chat>.chat-msgs[data-chat-inner-scroll]::before{content:"";flex:1 0 0}
