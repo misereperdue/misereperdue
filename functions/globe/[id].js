@@ -161,7 +161,7 @@ export async function onRequestGet({ request, params }) {
   let post = null;
   try {
     const r = await fetch(API + "/api/feed/post/" + encodeURIComponent(id), {
-      cf: { cacheTtl: 0 }, redirect: "error", signal: AbortSignal.timeout(4500),
+      cf: { cacheTtl: 0 }, redirect: "manual", signal: AbortSignal.timeout(4500),
       headers: { accept: "application/json", "cache-control": "no-cache", "user-agent": "misereperdue-preview" },
     });
     if (r.status !== 404 && r.status !== 410) {

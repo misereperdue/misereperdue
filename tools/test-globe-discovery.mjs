@@ -20,7 +20,7 @@ test("sitemap advertises anonymous current post URLs, not page data or restricte
     assert.equal(url.pathname, "/api/feed");
     assert.equal(url.searchParams.get("limit"), "30");
     assert.equal(init.credentials, undefined);
-    assert.equal(init.redirect, "error");
+    assert.equal(init.redirect, "manual");
     assert.equal(init.cache, undefined);
     assert.equal(init.cf.cacheTtl, 0);
     assert.equal(init.headers["cache-control"], "no-cache");
