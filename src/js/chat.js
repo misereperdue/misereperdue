@@ -2819,7 +2819,7 @@
     commandHint.className="chat-command-hint";
     commandHint.hidden=true;
     commandHint.dataset.cue="";
-    commandHint.innerHTML='<span class="chat-command-menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></svg><span data-command-music><b>+</b> music<span data-command-comma>,</span></span><span data-command-disappearing><b>&gt;</b> disappearing,</span><span data-command-ask-grim><b>/</b> grim</span></span><span class="chat-command-cue"><span class="mp-cd-box" data-cue-kind="music" aria-hidden="true"><svg viewBox="81.9 88.9 153 153" aria-hidden="true" fill="currentColor"><path d="M138 123.9C138 122 139.2 120.4 141 119.7L207.4 95.8C209.4 95.1 211 96.3 211 98.5V177.8C211 186.2 210.3 194.2 205.1 201.2C200.4 207.5 192.6 212.2 184.8 212.8C177.7 213.4 171.9 210.3 170.3 204.7C167.4 194.4 176.4 183.7 187.2 180C191.5 178.5 195.6 178 199.8 177.9C200.9 177.9 201.5 177.4 201.5 176.2V134.1C201.5 133 200.6 132.6 199.6 133L149.6 150.4C147.9 151 147.1 152.2 147.1 153.9V202.8C147.1 211.2 145.7 217.2 141.2 223.2C135.8 230.5 126.5 235 119 235.3C111.8 235.6 106.2 231.8 105.9 225.3C105.5 215.9 113.2 206.5 122.8 203C127.7 201.2 132.6 200.8 136.7 200.3C137.5 200.2 138 199.5 138 198.6Z"/></svg>Add music</span><span class="mp-cd-box" data-cue-kind="expiry" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.7h5M12 2.7V6m5.9 1.5 1.4-1.4"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5"/></svg>Disappears in 24h</span><span class="mp-cd-box" data-cue-kind="grim" aria-hidden="true">Ask grim</span></span><span class="chat-command-announcement" role="status" aria-atomic="true"></span>';
+    commandHint.innerHTML='<span class="chat-command-menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></svg><span data-command-music><b>+</b> music<span data-command-comma>,</span></span><span data-command-disappearing><b>&gt;</b> disappearing,</span><span data-command-ask-grim><b>/</b> grim</span></span><span class="chat-command-cue"><span class="mp-cd-box" data-cue-kind="music" aria-hidden="true"><span class="chat-music-cue-idle"><svg viewBox="81.9 88.9 153 153" aria-hidden="true" fill="currentColor"><path d="M138 123.9C138 122 139.2 120.4 141 119.7L207.4 95.8C209.4 95.1 211 96.3 211 98.5V177.8C211 186.2 210.3 194.2 205.1 201.2C200.4 207.5 192.6 212.2 184.8 212.8C177.7 213.4 171.9 210.3 170.3 204.7C167.4 194.4 176.4 183.7 187.2 180C191.5 178.5 195.6 178 199.8 177.9C200.9 177.9 201.5 177.4 201.5 176.2V134.1C201.5 133 200.6 132.6 199.6 133L149.6 150.4C147.9 151 147.1 152.2 147.1 153.9V202.8C147.1 211.2 145.7 217.2 141.2 223.2C135.8 230.5 126.5 235 119 235.3C111.8 235.6 106.2 231.8 105.9 225.3C105.5 215.9 113.2 206.5 122.8 203C127.7 201.2 132.6 200.8 136.7 200.3C137.5 200.2 138 199.5 138 198.6Z"/></svg>Add music</span><span class="chat-music-cue-hit" hidden><img class="chat-music-cue-art" alt="" decoding="async"><span class="chat-music-cue-line"><span class="chat-music-cue-title"></span><span class="chat-music-cue-by">by</span><span class="chat-music-cue-artist"></span></span></span></span><span class="mp-cd-box" data-cue-kind="expiry" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.7h5M12 2.7V6m5.9 1.5 1.4-1.4"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5"/></svg>Disappears in 24h</span><span class="mp-cd-box" data-cue-kind="grim" aria-hidden="true">Ask grim</span></span><span class="chat-command-announcement" role="status" aria-atomic="true"></span>';
     n.appendChild(commandHint);
     const commandComma=commandHint.querySelector("[data-command-comma]"),
       commandDisappearing=commandHint.querySelector("[data-command-disappearing]"),
@@ -2848,7 +2848,7 @@
         if(action==="disappearing")mode="expiry";
         if(action==="askGrim")mode="grim";
       }
-      if(commandHint.dataset.cue===mode)return;
+      if(commandHint.dataset.cue===mode){syncMusicPreview();return;}
       if(mode==="grim"&&!commandGrimCue.firstElementChild){
         const icon=window.MPGrimDM?.messageAvatar?.()?.firstElementChild;
         if(icon)commandGrimCue.prepend(icon);
@@ -2859,6 +2859,74 @@
       commandExpiryCue.setAttribute("aria-hidden",String(mode!=="expiry"));
       commandGrimCue.setAttribute("aria-hidden",String(mode!=="grim"));
       commandAnnouncement.textContent=mode==="expiry"?"Disappears in 24 hours":mode==="grim"?"Ask grim":mode==="music"?"Add music":"";
+      syncMusicPreview();
+    }
+    /* per dc: live "+song" preview. The red Add music pill turns into album art +
+       "Song by Artist" for the most likely match, updated on every keystroke. */
+    const musicCueIdle=commandMusicCue.querySelector(".chat-music-cue-idle"),
+      musicCueHit=commandMusicCue.querySelector(".chat-music-cue-hit"),
+      musicCueArt=musicCueHit.querySelector("img"),
+      musicCueTitle=musicCueHit.querySelector(".chat-music-cue-title"),
+      musicCueArtist=musicCueHit.querySelector(".chat-music-cue-artist");
+    const musicPreviewCache=new Map();
+    let musicPreview=null, musicPreviewKey="", musicPreviewTimer=0, musicPreviewAbort=null, musicPreviewSeq=0;
+    function musicPreviewQuery(){
+      if(commandHint.hidden||commandHint.dataset.cue!=="music")return "";
+      const parsed=window.MPChatCommands?.parse(a.value,{ask:composerLane!=="grim",disappearing:composerLane!=="grim"});
+      return parsed?.action==="music"?String(parsed.text||"").trim():"";
+    }
+    function showMusicPreview(hit){
+      musicPreview=hit||null;
+      if(!hit){
+        musicCueHit.hidden=true;musicCueIdle.hidden=false;
+        delete commandHint.dataset.musicPreview;
+        if(commandHint.dataset.cue==="music")commandAnnouncement.textContent="Add music";
+        return;
+      }
+      musicCueTitle.textContent=hit.title;
+      musicCueArtist.textContent=hit.artist;
+      if(hit.art&&musicCueArt.getAttribute("src")!==hit.art)musicCueArt.src=hit.art;
+      musicCueArt.hidden=!hit.art;
+      musicCueIdle.hidden=true;musicCueHit.hidden=false;
+      commandHint.dataset.musicPreview="1";
+      commandAnnouncement.textContent=hit.title+" by "+hit.artist;
+    }
+    function rememberMusicPreview(key,hit){
+      if(musicPreviewCache.size>=80)musicPreviewCache.delete(musicPreviewCache.keys().next().value);
+      musicPreviewCache.set(key,hit);
+    }
+    async function resolveMusicPreview(query,signal){
+      const given=mpMusicRef(query);
+      if(given){
+        const n=await mpMusicLookup(given);
+        return n&&n.title?{title:mpMusicTitle(n.title),artist:n.artist||"",art:n.art||"",ref:given}:null;
+      }
+      if(query.length>160)return null;
+      const tracks=await mpMusicSearch(query,signal);
+      const track=(tracks||[]).find(item=>mpMusicRef(item.trackViewUrl));
+      if(!track)return null;
+      const ref=mpMusicRef(track.trackViewUrl), out=mpNPOut(track);
+      mpMusicRemember(ref,out);
+      return {title:mpMusicTitle(out.title),artist:out.artist||"",art:out.art||"",ref:ref};
+    }
+    function syncMusicPreview(){
+      const query=musicPreviewQuery(), key=query.toLowerCase();
+      if(key===musicPreviewKey)return;
+      musicPreviewKey=key;
+      clearTimeout(musicPreviewTimer);
+      musicPreviewAbort?.abort();musicPreviewAbort=null;
+      const seq=++musicPreviewSeq;
+      if(!query){showMusicPreview(null);return;}
+      if(musicPreviewCache.has(key)){showMusicPreview(musicPreviewCache.get(key));return;}
+      // Keep the previous match steady while the next lookup is in flight.
+      musicPreviewTimer=setTimeout(async ()=>{
+        const ac=new AbortController();musicPreviewAbort=ac;
+        let hit=null;
+        try{hit=await resolveMusicPreview(query,AbortSignal.any?AbortSignal.any([ac.signal,AbortSignal.timeout(7000)]):ac.signal);}catch(_){hit=null;}
+        if(seq!==musicPreviewSeq||ac.signal.aborted)return;
+        if(hit){rememberMusicPreview(key,hit);showMusicPreview(hit);}
+        else if(!musicPreview)showMusicPreview(null);
+      },90);
     }
     function setCommandHint(visible, lane){
       if(visible)commandComma.hidden=commandDisappearing.hidden=commandAskGrim.hidden=lane==="grim";
@@ -3099,6 +3167,10 @@
           if(!attempt.ref){
             if(given)attempt.ref=given;
             else {
+              // Send exactly the song the live preview pill matched for this query.
+              const previewed=musicPreviewCache.get(query.toLowerCase());
+              if(previewed?.ref)attempt.ref=previewed.ref;
+              else{
               const tracks=await mpMusicSearch(query,AbortSignal.timeout(7000));
               if(!live()||a.value!==draft)return;
               const track=tracks.find(item=>mpMusicRef(item.trackViewUrl));
@@ -3106,6 +3178,7 @@
               const ref=mpMusicRef(track.trackViewUrl);
               mpMusicRemember(ref,mpNPOut(track));
               attempt.ref=ref;
+              }
             }
           }
           if(!live()||a.value!==draft)return;

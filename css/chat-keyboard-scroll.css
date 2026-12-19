@@ -101,3 +101,19 @@ html[data-theme="dark"] #chat .chat-command-menu{
 @media (prefers-reduced-motion:reduce){
   #chat .chat-command-hint,#chat .chat-command-menu,#chat [data-cue-kind]{transition:none}
 }
+
+/* per dc: while typing a song after "+", the red Add music pill becomes a live
+   album art + "Song by Artist" preview inside the same pill. The hidden command
+   menu no longer sets the width, so the pill hugs the preview. */
+#chat .chat-music-cue-idle,#chat .chat-music-cue-hit{display:flex;align-items:center;gap:5px;min-width:0}
+#chat .chat-music-cue-hit[hidden],#chat .chat-music-cue-idle[hidden]{display:none}
+#chat .chat-music-cue-art{flex:none;display:block;width:16px;height:16px;border-radius:4px;object-fit:cover;background:rgb(255 255 255 / .18)}
+#chat .chat-music-cue-line{display:flex;align-items:baseline;gap:3px;min-width:0;overflow:hidden;white-space:nowrap}
+#chat .chat-music-cue-title{font-weight:740;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#chat .chat-music-cue-artist{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#chat .chat-music-cue-by{flex:none;font-weight:520;opacity:.72}
+#chat .chat-command-hint[data-music-preview]{max-width:calc(100% - 4px)}
+#chat .chat-command-hint[data-music-preview] .chat-command-menu{position:absolute;inset-inline-start:0;inset-block-start:0}
+#chat .chat-command-hint[data-music-preview] .chat-command-cue{position:static;display:flex;max-width:100%;min-width:0}
+#chat .chat-command-hint[data-music-preview] [data-cue-kind="music"]{position:relative;inset:auto;max-width:100%;min-width:0;overflow:hidden;padding-inline:3px 8px}
+
