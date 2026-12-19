@@ -5343,11 +5343,9 @@ html.mp-pr-hold #shop-grid .tile-wrap{-webkit-backdrop-filter:none!important;bac
 :root {
   --mp-etch: drop-shadow(0 -1px 0 rgba(0, 0, 0, .75)) drop-shadow(0 1px 0 rgba(255, 255, 255, .16));
   --mp-etch-ink: .26;
-  --mp-etch-text: 0 -1px 0 rgba(0, 0, 0, .75), 0 1px 0 rgba(255, 255, 255, .16);
 }
 [data-theme="light"] {
   --mp-etch: drop-shadow(0 -1px 0 rgba(10, 18, 48, .35)) drop-shadow(0 1px 0 rgba(255, 255, 255, .95));
-  --mp-etch-text: 0 -1px 0 rgba(10, 18, 48, .35), 0 1px 0 rgba(255, 255, 255, .95);
 }
 .mp-end {
   filter: var(--mp-etch);
@@ -11957,8 +11955,6 @@ html[data-theme="light"] #mp-dock.nv-skin-old .nv-tabs .nv-tab::before{box-shado
 .fd-tabs.is-ready .fd-tab-ink{opacity:1}
 /* user ID by the name */
 .fd-id{flex:none;color:var(--fd-soft)}
-/* Match the footer's recessed edges without dimming metadata or changing its layout. */
-.fd-post :is(.fd-id,.fd-time,.fd-dtime){text-shadow:var(--mp-etch-text)}
 .fd-head .mp-charms{flex:none}
 /* badges on the avatar sit bottom-right, like other people's in chat */
 .fd-pwav .chat-verified,.fd-pwav .chat-badge-kitty{left:auto;right:-4px}

@@ -50,7 +50,7 @@ const engine = process.env.MP_ENGINE || "chromium";
       } else {
         for (const group of [info,feed,thread]) {
           for (const row of group.slice(0,2)) {
-            assert.match(row.shadow,/0px -1px 0px.*0px 1px 0px/,theme+": "+row.text+" needs a recessed upper edge and lower highlight");
+            assert.equal(row.shadow,"none",theme+": "+row.text+" should not be etched");
           }
           assert.equal(group[2].shadow,"none","untargeted copy must stay unchanged");
         }
