@@ -1121,6 +1121,9 @@ var MPShop = (function () {
     watch.observe(panel,{attributes:true,attributeFilter:["class"]});
     return settled;
   }
+  function maskPoster() {
+    return "/img/mask-stage-overhead-" + (r() ? "light" : "dark") + ".webp";
+  }
   function w(o, tile, keyboard) {
     if(openingCleanup)openingCleanup();
     if(returnProductCleanup)returnProductCleanup();
@@ -1192,7 +1195,7 @@ var MPShop = (function () {
         g = n(i)
           ? '<div class="vip-3d vip-pass-stage"><div class="vip-3d-stage"></div></div>'
           : a(i)
-            ? '<div class="vip-3d mask-3d"><div class="vip-3d-stage"><img data-mask-still src="/img/mask-stage-studio.webp" alt="V_V Mask" draggable="false"></div></div>'
+            ? '<div class="vip-3d mask-3d"><div class="vip-3d-stage"><img data-mask-still src="' + maskPoster() + '" alt="V_V Mask" draggable="false" fetchpriority="high"></div></div>'
             : sk
               ? '<div class="vip-3d stars-3d"><div class="vip-3d-stage" data-pack="' + l(sk[0]) + '"></div></div>'
             : (function (t, e) {
@@ -1385,7 +1388,7 @@ var MPShop = (function () {
       }
       if (a(i)) {
         var x = p.querySelector(".vip-3d-stage");
-        if (x) e = lazy3d("MPMask3D", "js/mask3d.js?v=12", x, null, intro);
+        if (x) e = lazy3d("MPMask3D", "js/mask3d.js?v=13", x, null, intro);
       }
       if (sk) {
         var sx = p.querySelector(".stars-3d .vip-3d-stage");
