@@ -90,7 +90,16 @@ async function run(browser,url,colorScheme){
   await plus.tap();
   const menu=p.locator('#chat .chat-plus-launch.is-in');
   await menu.waitFor();
-  for(const title of ['Add media','Music','GIFs'])assert.ok(await menu.getByRole('menuitem',{name:title,exact:true}).isDisabled());
+  for(const title of ['Add media','GIFs'])assert.ok(await menu.getByRole('menuitem',{name:title,exact:true}).isDisabled());
+  const music=menu.getByRole('menuitem',{name:'Music',exact:true});
+  assert.ok(await music.isEnabled());
+  assert.ok(await menu.getByRole('menuitem',{name:'misery fm',exact:true}).isEnabled());
+  await music.tap();
+  const musicPicker=p.getByRole('dialog',{name:'Share music'});
+  await musicPicker.waitFor();
+  await musicPicker.getByRole('button',{name:'Close',exact:true}).tap();
+  await musicPicker.waitFor({state:'hidden'});
+  if(!await menu.isVisible()){await plus.tap();await menu.waitFor();}
   const menuEmoji=menu.getByRole('menuitem',{name:'Emoji',exact:true});
   assert.ok(await menuEmoji.isEnabled());
   await menuEmoji.tap();

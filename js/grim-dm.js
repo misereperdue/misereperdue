@@ -118,7 +118,10 @@ SOFTWARE.
     }
     if(!main.parentNode)node.append(main);
     log.insertBefore(node,before);
-    if(!note&&!typing&&!photo)window.MPChatEmoji?.prepareMessage?.(main.querySelector('.chat-text'),true);
+    if(!note&&!typing&&!photo){
+      window.MPChatEmoji?.prepareMessage?.(main.querySelector('.chat-text'),true);
+      if(sent)window.MPChat?.renderSharedSong?.(main.querySelector('.chat-bubble'),text,node.dataset.user,node);
+    }
     return node;
   }
   const compareTurns=(a,b)=>(a.ts-b.ts)||a.id.localeCompare(b.id);

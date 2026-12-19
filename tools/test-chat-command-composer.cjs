@@ -57,7 +57,11 @@ async function exam(browser, base, theme, width){
       const turn={id:'grim-img-'+posts.length,ts:Date.now(),message:text,reply:'Here’s an image I found. https://www.marvel.com/characters/iron-man',image};
       imageHistory.push(turn);return ok({ok:true,...turn});
      }
-     return ok({ok:true,id:'grim-plain-'+posts.length,ts:Date.now(),reply:text.startsWith('https://')?'A private music answer.':'A private slash answer.'});
+     return ok({ok:true,id:'grim-plain-'+posts.length,ts:Date.now(),reply:text.startsWith('https://')?'A private music answer.':text.startsWith('>')?'A private reply.':'A private slash answer.'});
+    }
+    if(u.pathname==='/api/dms/fixture-solo/messages'){
+     const {text,cid}=req.postDataJSON();
+     return ok({ok:true,message:{id:'music-fixture',text,cid,user:member.username,ts:Date.now()}});
     }
     if(u.pathname.endsWith('/ask-grim')){
      const body=req.postDataJSON(), id=u.pathname.split('/').at(-2), ts=Date.now();
@@ -207,19 +211,14 @@ async function exam(browser, base, theme, width){
     await bar.evaluate(f=>f.requestSubmit());
     assert.equal(await field.inputValue(),'>');
     assert.equal(posts.filter(x=>x.path.endsWith('/disappearing')).length,0);
-    await field.fill('+fixture song');
+    await field.fill('+Fixture Song Fixture Artist');
     await bar.evaluate(f=>f.requestSubmit());
-    const picker=p.getByRole('dialog',{name:'Share music'});
-    await picker.waitFor();
-    await p.waitForFunction(()=>document.querySelector('.chat-music-q')?.value==='fixture song');
-    assert.equal(await picker.locator('.chat-music-q').inputValue(),'fixture song');
-    assert.equal(await field.inputValue(),'','music uses the song picker, not the send route');
+    await p.waitForFunction(()=>document.querySelector('.chat-inputbar textarea').value==='');
+    assert.equal(await p.getByRole('dialog',{name:'Share music'}).count(),0,'typed music sends without the picker');
+    assert.equal(posts.at(-1).path,'/api/dms/fixture-solo/messages');
+    assert.equal(posts.at(-1).body.text,'https://music.apple.com/ca/album/fixture/111?i=111');
+    await p.locator('.chat-np-line').filter({hasText:'Fixture Song'}).waitFor();
     assert.equal(await p.evaluate(()=>document.activeElement.matches('.chat-inputbar textarea')),true);
-    await picker.getByRole('button',{name:'Close',exact:true}).tap();
-    await picker.waitFor({state:'hidden'});
-    // Let the viewport observers settle after returning focus from the
-    // picker before synthetically typing and submitting the next command.
-    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    }
    inSoloTimed=lane==='solo';
    const text='Only temporary: '+lane;
@@ -232,6 +231,13 @@ async function exam(browser, base, theme, width){
    }
    await p.waitForFunction(()=>document.querySelector('.chat-inputbar textarea').value==='');
    assert.equal(await hint.getAttribute('data-cue'),'');
+   if(lane==='grim'){
+    await p.getByText('>'+text,{exact:true}).waitFor();
+    assert.equal(posts.at(-1).path,'/api/grim/dm');
+    assert.equal(posts.at(-1).body.message,'>'+text);
+    assert.ok(!posts.some(x=>x.path==='/api/grim/dm/disappearing'));
+    await p.getByText('A private reply.',{exact:true}).waitFor();
+   }else{
    const wire=posts.filter(x=>x.path===endpoint);
    assert.ok(wire.length&&wire.every(x=>x.body.text===text&&typeof x.body.clientId==='string'));
    if(lane==='solo')assert.equal(wire[0].body.clientId,wire[1].body.clientId);
@@ -240,11 +246,8 @@ async function exam(browser, base, theme, width){
    // Move the clock to the precise server deadline without waiting a day.
    await p.evaluate(t=>jumpToTime(t),now+once);
    await message.waitFor({state:'detached'});
-   if(lane==='grim'){
-    assert.equal(await p.getByText('A timed Grim answer.',{exact:true}).count(),0);
-    assert.ok(!imageRequests.includes('https://cdn.marvel.com/fixture/timed.png'),'timed turns cannot become image requests');
+    await p.evaluate(()=>jumpToTime(0));
    }
-   await p.evaluate(()=>jumpToTime(0));
    inSoloTimed=false;
    const slash=lane==='grim'?'grim question?':lane==='solo'?'show pictures of doctor doom':lane==='group'?'show images of doctor doom':'show pictures of doctor doom?', submit=async value=>{
     await field.fill(value);await bar.evaluate(f=>f.requestSubmit());
@@ -254,14 +257,12 @@ async function exam(browser, base, theme, width){
     await p.getByText('A private slash answer.',{exact:true}).waitFor();
     assert.equal(posts.at(-1).path,'/api/grim/dm');
     assert.equal(posts.at(-1).body.message,'/'+slash);
-    await submit('+Fixture Song');
-    const picker=p.getByRole('dialog',{name:'Share music'});
-    const song=picker.locator('.chat-music-track').first();
-    await song.tap();
-    await p.getByRole('button',{name:'Send song',exact:true}).tap();
+    await submit('+Fixture Song Fixture Artist');
+    assert.equal(await p.getByRole('dialog',{name:'Share music'}).count(),0);
     await p.getByText('A private music answer.',{exact:true}).waitFor();
     assert.equal(posts.at(-1).path,'/api/grim/dm');
     assert.match(posts.at(-1).body.message,/^https:\/\/music\.apple\.com\//);
+    await p.locator('.grim-dm-row.mine .chat-np-line').filter({hasText:'Fixture Song'}).waitFor();
     await submit('Show me a picture of Iron Man');
     const card=p.locator('.grim-dm-image-card').filter({has:p.getByRole('img',{name:'Iron Man'})});
     await card.waitFor();
@@ -341,7 +342,7 @@ async function exam(browser, base, theme, width){
    await p.getByRole('button',{name:'Back to Chats'}).tap();
    await p.locator('.dmx-inbox:not([inert])').waitFor();
   }
-  assert.deepEqual(posts.filter(x=>x.path==='/api/send'||/\/messages$/.test(x.path)),[]);
+  assert.deepEqual(posts.filter(x=>x.path==='/api/send'||/\/messages$/.test(x.path)).map(x=>x.path),['/api/dms/fixture-solo/messages']);
   assert.equal(await p.evaluate(()=>fixturePackets.filter(x=>x.t==='send').length),0);
   assert.ok(viewportWarningCount<=1,'Unexpected repeated WebKit viewport warnings');
   assert.deepEqual(errors,[]);
