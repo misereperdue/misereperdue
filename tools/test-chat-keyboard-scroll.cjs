@@ -101,15 +101,18 @@ async function run(browser, url, colorScheme) {
         document.removeEventListener('focus',capture,true);
         window.focusUsesDocument=MPChat.scrollRoot()===document.scrollingElement;
       },true);
-      e.addEventListener('focus',()=>{window.focusParkedOnTap=e.hasAttribute('data-direct-focus-parked');},{once:true});
+      e.addEventListener('focus',()=>{window.focusParkedOnTap=e.hasAttribute('data-direct-focus-parked');window.parkedCaretColor=getComputedStyle(e).caretColor;},{once:true});
     });
     await input.tap();
     assert.equal(await p.evaluate(()=>focusParkedOnTap),true,'the empty tap parks the same input before native focus reveal');
+    assert.equal(await p.evaluate(()=>parkedCaretColor),'rgba(0, 0, 0, 0)','a temporarily relocated native input must not paint a caret');
     assert.equal(await p.evaluate(()=>focusUsesDocument),true,'focus asks WebKit for the keyboard before the transcript relayout');
     await p.waitForFunction(()=>MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'));
     assert.equal(await p.evaluate(()=>openingFadeRemovals),0,'opening does not write every row to remove stale fade values');
     assert.equal(await input.evaluate(el=>document.activeElement===el),true,'the same textarea keeps native focus');
     await input.fill('hold this draft');
+    assert.equal(await input.evaluate(e=>e.hasAttribute('data-reply-focus-parked')),false,'typing returns the real textarea to the composer');
+    assert.notEqual(await input.evaluate(e=>getComputedStyle(e).caretColor),'rgba(0, 0, 0, 0)','the native caret returns after the field is seated');
     const keyboardFrames=(frames)=>p.evaluate(async frames=>{
       const result=[];
       for(const frame of frames){

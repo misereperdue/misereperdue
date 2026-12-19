@@ -14326,7 +14326,9 @@ html[data-theme="dark"] .chat-plus-launch>.chat-pmenu-row:is([data-act="media"],
 }
 
 .chat-inputbar textarea:placeholder-shown{white-space:nowrap;text-overflow:ellipsis}
-.chat-inputbar textarea[data-reply-focus-parked]{position:relative;top:var(--reply-focus-top,0px);opacity:0;pointer-events:none}
+/* The native caret can be painted separately on iOS. Keep it off while
+   the real field is parked, without changing focus, selection or keyboard timing. */
+.chat-inputbar textarea[data-reply-focus-parked]{position:relative;top:var(--reply-focus-top,0px);opacity:0;caret-color:transparent;pointer-events:none}
 /* The + launcher owns transform/opacity motion; gesture dismissal still owns translate. */
 .chat-plus-launch.is-out{pointer-events:none}
 /* Inline hex values; the Hat choice wears its brand badge on the base icon. */

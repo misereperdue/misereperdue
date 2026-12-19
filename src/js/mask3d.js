@@ -29,7 +29,13 @@ var MPMask3D = (function () {
       document.addEventListener("visibilitychange", kickLoop);
       function o() {
         if(mini){if(t)return;loop=null;if(a)cancelAnimationFrame(a);a=0;e.removeAttribute("data-checkout-model-ready");e.setAttribute("data-checkout-model-failed","");n?.domElement.remove();return;}
-        t || (e.innerHTML = '<img src="/img/mask-stage-studio.webp" alt="V_V Mask">');
+        if(t)return;
+        // Keep the already loaded, theme-matched poster when WebGL fails.
+        n?.domElement.remove();
+        if(!still){
+          var theme=document.documentElement.getAttribute("data-theme")==="light"?"light":"dark";
+          e.innerHTML = '<img data-mask-still src="/img/mask-stage-overhead-'+theme+'.webp" alt="V_V Mask">';
+        }
       }
       return (
         Promise.all([
@@ -613,6 +619,9 @@ var MPMask3D = (function () {
                     if (sheetOpen()) { a = 0; return; }
                     if(!mini || !reduce.matches)a = requestAnimationFrame(ot);
                     var now=performance.now();
+                    // The poster and first WebGL frame share a pose. Time
+                    // spent loading textures must not advance the idle spin.
+                    if(!mini&&!painted)tt=now;
                     if(mini&&!reduce.matches&&now+2<nextMini)return;
                     var step=mini&&lastMini?Math.min(3,(now-lastMini)/16.7):1;
                     if(mini){lastMini=now;nextMini=now+1000/24;}
