@@ -16,13 +16,28 @@ async function exam(browser, base, theme, width){
  const visual={url:'https://cdn.marvel.com/fixture/iron-man.png',sourceUrl:'https://www.marvel.com/characters/iron-man',title:'Iron Man'};
  const broken={url:'https://cdn.marvel.com/fixture/unavailable.png',sourceUrl:'https://www.marvel.com/characters/iron-man',title:'Unavailable picture'};
  const visualBad={...visual,url:'https://unknown-image-host.invalid/test.png'};
- const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAGAAAABICAIAAACGBWc0AAABVklEQVR4nO3QwRGCMBBGYTuxEwuwBPvQVujIi3XYgmeZgUGHgZCQZPcH3szLMcnud2qebwp0cp9APIAAAggggIQDCCCAAAJoqs/rMRdAIR1jI0WgRR1LIzmgSB0zIy2gJB0bI4AAAggggAACaJ9A58sNoFmaLi2gVKOqNKJA8Ua1aXSBYowMaKSBwkY2NOpAtVukOS5QJM0RgZJoeqDrvelyn16NZgz0n/s+CjQhoH1gZdLEAm0Oq52zCM0aIFmsYaqCNLlA7lijGYrTlAQyw5r8sRJND9Se4kZlsQLvV6X5AQ3Vk0rFWnzNgGYCyEZqDivyrhlNCMhMKiljmiggESkXmjQgLylHmpVAZlLuNLlA9aTcUQoDFZRy56gLlCPlDmEKlCTlTuAJFJZyX14IaCTlvrYu0OYCCCCAAAJIOIAAAggggIQDCCCAAAJIOIAAAggggIT7AszfcrbghaidAAAAAElFTkSuQmCC','base64');
+ const wide=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAeAAAADwCAIAAABXFyDtAAACuElEQVR42u3WQQ2AMBBEUUqQUAdrYw1wQQ4ikMOl9uqi2TTvSZjDz7QeeQBQz2kCAIEGQKABBBoAgQYQaAAEGgCBBhBoAAQaQKABEGgABBpAoAEQaACBBkCgAQQaAIEGQKABBBoAgQYQaAAEGgCBBhBoAAQaQKABEGgAgQZAoAEQaACBBkCgAQQaAIEGQKABBBoAgQYQaAAEGkCgARBoAAQaQKABEGgAgQZAoAEQaACBBkCgAQQaAIEGQKABBBoAgQYQaAAEGkCgAajiMsEa3z+MwE7e5zaCBw0g0AAINAACDSDQAAg0gEADINAACDSAQAMg0AACDYBAAwg0AAINgEADCDQAAg0g0AAINAACDSDQAAg0gEADINAACDSAQAMg0AACDYBAAwg0AAINgEADCDQAAg0g0AAINAACDSDQAAg0gEADINAAAg2AQAMg0AACDYBAAwg0AAINgEADCDQAAg0g0AAINIBAAyDQAAg0gEADINAAAg2AQAMg0AACDYBAAwg0AAINgEADCDQAAg0g0AAINIBAAyDQAAg0gEADINAAAg2AQAMg0AACDYBAAwg0AAININAACDQAAg0g0AAINIBAAyDQAAg0gEADINAAAg2AQAMINAACDYBAAwg0AAININAACDQAAg0g0AAINIBAAyDQAAJtAgCBBkCgAQQaAIEGEGgABBoAgQYQaAAEGkCgARBoAAQaoLLWI60A4EEDINAAAg2AQAMINAACDYBAAwg0AAININAACDQAAg0g0AAINIBAAyDQAAINgEADINAAAg2AQAMINAACDYBAAwg0AAININAACDSAQAMg0AAINIBAAyDQAAINgEADINAAAg2AQAMINAACDSDQAAg0AAININAACDSAQAMg0AAINIBAAyDQAAINgEADINAAAg2AQAMINAACDSDQAJQwAQFPBcefjK5jAAAAAElFTkSuQmCC','base64');
+ const tall=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAPAAAAHgCAIAAAAUlnfqAAADqElEQVR42u3UQQ3AIBBFQZZUAg6wgQEuyKkI5PRSe1VRQpsZBeTzslFqS/AX2QQIGgQNggZBI2gQNAgaBA2CRtAgaBA0CBoEjaBB0CBoEDQIGkGDoEHQIGgQNIIGQYOgQdAgaAQNggZBg6BB0AgaBA2CBkEjaBA0CBoEDYJG0CBoEDQIGgSNoEHQIGgQNAgaQYOgQdAgaBA0ggZBg6BB0CBoBA2CBkGDoEHQCBoEDYIGQYOgETQIGgQNgkbQIGgQNAgaBI2gQdAgaBA0CBpBg6BB0CBoEDSCBkGDoEHQIGgEDYIGQYOgQdAIGgQNggZBg6ARNAgaBA2CRtAgaBA0CBoEjaBB0LCX44uPntft59Y4R3ehQdAgaBA0ggZBg6BB0CBoBA2CBkGDoEHQCBoEDYIGQSNoEDQIGgQNgkbQIGgQNAgaBI2gQdAgaBA0CBpBg6BB0CBoEDSCBkGDoEHQIGgEDYIGQYOgQdAIGgQNggZBI2gQNAgaBA2CRtAgaBA0CBoEjaBB0CBoEDQIGkGDoEHQIGgQNIIGQYOgQdAgaAQNggZBg6BB0AgaBA2CBkGDoBE0CBoEDYJG0CBoEDQIGgSNoEHQIGgQNAgaQYOgQdAgaBA0ggZBg6BB0CBoBA2CBkGDoEHQCBoEDYIGQYOgETQIGgQNgkbQJkDQIGgQNAgaQYOgQdAgaBA0ggZBg6BB0CBoBA2CBkGDoEHQCBoEDYIGQYOgETQIGgQNggZBI2gQNAgaBA2CRtAgaBA0CBpBg6BB0CBoEDSCBkGDoEHQIGgEDYIGQYOgQdAIGgQNggZBg6ARNAgaBA2CBkEjaBA0CBoEDYJG0CBoEDQIGgSNoEHQIGgQNIIGQYOgQdAgaAQNggZBg6BB0AgaBA2CBkGDoBE0CBoEDYIGQSNoEDQIGgQNgkbQIGgQNAgaBI2gQdAgaBA0ggZBg6DhbVFqswIuNAgaBA2CRtAgaBA0CBoEjaBB0CBoEDQIGkGDoEHQIGgQNIIGQYOgQdAgaAQNggZBg6BB0AgaBA2CBkGDoBE0CBoEDYJG0CBoEDQIGgSNoEHQIGgQNAgaQYOgQdAgaBA0ggZBg6BB0CBoBA2CBkGDoEHQCBoEDYIGQYOgETQIGgQNgkbQIGgQNAgaBI2gQdAgaBA0CBpBg6BB0CBoEDSCBkGDoEHQIGgEDYIGQYOgQdAIGgQNggZBg6ARNAgaBA2CBkEjaBA0CBoEjaBB0CBoEDQIGkGDoGEjDwrbB6cIScBVAAAAAElFTkSuQmCC','base64');
+ const portrait={...visual,url:'https://cdn.marvel.com/fixture/portrait.png'};
+ async function checkPhoto(card,w,h){
+   const photo=card.locator('img');
+   await photo.evaluate(el=>{el.loading='eager';return el.decode();});
+   assert.equal(await card.getAttribute('href'),null,'the image must not link out');
+   assert.equal(await card.locator('a').count(),0,'no nested external links');
+   const main=card.locator('..');
+   assert.equal(await main.locator('.chat-text').count(),0,'do not display the API’s image caption');
+   const rect=await photo.evaluate(el=>{const i=el.getBoundingClientRect(),c=el.parentElement.getBoundingClientRect();return {w:i.width,h:i.height,nw:el.naturalWidth,nh:el.naturalHeight,cw:c.width,ch:c.height};});
+   assert.deepEqual([rect.nw,rect.nh],[w,h]);
+   assert.ok(Math.abs(rect.w/rect.h-w/h)<.02,JSON.stringify(rect));
+   assert.ok(Math.abs(rect.w-rect.cw)<1&&Math.abs(rect.h-rect.ch)<1,'the image fills its frame '+JSON.stringify(rect));
+   assert.ok(rect.w<=width,JSON.stringify(rect));
+ }
  try{
   await context.route(/^https:/,async route=>{
    const req=route.request(),u=new URL(req.url());
    if(u.hostname==='cdn.marvel.com'||u.hostname==='unknown-image-host.invalid'){
     imageRequests.push(req.url());
-    if(req.url()===visual.url)return route.fulfill({contentType:'image/png',body:png});
+    if(req.url()===visual.url||req.url()===portrait.url)return route.fulfill({contentType:'image/png',body:req.url()===portrait.url?tall:wide});
     return route.fulfill({status:404,body:'Fixture image not available'});
    }
    if(u.hostname==='itunes.apple.com')return route.fulfill({json:{results:[
@@ -36,10 +51,10 @@ async function exam(browser, base, theme, width){
     posts.push({path:u.pathname,body:req.postDataJSON()});
     if(u.pathname==='/api/grim/dm'){
      const text=req.postDataJSON().message;
-     const image=text==='Show me a picture of Iron Man'?visual:text==='Show me a picture of an unsafe host'?visualBad:
+     const image=text==='Show me a picture of Iron Man'?portrait:text==='Show me a picture of an unsafe host'?visualBad:
        text==='Show me a picture with a missing thumbnail'?broken:null;
      if(image){
-      const turn={id:'grim-img-'+posts.length,ts:Date.now(),message:text,reply:'Picture result for this request.',image};
+      const turn={id:'grim-img-'+posts.length,ts:Date.now(),message:text,reply:'Here’s an image I found. https://www.marvel.com/characters/iron-man',image};
       imageHistory.push(turn);return ok({ok:true,...turn});
      }
      return ok({ok:true,id:'grim-plain-'+posts.length,ts:Date.now(),reply:text.startsWith('https://')?'A private music answer.':'A private slash answer.'});
@@ -250,13 +265,13 @@ async function exam(browser, base, theme, width){
     await submit('Show me a picture of Iron Man');
     const card=p.locator('.grim-dm-image-card').filter({has:p.getByRole('img',{name:'Iron Man'})});
     await card.waitFor();
-    assert.equal(await card.getAttribute('href'),visual.sourceUrl);
+    await checkPhoto(card,240,480);
     const image=card.getByRole('img',{name:'Iron Man'});
     assert.equal(await image.getAttribute('referrerpolicy'),'no-referrer');
     await image.evaluate(el=>el.decode());
     if(process.env.MP_TEST_ARTIFACTS)await card.screenshot({path:path.join(process.env.MP_TEST_ARTIFACTS,engine+'-'+theme+'-image.png')});
     await submit('Show me a picture of an unsafe host');
-    await p.getByText('Picture result for this request.',{exact:true}).nth(1).waitFor();
+    await p.getByText('Here’s an image I found. https://www.marvel.com/characters/iron-man',{exact:true}).waitFor();
     assert.equal(await p.locator('.grim-dm-row .grim-dm-image-card').count(),1);
     assert.ok(!imageRequests.includes(visualBad.url));
     await submit('Show me a picture with a missing thumbnail');
@@ -267,6 +282,7 @@ async function exam(browser, base, theme, width){
     await p.reload();
     await p.locator(open).tap();
     await card.waitFor();
+    await checkPhoto(card,240,480);
     await p.locator('.grim-dm-row .grim-dm-image-card').last().scrollIntoViewIfNeeded();
     await p.locator('.grim-dm-image-fallback:not([hidden])').waitFor();
    }else{
@@ -295,17 +311,14 @@ async function exam(browser, base, theme, width){
      assert.equal(attempt.question.id,record.question.id);
      attempt.finish();
     }
-    const response=p.locator('.chat-msg').filter({has:p.locator('.chat-text',{hasText:'Grim answer for '+slash})});
+    const response=p.locator('.chat-msg[data-grim-reply]').filter({has:p.getByRole('img',{name:'Doctor Doom'})});
     await response.waitFor();
     const image=response.getByRole('img',{name:'Doctor Doom'});
     await image.waitFor();
     assert.equal(await image.getAttribute('referrerpolicy'),'no-referrer');
     const imageCard=response.locator('.grim-dm-image-card');
-    assert.equal(await imageCard.getAttribute('href'),visual.sourceUrl);
-    assert.equal(await imageCard.evaluate(el=>new Promise(resolve=>{
-      window.addEventListener('click',evt=>{const unhandled=!evt.defaultPrevented;evt.preventDefault();resolve(unhandled);},{once:true});
-      el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
-    })),true,'image card opens the original, not the internal media viewer');
+    await checkPhoto(imageCard,480,240);
+    if(process.env.MP_TEST_ARTIFACTS&&lane==='group')await imageCard.screenshot({path:path.join(process.env.MP_TEST_ARTIFACTS,engine+'-'+theme+'-wide.png')});
     assert.equal(await p.locator('.chat-msg.mine .grim-dm-image-card').count(),0);
     assert.equal(await response.locator('.grim-dm-message-avatar svg').count(),1,'Grim replies use the animated avatar');
     assert.equal(await response.locator('[aria-label="View grim\'s profile"]').count(),0,'Grim reply does not open a normal user profile');
