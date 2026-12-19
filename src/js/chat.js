@@ -4341,8 +4341,26 @@
     mpChatScroll(mpChatScrollRoot().scrollTop + delta, behavior);
   }
   function mpHistoryAnchor(list, top, bottom = Infinity, ignore) {
-    for (var row = list.firstElementChild; row; row = row.nextElementSibling) {
-      if (row === ignore || !row.matches(".chat-msg[data-id],.grim-dm-row[data-ts]")) continue;
+    var lane = window.MPDM?.target?.();
+    var selector = lane ? ':scope > .chat-msg[data-id][data-dm="' + CSS.escape(lane) + '"]:not([hidden])' :
+      ':scope > :is(.chat-msg[data-id]:not([data-dm]),.grim-dm-row[data-ts]):not([hidden])';
+    var rows = list.querySelectorAll(selector), start = 0;
+    if (rows.length > 24 && !list.querySelector(selector + '.chat-photo-follow')) {
+      // Normal bubbles are vertically ordered. Jump to the viewport rather
+      // than asking WebKit to measure every earlier row during a handoff.
+      // Leave room for the small translate/scale of an arriving live row.
+      var end = rows.length;
+      while (start < end) {
+        var mid = (start + end) >>> 1;
+        if (rows[mid].getBoundingClientRect().bottom <= top - 16) start = mid + 1;
+        else end = mid;
+      }
+    }
+    // Stacked photos overlap in layout, so keep chronological anchor
+    // selection for those timelines rather than assuming ordered boxes.
+    for (var i = start; i < rows.length; i++) {
+      var row = rows[i];
+      if (row === ignore) continue;
       var box = row.getBoundingClientRect();
       if (box.height && box.bottom > top + 2 && box.top < bottom) return {row, offset:box.top - top};
     }
