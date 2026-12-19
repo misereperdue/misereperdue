@@ -268,8 +268,9 @@ var MPShop = (function () {
     return '<span class="pm-globe" aria-hidden="true"><span class="pm-globe-window"><svg viewBox="0 0 24 24"' + stroke + '><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path class="pm-globe-s" d="' + mer(-4.5) + mer(4.5) + '"/></svg><span class="pm-globe-m"><svg viewBox="0 0 576 24"' + stroke + '>' + frames + '</svg></span></span>Globe</span>';
   })();
   function g(t) {
+    var href = /^[a-z0-9][a-z0-9_-]*$/i.test(t.handle || "") ? "/p/" + t.handle : "";
     return (
-      '<div role="button" tabindex="0" class="product-card' +
+      (href ? '<a href="' + href + '"' : '<div role="button" tabindex="0"') + ' class="product-card' +
       (n(t) ? " is-vip" : a(t) ? " is-mask" : starsPack(t) ? " is-stars" : "") +
       '" data-product="' +
       l(t.id) +
@@ -303,7 +304,7 @@ var MPShop = (function () {
       ) +
       "</span></div>" +
       (!t.preorder && !1 === t.available ? '<span class="tag">' + gridSoonLabel() + "</span>" : "") +
-      "</div>"
+      (href ? "</a>" : "</div>")
     );
   }
 
@@ -756,7 +757,9 @@ var MPShop = (function () {
               : "")),
           checkoutStatus(),
           t.querySelectorAll("[data-product]").forEach(function (t) {
-            ((t.onclick = function () {
+            ((t.onclick = function (e) {
+              if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              if (t.tagName === "A") e.preventDefault();
               __mpShopFromList = !0;
               w(t.dataset.product, t.querySelector(".tile-wrap"));
             }),

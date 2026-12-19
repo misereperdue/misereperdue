@@ -6,6 +6,9 @@ name: seo-refresh
 on:
   schedule:
     - cron: "23 */6 * * *"
+  push:
+    branches: [main]
+    paths: [data/catalog.json]
   workflow_dispatch:
 permissions:
   contents: write
@@ -36,7 +39,8 @@ jobs:
           node tools/check.mjs
       - name: Commit and push if anything changed
         run: |
-          git add -A p t img/og shop.html globe.html chat.html home.html sitemap.xml
+          git add -A -- p img/og shop.html globe.html chat.html home.html sitemap.xml merchant-feed.xml
+          if git ls-files t | grep -q . || find t -type f -print -quit | grep -q .; then git add -A -- t; fi
           if git diff --cached --quiet; then echo "No changes."; exit 0; fi
           # identity for the commit and for the rebase below (a -c on commit alone fails the rebase when main moved)
           git config user.name "seo-refresh[bot]"

@@ -12,7 +12,7 @@ BRAND = "Misère Perdue (Misery)"  # per dc: every title ends "| Misère Perdue 
 # built from the "+" bullets.
 SEO = {
     "misery-v_v-sleeping-mask": ("V_V Mask", "V_V Mask", "Plush silk sleeping mask with MISERY eyes embroidery and elastic straps, in a gift box. SS27 from Misère Perdue."),
-    "membership": ("VIP Membership", "VIP membership", "VIP includes early access to select releases, a VIP badge in Globe and Chat, and a personalized digital VIP pass. From {price}."),
+    "membership": ("VIP Membership", "VIP membership", "VIP includes early access to select releases, a VIP badge in Globe and Chat, and a personalized digital VIP pass. {price} every 30 days."),
     "stars": ("Stars", "Stars", "Star packs for Misère Perdue: buy powers and send gifts in Misery Globe and Chat. From {price}."),
 }
 SHOP_ORDER = ["misery-v_v-sleeping-mask", "membership", "stars"]  # same as the site's shop (shopRank)
@@ -40,6 +40,33 @@ def soon(p):
     d = int(ms // 86400)
     return f"In {d} day{'' if d == 1 else 's'}" if d >= 1 else "At midnight"
 
+def availability(p, variant=None):
+    # The catalogue's display-only preorder flag still permits adding to the bag.
+    # It does not imply that payment is accepted. Actual preorder support is explicit.
+    if p.get("acceptingPreorders") is True and p.get("shipsAt"):
+        return "PreOrder"
+    if p.get("comingSoon") or not p.get("availableForSale"):
+        return "OutOfStock"
+    return "InStock" if variant is None or variant.get("availableForSale") else "OutOfStock"
+
+def stock_label(p):
+    state = availability(p)
+    if state == "PreOrder":
+        return "Preorder · Ships " + ships_label(p)
+    if state == "InStock":
+        return "In stock"
+    if not p.get("comingSoon"):
+        return "Sold out"
+    from datetime import datetime
+    try:
+        day = datetime.fromisoformat(p["launchAt"]).date()
+        return f"Releases {day:%B} {day.day}, {day.year}"
+    except (KeyError, TypeError, ValueError):
+        return "Coming soon"
+
+def product_desc(p):
+    return meta_desc(p) if p["handle"] in ("membership", "stars") else p["description"]
+
 def ships_label(p):
     from datetime import date
     try: return date.fromisoformat(p["shipsAt"]).strftime("%B %Y")
@@ -49,16 +76,15 @@ def preorder_url(p):
     return None
 
 def merchant_feed(prods):
-    """Google Merchant Center product feed (per dc): physical products people can buy now (in stock or preorder).
+    """Google Merchant Center product feed (per dc): public physical products, including unreleased items marked out_of_stock.
     VIP and Stars are digital, so they are left out. Shipping and returns are set in Merchant Center itself."""
     from xml.sax.saxutils import escape as x
     items = []
     for p in prods:
-        if not (p.get("preorder") or p["availableForSale"]): continue
         if p["handle"] in ("membership", "stars"): continue
         lo = p["priceRange"]["minVariantPrice"]
         imgs = [i["url"] for i in p["images"]["nodes"]] or ([p["featuredImage"]["url"]] if p.get("featuredImage") else [])
-        avail = "preorder" if p.get("preorder") else "in_stock"
+        avail = {"PreOrder": "preorder", "InStock": "in_stock", "OutOfStock": "out_of_stock"}[availability(p)]
         f = [f"<g:id>{x(p['handle'])}</g:id>", f"<g:title>{x(p['title'])} | MISERY</g:title>",
              f"<g:description>{x(p['description'][:4900])}</g:description>", f"<g:link>{SITE}/p/{x(p['handle'])}</g:link>",
              f"<g:image_link>{x(imgs[0])}</g:image_link>" if imgs else ""] + [f"<g:additional_image_link>{x(u)}</g:additional_image_link>" for u in imgs[1:10]] + [
@@ -82,7 +108,8 @@ def crumbs(items):
         {"@type": "ListItem", "position": i + 1, "name": n, "item": u} for i, (n, u) in enumerate(items)]}
 
 def fetch():
-    return json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8"))["products"]
+    with open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8") as f:
+        return json.load(f)["products"]
 
 def money(a):
     a = float(a); return ("%d" % a) if a == int(a) else ("%.2f" % a)
@@ -90,6 +117,7 @@ def money(a):
 def price_label(p):
     lo, hi = p["priceRange"]["minVariantPrice"], p["priceRange"]["maxVariantPrice"]
     cur = lo["currencyCode"]
+    if p["handle"] == "membership": return f"${money(lo['amount'])} {cur} every 30 days"
     if lo["amount"] == hi["amount"]: return f"${money(lo['amount'])} {cur}"
     return f"${money(lo['amount'])}-{money(hi['amount'])} {cur}"   # same format as the shop tiles
 
@@ -99,15 +127,15 @@ def jsonld(p, url):
     for v in p["variants"]["nodes"]:
         o = {"@type": "Offer", "url": url, "price": money(v["price"]["amount"]),
              "priceCurrency": v["price"]["currencyCode"],
-             "availability": "https://schema.org/" + ("PreOrder" if p.get("preorder") else "InStock" if v["availableForSale"] else "OutOfStock"),
+             "availability": "https://schema.org/" + availability(p, v),
              "itemCondition": "https://schema.org/NewCondition",
              "hasMerchantReturnPolicy": RETURN_POLICY,
              "seller": {"@type": "Organization", "name": "Misère Perdue"}}
         if v["title"] != "Default Title": o["name"] = f'{p["title"]} {v["title"]}'
-        if p.get("preorder") and p.get("shipsAt"): o["availabilityStarts"] = p["shipsAt"]  # preorder ships on this date
+        if availability(p, v) == "PreOrder": o["availabilityStarts"] = p["shipsAt"]  # preorder ships on this date
         offers.append(o)
     d = {"@context": "https://schema.org", "@type": "Product", "name": p["title"],
-         "description": p["description"], "url": url, "image": imgs,
+         "description": product_desc(p), "url": url, "image": imgs,
          "productID": p["id"].rsplit("/", 1)[-1],
          "brand": {"@type": "Brand", "name": "MISERY"},
          "offers": offers[0] if len(offers) == 1 else offers}
@@ -220,7 +248,7 @@ def main():
             p["_vip_product_themes"] = [f"{SITE}/{f}" for f in vip_paths]
             share = [(u, 1200, 630) for u in p["_vip_product_themes"]]
         p["_share"] = [u for u, _, _ in share]
-        stock = ("Ships " + ships_label(p)) if p.get("preorder") else "In stock" if p["availableForSale"] else (soon(p) if p.get("comingSoon") else "Sold out")
+        stock = stock_label(p)
         variants = [v["title"] for v in p["variants"]["nodes"] if v["title"] != "Default Title"]
         shop_link = f"{SITE}/#product/" + urllib.request.quote(p["id"], safe="")
         alt = f"{p['title']} by Misère Perdue"
@@ -236,7 +264,7 @@ def main():
                 f"<p class=\"price\">{price_label(p)}</p>\n<p><span class=\"tag\">{stock}</span></p>\n"
                 f"<p class=\"meta\">All sales are final: no returns or exchanges. <a href=\"/info\">Terms</a></p>\n"
                 + product_image +
-                f"<div class=\"post\"><p>{e(p['description'])}</p></div>\n"
+                f"<div class=\"post\"><p>{e(product_desc(p))}</p></div>\n"
                 + (f"<p class=\"meta\">Options: {e(', '.join(variants))}</p>\n" if variants else "")
                 + cta_html(p, shop_link) + "</article>\n</main>\n</body>\n</html>\n")
         title = f"{(SEO.get(p['handle']) or (p['title'],))[0]} | {BRAND}"
@@ -259,7 +287,7 @@ def main():
     def thumb(p):
         fi = p.get("featuredImage") or {}
         return f"<a href=\"/p/{p['handle']}\"><img src=\"{e(fi['url'])}\" alt=\"{e(p['title'])} by Misère Perdue\" width=\"120\" height=\"120\" loading=\"lazy\" decoding=\"async\" style=\"object-fit:cover\"></a>" if fi.get("url") else ""
-    rows = "".join(f"<div class=\"product\">{thumb(p)}<h2><a href=\"/p/{p['handle']}\">{e(p['title'])}</a></h2><div class=\"price\">{price_label(p)}</div><div class=\"meta\">{e(p['description'][:140] + ('…' if len(p['description']) > 140 else ''))}</div></div>\n" for p, _ in items)
+    rows = "".join(f"<div class=\"product\">{thumb(p)}<h2><a href=\"/p/{p['handle']}\">{e(p['title'])}</a></h2><div class=\"price\">{price_label(p)}</div><div class=\"meta\">{e(product_desc(p)[:155] + ('…' if len(product_desc(p)) > 155 else ''))}</div></div>\n" for p, _ in items)
     shop = head("Shop | " + BRAND, desc, f"{SITE}/shop", DEFAULT_IMAGES, "website", ld, "Misère Perdue closed eyes") + "<nav class=\"crumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> &rsaquo; Shop</nav>\n<h1>Shop</h1>\n" + rows + f"<div class=\"cta\"><a href=\"{SITE}/#shop\">Shop on misereperdue.com &rarr;</a></div>\n</main>\n</body>\n</html>\n"
     save(os.path.join(ROOT, "shop.html"), shop)
     save(os.path.join(ROOT, "merchant-feed.xml"), merchant_feed(prods))
