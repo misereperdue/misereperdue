@@ -30,7 +30,7 @@
       if (!visible || document.hidden) return;
       if (dirty) {
         var r = cv.getBoundingClientRect();
-        if (r.width < 8 || r.height < 8) return;
+        if (r.width < 8 || r.height < 8) { retrySize(); return; }
         dpr = Math.min(devicePixelRatio || 1, 2);
         W = r.width; H = r.height;
         cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -68,7 +68,20 @@
       if (!cv.dataset.ready) cv.dataset.ready = "1";
       if (!reduced.matches) schedule();
     }
-    function update() { dirty = true; schedule(); }
+    // A canvas that has no box yet (hidden tab, not laid out) is retried for a
+    // short while so its first frame is painted before it can be shown.
+    var sizeTries = 0, sizeTimer = 0;
+    function retrySize() {
+      if (stopped || sizeTimer || sizeTries++ > 40) return;
+      sizeTimer = setTimeout(function () { sizeTimer = 0; if (!stopped && cv.isConnected) { dirty = true; draw(performance.now()); } }, 50);
+    }
+    function update() {
+      dirty = true;
+      // ResizeObserver runs after layout but before paint: draw now so a tile
+      // that just got its box never paints the 2D fallback first.
+      if (!cv.dataset.ready && cv.isConnected) { visible = true; draw(performance.now()); return; }
+      schedule();
+    }
     function onVis() {
       if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
       else schedule();
@@ -76,20 +89,28 @@
     var io = window.IntersectionObserver ? new IntersectionObserver(function(entries){
       if (!cv.isConnected) return stop();
       visible = entries[0].isIntersecting;
-      if (visible) schedule();
+      if (visible && !cv.dataset.ready) { dirty = true; draw(performance.now()); }
+      else if (visible) schedule();
       else { cancelAnimationFrame(raf); raf = 0; }
     }) : null;
     var ro = window.ResizeObserver ? new ResizeObserver(update) : null;
     var mo = new MutationObserver(update);
     function stop() {
       stopped = true; cancelAnimationFrame(raf);
+      clearTimeout(sizeTimer);
       io?.disconnect();ro?.disconnect();mo.disconnect();
       document.removeEventListener("visibilitychange",onVis);
       reduced.removeEventListener?.("change",update);
       if (active?.canvas === cv) active = null;
     }
     active = {canvas:cv,stop:stop};
-    io ? io.observe(cv) : (visible=true,schedule());
+    // per dc: the Chats Globe tile must never show the flat 2D vector first.
+    // Paint the first frame now, even while the tile is off screen, so the
+    // canvas is ready before the inbox is ever shown (no wait for the
+    // IntersectionObserver callback or the next animation frame).
+    visible = true;
+    draw(performance.now());
+    if (io) io.observe(cv); else schedule();
     ro?.observe(cv);mo.observe(theme,{attributes:true,attributeFilter:["data-theme"]});
     document.addEventListener("visibilitychange",onVis);
     reduced.addEventListener?.("change",update);

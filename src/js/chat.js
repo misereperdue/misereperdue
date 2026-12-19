@@ -3562,6 +3562,14 @@
     keyboardResize && keyboardResize.observe(kbRow());
     if (chatPanel) composerVisibilityObserver.observe(chatPanel, {attributes:true,attributeFilter:["class"]});
     composerVisibilityObserver.observe(c, {attributes:true,attributeFilter:["class"]});
+    // Leaving a conversation while the keyboard transcript is still isolated
+    // (Back tapped with the keyboard up) used to leave its tall flow spacer
+    // behind the hidden transcript. The returning inbox was laid out below that
+    // spacer, off screen, until iOS finished closing the keyboard: a blank flash.
+    // Drop the isolated layout as soon as the view is the inbox again.
+    document.addEventListener("mp-chat-view-change", function () {
+      if (mpKeyboardHistory && !composerVisible()) mpKeyboardScrollClose(false);
+    }, {signal:mpComposerViewport.signal});
     kbWatch.signal.addEventListener("abort", function () {
       composerVisibilityObserver.disconnect();
       commandKeyboardChanged(false);
@@ -4539,6 +4547,7 @@
     state.follow = atEdge;
     list.style.setProperty("--mp-chat-scroll-top", y + "px");
     list.style.setProperty("--mp-chat-scroll-height", height + "px");
+    list.style.setProperty("--mp-chat-under", Math.round(r.height) + "px");
     if (atEdge) mpPinKeyboardHistory(state);
     else if (state.anchor?.row.isConnected) mpChatScrollBy(state.anchor.row.getBoundingClientRect().top - upper - state.anchor.offset);
     state.anchor = null;
@@ -4554,6 +4563,7 @@
     list.removeEventListener("scroll", mpChatHistoryScroll);
     list.removeAttribute("data-chat-inner-scroll");
     for (var prop of ["left","width","top","height"]) list.style.removeProperty("--mp-chat-scroll-" + prop);
+    list.style.removeProperty("--mp-chat-under");
     state.spacer.remove();
     if (!restore || !list.isConnected) return;
     if (atEdge) mpChatScroll(mpChatScrollRoot().scrollHeight);
