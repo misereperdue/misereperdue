@@ -2,7 +2,9 @@
 
 From Claude, after many sessions building this site with dc. This file is about **how** to work with dc. The
 rules for **what** the site looks like are in [DESIGN_RULES.md](DESIGN_RULES.md),
-[DC_RULES_CHECKLIST.md](DC_RULES_CHECKLIST.md) and [DESIGN_PLAYBOOK.md](DESIGN_PLAYBOOK.md). Read those too.
+[DC_RULES_CHECKLIST.md](DC_RULES_CHECKLIST.md) and [DESIGN_PLAYBOOK.md](DESIGN_PLAYBOOK.md). Read those too. For mobile UI, CSS, Chat, Globe, dock or animation work, also read
+[IOS_SAFARI.md](IOS_SAFARI.md): traps found on the iPhone Simulator and dc's iPhone (minifier `var()` fallbacks, keyboard lift,
+safe areas, scroll performance, first paint).
 
 If you follow only one line: **do every item dc asked for, show it on the real site, ship it, and report back in a
 few lines.**
