@@ -2179,7 +2179,7 @@
   function mpPlaceReply(row, message) {
     const quote = mpReplyQuote(message);
     const main = row.querySelector(".chat-msg-main");
-    const body = main?.querySelector(":scope > :is(.chat-bubble,.chat-photo-card,.chat-photo-col)");
+    const body = main?.querySelector(":scope > :is(.chat-bubble,.chat-photo-card,.chat-photo-col,.grim-dm-image-card)");
     if (quote && body) body.before(quote);
   }
   function mpResyncQuotes(id, all) {
@@ -2529,7 +2529,7 @@
   }
   function mpReadDeleteMotion(row) {
     if(!row?.closest("#journal.on")||document.hidden||mpDeleteMotionPref.matches)return null;
-    const bubble=row.querySelector(".chat-bubble,.chat-photo-card")||row;
+    const bubble=row.querySelector(".chat-bubble,.chat-photo-card,.grim-dm-image-card")||row;
     const rect=bubble.getBoundingClientRect(), visible=mpTranscriptVisibility();
     const left=Math.max(0,rect.left), right=Math.min(innerWidth,rect.right),
       top=Math.max(visible.top,rect.top), bottom=Math.min(visible.bottom,rect.bottom);
@@ -2683,7 +2683,7 @@
   }
   if(!document._chatActionsDelegated) {
     document._chatActionsDelegated=true;
-    const hit=e=>e.target.closest?.("#chat :is(.chat-bubble,.chat-photo-card)");
+    const hit=e=>e.target.closest?.("#chat :is(.chat-bubble,.chat-photo-card,.grim-dm-image-card)");
     document.addEventListener("touchstart",e=>{
       if(mpActionDrag?.armed)mpCloseMessageActions();
       mpActionDrag=null;
@@ -2739,7 +2739,7 @@
     document.addEventListener("keydown",e=>{
       if(e.key==="Escape"&&mpMessageActions){e.preventDefault();e.stopPropagation();mpCloseMessageActions(true);return;}
       if(e.key!=="ContextMenu"&&!(e.shiftKey&&e.key==="F10"))return;
-      const row=e.target.closest?.("#chat .chat-msg[data-id]"),bubble=row?.querySelector(".chat-bubble,.chat-photo-card");
+      const row=e.target.closest?.("#chat .chat-msg[data-id]"),bubble=row?.querySelector(".chat-bubble,.chat-photo-card,.grim-dm-image-card");
       if(bubble&&mpOpenMessageActions(row,bubble,true))e.preventDefault();
     },true);
     ["mp-auth","mp-chat-close-room","mp-chat-composer-leaving","mp-chat-view-change"].forEach(name=>document.addEventListener(name,()=>{mpCloseMessageActions();mpClearDeletePuff();}));
@@ -7364,7 +7364,7 @@
           (!plain && !e.media && (!linkPeer || mpMusicRef(e.text)) && mpNowListening(k, e.text, e.user, o), !plain && mpGlobeEmbed(k, e.text), w.appendChild(k), o.appendChild(w));
           if(grimReply&&e.actorId==="service:grim"&&!ephemeral&&!e.private&&!e.to){
             const card=window.MPGrimDM?.imageCard?.(e.image);
-            if(card)w.appendChild(card);
+            if(card)k.replaceWith(card);
           }
         }
         if(e.replyTo) mpPlaceReply(o, e);

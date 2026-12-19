@@ -78,7 +78,7 @@ SOFTWARE.
     closing.history?.abort();
     closing.root.querySelectorAll('.grim-dm-row').forEach(node=>node.remove());
   }
-  function row(log,kind,text,ts=Date.now(),before=null){
+  function row(log,kind,text,ts=Date.now(),before=null,photo=null){
     const sent=kind==='sent', typing=kind==='typing', note=kind==='note';
     const node=document.createElement('div');
     node.className='chat-msg grim-dm-row'+(sent?' mine':'')+(typing?' grim-dm-typing':'')+(note?' grim-dm-note':'');
@@ -105,17 +105,20 @@ SOFTWARE.
         node.dataset.user=sent?name.textContent:lane;node.dataset.ts=String(ts);
         line.append(name,time);main.append(line);
       }
-      const bubble=document.createElement('div'), body=document.createElement('div');
-      bubble.className=note?'grim-dm-notice':'chat-bubble';
-      body.className='chat-text';
-      body.textContent=text;
-      if(note)node.setAttribute('role','status');
-      bubble.append(body);
-      main.append(bubble);
+      if(photo)main.append(photo);
+      else {
+        const bubble=document.createElement('div'), body=document.createElement('div');
+        bubble.className=note?'grim-dm-notice':'chat-bubble';
+        body.className='chat-text';
+        body.textContent=text;
+        if(note)node.setAttribute('role','status');
+        bubble.append(body);
+        main.append(bubble);
+      }
     }
     if(!main.parentNode)node.append(main);
     log.insertBefore(node,before);
-    if(!note&&!typing)window.MPChatEmoji?.prepareMessage?.(main.querySelector('.chat-text'),true);
+    if(!note&&!typing&&!photo)window.MPChatEmoji?.prepareMessage?.(main.querySelector('.chat-text'),true);
     return node;
   }
   const compareTurns=(a,b)=>(a.ts-b.ts)||a.id.localeCompare(b.id);
@@ -156,7 +159,7 @@ SOFTWARE.
   }
   const imageHosts=new Set(['upload.wikimedia.org','cdn.marvel.com','images.marvel.com','lumiere-a.akamaihd.net','images.unsplash.com']);
   // Match Grim's server allowlist; a history receipt is not permission to load arbitrary URLs.
-  function publicImageURL(value,source=false){
+  function publicImageURL(value){
     if(typeof value!=='string'||!value||value.length>1000||/[\x00-\x20\x7f\\]|%(?:0[0-9a-f]|1[0-9a-f]|7f|2f|5c|2e)/i.test(value))return null;
     const authority=value.match(/^https:\/\/([^/?#]+)(?=\/|[?#]|$)/i)?.[1];
     if(!authority)return null;
@@ -164,11 +167,7 @@ SOFTWARE.
     try{url=new URL(value);}catch{return null;}
     const host=url.hostname;
     if(url.protocol!=='https:'||url.username||url.password||url.port||authority.toLowerCase()!==host)return null;
-    if(source){
-      if(!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(host)||
-        /\.(?:local|localhost|internal|lan|home|test|invalid|example|onion)$/i.test(host))return null;
-      url.search='';url.hash='';
-    }else if(!imageHosts.has(host)||/[?#]/.test(value)||/\/\.{1,2}(?:\/|$)/.test(value)||
+    if(!imageHosts.has(host)||/[?#]/.test(value)||/\/\.{1,2}(?:\/|$)/.test(value)||
         !(/\.(?:jpe?g|png|webp|gif)$/i.test(url.pathname)||
         host==='images.unsplash.com'&&/^\/photo-[\d-]{10,60}$/.test(url.pathname)))return null;
     return url;
@@ -176,16 +175,13 @@ SOFTWARE.
   function imageCard(image){
     const url=publicImageURL(image?.url);
     if(!url)return null;
-    const source=publicImageURL(image.sourceUrl,true)||url;
     const title=typeof image.title==='string'&&image.title.trim()?image.title.trim().slice(0,140):'Image result';
-    const card=document.createElement('a'), thumb=document.createElement('img'), fallback=document.createElement('span');
-    card.className='chat-bubble grim-dm-image-card';
-    card.href=source.href;card.target='_blank';card.rel='noopener noreferrer';
-    card.setAttribute('aria-label','Open original: '+title);
-    fallback.className='grim-dm-image-fallback';fallback.hidden=true;
-    fallback.textContent='Image unavailable. Open original';
+    const card=document.createElement('div'), thumb=document.createElement('img'), fallback=document.createElement('span');
+    card.className='grim-dm-image-card';
+    fallback.className='chat-bubble grim-dm-image-fallback';fallback.hidden=true;
+    fallback.textContent='Image unavailable.';
     thumb.alt=title;thumb.loading='lazy';thumb.decoding='async';thumb.referrerPolicy='no-referrer';thumb.draggable=false;
-    thumb.addEventListener('error',()=>{thumb.hidden=true;fallback.hidden=false;card.setAttribute('aria-label',fallback.textContent);},{once:true});
+    thumb.addEventListener('error',()=>{thumb.hidden=true;fallback.hidden=false;},{once:true});
     thumb.src=url.href;
     card.append(thumb,fallback);return card;
   }
@@ -199,11 +195,8 @@ SOFTWARE.
     const reply=Array.isArray(turn.sources)&&turn.sources.length
       ? turn.reply.replace(/[ \t]*\[\d{1,2}(?:[ \t]*,[ \t]*\d{1,2})*\]/g,'').trim() || turn.reply
       : turn.reply;
-    const incoming=row(current.log,'received',reply,turn.ts,before);
-    if(turn.expiresAt==null){
-      const card=imageCard(turn.image);
-      if(card)incoming.querySelector('.chat-msg-main').append(card);
-    }
+    const photo=turn.expiresAt==null?imageCard(turn.image):null;
+    const incoming=row(current.log,'received',reply,turn.ts,before,photo);
     current.rendered.set(turn.id,{turn,sent:outgoing,received:incoming});
   }
   function stillViewing(current,key){return current===view&&active()&&current.log.isConnected&&key===bearer();}
