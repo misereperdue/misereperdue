@@ -27,7 +27,7 @@ SOFTWARE.
   const endpoint = 'https://api.misereperdue.com/api/grim/dm';
   const bearer = () => {try{return localStorage.getItem('chat_token')||''}catch{return ''}};
   const lane='grim:assistant';
-  let ready=false, memoryReady=false, webSearchReady=false, automaticSearchReady=false, clearHistoryReady=false, lookup=null, checkedAt=0, serial=0, tile, view, archive=[], session='', historyGeneration=null, clearing=null;
+  let ready=false, memoryReady=false, webSearchReady=false, automaticSearchReady=false, clearHistoryReady=false, replyQuotesReady=false, deleteMessageReady=false, lookup=null, checkedAt=0, serial=0, tile, view, archive=[], session='', historyGeneration=null, clearing=null;
   const stamp=(extra='',fillSlot=false)=>'<span class="grim-dm-stamp '+extra+'" aria-hidden="true">'+
     (fillSlot?teary.replace('viewBox="0 0 128 128"','viewBox="4 4 120 120"'):teary)
       .replaceAll('wf-askteary-', 'wf-grimdm-'+(++serial)+'-')+'</span>';
@@ -47,6 +47,8 @@ SOFTWARE.
         const available=value?.available===true, memory=available&&value.memory===true, search=available&&value.webSearch===true;
         const automatic=search&&value.automaticSearch===true;
         clearHistoryReady=value?.clearHistory===true;
+        replyQuotesReady=available&&value?.replyQuotes===true;
+        deleteMessageReady=available&&value?.deleteMessage===true;
         if(memory!==memoryReady||search!==webSearchReady||automatic!==automaticSearchReady){
           memoryReady=memory;webSearchReady=search;automaticSearchReady=automatic;
         }
@@ -137,7 +139,7 @@ SOFTWARE.
       const current=view, mark=window.MPChat?.captureTranscriptPosition?.();
       for(const turn of expired){
         const rendered=current?.rendered.get(turn.id);
-        rendered?.sent.remove();rendered?.received.remove();current?.rendered.delete(turn.id);
+        rendered?.sent?.remove();rendered?.received.remove();current?.rendered.delete(turn.id);
       }
       const ids=new Set(expired.map(turn=>turn.id));
       archive=archive.filter(turn=>!ids.has(turn.id));
@@ -151,7 +153,7 @@ SOFTWARE.
   function validTurn(turn){
     return turn&&typeof turn.id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(turn.id)&&
       Number.isSafeInteger(turn.ts)&&turn.ts>=0&&(turn.expiresAt==null||window.MPChatCommands?.live(turn))&&
-      typeof turn.message==='string'&&turn.message.length>0&&turn.message.length<=1200&&
+      typeof turn.message==='string'&&(turn.sentDeleted===true?turn.message==='':turn.message.length>0)&&turn.message.length<=1200&&
       typeof turn.reply==='string'&&turn.reply.length>0&&turn.reply.length<=4096;
   }
   function remember(entries){
@@ -188,25 +190,79 @@ SOFTWARE.
     thumb.src=url.href;
     card.append(thumb,fallback);return card;
   }
+  const turnId=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const safeRef=ref=>ref&&turnId.test(ref.id)&&(ref.side==='sent'||ref.side==='received');
+  const rowId=ref=>safeRef(ref)?'grimrow-'+ref.id+'-'+ref.side:null;
+  function parseRowId(id){
+    const m=/^grimrow-([0-9a-f-]{36})-(sent|received)$/i.exec(id||'');
+    const ref=m&&{id:m[1],side:m[2]};
+    return safeRef(ref)?ref:null;
+  }
+  function getReplyTarget(id){
+    const ref=parseRowId(id), entry=ref&&view?.rendered.get(ref.id);
+    if(!view||!active()||!entry||entry.turn.expiresAt!=null||ref.side==='sent'&&entry.turn.sentDeleted)return null;
+    const {turn}=entry, mine=ref.side==='sent';
+    return {id,ref,user:mine?(window.MPChat?.getMe?.()?.username||'You'):'grim',
+      text:mine?turn.message:turn.image?'':entry.reply,media:!mine&&turn.image?{kind:'photo'}:null,threadId:lane};
+  }
+  function getActions(id){
+    const parent=getReplyTarget(id);
+    if(!parent)return null;
+    const canReply=replyQuotesReady, mayDelete=()=>!!(deleteMessageReady&&getReplyTarget(id)?.ref.side==='sent'&&active());
+    return canReply||mayDelete()?{id,threadId:lane,canReply,mayDelete,deleteOwn:()=>deleteOwn(id)}:null;
+  }
+  function syncQuotes(){
+    window.MPChat?.syncGrimQuotes?.();
+  }
   function paintTurn(current,turn){
     if(!validTurn(turn)||current.rendered.has(turn.id))return;
     const next=[...current.rendered.values()].filter(entry=>compareTurns(entry.turn,turn)>0)
       .sort((a,b)=>compareTurns(a.turn,b.turn))[0];
-    const before=next?.sent||null;
-    const outgoing=row(current.log,'sent',turn.message,turn.ts,before);
+    const before=next?.sent||next?.received||null;
+    const outgoing=turn.sentDeleted===true?null:row(current.log,'sent',turn.message,turn.ts,before);
     // Older search replies can still contain numbered citations in the saved text.
     const reply=Array.isArray(turn.sources)&&turn.sources.length
-      ? turn.reply.replace(/[ \t]*\[\d{1,2}(?:[ \t]*,[ \t]*\d{1,2})*\]/g,'').trim() || turn.reply
+      ? turn.reply.replace(/[ 	]*\[\d{1,2}(?:[ 	]*,[ 	]*\d{1,2})*\]/g,'').trim() || turn.reply
       : turn.reply;
     const photo=turn.expiresAt==null?imageCard(turn.image):null;
     const incoming=row(current.log,'received',reply,turn.ts,before,photo);
-    current.rendered.set(turn.id,{turn,sent:outgoing,received:incoming});
+    current.rendered.set(turn.id,{turn,sent:outgoing,received:incoming,reply});
+    for(const [node,side] of [[outgoing,'sent'],[incoming,'received']]){
+      const id=rowId({id:turn.id,side});
+      if(id&&node){node.dataset.id=id;node.tabIndex=0;}
+    }
+    const quote=rowId(turn.replyTo);
+    if(outgoing&&quote)window.MPChat?.placeGrimQuote?.(outgoing,quote);
+  }
+  async function deleteOwn(id){
+    const ref=parseRowId(id), current=view, key=bearer(), entry=ref&&current?.rendered.get(ref.id);
+    if(!getActions(id)?.mayDelete()||!entry||clearing?.key===key)throw Error("Couldn’t delete that message.");
+    const res=await fetch(endpoint+'/history/'+encodeURIComponent(ref.id)+'/message',{
+      method:'DELETE',headers:{Authorization:'Bearer '+key},credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6500)
+    });
+    const payload=await res.json().catch(()=>null);
+    if(!res.ok||payload?.deleted!==true||payload.id!==ref.id||!validGeneration(payload.generation))throw Error("Couldn’t delete that message.");
+    if(key!==bearer()||key!==session)return;
+    historyGeneration=payload.generation;
+    // An older GET in flight must not reinsert the deleted bubble.
+    view?.history?.abort();
+    archive=archive.map(turn=>turn.id===ref.id?{...turn,message:'',sentDeleted:true}:turn);
+    const rendered=view?.rendered.get(ref.id);
+    if(rendered){
+      rendered.turn={...rendered.turn,message:'',sentDeleted:true};
+      if(rendered.sent)window.MPChat?.removeGrimRow?.(rendered.sent,id);
+      rendered.sent?.remove();rendered.sent=null;
+      syncQuotes();
+      document.dispatchEvent(new CustomEvent('mp-chat-reply-removed',{detail:id}));
+    }
+    if(view)loadHistory(view,key);
   }
   function stillViewing(current,key){return current===view&&active()&&current.log.isConnected&&key===bearer();}
   function applyHistory(current,turns){
     const atEnd=window.MPChat?.isNearLatest?.()!==false;
     remember(turns);
     archive.forEach(turn=>paintTurn(current,turn));
+    syncQuotes();
     if(atEnd)scroll();
   }
   const validGeneration=value=>typeof value==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(value);
@@ -288,6 +344,7 @@ SOFTWARE.
   function active(){return window.MPDM?.isGrim?.();}
   async function send(input,clear,restore,options={}){
     const current=view, key=bearer(), draft=input.value.trim(), timed=options.timed===true;
+    const replyTo=replyQuotesReady&&getReplyTarget(options.replyId)?.ref;
     const message=options.message??(window.MPChatEmoji?.encode?.(draft)??draft);
     if(!current||current.request||clearing?.key===key||!message||!active()||key!==session)return;
     current.error?.remove();
@@ -298,6 +355,7 @@ SOFTWARE.
     current.request=controller;
     const sentAt=Date.now();
     const pending=row(current.log,'sent',message,sentAt), typing=row(current.log,'typing','');
+    if(replyTo)window.MPChat?.placeGrimQuote?.(pending,rowId(replyTo));
     const started=performance.now();
     if(!timed)clear();
     scroll();
@@ -309,7 +367,7 @@ SOFTWARE.
         body=await window.MPChatCommands.send({lane:'grim',text:message,token:key,
           api:(path,opts)=>options.api(path,{...opts,signal:controller.signal}),canSend:()=>stillHere()&&options.canSend()});
       }else{
-        const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},credentials:'omit',redirect:'error',cache:'no-store',body:JSON.stringify({message,...(memoryReady?{context:true}:{}),...(automaticSearchReady?{automaticSearch:true}:{})}),signal:controller.signal});
+        const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},credentials:'omit',redirect:'error',cache:'no-store',body:JSON.stringify({message,...(replyTo?{replyTo}:{}),...(memoryReady?{context:true}:{}),...(automaticSearchReady?{automaticSearch:true}:{})}),signal:controller.signal});
         body=await res.json();
         if(!stillHere())return;
         if(controller.signal.aborted||!res.ok||typeof body.reply!=='string'||!body.reply.trim())
@@ -320,7 +378,7 @@ SOFTWARE.
       if(!stillHere())return;
       const atEnd=window.MPChat?.isNearLatest?.()!==false;
       typing.remove();
-      const turn={id:body.id,ts:body.ts,message,reply:body.reply,sources:body.sources,expiresAt:body.expiresAt,...(!timed&&body.image?{image:body.image}:{})};
+      const turn={id:body.id,ts:body.ts,message,reply:body.reply,sources:body.sources,expiresAt:body.expiresAt,replyTo:body.replyTo,...(!timed&&body.image?{image:body.image}:{})};
       // Older ordinary Grim replies may lack an id, but timed turns must
       // have a real 24-hour receipt. Never promote them to local-only turns.
       if(!validTurn(turn)){
@@ -368,6 +426,6 @@ SOFTWARE.
   document.addEventListener('mp-auth',resetIfChanged);
   addEventListener('storage',e=>{if(e.key==='chat_token')resetIfChanged();});
   document.addEventListener('mp-chat-view-change',()=>{if(!active())closeView();});
-  window.MPGrimDM={messageAvatar,imageCard,makeTile,available,mount,send,sendMusicLink,clearHistory,canClearHistory:()=>clearHistoryReady};
+  window.MPGrimDM={getReplyTarget,getActions,messageAvatar,imageCard,makeTile,available,mount,send,sendMusicLink,clearHistory,canClearHistory:()=>clearHistoryReady};
   document.dispatchEvent(new Event('mp-grim-dm-ready'));
 })();
