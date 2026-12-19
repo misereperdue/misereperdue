@@ -14,14 +14,20 @@ async function join(login){
 }
 (async()=>{
  const a=await join({op:'join',guest:true}),b=await join({op:'join',guest:true});
- const id=(await a.wait(m=>m.op==='welcome')).id;
+ const {id,resume}=await a.wait(m=>m.op==='welcome');
  await b.wait(m=>m.people?.some(p=>p.id===id));
+ const first=(await b.wait(m=>m.people?.some(p=>p.id===id))).people.find(p=>p.id===id);
+ assert.ok(!('resume' in first));
  a.send({op:'move',x:.8,y:0,cash:9999});
- await b.wait(m=>m.people?.some(p=>p.id===id&&p.x>.12&&p.x<1&&!('cash' in p)));
+ await b.wait(m=>m.people?.some(p=>p.id===id&&p.x>first.x+.12&&p.x<first.x+1&&!('cash' in p)));
  a.send({op:'dance'});a.send({op:'say',i:2});a.send({op:'wear',slot:1});
  await b.wait(m=>m.op==='say'&&m.id===id&&m.i===2);
  await b.wait(m=>m.people?.some(p=>p.id===id&&p.wear===13&&p.dance));
- a.ws.close();await b.wait(m=>m.people?.length===1&&!m.people.some(p=>p.id===id));b.ws.close();
+ a.ws.close();await b.wait(m=>m.people?.length===1&&!m.people.some(p=>p.id===id));const again=await join({op:'join',guest:true,resume});
+ const hello=await again.wait(m=>m.op==='welcome');
+ assert.equal(hello.resume,resume);
+ await again.wait(m=>m.people?.some(p=>p.id===hello.id&&p.wear===13));
+ again.ws.close();b.ws.close();
  const bad=await join({op:'join',token:'',guest:true});assert.equal(await bad.done,4001);
  process.exitCode=0;console.log('Two clients, movement, quick chat, dance, wardrobe, exit and empty credential rejection passed');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1)});

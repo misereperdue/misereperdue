@@ -7,19 +7,19 @@ let timer;
 function toast(msg){const out=$('output');out.textContent=msg;out.className='show';clearTimeout(timer);timer=setTimeout(()=>out.className='',3000)}
 const world=await start(canvas).catch(err=>{$('#loading').textContent='3D unavailable · tap to retry';canvas.onclick=()=>location.reload();throw err});
 $('#loading').remove();
-let self='local',me={...spawn(),id:self,name:'You'},people=[me],socket,seq=0,online=false,retry,attempt=0,seqIn=-1,stick=[0,0],previous='',lastSent=0,offset=0;
+let resume,self='local',me={...spawn(),id:self,name:'You'},people=[me],socket,seq=0,online=false,retry,attempt=0,seqIn=-1,stick=[0,0],previous='',lastSent=0,offset=0;
 const muted=new Set(),keys=new Set();
 function send(op,fields={}){if(online&&socket.readyState===1)socket.send(JSON.stringify({op,seq:++seq,...fields}))}
 function token(){try{return localStorage.getItem('chat_token')||''}catch{return ''}}
 function connect(){
- if(document.hidden||!location.hostname.endsWith('.pages.dev')&&!['localhost','127.0.0.1'].includes(location.hostname))return;
+ if(document.hidden||location.hostname!=='codex-underground-alpha.misereperdue.pages.dev'&&!['localhost','127.0.0.1'].includes(location.hostname))return;
  clearTimeout(retry);
  const s=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/underground/room');
- s.onopen=()=>{const auth=token();s.send(JSON.stringify(auth?{op:'join',token:auth}:{op:'join',guest:true}))};
+ s.onopen=()=>{const auth=location.protocol==='https:'?token():'';s.send(JSON.stringify(auth?{op:'join',token:auth}:{op:'join',guest:true,resume}))};
  s.onmessage=e=>{
   if(socket!==s)return;
   const m=JSON.parse(e.data);
-  if(m.op==='welcome'){self=m.id;seqIn=-1;attempt=0;offset=m.at-Date.now();$('#room').className='live';toast(m.guest?'Guest floor · preview only':'Misery session verified')}
+  if(m.op==='welcome'){self=m.id;resume=m.resume;seqIn=-1;attempt=0;offset=m.at-Date.now();$('#room').className='live';toast(m.guest?'Guest floor · preview only':'Misery session verified')}
   if(m.op==='state'&&m.seq>seqIn){
     seqIn=m.seq;const mine=m.people.find(p=>p.id===self);if(!mine)return;
     if(online&&Math.hypot(mine.x-me.x,mine.y-me.y)<.84){
@@ -73,6 +73,20 @@ onkeydown=e=>{keys.add(e.key.toLowerCase());if(e.key==='Escape')sheet.hidden=tru
 onkeyup=e=>keys.delete(e.key.toLowerCase());
 onblur=stop;
 document.onvisibilitychange=()=>{stop();if(document.hidden){clearTimeout(retry);socket?.close();audio?.suspend()}else{if(!socket||socket.readyState>=2)connect();if($('#audio').classList.contains('on'))audio?.resume()}};
+const labels=new Map();
+function labelPlayers(){
+ for(const [id,b] of labels)if(!people.some(a=>a.id===id)){b.remove();labels.delete(id)}
+ for(const a of people){
+   if(a.id===self)continue;
+   const pos=world.position(a.id);if(!pos)continue;
+   let b=labels.get(a.id);
+   if(!b){
+     b=document.createElement('small');b.className='tag';b.textContent=a.name;
+     $('#stage').append(b);labels.set(a.id,b);
+   }
+   b.style.transform='translate('+pos[0]+'px,'+pos[1]+'px) translate(-50%,-100%)';
+ }
+}
 let last=performance.now();
 function tick(now){
  const dt=Math.min(.08,(now-last)/1000);last=now;
@@ -82,7 +96,7 @@ function tick(now){
  step(me,x,y,dt);
  const input=x+','+y;
  if(now-lastSent>58&&(input!==previous||now-lastSent>(x||y?120:5000))){send('move',{x,y});lastSent=now;previous=input}
- world.render(people,self,dt,(Date.now()%600000+offset)/1000);requestAnimationFrame(tick);
+ world.render(people,self,dt,(Date.now()%600000+offset)/1000);if(people.length>1||labels.size)labelPlayers();requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
 function open(title){stop();$('h2').textContent=title;body.replaceChildren();sheet.hidden=false}

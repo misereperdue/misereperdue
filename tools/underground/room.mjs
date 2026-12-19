@@ -6,7 +6,7 @@ export default {fetch(req,env){
  return env.CLUB.get(env.CLUB.idFromName('club-v1')).fetch(req);
 }};
 export class Club{
- constructor(ctx){this.ctx=ctx;this.players=new Map();this.seq=0;this.pending=0}
+ constructor(ctx){this.ctx=ctx;this.players=new Map();this.recent=new Map();this.seq=0;this.pending=0}
  fetch(){
    if(this.players.size+this.pending>=24)return new Response('Full',{status:503});
    const [client,ws]=Object.values(new WebSocketPair());ws.accept();this.pending++;
@@ -15,6 +15,11 @@ export class Club{
    const leave=()=>{
      if(closed)return;closed=true;clearTimeout(timeout);
      if(!joined)this.pending--;
+     const prev=this.players.get(ws);
+     if(prev){
+       if(this.recent.size>=64)this.recent.delete(this.recent.keys().next().value);
+       this.recent.set(prev.key,{name:prev.name,body:prev.body,expires:Date.now()+90000});
+     }
      this.players.delete(ws);
      if(!this.players.size){clearInterval(this.timer);this.timer=null}
    };
@@ -29,20 +34,33 @@ export class Club{
        let key,name,guest=false;
        if(m.token){
          if(typeof m.token!=='string')throw Error();
-         const res=await fetch('https://api.misereperdue.com/api/me',{headers:{Authorization:'Bearer '+m.token},redirect:'error'});
+         const res=await fetch('https://api.misereperdue.com/api/me',{headers:{Authorization:'Bearer '+m.token},redirect:'manual'});
          if(!res.ok)throw Error();
          const {user}=await res.json();
          if(!Number.isSafeInteger(user?.numId)||!user.username)throw Error();
          key='user:'+user.numId;name='@'+user.username;
-       }else if(m.guest===true&&m.token===undefined){guest=true;key=crypto.randomUUID();name='Guest '+key.slice(0,4)}
+       }else if(m.guest===true&&m.token===undefined){guest=true;
+         key=typeof m.resume==='string'&&!m.resume.startsWith('user:')&&this.recent.get(m.resume)?.expires>now?m.resume:crypto.randomUUID();
+         name='Guest '+key.slice(0,4)}
        else throw Error();
        const saved=guest?null:await this.ctx.storage.get(key);
        if(closed)return;
        for(const [other,p] of this.players)if(p.key===key){other.close(4002,'Other session');this.players.delete(other)}
        const id=crypto.randomUUID().slice(0,12);
-       const player={alive:()=>Date.now()-lastSeen<45000,id,key,name,guest,body:{...spawn(),...saved},ax:0,ay:0,at:0};
+       const prev=this.recent.get(key);this.recent.delete(key);
+       const body={...spawn(),...saved};
+       if(prev?.expires>now)Object.assign(body,prev.body);
+       else {
+        for(let i=0;i<24;i++){
+         const x=[0,1,-1,2,-2,3,-3,4][i%8]*.88,y=-2.6-Math.floor(i/8)*1.16;
+         if(![...this.players.values()].some(q=>Math.hypot(q.body.x-x,q.body.y-y)<.78)){
+          body.x=x;body.y=y;break;
+         }
+        }
+       }
+       const player={alive:()=>Date.now()-lastSeen<45000,id,key,name,guest,body,ax:0,ay:0,at:0};
        this.players.set(ws,player);joined=true;this.pending--;clearTimeout(timeout);
-       ws.send(JSON.stringify({op:'welcome',id,guest,at:Date.now()}));
+       ws.send(JSON.stringify({op:'welcome',id,guest,resume:guest?key:undefined,at:Date.now()}));
        if(!this.timer){this.last=Date.now();this.timer=setInterval(()=>this.tick(),67)}
        return;
      }

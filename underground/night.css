@@ -37,3 +37,4 @@ article p{margin:4px 8px}article span{margin-left:auto;color:#cf98ff}
 @keyframes arrive{from{opacity:0;transform:translateY(14px)}}
 @media(max-height:550px){main{grid-template-rows:48px 1fr 76px 48px}#pad{width:68px}#dance,#act{margin-block:0;width:50px}#home small{display:none}footer button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.tag{position:absolute;top:0;left:0;pointer-events:none;white-space:nowrap;background:#10081dce;color:#fbecff;border:1px solid #ffffff26;border-radius:15px;padding:3px 7px;letter-spacing:.015em}

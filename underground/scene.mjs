@@ -1,7 +1,8 @@
+import {mergeGeometries} from '../vendor/three-0.160.0/examples/jsm/utils/BufferGeometryUtils.js';
 import * as T from '../vendor/three-0.160.0/build/three.module.min.js';
 import {GLTFLoader} from './GLTFLoader.js';
 import {slots,staff} from './sim.mjs';
-const tau=2*Math.PI, loader=new GLTFLoader(), clock={value:0};
+const loader=new GLTFLoader(), clock={value:0};
 const {sin,cos,abs}=Math;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function finish(model,actor=false){
@@ -80,6 +81,24 @@ export async function start(canvas){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-6,6,7,-7,.1,90);
  const [club,master]=await Promise.all(['club','resident'].map(async name=>(await loader.loadAsync('./'+name+'.glb')).scene));
  finish(club);finish(master,true);scene.add(club);
+ // At rest on lower tiers, preserve the opaque venue and its depth.
+ // Characters, glass and moving lights still render in front or behind it.
+ const stage=new T.Scene(),blit=new T.Scene();
+ const baked=renderer.capabilities.isWebGL2?new T.WebGLRenderTarget(1,1,{
+   depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),minFilter:T.NearestFilter,magFilter:T.NearestFilter
+ }):null;
+ if(baked){
+   for(const mesh of [...club.children])if(mesh.name!=='glass')stage.add(mesh);
+   const layer=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+     uniforms:{picture:{value:baked.texture},depth:{value:baked.depthTexture}},
+     vertexShader:'varying vec2 at; void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}',
+     fragmentShader:'uniform sampler2D picture,depth; varying vec2 at; void main(){gl_FragColor=texture2D(picture,at);gl_FragDepth=texture2D(depth,at).x;}'
+   }));
+   layer.frustumCulled=false;blit.add(layer);
+   renderer.autoClear=false;renderer.info.autoReset=false;
+ }
+ const surfaces=baked?stage:club;
+ let lastCamera='';
  const tex=glowTexture(), lights=[];
  function glow(obj,x,y,h,w,d,color,opacity=.52){
    const node=new T.Sprite(new T.SpriteMaterial({map:tex,color,opacity,blending:T.AdditiveBlending,depthWrite:false}));
@@ -95,37 +114,58 @@ export async function start(canvas){
  ring.rotation.x=-Math.PI/2;scene.add(ring);
  const aura=glow(scene,0,0,0,2,.65,0xff19f9,.52);
  const people=new Map();
+ const jointNames=['torso','head','armL','armR','legL','legR'];
+ const clothMeshes=new Map();
  function person(id,kind=0){
-   const node=master.clone(),joints={};
+   const node=new T.Group(),joints={};
    node.scale.set(1.17,1.065,1.17);
-   node.traverse(n=>{
-     if(n.isMesh){
-       n.material=n.material.clone();n.material.uniforms.time=clock;
-       if(kind){
-        const tint=[0xffffff,0xefe7ff,0xa177c8,0xff4477,0x5a53a0,0xffdab2][kind%6];
-        if(n.name.startsWith('wind')||n.name.startsWith('base_torso'))n.material.uniforms.cloth.value.setHex(tint).convertLinearToSRGB().multiplyScalar(kind%3===0?3.1:1.36);
-        n.material.uniforms.skin.value.multiplyScalar(.72+(kind%4)*.145);
-       }
-     }else joints[n.name]=n;
-   });
+   for(const name of jointNames)joints[name]=master.getObjectByName(name).clone(false);
+   const material=master.getObjectByName('base_head').material.clone();
+   material.uniforms.pose={value:jointNames.map(name=>joints[name].matrix)};
+   material.uniforms.time=clock;
+   material.vertexShader='attribute float joint; uniform mat4 pose[6];\n'+material.vertexShader
+      .replace('void main(){','void main(){mat4 bone=pose[int(joint)];vec3 pt=(bone*vec4(position,1.)).xyz;')
+      .replace('modelMatrix*vec4(position','modelMatrix*vec4(pt')
+      .replace('mat3(modelMatrix)*normal','mat3(modelMatrix*bone)*normal')
+      .replace('normalMatrix*normal','normalMatrix*mat3(bone)*normal');
+   if(kind)material.uniforms.skin.value.multiplyScalar(.72+(kind%4)*.145);
+   const avatar=new T.Mesh(undefined,material);avatar.frustumCulled=false;node.add(avatar);
    joints.head.scale.setScalar(1.19);
    const shadow=new T.Mesh(new T.PlaneGeometry(1.86,1.45),new T.MeshBasicMaterial({map:tex,color:0x08020d,transparent:true,depthWrite:false}));
    shadow.rotation.x=-Math.PI/2;scene.add(shadow,node);
-   const p={node,shadow,joints,age:0,kind};people.set(id,p);return p;
+   const p={node,avatar,shadow,joints,age:0,kind};people.set(id,p);return p;
  }
  function wardrobe(p,mask){
    if(p.mask===mask)return;p.mask=mask;
-   p.node.traverse(n=>{
+   const key=p.kind+':'+mask;
+   if(clothMeshes.has(key)){p.avatar.geometry=clothMeshes.get(key);return}
+   const parts=[];
+   master.traverse(n=>{
     if(!n.isMesh)return;
     const [group,bone]=n.name.split('_'),slot=slots.indexOf(group);
+    n.visible=true;
     if(slot>=0)n.visible=!!(mask&(1<<slot));
     if(group==='chain')n.visible=p.kind>0;
     if(group==='hair')n.visible=!(mask&4);
+    if(group==='sock')n.visible=!(mask&8);
     if(group==='cap')n.visible=[1,4,7].includes(p.kind);
     if(group==='shades')n.visible=[1,3,4,6,8].includes(p.kind);
     if(group==='mane')n.visible=[3,5,8].includes(p.kind);
     if(group==='base'&&bone.startsWith('leg'))n.visible=!(mask&2);
+    if(!n.visible)return;
+    n.updateMatrix();
+    const g=n.geometry.clone().applyMatrix4(n.matrix);
+    g.setAttribute('joint',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(jointNames.indexOf(bone)),1));
+    if(p.kind&&(group==='wind'||n.name==='base_torso')){
+      const tint=new T.Color([0xffffff,0xefe7ff,0xa177c8,0xff4477,0x5a53a0,0xffdab2][p.kind%6]);
+      tint.multiplyScalar(p.kind%3===0?9:1.9);
+      const c=g.attributes.color;
+      for(let i=0;i<c.count;i++)c.setXYZ(i,Math.min(1,c.getX(i)*tint.r),Math.min(1,c.getY(i)*tint.g),Math.min(1,c.getZ(i)*tint.b));
+    }
+    parts.push(g);
    });
+   p.avatar.geometry=mergeGeometries(parts);
+   clothMeshes.set(key,p.avatar.geometry);
  }
  const extras=staff.map(([name,x,y,h],i)=>({id:'staff'+i,x,y,h,yaw:i===1?1.5:i>3?Math.PI+i*.7:0,wear:i===3?15:i%3?11:10,dance:i===0||name==='Guest',kind:i+1}));
  let yaw=.64,tilt=.58,width=13.1,quality=1.32,frames=0,last=performance.now(),fps=0;
@@ -133,6 +173,7 @@ export async function start(canvas){
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight;
   renderer.setSize(Math.floor(w*quality),Math.floor(h*quality),false);
+  baked?.setSize(canvas.width,canvas.height);lastCamera='';
   camera.left=-width/2;camera.right=width/2;camera.top=width*h/w/2;camera.bottom=-camera.top;
   camera.updateProjectionMatrix();
  }
@@ -167,6 +208,7 @@ export async function start(canvas){
      j.torso.rotation.z=dance?.135*sin(phase):0;
      j.head.rotation.y=.1*sin(phase*.39);
      j.head.position.y=1.62+(dance?.054*Math.abs(sin(phase)):reduced?0:.009*sin(phase*.52));
+     for(const name of jointNames)j[name].updateMatrix();
      if(a.id===self){
         ring.position.copy(n.position);ring.position.y+=.043;aura.position.copy(ring.position);
         const follow=n.position.clone().multiplyScalar(.74);follow.y=n.position.y+1.95;
@@ -181,15 +223,30 @@ export async function start(canvas){
    camera.lookAt(center);
    for(let i=0;i<7;i++)lights[i].material.opacity=reduced?.33:.28+.14*sin(t*2.8+i);
    const side=sin(yaw),back=cos(yaw);
-   club.getObjectByName('west').visible=side>-.15;
-   club.getObjectByName('east').visible=side<.15;
-   club.getObjectByName('rear').visible=back>-.12;
+   surfaces.getObjectByName('west').visible=side>-.15;
+   surfaces.getObjectByName('east').visible=side<.15;
+   surfaces.getObjectByName('rear').visible=back>-.12;
    const clear=(back<-.15&&center.y<2.75)||(side<-.55&&center.x<0&&center.y<2.75);
-   club.getObjectByName('canopy').visible=!clear&&center.z> -1.65;
-   for(const k of ['gallery','glass'])club.getObjectByName(k).visible=!clear;
+   surfaces.getObjectByName('canopy').visible=!clear&&center.z> -1.65;
+   surfaces.getObjectByName('gallery').visible=club.getObjectByName('glass').visible=!clear;
+   if(baked)renderer.info.reset();
+   if(baked&&quality>1){
+     renderer.clear();renderer.render(stage,camera);
+   }else if(baked){
+     const key=[yaw,tilt,width,center.x.toFixed(3),center.y.toFixed(3),center.z.toFixed(3)].join('/');
+     if(lastCamera!==key){
+       lastCamera=key;
+       renderer.setRenderTarget(baked);renderer.clear();renderer.render(stage,camera);renderer.setRenderTarget(null);
+     }
+     renderer.clear();renderer.render(blit,camera);
+   }
    renderer.render(scene,camera);
  }
- return {render,stats:()=>({fps,quality,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}),
+ return {render,position(id){
+   const node=people.get(id)?.node;if(!node)return;
+   const p=node.position.clone();p.y+=2.52;p.project(camera);
+   return [(p.x+1)*canvas.clientWidth/2,(1-p.y)*canvas.clientHeight/2];
+ },stats:()=>({fps,quality,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}),
   direction:(x,y)=>[x*cos(yaw)+y*sin(yaw),x*sin(yaw)-y*cos(yaw)],
   orbit(dx,dy){yaw+=dx*.009;tilt=T.MathUtils.clamp(tilt+dy*.004,.35,1.14)},
   zoom(k){width=T.MathUtils.clamp(width*k,5.6,25);resize()},
