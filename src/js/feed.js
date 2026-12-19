@@ -1332,8 +1332,8 @@
       var vv = window.visualViewport, kbOn = false;
       var lift = function () {
         var k = vv ? Math.round(window.innerHeight - vv.height - Math.max(0, Math.min(vv.offsetTop || 0, window.innerHeight - vv.height))) : 0;
-        if (k > 80) { f.style.bottom = k + 8 + "px"; f.classList.add("is-kb"); }
-        else { f.style.bottom = ""; f.classList.remove("is-kb"); }
+        if (k > 80) { f.style.setProperty("--rb-lift", k + 8 + "px"); f.classList.add("is-kb"); }
+        else { f.style.removeProperty("--rb-lift"); f.classList.remove("is-kb"); }
       };
       f.addEventListener("focusin", function () {
         if (!vv || kbOn) return;
@@ -1344,7 +1344,7 @@
         setTimeout(function () {
           if (!kbOn || f.contains(document.activeElement)) return;
           kbOn = false; vv.removeEventListener("resize", lift); vv.removeEventListener("scroll", lift);
-          f.style.bottom = ""; f.classList.remove("is-kb");
+          f.style.removeProperty("--rb-lift"); f.classList.remove("is-kb");
         }, 150);
       });
     }

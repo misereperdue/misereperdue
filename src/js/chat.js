@@ -94,14 +94,41 @@
           t.classList.toggle("is-chat-anchored",!!cr);
           var b = Math.round(window.innerHeight - top + 10) + "px", w = cr ? Math.round(cr.width)+"px" : r && r.width > 120 ? Math.round(r.width) + "px" : "";
           if (!r && !rr && !cr) b = "";
-          if (b !== lastB) { t.style.bottom = b; lastB = b; }
+          if (b !== lastB) { if (b) t.style.setProperty("--toast-lift", b); else t.style.removeProperty("--toast-lift"); lastB = b; }
           if (w !== lastW) { t.style.width = w; lastW = w; }
         } catch (e) {}
       }
       place();
-      (function follow() { if (t._gone || !t.isConnected && t._shown) return; t._shown = t.isConnected || t._shown; place(); requestAnimationFrame(follow); })();
+      /* Follow the dock only while it is moving. A toast used to measure layout on every frame for as long as it stayed up. */
+      var followRaf = 0, followUntil = 0;
+      function stopFollow() {
+        if (followRaf) cancelAnimationFrame(followRaf);
+        followRaf = 0;
+        window.removeEventListener("resize", kickFollow);
+        window.removeEventListener("scroll", kickFollow, true);
+        window.removeEventListener("hashchange", kickFollow);
+        if (window.visualViewport) { visualViewport.removeEventListener("resize", kickFollow); visualViewport.removeEventListener("scroll", kickFollow); }
+      }
+      function follow() {
+        followRaf = 0;
+        if (t._gone || !t.isConnected && t._shown) { stopFollow(); return; }
+        t._shown = t.isConnected || t._shown;
+        place();
+        if (Date.now() < followUntil) followRaf = requestAnimationFrame(follow);
+      }
+      function kickFollow() {
+        if (t._gone) return;
+        followUntil = Date.now() + 520;
+        if (!followRaf) followRaf = requestAnimationFrame(follow);
+      }
+      kickFollow();
+      window.addEventListener("resize", kickFollow);
+      window.addEventListener("scroll", kickFollow, { capture: true, passive: true });
+      window.addEventListener("hashchange", kickFollow);
+      if (window.visualViewport) { visualViewport.addEventListener("resize", kickFollow); visualViewport.addEventListener("scroll", kickFollow); }
+      t._stopFollow = stopFollow;
       function finish(){
-        if(t._done)return;t._done=true;t.remove();
+        if(t._done)return;t._done=true;if(t._stopFollow)t._stopFollow();t.remove();
         if(options.onDismiss)setTimeout(options.onDismiss,0);
       }
       function hide(immediate){
@@ -11238,7 +11265,7 @@
   ((Lt.className = "mp-offline-banner"),
     (Lt.textContent = "You're offline — showing cached content"),
     (Lt.style.cssText =
-      "position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:9999;display:none;pointer-events:none;white-space:nowrap;"),
+      "position:fixed;left:50%;transform:translateX(-50%);z-index:9999;display:none;pointer-events:none;white-space:nowrap;"),
     document.body.appendChild(Lt));
   var St = !1;
   function Mt(e) {
@@ -11691,6 +11718,21 @@
       var j0 = document.getElementById("journal");
       j0 && obs.observe(j0, { attributes: !0, attributeFilter: ["class"] });
     } catch (_) {}
+  })();
+
+  /* iOS repaints every frosted card on each scroll frame. Drop the live blur
+     while the page is moving, then put the resting glass back. */
+  (function () {
+    var root = document.documentElement, timer = 0, scrolling = false;
+    function mark() {
+      if (!scrolling) { scrolling = true; root.classList.add("mp-ios-scroll"); }
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        scrolling = false;
+        root.classList.remove("mp-ios-scroll");
+      }, 140);
+    }
+    window.addEventListener("scroll", mark, { capture: true, passive: true });
   })();
 
 })();
