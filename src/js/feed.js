@@ -1332,7 +1332,13 @@
       var vv = window.visualViewport, kbOn = false;
       var lift = function () {
         var k = vv ? Math.round(window.innerHeight - vv.height - Math.max(0, Math.min(vv.offsetTop || 0, window.innerHeight - vv.height))) : 0;
-        if (k > 80) { f.style.setProperty("--rb-lift", k + 8 + "px"); f.classList.add("is-kb"); }
+        /* --rb-lift translates the bar up from its resting spot above the dock, so lift only by
+           the difference: the bar's bottom edge lands 8px above the keyboard, not dock height + keyboard */
+        if (k > 80) {
+          var rest = f.classList.contains("is-kb") ? (f._rbRest || 0) : (parseFloat(getComputedStyle(f).bottom) || 0);
+          f._rbRest = rest;
+          f.style.setProperty("--rb-lift", Math.max(0, k + 8 - rest) + "px"); f.classList.add("is-kb");
+        }
         else { f.style.removeProperty("--rb-lift"); f.classList.remove("is-kb"); }
       };
       f.addEventListener("focusin", function () {

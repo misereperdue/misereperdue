@@ -14722,3 +14722,10 @@ html.mp-ios-scroll :is(.card,.forum-thread-row,.forum-post,.forum-discuss,.fd-ac
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
+
+/* Globe post thread: the iOS rubber-band dragged the fixed dock and reply bar off the
+   bottom edge with it. Stop the document bounce here, as the Globe list already does. */
+html:has(#forum.on .fd-detail),
+body:has(#forum.on .fd-detail) {
+  overscroll-behavior-y: none;
+}
