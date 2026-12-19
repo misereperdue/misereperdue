@@ -1,0 +1,183 @@
+import * as T from '../vendor/three-0.160.0/build/three.module.min.js';
+import {GLTFLoader} from './GLTFLoader.js';
+import {slots,staff} from './sim.mjs';
+const tau=2*Math.PI, loader=new GLTFLoader(), clock={value:0};
+const {sin,cos,abs}=Math;
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function finish(model,actor=false){
+ model.traverse(n=>{
+  if(!n.isMesh)return;
+  const glass=n.name==='glass';
+  n.material=new T.ShaderMaterial({
+    uniforms:{time:clock,actor:{value:+actor},flooring:{value:+(n.name==='floor')},skin:{value:new T.Color(1,1,1)},cloth:{value:new T.Color(1,1,1)}},
+    side:T.DoubleSide,vertexColors:true,transparent:glass,depthWrite:!glass,
+    vertexShader:`
+    varying vec3 c,w,n,v;
+    void main(){
+     c=pow(max(color.rgb,vec3(.0001)),vec3(.4545));
+     w=(modelMatrix*vec4(position,1.)).xyz;
+     n=normalize(mat3(modelMatrix)*normal);
+     v=normalMatrix*normal;
+     gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+    }`,
+    fragmentShader:`
+    varying vec3 c,w,n,v;
+    uniform float time,actor,flooring;
+    uniform vec3 skin,cloth;
+    float spot(vec2 p,float size){return 1./(1.+dot(p,p)*size);}
+    void main(){
+     vec3 N=normalize(n);
+     float lit=.52+.39*max(0.,dot(N,normalize(vec3(-.42,.8,.51))));
+     float rim=pow(1.-abs(normalize(v).z),3.);
+     vec3 rgb=c*lit*vec3(.97,.85,1.13);
+     vec3 purple=vec3(.57,.09,1.), rose=vec3(1.,.14,.58), blue=vec3(.14,.51,1.);
+     float bright=step(.82,max(c.r,c.b));
+     if(actor>.5){
+       rgb*=c.r>c.b*1.42?skin:cloth;
+       rgb+=vec3(.105,.072,.149)*max(0.,N.y)+rim*mix(blue,rose,smoothstep(-.7,.7,N.x))*.52;
+       rgb+=pow(max(0.,dot(N,normalize(vec3(-.5,.62,-.57)))),12.)*vec3(.37,.21,.51);
+     }else{
+       rgb+=purple*.36*spot(vec2(w.x*.45,w.z+3.9),.55);
+       rgb+=vec3(1.,.39,.06)*.36*spot(vec2(w.x+6.,w.z*.3),.6);
+       rgb+=rose*.125*(.5+.5*sin(w.x*2.+w.z*1.6+time))*max(N.y,0.);
+       rgb+=rim*.075*purple;
+     }
+     rgb=mix(rgb,c*1.13,bright*.93);
+     if(flooring>.5 && N.y>.8){
+       vec2 p=w.xz;
+       float line=sin(p.x*91.+sin(p.y*31.))*.05;
+       float f=spot(p+vec2(0.,1.5),.17);
+       rgb*=.69;
+       rgb+=purple*f*(.17+.15*sin(4.*p.x+time)+.11*sin(5.*p.y));
+       rgb+=vec3(1.,.47,.14)*spot(vec2(p.x+5.,p.y*.31),2.)*(.23+line+.12*sin(19.*p.x));
+       rgb+=mix(rose,blue,.5+.5*sin(time*.7+p.x))*(.28+line)*spot(vec2(p.x*.25,p.y+2.8),1.);
+       float beam=abs(fract((p.x+p.y*.46)*.43+time*.07)-.5);
+       rgb+=purple*f*.24*smoothstep(.44,.5,beam);
+       vec2 cell=fract(p*.53)-.5;
+       rgb+=vec3(.92,.48,1.)*pow(max(0.,1.-dot(cell,cell)*9.),5.)*.5*f;
+     }
+     float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453);
+     gl_FragColor=vec4(rgb+(grain-.5)*.041,${glass?'.27':'1.'});
+    }`
+  });
+ });
+}
+function glowTexture(){
+ const c=document.createElement('canvas');c.width=c.height=96;
+ const ctx=c.getContext('2d'),g=ctx.createRadialGradient(48,48,0,48,48,48);
+ [1,.54,.17,.052,0].forEach((a,i)=>g.addColorStop(i/4,'rgba(255,255,255,'+a+')'));
+ ctx.fillStyle=g;ctx.fillRect(0,0,96,96);return new T.CanvasTexture(c);
+}
+export async function start(canvas){
+ const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'low-power'});
+ renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-6,6,7,-7,.1,90);
+ const [club,master]=await Promise.all(['club','resident'].map(async name=>(await loader.loadAsync('./'+name+'.glb')).scene));
+ finish(club);finish(master,true);scene.add(club);
+ const tex=glowTexture(), lights=[];
+ function glow(obj,x,y,h,w,d,color,opacity=.52){
+   const node=new T.Sprite(new T.SpriteMaterial({map:tex,color,opacity,blending:T.AdditiveBlending,depthWrite:false}));
+   node.scale.set(w,d,1);node.position.set(x,h,-y);obj.add(node);lights.push(node);return node;
+ }
+ for(let j=-3;j<=3;j++)glow(club,j,3.48,1.64,2.97,3.45,j%2?0xb800ff:0x3d4eff,.33);
+ for(const s of [-1,1]){
+   for(let j=0;j<5;j++)glow(club,s*5.03,-.5+j,.24+j*.55,1.5,1.34,0xc300ff,.36);
+   glow(club,s*5.17,-4.79,.74,1.44,1.77,0xff8719,.52);
+ }
+ for(let j=-1;j<=3;j++)glow(club,-5.48,j,1.11,1.8,2.16,0xff8f21,.36);
+ const ring=new T.Mesh(new T.RingGeometry(.42,.458,40),new T.MeshBasicMaterial({color:0xffcaff,side:T.DoubleSide}));
+ ring.rotation.x=-Math.PI/2;scene.add(ring);
+ const aura=glow(scene,0,0,0,2,.65,0xff19f9,.52);
+ const people=new Map();
+ function person(id,kind=0){
+   const node=master.clone(),joints={};
+   node.traverse(n=>{
+     if(n.isMesh){
+       n.material=n.material.clone();n.material.uniforms.time=clock;
+       if(kind){
+        const tint=[0xffffff,0xefe7ff,0xa177c8,0xff4477,0x5a53a0,0xffdab2][kind%6];
+        if(n.name.startsWith('wind')||n.name.startsWith('base_torso'))n.material.uniforms.cloth.value.setHex(tint).convertLinearToSRGB().multiplyScalar(kind%3===0?3.1:1.36);
+        n.material.uniforms.skin.value.multiplyScalar(.72+(kind%4)*.145);
+       }
+     }else joints[n.name]=n;
+   });
+   const shadow=new T.Mesh(new T.PlaneGeometry(1.86,1.45),new T.MeshBasicMaterial({map:tex,color:0x08020d,transparent:true,depthWrite:false}));
+   shadow.rotation.x=-Math.PI/2;scene.add(shadow,node);
+   const p={node,shadow,joints,age:0,kind};people.set(id,p);return p;
+ }
+ function wardrobe(p,mask){
+   if(p.mask===mask)return;p.mask=mask;
+   p.node.traverse(n=>{
+    if(!n.isMesh)return;
+    const [group,bone]=n.name.split('_'),slot=slots.indexOf(group);
+    if(slot>=0)n.visible=!!(mask&(1<<slot));
+    if(group==='chain')n.visible=p.kind>0;
+    if(group==='base'&&bone.startsWith('leg'))n.visible=!(mask&2);
+   });
+ }
+ const extras=staff.map(([name,x,y,h],i)=>({id:'staff'+i,x,y,h,yaw:i===1?1.5:i>3?Math.PI+i*.7:0,wear:i===3?15:i%3?11:10,dance:i===0||name==='Guest',kind:i+1}));
+ let yaw=.58,tilt=.58,width=13.8,quality=1.32,frames=0,last=performance.now(),fps=0;
+ const center=new T.Vector3(0,1,0);
+ function resize(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  renderer.setSize(Math.floor(w*quality),Math.floor(h*quality),false);
+  camera.left=-width/2;camera.right=width/2;camera.top=width*h/w/2;camera.bottom=-camera.top;
+  camera.updateProjectionMatrix();
+ }
+ new ResizeObserver(resize).observe(canvas);resize();
+ function render(chars,self,dt,t){
+   clock.value=reduced?0:t;
+   const now=performance.now();frames++;
+   if(now-last>1600){
+     fps=Math.round(frames*1000/(now-last));frames=0;last=now;
+     if(fps<28&&quality>.8){quality=Math.max(.8,quality-.22);resize()}
+   }
+   const live=new Set();
+   for(const a of [...extras,...chars]){
+     live.add(a.id);
+     const p=people.get(a.id)||person(a.id,a.kind),n=p.node,j=p.joints;
+     wardrobe(p,a.wear);
+     const dest=new T.Vector3(a.x,a.h+.025,-a.y);
+     if(!p.age)n.position.copy(dest);
+     const walking=n.position.distanceTo(dest)>.025;
+     n.position.lerp(dest,1-Math.exp(-dt*(a.id===self?24:13)));
+     n.rotation.y+=Math.atan2(sin(a.yaw-n.rotation.y),cos(a.yaw-n.rotation.y))*Math.min(dt*15,1);
+     p.shadow.position.copy(n.position);p.shadow.position.y+=.024;
+     const dance=a.dance&&!reduced,phase=t*6.28+(a.kind||0)*2;
+     p.age+=dt;
+     const swing=walking?sin(t*11)*.56:dance?.21*sin(phase):0;
+     for(const [i,k] of ['L','R'].entries()){
+       const s=i?1:-1;
+       j['leg'+k].rotation.x=s*swing;
+       j['arm'+k].rotation.x=dance?-.95+sin(phase)*.55:-s*swing*.74;
+       j['arm'+k].rotation.z=s*(dance?.77+cos(phase)*.29:.073);
+     }
+     j.torso.rotation.z=dance?.135*sin(phase):0;
+     j.head.rotation.y=.1*sin(phase*.39);
+     j.head.position.y=1.62+(dance?.054*Math.abs(sin(phase)):reduced?0:.009*sin(phase*.52));
+     if(a.id===self){
+        ring.position.copy(n.position);ring.position.y+=.043;aura.position.copy(ring.position);
+        const follow=n.position.clone().multiplyScalar(.74);follow.y=n.position.y+1.09;
+        center.lerp(follow,1-Math.exp(-dt*7));
+     }
+   }
+   for(const [id,p] of people)if(!live.has(id)){
+     scene.remove(p.node,p.shadow);p.shadow.material.dispose();p.shadow.geometry.dispose();
+     p.node.traverse(n=>n.material?.dispose());people.delete(id);
+   }
+   camera.position.set(sin(yaw)*cos(tilt),sin(tilt),cos(yaw)*cos(tilt)).multiplyScalar(40).add(center);
+   camera.lookAt(center);
+   const side=sin(yaw),back=cos(yaw);
+   club.getObjectByName('west').visible=side>-.15;
+   club.getObjectByName('east').visible=side<.15;
+   club.getObjectByName('rear').visible=back>-.12;
+   const clear=back<-.15&&center.y<2;
+   for(const k of ['gallery','glass','canopy'])club.getObjectByName(k).visible=!clear;
+   renderer.render(scene,camera);
+ }
+ return {render,stats:()=>({fps,quality,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}),
+  direction:(x,y)=>[x*cos(yaw)+y*sin(yaw),x*sin(yaw)-y*cos(yaw)],
+  orbit(dx,dy){yaw+=dx*.009;tilt=T.MathUtils.clamp(tilt+dy*.004,.35,1.14)},
+  zoom(k){width=T.MathUtils.clamp(width*k,5.6,25);resize()},
+  reset(){yaw=.58;tilt=.58;width=13.8;resize()}};
+}

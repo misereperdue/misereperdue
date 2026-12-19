@@ -10,7 +10,7 @@ export class Club{
  fetch(){
    if(this.players.size+this.pending>=24)return new Response('Full',{status:503});
    const [client,ws]=Object.values(new WebSocketPair());ws.accept();this.pending++;
-   let joined=false,attempt=false,closed=false,t=0,count=0,seq=-1,lastChat=0;
+   let lastSeen=Date.now(),joined=false,attempt=false,closed=false,t=0,count=0,seq=-1,lastChat=0;
    const timeout=setTimeout(()=>ws.close(4001,'Login required'),7000);
    const leave=()=>{
      if(closed)return;closed=true;clearTimeout(timeout);
@@ -22,7 +22,7 @@ export class Club{
    ws.addEventListener('message',async({data})=>{
     try{
      if(typeof data!=='string'||data.length>2048)throw Error();
-     const now=Date.now();if(now-t>1000){t=now;count=0}if(++count>36)throw Error();
+     const now=lastSeen=Date.now();if(now-t>1000){t=now;count=0}if(++count>36)throw Error();
      const m=JSON.parse(data);
      if(!joined){
        if(attempt||m.op!=='join')throw Error();attempt=true;
@@ -40,7 +40,7 @@ export class Club{
        if(closed)return;
        for(const [other,p] of this.players)if(p.key===key){other.close(4002,'Other session');this.players.delete(other)}
        const id=crypto.randomUUID().slice(0,12);
-       const player={id,key,name,guest,body:{...spawn(),...saved},ax:0,ay:0,at:0};
+       const player={alive:()=>Date.now()-lastSeen<45000,id,key,name,guest,body:{...spawn(),...saved},ax:0,ay:0,at:0};
        this.players.set(ws,player);joined=true;this.pending--;clearTimeout(timeout);
        ws.send(JSON.stringify({op:'welcome',id,guest,at:Date.now()}));
        if(!this.timer){this.last=Date.now();this.timer=setInterval(()=>this.tick(),67)}
@@ -68,10 +68,12 @@ export class Club{
  tick(){
    const now=Date.now(),dt=Math.min(.12,(now-this.last)/1000);this.last=now;this.seq++;
    const rooms=[[],[]];
-   for(const p of this.players.values()){
+   for(const [socket,p] of this.players){
+     if(!p.alive()){socket.close(4003,"Idle");this.players.delete(socket);continue}
      if(now-p.at<310)step(p.body,p.ax,p.ay,dt);
      rooms[+p.guest].push({id:p.id,name:p.name,...p.body});
    }
+   if(!this.players.size){clearInterval(this.timer);this.timer=null}
    rooms.forEach((people,i)=>{if(people.length)this.send({op:'state',seq:this.seq,people},!!i)});
  }
 }
