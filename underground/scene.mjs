@@ -10,7 +10,7 @@ function finish(model,actor=false){
   const glass=n.name==='glass';
   n.material=new T.ShaderMaterial({
     uniforms:{time:clock,actor:{value:+actor},flooring:{value:+(n.name==='floor')},skin:{value:new T.Color(1,1,1)},cloth:{value:new T.Color(1,1,1)}},
-    side:T.DoubleSide,vertexColors:true,transparent:glass,depthWrite:!glass,
+    side:glass?T.DoubleSide:T.FrontSide,vertexColors:true,transparent:glass,depthWrite:!glass,
     vertexShader:`
     varying vec3 c,w,n,v;
     void main(){
@@ -34,7 +34,7 @@ function finish(model,actor=false){
      float bright=step(.82,max(c.r,c.b));
      if(actor>.5){
        rgb*=c.r>c.b*1.42?skin:cloth;
-       rgb+=vec3(.105,.072,.149)*max(0.,N.y)+rim*mix(blue,rose,smoothstep(-.7,.7,N.x))*.52;
+       rgb+=vec3(.145,.125,.195)*max(0.,N.y)+rim*mix(blue,rose,smoothstep(-.7,.7,N.x))*.65;
        rgb+=pow(max(0.,dot(N,normalize(vec3(-.5,.62,-.57)))),12.)*vec3(.37,.21,.51);
      }else{
        rgb+=purple*.36*spot(vec2(w.x*.45,w.z+3.9),.55);
@@ -42,12 +42,18 @@ function finish(model,actor=false){
        rgb+=rose*.125*(.5+.5*sin(w.x*2.+w.z*1.6+time))*max(N.y,0.);
        rgb+=rim*.075*purple;
      }
-     rgb=mix(rgb,c*1.13,bright*.93);
+     rgb=mix(rgb,c*1.24,bright*.93);
      if(flooring>.5 && N.y>.8){
        vec2 p=w.xz;
        float line=sin(p.x*91.+sin(p.y*31.))*.05;
        float f=spot(p+vec2(0.,1.5),.17);
-       rgb*=.69;
+       rgb*=.60;
+       float reflection=spot(vec2(p.x*.27,(p.y+2.78)*1.24),.91);
+       float stripe=pow(.5+.5*cos(p.x*23.+sin(p.y*88.)*.48),3.);
+       rgb+=reflection*stripe*mix(blue,rose,sin(p.x*4.)*.5+.5)*.47;
+       rgb+=vec3(1.,.6,.12)*spot(vec2((abs(p.x)-5.52)*2.,p.y-5.1),1.)*.44;
+       float edge=min(abs(fract(p.x)-.5),abs(fract(p.y+.5)-.5));
+       rgb+=vec3(.082,.033,.147)*step(.487,edge);
        rgb+=purple*f*(.17+.15*sin(4.*p.x+time)+.11*sin(5.*p.y));
        rgb+=vec3(1.,.47,.14)*spot(vec2(p.x+5.,p.y*.31),2.)*(.23+line+.12*sin(19.*p.x));
        rgb+=mix(rose,blue,.5+.5*sin(time*.7+p.x))*(.28+line)*spot(vec2(p.x*.25,p.y+2.8),1.);
@@ -91,6 +97,7 @@ export async function start(canvas){
  const people=new Map();
  function person(id,kind=0){
    const node=master.clone(),joints={};
+   node.scale.set(1.17,1.065,1.17);
    node.traverse(n=>{
      if(n.isMesh){
        n.material=n.material.clone();n.material.uniforms.time=clock;
@@ -101,6 +108,7 @@ export async function start(canvas){
        }
      }else joints[n.name]=n;
    });
+   joints.head.scale.setScalar(1.19);
    const shadow=new T.Mesh(new T.PlaneGeometry(1.86,1.45),new T.MeshBasicMaterial({map:tex,color:0x08020d,transparent:true,depthWrite:false}));
    shadow.rotation.x=-Math.PI/2;scene.add(shadow,node);
    const p={node,shadow,joints,age:0,kind};people.set(id,p);return p;
@@ -112,11 +120,15 @@ export async function start(canvas){
     const [group,bone]=n.name.split('_'),slot=slots.indexOf(group);
     if(slot>=0)n.visible=!!(mask&(1<<slot));
     if(group==='chain')n.visible=p.kind>0;
+    if(group==='hair')n.visible=!(mask&4);
+    if(group==='cap')n.visible=[1,4,7].includes(p.kind);
+    if(group==='shades')n.visible=[1,3,4,6,8].includes(p.kind);
+    if(group==='mane')n.visible=[3,5,8].includes(p.kind);
     if(group==='base'&&bone.startsWith('leg'))n.visible=!(mask&2);
    });
  }
  const extras=staff.map(([name,x,y,h],i)=>({id:'staff'+i,x,y,h,yaw:i===1?1.5:i>3?Math.PI+i*.7:0,wear:i===3?15:i%3?11:10,dance:i===0||name==='Guest',kind:i+1}));
- let yaw=.58,tilt=.58,width=13.8,quality=1.32,frames=0,last=performance.now(),fps=0;
+ let yaw=.64,tilt=.58,width=13.1,quality=1.32,frames=0,last=performance.now(),fps=0;
  const center=new T.Vector3(0,1,0);
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -157,7 +169,7 @@ export async function start(canvas){
      j.head.position.y=1.62+(dance?.054*Math.abs(sin(phase)):reduced?0:.009*sin(phase*.52));
      if(a.id===self){
         ring.position.copy(n.position);ring.position.y+=.043;aura.position.copy(ring.position);
-        const follow=n.position.clone().multiplyScalar(.74);follow.y=n.position.y+1.09;
+        const follow=n.position.clone().multiplyScalar(.74);follow.y=n.position.y+1.95;
         center.lerp(follow,1-Math.exp(-dt*7));
      }
    }
@@ -167,17 +179,19 @@ export async function start(canvas){
    }
    camera.position.set(sin(yaw)*cos(tilt),sin(tilt),cos(yaw)*cos(tilt)).multiplyScalar(40).add(center);
    camera.lookAt(center);
+   for(let i=0;i<7;i++)lights[i].material.opacity=reduced?.33:.28+.14*sin(t*2.8+i);
    const side=sin(yaw),back=cos(yaw);
    club.getObjectByName('west').visible=side>-.15;
    club.getObjectByName('east').visible=side<.15;
    club.getObjectByName('rear').visible=back>-.12;
-   const clear=back<-.15&&center.y<2;
-   for(const k of ['gallery','glass','canopy'])club.getObjectByName(k).visible=!clear;
+   const clear=(back<-.15&&center.y<2.75)||(side<-.55&&center.x<0&&center.y<2.75);
+   club.getObjectByName('canopy').visible=!clear&&center.z> -1.65;
+   for(const k of ['gallery','glass'])club.getObjectByName(k).visible=!clear;
    renderer.render(scene,camera);
  }
  return {render,stats:()=>({fps,quality,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}),
   direction:(x,y)=>[x*cos(yaw)+y*sin(yaw),x*sin(yaw)-y*cos(yaw)],
   orbit(dx,dy){yaw+=dx*.009;tilt=T.MathUtils.clamp(tilt+dy*.004,.35,1.14)},
   zoom(k){width=T.MathUtils.clamp(width*k,5.6,25);resize()},
-  reset(){yaw=.58;tilt=.58;width=13.8;resize()}};
+  reset(){yaw=.64;tilt=.58;width=13.1;resize()}};
 }

@@ -169,6 +169,39 @@ def club():
         for j in range(8):
             box(i*.105-2,3.59,.65+j*.104,.087,.024,.084,random.choice([ice,pink,violet]) if j<4+3*sin(i*.5) else '54275f')
     for i in range(24):box(i*.26-3,5.32,1.56,.118,.1,1.92,random.choice([pink,violet,ice,'913cb3']))
+    # Suspended stained-glass lobby lamps, gilded balcony and risers
+    part='gallery'
+    for x in (-7.45,-4.5,-1.45,1.45,4.5,7.45):
+        for h in (2.58,2.77):
+            box(x,4.318,h,2.91,.048,.027,'ffbc77')
+        for k in range(3):
+            box(x+.052*k,4.39,3.18,.021,.041,.82,'fcb574')
+    for x in (-6.81,-3.41,0,3.41,6.81):
+        box(x,6.95,4.16,.31,.24,2.78,'140f21')
+        for j in range(7):
+            box(x,6.811,3+j*.366,.22,.024,.21,cream if j%2 else gold)
+    for y in (.38,1.5,2.85,4.1):
+        box(-4.73,y,2.68,.054,1.13,.12,'ae69cc')
+    part='house'
+    for x in (-3.79,3.79):
+        box(x,4,1.32,.49,.49,2.64,'1d112f')
+        for j in range(6):
+            for u in (-.15,.15):box(x+u,3.74,.26+j*.42,.042,.034,.285,cream)
+        for z in (.12,2.53):box(x,4,z,.59,.57,.072,gold)
+    for y in (-1.54,0,1.54,3.08):
+        cyl(-5.47,y,1.25,.06,.126,'f5c476')
+        cyl(-5.47,y,1.38,.028,.053,cream)
+    for s in (-1,1):
+        for y in (-6.69,-3.06):
+            box(s*5.68,y,.23,2.19,.075,.44,'322239')
+            box(s*5.68,y,.47,2.19,.083,.027,'ed94ff')
+        for j in range(4):
+            x=s*(5.56+j*.36)
+            box(x,-6.31,.34,.327,.55,.56,'472348')
+            box(x,-6.51,.69,.327,.22,.67,'653261')
+        for j in range(5):
+            x=s*(.28+j*.61)
+            box(x,3.57,.5,.55,.025,.032,'fac5ff')
     part='canopy'
     for i in range(4):
         x=-3.15+i*2.1
@@ -182,10 +215,12 @@ def figure():
     skin='b37250';black='181824';shine='48465a';dark='0c0c16'
     part='base_head'
     lathe(0,0,[(1.57,.12,.13),(1.62,.195,.195),(1.79,.258,.224),(1.92,.236,.215),(2.02,.165,.15),(2.05,.09,.09)],skin,18)
+    part='hair_head'
     orb(0,.021,1.956,.26,.23,.14,'241622')
     for j in range(12):
         a=2*pi*j/12
         orb(.222*cos(a),.185*sin(a),1.94,.055,.062,.115,'211723',8)
+    part='base_head'
     orb(0,-.22,1.735,.031,.024,.027,'965540',8)
     rod((-.052,-.212,1.68),(.052,-.212,1.68),.011,'5a262a')
     part='base_torso'
@@ -244,6 +279,28 @@ def figure():
         for j in range(5):
             for k in range(2):cyl(x+.029*(j-2),-.242+k*.024,.143,.005,.007,dark,6)
         line([(x+s*.129,-.164,.118),(x+s*.13,-.104,.106),(x+s*.113,.018,.149),(x+s*.091,.069,.158)],.012,shine)
+    # Compact stitched check panels and tonal lace tag
+    part='wind_torso'
+    line([(.073,-.188,1.402),(.089,-.188,1.387),(.16,-.159,1.419)],.006,'9a99a0')
+    part='warm_head'
+    line([(.207,-.175,1.911),(.226,-.166,1.892),(.266,-.093,1.915)],.008,'ededec')
+    part='tech_legR'
+    line([(.105,-.17,.843),(.119,-.171,.831),(.192,-.16,.849)],.006,'77778b')
+    part='shades_head'
+    for s in (-1,1):
+        box(s*.115,-.235,1.794,.204,.05,.103,'100e1a',s*.12)
+        rod((s*.014,-.266,1.84),(s*.215,-.227,1.84),.009,'b88c63')
+        rod((s*.098,-.264,1.821),(s*.139,-.251,1.821),.006,'ccccdb')
+        rod((s*.2,-.21,1.81),(s*.26,.013,1.78),.013,ink)
+    rod((-.03,-.265,1.815),(.03,-.265,1.815),.012,gold)
+    part='mane_head'
+    for i in range(13):
+        a=-.46+4.05*i/12
+        x=.239*cos(a);y=.24*sin(a)
+        lathe(x,y,[(1.28+.092*cos(i),.03,.047,x*.38,.052),(1.54,.071,.069,x*.27,.061),(1.81,.074,.072),(1.96,.081,.077),(2.04,.054,.055,-x*.32)],'70213c' if i%2 else 'a3314e',8)
+    part='cap_head'
+    lathe(0,0,[(1.899,.3,.284),(2.037,.29,.274),(2.117,.171,.16),(2.146,.064,.055)],'3e2444',16)
+    orb(0,-.24,1.906,.262,.234,.023,'432550')
     part='chain_torso'
     for i in range(21):
         a=i*pi/20
@@ -276,6 +333,12 @@ club();venue=build();export(venue,'club')
 figure();people=build(True);export(people,'resident')
 for slot in slots:
     export([o for o in people if o.name.startswith(slot+'_') or o.type=='EMPTY'],slot)
+for label,callback in [('lounge',lambda:booth(0,0,0,1)),('bottle',lambda:bottle(0,0,0))]:
+    part=label
+    callback(); pieces=build()
+    export(pieces,label)
+    for o in pieces:o.hide_render=True;o.hide_set(True)
+export([o for o in people if o.name.startswith('chain_') or o.type=='EMPTY'],'chain')
 for o in people:
     if not o.parent:o.location.y-=2
 bpy.ops.object.camera_add(location=(4,-9,4))
