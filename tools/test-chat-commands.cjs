@@ -17,6 +17,10 @@ test('parse commands precisely and escape literal prefix',()=>{
  assert.deepEqual({...c.parse('/search artist',{ask:false})},{action:'message',text:'/search artist'});
  assert.deepEqual({...c.parse('\\/literal')},{action:'message',text:'/literal'});
  assert.deepEqual({...c.parse('>hello')},{action:'disappearing',text:'hello'});
+ const grim={ask:false,disappearing:false};
+ assert.deepEqual({...c.parse('>hello',grim)},{action:'message',text:'>hello'});
+ assert.deepEqual({...c.parse('/hello',grim)},{action:'message',text:'/hello'});
+ assert.deepEqual({...c.parse('+song',grim)},{action:'music',text:'song'});
 });
 test('use the exact authenticated lane and preserve retry identity',async()=>{
  for(const [lane,endpoint] of Object.entries(laneRoute)){

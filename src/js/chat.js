@@ -2796,7 +2796,7 @@
       commandExpiryCue=commandHint.querySelector('[data-cue-kind="expiry"]'),
       commandGrimCue=commandHint.querySelector('[data-cue-kind="grim"]'),
       commandAnnouncement=commandHint.querySelector(".chat-command-announcement");
-    let commandKeyboard=false, commandPending=null;
+    let commandKeyboard=false, commandPending=null, musicAttempt=null;
     function commandLane(){
       if(composerLane==="globe"||composerLane==="grim")return composerLane;
       if(!composerLane?.startsWith("dm:"))return "";
@@ -2808,7 +2808,8 @@
       // Let the visible cue finish fading with the pill when the keyboard closes.
       if(commandHint.hidden)return;
       let mode="";
-      const action=window.MPChatCommands?.parse(a.value)?.action;
+      const inGrim=composerLane==="grim";
+      const action=window.MPChatCommands?.parse(a.value,{ask:!inGrim,disappearing:!inGrim})?.action;
       if(action==="music")mode="music";
       else if(composerLane!=="grim"){
         if(action==="disappearing")mode="expiry";
@@ -3043,28 +3044,43 @@
       switchComposerLane();
       const draft=a.value, commands=window.MPChatCommands;
       const isGrim=!!window.MPDM?.isGrim?.(), allowAsk=!isGrim&&!composerLane.startsWith("whisper:");
-      const command=commands?.parse(draft,{ask:allowAsk});
+      const command=commands?.parse(draft,{ask:allowAsk,disappearing:!isGrim});
       // Never fall through to plain chat while the command module is missing.
-      if(!command&&(/^\s*[>+]/.test(draft)||(allowAsk&&/^\s*\//.test(draft)))){y("Chat commands are unavailable right now.");return;}
+      if(!command&&(/^\s*\+/.test(draft)||(!isGrim&&/^\s*>/.test(draft))||(allowAsk&&/^\s*\//.test(draft)))){y("Chat commands are unavailable right now.");return;}
       const e=(window.MPChatEmoji?.encode(command?.text??draft) ?? command?.text ?? draft).trim();
       if(command?.action==="music"){
-        if(!commandLane()){y("Music isn’t available in this chat.");return;}
+        const query=command.text, target=mpShareTarget(true);
+        if(!commandLane()||!target){y("Music isn’t available in this chat.");return;}
+        if(!query){y("Type a song after +.");return;}
         if(H.length||mpReplyDraft){y("Remove attachments or the reply before sharing music.");return;}
-        const row=kbRow();
-        let menu=row?.querySelector(".chat-plus-menu.is-in");
-        if(menu?.classList.contains("chat-pbig-music")){
-          const input=menu.querySelector(".chat-music-q");
-          if(input){input.value=command.text;input.dispatchEvent(new Event("input"));}
-          return;
-        }
-        if(menu?.classList.contains("chat-pbig")){menu._close?.();menu=null;}
-        if(!menu){row?.querySelector(".chat-plus")?.click();menu=row?.querySelector(".chat-plus-menu.is-in");}
-        const music=menu?.querySelector('[data-act="music"]');
-        if(!music||(!isGrim&&music.disabled)){y("Couldn’t open the music picker.");return;}
-        menu._mpCommandQuery=command.text;
-        if(isGrim)mpMorph(menu,"music",menu._close);
-        else music.click();
-        a.value="";grow();
+        const given=mpMusicRef(query);
+        if(!given&&query.length>160){y("Shorten the song and artist name.");return;}
+        if(musicAttempt?.pending)return;
+        const generation=composerEpoch, lane=composerLane;
+        const live=()=>a.isConnected&&composerVisible()&&composerEpoch===generation&&composerLane===lane&&d===target.token;
+        const key=JSON.stringify([generation,lane,query]);
+        const attempt=musicAttempt?.key===key ? musicAttempt : {key,cid:crypto.randomUUID(),ref:null,pending:false};
+        musicAttempt=attempt;attempt.pending=true;
+        Promise.resolve().then(async ()=>{
+          if(!attempt.ref){
+            if(given)attempt.ref=given;
+            else {
+              const tracks=await mpMusicSearch(query,AbortSignal.timeout(7000));
+              if(!live()||a.value!==draft)return;
+              const track=tracks.find(item=>mpMusicRef(item.trackViewUrl));
+              if(!track){y("No Apple Music match. Try the song and artist.");return;}
+              const ref=mpMusicRef(track.trackViewUrl);
+              mpMusicRemember(ref,mpNPOut(track));
+              attempt.ref=ref;
+            }
+          }
+          if(!live()||a.value!==draft)return;
+          const sent=await mpSendPickedShare(target,attempt.ref.url,attempt.cid);
+          if(sent===false)return;
+          if(musicAttempt===attempt)musicAttempt=null;
+          if(live()&&a.value===draft){window.MPChatEmoji?.close();a.value="";grow();}
+        }).catch(()=>{if(live()&&a.value===draft)y("Couldn’t send the Apple Music card. Try again.");})
+          .finally(()=>{attempt.pending=false;});
         return;
       }
       if(command?.action==="askGrim"){
@@ -3089,10 +3105,6 @@
         const threadId=startedLane.startsWith("dm:")?startedLane.slice(3):null;
         const canSend=()=>a.isConnected&&composerVisible()&&composerEpoch===generation&&d===token;
         const clear=()=>{if(canSend()&&a.value===draft){window.MPChatEmoji?.close();a.value="";grow();}};
-        if(isGrim){
-          window.MPGrimDM.send(a,clear,()=>{}, {message:e,timed:true,api:commandApi,canSend});
-          return;
-        }
         const pending={};
         commandPending=pending;
         commands.send({lane,id:threadId,text:e,token,api:commandApi,canSend}).then(row=>{
@@ -4046,10 +4058,11 @@
             '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="music">' + plusJig("music-note-2", mpMusicMenuIcon()) + '<span>Music</span></button>' +
             '<button type="button" role="menuitem" class="chat-pmenu-row" data-act="gif">' + plusJig("emoji-laugh", '<svg ' + ico.replace('0 0 24 24', '-9.6 -9.6 43.2 43.2') + '><path d="M6.66667 19.5H8V21C8 21.5523 7.55228 22 7 22H5C4.44772 22 4 21.5523 4 21V17C4 16.4477 4.44772 16 5 16H7C7.55228 16 8 16.4477 8 17M11 16H12.5M12.5 16H14M12.5 16V22M11 22H12.5M12.5 22H14M20 16H18C17.4477 16 17 16.4477 17 17V19M17 19V22M17 19H19.5"/><path d="M20 13V10.6569C20 9.83935 20 9.4306 19.8478 9.06306C19.6955 8.69552 19.4065 8.40649 18.8284 7.82843L14.0919 3.09188C13.593 2.593 13.3436 2.34355 13.0345 2.19575C12.9702 2.165 12.9044 2.13772 12.8372 2.11401C12.5141 2 12.1614 2 11.4558 2C8.21082 2 6.58831 2 5.48933 2.88607C5.26731 3.06508 5.06508 3.26731 4.88607 3.48933C4 4.58831 4 6.21082 4 9.45584V13M13 2.5V3C13 5.82843 13 7.24264 13.8787 8.12132C14.7574 9 16.1716 9 19 9H19.5"/></svg>') + '<span>GIFs</span></button>' +
             '<div class="chat-pmenu-sep" role="separator"></div><button type="button" role="menuitem" class="chat-pmenu-row chat-misery-fm" aria-label="misery fm"><span class="chat-misery-fm-logo" role="img" aria-label="misery fm"></span><em' + (window.MPFM && MPFM.isLive() ? ' class="chat-fm-pill">LIVE' : ">") + "</em></button>";
-          // Use the normal launcher and composer geometry in Grim. Do not attach
-          // share or picker handlers here: the Grim endpoint accepts text only.
-          if (window.MPDM?.isGrim?.()) {
-            m.querySelectorAll("button").forEach(function (item) { item.disabled = true; });
+          // Keep private media disabled until Grim has an authenticated
+          // attachment route. Music and station playback use normal controls.
+          const grimMenu=window.MPDM?.isGrim?.();
+          if (grimMenu) {
+            m.querySelectorAll('[data-act="media"],[data-act="gif"]').forEach(function (item) { item.disabled = true; });
             var emoji = document.createElement("button");
             emoji.type = "button"; emoji.className = "chat-pmenu-row";
             emoji.setAttribute("role", "menuitem"); emoji.dataset.act = "grim-emoji";
@@ -4063,16 +4076,15 @@
             });
             var caption = document.createElement("p");
             caption.id = "grim-plus-description"; caption.className = "grim-plus-note";
-            caption.textContent = "Grim can only read text.";
+            caption.textContent = "Photo, video and GIF sharing aren’t available in this chat yet.";
             m.setAttribute("aria-describedby", caption.id);
             m.prepend(emoji); m.append(caption);
-            return;
           }
-          m.querySelector('[data-act="media"]').addEventListener("click", function () { close(); openChatPicker("image/*,video/*"); });
+          if(!grimMenu)m.querySelector('[data-act="media"]').addEventListener("click", function () { close(); openChatPicker("image/*,video/*"); });
           /* no Globe row in the + menu any more (per dc, Dec 3); Discuss on a Globe post still attaches it */
           m.querySelector('[data-act="music"]').addEventListener("click", function (e) { e.stopPropagation(); mpMorph(m, "music", close); });
-          m.querySelector('[data-act="gif"]').addEventListener("click", function (e) { e.stopPropagation(); mpMorph(m, "gif", close); });
-          m.querySelector('[data-act="gif"]').addEventListener("pointerdown", function () { mpGifKey(); }, { passive: !0 });
+          if(!grimMenu)m.querySelector('[data-act="gif"]').addEventListener("click", function (e) { e.stopPropagation(); mpMorph(m, "gif", close); });
+          if(!grimMenu)m.querySelector('[data-act="gif"]').addEventListener("pointerdown", function () { mpGifKey(); }, { passive: !0 });
           m.querySelector('.chat-misery-fm').addEventListener('click', function (event) { event.stopPropagation(); if (window.MPFM && MPFM.mount) mpMorph(m, "fm", close); else { close(); window.MPFM && MPFM.open(); } });
             ["music","globe"].forEach(function (k) {
               var b = m.querySelector('[data-act="' + k + '"]');
@@ -11588,6 +11600,9 @@
     }),
     (window.MPChat.grimSelfAvatar = function () { return s?.username ? J(s.username,s.avatar,"sm",X()) : null; }),
     (window.MPChat.grimRelativeTime = mpRelTime),
+    (window.MPChat.renderSharedSong = function(bubble, text, username, row) {
+      if (mpMusicRef(text)) mpNowListening(bubble,text,username,row);
+    }),
     (window.MPChat.wsSend = function (o) { try { if (p && 1 === p.readyState) { p.send(JSON.stringify(o)); return !0; } } catch (e) {} return !1; }),
     (window.MPChat.closeMsgPopup = Ve),
     (window.MPChat.setPaused = st),

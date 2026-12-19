@@ -7,10 +7,10 @@
   function make(){
     const retries=new Map();
     let state=null, askState=null;
-    function parse(raw,{ask=true}={}){
+    function parse(raw,{ask=true,disappearing=true}={}){
       const text=String(raw??'').trim();
       if(/^\\[+>/]/.test(text))return {action:'message',text:text.slice(1)};
-      if(text[0]==='>')return {action:'disappearing',text:text.slice(1).trim()};
+      if(disappearing&&text[0]==='>')return {action:'disappearing',text:text.slice(1).trim()};
       if(text[0]==='+')return {action:'music',text:text.slice(1).trim()};
       if(ask&&text[0]==='/')return {action:'askGrim',text:text.slice(1).trim()};
       return {action:'message',text};
