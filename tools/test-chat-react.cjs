@@ -5,8 +5,13 @@ const T={'.html':'text/html','.css':'text/css','.js':'application/javascript','.
 const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:true},other={username:'other',points:12,member:true};
 (async()=>{const webkit=process.env.MP_ENGINE==='webkit';const browser=webkit ? await pw.webkit.launch() : await pw.chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  const c=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true,isMobile:true,colorScheme:process.env.MP_THEME||'light',serviceWorkers:'block'});const errors=[],reacts=[],deletes=[];
- await c.addInitScript(()=>{localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};});
- await c.routeWebSocket(/api\.misereperdue\.com/,s=>{setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there',reactions:{tester:'♥️'},ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{chatReply:1}})),40);});
+ await c.addInitScript(()=>{localStorage.setItem('chat_token','test-only');sessionStorage.setItem('rc_later','1');window.__shared=[];window.__copied=[];
+ Object.defineProperty(navigator,'clipboard',{value:{writeText(text){
+   if(window.__denyCopy)return Promise.reject(new Error('Permission denied'));
+   if(navigator.userActivation&&!navigator.userActivation.isActive)return Promise.reject(new Error('Not a user gesture'));
+   window.__copied.push(text);return Promise.resolve();
+ }}});navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve();};});
+ await c.routeWebSocket(/api\.misereperdue\.com/,s=>{setTimeout(()=>s.send(JSON.stringify({t:'hello',you:me,messages:[{id:'m1',user:'other',text:'hello there\n<b>& 🧊',reactions:{tester:'♥️'},ts:Date.now()-5000},{id:'m2',user:'tester',text:'mine',ts:Date.now()-2000}],online:1,caps:{chatReply:1}})),40);});
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/delete')deletes.push(r.request().postDataJSON());if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
   if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
@@ -35,15 +40,31 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
  await p.waitForTimeout(650);assert.equal(await actions.count(),0,'holding is no longer an action');
  await touch('touchEnd',b.x+25,b.y+b.height/2);
  await swipe(bub,-8,55);assert.equal(await actions.count(),0,'vertical movement does not reveal actions');
- await swipe(bub,-60);await actions.waitFor({timeout:4000});
+ await swipe(bub,60);await actions.waitFor({timeout:4000});
  assert.equal(await actions.getByRole('button',{name:'Reply',exact:true}).count(),1);
  assert.equal(await actions.getByRole('button',{name:'Delete message'}).count(),0,'non-author cannot delete a peer');
+ const copy=actions.getByRole('button',{name:'Copy',exact:true});
+ await copy.tap({timeout:3000});
+ await actions.waitFor({state:'detached'});
+ assert.deepEqual(await p.evaluate(()=>window.__copied),['hello there\n<b>& 🧊']);
+ await swipe(bub,60);await actions.waitFor();
  await actions.getByRole('button',{name:'Reply',exact:true}).tap();
  await p.locator('.chat-reply-tray:not([hidden])').waitFor();
  await p.getByRole('button',{name:'Cancel reply'}).tap();
  await p.locator('#chat textarea').blur();
  await swipe(mine,-65);await actions.getByRole('button',{name:'Delete message'}).waitFor();
  await p.screenshot({path:path.join(OUT,'swipe-actions.png')});
+ await p.evaluate(()=>{window.__denyCopy=true;});
+ await copy.tap();
+ await p.getByText('Couldn’t copy message', {exact:true}).waitFor();
+ assert.equal(await actions.count(),1,'denied clipboard leaves the actions open');
+ await p.evaluate(()=>{window.__denyCopy=false;});
+ await copy.tap();await actions.waitFor({state:'detached'});
+ assert.deepEqual(await p.evaluate(()=>window.__copied),['hello there\n<b>& 🧊','mine']);
+ await p.waitForFunction(()=>!document.querySelector('[data-id="m2"] .chat-action-surface'));
+ await mine.locator('..').evaluate(node=>node.closest('.chat-msg').focus());
+ await p.keyboard.press('Shift+F10');
+ await actions.getByRole('button',{name:'Delete message'}).waitFor();
  await p.keyboard.press('Escape');await actions.waitFor({state:'detached'});
  await mine.locator('..').evaluate(node=>node.closest('.chat-msg').focus());
  await p.keyboard.press('Shift+F10');

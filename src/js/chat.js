@@ -2633,17 +2633,27 @@
     },260);
     if(focus&&active.row.isConnected&&!mpChatTyping())active.row.focus({preventScroll:true});
   }
-  function mpMessageActionOptions(row) {
-    if(row?.dataset.dm==="grim:assistant")return window.MPGrimDM?.getActions?.(row.dataset.id)||null;
-    const id=row?.dataset.id, message=id&&De[id], threadId=message?.threadId||row?.dataset.dm;
-    if(!message||!s||/^opt-/.test(id)||message.deleted)return null;
+  function mpMessageActionOptions(row,bubble) {
+    const id=row?.dataset.id;
+    if(!id||!s||/^opt-/.test(id))return null;
+    const hasText=bubble?.classList.contains("chat-link-only")||bubble?.querySelector(".chat-text");
+    if(row.dataset.dm==="grim:assistant"){
+      const grim=window.MPGrimDM;
+      const options=grim?.getActions?.(id);
+      const text=hasText?grim?.getReplyTarget?.(id)?.text:null;
+      const copyText=typeof text==="string"&&text.trim()?text:null;
+      return copyText?{id,...options,copyText}:options||null;
+    }
+    const message=De[id],threadId=message?.threadId||row.dataset.dm;
+    if(!message||message.deleted)return null;
     const privateMessage=message.private||message.to||row.classList.contains("chat-private");
     const mayDelete=()=>!!s&&(pwKey(message.user||row.dataset.user)===pwKey(s.username)||!!s.owner&&!threadId&&!privateMessage);
     const canReply=mpChatReplyEnabled&&!privateMessage&&message.expiresAt==null;
-    return canReply||mayDelete()?{id,threadId,mayDelete,canReply}:null;
+    const copyText=message.expiresAt==null&&hasText&&typeof message.text==="string"&&message.text.trim()?message.text:null;
+    return canReply||copyText||mayDelete()?{id,threadId,mayDelete,canReply,copyText}:null;
   }
   function mpOpenMessageActions(row,bubble,keyboard,tracking) {
-    const options=mpMessageActionOptions(row);
+    const options=mpMessageActionOptions(row,bubble);
     if(!options)return false;
     mpCloseMessageActions();
     const mine=row.classList.contains("mine");
@@ -2662,7 +2672,18 @@
       mpCloseMessageActions();
       document.dispatchEvent(new CustomEvent("mp-chat-compose-reply",{detail:{id:options.id,focus:event.isTrusted}}));
     });
-    if(options.mayDelete())button("Delete message",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg>',event=>{
+    if(options.copyText)button("Copy",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 6V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H6"/></svg>',async ()=>{
+      if(mpMessageActions?.rail!==rail||!row.isConnected)return;
+      const text=mpMessageActionOptions(row,bubble)?.copyText;
+      if(!text)return;
+      try{
+        // Safari requires writeText to start in the tap, before any await.
+        await navigator.clipboard.writeText(text);
+        if(mpMessageActions?.rail===rail)mpCloseMessageActions(true);
+        mpToast("Copied");
+      }catch(_){mpToast("Couldn’t copy message");}
+    });
+    if(options.mayDelete?.())button("Delete message",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg>',event=>{
       const control=event.currentTarget;
       if(control.disabled||!options.mayDelete())return;
       control.disabled=true;
@@ -2718,7 +2739,7 @@
       mpActionDrag=null;
       const bubble=hit(e), t=e.touches[0], row=bubble?.closest(".chat-msg[data-id]");
       if(!row||e.touches.length!==1||t.clientX<26||innerWidth-t.clientX<26||
-         e.target.closest("a,button,.chat-embed,.chat-inline-media,video")||row.classList.contains("chat-photo-stacked")||!mpMessageActionOptions(row))return;
+         e.target.closest("a,button,.chat-embed,.chat-inline-media,video")||row.classList.contains("chat-photo-stacked")||!mpMessageActionOptions(row,bubble))return;
       mpActionDrag={row,bubble,x:t.clientX,y:t.clientY,direction:row.classList.contains("mine")?-1:1,armed:false};
     },{passive:true,capture:true});
     document.addEventListener("touchmove",e=>{
