@@ -36,24 +36,38 @@ const me={username:'tester',points:4,hasRecovery:true,hasPassword:true,member:tr
   await touch('touchEnd',x+dx,y+dy);
  }
  assert.equal(await p.locator('.chat-react-badge').count(),0,'old reactions never render');
- const b=await bub.boundingBox();await touch('touchStart',b.x+25,b.y+b.height/2);
- await p.waitForTimeout(650);assert.equal(await actions.count(),0,'holding is no longer an action');
- await touch('touchEnd',b.x+25,b.y+b.height/2);
- await swipe(bub,-8,55);assert.equal(await actions.count(),0,'vertical movement does not reveal actions');
- await swipe(bub,60);await actions.waitFor({timeout:4000});
- assert.equal(await actions.getByRole('button',{name:'Reply',exact:true}).count(),1);
- assert.equal(await actions.getByRole('button',{name:'Delete message'}).count(),0,'non-author cannot delete a peer');
+ async function hold(node){
+  const b=await node.boundingBox(),x=b.x+b.width*.55,y=b.y+b.height/2;
+  await touch('touchStart',x,y);
+  await p.waitForTimeout(550);
+  await touch('touchEnd',x,y);
+ }
  const copy=actions.getByRole('button',{name:'Copy',exact:true});
- await copy.tap({timeout:3000});
+ const initial=await bub.boundingBox();
+ await hold(bub);
+ await copy.tap({timeout:3000,trial:true});
+ assert.equal(await actions.getByRole('button').count(),1,'hold only offers Copy');
+ assert.equal((await bub.boundingBox()).x,initial.x,'hold does not slide the bubble');
+ await copy.tap();
  await actions.waitFor({state:'detached'});
  assert.deepEqual(await p.evaluate(()=>window.__copied),['hello there\n<b>& 🧊']);
- await swipe(bub,60);await actions.waitFor();
+ await swipe(bub,-8,55);
+ await p.waitForTimeout(520);
+ assert.equal(await actions.count(),0,'vertical movement does not reveal actions');
+ await swipe(bub,60);await actions.waitFor({timeout:4000});
+ assert.equal(await copy.count(),0,'swiping no longer offers Copy');
+ assert.equal(await actions.getByRole('button',{name:'Delete message'}).count(),0,'non-author cannot delete a peer');
  await actions.getByRole('button',{name:'Reply',exact:true}).tap();
  await p.locator('.chat-reply-tray:not([hidden])').waitFor();
  await p.getByRole('button',{name:'Cancel reply'}).tap();
  await p.locator('#chat textarea').blur();
  await swipe(mine,-65);await actions.getByRole('button',{name:'Delete message'}).waitFor();
- await p.screenshot({path:path.join(OUT,'swipe-actions.png')});
+ assert.equal(await copy.count(),0);
+ await p.keyboard.press('Escape');
+ await actions.waitFor({state:'detached'});
+ await hold(mine);
+ await copy.waitFor();
+ await p.screenshot({path:path.join(OUT,'hold-copy.png')});
  await p.evaluate(()=>{window.__denyCopy=true;});
  await copy.tap();
  await p.getByText('Couldn’t copy message', {exact:true}).waitFor();
