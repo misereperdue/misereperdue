@@ -3031,6 +3031,16 @@ Array.prototype.slice.call(r.attributes).forEach(function (e) {
                 var o = function (e) {
                   if (e && e.title) {
                     var r = (t.textContent || "").trim();
+                    var kind = e.kind === "social" || e.kind === "music" ? e.kind : "";
+                    var provider = typeof e.provider === "string" ? e.provider.trim().slice(0,60) : "";
+                    var title = typeof e.title === "string" ? e.title.trim().slice(0,160) : "";
+                    var desc = typeof e.desc === "string" ? e.desc.trim().slice(0,220) : "";
+                    var author = kind === "social" && typeof e.author === "string" ? e.author.trim().slice(0,80) : "";
+                    var same = function(x,y){return x.toLowerCase() === y.toLowerCase();};
+                    if (same(desc,title) || (author && same(desc,author))) desc = "";
+                    if (author && (!title || same(title,provider))) title = author;
+                    if (author && (same(author,title) || same(author,provider))) author = "";
+                    if (!title) { a.remove(); return; }
                     if (/^https?:\/\//i.test(r))
                       ((t.style.display = "none"),
                         (d = t.closest("p")) &&
@@ -3038,33 +3048,49 @@ Array.prototype.slice.call(r.attributes).forEach(function (e) {
                           (d.style.display = "none"));
                     var o = document.createElement("a");
                     o.className = "forum-linkcard";
-                    var i = e.url || n;
+                    if (kind) o.dataset.embedKind = kind;
+                    var i = n, art;
+                    try { art = typeof e.thumb === "string" && /^https:\/\//i.test(e.thumb) && new URL(e.thumb); } catch (_) {}
                     if (/^https?:\/\//i.test(i)) {
                       if (
                         ((o.href = i),
                         (o.target = "_blank"),
                         (o.rel = "noopener noreferrer"),
-                        e.thumb && /^https?:\/\//i.test(e.thumb))
+                        art && !art.username && !art.password && (
+                          art.origin === "https://api.misereperdue.com" && !art.search && !art.hash &&
+                          /^\/api\/(?:preview-art\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|media\/[A-Za-z0-9]+)$/.test(art.pathname) ||
+                          art.origin === location.origin && /^\/img\//.test(art.pathname) ||
+                          !art.search && !art.hash &&
+                          (art.origin === "https://i.ytimg.com" && /^\/vi\/[A-Za-z0-9_-]{11}\/(?:mqdefault|hqdefault|sddefault|maxresdefault|default)\.jpg$/.test(art.pathname) ||
+                           art.origin === "https://i.scdn.co" && /^\/image\/[a-f0-9]{40}$/.test(art.pathname))))
                       ) {
                         var l = document.createElement("img");
-                        ((l.src = e.thumb),
-                          (l.loading = "lazy"),
-                          (l.alt = ""),
-                          (l.referrerPolicy = "no-referrer"),
-                          o.appendChild(l));
+                        o.classList.add("has-preview-art");
+                        l.loading = "lazy"; l.decoding = "async"; l.alt = ""; l.referrerPolicy = "no-referrer";
+                        l.onerror = function () { l.remove(); o.classList.remove("has-preview-art"); };
+                        l.src = art.href;
+                        o.appendChild(l);
                       }
                       var s = document.createElement("span");
                       s.className = "forum-linkcard-tx";
                       var d,
                         c = document.createElement("span");
                       ((c.className = "forum-linkcard-t"),
-                        (c.textContent = e.title),
-                        ((d = document.createElement("span")).className = "forum-linkcard-p"),
-                        (d.textContent = e.provider || ""),
-                        s.appendChild(c),
-                        s.appendChild(d),
-                        o.appendChild(s),
-                        a.replaceWith(o));
+                        (c.textContent = title));
+                      s.appendChild(c);
+                      if (author || desc) {
+                        var detail = document.createElement("span");
+                        detail.className = "forum-linkcard-desc";
+                        detail.textContent = author && desc ? author + " · " + desc : author || desc;
+                        s.appendChild(detail);
+                      }
+                      d = document.createElement("span");
+                      d.className = "forum-linkcard-p";
+                      var date = kind === "social" && typeof e.publishedAt === "string" ? e.publishedAt.trim().slice(0,45).replace(/^(\d{4}-\d{2}-\d{2})T.*$/, "$1") : "";
+                      d.textContent = (provider || new URL(n).hostname.replace(/^www\./i, "")) + (date ? " · " + date : "");
+                      s.appendChild(d);
+                      o.appendChild(s);
+                      a.replaceWith(o);
                     } else a.remove();
                   } else a.remove();
                 };
