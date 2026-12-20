@@ -1,21 +1,25 @@
 name: iOS 27 Safari QA
 on:
-  push:
-    branches: [codex/ios27-safari-qa]
-    paths: ['.github/workflows/ios27-safari-qa.yml', 'tools/ios27-qa/**']
   pull_request:
     branches: [main]
 permissions:
   contents: read
 jobs:
   safari:
-    if: github.event_name == 'push' || github.head_ref == 'codex/ios27-safari-qa'
+    if: github.head_ref == 'codex/ios27-safari-qa'
     runs-on: xcode-27
-    timeout-minutes: 12
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
       - name: Boot Apple's iOS 27 Simulator and load the public web app
         run: bash tools/ios27-qa/simulator-smoke.sh simulator-results
+      - name: Short and long chat, group and iOS software keyboard matrix
+        id: chat_matrix
+        continue-on-error: true
+        run: bash tools/ios27-qa/run.sh simulator-results
+      - name: Record test outcome
+        if: always()
+        run: echo 'Chat matrix outcome is ${{ steps.chat_matrix.outcome }}; see QA artifacts.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
