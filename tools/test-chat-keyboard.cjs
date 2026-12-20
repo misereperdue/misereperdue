@@ -55,7 +55,7 @@ if(whileTyping){
  const toolbar=p.getByRole('group',{name:'Message actions'});
  await bubble.evaluate(el=>{
   const r=el.getBoundingClientRect(),x=r.left+r.width*.8,y=r.top+r.height/2;
-  for(const [phase,dx] of [['touchstart',0],['touchmove',-20],['touchmove',-60],['touchend',-60]]){
+  for(const [phase,dx] of [['touchstart',0],['touchmove',20],['touchmove',60],['touchend',60]]){
    const point={identifier:1,clientX:x+dx,clientY:y},event=new Event(phase,{bubbles:true,cancelable:true});
    Object.defineProperties(event,{touches:{value:phase==='touchend'?[]:[point]},changedTouches:{value:[point]}});
    el.dispatchEvent(event);

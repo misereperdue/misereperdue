@@ -2767,7 +2767,7 @@
       const d=mpActionDrag,t=e.touches[0];
       if(!d||e.touches.length!==1){cancelHold();if(d?.armed||d?.held)mpCloseMessageActions();mpActionDrag=null;return;}
       const dx=t.clientX-d.x,dy=t.clientY-d.y,pull=dx*d.direction;
-      if(Math.hypot(dx,dy)>8){
+      if(Math.hypot(dx,dy)>=8){
         cancelHold();
         if(d.held){mpCloseMessageActions();mpActionDrag=null;return;}
       }
