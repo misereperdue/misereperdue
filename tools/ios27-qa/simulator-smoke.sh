@@ -24,15 +24,7 @@ print(d["name"],rt)
 PY
 )
 device="${device_info%%$'\n'*}"
-printf '%s\n' "${device_info#*
-trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true' EXIT
-xcrun simctl boot "$device"
-xcrun simctl bootstatus "$device" -b
-xcrun simctl openurl "$device" 'https://misereperdue.com/'
-sleep 8
-xcrun simctl io "$device" screenshot "$out/safari-shop.png"
-test -s "$out/safari-shop.png"
-\n'}" | tee "$out/device.txt"
+printf '%s\n' "${device_info#*$'\n'}" | tee "$out/device.txt"
 printf '%s\n' "$device" > "$out/udid.txt"
 sed -E 's/.*iOS-([0-9]+)-([0-9]+).*/\1.\2/' "$out/device.txt" > "$out/os-version.txt"
 trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true' EXIT
