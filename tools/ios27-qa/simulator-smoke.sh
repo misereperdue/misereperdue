@@ -32,3 +32,5 @@ xcrun simctl openurl "$device" 'https://misereperdue.com/'
 sleep 8
 xcrun simctl io "$device" screenshot "$out/safari-shop.png"
 test -s "$out/safari-shop.png"
+
+# Isolated Safari test run (no production write).
