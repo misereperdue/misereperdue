@@ -21,14 +21,24 @@
   var onlineB = q(".nv-online"), bagCount = q(".nv-count");
   var scrim = document.getElementById("mpd-scrim");
   if (window.MPMountNavArt) window.MPMountNavArt(dock);
-  dock.addEventListener("click", function (event) {
-    var trigger = event.target.closest && event.target.closest(".nv-tab,.nv-home,.nv-bell");
-    if (!trigger || RM.matches) return;
-    clearTimeout(trigger._mpMiniEnd);
-    trigger.classList.add("mp-mini-react");
-    trigger._mpMiniEnd = setTimeout(function () { trigger.classList.remove("mp-mini-react"); }, 1100);
-  }, true);
-
+  function playMiniature(button) {
+    if (!button || RM.matches) return;
+    clearTimeout(button._mpMiniEnd);
+    var run = (button._mpMiniRun || 0) + 1;
+    button._mpMiniRun = run;
+    function start() {
+      if (button._mpMiniRun !== run || RM.matches || !button.isConnected) return;
+      button.classList.add("mp-mini-react");
+      button._mpMiniEnd = setTimeout(function () { button.classList.remove("mp-mini-react"); }, 1020);
+    }
+    if (button.classList.contains("mp-mini-react")) {
+      button.classList.remove("mp-mini-react");
+      requestAnimationFrame(function () { requestAnimationFrame(start); });
+    } else start();
+  }
+  dock.addEventListener("mp-mini-activate", function (event) {
+    if (event.target === bell) playMiniature(bell);
+  });
   var STATUS = { online: "Online", idle: "Idle", dnd: "Do Not Disturb", invisible: "Invisible" };
   /* The pill keeps the shape the user last left it in (tabs / fm / you), across pages and reloads. No per-page rules. */
   var PREF_KEY = "mp-dock-state", pref = "tabs";
@@ -189,6 +199,7 @@
       });
     }
     if (cancel || !t) { if (from) seat(from); return; }
+    playMiniature(t);
     if (!go(t.getAttribute("data-view")) && d.moved) seat(from);
   }
   el.tabs.addEventListener("pointerup", function (e) { endPress(e, false); });
@@ -455,12 +466,13 @@
   /* ---------- taps ---------- */
   tabBtns.forEach(function (b) {
     b.addEventListener("click", function (e) {
-      if (Date.now() < swallowClick) return;
+      if (Date.now() < swallowClick && e.detail !== 0) return;
+      playMiniature(b);
       go(b.getAttribute("data-view"));
     });
   });
   el.back.addEventListener("click", function () { var b = contentBack(); b && b.click(); });
-  el.home.addEventListener("click", function () { setState("tabs"); });
+  el.home.addEventListener("click", function () { setState("tabs"); playMiniature(q(".nv-tab.on")); });
   /* fm bar (per dc, Dec 4): when live, a tap plays / pauses the station for you (the round button on the right shows
      which), a tap on the album art opens misery fm, and holding the bar brings up the reaction picker. */
   var fmPP = document.createElement("span");
