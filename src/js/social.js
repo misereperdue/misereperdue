@@ -118,6 +118,7 @@ window.MPFollowSwap=function(btn,on,instant){
     if(!gesture)return;
     cancelHold();if(gesture.moved)springBack(gesture.bell);gesture=null;
   }
+  function dockNoticeTap(bell){if(bell.id==='mp-dock-bell')bell.dispatchEvent(new Event('mp-mini-activate',{bubbles:true}));}
   function end(point){
     var state=gesture;if(!state)return;
     if(point)move(point);
@@ -133,7 +134,7 @@ window.MPFollowSwap=function(btn,on,instant){
       }
     }else if(state.kind==='touch'){
       suppressStack=Date.now()+650;
-      closePicker();openSelected();
+      dockNoticeTap(state.bell);closePicker();openSelected();
     }
   }
   function changed(list,id){return Array.from(list||[]).find(function(t){return t.identifier===id;});}
@@ -172,10 +173,10 @@ window.MPFollowSwap=function(btn,on,instant){
     if(gesture&&gesture.kind==='pointer'&&gesture.id===e.pointerId)clearGesture();
   },true);
   document.addEventListener('click',function(e){
-    if(!bellAt(e.target))return;
+    var bell=bellAt(e.target);if(!bell)return;
     e.preventDefault();e.stopImmediatePropagation();
     if(Date.now()<suppressStack){suppressStack=0;return;}
-    closePicker();openSelected();
+    dockNoticeTap(bell);closePicker();openSelected();
   },true);
   document.addEventListener('contextmenu',function(e){var bell=e.target.closest&&e.target.closest('[data-social-stack]');if(bell)e.preventDefault();});
   document.addEventListener('keydown',function(e){var bell=e.target.closest&&e.target.closest('[data-social-stack]');if(bell&&e.key==='ArrowDown'){e.preventDefault();showPicker(bell,true);}else if(picker&&e.key==='Escape'){e.preventDefault();e.stopPropagation();closePicker(true);}else if(picker&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();var choices=[].slice.call(picker.root.children),i=choices.indexOf(document.activeElement);choices[(i+(e.key==='ArrowDown'?1:choices.length-1))%choices.length].focus();}},true);
