@@ -7583,12 +7583,128 @@
       var date = kind === "social" && typeof meta?.publishedAt === "string" ? meta.publishedAt.trim().slice(0,45).replace(/^(\d{4}-\d{2}-\d{2})T.*$/, "$1") : "";
       cards.push({url:url.href, title:title || host, site:kind ? ((source?.[1] || provider || host) + (date ? " · " + date : "")) :
         title ? host : (url.pathname !== "/" ? url.pathname.slice(0,100) : "Open link"),
-        desc:desc, author:author, kind:kind, brand:source?.[0], thumb:local || publicMedia ? thumb.href : null});
+        desc:desc, author:author, kind:kind, brand:source?.[0], rich:!!(meta?.desc||meta?.author||meta?.thumb||meta?.title&&!duplicate(meta.title,source?.[1]||host)), thumb:local || publicMedia ? thumb.href : null});
     }
     if (!cards.length) return null;
     caption = (caption + text.slice(last)).replace(/[ \t]{2,}/g, " ").trim();
     return {cards:cards, text:/^[\s.,;:!?()–—-]*$/.test(caption) ? "" : caption};
   }
+  // Resolve only recognizable public posts/tracks from DMs. Drop tracking,
+  // fragments, and arbitrary query data before asking the first-party Worker.
+  function mpDMPublicPreviewURL(value) {
+    const u=mpChatWebURL(value);
+    if(!u||u.protocol!=="https:"||u.port||u.hash||u.href.length>2048||
+       [...u.searchParams.keys()].some(k=>/token|secret|password|signature|auth|^key$/i.test(k)))return null;
+    const h=u.hostname.replace(/^(www|m)\./,""), p=u.pathname;
+    let canonical=null;
+    if(/^(x\.com|twitter\.com|mobile\.twitter\.com)$/.test(h)&&/^\/[A-Za-z0-9_]{1,20}\/status\/\d{6,24}\/?$/.test(p))
+      canonical="https://x.com"+p.replace(/\/$/,"");
+    else if(h==="instagram.com"&&/^\/(?:p|reel|tv)\/[A-Za-z0-9_-]{5,32}\/?$/.test(p))
+      canonical="https://www.instagram.com"+p.replace(/\/?$/,"/");
+    else if(h==="music.apple.com"&&/^\/[a-z]{2}\/(?:song|album)\/[^/%]{1,150}\/\d{5,18}\/?$/i.test(decodeURI(p))){
+      const track=u.searchParams.get("i");
+      if(/\/album\//i.test(p)&&!/^\d{5,18}$/.test(track||""))return null;
+      canonical="https://music.apple.com"+p+(track&&/^\d{5,18}$/.test(track)?"?i="+track:"");
+    }else if(h==="open.spotify.com"&&/^\/(?:intl-[a-z-]+\/)?track\/[A-Za-z0-9]{22}\/?$/.test(p))
+      canonical="https://open.spotify.com"+p.replace(/^\/intl-[a-z-]+/,"").replace(/\/$/,"");
+    else if((h==="spotify.link"||h==="on.soundcloud.com")&&/^\/[A-Za-z0-9]{4,32}\/?$/.test(p))
+      canonical="https://"+h+p;
+    else if(h==="soundcloud.com"&&/^\/[a-z0-9_-]{1,70}\/[a-z0-9_-]{1,140}\/?$/i.test(p))
+      canonical="https://soundcloud.com"+p.replace(/\/$/,"");
+    return canonical;
+  }
+  const mpDMPreviewWatch=new Map(), mpDMPreviewCache=new Map();
+  let mpDMPreviewObserver,mpDMPreviewTimer=0,mpDMPreviewBusy=false,mpDMPreviewNext=0,mpDMPreviewToken=null;
+  function mpWatchDMPreview(card,message,meta) {
+    if(!window.IntersectionObserver||!message.threadId||!message.id||message.id.startsWith("opt-")||
+       message.expiresAt!=null||message.private||message.to||meta.rich)return;
+    let target;
+    try{target=mpDMPublicPreviewURL(meta.url);}catch(_){return;}
+    if(!target)return;
+    if(!mpDMPreviewObserver)mpDMPreviewObserver=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        const row=mpDMPreviewWatch.get(entry.target);
+        if(row)row.visible=entry.isIntersecting;
+      }
+      mpQueueDMPreview();
+    });
+    // Bound references even when old history is paged out before intersection.
+    while(mpDMPreviewWatch.size>=144){
+      const oldest=mpDMPreviewWatch.keys().next().value;
+      mpDMPreviewObserver.unobserve(oldest);mpDMPreviewWatch.delete(oldest);
+    }
+    mpDMPreviewWatch.set(card,{target,message,visible:false});
+    mpDMPreviewObserver.observe(card);
+  }
+  function mpQueueDMPreview() {
+    if(mpDMPreviewTimer||mpDMPreviewBusy||!mpDMPreviewWatch.size||!d||document.hidden)return;
+    mpDMPreviewTimer=setTimeout(mpResolveDMPreview,Math.max(250,mpDMPreviewNext-Date.now()));
+  }
+  function mpDMPreviewActive(card,rec,token) {
+    return !!token&&d===token&&!document.hidden&&card.isConnected&&
+      mpCurrentTypingLane()===rec.message.threadId&&De[rec.message.id]===rec.message&&
+      !rec.message.deleted&&!window.MPDM?.isRevoked?.(rec.message.threadId);
+  }
+  async function mpResolveDMPreview() {
+    mpDMPreviewTimer=0;
+    const token=d;
+    for(const [card,rec] of mpDMPreviewWatch){
+      if(!card.isConnected){mpDMPreviewObserver.unobserve(card);mpDMPreviewWatch.delete(card);continue;}
+      if(!rec.visible||!mpDMPreviewActive(card,rec,token))continue;
+      mpDMPreviewObserver.unobserve(card);mpDMPreviewWatch.delete(card);
+      mpDMPreviewBusy=true;
+      try{
+        const now=Date.now();
+        let result=mpDMPreviewCache.get(rec.target);
+        if(!result||result.until<=now){
+          mpDMPreviewNext=now+2250;
+          try{
+            const response=await E("/api/unfurl?url="+encodeURIComponent(rec.target),{token,priority:"low",quiet:true});
+            if(response?.error==="slow down")mpDMPreviewNext=now+60000;
+            result={embed:response?.ok?response.embed:null,until:now+(response?.embed?600000:120000)};
+          }catch(error){
+            if(error?.status===429)mpDMPreviewNext=now+60000;
+            result={embed:null,until:now+120000};
+          }
+          if(d===token){
+            mpDMPreviewCache.delete(rec.target);mpDMPreviewCache.set(rec.target,result);
+            if(mpDMPreviewCache.size>96)mpDMPreviewCache.delete(mpDMPreviewCache.keys().next().value);
+          }
+        }
+        if(result.embed&&mpDMPreviewActive(card,rec,token)){
+          const message=rec.message;
+          const embed={...result.embed,url:card.href};
+          if(!message._linkPreviews)message._linkPreviews=new Map();
+          message._linkPreviews.set(card.href,embed);
+          const meta=mpChatLinks(message.text,message.embed,message._linkPreviews,true)?.cards.find(item=>item.url===card.href);
+          const replacement=mpChatLinkCard(meta);
+          if(replacement){
+            const mark=mpCaptureTranscriptPosition(card.closest(".chat-msg"));
+            replacement.style.display=card.style.display;
+            card.replaceWith(replacement);
+            mpRestoreTranscriptPosition(mark);
+          }
+        }
+      }finally{
+        mpDMPreviewBusy=false;
+      }
+      // Continue on a later tick even after a cache hit; don't lay out a burst
+      // of cards during a scroll or navigation frame.
+      for(const [next,entry] of mpDMPreviewWatch){
+        if(entry.visible&&mpDMPreviewActive(next,entry,d)){mpQueueDMPreview();break;}
+      }
+      return;
+    }
+  }
+  document.addEventListener("mp-auth",()=>{
+    if(mpDMPreviewToken===d)return;
+    mpDMPreviewToken=d;
+    if(mpDMPreviewTimer)clearTimeout(mpDMPreviewTimer);
+    mpDMPreviewTimer=0;mpDMPreviewNext=0;
+    mpDMPreviewObserver?.disconnect();mpDMPreviewWatch.clear();mpDMPreviewCache.clear();
+  });
+  document.addEventListener("mp-chat-view-change",mpQueueDMPreview);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)mpQueueDMPreview();});
   function mpChatLinkCard(preview) {
     if (!preview) return null;
     var link = document.createElement("a");
@@ -7721,7 +7837,7 @@
             var d = document.createElement("div");
             ((d.className = "chat-text"), (d.innerHTML = plain ? plainChatText(l) : _e(l)), i.appendChild(d));
           }
-          if (linkMine) { if (!l && (!e.media || cP)) i.classList.add("chat-link-only"); linkMine.cards.forEach(function (card) { i.appendChild(mpChatLinkCard(card)); }); }
+          if (linkMine) { if (!l && (!e.media || cP)) i.classList.add("chat-link-only"); linkMine.cards.forEach(function (card) { const node=mpChatLinkCard(card);i.appendChild(node);mpWatchDMPreview(node,e,card); }); }
           F(e.user) && Z(i); V(e.user) && W(i);
           if (cP && (l || linkMine)) {
             ((i.className = "chat-bubble"), o.classList.add("chat-photo-text"));
@@ -7778,7 +7894,7 @@
             const bodyText = document.createElement("div");
             ((bodyText.className = "chat-text"), (bodyText.innerHTML = plain ? plainChatText(S) : _e(S)), k.appendChild(bodyText));
           }
-          if (linkPeer) { if (!S && (!e.media || LP)) k.classList.add("chat-link-only"); linkPeer.cards.forEach(function (card) { k.appendChild(mpChatLinkCard(card)); }); }
+          if (linkPeer) { if (!S && (!e.media || LP)) k.classList.add("chat-link-only"); linkPeer.cards.forEach(function (card) { const node=mpChatLinkCard(card);k.appendChild(node);mpWatchDMPreview(node,e,card); }); }
           F(e.user) && Z(k); V(e.user) && W(k);
           (!plain && !e.media && (!linkPeer || mpMusicRef(e.text)) && mpNowListening(k, e.text, e.user, o), !plain && mpGlobeEmbed(k, e.text), w.appendChild(k), o.appendChild(w));
           if(grimReply&&e.actorId==="service:grim"&&!ephemeral&&!e.private&&!e.to){
