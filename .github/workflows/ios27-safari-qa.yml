@@ -3,10 +3,13 @@ on:
   push:
     branches: [codex/ios27-safari-qa]
     paths: ['.github/workflows/ios27-safari-qa.yml', 'tools/ios27-qa/**']
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
 jobs:
   safari:
+    if: github.event_name == 'push' || github.head_ref == 'codex/ios27-safari-qa'
     runs-on: xcode-27
     timeout-minutes: 12
     steps:
