@@ -4,23 +4,50 @@ const {chromium,webkit,devices}=require('playwright');
 const css=fs.readFileSync(path.join(__dirname,'../css/site.css'),'utf8');
 const rain=fs.readFileSync(path.join(__dirname,'../src/js/rain.js'),'utf8');
 const engine=process.env.MP_ENGINE||'webkit';
+const vm=require('node:vm');
 function renderBudget(){
- const code=rain.slice(rain.indexOf('  var raf = 0;\n  function frame('),rain.indexOf('  return {\n    update: function (next)'));
- const sample=keyboard=>new Function('keyboard',`
-  var scheduled,last=0,elapsed=0,painted=0;
-  var state={visible:true,reduced:false,coarse:true,keyboard};
-  var requestFrame=fn=>(scheduled=fn,1),draw=dt=>{painted++;elapsed+=dt};
-  ${code}
-  schedule();
-  for(let i=1;i<=240;i++)scheduled(i*1000/60);
-  return {painted,elapsed};
- `)(keyboard);
- const standard=sample(false),open=sample(true);
- assert.ok(open.painted>=70&&open.painted<=84,'keyboard still renders the sky, at roughly 20 Hz');
- assert.ok(open.painted<standard.painted*.75,'keyboard draws fewer frames while preserving visible motion');
- assert.ok(Math.abs(open.elapsed-standard.elapsed)<.08,'rain speed is not slowed');
- console.log('drawn frames over four seconds:',standard.painted,'→',open.painted);
+ const code=rain.slice(rain.indexOf('  var raf = 0, paintTimer'),rain.indexOf('  return {\n    update: function (next)'));
+ function sample(hz,keyboard){
+  let now=0,id=0,frames=0,painted=0,elapsed=0;
+  const queue=new Map(),period=1000/hz;
+  const add=(fn,at)=>{queue.set(++id,{fn,at});return id;};
+  function run(ms){
+   const end=now+ms;
+   while(queue.size){
+    const [key,event]=[...queue].sort((a,b)=>a[1].at-b[1].at)[0];
+    if(event.at>end)break;
+    queue.delete(key);now=event.at;event.fn();
+   }
+   now=end;
+  }
+  const state={visible:true,reduced:false,coarse:true,keyboard};
+  const del=key=>queue.delete(key);
+  const context=vm.createContext({
+   state,last:0,performance:{now:()=>now},
+   requestFrame:fn=>add(()=>{frames++;fn(now);},(Math.floor((now+.00001)/period)+1)*period),
+   cancelFrame:del,
+   setTimeout:(fn,ms)=>add(fn,now+ms),clearTimeout:del,
+   draw:dt=>{painted++;elapsed+=dt;}
+  });
+  vm.runInContext(code+'\nschedule();',context);run(4000);
+  const report={frames,painted,elapsed};
+  state.visible=false;vm.runInContext('schedule();',context);run(1500);
+  assert.equal(frames,report.frames,'no pending frame wakes up after hiding');
+  state.visible=true;vm.runInContext('schedule();',context);run(200);
+  assert.ok(frames>report.frames,'motion resumes after returning');
+  return report;
+ }
+ for(const hz of [60,120]){
+  const standard=sample(hz,false),open=sample(hz,true);
+  assert.ok(open.painted>=70&&open.painted<=86,'keyboard still renders the sky, at roughly 20 Hz');
+  assert.ok(open.painted<standard.painted*.75,'keyboard draws fewer frames while preserving visible motion');
+  assert.ok(Math.abs(open.elapsed-standard.elapsed)<.08,'rain speed is not slowed');
+  assert.equal(open.frames,open.painted,'mobile animation does not wake for unused frames');
+  assert.equal(standard.frames,standard.painted,'idle animation does not wake for unused frames');
+  console.log('drawn frames over four seconds at '+hz+'Hz:',standard.painted,'→',open.painted);
+ }
 }
+
 (async()=>{
  renderBudget();
  const browser=engine==='webkit'?await webkit.launch({executablePath:process.env.MP_WEBKIT_PATH}):await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});

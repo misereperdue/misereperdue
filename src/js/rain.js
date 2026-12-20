@@ -20,7 +20,7 @@
   var root = workerSide ? null : document.documentElement;
   // Same paint routine on both paths; workers use OffscreenCanvas only for
   // scratch textures and the transferred display canvas.
-  function renderer(cv, makeCanvas, requestFrame) {
+  function renderer(cv, makeCanvas, requestFrame, cancelFrame) {
     var ctx = cv.getContext("2d", { alpha: false });
     if (!ctx) return null;
     var state = null;
@@ -416,23 +416,33 @@
     }
   }
 
-  var raf = 0;
+  var raf = 0, paintTimer = 0;
   function frame(ts) {
     raf = 0;
     if (!running()) return;
-    // Share paint time with the native keyboard. Keep the canvas and its
-    // geometry stable and use elapsed time so the weather doesn't slow down.
-    var step = state.keyboard ? 49 : state.coarse ? 32 : 0;
-    if (step && last && ts - last < step) { schedule(); return; }
-    var dt = last ? Math.min(state.keyboard ? 0.075 : 0.05, (ts - last) / 1000) : 0;
+    var dt = last ? Math.min(0.075, (ts - last) / 1000) : 0;
     last = ts;
     draw(dt);
     schedule();
   }
   function running() { return state.visible && !state.reduced; }
+  function stop() {
+    if (paintTimer) clearTimeout(paintTimer);
+    if (raf) cancelFrame(raf);
+    paintTimer = raf = last = 0;
+  }
   function schedule() {
-    if (!raf && running()) raf = requestFrame(frame);
-    if (!running()) last = 0;
+    if (!running()) { stop(); return; }
+    if (raf || paintTimer) return;
+    // Reuse the same weather layers and elapsed-time motion. On a phone,
+    // sleep between paints instead of waking every 60/120 Hz display tick.
+    var step = state.keyboard ? 49 : state.coarse ? 32 : 0;
+    var delay = step && last ? last + step - performance.now() - 5 : 0;
+    if (delay > 1) paintTimer = setTimeout(function () {
+      paintTimer = 0;
+      if (running()) raf = requestFrame(frame);
+    }, delay);
+    else raf = requestFrame(frame);
   }
 
   return {
@@ -509,10 +519,14 @@
       if (msg.type === "init") {
         try {
           engine = renderer(msg.canvas, function () { return new OffscreenCanvas(1, 1); }, function (callback) {
-            if (self.requestAnimationFrame) {
+            if (self.requestAnimationFrame && self.cancelAnimationFrame) {
               try { return self.requestAnimationFrame(callback); } catch (_) {}
             }
-            return setTimeout(function () { callback(performance.now()); }, 16);
+            // Negative IDs distinguish timer fallback from animation frame IDs.
+            return -setTimeout(function () { callback(performance.now()); }, 16);
+          }, function (id) {
+            if (id < 0) clearTimeout(-id);
+            else self.cancelAnimationFrame(id);
           });
           if (!engine) throw Error("Rain canvas unavailable");
           engine.update(msg.state);
@@ -573,7 +587,7 @@
       observeCanvas();
     }
     transferred = false;
-    local = renderer(cv, function () { return document.createElement("canvas"); }, requestAnimationFrame.bind(window));
+    local = renderer(cv, function () { return document.createElement("canvas"); }, requestAnimationFrame.bind(window), cancelAnimationFrame.bind(window));
     if (local) local.update(lastState || state());
   }
   function start() {
