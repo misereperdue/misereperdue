@@ -1,7 +1,7 @@
 name: iOS 27 Home Screen Web App QA
 on:
   pull_request:
-    branches: [main]
+    branches: [codex/ios27-qa-base]
 permissions:
   contents: read
 jobs:
