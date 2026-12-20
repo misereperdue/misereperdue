@@ -66,7 +66,7 @@ async function run(browser, url, colorScheme) {
         return fixedOffset&&this.matches('.dmx-pane>.dmx-head,.dmx-room-nav,.chat-inputrow,[data-chat-fixed-origin],.chat-msgs[data-chat-inner-scroll]') ?
           new DOMRect(r.x,r.y+fixedOffset,r.width,r.height) : r;
       };
-      window.fixtureKeyboard=(height,offset=0,origin=0)=>{shrink=height;pan=offset;fixedOffset=origin;ev.dispatchEvent(new Event('resize'));};
+      window.fixtureKeyboard=(height,offset=0,origin=0,notify=true)=>{shrink=height;pan=offset;fixedOffset=origin;if(notify)ev.dispatchEvent(new Event('resize'));};
     },colorScheme);
     await p.goto(url+'/#chat',{waitUntil:'domcontentloaded'});
     const row=id=>p.locator('[data-id="'+id+'"]');
@@ -377,6 +377,18 @@ async function run(browser, url, colorScheme) {
     assert.ok(afterPause.focused && afterPause.history && Math.abs(afterPause.bar-beforePause.bar)<=2,
       'the same session recovers after an interruption: '+JSON.stringify({beforePause,premature,afterPause}));
     assert.equal(await input.inputValue(),'draft for interrupted viewport');
+    // Suspended WebKit can resume with a changed visual viewport before any
+    // resize event is delivered. Reconcile it on foreground visibility.
+    const resumed=await p.evaluate(async()=> {
+      fixtureKeyboard(530,0,0,false);
+      document.dispatchEvent(new Event('visibilitychange'));
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      return {bar:document.querySelector('.chat-inputrow').getBoundingClientRect().bottom,
+        focused:document.activeElement.matches('#journal .chat-inputbar textarea'),
+        history:MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs')};
+    });
+    assert.ok(resumed.focused && resumed.history && Math.abs(resumed.bar-524)<=3,
+      'foreground must reconcile silent viewport changes without losing focus/history: '+JSON.stringify(resumed));
     const pannedKeyboard=await keyboardFrame([475,25,0]);
     assert.ok(pannedKeyboard.focused);
     assert.equal(await p.locator('#chat>.chat-inputrow').evaluate(el=>getComputedStyle(el).translate),'none',
@@ -473,7 +485,28 @@ async function run(browser, url, colorScheme) {
       await pin();await p.waitForFunction(id=>publicSeen.includes(id),g.id);
       assert.equal(await pending(),false,'arriving at the live edge clears the Globe unread state');
     }
-    console.log(engine,colorScheme,'progressive keyboard open/close, history isolation, arrivals, and draft verified');
+    // The settled conversation test above leaves Globe's keyboard open. A
+    // committed Back must start dismissing it with the outgoing animation,
+    // not at inbox handoff (which makes the keyboard visibly linger).
+    const backState=await p.evaluate(()=>{
+      const field=document.querySelector('.chat-inputrow textarea');
+      const state={before:document.activeElement===field};
+      state.started=MPDM.finishSwipeBack();
+      state.after=document.activeElement===field;
+      state.isReturning=MPDM.isReturning();
+      return state;
+    });
+    assert.deepEqual(backState,{before:true,started:true,after:false,isReturning:true},
+      'committed Back dismisses typing focus at the start of the transition');
+    await keyboardFrame(0);
+    await p.locator('.dmx-inbox:not([inert])').waitFor();
+    await p.locator('[data-open="long-test"]').tap();
+    await row('dm-21').waitFor({state:'attached'});
+    await p.locator('.dmx-history-skeleton').waitFor({state:'detached'});
+    assert.ok(await p.evaluate(()=>MPChat.isNearLatest()),'reopening after a keyboard Back sits at the live edge');
+    assert.equal(await input.evaluate(el=>document.activeElement===el),false,'reopening is not a keyboard request');
+    assert.equal(await input.inputValue(),'First line\nSecond line\nThird line\nFourth line\nFifth line');
+    console.log(engine,colorScheme,'progressive keyboard open/close, history isolation, arrivals, draft and keyboard Back verified');
   }finally{await context.close();}
 }
 (async()=>{

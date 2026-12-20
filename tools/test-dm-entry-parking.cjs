@@ -117,6 +117,37 @@ async function run(browser, url, colorScheme) {
     }
     assert.equal(initial,N);
     const mounted=await p.locator(lane).count();
+    const photoWork=await p.evaluate(()=>{
+      const ts=Date.now()+10, id='long-test', user='fixture_friend';
+      const row=(suffix)=>document.querySelector('[data-id="photo-probe-'+suffix+'"]');
+      const photos=['a','b'].map((suffix,i)=>({id:'photo-probe-'+suffix,ts:ts+i*2,user,text:'',
+        media:{id:'fixture2',kind:'image',width:240,height:160}}));
+      MPChat.dmIngest(id,photos,false);
+      const stacked=!!row('a')?.classList.contains('chat-photo-stacked')&&!!row('b')?.classList.contains('chat-photo-follow');
+      const query=Element.prototype.querySelector;
+      let plainProbes=0, mediaProbes=0;
+      const start=performance.now();
+      Element.prototype.querySelector=function(selector){
+        if(selector==='.chat-photo-only > .chat-photo-card'&&this.matches('.chat-msg')){
+          if(query.call(this,'.chat-photo-only'))mediaProbes++;else plainProbes++;
+        }
+        return query.call(this,selector);
+      };
+      try {MPChat.dmIngest(id,[{id:'photo-probe-gap',user,ts:ts+1,text:'Text splitting the album'}],false);}
+      finally {Element.prototype.querySelector=query;}
+      const split=['a','b'].every(suffix=>{const card=row(suffix)?.querySelector('.chat-photo-card');return card?.tabIndex===0&&!card.hasAttribute('aria-hidden')&&!row(suffix).classList.contains('chat-photo-stacked');});
+      return {stacked,split,plainProbes,mediaProbes,ms:performance.now()-start};
+    });
+    console.log(engine,colorScheme,'photo regrouping work',JSON.stringify(photoWork));
+    assert.ok(photoWork.stacked&&photoWork.split,'text between two photos un-stacks both and restores keyboard access');
+    assert.equal(photoWork.plainProbes,0,'photo regrouping must not examine text-only row contents in a long transcript');
+
+    await p.evaluate(()=>{
+      const socket=window.fixtureSocket;
+      for(const suffix of ['a','b','gap']){
+        socket.onmessage({data:JSON.stringify({t:'del',id:'photo-probe-'+suffix})});
+      }
+    });
     await p.evaluate(()=>{MPChat.scrollToLatest(true);window.scrollBy({top:-250,behavior:'instant'});});
     const probe=await p.evaluate(sel=>{
       const list=document.querySelector('#chat .chat-msgs');

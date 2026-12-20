@@ -1,4 +1,4 @@
-name: iOS 27 Safari QA
+name: iOS 27 Home Screen Web App QA
 on:
   pull_request:
     branches: [main]
@@ -8,21 +8,23 @@ jobs:
   safari:
     if: github.head_ref == 'codex/ios27-safari-qa'
     runs-on: xcode-27
-    timeout-minutes: 22
+    timeout-minutes: 28
+    env:
+      QA_INSTALLED: "1"
     steps:
       - uses: actions/checkout@v4
-      - name: Boot Apple's iOS 27 Simulator and load the public web app
+      - name: Boot the Apple iOS 27 Simulator and verify public Safari
         run: bash tools/ios27-qa/simulator-smoke.sh simulator-results
-      - name: Short and long chat, group and iOS software keyboard matrix
-        id: chat_matrix
+      - name: Install Misery from Safari and test in standalone Home Screen mode
+        id: installed_matrix
         continue-on-error: true
         run: bash tools/ios27-qa/run.sh simulator-results
       - name: Record test outcome
         if: always()
-        run: echo 'Chat matrix outcome is ${{ steps.chat_matrix.outcome }}; see QA artifacts.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Home Screen matrix outcome is ${{ steps.installed_matrix.outcome }}; see QA artifacts.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios27-safari-qa
+          name: ios27-misery-home-screen-qa
           path: simulator-results/
           retention-days: 2

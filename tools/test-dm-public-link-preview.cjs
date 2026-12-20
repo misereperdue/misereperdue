@@ -7,9 +7,10 @@ const threads=[{id:'solo',kind:'dm',members:[me,other]},{id:'group',kind:'group'
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.json':'application/json'};
 const x='https://x.com/artist/status/1849353333222222222',spotify='https://open.spotify.com/track/2takcwOaAZWiXQijPHIx7B';
 const xPhoto=x+'/photo/1?s=20', xAnon='https://x.com/i/web/status/1849353333222222222';
+const yt='https://www.youtube.com/watch?v=dQw4w9WgXcQ',ytShort='https://youtu.be/dQw4w9WgXcQ?si=fixture',apple='https://music.apple.com/ca/song/1716096823';
 const cases={
  solo:['https://not-public.invalid/invite/secret',xPhoto,spotify+'?si=tracking',x+'?token=do-not-send',x+'?s=21'],
- group:[spotify+'?si=another',x+'?s=22',xAnon]
+ group:[spotify+'?si=another',x+'?s=22',xAnon,ytShort,apple]
 };
 const epoch=Date.now()-30000;
 const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*'};
@@ -41,6 +42,8 @@ async function run(browser,theme){
      assert.equal(route.request().headers().authorization,'Bearer fake');
      if(target===x||target===xAnon)return send({ok:true,embed:{url:x,provider:'X',kind:'social',title:'X',author:'@artist',desc:'Actual post text'}});
      if(target===spotify)return send({ok:true,embed:{url:spotify,provider:'Spotify',kind:'music',title:'A song',desc:'The artist',thumb:'https://tracking.invalid/pixel.jpg'}});
+     if(target===yt)return send({ok:true,embed:{url:yt,provider:'YouTube',title:'Video title',desc:'Creator',thumb:'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'}});
+     if(target===apple)return send({ok:true,embed:{url:apple,provider:'Apple Music',kind:'music',title:'Apple song',desc:'Apple artist'}});
      return send({ok:true,embed:null});
    }
    const match=u.pathname.match(/^\/api\/dms\/(solo|group)\/messages$/);
@@ -66,7 +69,11 @@ async function run(browser,theme){
  await row('group-0').getByText('The artist',{exact:true}).waitFor();
  await row('group-1').getByText('Actual post text',{exact:true}).waitFor();
  await row('group-2').getByText('Actual post text',{exact:true}).waitFor();
- assert.deepEqual([...looked].sort(),[x,spotify,xAnon].sort(),'cached public targets are reused, and anonymous X share paths resolve');
+ await row('group-3').getByText('Video title',{exact:true}).waitFor({timeout:6500});
+ await row('group-4').getByText('Apple song',{exact:true}).waitFor({timeout:6500});
+ assert.equal(await row('group-3').locator('a.chat-embed').getAttribute('href'),ytShort);
+ assert.equal(await row('group-3').locator('.chat-embed-thumb').count(),0,'no connection to external YouTube CDN in DMs');
+ assert.deepEqual([...looked].sort(),[x,spotify,xAnon,yt,apple].sort(),'known public share formats resolve once without tracking data');
  assert.ok(!external.includes('tracking.invalid'));assert.deepEqual(errors,[]);
  console.log(theme+': DM and group previews, safe URL normalization, fallback and deduplication');
  }finally{await c.close();}

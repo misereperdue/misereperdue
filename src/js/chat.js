@@ -2877,7 +2877,8 @@
       commandExpiryCue=commandHint.querySelector('[data-cue-kind="expiry"]'),
       commandGrimCue=commandHint.querySelector('[data-cue-kind="grim"]'),
       commandAnnouncement=commandHint.querySelector(".chat-command-announcement");
-    let commandKeyboard=false, commandPending=null, musicAttempt=null;
+    let commandKeyboard=false;
+    const commandPending=new Map(), musicAttempts=new Map();
     function commandLane(){
       if(composerLane==="globe"||composerLane==="grim")return composerLane;
       if(!composerLane?.startsWith("dm:"))return "";
@@ -2957,12 +2958,10 @@
       mpMusicRemember(ref,out);
       return {title:mpMusicTitle(out.title),artist:out.artist||"",art:out.art||"",ref:ref};
     }
-    /* Fast typeahead (per dc, Dec 19): no debounce and no aborting while the query
-       grows. Each keystroke starts its own small iTunes lookup right away, earlier
-       prefixes may finish and paint while typing, and a response only paints if no
-       newer response has painted yet. Cached candidate tracks paint instantly. */
-    const musicPreviewPool=[], musicPreviewPending=new Map();
-    let musicPreviewShownSeq=0, musicPreviewQueue=null, musicPreviewActive=0;
+    /* Fast typeahead starts immediately until providers are busy. Keep only
+       the newest waiting query; earlier matching answers may still paint. */
+    const musicPreviewPool=[], musicPreviewPending=new Map(), musicPreviewLimit=3;
+    let musicPreviewShownSeq=0, musicPreviewActive=0;
     function musicPreviewHit(track){
       const ref=track&&mpMusicRef(track.trackViewUrl);
       if(!ref)return null;
@@ -3054,13 +3053,14 @@
       const key=query.toLowerCase();
       if(musicPreviewPending.has(key))return musicPreviewPending.get(key);
       const clean=function(list){return (list||[]).filter(function(t){return t&&t.trackId&&t.trackName&&t.artistName&&mpMusicRef(t.trackViewUrl);});};
-      const itunes=fetch("https://itunes.apple.com/search?entity=song&limit=20&country=ca&term="+encodeURIComponent(query))
+      const timeout=new AbortController(), timer=setTimeout(function(){timeout.abort();},6000);
+      const itunes=fetch("https://itunes.apple.com/search?entity=song&limit=20&country=ca&term="+encodeURIComponent(query),{signal:timeout.signal})
         .then(function(r){return r.ok?r.json():null;}).then(function(j){return clean(j&&j.results);}).catch(function(){return [];});
-      const worker=fetch("https://api.misereperdue.com/api/music/search?q="+encodeURIComponent(query))
+      const worker=fetch("https://api.misereperdue.com/api/music/search?q="+encodeURIComponent(query),{signal:timeout.signal})
         .then(function(r){return r.ok?r.json():null;}).then(function(j){return clean(j&&j.ok&&j.tracks).map(function(t){return Object.assign({},t,{_mpWorker:true});});}).catch(function(){return [];});
       const p={itunes:itunes,worker:worker};
       musicPreviewPending.set(key,p);
-      Promise.all([itunes,worker]).finally(function(){musicPreviewPending.delete(key);});
+      Promise.all([itunes,worker]).finally(function(){clearTimeout(timer);musicPreviewPending.delete(key);});
       return p;
     }
     function startMusicPreview(job){
@@ -3105,7 +3105,7 @@
         musicPreviewActive--;
         // The newest query must never be dropped by the concurrency cap.
         const next=musicPreviewLatest;
-        if(next&&!next.started&&next.key===musicPreviewKey){next.started=true;startMusicPreview(next);}
+        if(musicPreviewActive<musicPreviewLimit&&next&&!next.started&&next.key===musicPreviewKey){next.started=true;startMusicPreview(next);}
       });
     }
     function syncMusicPreview(){
@@ -3131,10 +3131,7 @@
       else if(!previewCoversShown(query)){musicPreviewShownSeq=seq;showMusicPreview(null);}
       const job={query:query,key:key,seq:seq,started:false};
       musicPreviewLatest=job;
-      if(musicPreviewActive<3||!job.started){
-        // Always dispatch the newest query right away, cap or no cap.
-        job.started=true;startMusicPreview(job);
-      }
+      if(musicPreviewActive<musicPreviewLimit){job.started=true;startMusicPreview(job);}
     }
     function setCommandHint(visible, lane){
       if(visible)commandComma.hidden=commandDisappearing.hidden=commandAskGrim.hidden=lane==="grim";
@@ -3365,12 +3362,13 @@
         if(H.length||mpReplyDraft){y("Remove attachments or the reply before sharing music.");return;}
         const given=mpMusicRef(query);
         if(!given&&query.length>160){y("Shorten the song and artist name.");return;}
-        if(musicAttempt?.pending)return;
         const generation=composerEpoch, lane=composerLane;
+        const musicAttempt=musicAttempts.get(lane);
+        if(musicAttempt?.pending)return;
         const live=()=>a.isConnected&&composerVisible()&&composerEpoch===generation&&composerLane===lane&&d===target.token;
         const key=JSON.stringify([generation,lane,query]);
         const attempt=musicAttempt?.key===key ? musicAttempt : {key,cid:crypto.randomUUID(),ref:null,pending:false};
-        musicAttempt=attempt;attempt.pending=true;
+        musicAttempts.set(lane,attempt);attempt.pending=true;
         Promise.resolve().then(async ()=>{
           if(!attempt.ref){
             if(given)attempt.ref=given;
@@ -3392,10 +3390,13 @@
           if(!live()||a.value!==draft)return;
           const sent=await mpSendPickedShare(target,attempt.ref.url,attempt.cid);
           if(sent===false)return;
-          if(musicAttempt===attempt)musicAttempt=null;
+          if(musicAttempts.get(lane)===attempt)musicAttempts.delete(lane);
           if(live()&&a.value===draft){window.MPChatEmoji?.close();a.value="";grow();}
         }).catch(()=>{if(live()&&a.value===draft)y("Couldn’t send the Apple Music card. Try again.");})
-          .finally(()=>{attempt.pending=false;});
+          .finally(()=>{
+            attempt.pending=false;
+            if(!live()&&musicAttempts.get(lane)===attempt)musicAttempts.delete(lane);
+          });
         return;
       }
       if(command?.action==="askGrim"){
@@ -3415,13 +3416,13 @@
         if(!e){y("Type a message after >.");return;}
         if(H.length||mpReplyDraft){y("Disappearing messages can’t include attachments or replies.");return;}
         if(e.length>500){y("Shorten the message to fit its custom emoji.");return;}
-        if(commandPending)return;
+        if(commandPending.has(composerLane))return;
         const generation=composerEpoch, token=d, startedLane=composerLane;
         const threadId=startedLane.startsWith("dm:")?startedLane.slice(3):null;
         const canSend=()=>a.isConnected&&composerVisible()&&composerEpoch===generation&&d===token;
         const clear=()=>{if(canSend()&&a.value===draft){window.MPChatEmoji?.close();a.value="";grow();}};
         const pending={};
-        commandPending=pending;
+        commandPending.set(startedLane,pending);
         commands.send({lane,id:threadId,text:e,token,api:commandApi,canSend}).then(row=>{
           if(d!==token||(threadId&&window.MPDM?.isRevoked?.(threadId)))return;
           if(threadId)document.dispatchEvent(new CustomEvent("mp-dm",{detail:{t:"dm_msg",threadId,m:row}}));
@@ -3429,7 +3430,7 @@
             Fe({...row,...(threadId?{threadId}:{})});
           clear();
         }).catch(error=>{if(canSend())y(/^(?:Disappearing|Chat changed|Too many)/.test(error.message)?error.message:"Disappearing message delivery unconfirmed. Try again.");})
-          .finally(()=>{if(commandPending===pending)commandPending=null;});
+          .finally(()=>{if(commandPending.get(startedLane)===pending)commandPending.delete(startedLane);});
         return;
       }
       if(isGrim){
@@ -3881,6 +3882,11 @@
     }
     i();
     window.addEventListener("pageshow", keyboardFrame, kbWatch);
+    // Safari can resume with new viewport geometry but no resize notification.
+    // Keep a live composer/history attached to the real viewport when visible.
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && composerVisible() && (composerFocused() || mpKeyboardHistory || KB.shift)) keyboardFrame();
+    }, kbWatch);
     n.addEventListener("submit", function (e) {
         e.preventDefault();
         var focused=document.activeElement;
@@ -4004,6 +4010,7 @@
       }
       var next = composerDrafts.get(to);
       composerDrafts.delete(to);
+      if (!musicAttempts.get(composerLane)?.pending) musicAttempts.delete(composerLane);
       composerLane = to;
       composerEpoch++;
       commandKeyboardChanged(false);
@@ -5111,14 +5118,14 @@
   }
   /* per dc (t649u): first tap plays a chat video inline in its card (sound if iOS allows, else muted),
      a tap while playing opens the viewer. One inline video at a time; it pauses offscreen. */
-  var mpVidCur = null, mpVidIO = null;
+  var mpVidCur = null, mpVidIO = null, mpVidAttempt = null;
   function mpVidStop(c) {
     if (!c) return;
     var v = c.querySelector("video.chat-media");
     c.classList.remove("is-playing");
+    if (mpVidCur === c) { mpVidCur = null; mpVidAttempt = null; }
     v && !v.paused && v.pause();
     mpVidIO && mpVidIO.unobserve(c);
-    mpVidCur === c && (mpVidCur = null);
   }
   function mpVidTap(c) {
     if (!c.classList.contains("is-video")) return !1;
@@ -5127,12 +5134,20 @@
     if (!v.paused && mpVidCur === c) { mpVidStop(c); return !1; }
     mpVidCur && mpVidCur !== c && mpVidStop(mpVidCur);
     mpVidCur = c;
+    var attempt = mpVidAttempt = {};
+    var ownsPlayback = function () { return mpVidCur === c && mpVidAttempt === attempt && c.isConnected; };
     c.classList.add("is-playing");
     v.playsInline = !0;
     v.muted = !1;
-    v.onended = v.onpause = function () { mpVidCur === c && v.paused && mpVidStop(c); };
+    v.onended = v.onpause = function () { if (ownsPlayback() && v.paused) mpVidStop(c); };
     var pr = v.play();
-    pr && pr.catch && pr.catch(function () { v.muted = !0; var q = v.play(); q && q.catch && q.catch(function () { mpVidStop(c); }); });
+    // An older play() can reject after another video took over or this row went offscreen.
+    pr && pr.catch && pr.catch(function () {
+      if (!ownsPlayback()) return;
+      v.muted = !0;
+      var q = v.play();
+      q && q.catch && q.catch(function () { if (ownsPlayback()) mpVidStop(c); });
+    });
     if (window.IntersectionObserver) {
       mpVidIO = mpVidIO || new IntersectionObserver(function (es) { es.forEach(function (x) { x.isIntersecting || mpVidStop(x.target); }); }, { threshold: 0.2 });
       mpVidIO.observe(c);
@@ -5189,7 +5204,15 @@
   }
   function mpPhotoStack(e, onlyDM) {
     var selector = onlyDM ? '.chat-msg[data-dm="' + CSS.escape(onlyDM) + '"]:not(.chat-typing-msg)' : ".chat-msg:not(.chat-typing-msg)";
-    for (var t = e.querySelectorAll(selector), n = null, a = [], r = [], o = 0; o < t.length; o++) {
+    // Text and captioned media rows have no carousel to reset. Visit only
+    // photo-only bubbles and any former stack member still carrying state.
+    // The sibling check below still treats intervening text (or another lane) as a boundary.
+    var candidates = new Set();
+    e.querySelectorAll(selector + " .chat-photo-only," + selector + ".chat-photo-stacked").forEach(function (node) {
+      var row = node.closest(selector);
+      if (row) candidates.add(row);
+    });
+    for (var t = Array.from(candidates), n = null, a = [], r = [], o = 0; o < t.length; o++) {
       var i = t[o],
         c = !i.classList.contains("chat-private") && !i.querySelector(".chat-reply-quote") && !!i.querySelector(".chat-photo-only"),
         lane = i.getAttribute("data-dm") || "",
@@ -7603,7 +7626,11 @@
       if(post)canonical="https://x.com/"+(post[1] ? post[1]+"/status/" : "i/web/status/")+post[2];
     }else if(h==="instagram.com"&&/^\/(?:p|reel|tv)\/[A-Za-z0-9_-]{5,32}\/?$/.test(p))
       canonical="https://www.instagram.com"+p.replace(/\/?$/,"/");
-    else if(h==="music.apple.com"&&/^\/[a-z]{2}\/(?:song|album)\/[^/%]{1,150}\/\d{5,18}\/?$/i.test(decodeURI(p))){
+    else if(h==="youtube.com"||h==="youtu.be"){
+      const video=h==="youtu.be" ? /^\/([A-Za-z0-9_-]{11})\/?$/.exec(p)?.[1] :
+        p==="/watch" ? u.searchParams.get("v") : /^\/(?:shorts|live)\/([A-Za-z0-9_-]{11})\/?$/.exec(p)?.[1];
+      if(/^[A-Za-z0-9_-]{11}$/.test(video||""))canonical="https://www.youtube.com/watch?v="+video;
+    }else if(h==="music.apple.com"&&/^\/[a-z]{2}\/(?:song|album)\/(?:[^/%]{1,150}\/)?\d{5,18}\/?$/i.test(decodeURI(p))){
       const track=u.searchParams.get("i");
       if(/\/album\//i.test(p)&&!/^\d{5,18}$/.test(track||""))return null;
       canonical="https://music.apple.com"+p+(track&&/^\d{5,18}$/.test(track)?"?i="+track:"");
@@ -8255,10 +8282,21 @@
     // The HTTP acknowledgement and socket echo may arrive in either order.
     const local=t&&mpLocalDeletes.get(key)===t;
     const motion=local?mpReadDeleteMotion(t):null;
-    const list=motion?t.parentElement:null;
+    const list=t?.parentElement;
+    // Removing a photo changes an existing deck. Removing a row between
+    // two photos may also make them adjacent for the first time.
+    function neighbor(row, key) {
+      for (var next=row?.[key];next;next=next[key]) {
+        if (next.matches(".chat-msg:not(.chat-typing-msg)")) return next;
+      }
+    }
+    const regroup=list&&(t.classList.contains("chat-photo-stacked")||
+      (neighbor(t,"previousElementSibling")?.querySelector(".chat-photo-only")&&
+       neighbor(t,"nextElementSibling")?.querySelector(".chat-photo-only")));
     if(local)mpLocalDeletes.delete(key);
     if(t&&mpMessageActions?.row===t)mpCloseMessageActions();
     (t && t.parentNode && t.parentNode.removeChild(t), u[e] && delete u[e], De[e] && delete De[e]);
+    if(regroup)mpPhotoStack(list);
     if(c.querySelector(".chat-reply-quote"))mpResyncQuotes(key);
     document.dispatchEvent(new CustomEvent("mp-chat-reply-removed",{detail:key}));
     if(motion&&list?.isConnected){
