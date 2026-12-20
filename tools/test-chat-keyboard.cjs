@@ -10,7 +10,7 @@ await p.addInitScript(()=>{Object.defineProperty(navigator,'maxTouchPoints',{get
  const nativeRect=Element.prototype.getBoundingClientRect;
  Element.prototype.getBoundingClientRect=function(){
   const r=nativeRect.call(this),extra=window.__fixedOrigin||0;
-  return extra&&this.matches('.chat-inputrow,.dmx-head,[data-chat-fixed-origin]') ?
+  return extra&&this.matches('.chat-inputrow,.dmx-head,.dmx-room-nav,[data-chat-fixed-origin]') ?
     new DOMRect(r.x,r.y+extra,r.width,r.height) : r;
  };
  const real=window.visualViewport;let H=null;const ev=new EventTarget();const fake={get height(){return H==null?real.height:H},get width(){return real.width},get offsetTop(){return window.__ot||0},get offsetLeft(){return 0},get pageTop(){return real.pageTop},get scale(){return 1},addEventListener:(t,f)=>ev.addEventListener(t,f),removeEventListener:(t,f)=>ev.removeEventListener(t,f)};
@@ -117,7 +117,7 @@ if((mode==='classic'&&reply)||process.env.MP_TEST_REC_PAN){
   assert.equal(curr.focus,'TEXTAREA');
   assert.equal(curr.room,anchor.room,'native pan must not resize chat scroll history');
   assert.equal(curr.padding,anchor.padding,'native pan must not change transcript clearance');
-  assert.equal(curr.layoutBottom,anchor.layoutBottom,'only the visual composer layer moves during native pan');
+  assert.equal(parseFloat(curr.layoutBottom),parseFloat(anchor.layoutBottom)-offset+origin,'the real composer inset tracks native pan without translating the caret');
  }
 }
 if(process.env.MP_TEST_REC_PAN){

@@ -99,11 +99,16 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  const lastMine=dmFixture.findLast(m=>m.user===me.username);
  const outgoing=await p.evaluate(async ({id,ts,last})=>{
    document.querySelector('.dmx-head [data-act=back]').click();
+   // Sample at receipt delivery. Two software-rendered frames can outlast
+   // the entire animation, so also check the receipt after those paints.
+   const closing=MPDM.isReturning();
    document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_read',threadId:id,user:'other',seenThrough:ts}}));
+   const visible=()=>!!document.querySelector('[data-id="'+last+'"] .dmx-receipt');
+   const changedDuringBack=visible();
    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
    return {
-     closing:MPDM.isReturning(),
-     receipt:!!document.querySelector('[data-id="'+last+'"] .dmx-receipt'),
+     closing,
+     receipt:changedDuringBack || visible(),
      remembered:MPDM.state.reads[id]?.other===ts
    };
  },{id,ts:lastMine.ts,last:lastMine.id});

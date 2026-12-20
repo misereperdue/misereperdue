@@ -1108,7 +1108,9 @@
         // Replace the warm opacity with the WAAPI start value in this same
         // task. Never expose an intervening fully visible inbox frame.
         if (ready) { ready.node.style.opacity = ""; ready.node.style.visibility = ""; }
-        mountInboxGlobe();
+        // Reuse the already painted canvas through the glide. Mounting it
+        // again would force layout between outgoing and incoming animations.
+        if (!stage.node.querySelector(".dmx-world canvas[data-ready]")) mountInboxGlobe();
         glide=stage.node.animate([
           {opacity:0,translate:"-16px 0px"},
           {opacity:1,translate:"0px 0px"}
