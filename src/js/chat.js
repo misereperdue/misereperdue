@@ -2652,14 +2652,14 @@
     const copyText=message.expiresAt==null&&hasText&&typeof message.text==="string"&&message.text.trim()?message.text:null;
     return canReply||copyText||mayDelete()?{id,threadId,mayDelete,canReply,copyText}:null;
   }
-  function mpOpenMessageActions(row,bubble,keyboard,tracking) {
+  function mpOpenMessageActions(row,bubble,keyboard,tracking,copyOnly=false) {
     const options=mpMessageActionOptions(row,bubble);
-    if(!options)return false;
+    if(!options||(copyOnly?!options.copyText:!keyboard&&!options.canReply&&!options.mayDelete?.()))return false;
     mpCloseMessageActions();
     const mine=row.classList.contains("mine");
     row.querySelector(":scope > .chat-message-actions")?.remove();
     const rail=document.createElement("div");
-    rail.className=mine?"chat-message-actions":"chat-message-actions is-leading";
+    rail.className="chat-message-actions"+(copyOnly?" is-copy":mine?"":" is-leading");
     rail.setAttribute("role","group");rail.setAttribute("aria-label","Message actions");
     function button(label,icon,fn) {
       const b=document.createElement("button");
@@ -2668,11 +2668,11 @@
       b.addEventListener("click",fn);
       rail.appendChild(b);return b;
     }
-    if(options.canReply)button("Reply",mpReplyIcon,event=>{
+    if(!copyOnly&&options.canReply)button("Reply",mpReplyIcon,event=>{
       mpCloseMessageActions();
       document.dispatchEvent(new CustomEvent("mp-chat-compose-reply",{detail:{id:options.id,focus:event.isTrusted}}));
     });
-    if(options.copyText)button("Copy",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 6V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H6"/></svg>',async ()=>{
+    if((copyOnly||keyboard)&&options.copyText)button("Copy",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 6V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H6"/></svg>'+(copyOnly?'<span>Copy</span>':""),async ()=>{
       if(mpMessageActions?.rail!==rail||!row.isConnected)return;
       const text=mpMessageActionOptions(row,bubble)?.copyText;
       if(!text)return;
@@ -2683,7 +2683,7 @@
         mpToast("Copied");
       }catch(_){mpToast("Couldn’t copy message");}
     });
-    if(options.mayDelete?.())button("Delete message",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg>',event=>{
+    if(!copyOnly&&options.mayDelete?.())button("Delete message",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg>',event=>{
       const control=event.currentTarget;
       if(control.disabled||!options.mayDelete())return;
       control.disabled=true;
@@ -2711,17 +2711,21 @@
       composer=c.querySelector(".chat-inputrow"), half=rail.offsetHeight/2;
     const upper=(header?.getBoundingClientRect().bottom||0)+half+4,
       lower=(composer?.getBoundingClientRect().top||innerHeight)-half-4;
-    const y=Math.min(lower,Math.max(upper,bubbleBox.top+bubbleBox.height/2));
-    const actionGap=7, railLeft=mine
+    const bubbleHead=copyOnly?row.querySelector(".chat-msg-head")?.getBoundingClientRect():null;
+    const above=Math.min(bubbleBox.top,bubbleHead?.top??bubbleBox.top)-half-4;
+    const y=Math.min(lower,Math.max(upper,copyOnly?(above>=upper?above:bubbleBox.bottom+half+4):bubbleBox.top+bubbleBox.height/2));
+    const actionGap=7, railLeft=copyOnly
+      ? Math.max(8,listBox.left,Math.min((bubbleLeft+bubbleRight-width)/2,listBox.right-width-8))
+      : mine
       ? Math.max(8,listBox.left,bubbleRight-width)
       : Math.max(8,listBox.left,Math.min(bubbleLeft,listBox.right-width-8));
     rail.style.left=(railLeft-rowBox.left)+"px";
     rail.style.top=(y-rowBox.top)+"px";
-    bubble.classList.add("chat-action-surface");
+    if(!copyOnly)bubble.classList.add("chat-action-surface");
     // Fully clear the rail on either side, even for a nearly full-width message.
     const travel=mine?Math.min(0,railLeft-actionGap-bubbleRight)
       :Math.max(0,railLeft+width+actionGap-bubbleLeft);
-    bubble.style.setProperty("--chat-action-x",travel+"px");
+    if(!copyOnly)bubble.style.setProperty("--chat-action-x",travel+"px");
     mpMessageActions={row,bubble,rail,frame:0,dragDistance:Math.max(44,Math.abs(travel))};
     if(tracking) {
       rail.inert=true;
@@ -2734,18 +2738,31 @@
   if(!document._chatActionsDelegated) {
     document._chatActionsDelegated=true;
     const hit=e=>e.target.closest?.("#chat :is(.chat-bubble,.chat-photo-card,.grim-dm-image-card)");
+    const interactive=e=>e.target.closest?.("a,button,.chat-embed,.chat-inline-media,video");
+    const cancelHold=()=>clearTimeout(mpActionDrag?.holdTimer);
     document.addEventListener("touchstart",e=>{
-      if(mpActionDrag?.armed)mpCloseMessageActions();
+      cancelHold();
+      if(mpActionDrag?.armed||mpActionDrag?.held)mpCloseMessageActions();
       mpActionDrag=null;
       const bubble=hit(e), t=e.touches[0], row=bubble?.closest(".chat-msg[data-id]");
-      if(!row||e.touches.length!==1||t.clientX<26||innerWidth-t.clientX<26||
-         e.target.closest("a,button,.chat-embed,.chat-inline-media,video")||row.classList.contains("chat-photo-stacked")||!mpMessageActionOptions(row,bubble))return;
-      mpActionDrag={row,bubble,x:t.clientX,y:t.clientY,direction:row.classList.contains("mine")?-1:1,armed:false};
+      if(!row||e.touches.length!==1||interactive(e)||row.classList.contains("chat-photo-stacked"))return;
+      const options=mpMessageActionOptions(row,bubble);
+      if(!options)return;
+      const d=mpActionDrag={row,bubble,x:t.clientX,y:t.clientY,direction:row.classList.contains("mine")?-1:1,armed:false,
+        canSwipe:t.clientX>=26&&innerWidth-t.clientX>=26};
+      if(options.copyText)d.holdTimer=setTimeout(()=>{
+        if(mpActionDrag===d&&row.isConnected&&!document.hidden)d.held=mpOpenMessageActions(row,bubble,false,false,true);
+      },440);
     },{passive:true,capture:true});
     document.addEventListener("touchmove",e=>{
       const d=mpActionDrag,t=e.touches[0];
-      if(!d||e.touches.length!==1){if(d?.armed)mpCloseMessageActions();mpActionDrag=null;return;}
+      if(!d||e.touches.length!==1){cancelHold();if(d?.armed||d?.held)mpCloseMessageActions();mpActionDrag=null;return;}
       const dx=t.clientX-d.x,dy=t.clientY-d.y,pull=dx*d.direction;
+      if(Math.hypot(dx,dy)>8){
+        cancelHold();
+        if(d.held){mpCloseMessageActions();mpActionDrag=null;return;}
+      }
+      if(!d.canSwipe||d.held)return;
       if(!d.armed){
         if((Math.abs(dy)>10&&Math.abs(dx)<Math.abs(dy)*1.4)||pull<-12){mpActionDrag=null;return;}
         if(pull<10||pull<Math.abs(dy)*1.45)return;
@@ -2762,10 +2779,11 @@
       });
     },{passive:false,capture:true});
     document.addEventListener("touchend",e=>{
-      const d=mpActionDrag;mpActionDrag=null;
-      if(!d?.armed)return;
+      const d=mpActionDrag;cancelHold();mpActionDrag=null;
+      if(!d?.armed&&!d?.held)return;
       if(e.cancelable)e.preventDefault();
       e._mpMessageSwipe=true;
+      if(d.held)return;
       const active=mpMessageActions;
       if(active?.row!==d.row)return;
       cancelAnimationFrame(active.frame);active.frame=0;
@@ -2777,13 +2795,17 @@
       }
       else mpCloseMessageActions();
     },{passive:false,capture:true});
-    document.addEventListener("touchcancel",()=>{if(mpActionDrag?.armed)mpCloseMessageActions();mpActionDrag=null;},{passive:true});
+    document.addEventListener("touchcancel",()=>{cancelHold();if(mpActionDrag?.armed||mpActionDrag?.held)mpCloseMessageActions();mpActionDrag=null;},{passive:true});
     document.addEventListener("pointerdown",e=>{
       if(mpMessageActions&&!mpMessageActions.rail.contains(e.target))mpCloseMessageActions();
     },true);
     document.addEventListener("contextmenu",e=>{
       const bubble=hit(e),row=bubble?.closest(".chat-msg[data-id]");
-      if(!row||!matchMedia("(pointer:fine)").matches||e.target.closest("a,button,.chat-embed"))return;
+      if(!row||interactive(e))return;
+      if(!matchMedia("(pointer:fine)").matches){
+        if(mpActionDrag?.row===row&&mpMessageActionOptions(row,bubble)?.copyText)e.preventDefault();
+        return;
+      }
       if(mpOpenMessageActions(row,bubble,true))e.preventDefault();
     });
     document.addEventListener("keydown",e=>{
@@ -2792,8 +2814,8 @@
       const row=e.target.closest?.("#chat .chat-msg[data-id]"),bubble=row?.querySelector(".chat-bubble,.chat-photo-card,.grim-dm-image-card");
       if(bubble&&mpOpenMessageActions(row,bubble,true))e.preventDefault();
     },true);
-    ["mp-auth","mp-chat-close-room","mp-chat-composer-leaving","mp-chat-view-change"].forEach(name=>document.addEventListener(name,()=>{mpCloseMessageActions();mpClearDeletePuff();}));
-    window.addEventListener("scroll",()=>{if(!mpActionDrag)mpCloseMessageActions();},{capture:true,passive:true});
+    ["mp-auth","mp-chat-close-room","mp-chat-composer-leaving","mp-chat-view-change"].forEach(name=>document.addEventListener(name,()=>{cancelHold();mpActionDrag=null;mpCloseMessageActions();mpClearDeletePuff();}));
+    window.addEventListener("scroll",()=>{cancelHold();if(!mpActionDrag||mpActionDrag.held)mpCloseMessageActions();},{capture:true,passive:true});
   }
   function ke() {
     mpInitialHistoryReady = false;
