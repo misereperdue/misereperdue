@@ -2707,25 +2707,34 @@
     const shift=parseFloat(getComputedStyle(bubble).translate)||0;
     const bubbleLeft=bubbleBox.left-shift,bubbleRight=bubbleBox.right-shift;
     const listBox=row.closest(".chat-msgs").getBoundingClientRect();
+    const actionGap=7;
+    const leftEdge=Math.max(8,listBox.left+4),rightEdge=Math.min(innerWidth-8,listBox.right-4);
+    // Keep the label on short bubbles and use the same small icon puck as the
+    // swipe buttons on wide bubbles. Only nudge the message if the puck needs room.
+    if(copyOnly&&(mine?bubbleLeft-leftEdge:rightEdge-bubbleRight)<rail.offsetWidth+actionGap){
+      rail.classList.remove("is-copy");
+      rail.style.setProperty("--chat-action-enter","0px");
+      rail.querySelector(".chat-action-face > span").hidden=true;
+    }
     const width=rail.offsetWidth, header=c.querySelector(".dmx-thread .dmx-head,.dmx-room-nav"),
       composer=c.querySelector(".chat-inputrow"), half=rail.offsetHeight/2;
     const upper=(header?.getBoundingClientRect().bottom||0)+half+4,
       lower=(composer?.getBoundingClientRect().top||innerHeight)-half-4;
-    const bubbleHead=copyOnly?row.querySelector(".chat-msg-head")?.getBoundingClientRect():null;
-    const above=Math.min(bubbleBox.top,bubbleHead?.top??bubbleBox.top)-half-4;
-    const y=Math.min(lower,Math.max(upper,copyOnly?(above>=upper?above:bubbleBox.bottom+half+4):bubbleBox.top+bubbleBox.height/2));
-    const actionGap=7, railLeft=copyOnly
-      ? Math.max(8,listBox.left,Math.min((bubbleLeft+bubbleRight-width)/2,listBox.right-width-8))
+    const y=Math.min(lower,Math.max(upper,bubbleBox.top+bubbleBox.height/2));
+    const railLeft=copyOnly
+      ? Math.max(leftEdge,Math.min(rightEdge-width,mine?bubbleLeft-width-actionGap:bubbleRight+actionGap))
       : mine
       ? Math.max(8,listBox.left,bubbleRight-width)
       : Math.max(8,listBox.left,Math.min(bubbleLeft,listBox.right-width-8));
     rail.style.left=(railLeft-rowBox.left)+"px";
     rail.style.top=(y-rowBox.top)+"px";
-    if(!copyOnly)bubble.classList.add("chat-action-surface");
-    // Fully clear the rail on either side, even for a nearly full-width message.
-    const travel=mine?Math.min(0,railLeft-actionGap-bubbleRight)
-      :Math.max(0,railLeft+width+actionGap-bubbleLeft);
-    if(!copyOnly)bubble.style.setProperty("--chat-action-x",travel+"px");
+    const travel=copyOnly
+      ? mine?Math.max(0,railLeft+width+actionGap-bubbleLeft):Math.min(0,railLeft-actionGap-bubbleRight)
+      : mine?Math.min(0,railLeft-actionGap-bubbleRight):Math.max(0,railLeft+width+actionGap-bubbleLeft);
+    if(!copyOnly||travel){
+      bubble.classList.add("chat-action-surface");
+      bubble.style.setProperty("--chat-action-x",travel+"px");
+    }
     mpMessageActions={row,bubble,rail,frame:0,dragDistance:Math.max(44,Math.abs(travel))};
     if(tracking) {
       rail.inert=true;
