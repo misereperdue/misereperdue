@@ -100,7 +100,7 @@
     if (p.id === "journal") {
       var main = p.querySelector("#chat");
       if (!main) return [];
-      var good = Array.from(main.querySelectorAll(".dmx-inbox-rows,.chat-msgs")).filter(function (el) { return el.getClientRects().length; });
+      var good = Array.from(main.querySelectorAll(".dmx-inbox:not([inert]) .dmx-inbox-rows,.chat-msgs")).filter(function (el) { return el.getClientRects().length; });
       if (good.length) return good;
       return Array.from(main.children).filter(function (el) { return !el.matches(".chat-head,.chat-inputrow,.dmx-pill,.dmx-room-nav,.dmx-pane,.chat-typing,.chat-attach") && getComputedStyle(el).position !== "fixed"; });
     }

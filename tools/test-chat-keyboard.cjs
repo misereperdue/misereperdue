@@ -35,7 +35,7 @@ if(reply){
   focus:document.activeElement===el,parked:el.hasAttribute('data-reply-focus-parked'),
   top:el.getBoundingClientRect().top
  }));
- assert.ok(state.focus&&state.parked&&state.top<190,'the same tap focuses the real composer in an unobstructed spot: '+JSON.stringify(state));
+ assert.ok(state.focus&&!state.parked&&state.top>190,'the same tap focuses the real composer in its original spot: '+JSON.stringify(state));
 }else{
  await p.evaluate(()=>document.querySelector('#journal .chat-inputbar textarea').focus());
  await p.waitForTimeout(200);
@@ -44,7 +44,7 @@ if(mode==='ios26'){await p.setViewportSize({width:393,height:407});await p.evalu
 else {await p.evaluate(()=>window.__kb(480,0));}
 await p.waitForTimeout(850);
 const skyLayers=()=>p.evaluate(()=>Array.from(document.querySelectorAll('.hero-rain,.hero-fade'),e=>getComputedStyle(e).visibility));
-assert.deepEqual(await skyLayers(),['hidden','hidden'],'keyboard sky uses one continuous gradient');
+assert.deepEqual(await skyLayers(),['visible','visible'],'keyboard preserves the live sky and fade');
 if(whileTyping){
  const input=p.locator('.chat-inputbar textarea');
  const bubble=p.locator('.chat-msg[data-id="reply-keyboard-fixture"] .chat-bubble');
@@ -150,7 +150,7 @@ await b.close();return r;}
   return;
  }
  const a=await run('ios26');
- assert.equal(a.css,'','iOS 26: the box is not moved '+JSON.stringify(a));
+ assert.equal(a.css,'6px','iOS 26: the box keeps the accessory gap '+JSON.stringify(a));
  assert.ok(Math.abs(a.inner-a.rowBot-6)<=2,'iOS 26: the box rests just above the window bottom '+JSON.stringify(a));
  assert.ok(a.dockBot<=a.rowTop,'iOS 26: the nav sits above the box '+JSON.stringify(a));
  assert.equal(a.scrollY,0,'iOS 26: the page is not scrolled');

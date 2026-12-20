@@ -330,8 +330,13 @@
   function draw(dt) {
     if (!W) return;
     var t = (t0 += dt), k, i, still = state.reduced;
-    if (!still && dt > 0 && t >= nextFlash) trigger(t);
-    var fl = still ? 0 : flashLevel(t);
+    // Keep the weather continuous through chat navigation. Skip scheduled
+    // lightning here, without replaying overdue flashes on the next page.
+    if (!still && dt > 0 && t >= nextFlash) {
+      if (state.chat) scheduleFlash(t);
+      else trigger(t);
+    }
+    var fl = still || state.chat ? 0 : flashLevel(t);
 
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, W, HF);
@@ -555,6 +560,7 @@
       theme: root.getAttribute("data-theme") === "light" ? "light" : "dark",
       visible: visible && !document.hidden && style.visibility === "visible",
       reduced: !!rm?.matches, coarse: !!touch?.matches,
+      chat: !!document.querySelector("#journal.on #chat"),
       keyboard: root.matches(".mp-kb,.mp-chat-keyboard-transit") && !!document.querySelector("#journal.on #chat:is(.dmx-thread,.dmx-room)")
     };
   }
@@ -607,7 +613,10 @@
       keyboard = next;
       if (changed || records.some(record => record.attributeName === "data-theme")) update();
     }).observe(root, {attributes:true,attributeFilter:["data-theme","class"]});
-    document.addEventListener("mp-chat-view-change",function () { if (keyboard) update(); });
+    var journal = document.getElementById("journal");
+    if (journal && window.MutationObserver)
+      new MutationObserver(update).observe(journal,{attributes:true,attributeFilter:["class"]});
+    document.addEventListener("mp-chat-view-change",update);
     if (!scriptURL || !window.Worker || !cv.transferControlToOffscreen) return fallback();
     try {
       worker = new Worker(scriptURL);

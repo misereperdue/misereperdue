@@ -3285,8 +3285,12 @@
     function chatKeyboardPan(offset) {
       if (offset === (KB.pan || 0)) return;
       KB.pan = offset;
-      if (offset) c.style.setProperty("--chat-keyboard-pan", offset + "px");
-      else c.style.removeProperty("--chat-keyboard-pan");
+      // Only the header needs pan compensation. Updating #chat would
+      // invalidate inherited style across the entire conversation.
+      var header=c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
+      if (!offset || KB.panHeader!==header) KB.panHeader?.style.removeProperty("--chat-keyboard-pan");
+      KB.panHeader=header;
+      if (offset) header?.style.setProperty("--chat-keyboard-pan", offset + "px");
       qe();
     }
     /* iOS can pan the visual viewport independently of page scroll. Follow its
@@ -3321,10 +3325,8 @@
             kbApply(w, false, true, geometry.room);
             if (geometry.origin != null) {
               var header = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
-              mpKeyboardScrollLayout(header, geometry.origin, geometry.visibleTop, kbRow(), KB.pinOpening);
+              mpKeyboardScrollLayout(header, geometry.origin, geometry.visibleTop, kbRow(), KB.pinOpening, KB.openMark);
             }
-            if (a.hasAttribute("data-direct-focus-parked") && gap > 110 &&
-                kbRow().getBoundingClientRect().bottom <= geometry.visibleTop + vv.height) restoreReplyInput();
             if (focused && (settlingReply || KB.pinOpening)) KB.t = setTimeout(function () {
               if (document.activeElement !== a) return;
               if (KB.pinOpening) {
@@ -3533,15 +3535,14 @@
     }
     function prepareKeyboardOpening() {
       if (!ownsKeyboardMotion() || mpKeyboardHistory || keyboardGap() > 12) return;
-      // Stage the same transcript on the first paint after focus; the parked
-      // textarea can already request the native keyboard without a page pan.
+      // Stage the transcript on the first paint after native focus.
       const geometry=kbMeasure(true,0), row=kbRow();
       const header=c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
       if (!row || geometry.origin == null) return;
       holdChatDock();
       chatKeyboardPan(geometry.pan);
       kbApply(geometry.shift,false,true,geometry.room);
-      mpKeyboardScrollLayout(header,geometry.origin,geometry.visibleTop,row,KB.pinOpening);
+      mpKeyboardScrollLayout(header,geometry.origin,geometry.visibleTop,row,KB.pinOpening,KB.openMark);
       if (mpKeyboardHistory) keyboardOpening=setTimeout(function () {
         keyboardOpening=0;
         if (keyboardGap() <= 12) finishKeyboardMotion(composerVisible());
@@ -3599,46 +3600,28 @@
     function restoreReplyInput() {
       clearTimeout(replyFocusTimer);
       replyFocusTimer = replyFocusHeight = 0;
-      if (a.hasAttribute("data-reply-focus-parked")) {
-        a.removeAttribute("data-reply-focus-parked");
-        a.style.removeProperty("--reply-focus-top");
-      }
-      a.removeAttribute("data-direct-focus-parked");
-      a.parentElement?.removeAttribute("data-chat-focus-placeholder");
     }
-    function parkComposerInput(direct) {
-      if (iosAccessory && vv && vv.scale === 1) {
-        // Focus the real textarea during the click so iOS opens its keyboard.
-        // Temporarily move the field (not the bar or transcript) above the area
-        // the keyboard will occupy, so native reveal does not pan the page first.
-        var move = a.getBoundingClientRect().top - (vvTop(vv) + Math.min(164, vv.height * .24));
-        if (move > 0) {
-          replyFocusHeight = vv.height;
-          a.style.setProperty("--reply-focus-top", -Math.ceil(move) + "px");
-          a.setAttribute("data-reply-focus-parked","");
-          if(direct){
-            a.setAttribute("data-direct-focus-parked","");
-            a.parentElement?.setAttribute("data-chat-focus-placeholder",a.placeholder);
-          }
-          replyFocusTimer = setTimeout(restoreReplyInput, 640); // Hardware keyboard or no viewport event.
-        }
-      }
-    }
+    // WebKit draws its insertion point independently of opacity and CSS
+    // transforms. Never move a focused control away from its visible pill.
     function focusReplyInput(direct = false) {
       if (document.activeElement === a || a.disabled) return;
-      parkComposerInput(direct);
+      if (!direct && iosAccessory && vv) {
+        replyFocusHeight = vv.height;
+        replyFocusTimer = setTimeout(restoreReplyInput, 640);
+      }
       a.focus({preventScroll:true});
       if (document.activeElement !== a) restoreReplyInput();
     }
-    // A normal empty-field tap does not need tap-to-caret. Park that real
-    // field before iOS tries to expose it. Leave drafts, presses and drags native.
+    // Preserve native selection for drafts, presses and drags.
     var composerTap=null;
     a.addEventListener("touchstart",function (e) {
+      KB.touchPosition = ownsKeyboardMotion() && !composerFocused() ?
+        {time:performance.now(), mark:mpCaptureTranscriptPosition()} : null;
       composerTap=ownsKeyboardMotion() && !composerFocused() && !a.value && e.touches.length===1 ?
         {x:e.touches[0].clientX,y:e.touches[0].clientY,at:performance.now()} : null;
     },{passive:true});
     a.addEventListener("touchmove",function (e) {
-      if(composerTap && (e.touches.length!==1 || Math.hypot(e.touches[0].clientX-composerTap.x,e.touches[0].clientY-composerTap.y)>8)) composerTap=null;
+      if(composerTap && (e.touches.length!==1 || Math.hypot(e.touches[0].clientX-composerTap.x,e.touches[0].clientY-composerTap.y)>8)) composerTap=KB.touchPosition=null;
     },{passive:true});
     a.addEventListener("touchcancel",function(){composerTap=null;},{passive:true});
     function shortComposerTap() {
@@ -3652,7 +3635,7 @@
       focusReplyInput(true);
       if(composerFocused())e.preventDefault();
     },{passive:false});
-    a.addEventListener("input",function(){if(a.hasAttribute("data-direct-focus-parked"))restoreReplyInput();});
+
     function composerVisible() {
       return a.isConnected && (!chatPanel || chatPanel.classList.contains("on")) &&
         !(c.classList.contains("dmx-on") && !c.classList.contains("dmx-thread"));
@@ -3690,9 +3673,10 @@
         dockClosingAt = dockRestSamples = 0;
         window.MPDock?.kb?.();
         html.classList.remove("mp-chat-keyboard-transit");
+        qe();
         topBarKeyboardPeak=topBarKeyboardGap=0;
         keyboardTopBar(false);
-      }, dockClosingAt && performance.now() - dockClosingAt > 100 ? 90 : 180);
+      }, dockRestSamples ? 32 : 90);
     }
     function releaseHiddenComposer() {
       if (!composerVisible()) { commandKeyboardChanged(false); cancelKeyboardOpening(); keyboardTopBar(false); }
@@ -3802,9 +3786,10 @@
       topBarKeyboardPeak=topBarKeyboardGap=0;
       keyboardTopBar(false);
       clearTimeout(keyboardDismiss); keyboardDismiss = 0;
-      KB.pinOpening = iosAccessory && !replyFocusTimer && Se();
-      // Some WebKit builds focus directly at touchend, without mousedown.
-      if (shortComposerTap() && !replyFocusTimer && keyboardGap() <= 12) parkComposerInput(true);
+      const tap=KB.touchPosition;
+      KB.touchPosition=null;
+      KB.openMark=iosAccessory && tap && performance.now()-tap.time<460 ? tap.mark : null;
+      KB.pinOpening = iosAccessory && (KB.openMark ? !!KB.openMark.follow : Se());
       composerTap=null;
       keyboardNeedsPreflight = ownsKeyboardMotion();
       keyboardFrame();
@@ -3812,6 +3797,7 @@
     a.addEventListener("blur", function () {
       cancelKeyboardRestCandidate();
       commandKeyboardChanged(false);
+      KB.openMark=null;
       keyboardNeedsPreflight = false;
       cancelKeyboardOpening();
       restoreReplyInput(); KB.seen = 0; KB.pinOpening = false;
@@ -3832,9 +3818,8 @@
     if (mpComposerViewport) mpComposerViewport.abort();
     mpComposerViewport = new AbortController();
     function releaseDockPin(event) {
-      dockPin = false; KB.pinOpening = false;
+      dockPin = false; KB.pinOpening = false; KB.openMark=null;
       if (event.target?.nodeType && mpKeyboardHistory?.list.contains(event.target)) {
-        mpKeyboardHistory.followUntil = 0;
         mpKeyboardHistory.follow = Se();
       }
     }
@@ -3910,6 +3895,33 @@
       };
       sendBtn.addEventListener("pointerdown",keepFocus);
       sendBtn.addEventListener("mousedown",keepFocus);
+      if (iosAccessory) {
+        // WebKit can drop the compatibility click when the composer changes
+        // height during a tap. Replace only a trusted, stationary touch with
+        // one activation of the same submit button. Never submit a drag.
+        let press=null;
+        sendBtn.addEventListener("touchstart",e=>{
+          press=e.isTrusted && e.touches.length===1 && !sendBtn.disabled ?
+            {touch:e.touches[0],time:performance.now(),lane:composerLane} : null;
+        },{passive:true});
+        function samePress(t){
+          return press && t && t.identifier===press.touch.identifier &&
+            Math.hypot(t.clientX-press.touch.clientX,t.clientY-press.touch.clientY)<10;
+        }
+        sendBtn.addEventListener("touchmove",e=>{
+          if(e.touches.length!==1 || !samePress(e.touches[0])) press=null;
+        },{passive:true});
+        sendBtn.addEventListener("touchcancel",()=>{press=null;},{passive:true});
+        sendBtn.addEventListener("touchend",e=>{
+          const t=e.changedTouches[0], activate=samePress(t) && performance.now()-press.time<500 &&
+            press.lane===composerLane && !e.touches.length;
+          press=null;
+          if(!activate || !e.isTrusted || !e.cancelable || e.defaultPrevented || sendBtn.disabled) return;
+          if(!sendBtn.contains(document.elementFromPoint(t.clientX,t.clientY))) return;
+          e.preventDefault();
+          sendBtn.click();
+        },{passive:false});
+      }
     }
     mpPushReconcile();
     /* Composer tray (per dc): thumbnails of every picked photo/video with a
@@ -4788,7 +4800,6 @@
     if (!mpKeyboardHistory) return;
     mpKeyboardHistory.follow = true;
     mpKeyboardHistory.followTop = mpKeyboardHistory.list.scrollTop;
-    mpKeyboardHistory.followUntil = performance.now() + 350;
   }
   function mpChatHistoryScroll() {
     if (mpKeyboardHistory) {
@@ -4796,30 +4807,30 @@
       if (Se()) {
         state.follow=true;
         state.followTop=state.list.scrollTop;
-      } else if ((state.followUntil || 0) <= performance.now() || !mpKeyboardStillFollows(state)) {
+      } else if (!mpKeyboardStillFollows(state)) {
         state.follow=false;
-        state.followUntil=0;
       }
     }
     mpLastScroll = Date.now();
     Me = 0;
     qe(); queueSeen(); mpQueueOlderDM(); mpFillOlder();
   }
-  function mpKeyboardScrollLayout(header, origin, pan, row, openingAtEdge) {
-    var list = Le();
-    if (!list || !header?.getClientRects().length) return;
+  function mpKeyboardScrollLayout(header, origin, pan, row, openingAtEdge, mark) {
+    var list = mpKeyboardHistory?.list || Le();
+    if (!list || !header || !row) return;
     var h = header.getBoundingClientRect(), r = row.getBoundingClientRect();
+    if (!h.height) return;
     var upper = Math.max(pan, h.bottom + 4);
     var height = Math.floor(r.top - upper);
     if (height < 70) return; // An intermediate keyboard frame is not a layout.
     var state = mpKeyboardHistory;
     var y = Math.round(upper - origin), geometry = y + ":" + height;
-    if (geometry === state?.geometry) return;
-    var atEdge = Se() || (!state && openingAtEdge) ||
-      ((state?.followUntil || 0) > performance.now() && mpKeyboardStillFollows(state));
+    if (geometry === state?.geometry && state.under === Math.round(r.height)) return;
+    var atEdge = state ? (mpKeyboardStillFollows(state) || Se()) :
+      (mark ? !!mark.follow : openingAtEdge || Se());
     if (!state) {
       var box = list.getBoundingClientRect();
-      var anchor = atEdge ? null : mpHistoryAnchor(list, upper);
+      var anchor = atEdge ? null : mark?.anchor || mpHistoryAnchor(list, upper);
       var spacer = document.createElement("div");
       spacer.setAttribute("aria-hidden", "true");
       spacer.style.cssText = "height:" + Math.ceil(box.height) + "px;pointer-events:none";
@@ -4833,12 +4844,13 @@
       state.anchor = anchor;
       if (window.ResizeObserver) {
         state.resize = new ResizeObserver(function () {
-          if (mpKeyboardHistory === state && mpKeyboardStillFollows(state)) mpPinKeyboardHistory(state);
+          if (mpKeyboardHistory === state && mpKeyboardStillFollows(state) && !Se()) mpPinKeyboardHistory(state);
         });
         state.resize.observe(list);
       }
     }
     state.geometry = geometry;
+    state.under = Math.round(r.height);
     state.follow = atEdge;
     list.style.setProperty("--mp-chat-scroll-top", y + "px");
     list.style.setProperty("--mp-chat-scroll-height", height + "px");
@@ -4850,7 +4862,7 @@
   function mpKeyboardScrollClose(restore) {
     var state = mpKeyboardHistory;
     if (!state) return;
-    var list = state.list, atEdge = restore && Se();
+    var list = state.list, atEdge = restore && (Se() || mpKeyboardStillFollows(state));
     var anchor = restore && !atEdge ? mpHistoryAnchor(list, list.getBoundingClientRect().top) : null;
     mpKeyboardHistory = null;
     document.documentElement.classList.remove("mp-chat-inner-scroll");
@@ -4944,7 +4956,8 @@
   }
   var Pe = 0;
   function Ie() {
-    if (((Pe = 0), !c) || !c.closest("#journal.on") || c.matches(".dmx-on:not(.dmx-thread)")) return;
+    Pe = 0;
+    if (window.MPDM?.isReturning?.() || !c || !c.closest("#journal.on") || c.matches(".dmx-on:not(.dmx-thread)")) return;
     var list = Le();
     if (!list || list.getAttribute("aria-busy") === "true") return;
     if (document.documentElement.classList.contains("mp-chat-keyboard-transit")) {

@@ -135,6 +135,15 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
      }
    });
    await p.locator('#chat .dmx-inbox[inert][data-swipe-warming]').waitFor({state:'attached',timeout:2500});
+   const range=await p.evaluate(()=>{
+     const root=document.scrollingElement, inbox=document.querySelector('[data-swipe-warming]');
+     const before=root.scrollHeight;
+     inbox.style.minHeight=(before+innerHeight*2)+'px';
+     const after=root.scrollHeight;
+     inbox.style.removeProperty('min-height');
+     return {before,after};
+   });
+   assert.equal(range.after,range.before,'a tall preloaded inbox cannot change the chat scroll range');
    await touch('touchStart',6,410);
    for(const x of [24,43,65,89,112])await touch('touchMove',x,410);
    await p.waitForTimeout(50);
