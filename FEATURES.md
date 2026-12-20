@@ -3,7 +3,7 @@
 | --- | --- | --- |
 | Shop | Browse products and renders, use the cart and checkout, buy Stars or manage VIP | Prices, cart state, valid checkout, entitlements |
 | Globe | Browse/search posts, use feed tabs, reply and mention people | Public visibility, existing content, swipe and scroll behavior |
-| Chats | Use the public Globe room, solo DMs and group DMs; send supported media; react and reply | Membership, delivery, read/unread state, keyboard, scroll position |
+| Chats | Use the public Globe room, solo DMs and group DMs; send supported media; copy text and reply | Membership, delivery, read/unread state, keyboard, scroll position |
 | Profiles and settings | Manage profile, powers/charms, account and notifications | Identity, preferences and accessibility |
 | Misère FM | Tune in to the station and use player controls | Playback and its isolation from other UI |
 | Owner dashboard | Review site activity and manage owner-only controls | Access boundaries and data integrity |
