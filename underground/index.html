@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#040306">
+<meta name="robots" content="noindex,nofollow">
+<title>UNDERGROUND by MISÈRE PERDUE</title>
+<link rel="stylesheet" href="./night.css">
+<main>
+<header><div><h1>UNDERGROUND</h1><small>BY MISÈRE PERDUE</small></div>
+<button id="room"><i></i><span id="online">LOCAL</span></button>
+<button id="audio" aria-label="Toggle music" data-icon="music"></button></header>
+<section id="stage">
+<canvas id="view" aria-label="44 Toronto club. Drag to orbit, pinch to zoom."></canvas>
+<div id="loading">OPENING THE FLOOR</div>
+<output aria-live="polite"></output>
+</section>
+<section id="controls">
+<div id="pad" aria-label="Move"><div></div></div>
+<button id="home" aria-label="Recenter"><img src="../img/splash-eyes.png" alt="Misery"><small>44 TORONTO</small></button>
+<button id="dance" data-icon="dance">Dance</button>
+<button id="act" data-icon="hand">Look</button>
+</section>
+<footer><button id="chat" data-icon="chat">Chat</button><button id="bag" data-icon="bag">Closet</button><button id="players" data-icon="people">People</button><button id="settings" data-icon="more">More</button></footer>
+<aside hidden><div><h2></h2><button id="close" aria-label="Close" data-icon="close"></button></div><article></article></aside>
+</main>
+<script type="module" src="./play.mjs"></script>
+</html>

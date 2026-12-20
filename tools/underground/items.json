@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "unit": "metre",
+ "source": "Original parametric Blender studies in factory.py",
+ "license": "Review only. Nike names and designs belong to their respective owners. No public brand clearance.",
+ "format": "id.glb, id.png, id-turn.png (8 views, 192px square, 45 degree steps)",
+ "animation": ["idle","walk","dance"],
+ "supply": "Starter bits 0–3 are unlimited, free, granted as default equipment. No tradeable copies.",
+ "palette": ["181824","21212f","252533","48465a","ffdc95"],
+ "items": [
+  {"id":"wind","slot":0,"category":"outerwear","name":"Tech Fleece Windrunner","source":"https://www.nike.com/t/tech-mens-fleece-windrunner-full-zip-jacket-HqUykgjE/HV0949-010","anchors":["armL","armR","torso"]},
+  {"id":"tech","slot":1,"category":"bottoms","name":"Tech Fleece joggers","source":"https://www.nike.com/t/sportswear-tech-fleece-mens-joggers-fsTgRP/FB8002-010","anchors":["legL","legR"]},
+  {"id":"warm","slot":2,"category":"headwear","name":"Pro Hyperwarm Hood","source":"https://www.nike.com/t/pro-hyperwarm-football-hood-rZ4092/N1004486-091","anchors":["head"]},
+  {"id":"force","slot":3,"category":"shoes","name":"Air Force 1 ’07 Triple Black","source":"https://www.nike.com/t/air-force-1-07-mens-shoes-DZejrQoC/CW2288-001","anchors":["legL","legR"]},
+  {"id":"chain","category":"jewelry","anchors":["torso"],"supply":"NPC study"},
+  {"id":"lounge","category":"furniture","anchors":["floor"],"supply":"environment study"},
+  {"id":"bottle","category":"prop","anchors":["counter"],"supply":"environment study"}
+ ]
+}

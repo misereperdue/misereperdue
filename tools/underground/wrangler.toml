@@ -1,0 +1,10 @@
+name = "mp-underground-alpha"
+main = "room.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+[[durable_objects.bindings]]
+name = "CLUB"
+class_name = "Club"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Club"]
