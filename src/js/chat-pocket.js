@@ -17,6 +17,7 @@
       "exhaust_flame mercedes_wheel yamaha sea_doo black_yacht air_drake"
     ],
     "Style":[
+      "gucci_beanie hermes_shopping",
       "lv_belt chanel_belt fendi_belt ferragamo_belt gucci_belt",
       "dior_bag mcm_stark chrome_hearts hermes_kelly goyard_saint_louis lv_keepall rimowa_silver holt saks",
       "burberry_socks chrome_hearts_socks vs_lace_panties timberland chanel_boots_black chanel_boots_pink ugg",
@@ -24,30 +25,36 @@
       "cartier chanel_goggles lv_millionaires rolls_royce_umbrella creed dior valentino baccarat_rouge_540"
     ],
     "Jewelry":[
+      "pendant_416 jesus_piece diamond_dollar tennis_bracelet diamond_tester",
       "ap_swatch richard_mille royal_oak rainbow_rolex_daytona bust_down_cartier_santos",
       "cartier_love cartier_juste_un_clou",
       "cuban chanel_pearl_necklace alhambra raptors_ring icebox rolex_box cartier_case diamond_grillz"
     ],
     "City & Sport":[
+      "presto stairwell wonderland",
       "cn rogers scotiabank_arena toronto_sign yorkdale toronto_night highway_401 44_toronto misery_2027",
       "ttc_bus ttc_streetcar ttc_subway",
       "yankees blue_jays",
       "chanel_ball racket chrome_hearts_bat nike_runner"
     ],
     "Objects":[
+      "beats_studio platinum_record lcbo paper_bag duffle canadian_100 canadian_20 money_counter amex ankle_monitor police_tape",
       "meta mavic sony_xplod",
       "scale tattoo switchblade glock_19 draco arp ak_47 face_mask",
       "candle chanel_black_candle chanel_compact chrome_hearts_beanbag pyrex rose_vibrator"
     ],
     "Expressions":[
+      "lineup braids mugshot jumpsuit cash_phone eye_roll dap",
       "couple black_heart diamond_heart barbed_wire_heart",
       "masked nike_shiesty_shush nike_shiesty_headshot thobe_runner head_bleeding_out"
     ],
     "Drink":[
+      "arizona mcdonalds",
       "fiji evian voss faygo redbull monster_energy tim_hortons starbucks_matcha",
       "dusse hennessy buzzballz cutwater ace_gold clase_azul don_julio_1942"
     ],
     "Lifestyles":[
+      "pizza_pizza osmows timbits hot_cheetos",
       "bic clipper stlth",
       "raw_classic raw_black raw_ethereal raw_grinder raw_tray_classic raw_tray_black luxury_ashtray",
       "honey_bourbon russian_cream",
@@ -88,7 +95,7 @@
   const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   function catalog() {
     if (ready) return ready;
-    ready=fetch(BASE+"catalog.json?v=87").then(r=>{
+    ready=fetch(BASE+"catalog.json?v=88").then(r=>{
       if(!r.ok)throw Error("emoji catalog");
       return r.json();
     }).then(data=>{
@@ -106,7 +113,7 @@
   function loadColorFont(input) {
     if(fontState)return fontState.then(active=>{if(active)input.classList.add("mp-ep-font");return active;});
     if(!window.FontFace||!document.fonts)return Promise.resolve(false);
-    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=18") format("woff")');
+    const face=new FontFace("MiserePocket",'url("'+BASE+'input.woff?v=19") format("woff")');
     fontState=face.load().then(f=>{
       document.fonts.add(f);
       // Some desktop engines load the outline table but ignore sbix. A color
@@ -127,7 +134,7 @@
     });
     return fontState;
   }
-  const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(["7","7","7","9","12","5","3","1","1","2","1"][i]||"1");
+  const atlasUrl=i=>BASE+"art-"+i+".webp?v="+(["7","7","7","9","12","5","3","1","1","2","2","1","1"][i]||"1");
   function art(item,fit=false) {
     const span=document.createElement("span"), cell=item.index%16;
     span.className="mp-ep-art";
