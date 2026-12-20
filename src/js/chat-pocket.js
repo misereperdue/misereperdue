@@ -44,7 +44,7 @@
       "candle chanel_black_candle chanel_compact chrome_hearts_beanbag pyrex rose_vibrator"
     ],
     "Expressions":[
-      "lineup braids mugshot jumpsuit cash_phone eye_roll dap",
+      "lineup braids mugshot jumpsuit eye_roll dap",
       "couple black_heart diamond_heart barbed_wire_heart",
       "masked nike_shiesty_shush nike_shiesty_headshot thobe_runner head_bleeding_out"
     ],
@@ -68,7 +68,7 @@
     category,new Map(groups.join(" ").split(" ").map((id,rank)=>[id,rank]))
   ]));
   // Keep retired glyphs for old messages, but never offer them in a picker.
-  const retiredPickerIds=new Set(["king_von_no_smoke","birkin"]);
+  const retiredPickerIds=new Set(["king_von_no_smoke","birkin","cash_phone"]);
   const selectable=item=>item&&!retiredPickerIds.has(item.id);
   function itemsForCategory(category) {
     const order=pickerRanks.get(category);
