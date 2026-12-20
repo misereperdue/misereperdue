@@ -8,21 +8,136 @@ jobs:
   safari:
     if: github.head_ref == 'codex/ios27-safari-qa'
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 29
     env:
-      QA_INSTALLED: "1"
       QA_SKIP_PUBLIC_SMOKE: "1"
     steps:
       - uses: actions/checkout@v4
       - name: Boot the Apple iOS 27 Simulator for native automation
         run: bash tools/ios27-qa/simulator-smoke.sh simulator-results
-      - name: Install Misery from Safari and test in standalone Home Screen mode
+      - name: Verify installation via native iOS Share and Home Screen
         id: installed_matrix
-        continue-on-error: true
-        run: bash tools/ios27-qa/run.sh simulator-results
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/direct-wda.mjs" <<'MISERY_DIRECT_WDA'
+          import assert from 'node:assert/strict';
+          import {execFileSync as sh} from 'node:child_process';
+          import {writeFile} from 'node:fs/promises';
+          const out=process.argv[2], url='http://127.0.0.1:8791/', report=[];
+          const wait=ms=>new Promise(r=>setTimeout(r,ms));
+          async function req(path,method='GET',body,timeout=12000){
+            const response=await fetch('http://127.0.0.1:8100'+path,{method,signal:AbortSignal.timeout(timeout),...(body?{body:JSON.stringify(body),headers:{'Content-Type':'application/json'}}:{})});
+            const result=await response.json();
+            if(!response.ok||result.value?.error)throw Error(path+': '+(result.value?.message||response.status));
+            return result.value;
+          }
+          async function until(fn,label,ms=16000){
+            let e;const deadline=Date.now()+ms;
+            do{try{const v=await fn();if(v)return v;}catch(err){e=err} await wait(300);}while(Date.now()<deadline);
+            throw Error(label+(e?' : '+e.message.split('\n')[0]:''));
+          }
+          const shot=async name=>writeFile(out+'/'+name+'.png',Buffer.from(await req('/screenshot'),'base64'));
+          const mark=(name,extra={})=>{report.push({name,...extra});console.log(JSON.stringify(report.at(-1)));};
+          let sid;
+          const api=(p,m,b)=>req('/session/'+sid+p,m,b);
+          async function find(pattern,types=['Button','Switch','Cell','StaticText','Icon']){
+            const e=await api('/element','POST',{using:'predicate string',value:`visible == 1 AND type IN {${types.map(t=>'"XCUIElementType'+t+'"').join(',')}} AND (label MATCHES[c] "${pattern}" OR name MATCHES[c] "${pattern}")`});
+            return e?.['element-6066-11e4-a52e-4f735466cecf']||e?.ELEMENT;
+          }
+          async function tap(pattern,label,types){
+            const id=await until(()=>find(pattern,types),label,7000);
+            await api('/element/'+id+'/click','POST',{});
+            return id;
+          }
+          try{
+            await until(()=>req('/status','GET',undefined,1500),'Direct WDA did not start',75000);
+            mark('wda-ready');
+            sh('xcrun',['simctl','openurl',process.env.QA_UDID,url]);
+            const s=await req('/session','POST',{capabilities:{alwaysMatch:{defaultActiveApplication:'auto',waitForIdleTimeout:0}},desiredCapabilities:{defaultActiveApplication:'auto',waitForIdleTimeout:0}},35000);
+            sid=s.sessionId;assert.ok(sid,'WDA did not return its native session ID');
+            await api('/appium/settings','POST',{settings:{defaultActiveApplication:'auto',waitForIdleTimeout:0}}).catch(()=>{});
+            await wait(2500);
+            await shot('safari-before-install');
+            let share=await find('Share( Page)?',['Button']).catch(()=>null);
+            if(!share){
+              await tap('(Page Menu|More|Page Settings|Tab Menu|More Actions)','Safari Page Menu not found',['Button']);
+              await tap('Share( Page)?','Share not found after opening Page Menu');
+            }else await api('/element/'+share+'/click','POST',{});
+            mark('share-opened');
+            await shot('safari-share');
+            let add=await find('Add to Home Screen').catch(()=>null);
+            if(!add){
+              const size=await api('/window/size');
+              await api('/wda/dragfromtoforduration','POST',{fromX:Math.floor(size.width/2),fromY:Math.floor(size.height*.82),toX:Math.floor(size.width/2),toY:Math.floor(size.height*.42),duration:0.28});
+              add=await until(()=>find('Add to Home Screen'),'Share sheet did not reveal Add to Home Screen',7000);
+            }
+            await api('/element/'+add+'/click','POST',{});
+            const toggle=await until(()=>find('Open as Web App',['Switch']),'Open as Web App switch missing',8000);
+            const path='/element/'+toggle+'/attribute/value';
+            if(!['1','true','on'].includes(String(await api(path)).toLowerCase())){
+              await api('/element/'+toggle+'/click','POST',{});
+            }
+            assert.ok(['1','true','on'].includes(String(await api(path)).toLowerCase()),'Open as Web App not on');
+            await shot('open-as-web-app');
+            await tap('Add','Add button missing',['Button']);
+            mark('installed-from-share-sheet');
+            await req('/wda/homescreen','POST',{});
+            await wait(800);
+            await shot('home-after-install');
+            await tap('Misery QA','Installed Misery QA icon missing',['Icon','Button','Other']);
+            await shot('launched-from-home-screen');
+            const seen=await until(async()=>{const r=await fetch(url+'__qa_read');const j=await r.json();return j.standalone===true&&j;},'No standalone signal after icon launch',14000);
+            assert.match(seen.ua,/iPhone/);
+            mark('installed-mode',seen);
+          }catch(e){
+            mark('failed',{error:e.message.split('\n')[0]});
+            await shot('direct-wda-failure').catch(()=>{});
+            await writeFile(out+'/direct-ui.xml',String(await req('/source','GET',undefined,6000).catch(()=>'')));
+            process.exitCode=1;
+          }finally{
+            await writeFile(out+'/direct-results.json',JSON.stringify(report,null,2));
+            if(sid)await req('/session/'+sid,'DELETE').catch(()=>{});
+          }
+          MISERY_DIRECT_WDA
+          set -euo pipefail
+          out=simulator-results
+          export QA_UDID="$(cat "$out/udid.txt")"
+          qa_version="$(cat "$out/os-version.txt")"
+          npmroot="$RUNNER_TEMP/misere-direct-wda"
+          npm install --prefix "$npmroot" --no-audit --no-fund --fetch-retries=0 appium-webdriveragent@16.8.0 > "$out/wda-install.log" 2>&1
+          wda="$npmroot/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj"
+          test -d "$wda"
+          data="$RUNNER_TEMP/misere-direct-derived"
+          xcodebuild build-for-testing -project "$wda" -scheme WebDriverAgentRunner \
+            -destination "id=$QA_UDID" -derivedDataPath "$data" \
+            "IPHONEOS_DEPLOYMENT_TARGET=$qa_version" CODE_SIGNING_ALLOWED=NO GCC_TREAT_WARNINGS_AS_ERRORS=0 \
+            COMPILER_INDEX_STORE_ENABLE=NO > "$out/wda-build.log" 2>&1
+          xctestrun="$(find "$data/Build/Products" -name '*.xctestrun' -print -quit)"
+          test -n "$xctestrun"
+          cp tools/ios27-qa/fixture-server.mjs "$RUNNER_TEMP/fixture-original.mjs"
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tools/ios27-qa/fixture-server.mjs')
+          s=p.read_text()
+          s=s.replace('createServer(async', 'let last = {};\ncreateServer(async',1)
+          s=s.replace('const pathname=decodeURIComponent(url.pathname);', '''const pathname=decodeURIComponent(url.pathname);
+              if(pathname==='/__qa_record'){last=Object.fromEntries(url.searchParams);last.standalone=last.standalone==='true';res.writeHead(204).end();return;}
+              if(pathname==='/__qa_read'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(last));return;}
+              if(pathname==='/__qa_signal.js'){res.writeHead(200,{'Content-Type':asset.js,'Cache-Control':'no-store'}).end("addEventListener('pageshow',()=>fetch('/__qa_record?'+new URLSearchParams({standalone:navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,ua:navigator.userAgent})).catch(()=>{}));");return;}''')
+          s=s.replace('<head><script src="/__ios_qa__.js">','<head><script src="/__qa_signal.js"></script><script src="/__ios_qa__.js">')
+          assert '/__qa_signal.js"></script>' in s
+          p.write_text(s)
+          PY
+          node tools/ios27-qa/fixture-server.mjs "$PWD" > "$out/fixture.log" 2>&1 &
+          fixture=$!
+          USE_PORT=8100 xcodebuild test-without-building -xctestrun "$xctestrun" \
+            -destination "id=$QA_UDID" -parallel-testing-enabled NO > "$out/wda-run.log" 2>&1 &
+          driver=$!
+          trap 'kill "$fixture" "$driver" 2>/dev/null || true' EXIT
+          node "$RUNNER_TEMP/direct-wda.mjs" "$out"
       - name: Record test outcome
         if: always()
-        run: echo 'Home Screen matrix outcome is ${{ steps.installed_matrix.outcome }}; see QA artifacts.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Home Screen install outcome is ${{ steps.installed_matrix.outcome }}; see QA artifacts.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
