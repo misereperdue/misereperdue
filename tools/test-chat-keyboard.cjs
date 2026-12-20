@@ -10,7 +10,7 @@ await p.addInitScript(()=>{Object.defineProperty(navigator,'maxTouchPoints',{get
  const nativeRect=Element.prototype.getBoundingClientRect;
  Element.prototype.getBoundingClientRect=function(){
   const r=nativeRect.call(this),extra=window.__fixedOrigin||0;
-  return extra&&this.matches('.chat-inputrow,.dmx-head,[data-chat-fixed-origin]') ?
+  return extra&&this.matches('.chat-inputrow,.dmx-head,.dmx-room-nav,[data-chat-fixed-origin]') ?
     new DOMRect(r.x,r.y+extra,r.width,r.height) : r;
  };
  const real=window.visualViewport;let H=null;const ev=new EventTarget();const fake={get height(){return H==null?real.height:H},get width(){return real.width},get offsetTop(){return window.__ot||0},get offsetLeft(){return 0},get pageTop(){return real.pageTop},get scale(){return 1},addEventListener:(t,f)=>ev.addEventListener(t,f),removeEventListener:(t,f)=>ev.removeEventListener(t,f)};
@@ -35,7 +35,7 @@ if(reply){
   focus:document.activeElement===el,parked:el.hasAttribute('data-reply-focus-parked'),
   top:el.getBoundingClientRect().top
  }));
- assert.ok(state.focus&&state.parked&&state.top<190,'the same tap focuses the real composer in an unobstructed spot: '+JSON.stringify(state));
+ assert.ok(state.focus&&!state.parked&&state.top>190,'the same tap focuses the real composer in its original spot: '+JSON.stringify(state));
 }else{
  await p.evaluate(()=>document.querySelector('#journal .chat-inputbar textarea').focus());
  await p.waitForTimeout(200);
@@ -44,7 +44,7 @@ if(mode==='ios26'){await p.setViewportSize({width:393,height:407});await p.evalu
 else {await p.evaluate(()=>window.__kb(480,0));}
 await p.waitForTimeout(850);
 const skyLayers=()=>p.evaluate(()=>Array.from(document.querySelectorAll('.hero-rain,.hero-fade'),e=>getComputedStyle(e).visibility));
-assert.deepEqual(await skyLayers(),['hidden','hidden'],'keyboard sky uses one continuous gradient');
+assert.deepEqual(await skyLayers(),['visible','visible'],'keyboard preserves the live sky and fade');
 if(whileTyping){
  const input=p.locator('.chat-inputbar textarea');
  const bubble=p.locator('.chat-msg[data-id="reply-keyboard-fixture"] .chat-bubble');
@@ -55,7 +55,7 @@ if(whileTyping){
  const toolbar=p.getByRole('group',{name:'Message actions'});
  await bubble.evaluate(el=>{
   const r=el.getBoundingClientRect(),x=r.left+r.width*.8,y=r.top+r.height/2;
-  for(const [phase,dx] of [['touchstart',0],['touchmove',-20],['touchmove',-60],['touchend',-60]]){
+  for(const [phase,dx] of [['touchstart',0],['touchmove',20],['touchmove',60],['touchend',60]]){
    const point={identifier:1,clientX:x+dx,clientY:y},event=new Event(phase,{bubbles:true,cancelable:true});
    Object.defineProperties(event,{touches:{value:phase==='touchend'?[]:[point]},changedTouches:{value:[point]}});
    el.dispatchEvent(event);
@@ -68,6 +68,7 @@ if(whileTyping){
  assert.ok(await focus(),'Reply does not blur the composer when already typing');
  assert.equal(await input.inputValue(),'Keep this unsent draft','Reply does not clear typed text');
  assert.equal(await input.getAttribute('data-reply-focus-parked'),null,'active composer is never parked for Reply');
+ await toolbar.waitFor({state:'detached',timeout:1500}); // Let the 260ms Reply exit finish before testing a new gesture.
  const beforeScroll=await read();
  const touch=(phase,dy=0)=>bubble.evaluate((el,[phase,dy])=>{
   const box=el.getBoundingClientRect(),point={identifier:1,clientX:box.left+12,clientY:box.top+8+dy};
@@ -117,7 +118,7 @@ if((mode==='classic'&&reply)||process.env.MP_TEST_REC_PAN){
   assert.equal(curr.focus,'TEXTAREA');
   assert.equal(curr.room,anchor.room,'native pan must not resize chat scroll history');
   assert.equal(curr.padding,anchor.padding,'native pan must not change transcript clearance');
-  assert.equal(curr.layoutBottom,anchor.layoutBottom,'only the visual composer layer moves during native pan');
+  assert.equal(parseFloat(curr.layoutBottom),parseFloat(anchor.layoutBottom)-offset+origin,'the real composer inset tracks native pan without translating the caret');
  }
 }
 if(process.env.MP_TEST_REC_PAN){
@@ -150,7 +151,7 @@ await b.close();return r;}
   return;
  }
  const a=await run('ios26');
- assert.equal(a.css,'','iOS 26: the box is not moved '+JSON.stringify(a));
+ assert.equal(a.css,'6px','iOS 26: the box keeps the accessory gap '+JSON.stringify(a));
  assert.ok(Math.abs(a.inner-a.rowBot-6)<=2,'iOS 26: the box rests just above the window bottom '+JSON.stringify(a));
  assert.ok(a.dockBot<=a.rowTop,'iOS 26: the nav sits above the box '+JSON.stringify(a));
  assert.equal(a.scrollY,0,'iOS 26: the page is not scrolled');

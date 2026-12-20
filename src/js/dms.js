@@ -940,14 +940,12 @@
     }
   });
   var chatBackPending = false, finishPendingBack = null, inboxReturnMotion = null, backSettled = null;
-  function stageInboxReturn(list, keepTimeline, warming) {
+  function stageInboxReturn(warming) {
     var box=savedInbox, frame=savedInboxFrame;
     if(!box || box.isConnected || !frame || frame.viewport!==innerWidth ||
       document.documentElement.matches(".mp-kb,.mp-chat-keyboard-transit"))return null;
-    // WebKit can drop a frame when the incoming layer switches from fixed
-    // to normal flow as its animation is removed. Pin only the departing
-    // timeline. The inbox starts in its final layout with a visible base style.
-    var y=window.scrollY, align=null;
+    // A long, invisible inbox must never enlarge the scroll range of the
+    // active chat. Isolate its positioning context until the route commits.
     var previous=[];
     function override(node,styles){
       Object.keys(styles).forEach(function(key){
@@ -956,26 +954,9 @@
         node.style[key]=styles[key];
       });
     }
-    if (keepTimeline) {
-      // Long histories stay in their existing flow and at their existing
-      // scroll offset until fully faded. Removing the history from the
-      // document at finger-up caused a second layout before the first frame.
-      // Position the real incoming inbox at the saved viewport location.
-      override(pane,{display:"block",position:"relative"});
-      var bounds=frame.bounds;
-      override(box,{position:"absolute",top:"0px",left:"0px",width:bounds.width+"px",boxSizing:"border-box",margin:"0"});
-      align=function(){
-        var anchor=pane.getBoundingClientRect();
-        box.style.top=(bounds.top-anchor.top)+"px";
-        box.style.left=(bounds.left-anchor.left)+"px";
-      };
-      align();
-    } else {
-      var rect=list.getBoundingClientRect(), x=parseFloat(list.style.translate)||0;
-      override(list,{position:"fixed",top:rect.top+"px",left:(rect.left-x)+"px",
-        width:rect.width+"px",boxSizing:"border-box",margin:"0",pointerEvents:"none"});
-      override(pane,{display:"block",paddingTop:"4px",minHeight:"calc(100dvh - var(--mpd-top,14px))"});
-    }
+    var bounds=frame.bounds;
+    override(pane,{display:"block",position:"fixed",top:"0px",left:"0px",width:"100%",height:"0px",padding:"0",minHeight:"0"});
+    override(box,{position:"absolute",top:bounds.top+"px",left:bounds.left+"px",width:bounds.width+"px",boxSizing:"border-box",margin:"0"});
     if (warming) {
       override(box,{opacity:"0",visibility:"hidden",pointerEvents:"none"});
       box.setAttribute("data-swipe-warming","");
@@ -983,13 +964,12 @@
     box.inert=true;
     box.setAttribute("aria-hidden","true");
     pane.appendChild(box);
-    if (!keepTimeline) window.scrollTo({top:inboxScroll,left:0,behavior:"instant"});
-    return {node:box,align:align,restore:function(){
+
+    return {node:box,restore:function(){
       previous.forEach(function(undo){undo();});
       box.inert=false;
       box.removeAttribute("aria-hidden");
       box.removeAttribute("data-swipe-warming");
-      if(!keepTimeline && !box.isConnected)window.scrollTo({top:y,left:0,behavior:"instant"});
     }};
   }
   function visibleTimelineRows(list) {
@@ -1035,7 +1015,7 @@
       if (backTouching || performance.now()-lastBackTouch<220 || window.MPMotion?.busy()) {
         warmBackTimer=setTimeout(schedule,240);return;
       }
-      if (chat.querySelector(".chat-msgs")?.childElementCount>=16) warmBack=warmSwipeBack();
+      if (!warmBack) warmBack=warmSwipeBack();
     }
     function schedule(){
       if(window.requestIdleCallback)warmBackIdle=window.requestIdleCallback(prime);
@@ -1050,7 +1030,7 @@
     // Insert and lay out the saved inbox during an idle moment in the open
     // chat, not during the drag or release. It stays hidden and inert until
     // Back takes ownership, without disturbing the document's scroll.
-    var stage = stageInboxReturn(list, true, true);
+    var stage = stageInboxReturn(true);
     if (!stage) return null;
     var prep = {stage:stage, list:list, epoch:threadEpoch, active:true};
     prep.discard = function () {
@@ -1077,7 +1057,6 @@
       warmBack = null;
       chatMotions.delete(prepared.discard);
       ready.node.removeAttribute("data-swipe-warming");
-      ready.align?.();
     } else prepared?.discard?.();
     cancelChatMotion();
     var epoch = threadEpoch, animations = [], timer, ended = false, resolveBack;
@@ -1086,7 +1065,7 @@
     var timeline = rows || [list];
     var x = Math.max(0, parseFloat(timeline[0].style.translate) || 0);
     var opacity = rows && rows.map(function(node){return getComputedStyle(node).opacity;});
-    var stage=ready || stageInboxReturn(list, !!rows), glide, duration=stage?340:168;
+    var stage=ready || stageInboxReturn(false), glide, duration=stage?340:168;
     var dock, dockWasInert;
     // Only the timeline travels. The real inbox begins its short glide on
     // release, before the chat disappears, and stays mounted at the swap.
@@ -1129,6 +1108,9 @@
         // Replace the warm opacity with the WAAPI start value in this same
         // task. Never expose an intervening fully visible inbox frame.
         if (ready) { ready.node.style.opacity = ""; ready.node.style.visibility = ""; }
+        // Reuse the already painted canvas through the glide. Mounting it
+        // again would force layout between outgoing and incoming animations.
+        if (!stage.node.querySelector(".dmx-world canvas[data-ready]")) mountInboxGlobe();
         glide=stage.node.animate([
           {opacity:0,translate:"-16px 0px"},
           {opacity:1,translate:"0px 0px"}

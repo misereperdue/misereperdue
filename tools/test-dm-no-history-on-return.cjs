@@ -99,11 +99,16 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  const lastMine=dmFixture.findLast(m=>m.user===me.username);
  const outgoing=await p.evaluate(async ({id,ts,last})=>{
    document.querySelector('.dmx-head [data-act=back]').click();
+   // Sample at receipt delivery. Two software-rendered frames can outlast
+   // the entire animation, so also check the receipt after those paints.
+   const closing=MPDM.isReturning();
    document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_read',threadId:id,user:'other',seenThrough:ts}}));
+   const visible=()=>!!document.querySelector('[data-id="'+last+'"] .dmx-receipt');
+   const changedDuringBack=visible();
    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
    return {
-     closing:MPDM.isReturning(),
-     receipt:!!document.querySelector('[data-id="'+last+'"] .dmx-receipt'),
+     closing,
+     receipt:changedDuringBack || visible(),
      remembered:MPDM.state.reads[id]?.other===ts
    };
  },{id,ts:lastMine.ts,last:lastMine.id});
@@ -135,6 +140,15 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
      }
    });
    await p.locator('#chat .dmx-inbox[inert][data-swipe-warming]').waitFor({state:'attached',timeout:2500});
+   const range=await p.evaluate(()=>{
+     const root=document.scrollingElement, inbox=document.querySelector('[data-swipe-warming]');
+     const before=root.scrollHeight;
+     inbox.style.minHeight=(before+innerHeight*2)+'px';
+     const after=root.scrollHeight;
+     inbox.style.removeProperty('min-height');
+     return {before,after};
+   });
+   assert.equal(range.after,range.before,'a tall preloaded inbox cannot change the chat scroll range');
    await touch('touchStart',6,410);
    for(const x of [24,43,65,89,112])await touch('touchMove',x,410);
    await p.waitForTimeout(50);

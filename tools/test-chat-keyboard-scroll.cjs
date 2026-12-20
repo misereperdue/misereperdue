@@ -100,14 +100,17 @@ async function run(browser, url, colorScheme) {
         if(ev.target!==e)return;
         document.removeEventListener('focus',capture,true);
         window.focusUsesDocument=MPChat.scrollRoot()===document.scrollingElement;
+        // Simulate WebKit trying to reveal the field before focus handlers.
+        window.scrollBy({top:-145,behavior:'instant'});
       },true);
       e.addEventListener('focus',()=>{window.focusParkedOnTap=e.hasAttribute('data-direct-focus-parked');window.parkedCaretColor=getComputedStyle(e).caretColor;},{once:true});
     });
     await input.tap();
-    assert.equal(await p.evaluate(()=>focusParkedOnTap),true,'the empty tap parks the same input before native focus reveal');
-    assert.equal(await p.evaluate(()=>parkedCaretColor),'rgba(0, 0, 0, 0)','a temporarily relocated native input must not paint a caret');
+    assert.equal(await p.evaluate(()=>focusParkedOnTap),false,'the native input stays inside the composer at focus');
+    assert.notEqual(await p.evaluate(()=>parkedCaretColor),'rgba(0, 0, 0, 0)','native caret remains visible in place');
     assert.equal(await p.evaluate(()=>focusUsesDocument),true,'focus asks WebKit for the keyboard before the transcript relayout');
     await p.waitForFunction(()=>MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'));
+    assert.ok(await p.evaluate(()=>MPChat.isNearLatest()),'native reveal between touch and focus preserves the live edge');
     assert.equal(await p.evaluate(()=>openingFadeRemovals),0,'opening does not write every row to remove stale fade values');
     assert.equal(await input.evaluate(el=>document.activeElement===el),true,'the same textarea keeps native focus');
     await input.fill('hold this draft');

@@ -1,7 +1,7 @@
 /* Small rendering of the Shop Globe tile’s tilted wireframe, without member pins or Shop dependencies. */
 (function () {
   "use strict";
-  var active;
+  var active, angles = new WeakMap();
   window.MPChatGlobeWire = function (cv) {
     if (!cv || !cv.getContext || active?.canvas === cv) return;
     if (active) active.stop();
@@ -33,14 +33,19 @@
         if (r.width < 8 || r.height < 8) { retrySize(); return; }
         dpr = Math.min(devicePixelRatio || 1, 2);
         W = r.width; H = r.height;
-        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+        if (cv.width !== Math.round(W*dpr)) cv.width = Math.round(W*dpr);
+        if (cv.height !== Math.round(H*dpr)) cv.height = Math.round(H*dpr);
         rgb = (getComputedStyle(cv).color.match(/[\d.]+/g) || [169,215,245]).slice(0,3).join(",");
         dirty = false; last = 0;
       }
       // Compensate for a small canvas without asking the phone to repaint at 60/120Hz.
       if (!reduced.matches && last && now - last < 40) return schedule();
+      // Resume from the last visible longitude after a detached chat.
+      var angle = angles.get(cv) ?? .6;
+      if (!reduced.matches && last) angle += Math.min(80,now-last)*Math.PI/12000;
+      angles.set(cv,angle);
       last = now;
-      var R = Math.min(W,H)*.59, cx = W*.55, cy = H*.56, rot = reduced.matches ? .6 : now % 24000 / 24000 * Math.PI * 2;
+      var R = Math.min(W,H)*.59, cx = W*.55, cy = H*.56, rot = angle;
       ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
       var body=ctx.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R);
       body.addColorStop(0,rgba(.1));body.addColorStop(1,rgba(.02));ctx.fillStyle=body;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fill();
