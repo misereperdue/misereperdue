@@ -2508,7 +2508,11 @@
   window.addEventListener("online", catchUpDM);
   // iOS can leave the socket open on paper after suspending the Home Screen app.
   // Catch up while this conversation is actually on screen, without reopening it.
-  setInterval(function(){if(Date.now()-lastHistorySync>=14e3)catchUpDM();},15e3);
+  setInterval(function(){
+    if (!S.cur || !threadVisible(S.cur)) return;
+    var age = Date.now()-lastHistorySync;
+    if (age >= (C().hasLiveChatSocket?.() ? 45000 : 14000)) catchUpDM();
+  },15000);
   window.addEventListener("pagehide",dropWarmThread);
   setInterval(function(){refreshPresence(false);if(S.mode==="room"&&!document.hidden)updateGlobeMute();},15000);
 

@@ -4555,6 +4555,10 @@
     });
     mpGlobeActivity(list, true);
     if (window.__chatMsgsLoaded) {
+      // The overlap window normally yields only already-known rows. Do not
+      // scan active transcript geometry/DOM for a no-op catch-up snapshot.
+      list = list.filter(function (m) { return m?.id && !u[m.id] && !De[m.id]; });
+      if (!list.length) return;
       var bx0 = Le(), oldest = Infinity;
       bx0 && bx0.querySelectorAll(".chat-msg[data-ts]:not([data-dm])").forEach(function (n) { var ts = +n.getAttribute("data-ts") || 0; ts && ts < oldest && (oldest = ts); });
       var older = [];
@@ -8717,7 +8721,8 @@
             if (C) return;
             C = !0;
             var e = function () { if (!document.hidden) ut(); };
-            (e(), lt(), (y = setInterval(e, 3e3)), (w = setInterval(lt, 3e4)));
+            var status = function () { if (!document.hidden) lt(); };
+            (e(), status(), (y = setInterval(e, 3e3)), (w = setInterval(status, 3e4)));
           })(),
         clearTimeout(g),
         (g = setTimeout(ot, Math.min(1e3 * Math.pow(2, h), 3e4)))));
@@ -8748,10 +8753,11 @@
   function dt() {
     ((C = !1), clearInterval(y), clearInterval(w));
   }
-  var catchUpRequest = null;
+  var catchUpRequest = null, lastPublicCatchUp = -Infinity;
   function ut() {
     if (catchUpRequest) return catchUpRequest;
     var token = d;
+    lastPublicCatchUp = Date.now();
     catchUpRequest = E("/api/messages?disappearing=1&since=" + Math.max(0, m - 1500) + "&limit=200")
       .then(function (e) {
         if (token !== d) return;
@@ -8782,13 +8788,17 @@
     }
     h = 0;
   }
-  function liveChatCatchUp() {
+  function hasLiveChatSocket() { return p?.readyState === 1; }
+  function liveChatCatchUp(event) {
     if (document.hidden || !d || !s) return;
-    ut();
+    var age = Date.now() - lastPublicCatchUp;
+    // A network reconnect/resume is immediate. Healthy visible sockets keep
+    // a slow reconciliation watchdog for native sockets that look OPEN
+    // after suspension. The disconnected fallback remains fast.
+    var threshold = event ? 1000 : hasLiveChatSocket() ? 30000 : 5000;
+    if (age >= threshold) ut();
     if (!p || p.readyState > 1) ot();
   }
-  // WebSocket is primary. A visible-page catch-up also heals missed events
-  // and mobile sockets which appear OPEN after the phone resumes.
   setInterval(liveChatCatchUp, 5000);
   document.addEventListener("visibilitychange", liveChatCatchUp);
   window.addEventListener("online", liveChatCatchUp);
@@ -11871,6 +11881,7 @@
       return s;
     }),
     (window.MPChat.api = E),
+    (window.MPChat.hasLiveChatSocket = hasLiveChatSocket),
     (window.MPChat.media = { fits:mediaFits, notice:MEDIA_SEND_NOTICE, upload:sendBlobMedia }),
     // Bind the disk cache to the active authenticated session without passing
     // a bearer token to the DM module. This is local storage, not E2EE.
