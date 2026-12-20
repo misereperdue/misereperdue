@@ -24,7 +24,7 @@ Globe posts and replies both have media, custom emoji, and GIF controls. Music i
 
 ### Custom emoji pack
 
-Chat and both Globe composers offer 195 selectable custom emoji, grouped by type within the existing tabs. Emoji IDs and font slots are stable: the 33 Division cruiser keeps its existing slot, and retired emoji can still render in message history but are not offered in categories or Recents.
+Chat and both Globe composers offer 194 selectable custom emoji, grouped by type within the existing tabs. Emoji IDs and font slots are stable: the 33 Division cruiser keeps its existing slot, and retired emoji can still render in message history but are not offered in categories or Recents.
 
 Hold a chat text bubble and tap **Copy** beside it. Swiping a bubble still opens Reply and Delete where available. Disappearing messages do not offer Copy.
 
