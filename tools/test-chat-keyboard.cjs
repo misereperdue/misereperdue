@@ -68,6 +68,7 @@ if(whileTyping){
  assert.ok(await focus(),'Reply does not blur the composer when already typing');
  assert.equal(await input.inputValue(),'Keep this unsent draft','Reply does not clear typed text');
  assert.equal(await input.getAttribute('data-reply-focus-parked'),null,'active composer is never parked for Reply');
+ await toolbar.waitFor({state:'detached',timeout:1500}); // Let the 260ms Reply exit finish before testing a new gesture.
  const beforeScroll=await read();
  const touch=(phase,dy=0)=>bubble.evaluate((el,[phase,dy])=>{
   const box=el.getBoundingClientRect(),point={identifier:1,clientX:box.left+12,clientY:box.top+8+dy};
