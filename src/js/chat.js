@@ -2352,7 +2352,7 @@
         var n,
           a = "register" === (e = t.getAttribute("data-tab"));
         l.maxLength = a ? 14 : 16;
-        (A && (A.hidden = !a), a && tsEnsure(A),
+        (A && (A.hidden = !0),
           k.querySelectorAll("button[data-tab]").forEach(function (e) {
             e.classList.toggle("on", e === t);
           }),
@@ -2396,14 +2396,6 @@
             var a = { username: t, password: n, deviceId: i() };
             if ("register" === e) {
               ("dc" === t.toLowerCase() && (a.secret = y.value));
-              try {
-                document.querySelector(".cf-turnstile-wrap:not([hidden]) iframe");
-                if (window.turnstile) {
-                  var o = window.turnstile.getResponse();
-                  o && (a.turnstileToken = o);
-                }
-              } catch (e) {}
-              if (!a.turnstileToken) return void C("Please complete the security check.");
             }
             ((w.disabled = !0),
               E("login" === e ? "/api/login" : "/api/register", { method: "POST", body: a })
@@ -2445,6 +2437,10 @@
         O.addEventListener("click", function () {
           O.disabled = !0;
           var globeAttempt = mpGlobeAuth?.card.contains(O) ? mpGlobeAuth : null;
+          if (A && e === "register") {
+            A.hidden = !1;
+            tsEnsure(A);
+          }
           // Turnstile is lazy-loaded with the sign-in card, so give it up to
           // ~4 s to produce a token (new X accounts need one) before going.
           var tries = 0;
