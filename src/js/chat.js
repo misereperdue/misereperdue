@@ -7475,7 +7475,10 @@
     "instagram.com": ["instagram","Instagram"], "tiktok.com": ["tiktok","TikTok"],
     "youtube.com": ["youtube","YouTube"], "m.youtube.com": ["youtube","YouTube"], "youtu.be": ["youtube","YouTube"],
     "x.com": ["x","X"], "twitter.com": ["x","X"], "open.spotify.com": ["spotify","Spotify"],
-    "soundcloud.com": ["soundcloud","SoundCloud"], "vimeo.com": ["vimeo","Vimeo"]
+    "soundcloud.com": ["soundcloud","SoundCloud"], "vimeo.com": ["vimeo","Vimeo"],
+    "music.apple.com": ["applemusic","Apple Music"], "itunes.apple.com": ["applemusic","Apple Music"],
+    "m.soundcloud.com": ["soundcloud","SoundCloud"], "on.soundcloud.com": ["soundcloud","SoundCloud"],
+    "spotify.link": ["spotify","Spotify"], "mobile.twitter.com": ["x","X"]
   };
   var MP_LINK_GLOBE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.3 2.5 3.5 5.5 3.5 9s-1.2 6.5-3.5 9c-2.3-2.5-3.5-5.5-3.5-9S9.7 5.5 12 3z"/></svg>';
   function mpChatLinkIcon(icon, key) {
@@ -7506,17 +7509,29 @@
       var shortHost = url.hostname.replace(/^www\./i, "");
       var source = Object.hasOwn(MP_LINK_SOURCES,shortHost) ? MP_LINK_SOURCES[shortHost] : null;
       if (!title && source) title = source[0] === "instagram" && /^\/reels?\//i.test(url.pathname) ? "Instagram Reel" : source[1];
-      var desc = typeof meta?.desc === "string" ? meta.desc.trim().slice(0,160) : "";
+      var desc = typeof meta?.desc === "string" ? meta.desc.trim().slice(0,220) : "";
+      var kind = meta?.kind === "social" || meta?.kind === "music" ? meta.kind : "";
+      var provider = typeof meta?.provider === "string" ? meta.provider.trim().slice(0,60) : "";
+      var author = kind === "social" && typeof meta?.author === "string" ? meta.author.trim().slice(0,80) : "";
+      var duplicate = function(a,b){ return a.toLowerCase() === b.toLowerCase(); };
+      if (duplicate(desc,title) || (author && duplicate(desc,author))) desc = "";
+      if (author && !duplicate(author,title) && (!title || title === source?.[1] || duplicate(title,provider) || duplicate(title,shortHost))) {
+        title = author;
+      }
+      if (author && (duplicate(author,title) || duplicate(author,provider))) author = "";
       var thumb = meta && title ? mpChatWebURL(meta.thumb) : null;
       var local = thumb && (thumb.origin === location.origin && /^\/img\//.test(thumb.pathname) ||
-          thumb.origin === "https://api.misereperdue.com" && /^\/api\/media\/[A-Za-z0-9]+$/.test(thumb.pathname));
+          thumb.origin === "https://api.misereperdue.com" && (/^\/api\/media\/[A-Za-z0-9]+$/.test(thumb.pathname) ||
+            !thumb.search && !thumb.hash && /^\/api\/preview-art\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(thumb.pathname)));
       // Public chat can show recognized media-CDN previews. DMs never contact
       // third parties merely to paint a link card; use metadata and local art.
       var publicMedia = !privateChat && thumb && !thumb.search && !thumb.hash && (
         source?.[0] === "youtube" && thumb.origin === "https://i.ytimg.com" && /^\/vi\/[A-Za-z0-9_-]{11}\/(?:mqdefault|hqdefault|sddefault|maxresdefault|default)\.jpg$/.test(thumb.pathname) ||
         source?.[0] === "spotify" && thumb.origin === "https://i.scdn.co" && /^\/image\/[a-f0-9]{40}$/.test(thumb.pathname));
-      cards.push({url:url.href, title:title || host, site:title ? host : (url.pathname !== "/" ? url.pathname.slice(0,100) : "Open link"), desc:desc,
-        brand:source?.[0], thumb:local || publicMedia ? thumb.href : null});
+      var date = kind === "social" && typeof meta?.publishedAt === "string" ? meta.publishedAt.trim().slice(0,45).replace(/^(\d{4}-\d{2}-\d{2})T.*$/, "$1") : "";
+      cards.push({url:url.href, title:title || host, site:kind ? ((source?.[1] || provider || host) + (date ? " · " + date : "")) :
+        title ? host : (url.pathname !== "/" ? url.pathname.slice(0,100) : "Open link"),
+        desc:desc, author:author, kind:kind, brand:source?.[0], thumb:local || publicMedia ? thumb.href : null});
     }
     if (!cards.length) return null;
     caption = (caption + text.slice(last)).replace(/[ \t]{2,}/g, " ").trim();
@@ -7526,6 +7541,7 @@
     if (!preview) return null;
     var link = document.createElement("a");
     link.className = "chat-embed";
+    if (preview.kind) link.dataset.embedKind = preview.kind;
     link.href = preview.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
@@ -7549,11 +7565,18 @@
     var title = document.createElement("strong"), site = document.createElement("small");
     title.className = "chat-embed-t"; title.textContent = preview.title;
     site.className = "chat-embed-p"; site.textContent = preview.site;
+    copy.appendChild(title);
+    if (preview.author) {
+      var author = document.createElement("span");
+      author.className = "chat-embed-author"; author.textContent = preview.author;
+      copy.appendChild(author);
+    }
     if (preview.desc) {
       var desc = document.createElement("span");
       desc.className = "chat-embed-desc"; desc.textContent = preview.desc;
-      copy.append(title, desc, site);
-    } else copy.append(title, site);
+      copy.appendChild(desc);
+    }
+    copy.appendChild(site);
     link.appendChild(copy);
     return link;
   }

@@ -2748,7 +2748,13 @@ html {
 .chat-embed-t,.chat-embed-p{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chat-embed-t{font:650 var(--t-small)/1.25 var(--font)}
 .chat-embed-p{font-size:var(--t-caption);opacity:.75}
-.chat-embed-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--t-caption);opacity:.85}
+.chat-embed-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--t-caption);opacity:.85;overflow-wrap:anywhere}
+.chat-embed-author{font-size:var(--t-caption);opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-embed[data-embed-kind="social"] .chat-embed-t{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.chat-embed.has-preview-art:not([data-embed-kind="social"]){grid-template-columns:44px minmax(0,1fr)}
+.chat-embed.has-preview-art:not([data-embed-kind="social"])>.chat-embed-thumb{grid-column:1;width:44px;height:44px;aspect-ratio:1}
+.chat-embed.has-preview-art:not([data-embed-kind="social"])>.chat-embed-icon{display:none}
+.chat-embed[data-embed-kind="music"]>.chat-embed-tx .chat-embed-desc{display:block;white-space:nowrap;text-overflow:ellipsis}
 .chat-sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -4088,8 +4094,31 @@ body.home:has(#product.on) {
 }
 .forum-linkcard-p {
   font-size: 11px;
-  opacity: 0.65;
-  text-transform: capitalize;
+  opacity: 0.72;
+}
+.forum-linkcard-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--t-caption);
+  opacity: .85;
+}
+.forum-linkcard.has-preview-art[data-embed-kind="social"] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s-2);
+}
+.forum-linkcard.has-preview-art[data-embed-kind="social"] > img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+}
+.forum-linkcard[data-embed-kind="music"] .forum-linkcard-desc {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .forum-post-body a.forum-linkcard {
   color: inherit;
