@@ -7597,9 +7597,11 @@
        [...u.searchParams.keys()].some(k=>/token|secret|password|signature|auth|^key$/i.test(k)))return null;
     const h=u.hostname.replace(/^(www|m)\./,""), p=u.pathname;
     let canonical=null;
-    if(/^(x\.com|twitter\.com|mobile\.twitter\.com)$/.test(h)&&/^\/[A-Za-z0-9_]{1,20}\/status\/\d{6,24}\/?$/.test(p))
-      canonical="https://x.com"+p.replace(/\/$/,"");
-    else if(h==="instagram.com"&&/^\/(?:p|reel|tv)\/[A-Za-z0-9_-]{5,32}\/?$/.test(p))
+    if(/^(x\.com|twitter\.com|mobile\.twitter\.com)$/.test(h)){
+      // Accept copied post permalinks as well as links copied in X’s photo viewer.
+      const post=/^\/(?:(?:([A-Za-z0-9_]{1,15})\/status)|i\/web\/status)\/(\d{5,25})(?:\/photo\/[1-4])?\/?$/i.exec(p);
+      if(post)canonical="https://x.com/"+(post[1] ? post[1]+"/status/" : "i/web/status/")+post[2];
+    }else if(h==="instagram.com"&&/^\/(?:p|reel|tv)\/[A-Za-z0-9_-]{5,32}\/?$/.test(p))
       canonical="https://www.instagram.com"+p.replace(/\/?$/,"/");
     else if(h==="music.apple.com"&&/^\/[a-z]{2}\/(?:song|album)\/[^/%]{1,150}\/\d{5,18}\/?$/i.test(decodeURI(p))){
       const track=u.searchParams.get("i");
