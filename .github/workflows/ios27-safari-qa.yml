@@ -1,0 +1,21 @@
+name: iOS 27 Safari QA
+on:
+  push:
+    branches: [codex/ios27-safari-qa]
+    paths: ['.github/workflows/ios27-safari-qa.yml', 'tools/ios27-qa/**']
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: xcode-27
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Boot Apple's iOS 27 Simulator and load the public web app
+        run: bash tools/ios27-qa/simulator-smoke.sh simulator-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios27-safari-qa
+          path: simulator-results/
+          retention-days: 2
