@@ -20,8 +20,9 @@ ios_driver=$!
 trap 'kill "$fixture" "$ios_driver" 2>/dev/null || true; xcrun simctl shutdown "$QA_UDID" >/dev/null 2>&1 || true' EXIT
 for n in {1..30}; do
   if curl -fsS http://127.0.0.1:4723/status >/dev/null && curl -fsS http://127.0.0.1:8791/__ios_qa__.js >/dev/null; then
-    node tools/ios27-qa/matrix.mjs "$out"
-    exit
+    if node tools/ios27-qa/matrix.mjs "$out"; then exit 0; fi
+    tail -n 55 "$out/appium.log" || true
+    exit 1
   fi
   sleep 1
 done

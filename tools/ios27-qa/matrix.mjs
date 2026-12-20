@@ -27,14 +27,17 @@ const record=(name,data)=>{report.push({name,...data});console.log(JSON.stringif
 let sid;
 try{
   assert.match(process.env.QA_UDID||'',/^[0-9A-F-]{36}$/i);
+  console.log('Starting native Safari automation on the booted simulator.');
   const s=await request('/session','POST',{capabilities:{alwaysMatch:{
     platformName:'iOS',browserName:'Safari','appium:automationName':'XCUITest',
-    'appium:udid':process.env.QA_UDID,'appium:platformVersion':process.env.QA_VERSION,
+    'appium:udid':process.env.QA_UDID,'appium:noReset':true,'appium:platformVersion':process.env.QA_VERSION,
     'appium:connectHardwareKeyboard':false,'appium:forceSimulatorSoftwareKeyboardPresence':true,
     'appium:nativeWebTap':true,'appium:includeSafariInWebviews':true,'appium:additionalWebviewBundleIds':['*'],'appium:newCommandTimeout':120,
+    'appium:wdaStartupRetries':1,'appium:wdaLaunchTimeout':300000,'appium:showXcodeLog':true,
     'appium:safariGarbageCollect':false
-  }}},180000);
+  }}},600000);
   sid=s.sessionId;
+  console.log('Native Safari automation session started.');
   assert.ok(sid);
   const api=(route,method,data)=>request('/session/'+sid+route,method,data);
   const runJS=(script,...args)=>api('/execute/sync','POST',{script,args});

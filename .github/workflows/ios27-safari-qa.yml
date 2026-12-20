@@ -8,7 +8,7 @@ jobs:
   safari:
     if: github.head_ref == 'codex/ios27-safari-qa'
     runs-on: xcode-27
-    timeout-minutes: 28
+    timeout-minutes: 35
     env:
       QA_INSTALLED: "1"
     steps:
