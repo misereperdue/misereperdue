@@ -96,7 +96,19 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  };
  await open();
  await p.evaluate(()=>{window.__olderBatches=[];window.__backMotions=[];MPChat.scrollToLatest(true);});
- await p.locator('.dmx-head [data-act=back]').tap();
+ const lastMine=dmFixture.findLast(m=>m.user===me.username);
+ const outgoing=await p.evaluate(async ({id,ts,last})=>{
+   document.querySelector('.dmx-head [data-act=back]').click();
+   document.dispatchEvent(new CustomEvent('mp-dm',{detail:{t:'dm_read',threadId:id,user:'other',seenThrough:ts}}));
+   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+   return {
+     closing:MPDM.isReturning(),
+     receipt:!!document.querySelector('[data-id="'+last+'"] .dmx-receipt'),
+     remembered:MPDM.state.reads[id]?.other===ts
+   };
+ },{id,ts:lastMine.ts,last:lastMine.id});
+ assert.deepEqual(outgoing,{closing:true,receipt:false,remembered:true},
+   'receipts arriving during Back are remembered without changing the outgoing timeline');
  await p.locator('#chat.dmx-on:not(.dmx-thread) .dmx-inbox:not([inert])').waitFor();
  const outcome=await p.evaluate(()=>({
    transitions:window.__backMotions.filter(x=>x.a.id==='dm-swipe-release'||x.a.id==='dm-chat-return').map(x=>x.a.effect.getTiming().duration),
@@ -105,6 +117,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.deepEqual(outcome.transitions,[340,340],'the original overlapping motion still plays in full');
  assert.deepEqual(outcome.older,[],'handoff to inbox scroll is not a request to prepend old messages');
  await open();
+ await p.locator('[data-id="'+lastMine.id+'"] .dmx-receipt').waitFor();
  await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
  await p.waitForFunction(()=>window.__olderBatches.some(x=>!x.closing));
  // Use the Home Screen back gesture on a populated transcript, not the

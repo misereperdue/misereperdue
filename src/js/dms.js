@@ -1109,6 +1109,7 @@
       animations.forEach(function(a){a.cancel();});
       backSettled = null;
       resolveBack?.();
+      if (!commit && S.cur && threadEpoch === epoch && !document.hidden) scheduleLivePaint();
     }
     function cancel(){end(false);}
     try {
@@ -1158,6 +1159,9 @@
     chatMotions.add(cancel);
     Promise.all(animations.map(function(a){return a.finished;})).then(function(){end(true);},cancel);
     timer = setTimeout(function(){end(true);},duration+300);
+    // Dismiss the native keyboard with a committed Back, not after the
+    // inbox handoff. Canceled drags never start this release.
+    blurDepartingComposer();
     return true;
   }
   function requestBack() {
@@ -1165,9 +1169,12 @@
     // swipe, at the timeline's rest position if there was no finger drag.
     if (!animateBackToInbox()) backToInbox();
   }
-  function backToInbox(fromSwipe,stage) {
+  function blurDepartingComposer() {
     var active = document.activeElement;
     if (active?.closest(".chat-inputrow")) active.blur();
+  }
+  function backToInbox(fromSwipe,stage) {
+    blurDepartingComposer();
     var departed = S.mode==="dms" && S.cur!==GRIM_LANE ? S.cur : null;
     setMode("dms", null, null, fromSwipe === true,stage);
     if (!departed) return;
@@ -2147,8 +2154,10 @@
       liveFrame = 0;
       paintPill();
       if (S.mode !== "dms") return;
-      if (S.cur) paintReceipts(S.cur);
-      else renderInbox();
+      if (S.cur) {
+        // Keep the merged receipt state, but don't reflow a departing stack.
+        if (!chatBackPending) paintReceipts(S.cur);
+      } else renderInbox();
     });
   }
   function addMsg(id, m) {

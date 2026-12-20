@@ -13,6 +13,9 @@ async function exam(browser, base, theme, width){
  const posts=[], errors=[], sent={}, past={id:'past-expired',user:member.username,text:'Older timed content',ts:Date.now()-once-1000,expiresAt:Date.now()-1000};
  past.expiresAt=past.ts+once;
  let malformed=true, now; const asks=[], imageRequests=[], imageHistory=[];
+ let releaseHeld; const held=new Promise(resolve=>releaseHeld=resolve);
+ const heldSong='https://music.apple.com/ca/album/fixture/101?i=101';
+ const nextSong='https://music.apple.com/ca/album/fixture/102?i=102';
  const visual={url:'https://cdn.marvel.com/fixture/iron-man.png',sourceUrl:'https://www.marvel.com/characters/iron-man',title:'Iron Man'};
  const broken={url:'https://cdn.marvel.com/fixture/unavailable.png',sourceUrl:'https://www.marvel.com/characters/iron-man',title:'Unavailable picture'};
  const visualBad={...visual,url:'https://unknown-image-host.invalid/test.png'};
@@ -59,6 +62,13 @@ async function exam(browser, base, theme, width){
      }
      return ok({ok:true,id:'grim-plain-'+posts.length,ts:Date.now(),reply:text.startsWith('https://')?'A private music answer.':text.startsWith('>')?'A private reply.':'A private slash answer.'});
     }
+    if(/\/api\/dms\/fixture-(?:solo|group)\/messages$/.test(u.pathname)){
+     const {text,cid}=req.postDataJSON();
+     if(text===heldSong||text===nextSong){
+      if(text===heldSong)await held;
+      return ok({ok:true,message:{id:text===heldSong?'solo-song-race':'group-song-race',text,cid,user:member.username,ts:Date.now()}});
+     }
+    }
     if(u.pathname==='/api/dms/fixture-solo/messages'){
      const {text,cid}=req.postDataJSON();
      return ok({ok:true,message:{id:'music-fixture',text,cid,user:member.username,ts:Date.now()}});
@@ -74,7 +84,10 @@ async function exam(browser, base, theme, width){
       user:'grim',ts:Date.now(),replyTo:question.id,grimAsk:true,actorId:'service:grim',...(body.text.includes('doctor doom')?{image:{...visual,title:'Doctor Doom'}}:{})}});
     }
     if(u.pathname.endsWith('/disappearing')){
-     const ts=Date.now(), d={id:u.pathname.split('/').at(-2)+'-ack',user:member.username,ts,expiresAt:ts+once,text:req.postDataJSON().text};
+     const content=req.postDataJSON().text;
+     if(content==='Held in solo')await held;
+     const ts=Date.now(), d={id:u.pathname.split('/').at(-2)+(content==='Held in solo'||content==='Independent in group'?'-cross':'-ack'),user:member.username,ts,expiresAt:ts+once,text:content};
+     if(content==='Held in solo'||content==='Independent in group')return ok({ok:true,message:d});
      assert.equal(req.headers().authorization,'Bearer fixture-only');
      if(u.pathname.includes('fixture-solo')&&malformed){malformed=false;return ok({ok:true,message:{...d,expiresAt:0}});}
      now=ts;sent[u.pathname]=d;
@@ -125,6 +138,37 @@ async function exam(browser, base, theme, width){
   await p.locator('[data-open="fixture-solo"]').waitFor();
   await p.locator('html.mp-show-splash,html.mp-loading').waitFor({state:'detached'});
   const hint=p.locator('.chat-command-hint'), bar=p.locator('#chat .chat-inputbar'), field=bar.locator('textarea');
+  if(process.env.MP_DRAFT_RACE_ONLY){
+   const waitForPost=async(text,limit=2400)=>{
+    const stop=Date.now()+limit;
+    while(!posts.some(x=>x.body?.text===text)&&Date.now()<stop)await p.waitForTimeout(40);
+   };
+   const open=async name=>{
+    await p.locator('[data-open="fixture-'+name+'"]').tap();
+    await field.waitFor();
+    await p.waitForFunction(lane=>MPDM.target()===lane,'fixture-'+name);
+   };
+   const isMusic=process.env.MP_DRAFT_RACE_ONLY==='music';
+   const previous=isMusic?heldSong:'Held in solo', next=isMusic?nextSong:'Independent in group';
+   const prefix=isMusic?'+':'>';
+   await open('solo');
+   await field.fill(prefix+previous);
+   await bar.evaluate(f=>f.requestSubmit());
+   await waitForPost(previous);
+   assert.equal(posts.filter(x=>x.body?.text===previous).length,1,'first lane must be waiting for its server receipt');
+   await bar.evaluate(f=>f.requestSubmit());
+   assert.equal(posts.filter(x=>x.body?.text===previous).length,1,'same-lane duplicate remains blocked while pending');
+   await p.getByRole('button',{name:'Back to Chats'}).tap();
+   await open('group');
+   await field.fill(prefix+next);
+   await bar.evaluate(f=>f.requestSubmit());
+   await waitForPost(next);
+   assert.equal(posts.filter(x=>x.body?.text===next).length,1,'pending send from solo must not silently block group');
+   await p.waitForFunction(()=>document.querySelector('.chat-inputbar textarea').value==='');
+   releaseHeld();
+   console.log(engine,theme,isMusic?'music':'disappearing','one pending command cannot block another conversation');
+   return;
+  }
   for (const [lane, open, endpoint] of [
    ['solo','[data-open="fixture-solo"]','/api/dms/fixture-solo/disappearing'],
    ['group','[data-open="fixture-group"]','/api/dms/fixture-group/disappearing'],
@@ -351,7 +395,8 @@ async function exam(browser, base, theme, width){
 }
 (async()=>{
  const server=http.createServer((req,res)=>{
-  const f=path.join(root,new URL(req.url,'http://localhost').pathname==='/'?'index.html':new URL(req.url,'http://localhost').pathname);
+  const route=new URL(req.url,'http://localhost').pathname;
+  const f=path.join(root,route==='/'?'index.html':process.env.MP_READABLE_CHAT&&route==='/js/chat.js'?'src/js/chat.js':route);
   if(!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();
   res.setHeader('content-type',types[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res);
  });
