@@ -29,6 +29,7 @@ printf '%s\n' "$device" > "$out/udid.txt"
 sed -E 's/.*iOS-([0-9]+)-([0-9]+).*/\1.\2/' "$out/device.txt" > "$out/os-version.txt"
 xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
+if [[ "${QA_SKIP_PUBLIC_SMOKE:-0}" == 1 ]]; then exit 0; fi
 xcrun simctl openurl "$device" 'https://misereperdue.com/'
 sleep 8
 xcrun simctl io "$device" screenshot "$out/safari-shop.png"

@@ -26,13 +26,15 @@ async function until(f, label, limit=12000){
 const record=(name,data)=>{report.push({name,...data});console.log(JSON.stringify(report.at(-1)));};
 let sid;
 try{
+  assert.ok(process.env.QA_WDA_DATA,'Expected the separately built native driver');
   assert.match(process.env.QA_UDID||'',/^[0-9A-F-]{36}$/i);
   console.log('Starting native Safari automation on the booted simulator.');
   const s=await request('/session','POST',{capabilities:{alwaysMatch:{
     platformName:'iOS',browserName:'Safari','appium:automationName':'XCUITest',
-    'appium:udid':process.env.QA_UDID,'appium:noReset':true,'appium:platformVersion':process.env.QA_VERSION,
+    'appium:udid':process.env.QA_UDID,'appium:noReset':true,'appium:isHeadless':true,'appium:simulatorStartupTimeout':300000,'appium:platformVersion':process.env.QA_VERSION,
     'appium:connectHardwareKeyboard':false,'appium:forceSimulatorSoftwareKeyboardPresence':true,
     'appium:nativeWebTap':true,'appium:includeSafariInWebviews':true,'appium:additionalWebviewBundleIds':['*'],'appium:newCommandTimeout':120,
+    'appium:usePrebuiltWDA':true,'appium:derivedDataPath':process.env.QA_WDA_DATA,
     'appium:wdaStartupRetries':1,'appium:wdaLaunchTimeout':300000,'appium:showXcodeLog':true,
     'appium:safariGarbageCollect':false
   }}},600000);

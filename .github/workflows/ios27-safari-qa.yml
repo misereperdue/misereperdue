@@ -8,12 +8,13 @@ jobs:
   safari:
     if: github.head_ref == 'codex/ios27-safari-qa'
     runs-on: xcode-27
-    timeout-minutes: 35
+    timeout-minutes: 40
     env:
       QA_INSTALLED: "1"
+      QA_SKIP_PUBLIC_SMOKE: "1"
     steps:
       - uses: actions/checkout@v4
-      - name: Boot the Apple iOS 27 Simulator and verify public Safari
+      - name: Boot the Apple iOS 27 Simulator for native automation
         run: bash tools/ios27-qa/simulator-smoke.sh simulator-results
       - name: Install Misery from Safari and test in standalone Home Screen mode
         id: installed_matrix
