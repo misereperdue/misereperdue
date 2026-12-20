@@ -20,6 +20,15 @@
   var menu = q(".nv-smenu"), rows = [].slice.call(dock.querySelectorAll(".nv-srow"));
   var onlineB = q(".nv-online"), bagCount = q(".nv-count");
   var scrim = document.getElementById("mpd-scrim");
+  if (window.MPMountNavArt) window.MPMountNavArt(dock);
+  dock.addEventListener("click", function (event) {
+    var trigger = event.target.closest && event.target.closest(".nv-tab,.nv-home,.nv-bell");
+    if (!trigger || RM.matches) return;
+    clearTimeout(trigger._mpMiniEnd);
+    trigger.classList.add("mp-mini-react");
+    trigger._mpMiniEnd = setTimeout(function () { trigger.classList.remove("mp-mini-react"); }, 1100);
+  }, true);
+
   var STATUS = { online: "Online", idle: "Idle", dnd: "Do Not Disturb", invisible: "Invisible" };
   /* The pill keeps the shape the user last left it in (tabs / fm / you), across pages and reloads. No per-page rules. */
   var PREF_KEY = "mp-dock-state", pref = "tabs";
