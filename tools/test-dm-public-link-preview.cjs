@@ -6,9 +6,10 @@ const me={username:'fixture',numId:1,member:true,hasPassword:true,hasRecovery:tr
 const threads=[{id:'solo',kind:'dm',members:[me,other]},{id:'group',kind:'group',title:'Studio',members:[me,other,{username:'third',numId:3}]}];
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.json':'application/json'};
 const x='https://x.com/artist/status/1849353333222222222',spotify='https://open.spotify.com/track/2takcwOaAZWiXQijPHIx7B';
+const xPhoto=x+'/photo/1?s=20', xAnon='https://x.com/i/web/status/1849353333222222222';
 const cases={
- solo:['https://not-public.invalid/invite/secret',x+'?s=20',spotify+'?si=tracking',x+'?token=do-not-send',x+'?s=21'],
- group:[spotify+'?si=another',x+'?s=22']
+ solo:['https://not-public.invalid/invite/secret',xPhoto,spotify+'?si=tracking',x+'?token=do-not-send',x+'?s=21'],
+ group:[spotify+'?si=another',x+'?s=22',xAnon]
 };
 const epoch=Date.now()-30000;
 const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*'};
@@ -38,7 +39,7 @@ async function run(browser,theme){
    if(u.pathname==='/api/unfurl'){
      const target=u.searchParams.get('url');looked.push(target);
      assert.equal(route.request().headers().authorization,'Bearer fake');
-     if(target===x)return send({ok:true,embed:{url:x,provider:'X',kind:'social',title:'X',author:'@artist',desc:'Actual post text'}});
+     if(target===x||target===xAnon)return send({ok:true,embed:{url:x,provider:'X',kind:'social',title:'X',author:'@artist',desc:'Actual post text'}});
      if(target===spotify)return send({ok:true,embed:{url:spotify,provider:'Spotify',kind:'music',title:'A song',desc:'The artist',thumb:'https://tracking.invalid/pixel.jpg'}});
      return send({ok:true,embed:null});
    }
@@ -57,14 +58,15 @@ async function run(browser,theme){
  await row('solo-2').getByText('A song',{exact:true}).waitFor();
  await row('solo-2').getByText('The artist',{exact:true}).waitFor();
  await row('solo-4').getByText('Actual post text',{exact:true}).waitFor();
- assert.equal(await row('solo-1').locator('a.chat-embed').getAttribute('href'),x+'?s=20','original tap URL is not replaced by the sanitized lookup URL');
+ assert.equal(await row('solo-1').locator('a.chat-embed').getAttribute('href'),xPhoto,'original tap URL is not replaced by the sanitized lookup URL');
  assert.deepEqual([...looked].sort(),[x,spotify].sort(),'public URLs only, once each; private and tokenized URLs never resolved');
  assert.equal(await row('solo-2').locator('.chat-embed-thumb').count(),0,'block external thumbnail on this DM');
  await p.locator('.dmx-head [data-act="back"]').tap();
  await p.locator('[data-open="group"]').tap();
  await row('group-0').getByText('The artist',{exact:true}).waitFor();
  await row('group-1').getByText('Actual post text',{exact:true}).waitFor();
- assert.equal(looked.length,2,'cache is reused across conversations without extra lookups');
+ await row('group-2').getByText('Actual post text',{exact:true}).waitFor();
+ assert.deepEqual([...looked].sort(),[x,spotify,xAnon].sort(),'cached public targets are reused, and anonymous X share paths resolve');
  assert.ok(!external.includes('tracking.invalid'));assert.deepEqual(errors,[]);
  console.log(theme+': DM and group previews, safe URL normalization, fallback and deduplication');
  }finally{await c.close();}
