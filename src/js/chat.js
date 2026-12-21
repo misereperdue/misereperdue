@@ -3427,9 +3427,10 @@
         commandPending.set(startedLane,pending);
         commands.send({lane,id:threadId,text:e,token,api:commandApi,canSend}).then(row=>{
           if(d!==token||(threadId&&window.MPDM?.isRevoked?.(threadId)))return;
-          if(threadId)document.dispatchEvent(new CustomEvent("mp-dm",{detail:{t:"dm_msg",threadId,m:row}}));
-          if(!threadId||window.MPDM?.target?.()===threadId)
-            Fe({...row,...(threadId?{threadId}:{})});
+          const message=threadId?mpScopedDMMessage(threadId,row):row;
+          if(!message)return;
+          if(threadId)document.dispatchEvent(new CustomEvent("mp-dm",{detail:{t:"dm_msg",threadId,m:message}}));
+          if(!threadId||window.MPDM?.target?.()===threadId)Fe(message);
           clear();
         }).catch(error=>{if(canSend())y(/^(?:Disappearing|Chat changed|Too many)/.test(error.message)?error.message:"Disappearing message delivery unconfirmed. Try again.");})
           .finally(()=>{if(commandPending.get(startedLane)===pending)commandPending.delete(startedLane);});
@@ -3509,7 +3510,8 @@
                 busy=false;
                 var msg=Object.assign({},j.message,{cid:j.message.cid||n});
                 if(dmT){
-                  msg.threadId=dmT;
+                  msg=mpScopedDMMessage(dmT,msg);
+                  if(!msg){failed("Delivery unconfirmed · Tap to retry");return;}
                   if(!msg.deleted)document.dispatchEvent(new CustomEvent("mp-dm",{detail:{t:"dm_msg",threadId:dmT,m:msg}}));
                 }
                 mpAcceptChatSend(msg)||Fe(msg);
@@ -4916,7 +4918,10 @@
       (e || Se()) &&
       (mpChatScroll(mpChatScrollRoot().scrollHeight,"smooth"), qe());
   }
-  var fadeList, fadeWatch, fadeObserve, fadeNearby = new Set();
+  var fadeList, fadeWatch, fadeObserve, fadeNearby = new Set(), fadeLost = new Set();
+  function keyboardOwnsFades() {
+    return document.documentElement.classList.contains("mp-chat-keyboard-transit");
+  }
   function writeChatFade(row, opacity) {
     var value = opacity.toFixed(2);
     if (row.dataset.fade !== value) {
@@ -4933,12 +4938,24 @@
     fadeObserve?.disconnect();
     fadeList = list;
     fadeNearby.clear();
+    fadeLost.clear();
     fadeObserve = new IntersectionObserver(function(entries) {
       if (fadeList !== list) return;
       entries.forEach(function(entry) {
         if (entry.target.parentNode !== list) return;
-        if (entry.isIntersecting && entry.boundingClientRect.height) fadeNearby.add(entry.target);
-        else { fadeNearby.delete(entry.target); writeChatFade(entry.target,0); }
+        var row = entry.target;
+        if (entry.isIntersecting && entry.boundingClientRect.height) {
+          fadeNearby.add(row);
+          fadeLost.delete(row);
+        } else {
+          fadeNearby.delete(row);
+          if (keyboardOwnsFades()) {
+            if (row.dataset.fade !== "0.00") fadeLost.add(row);
+          } else {
+            fadeLost.delete(row);
+            writeChatFade(row,0);
+          }
+        }
       });
       qe();
     }, {rootMargin:"130px 0px"});
@@ -4946,7 +4963,7 @@
     list.querySelectorAll(".chat-msg").forEach(observe);
     fadeWatch = new MutationObserver(function(records) {
       records.forEach(function(record) {
-        record.removedNodes.forEach(function(row) { if(row.parentNode !== list) { fadeNearby.delete(row); if(row.nodeType===1)fadeObserve.unobserve(row); } });
+        record.removedNodes.forEach(function(row) { if(row.parentNode !== list) { fadeNearby.delete(row); fadeLost.delete(row); if(row.nodeType===1)fadeObserve.unobserve(row); } });
         record.addedNodes.forEach(observe);
       });
       qe();
@@ -4960,16 +4977,10 @@
     if (window.MPDM?.isReturning?.() || !c || !c.closest("#journal.on") || c.matches(".dmx-on:not(.dmx-thread)")) return;
     var list = Le();
     if (!list || list.getAttribute("aria-busy") === "true") return;
-    if (document.documentElement.classList.contains("mp-chat-keyboard-transit")) {
-      // Use native clipping as one viewport switch, not dozens of row
-      // mutations while WebKit is trying to paint the keyboard's first frame.
+    if (keyboardOwnsFades()) {
+      // Native clipping owns keyboard motion. Keep the intersection index
+      // alive so a close doesn't register the entire history again at once.
       if (list.hasAttribute("data-chat-fades")) list.removeAttribute("data-chat-fades");
-      if (fadeList) {
-        fadeWatch?.disconnect();
-        fadeObserve?.disconnect();
-        fadeList = null;
-        fadeNearby.clear();
-      }
       return;
     }
     /* Speed: measure every message first, then write. Reading a box right after writing a style on
@@ -4997,6 +5008,8 @@
     var d = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 200;
     var clampFade = reply;
     var boxes = Array.from(fadeCandidates(list), function(row) { return [row,row.getBoundingClientRect()]; });
+    fadeLost.forEach(function(row) { if (row.parentNode === list) writeChatFade(row,0); });
+    fadeLost.clear();
     for (var o = 0; o < boxes.length; o++) {
       var row = boxes[o][0], i = boxes[o][1],
 
@@ -6066,7 +6079,8 @@
         if (r.message) {
           var msg = r.message;
           if (target.dm) {
-            msg = Object.assign({}, msg, {threadId:target.dm});
+            msg = mpScopedDMMessage(target.dm,msg);
+            if (!msg) return false;
             document.dispatchEvent(new CustomEvent("mp-dm", {detail:{t:"dm_msg",threadId:target.dm,m:msg}}));
           }
           Fe(msg);
@@ -7822,7 +7836,17 @@
   function mpIsGrimReply(row){
     return row?.grimAsk===true&&row.user?.toLowerCase()==="grim"&&!!row.replyTo;
   }
+  // The HTTP request or socket envelope owns the lane, never a row's payload.
+  function mpDMRowMatches(id,row) {
+    return !!row?.id && (row.threadId==null || row.threadId===id) &&
+      !window.MPDM?.isClearedMessage?.(id,row);
+  }
+  function mpScopedDMMessage(id,row) {
+    if (!/^[a-z0-9-]{6,40}$/.test(id||"") || window.MPDM?.isRevoked?.(id) || !mpDMRowMatches(id,row)) return null;
+    return row.threadId===id ? row : {...row,threadId:id};
+  }
   function Fe(e, t, place) {
+    if (e?.threadId && (!mpDMRowMatches(e.threadId,e) || window.MPDM?.isRevoked?.(e.threadId))) return;
     if(e?.grimAsk||e?.cid&&mpGrimAsks?.has(e.cid))mpObserveAskRow(e);
     if (e && e.id && !e.deleted && !u[e.id]) {
       const ephemeral=e.expiresAt!=null;
@@ -8108,11 +8132,12 @@
   // No message is discarded, and no extra history request is required.
   function mpStageOlderDM(id, sorted, current, known) {
     var pending = mpDMOlderHistory.get(id), coldLimit = 28;
-    if (!pending && current.length < 4 && sorted.length > coldLimit) {
-      pending = new Map();
-      mpDMOlderHistory.set(id,pending);
+    if ((!pending && current.length < 4 && sorted.length > coldLimit) || (pending && !current.length)) {
+      if (!pending) mpDMOlderHistory.set(id,pending=new Map());
       sorted.slice(0,-coldLimit).forEach(function(m){if(!known.has(String(m.id)))stash(m);});
-      return sorted.slice(-coldLimit);
+      var latest = sorted.slice(-coldLimit);
+      latest.forEach(function(m){pending.delete(String(m.id));});
+      return latest;
     }
     if (!pending) return sorted;
     var floor = Number(current[0]?.dataset.ts) || 0;
@@ -8129,7 +8154,7 @@
       if (!u[key]) De[key]=item;
     }
   }
-  function mpParkInactiveDM(id) {
+  function mpParkInactiveDM(id, evict) {
     // The thread has closed. Keep a bounded warm DOM; its older messages
     // remain in the same authoritative model and anchored history pipeline.
     if (!id || window.MPDM?.target() || mpKeyboardHistory ||
@@ -8138,9 +8163,9 @@
     var box=Le();
     if (!box) return false;
     var rows=Array.from(box.querySelectorAll('.chat-msg[data-dm="' + CSS.escape(id) + '"][data-id]'));
-    if (rows.length <= 36 || rows.some(row=>row.dataset.id.startsWith("opt-") ||
+    if (rows.length <= (evict ? 0 : 36) || rows.some(row=>row.dataset.id.startsWith("opt-") ||
         row.contains(document.activeElement) || Array.from(row.querySelectorAll("video,audio")).some(media=>!media.paused))) return false;
-    var cut=Math.min(32,rows.length-28);
+    var cut=Math.min(32,rows.length-(evict ? 0 : 28));
     // Never split a visible photo stack at the new window boundary.
     while (cut>0 && rows[cut]?.classList.contains("chat-photo-follow")) cut--;
     if (!cut) return false;
@@ -8153,8 +8178,8 @@
       row.remove();
     });
     // Its first retained text bubble may have belonged to a now-parked run.
-    mpGroupMsgs(box,id);
-    return rows.length-cut>36;
+    if (cut < rows.length) mpGroupMsgs(box,id);
+    return rows.length-cut>(evict ? 0 : 36);
   }
   function mpQueueOlderDM() {
     if (window.MPDM?.isReturning?.()) return;
@@ -8192,11 +8217,11 @@
   window.addEventListener("scroll",mpQueueOlderDM,{passive:true});
   function mpIngestDM(id, list, snapshot) {
     var bx = Le();
-    if(!bx)return;
+    if(!bx||window.MPDM?.isRevoked?.(id))return;
     var base='.chat-msg[data-dm="' + CSS.escape(id) + '"][data-id]';
     var current = Array.from(bx.querySelectorAll(base));
     var known = new Set(current.map(function (node) { return node.dataset.id; }));
-    var sorted = (list || []).filter(function (m) { return m?.id && !m.deleted && (m.expiresAt==null||window.MPChatCommands?.live(m)) && !mpDeletedChatIds.has(String(m.id)); }).sort(function (x,y) { return (x.ts||0)-(y.ts||0); });
+    var sorted = (list || []).filter(function (m) { return mpDMRowMatches(id,m) && !m.deleted && (m.expiresAt==null||window.MPChatCommands?.live(m)) && !mpDeletedChatIds.has(String(m.id)); }).sort(function (x,y) { return (x.ts||0)-(y.ts||0); });
     if (snapshot) {
       sorted = mpStageOlderDM(id,sorted,current,known);
       if (mpDMOlderHistory.get(id)?.size === 0) mpDMOlderHistory.delete(id);
@@ -8214,7 +8239,7 @@
     try {
       sorted.forEach(function (m) {
         if (!m?.id || known.has(String(m.id))) return;
-        var message = Object.assign({}, m, {threadId:id});
+        var message = m.threadId===id ? m : {...m,threadId:id};
         if (mpAcceptChatSend(message)) return;
         while (cursor < current.length && (current[cursor].parentNode !== bx || (+current[cursor].dataset.ts || 0) <= (m.ts || 0))) cursor++;
         delete u[m.id];
@@ -8573,7 +8598,8 @@
     const valid=row=>typeof row?.id==="string"&&/^[a-z0-9_-]{1,80}$/i.test(row.id)&&typeof row.text==="string"&&Number.isSafeInteger(row.ts)&&
       (row.threadId==null||row.threadId===id)&&!row.private&&!row.to;
     const paint=row=>{
-      const message=id?{...row,threadId:id}:row;
+      const message=id?mpScopedDMMessage(id,row):row;
+      if(!message)return;
       if(id&&!message.deleted)document.dispatchEvent(new CustomEvent("mp-dm",{detail:{t:"dm_msg",threadId:id,m:message}}));
       if(canSend())Fe(message);
     };
@@ -8745,11 +8771,12 @@
             return;
           }
           if (t && t.t && t.t!=="dm_typing" && /^dm_/.test(t.t)) {
-            if(!t.m?.deleted)document.dispatchEvent(new CustomEvent("mp-dm", { detail: t }));
+            if ("dm_msg" !== t.t) {document.dispatchEvent(new CustomEvent("mp-dm", {detail:t}));return;}
+            const message=mpScopedDMMessage(t.threadId,t.m);
+            if(!message)return;
+            if(!message.deleted)document.dispatchEvent(new CustomEvent("mp-dm",{detail:{...t,m:message}}));
             /* DM messages draw through the normal Chat path (reactions, powers, media); dms.js filters the list */
-            if ("dm_msg" !== t.t || !t.m || window.MPDM?.isRevoked?.(t.threadId)) return;
-            if (window.MPDM?.isClearedMessage?.(t.threadId,t.m)) return;
-            t = { t: "msg", m: Object.assign({ threadId: t.threadId }, t.m) };
+            t = { t: "msg", m: message };
           }
           if (t && t.t)
             if ("hello" === t.t) {
