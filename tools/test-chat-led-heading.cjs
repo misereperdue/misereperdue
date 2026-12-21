@@ -36,7 +36,7 @@ async function run(browser,base,theme,reduced,width,standalone=true){
         };
       }
     },{theme,standalone});
-    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v6.svg'),{timeout:12000}).catch(()=>null);
+    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v7.svg'),{timeout:12000}).catch(()=>null);
     await page.goto(base+'/#chat',{waitUntil:'domcontentloaded'});
     const h=page.getByRole('heading',{name:'Chats',exact:true});
     await h.waitFor({timeout:12000});
@@ -60,9 +60,25 @@ async function run(browser,base,theme,reduced,width,standalone=true){
     const source=await response.text();
     const baseDots=source.match(/<g id="base">([\s\S]*?)<\/g>/)?.[1]||'';
     const dots=baseDots.match(/<circle\b/g)||[];
-    assert.equal(dots.length,576,'the Chats heading uses the luminous bead artwork');
+    assert.equal(dots.length,548,'the Chats heading uses the luminous bead artwork');
     const beads=Array.from(baseDots.matchAll(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g),m=>m.slice(1).map(Number));
-    assert.ok(beads.length===576 && Math.max(...beads.map(c=>c[2]))>9.8,'individual beads are larger than the previous artwork');
+    assert.ok(beads.length===548 && Math.max(...beads.map(c=>c[2]))>9.8,'individual beads are larger than the previous artwork');
+    const glyphs=new Map(beads.map(([x,y,r])=>[x+','+y,r]));
+    const bands=Array.from(source.matchAll(/<g id="phase-\d">([\s\S]*?)<\/g>/g),g=>
+      Array.from(g[1].matchAll(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g),m=>m.slice(1).map(Number)));
+    assert.equal(bands.length,4);
+    let peak=new Map();
+    for (const band of bands) for(const [x,y,r] of band) {
+      const key=x+','+y, start=glyphs.get(key);
+      assert.ok(start && r>=start && r<=start*1.146+.01,'growing beads keep their center and stay capped');
+      peak.set(key,Math.max(peak.get(key)||0,r));
+    }
+    const centers=bands.map(b=>b.reduce((s,[x])=>s+x,0)/b.length);
+    assert.ok(centers.slice(1).every((x,i)=>x-centers[i]>200),'the highlights are ordered from left to right');
+    assert.ok(beads.filter(([x,y,r])=>(peak.get(x+','+y)||0)>r*1.04).length>380,'most dots grow optically with the light');
+    let peakGap=Infinity;
+    for(let i=0;i<beads.length;i++)for(let j=0;j<i;j++){const a=beads[i],b=beads[j];peakGap=Math.min(peakGap,Math.hypot(a[0]-b[0],a[1]-b[1])-(peak.get(a[0]+','+a[1])||a[2])-(peak.get(b[0]+','+b[1])||b[2]));}
+    assert.ok(peakGap>1,'bright beads remain separate');
     let gap=Infinity;
     for(let i=0;i<beads.length;i++)for(let j=0;j<i;j++){const a=beads[i],b=beads[j];gap=Math.min(gap,Math.hypot(a[0]-b[0],a[1]-b[1])-a[2]-b[2]);}
     assert.ok(gap>1.5,'bead boundaries stay separate at the title’s original scale');
@@ -70,7 +86,7 @@ async function run(browser,base,theme,reduced,width,standalone=true){
     assert.ok(await phase.evaluate(el=>el.querySelector('use').getBBox().width>100),'the external SVG paints real dot geometry');
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-visible'));
     const read=()=>phase.evaluate(el=>{const s=getComputedStyle(el);return {fill:getComputedStyle(el.querySelector('use')).fill,motion:s.animationName,state:s.animationPlayState,opacity:+s.opacity};});
-    if(reduced!=='reduce' && !standalone)assert.deepEqual(await page.locator('.dmx-chats-phase').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return [parseFloat(s.animationDelay),parseFloat(s.animationDuration)];})),[[-.5,3.4],[-1.65,3.8],[-2.4,3.2],[-3.55,3.6]]);
+    if(reduced!=='reduce' && !standalone)assert.deepEqual(await page.locator('.dmx-chats-phase').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return [parseFloat(s.animationDelay),parseFloat(s.animationDuration)];})),[[-.68,4.4],[0,4.4],[-3.72,4.4],[-3.04,4.4]]);
     if (standalone && reduced!=='reduce') await page.evaluate(()=>document.documentElement.classList.add('mp-ios-scroll'));
     if(reduced!=='reduce')await page.waitForFunction(standalone=>{
       const phase=document.querySelector('.dmx-chats-phase');
@@ -89,11 +105,11 @@ async function run(browser,base,theme,reduced,width,standalone=true){
     if (process.env.MP_LED_SHOTS) {
       const crop=page.locator('.dmx-inbox-h');
       await page.addStyleTag({content:'.dmx-inbox-h{background:var(--bg)}'});
-      await crop.screenshot({path:process.env.MP_LED_SHOTS+(standalone?'':'-tab')+'-'+theme+'.png'});
+      await crop.screenshot({path:process.env.MP_LED_SHOTS+(standalone?'':'-tab')+'-'+theme+(reduced==='reduce'?'-reduced':'')+'.png'});
       if (reduced!=='reduce') {
         const before=await read();
         await page.waitForFunction(initial=>Math.abs(+getComputedStyle(document.querySelector('.dmx-chats-phase')).opacity-initial)>.08,before.opacity,{timeout:7000});
-        await crop.screenshot({path:process.env.MP_LED_SHOTS+(standalone?'':'-tab')+'-'+theme+'-later.png'});
+        await crop.screenshot({path:process.env.MP_LED_SHOTS+(standalone?'':'-tab')+'-'+theme+(reduced==='reduce'?'-reduced':'')+'-later.png'});
       }
     }
     await page.evaluate(()=>{
@@ -122,7 +138,7 @@ async function run(browser,base,theme,reduced,width,standalone=true){
     await page.locator('#chat.dmx-thread').waitFor();
     assert.equal(await h.isVisible(),false);
     assert.deepEqual(errors,[]);
-    await page.route('**/img/chats-led-v6.svg',route=>route.abort());
+    await page.route('**/img/chats-led-v7.svg',route=>route.abort());
     await page.reload({waitUntil:'domcontentloaded'});
     await h.waitFor();
     assert.ok(await h.locator('.dmx-chats-label').evaluate(el=>el.getBoundingClientRect().width>30),'failed art has a visible Chats fallback');
@@ -141,6 +157,6 @@ async function run(browser,base,theme,reduced,width,standalone=true){
   try{
     b=engine==='webkit'?await webkit.launch({executablePath:process.env.MP_WEBKIT_PATH}):await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
     const base='http://127.0.0.1:'+server.address().port;
-    for(const [theme,reduced,width,standalone] of [['dark','no-preference',390,true],['light','reduce',320,true],['dark','no-preference',390,false]])await run(b,base,theme,reduced,width,standalone);
+    for(const [theme,reduced,width,standalone] of [['dark','no-preference',390,true],['light','reduce',320,true],['light','no-preference',375,true],['dark','no-preference',390,false]])await run(b,base,theme,reduced,width,standalone);
   }finally{await b?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
