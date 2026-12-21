@@ -61,8 +61,7 @@ const thread={id:'fixture-dm',kind:'dm',members:[me,other],lastTs:Date.now()};
  await p.keyboard.press('Escape');
  const closing=p.locator('.mp-avatar-menu.is-out');
  if(!reduce){
-  assert.equal(await closing.evaluate(e=>getComputedStyle(e).animationName),'mp-avatar-menu-out');
-  assert.equal(await closing.evaluate(e=>e.inert&&getComputedStyle(e).pointerEvents==='none'),true);
+  assert.deepEqual(await closing.evaluate(e=>[getComputedStyle(e).animationName,e.inert,getComputedStyle(e).pointerEvents]),['mp-avatar-menu-out',true,'none']);
  }
  await p.locator('.mp-avatar-menu').waitFor({state:'detached'});
  await hold();

@@ -116,8 +116,10 @@
         place();
         if (Date.now() < followUntil) followRaf = requestAnimationFrame(follow);
       }
-      function kickFollow() {
+      function kickFollow(event) {
         if (t._gone) return;
+        // Scrolling messages or a textarea cannot move the fixed composer.
+        if (event?.type==="scroll" && event.target?.closest?.("#chat .chat-msgs,#chat .chat-inputrow")) return;
         followUntil = Date.now() + 520;
         if (!followRaf) followRaf = requestAnimationFrame(follow);
       }
@@ -2656,7 +2658,20 @@
     const options=mpMessageActionOptions(row,bubble);
     if(!options||(copyOnly?!options.copyText:!keyboard&&!options.canReply&&!options.mayDelete?.()))return false;
     mpCloseMessageActions();
+    // A plain status pill can cover Reply on the last row. Keep actionable
+    // notifications (including Undo) and reserve their visible space below.
+    const toast=document.querySelector(".mp-toast.is-chat-anchored");
+    const actionToast=toast?.querySelector("button") ? toast : null;
+    if(!actionToast) toast?._dismiss?.(true);
     const mine=row.classList.contains("mine");
+    if (keyboard) {
+      // Browser scrollIntoView ignores fixed chat chrome. Bring a keyboard
+      // selection into the usable transcript before positioning actions.
+      const clip=mpTranscriptVisibility(), rect=bubble.getBoundingClientRect();
+      const center=rect.top+rect.height/2;
+      if (center<clip.top+28 || center>clip.bottom-28)
+        mpChatScrollBy(center-(clip.top+clip.bottom)/2);
+    }
     row.querySelector(":scope > .chat-message-actions")?.remove();
     const rail=document.createElement("div");
     rail.className="chat-message-actions"+(copyOnly?" is-copy":mine?"":" is-leading");
@@ -2716,10 +2731,10 @@
       rail.style.setProperty("--chat-action-enter","0px");
       rail.querySelector(".chat-action-face > span").hidden=true;
     }
-    const width=rail.offsetWidth, header=c.querySelector(".dmx-thread .dmx-head,.dmx-room-nav"),
-      composer=c.querySelector(".chat-inputrow"), half=rail.offsetHeight/2;
-    const upper=(header?.getBoundingClientRect().bottom||0)+half+4,
-      lower=(composer?.getBoundingClientRect().top||innerHeight)-half-4;
+    const width=rail.offsetWidth, half=rail.offsetHeight/2;
+    const view=mpTranscriptVisibility();
+    const upper=view.top+half+4,
+      lower=Math.min(view.bottom,actionToast?.getBoundingClientRect().top??Infinity)-half-4;
     const y=Math.min(lower,Math.max(upper,bubbleBox.top+bubbleBox.height/2));
     const railLeft=copyOnly
       ? Math.max(leftEdge,Math.min(rightEdge-width,mine?bubbleLeft-width-actionGap:bubbleRight+actionGap))
@@ -2735,7 +2750,7 @@
       bubble.classList.add("chat-action-surface");
       bubble.style.setProperty("--chat-action-x",travel+"px");
     }
-    mpMessageActions={row,bubble,rail,frame:0,dragDistance:Math.max(44,Math.abs(travel))};
+    mpMessageActions={row,bubble,rail,scroll:mpChatScrollRoot().scrollTop,frame:0,dragDistance:Math.max(44,Math.abs(travel))};
     if(tracking) {
       rail.inert=true;
       row.classList.add("chat-actions-drag");
@@ -2824,7 +2839,14 @@
       if(bubble&&mpOpenMessageActions(row,bubble,true))e.preventDefault();
     },true);
     ["mp-auth","mp-chat-close-room","mp-chat-composer-leaving","mp-chat-view-change"].forEach(name=>document.addEventListener(name,()=>{cancelHold();mpActionDrag=null;mpCloseMessageActions();mpClearDeletePuff();}));
-    window.addEventListener("scroll",()=>{cancelHold();if(!mpActionDrag||mpActionDrag.held)mpCloseMessageActions();},{capture:true,passive:true});
+    window.addEventListener("scroll",event=>{
+      if(!mpActionDrag && !mpMessageActions)return;
+      const root=mpChatScrollRoot();
+      if(event.target!==document && event.target!==window && event.target!==root)return;
+      cancelHold();
+      // A pending scroll event from keyboard focus can arrive after opening.
+      if(mpMessageActions && root.scrollTop!==mpMessageActions.scroll && (!mpActionDrag||mpActionDrag.held))mpCloseMessageActions();
+    },{capture:true,passive:true});
   }
   function ke() {
     mpInitialHistoryReady = false;
@@ -3350,7 +3372,9 @@
         }));
     }
     function l() {
-      switchComposerLane();
+      // Never reinterpret a submit for a stale form as a send to its replacement.
+      if (getComposerLane() !== composerLane) { switchComposerLane(); return; }
+      if (!composerVisible() || window.MPDM?.isReturning?.()) return;
       const draft=a.value, commands=window.MPChatCommands;
       const isGrim=!!window.MPDM?.isGrim?.(), allowAsk=!isGrim&&!composerLane.startsWith("whisper:");
       const command=commands?.parse(draft,{ask:allowAsk,disappearing:!isGrim});
@@ -3437,12 +3461,12 @@
         return;
       }
       if(isGrim){
-        /* per dc (Dec 19): a song link or +song sent to Grim updates Listening too. */
-        if(!H.length)mpListenFromText(String(e).trim());
-        const replyId=mpReplyDraft;
+        const replyId=mpReplyDraft, generation=composerEpoch;
+        const stillHere=()=>generation===composerEpoch && composerLane==="grim" && getComposerLane()==="grim" && a.isConnected;
         window.MPGrimDM?.send?.(a,()=>{
+          if (!stillHere() || a.value!==draft) return;
           window.MPChatEmoji?.close();setComposerReply(null);a.value="";grow();
-        },text=>{if(!a.value){a.value=text;setComposerReply(replyId);grow();}}, {message:e,replyId});
+        },text=>{if(stillHere()&&!a.value){a.value=text;setComposerReply(replyId);grow();}}, {message:e,replyId});
         return;
       }
       var dmT = composerLane.startsWith("dm:") ? composerLane.slice(3) : null,
@@ -3472,8 +3496,8 @@
             dmT ? (packet.dm = dmT) : to && (packet.to = to);
             t && (packet.media = t);
             if (quoted) packet.replyTo = quoted;
-            /* per dc (Dec 19): a music embed sent anywhere (Globe, DMs, groups, whispers) updates Listening. */
-            !t && mpListenFromText(String(e).trim());
+            // Private conversations must never publish music to the public profile.
+            if(!t && !dmT && !to)mpListenFromText(String(e).trim());
             if(!owner)return;
             var tempId="opt-"+n, pending={id:tempId,user:owner,avatar:s.avatar,text:e,ts:Date.now()+tI};
             if(dmT)pending.threadId=dmT;
@@ -3505,7 +3529,7 @@
               // A DM never falls back to the public send route, including during a socket reconnect.
               var endpoint=dmT?"/api/dms/"+encodeURIComponent(dmT)+"/messages":"/api/send";
               E(endpoint,{method:"POST",token:ownerToken,body:{text:e,media:t||null,cid:n,to:dmT?void 0:to||void 0,replyTo:quoted||void 0}}).then(function(j){
-                if(!sameAccount()||attempt!==generation||(dmT&&window.MPDM?.isRevoked?.(dmT)))return;
+                if(!We[n]||!sameAccount()||attempt!==generation||(dmT&&window.MPDM?.isRevoked?.(dmT)))return;
                 if(!j||!j.ok||!j.message){failed(j?.error ? j.error+" · Tap to retry" : undefined);return;}
                 busy=false;
                 var msg=Object.assign({},j.message,{cid:j.message.cid||n});
@@ -3895,7 +3919,16 @@
         keepKeyboardUntil=lastSendPointer+620;
         if(e.cancelable)e.preventDefault();
       };
-      sendBtn.addEventListener("pointerdown",keepFocus);
+      let pressedEpoch=null;
+      sendBtn.addEventListener("pointerdown",e=>{
+        pressedEpoch=composerEpoch;
+        keepFocus(e);
+      });
+      sendBtn.addEventListener("click",e=>{
+        const changed=pressedEpoch!==null && pressedEpoch!==composerEpoch;
+        pressedEpoch=null;
+        if(changed && e.detail>0){e.preventDefault();e.stopImmediatePropagation();}
+      },true);
       sendBtn.addEventListener("mousedown",keepFocus);
       if (iosAccessory) {
         // WebKit can drop the compatibility click when the composer changes
@@ -3904,7 +3937,7 @@
         let press=null;
         sendBtn.addEventListener("touchstart",e=>{
           press=e.isTrusted && e.touches.length===1 && !sendBtn.disabled ?
-            {touch:e.touches[0],time:performance.now(),lane:composerLane} : null;
+            {touch:e.touches[0],time:performance.now(),epoch:composerEpoch} : null;
         },{passive:true});
         function samePress(t){
           return press && t && t.identifier===press.touch.identifier &&
@@ -3915,8 +3948,13 @@
         },{passive:true});
         sendBtn.addEventListener("touchcancel",()=>{press=null;},{passive:true});
         sendBtn.addEventListener("touchend",e=>{
+          if (press && press.epoch!==composerEpoch) {
+            press=null;
+            if(e.cancelable)e.preventDefault();
+            return;
+          }
           const t=e.changedTouches[0], activate=samePress(t) && performance.now()-press.time<500 &&
-            press.lane===composerLane && !e.touches.length;
+            !e.touches.length;
           press=null;
           if(!activate || !e.isTrusted || !e.cancelable || e.defaultPrevented || sendBtn.disabled) return;
           if(!sendBtn.contains(document.elementFromPoint(t.clientX,t.clientY))) return;
@@ -4051,6 +4089,19 @@
       var lane="dm:"+event.detail, stale=composerDrafts.get(lane);
       stale?.media.forEach(releasePreview);
       composerDrafts.delete(lane);
+      musicAttempts.delete(lane);
+      commandPending.delete(lane);
+      if (composerLane!==lane) return;
+      // Another device can clear the DM while this composer is still live.
+      // Invalidate in-flight pickers and never re-save its draft on Back.
+      composerEpoch++;
+      setComposerReply(null,true);
+      if(mpGpDraft)mpGpClearPreview({instant:true});
+      H.forEach(releasePreview);
+      H=[]; attachSelected=null; attachIndex=0;
+      attachDragReset(); attachMotion?.cancel();
+      a.value=""; grow(true); b(true);
+      a.dispatchEvent(new Event("mp-chat-draft-restored"));
     }, {signal:mpComposerViewport.signal});
     try {
       var sharedText = sessionStorage.getItem("mp-share-draft");
@@ -4620,6 +4671,7 @@
   }
   function mpIngestHistory(list) {
     list = (list || []).filter(function (message) {
+      if (!message?.id || message.threadId!=null) return false;
       if(message?.expiresAt!=null){
         if(!window.MPChatCommands?.live(message))return false;
         mpTrackExpiry(message);
@@ -4827,7 +4879,10 @@
     if (height < 70) return; // An intermediate keyboard frame is not a layout.
     var state = mpKeyboardHistory;
     var y = Math.round(upper - origin), geometry = y + ":" + height;
-    if (geometry === state?.geometry && state.under === Math.round(r.height)) return;
+    // Native viewport height changes frequently. Only a width change needs
+    // a new horizontal measurement and a reading anchor before text reflows.
+    var reflow = state && state.viewportWidth !== innerWidth;
+    if (!reflow && geometry === state?.geometry && state.under === Math.round(r.height)) return;
     var atEdge = state ? (mpKeyboardStillFollows(state) || Se()) :
       (mark ? !!mark.follow : openingAtEdge || Se());
     if (!state) {
@@ -4851,6 +4906,15 @@
         state.resize.observe(list);
       }
     }
+    if (reflow) {
+      var slot = state.spacer.getBoundingClientRect();
+      if (slot.width > 0) {
+        if (!atEdge) state.anchor = mpHistoryAnchor(list, list.getBoundingClientRect().top);
+        list.style.setProperty("--mp-chat-scroll-left", slot.left + "px");
+        list.style.setProperty("--mp-chat-scroll-width", slot.width + "px");
+      }
+    }
+    state.viewportWidth = innerWidth;
     state.geometry = geometry;
     state.under = Math.round(r.height);
     state.follow = atEdge;
@@ -4930,17 +4994,29 @@
       row.toggleAttribute("data-fade-blocked",opacity < .2);
     }
   }
-  function fadeCandidates(list) {
-    if (!window.IntersectionObserver || !window.MutationObserver) return list.querySelectorAll(".chat-msg");
-    if (list === fadeList) return fadeNearby;
+  function resetChatFades() {
     fadeList?.removeAttribute("data-chat-fades");
     fadeWatch?.disconnect();
     fadeObserve?.disconnect();
-    fadeList = list;
+    fadeList = null;
     fadeNearby.clear();
     fadeLost.clear();
-    fadeObserve = new IntersectionObserver(function(entries) {
-      if (fadeList !== list) return;
+  }
+  document.addEventListener("mp-chat-view-change",function(){
+    // A cached lane must never inherit zero opacity from its hidden phase.
+    resetChatFades();
+    qe();
+  });
+  function fadeCandidates(list) {
+    if (list === fadeList) return fadeNearby;
+    const lane=window.MPDM?.target?.();
+    const selector=lane ? '.chat-msg[data-dm="'+CSS.escape(lane)+'"]' :
+      window.MPDM?.isGrim?.() ? '.chat-msg[data-dm="grim:assistant"]' : '.chat-msg:not([data-dm])';
+    if (!window.IntersectionObserver || !window.MutationObserver) return list.querySelectorAll(selector);
+    resetChatFades();
+    fadeList = list;
+    fadeObserve = new IntersectionObserver(function(entries, observer) {
+      if (fadeObserve !== observer || fadeList !== list) return;
       entries.forEach(function(entry) {
         if (entry.target.parentNode !== list) return;
         var row = entry.target;
@@ -4959,8 +5035,8 @@
       });
       qe();
     }, {rootMargin:"130px 0px"});
-    function observe(row) { if(row.matches?.(".chat-msg"))fadeObserve.observe(row); }
-    list.querySelectorAll(".chat-msg").forEach(observe);
+    function observe(row) { if(row.matches?.(selector))fadeObserve.observe(row); }
+    list.querySelectorAll(selector).forEach(row=>fadeObserve.observe(row));
     fadeWatch = new MutationObserver(function(records) {
       records.forEach(function(record) {
         record.removedNodes.forEach(function(row) { if(row.parentNode !== list) { fadeNearby.delete(row); fadeLost.delete(row); if(row.nodeType===1)fadeObserve.unobserve(row); } });
@@ -6058,19 +6134,7 @@
     if (!target || !current || current.token !== target.token || current.user !== target.user ||
         current.dm !== target.dm || current.to !== target.to || current.grim!==target.grim)
       return Promise.reject(new Error("This chat changed. Reopen the picker to send."));
-    if(target.grim){
-      /* Grim's send resolves with no value even when the song went out, so sync on delivery instead. */
-      let grimPosted=false;
-      const grimFetch=window.fetch;
-      const watch=function(input,init){
-        const url=typeof input==="string"?input:(input&&input.url)||"";
-        const method=String((init&&init.method)||(input&&input.method)||"GET").toUpperCase();
-        return grimFetch.apply(this,arguments).then(function(res){if(method==="POST"&&/\/api\/grim\/dm(?:[?#]|$)/.test(url)&&res.ok)grimPosted=true;return res;});
-      };
-      window.fetch=watch;
-      const restore=function(){if(window.fetch===watch)window.fetch=grimFetch;};
-      return window.MPGrimDM.sendMusicLink(text).then(function(sent){restore();if(sent!==false||grimPosted)mpListenFromSong(text);return sent;},function(err){restore();if(grimPosted)mpListenFromSong(text);throw err;});
-    }
+    if(target.grim)return window.MPGrimDM.sendMusicLink(text);
     var endpoint = target.dm ? "/api/dms/" + encodeURIComponent(target.dm) + "/messages" : "/api/send";
     return E(endpoint, {method:"POST",token:target.token,body:{text:text,cid:cid,to:target.to || void 0}})
       .then(function (r) {
@@ -6088,7 +6152,7 @@
         if (typeof r.points === "number") te(r.points);
         var active = mpShareTarget();
         if (active && active.dm === target.dm && active.to === target.to) Ne(true);
-        if (mpMusicRef(text)) mpListenFromSong(text);
+        if (!target.dm && !target.to && mpMusicRef(text)) mpListenFromSong(text);
         return true;
       });
   }
@@ -7838,7 +7902,7 @@
   }
   // The HTTP request or socket envelope owns the lane, never a row's payload.
   function mpDMRowMatches(id,row) {
-    return !!row?.id && (row.threadId==null || row.threadId===id) &&
+    return !!row?.id && !row.private && !row.to && (row.threadId==null || row.threadId===id) &&
       !window.MPDM?.isClearedMessage?.(id,row);
   }
   function mpScopedDMMessage(id,row) {
@@ -8770,6 +8834,8 @@
           } catch (e) {
             return;
           }
+          // Only an explicit DM envelope may introduce a DM into the socket stream.
+          if (t?.t==="msg" && t.m?.threadId!=null) return;
           if (t && t.t && t.t!=="dm_typing" && /^dm_/.test(t.t)) {
             if ("dm_msg" !== t.t) {document.dispatchEvent(new CustomEvent("mp-dm", {detail:t}));return;}
             const message=mpScopedDMMessage(t.threadId,t.m);

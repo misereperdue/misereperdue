@@ -14,8 +14,8 @@ window.reads=[];
 window.MPChat={getMe:()=>me,api:async(url,opts={})=>{
  if(url==='/api/dms')return {ok:true,threads};
  const t=threads.find(v=>url.includes(v.id));
- if(t&&url.endsWith('/messages'))return {ok:true,thread:t,messages:[],seen:{two:1100}};
- if(t&&url.endsWith('/read')){
+ if(t&&url.split('?')[0].endsWith('/messages'))return {ok:true,thread:t,messages:[],seen:{two:1100}};
+ if(t&&url.split('?')[0].endsWith('/read')){
    reads.push({id:t.id,body:opts.body});
    if(reads.length===1)throw Error('transient offline');
  }
@@ -30,8 +30,9 @@ window.MPChat={getMe:()=>me,api:async(url,opts={})=>{
   list.append(node);
  }
 }};
-</script><script src="/dms.js"></script>`;
+</script><script src="/default-avatar.js"></script><script src="/dms.js"></script>`;
 const server=http.createServer((req,res)=>{
+ if(req.url==='/default-avatar.js'){res.setHeader('content-type','text/javascript');return res.end(fs.readFileSync('js/default-avatar.js'));}
  if(req.url==='/dms.js'){res.setHeader('content-type','text/javascript');return res.end(src);}
  if(req.url==='/'){res.setHeader('content-type','text/html');return res.end(html);}
  return res.end('{}');

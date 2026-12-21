@@ -182,7 +182,7 @@ async function exam(browser, base, theme, width){
    await p.waitForFunction(()=>{
     const form=document.querySelector('.chat-command-hint:not([hidden])');
     const log=document.querySelector('#chat .chat-msgs[data-chat-inner-scroll]');
-    return !!log&&log.getBoundingClientRect().bottom<=form.getBoundingClientRect().top+1;
+    return !!log&&log.getBoundingClientRect().bottom-parseFloat(getComputedStyle(log).paddingBottom)<=form.getBoundingClientRect().top+1;
    },null,{timeout:6000});
    // Measure the resting pill after its entrance has played.
    await hint.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
@@ -190,7 +190,7 @@ async function exam(browser, base, theme, width){
    const geometry=await hint.evaluate(el=>{
     const box=el.getBoundingClientRect(), form=el.closest('form').getBoundingClientRect();
     const log=document.querySelector('#chat .chat-msgs').getBoundingClientRect(), style=getComputedStyle(el.querySelector(".chat-command-menu")||el);
-    return {gap:form.top-box.bottom, left:form.left-box.left, transcript:log.bottom-box.top, width:box.width, height:box.height, fill:style.backgroundColor, ink:style.color,
+    return {gap:form.top-box.bottom, left:form.left-box.left, transcript:log.bottom-parseFloat(getComputedStyle(document.querySelector("#chat .chat-msgs")).paddingBottom)-box.top, width:box.width, height:box.height, fill:style.backgroundColor, ink:style.color,
      fits:box.right<=form.right+1&&[...el.children].every(child=>child.getBoundingClientRect().right<=box.right+1)};
    });
    assert.ok(Math.abs(geometry.left)<2 && Math.abs(geometry.gap-4)<1,JSON.stringify({geometry,lane,theme,width}));
@@ -232,7 +232,7 @@ async function exam(browser, base, theme, width){
    };
    await cueState("+","music");
    const musicCue=cue.locator('[data-cue-kind="music"]');
-   assert.equal((await musicCue.textContent()).trim(),"Add music");
+   assert.equal((await musicCue.locator('.chat-music-cue-idle').textContent()).trim(),"Add music");
    assert.equal(await musicCue.locator('svg').evaluate((el,markup)=>{
     const ref=document.createElement("template");ref.innerHTML=markup;
     const expected=ref.content.firstElementChild;

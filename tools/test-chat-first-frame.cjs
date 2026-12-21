@@ -68,10 +68,11 @@ window.requestAnimationFrame=function(callback){
 };
 document.addEventListener('touchend',()=>{events.push('touchend');},{capture:true,passive:true});
 document.addEventListener('click',e=>{if(e.target.closest('[data-open]'))events.push('click');},{capture:true});
-</script><script src="/dms.js"></script>`;
+</script><script src="/default-avatar.js"></script><script src="/dms.js"></script>`;
 (async()=>{
  const server=http.createServer((req,res)=>{
-   res.setHeader('content-type',req.url==='/dms.js'?'text/javascript':'text/html');res.end(req.url==='/dms.js'?code:page);
+   if(req.url==='/default-avatar.js'){res.setHeader('content-type','text/javascript');return res.end(fs.readFileSync('js/default-avatar.js'));}
+ res.setHeader('content-type',req.url==='/dms.js'?'text/javascript':'text/html');res.end(req.url==='/dms.js'?code:page);
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  let browser;

@@ -233,7 +233,8 @@
   function staleMembership(t) {
     return (revoked.has(t.id) && Number.isSafeInteger(t.membersV) && t.membersV <= revoked.get(t.id)) ||
       (t.membersV || 0) < (thread(t.id)?.membersV || 0) ||
-      (t.clearVersion || 0) < (thread(t.id)?.clearVersion || 0);
+      (t.clearVersion || 0) < (thread(t.id)?.clearVersion || 0) ||
+      (t.clearedThrough || 0) < (thread(t.id)?.clearedThrough || 0);
   }
   function keepNewerPreview(t, previous) {
     if(previous && (previous.lastTs||0)>Math.max(t.lastTs||0,t.clearedThrough||0)){t.last=previous.last;t.lastTs=previous.lastTs;t.unread=previous.unread;}
@@ -245,7 +246,13 @@
     provisional.delete(t.id);
     clearRecent();
     if (warmHistory?.id === t.id) dropWarmThread();
-    if (S.cur === t.id) { threadEpoch++; historyRequest=null; }
+    clearTimeout(readTimers.get(t.id)); readTimers.delete(t.id);
+    delete S.readSent[t.id]; delete S.reads[t.id];
+    historySeen.delete(t.id);
+    if (S.cur === t.id) {
+      threadEpoch++; historyRequest=null;
+      clearChatSkeleton();
+    }
     if(C().dmForget)C().dmForget(t.id);
   }
   function upsert(t) { if(staleMembership(t))return false;forgetClearedRows(t,thread(t.id));revoked.delete(t.id);versions[t.id]=++revision; var i = S.threads.findIndex(function (x) { return x.id === t.id; }); i >= 0 ? (S.threads[i] = t) : S.threads.unshift(t); S.threads.sort(function (a, b) { return (b.lastTs || 0) - (a.lastTs || 0); }); return true; }
@@ -894,8 +901,14 @@
     motion.onfinish=motion.oncancel=stop;
     // A broken animation clock must not leave a floating row or hide Back.
     Promise.resolve().then(function(){ if(motion.playState==="paused")stop(); });
-    early=setTimeout(function(){if(!(motion.currentTime>6))stop();},92);
-    watchdog=setTimeout(stop,duration+48);
+    // A slow first paint can leave a healthy animation pending for >92ms.
+    // Count the stall interval from playback readiness, with a separate
+    // ceiling for WebKit builds that never resolve ready or finish.
+    watchdog=setTimeout(stop,duration+180);
+    motion.ready.then(function(){
+      if (stopped) return;
+      early=setTimeout(function(){if(!(motion.currentTime>6))stop();},92);
+    },stop);
     return settled;
   }
   function enterConversation(head, list, snapshot) {
@@ -1808,12 +1821,19 @@
     };
     search();input.focus();
   }
+  var startSequence=0;
   function start(names, ttl, _removedCall, current) {
+    const request=++startSequence, epoch=threadEpoch;
     var owner=low((me()||{}).username);
     return api("/api/dms", { members: names, title: ttl || undefined }).then(function (j) {
-      if(low((me()||{}).username)!==owner||(current&&!current()))return false;
+      if(request!==startSequence || epoch!==threadEpoch || low((me()||{}).username)!==owner||(current&&!current()))return false;
       if (!j || !j.ok) { toast((j && j.error) || "Couldn't start that DM"); return false; }
-      upsert(j.thread);
+      const next=j.thread;
+      if(!next || !Array.isArray(next.members) || pendingClear.has(next.id) ||
+          !next.members.some(member=>low(member.username)===owner) ||
+          !names.every(name=>next.members.some(member=>low(member.username)===low(name))) ||
+          next.members.length!==names.length+1 || next.kind!==(names.length===1?"dm":"group") ||
+          !upsert(next)) return false;
       var key = inboxPrefsKey(), prefs = inboxPrefs(key);
       if (prefs.removed.delete(j.thread.id)) saveInboxPrefs(key, prefs);
       setMode("dms", j.thread.id);
@@ -1852,7 +1872,11 @@
     if (cached) finishChatSkeleton(true);
     // Start the fetch now, but keep the layout-heavy history batch out of
     // the visible handoff. Cached rows can still show immediately.
-    syncThread(id,true,flight || nextChatPaint());
+    // WebKit may cancel a stalled tile before its first frame. Start the
+    // request now but give the shell one paint even when that flight ends
+    // synchronously. Both waits run concurrently and have watchdogs.
+    const shell = nextChatPaint();
+    syncThread(id,true,flight ? Promise.all([flight,shell]) : shell);
     thread(id) || load();
   }
   function syncThread(id, initial, arrival) {
@@ -2163,6 +2187,7 @@
     });
   }
   function addMsg(id, m) {
+    if (!m?.id || m.private || m.to || (m.threadId!=null && m.threadId!==id)) return;
     if (m.expiresAt!=null&&!window.MPChatCommands?.live(m))return;
     if (!me() || !thread(id) || revoked.has(id) || (m.ts || 0) <= (thread(id)?.clearedThrough || 0)) return;
     if(m.id&&delivered.has(m.id))return;

@@ -123,8 +123,9 @@ async function run(browser, theme, reduce){
     await picker.waitFor();
     const del=picker.getByRole('button',{name:'Delete message'});
     assert.equal(await del.count(),1);
-    const bounds=await del.boundingBox();
-    assert.equal(bounds.width,bounds.height,'delete is a circular action');
+    const bounds=await del.locator('.chat-action-face').boundingBox();
+    assert.ok(Math.abs(bounds.width-bounds.height)<0.1,'delete is a circular action');
+    assert.equal(await del.locator('.chat-action-face').evaluate(el=>getComputedStyle(el).borderRadius),'50%');
     assert.equal(await p.locator('.chat-react-shade').count(),0,'no overlay clips media or bubbles');
     await p.keyboard.press('Escape');
     await picker.waitFor({state:'detached'});

@@ -127,7 +127,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    const field=p.locator('.chat-inputbar textarea');
    const toggle=p.locator('#chat .mp-ep-trigger');
    const panel=p.locator('#mp-emoji-pocket');
-   const expected=JSON.parse(fs.readFileSync(path.join(ROOT,"emoji/misere/v61/catalog.json"))).map(row=>row[0]).filter(id=>!["king_von_no_smoke","birkin"].includes(id)).sort();
+   const expected=JSON.parse(fs.readFileSync(path.join(ROOT,"emoji/misere/v61/catalog.json"))).map(row=>row[0]).filter(id=>!["king_von_no_smoke","birkin","cash_phone"].includes(id)).sort();
    await panel.locator("[data-section=Vehicles] [data-emoji]").first().waitFor({state:"attached"});
    assert.deepEqual(await panel.locator('.mp-ep-section:not([data-section="Recents"]) [data-emoji]').evaluateAll(nodes=>nodes.map(el=>el.dataset.emoji).sort()),expected);
    const vehicles=panel.locator('[data-section="Vehicles"]');
@@ -362,7 +362,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  const row=p.locator('[data-id="dm-1"]');
  const send=bar.locator(".chat-send");
  const face=toggle.locator("svg");
- assert.equal(await face.evaluate(el=>getComputedStyle(el).color),await send.evaluate(el=>getComputedStyle(el).backgroundColor),"the emoji face matches the Send button surface");
+ assert.equal(await face.evaluate(el=>getComputedStyle(el).color),await p.evaluate(()=>document.documentElement.dataset.theme==="light"?"rgb(109, 119, 136)":"rgb(255, 255, 255)"),"emoji face uses the theme foreground");
  assert.equal(await face.evaluate(el=>getComputedStyle(el).opacity),"1","the chat face is not dimmed");
 
  const iconGap=(await send.boundingBox()).x-((await toggle.locator("svg").boundingBox()).x+(await toggle.locator("svg").boundingBox()).width);
@@ -398,6 +398,8 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  });
  const closedPosition=await documentPosition();
  await toggle.evaluate(btn=>{
+   window.__sawSobPop=false;
+   new MutationObserver(records=>{if(records.length)window.__sawSobPop=true;}).observe(btn,{subtree:true,attributes:true,attributeFilter:['data-wf-pop']});
    window.__pocketTap=[];
    window.__backMotions=[];
    window.__epScrollCalls=[];
@@ -406,11 +408,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    }
  });
  await toggle.tap();
- const tears=toggle.locator(".mp-ep-tears i");
- if(!process.env.MP_REDUCE){
-   assert.equal(await tears.count(),2,'opening starts a downward tear sequence');
-   assert.deepEqual(await tears.evaluateAll(els=>[...new Set(els.map(el=>getComputedStyle(el).backgroundColor))]),["rgb(255, 255, 255)"],"tears match the Chats face");
- }else assert.equal(await tears.count(),0,'reduced motion uses the static crying face');
+ assert.equal(await p.evaluate(()=>window.__sawSobPop),!process.env.MP_REDUCE,'Sob animates only when motion is enabled');
  assert.equal(await toggle.locator('.mp-ep-confetti').count(),0);
  const smooth=await p.evaluate(()=>window.__epScrollCalls.filter(args=>args[0]?.behavior==='smooth').length);
  assert.equal(smooth,0,'the picker must not ask iOS to scroll the page under the open keyboard');
@@ -425,14 +423,15 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.deepEqual(await panel.locator('.mp-ep-cats button').evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),categoryNames);
  assert.equal(await panel.locator('.mp-ep-cats button').first().locator('svg[data-category-icon="recents"]').count(),1);
  assert.equal(await panel.locator('.mp-ep-cats button').first().innerText(),'','Recents is visually a clock, not text');
- await p.waitForFunction(()=>document.querySelectorAll('.mp-ep-section[data-section]:not([data-section="Recents"]) button').length===126);
+ const available=JSON.parse(fs.readFileSync(path.join(ROOT,"emoji/misere/v61/catalog.json"))).filter(([id])=>!["king_von_no_smoke","birkin","cash_phone"].includes(id));
+ await p.waitForFunction(n=>document.querySelectorAll('.mp-ep-section[data-section]:not([data-section="Recents"]) button').length===n,available.length);
  assert.equal(await panel.locator('.mp-ep-cats [data-category-emoji]').count(),8);
  assert.deepEqual(await panel.locator('.mp-ep-cats [data-category-emoji]').evaluateAll(icons=>
    icons.map(icon=>[icon.closest('button').getAttribute('aria-label'),icon.dataset.categoryEmoji])
  ),[['Vehicles','g_wagon'],['Style','lv_belt'],['Jewelry','royal_oak'],['City & Sport','yorkdale'],
     ['Objects','mavic'],['Expressions','black_heart'],['Drink','dusse'],['Lifestyles','blunt']]);
  assert.equal(await panel.locator('[data-category="All"],[data-section="All"]').count(),0,'no aggregate tab or hidden aggregate gallery');
- assert.equal(await panel.locator('.mp-ep-section:not([data-section="Recents"]) button').count(),126,'all 126 remain in their named categories');
+ assert.equal(await panel.locator('.mp-ep-section:not([data-section="Recents"]) button').count(),available.length,'all active emoji remain in their named categories');
  const recentsTab=panel.getByRole('button',{name:'Recents',exact:true});
  const recentsSection=panel.locator('[data-section="Recents"]');
  assert.equal(await recentsTab.getAttribute('aria-pressed'),'true','a fresh picker opens on Recents, not All');
@@ -610,6 +609,6 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    assert.ok(Math.abs(y-await p.evaluate(()=>document.scrollingElement.scrollTop))<2,'closing also preserves the reading position');
  }
  assert.deepEqual(errors,[]);
- console.log('126 custom emoji (stable v61 namespace), category pills, anchored document and composer, transcript lift/restore, inline DM send');
+ console.log(available.length,'custom emoji (stable v61 namespace), category pills, anchored document and composer, transcript lift/restore, inline DM send');
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

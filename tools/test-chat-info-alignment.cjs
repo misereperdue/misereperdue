@@ -11,8 +11,9 @@ window.MPChat={
  getMe:()=>me, badgeFor:u=>u?.activeBadge?'<span class="chat-badge chat-badge-member"><svg viewBox="0 0 24 24"><path d="M6 4h12l4 5-10 12L2 9Z" fill="#ebb24e"/></svg></span>':'',
  api:(url)=>url==='/api/dms'?Promise.resolve({ok:true,threads:[thread]}):url.startsWith('/api/user/')?new Promise(r=>window.lateBadge=()=>r({ok:true,user:{...who,activeBadge:'vip'}})):url.includes('/messages')?new Promise(()=>{}):Promise.resolve({ok:true}),
 };
-</script><script src="/dms.js"></script></body></html>`;
+</script><script src="/default-avatar.js"></script><script src="/dms.js"></script></body></html>`;
 (async()=>{const server=http.createServer((req,res)=>{
+  if(req.url==='/default-avatar.js'){res.writeHead(200,{'content-type':'text/javascript'});res.end(fs.readFileSync('js/default-avatar.js'));return;}
   if(/avatarimg|default-avatar/.test(req.url)){res.writeHead(200,{'content-type':'image/svg+xml'});res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#152338"/><circle cx="16" cy="13" r="5" fill="#bbd6ea"/><path d="M6 28a10 10 0 0 1 20 0" fill="#bbd6ea"/></svg>');return;}
   let resource=req.url==='/style.css'?['text/css',css]:req.url==='/dms.js'?['text/javascript',js]:['text/html',html];
   res.writeHead(200,{'content-type':resource[0]});res.end(resource[1]);

@@ -20,6 +20,12 @@ fs.mkdirSync(out,{recursive:true});
      Object.defineProperty(navigator,'standalone',{get:()=>true});
      localStorage.setItem('chat_token','fixture-only');localStorage.setItem('mp_theme',theme);localStorage.setItem('mp-dock-state','me');
      sessionStorage.setItem('rc_later','1');sessionStorage.setItem('mp-splash-shown','1');
+     const animate=Element.prototype.animate;
+     Element.prototype.animate=function(...args){
+       const a=animate.apply(this,args);
+       if(this.matches('.dmx-inbox-loading .mp-pr-eyes'))window.fixtureWink=a;
+       return a;
+     };
      const get=HTMLCanvasElement.prototype.getContext;
      HTMLCanvasElement.prototype.getContext=function(t,...args){return String(t).startsWith('webgl')?null:get.call(this,t,...args);};
    },theme);
@@ -54,12 +60,12 @@ fs.mkdirSync(out,{recursive:true});
    const type=await status.evaluate(e=>({caps:getComputedStyle(e).textTransform,font:getComputedStyle(e).fontFamily,size:getComputedStyle(e).fontSize,text:e.textContent}));
    assert.equal(type.caps,'uppercase');assert.match(type.font,/mono/i);assert.equal(type.size,'9px');assert.equal(type.text,'Online');
    await page.screenshot({path:path.join(out,engine+'-'+theme+'.png')});
-   if(!reduce)await page.waitForFunction(()=>document.querySelector('.dmx-inbox-loading .mp-pr-eyes')?.getAnimations().some(a=>a.effect.getTiming().iterations===1),null,{polling:50,timeout:5000});
+   if(!reduce)await page.waitForFunction(()=>window.fixtureWink?.effect.getTiming().iterations===1,null,{polling:50,timeout:5000});
    else assert.equal(await eyes.evaluate(e=>e.getAnimations({subtree:true}).length),0);
    assert.equal(await page.evaluate(()=>MPStatus.set('dnd')),true);
    assert.equal(await status.textContent(),'Do Not Disturb');
    assert.ok(await status.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'longest status fits the nav pill at 375px');
-   const animation=await eyes.evaluate(e=>{window.fixtureWink=e.getAnimations({subtree:true})[0];return !!window.fixtureWink;});
+   const animation=await page.evaluate(()=>!!window.fixtureWink);
    if(!reduce){
      assert.equal(animation,true);
      await page.evaluate(()=>window.fixtureWink.finished);
