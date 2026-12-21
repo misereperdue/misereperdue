@@ -153,3 +153,9 @@ group opacity or sampling live backdrop blur, and that glass returns on settle.
 resolution cap, a stationary sky during flashes, and reduced motion in both themes.
 `node tools/test-rain-isolation.cjs chromium` (or `webkit`) checks worker isolation
 and pixel parity between the worker and the main-thread fallback in reduced motion.
+
+### Chat surface (#1220)
+Run MP_SURFACE=1 MP_LONG_HISTORY=1 MP_EP_KEYBOARD=1 node tools/test-chat-pocket.cjs, then repeat with MP_ENGINE=webkit. Test MP_STANDALONE=1 MP_REDUCE=1 MP_THEME=dark as well. Run the same fixture without MP_SURFACE for emoji and separately with MP_ATTACH_TEST=1. The surface path mocks disappearing-message and grim capabilities. It checks navigation and cues only, not backend delivery.
+On iPhone Safari and installed PWA, check long histories, rapid Back with the keyboard up, changing orientation, reply targets, media, group management, grim and reconnect after suspension. Compare against main before approval.
+
+For #1220, run MP_ENGINE=chromium MP_CHECK_LAYOUT=1 node tools/test-chat-long-history.cjs to sample the actual scrolling transcript for 75 frames and verify the picker resumes. Repeat tools/test-chat-keyboard-scroll.cjs with MP_CHAT_CYCLES=2 for alternating short and long threads. Retain the default run for progressive viewport and unread checks.

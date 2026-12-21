@@ -1690,30 +1690,31 @@
   }
   // Keep the actual pinned nodes mounted while inbox rows refresh. Moving or
   // replacing the avatar would cut off the bubble's exit animation.
-  function patchInboxRows(list, content) {
-    var grid=list.querySelector(":scope > .dmx-pinned-grid");
-    if(!grid){list.innerHTML=content;return;}
-    var next=document.createElement("template");next.innerHTML=content;
-    var newGrid=next.content.querySelector(".dmx-pinned-grid");
-    if(!newGrid){list.innerHTML=content;return;}
-    var old=new Map();
-    grid.querySelectorAll(":scope > .dmx-pinned-shell:not(.grim-dm-shell)").forEach(function(shell){old.set(shell.firstElementChild.dataset.open,shell);});
-    var cursor=grid.firstElementChild;
-    if(cursor&&cursor===grid._grimTile)cursor=cursor.nextElementSibling;
-    Array.from(newGrid.children).forEach(function(fresh){
-      var id=fresh.firstElementChild.dataset.open,entry=old.get(id);
-      if(entry&&entry._mpPinMarkup===fresh.outerHTML){
-        old.delete(id);
-      } else {
-        entry=fresh;entry._mpPinMarkup=fresh.outerHTML;
+  // Each container owns its own keyed views. Reuse the actual nodes, including
+  // decoded avatars, gesture targets and hydrated badges. Never serialize
+  // live DOM (a menu can be open inside a row).
+  const inboxViews = new WeakMap();
+  function reconcileInbox(parent, entries, first = null) {
+    const previous = inboxViews.get(parent) || new Map();
+    const next = new Map();
+    let cursor = first ? first.nextElementSibling : parent.firstElementChild;
+    for (const [key, markup] of entries) {
+      let view = previous.get(key);
+      if (!view || view.markup !== markup) {
+        const template = document.createElement("template");
+        template.innerHTML = markup;
+        view = {markup, node:template.content.firstElementChild};
       }
-      if(entry!==cursor)grid.insertBefore(entry,cursor);
-      cursor=entry.nextElementSibling;
-    });
-    old.forEach(function(shell){shell.remove();});
-    Array.from(list.children).forEach(function(node){if(node!==grid)node.remove();});
-    while(next.content.firstElementChild!==newGrid)list.insertBefore(next.content.firstElementChild,grid);
-    newGrid.remove(); list.append(next.content);
+      if (cursor !== view.node) parent.insertBefore(view.node, cursor);
+      cursor = view.node.nextElementSibling;
+      next.set(key, view);
+    }
+    while (cursor) {
+      const stale = cursor;
+      cursor = cursor.nextElementSibling;
+      stale.remove();
+    }
+    inboxViews.set(parent, next);
   }
   // The inbox API ships lightweight member cards. Only hydrate badges for
   // visible people, using the same public-profile cache as the DM info pill.
@@ -1809,9 +1810,16 @@
     var chats = filtered.filter(t=>!prefs.pins.has(t.id));
     var grim = inboxFilter !== "groups" && window.MPGrimDM?.makeTile?.();
     var hasPins = pins.length || grim;
-    var rows = (hasPins ? inboxSectionLabel("pinned","PINNED") +
-      '<div class="dmx-pinned-grid">' + pins.map(pinnedTile).join("") + '</div>' : "") +
-      (chats.length ? (hasPins ? inboxSectionLabel("inbox","INBOX") : "") + chats.map(row).join("") : "");
+    const entries = [];
+    if (loadError) entries.push(["error", '<p class="dmx-empty" role="status">Couldn’t load your chats. <button type="button" data-act="retry">Retry</button></p>']);
+    if (hasPins) {
+      entries.push(["pins", inboxSectionLabel("pinned","PINNED")], ["grid", '<div class="dmx-pinned-grid"></div>']);
+      if (chats.length) entries.push(["inbox", inboxSectionLabel("inbox","INBOX")]);
+    }
+    for (const item of chats) entries.push(["thread:" + item.id, row(item)]);
+    if (!entries.length) entries.push(["empty", !inboxReady ?
+      '<div class="dmx-inbox-loading" role="status">Loading conversations…</div>' :
+      '<p class="dmx-empty">' + (inboxFilter === "groups" ? "No group chats yet." : inboxFilter === "dms" ? "No direct messages yet." : "No conversations yet.") + '</p>']);
     var list = pane.querySelector(".dmx-inbox-rows");
     if (!list) {
       var filters = [["all","All",I.globe],["dms","DMs",I.msg],["groups","Groups",I.group]].map(function (item) {
@@ -1830,37 +1838,34 @@
       button.classList.toggle("on", on);
       button.setAttribute("aria-pressed", String(on));
     });
-    var content = (loadError ? '<p class="dmx-empty" role="status">Couldn’t load your chats. <button type="button" data-act="retry">Retry</button></p>' : '')
-      + (rows || (loadError ? '' : !inboxReady ? '<div class="dmx-inbox-loading" role="status"><span>Loading conversations…</span></div>' :
-        '<p class="dmx-empty">' + (inboxFilter === "groups" ? "No group chats yet." : inboxFilter === "dms" ? "No direct messages yet." : "No conversations yet.") + '</p>'));
-    if (list._lastMarkup !== content) {
-      var visibleLabels = new Set(Array.from(list.querySelectorAll("[data-inbox-section]"), el=>el.dataset.inboxSection));
-      stopInboxWink();
-      patchInboxRows(list,content);
-      list._lastMarkup = content;
-      list.querySelectorAll(".dmx-pinned-shell").forEach(function(shell){if(!shell._mpPinMarkup)shell._mpPinMarkup=shell.outerHTML;});
-      if (inboxActions?.open) {
-        var anchor = list.querySelector('[data-open="' + CSS.escape(inboxActions.dataset.threadId) + '"]');
-        if (anchor) anchor.parentNode.appendChild(inboxActions);
-        else closeInboxActions();
+    const visibleLabels = new Set(Array.from(list.querySelectorAll("[data-inbox-section]"), el=>el.dataset.inboxSection));
+    const tiles = pins.map(item=>[item.id, pinnedTile(item)]);
+    if (inboxWinkStop && !entries.some(([key])=>key==="empty" && !inboxReady)) stopInboxWink();
+    reconcileInbox(list, entries);
+    const grid = list.querySelector(".dmx-pinned-grid");
+    if (grid) {
+      if (grid._grimTile !== (grim || null)) {
+        grid._grimTile?.remove();
+        if (grim) grid.prepend(grim);
+        grid._grimTile = grim || null;
       }
-      list.querySelectorAll("[data-inbox-section]").forEach(function(el){
-        if (!visibleLabels.has(el.dataset.inboxSection)) el.dataset.sectionArrival = "";
-      });
+      reconcileInbox(grid, tiles, grid._grimTile);
     }
-    var pinnedGrid = list.querySelector(".dmx-pinned-grid");
-    if (pinnedGrid && pinnedGrid._grimTile !== (grim || null)) {
-      pinnedGrid._grimTile?.remove();
-      if (grim) pinnedGrid.prepend(grim);
-      pinnedGrid._grimTile = grim || null;
+    if (inboxActions?.open) {
+      const anchor = list.querySelector('[data-open="' + CSS.escape(inboxActions.dataset.threadId) + '"]');
+      if (!anchor) closeInboxActions();
+      else if (anchor.parentNode !== inboxActions.parentNode) anchor.parentNode.appendChild(inboxActions);
     }
+    list.querySelectorAll("[data-inbox-section]").forEach(el=>{
+      if (!visibleLabels.has(el.dataset.inboxSection)) el.dataset.sectionArrival = "";
+    });
     mountInboxWink();
     paintPinnedBubbles();
     trackInboxBadges();
     announceWatchedPins();
     paintGlobePresence();
     queueWarmThread();
-    if (key) Array.from(pane.querySelectorAll('button')).find(function (b) { return b.dataset.open === key || b.dataset.filter === key || b.dataset.act === key; })?.focus({preventScroll:true});
+    if (key && !active.isConnected) Array.from(pane.querySelectorAll('button')).find(function (b) { return b.dataset.open === key || b.dataset.filter === key || b.dataset.act === key; })?.focus({preventScroll:true});
   }
 
   document.addEventListener("mp-grim-dm-ready", function () {

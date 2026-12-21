@@ -258,7 +258,7 @@ async function run(browser, theme, reduce){
     await p.getByText('solo-msgs real message',{exact:true}).waitFor({state:'visible',timeout:35000}).catch(async e=>{console.error(await p.evaluate(()=>({route:location.href, journal:document.querySelector('#journal')?.className,head:document.querySelector('.dmx-pane .dmx-head-row')?.innerText, list:document.querySelector('.chat-msgs')?.className,busy:document.querySelector('.chat-msgs')?.getAttribute('aria-busy'),skeleton:document.querySelector('.dmx-history-skeleton')?.outerHTML,rows:[...document.querySelectorAll('.chat-msg')].map(el=>({dm:el.dataset.dm,visibility:getComputedStyle(el).visibility,display:getComputedStyle(el).display})),cur:window.MPDM?.state?.cur})));throw e;});
     await skeleton.waitFor({state:"detached"});
     assert.equal(await busy(),null);
-    const distance=await p.evaluate(()=>document.documentElement.scrollHeight-innerHeight-scrollY);
+    const distance=await p.evaluate(()=>MPChat.scrollRoot().scrollHeight-MPChat.scrollRoot().clientHeight-MPChat.scrollRoot().scrollTop);
     assert.ok(distance<4,'newest message anchored to the bottom: '+distance);
     const dmPill=p.locator('.dmx-pane>.dmx-head');
     assert.equal(await dmPill.locator('.dmx-head-avatars-stack').count(),0,'solo DM keeps its original avatar style');

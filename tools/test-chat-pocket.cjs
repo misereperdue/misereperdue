@@ -70,8 +70,13 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  await c.route(/^https?:/,async r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN){if(process.env.MP_EP_COLD_CLAMP&&u.pathname==='/emoji/misere/v61/catalog.json')await catalogGate;const f=path.join(ROOT,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:T[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''});}
   if(u.pathname==='/api/send' || /\/api\/dms\/[^/]+\/messages$/.test(u.pathname)&&r.request().method()==='POST'){const q=r.request().postDataJSON();packets.push({...q,dm:u.pathname.startsWith('/api/dms')?'test-dm':null});return r.fulfill({json:{ok:true,message:{...q,id:'posted',user:'tester',ts:Date.now()}},headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});}
   if(u.pathname.startsWith('/api/avatarimg/')||u.pathname.startsWith('/api/media/'))return r.fulfill({path:ROOT+'/img/icon-192.png',contentType:'image/png'});let d={ok:true,messages:[],count:0};if(u.pathname==='/api/react'){reacts.push(r.request().postDataJSON());}
-  if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
-  else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]}]};
+  const group={id:'test-group',name:'Friends',kind:'group',members:[me,other,{username:'third'}]};
+  if(process.env.MP_SURFACE && u.pathname==='/api/grim/dm')d={ok:true,available:true};
+  else if(process.env.MP_SURFACE && u.pathname==='/api/chat/disappearing')d={ok:true,disappearingV1:{group:true,dm:true,globe:true}};
+  else if(process.env.MP_SURFACE && u.pathname==='/api/dms/test-group/messages')
+    d={ok:true,thread:group,messages:[{id:'group-one',text:'Group message',user:'other',ts:Date.now()}]};
+  else if(u.pathname==='/api/feed')d={ok:true,posts:[{id:'p1',author:'other',authorInfo:{username:'other'},text:'a photo',media:['m1'],createdAt:Date.now()-6e4,stars:0,starred:false,replyCount:0}],next:null};
+  else if(u.pathname==='/api/dms')d={ok:true,threads:[{id:'test-dm',kind:'dm',members:[me,other]},...(process.env.MP_SURFACE?[group]:[])]};
   else if(u.pathname==='/api/dms/test-dm/messages')d={ok:true,thread:{id:'test-dm',kind:'dm',members:[me,other]},messages:[...Array.from({length:process.env.MP_LONG_HISTORY?38:0},(_,i)=>({id:'old-'+i,text:'Earlier message '+i,user:i%2?'other':'tester',ts:Date.now()-(40-i)*60000})),...(process.env.MP_EP_CLAMP?emojiCases.map((msg,i)=>({...msg,user:'tester',ts:Date.now()-8000+i*1000})):[]),...(process.env.MP_EP_SIZE?emojiSizes.map((msg,i)=>({...msg,user:i%2?'other':'tester',ts:Date.now()-12500+i*1000})):[]),...wrapFixture.map((m,i)=>({...m,ts:Date.now()-16000+i*1000})),...(process.env.MP_EP_INLINE?[{id:'inline-emojis',text:'🎾:mp_cn::mp_rogers::mp_yorkdale: :mp_scale::mp_bic::mp_candle:',user:'tester',ts:Date.now()-1000}]:[]),{id:'dm-1',text:'Hello',user:'other',ts:Date.now()}]};
   else if(u.pathname==='/api/me')d={ok:true,user:me};else if(u.pathname==='/api/social')d={ok:true,isFollowing:false,followers:1,following:2};else if(u.pathname.startsWith('/api/user/'))d={ok:true,user:other};else if(u.pathname==='/api/ws-ticket')d={ticket:'t'};
   return r.fulfill({json:d,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});});
@@ -118,11 +123,77 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.equal(await p.evaluate(()=>!!navigator.standalone),installed);
  await chats('all');
 
+ if(process.env.MP_SURFACE){
+   await p.locator('[data-open="test-dm"]').waitFor();
+   await p.evaluate(()=>window.savedRow=document.querySelector('[data-open="test-dm"]'));
+   await p.locator('[data-filter="dms"]').tap();
+   await p.waitForFunction(()=>document.querySelector('[data-filter="dms"]').getAttribute("aria-pressed")==="true");
+   assert.ok(await p.evaluate(()=>savedRow.isConnected),'unaffected conversation stays mounted');
+ }
  const dm=p.locator('[data-open="test-dm"]');
  if((process.env.MP_EP_CLAMP||process.env.MP_EP_SIZE)&&!process.env.MP_EP_COLD_CLAMP)await p.locator('#mp-emoji-pocket [data-emoji]').first().waitFor({state:'attached'});
  await dm.tap();
  await p.locator('#chat.dmx-thread [data-id="dm-1"]').waitFor();
  await p.waitForFunction(()=>!document.querySelector('.dmx-history-skeleton,.dmx-open-proxy'));
+ if(process.env.MP_SURFACE){
+   // Run with MP_EP_KEYBOARD=1 MP_LONG_HISTORY=1. Compare message coordinates
+   // relative to the list, because iOS pans the entire visual viewport.
+   await p.waitForFunction(()=>MPChat.scrollRoot().matches('.chat-msgs[data-chat-inner-scroll]'));
+   const measure=()=>p.evaluate(()=>{
+     const list=MPChat.scrollRoot(), top=list.getBoundingClientRect().top;
+     return {offset:document.querySelector('[data-id="old-23"]').getBoundingClientRect().top-top,
+       bottom:list.scrollHeight-list.clientHeight-list.scrollTop,doc:scrollY,
+       gap:visualViewport.height+visualViewport.offsetTop-document.querySelector('.chat-inputrow').getBoundingClientRect().bottom};
+   });
+   await p.waitForTimeout(450);
+   assert.ok(Math.abs((await measure()).bottom)<=2);
+   await p.evaluate(()=>{window.originalList=MPChat.scrollRoot(); originalList.scrollTop-=410;});
+   await p.waitForTimeout(400);
+   const start=await measure();
+   assert.ok(start.offset>0 && start.offset<400);
+   await p.locator('.chat-inputbar textarea').tap();
+   await p.evaluate(()=>window.__epKeyboard(470,92));
+   await p.waitForTimeout(650);
+   const raised=await measure();
+   assert.ok(Math.abs(raised.offset-start.offset)<3,JSON.stringify({raised,start}));
+   assert.ok(raised.gap>=0 && raised.gap<=18);
+   await p.evaluate(()=>{document.activeElement.blur();window.__epKeyboard(844,0);});
+   await p.waitForTimeout(800);
+   const closed=await measure();
+   assert.ok(Math.abs(closed.offset-start.offset)<3);
+   assert.equal(closed.doc,0);
+   assert.ok(await p.evaluate(()=>originalList===MPChat.scrollRoot()));
+   await p.locator('.dmx-pane [data-act="back"]').first().tap();
+   await p.locator('.dmx-globe-row').waitFor();
+   await p.waitForFunction(()=>!document.documentElement.classList.contains('mp-chat-inner-scroll'));
+   await p.waitForTimeout(550);
+   await p.locator('[data-filter="all"]').tap();
+   await p.locator('[data-open="test-group"]').tap();
+   await p.locator('[data-id="group-one"]').waitFor();
+   const input=p.locator('.chat-inputbar textarea');
+   await input.tap();
+   await p.evaluate(()=>window.__epKeyboard(470,92));
+   for (const [value,cue] of [['>hello','expiry'],['/hello','grim'],['+hello','music']]){
+     await input.fill(value);
+     await p.locator('.chat-command-hint[data-cue="'+cue+'"]').waitFor();
+   }
+   await input.fill('');
+   await p.locator('.dmx-pane [data-act="back"]').first().tap();
+   await p.evaluate(()=>window.__epKeyboard(844,0));
+   await p.waitForFunction(()=>!document.documentElement.classList.contains('mp-chat-inner-scroll'));
+   await p.waitForTimeout(600);
+   await p.locator('.grim-dm-tile').tap();
+   await p.waitForFunction(()=>MPDM.isGrim() && MPChat.scrollRoot().matches('.chat-msgs'));
+   await p.waitForTimeout(550);
+   await p.locator('.dmx-pane [data-act="back"]').first().tap();
+   await p.waitForTimeout(650);
+   await p.locator('.dmx-globe-row').tap();
+   await p.waitForFunction(()=>document.querySelector('#chat.dmx-room .chat-msgs[data-chat-inner-scroll]'));
+   assert.deepEqual(errors,[]);
+   console.log('PASS: inbox identity, DM, panned keyboard, reading anchor, group commands, keyboard Back, grim, Globe');
+   await browser.close();
+   return;
+ }
  if(process.env.MP_EP_CARS){
    const field=p.locator('.chat-inputbar textarea');
    const toggle=p.locator('#chat .mp-ep-trigger');
@@ -362,7 +433,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  const row=p.locator('[data-id="dm-1"]');
  const send=bar.locator(".chat-send");
  const face=toggle.locator("svg");
- assert.equal(await face.evaluate(el=>getComputedStyle(el).color),await p.evaluate(()=>document.documentElement.dataset.theme==="light"?"rgb(109, 119, 136)":"rgb(255, 255, 255)"),"emoji face uses the theme foreground");
+ assert.equal(await face.evaluate(el=>getComputedStyle(el).color),await p.evaluate(()=>document.documentElement.dataset.theme==="light"?"rgb(10, 18, 48)":"rgb(255, 255, 255)"),"emoji face uses the theme foreground");
  assert.equal(await face.evaluate(el=>getComputedStyle(el).opacity),"1","the chat face is not dimmed");
 
  const iconGap=(await send.boundingBox()).x-((await toggle.locator("svg").boundingBox()).x+(await toggle.locator("svg").boundingBox()).width);
@@ -373,7 +444,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    await p.evaluate(()=>window.__epKeyboard(470,92));
    await p.waitForFunction(()=>{
      const row=document.querySelector('#chat .chat-inputrow');
-     return Math.abs(visualViewport.offsetTop+visualViewport.height-row.getBoundingClientRect().bottom-12)<=3;
+     return Math.abs(visualViewport.offsetTop+visualViewport.height-row.getBoundingClientRect().bottom-6)<=3;
    });
    await p.waitForTimeout(300);
  }
@@ -450,7 +521,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    const keyboardGap=await bar.evaluate(e=>visualViewport.offsetTop+visualViewport.height-e.getBoundingClientRect().bottom);
    assert.ok(keyboardGap>=-1&&keyboardGap<=60,'the composer clears the panned keyboard: '+keyboardGap);
  }
- if(!process.env.MP_REDUCE)assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('#chat>.chat-msgs')).transitionProperty),'translate','visible-only lift still animates when the keyboard sets inline transition:none');
+ if(!process.env.MP_REDUCE)assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('#chat>.chat-msgs')).transitionProperty),'height','picker resizes the transcript without translating the document');
 
  const scroll=await panel.locator('.mp-ep-grid').evaluate(el=>{
    const css=getComputedStyle(el);el.scrollLeft=240;
@@ -596,17 +667,17 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  assert.ok(packets.some(q=>q.text.replace(/\u00a0/g,' ')==='see you tonight :mp_toronto_police_cruiser::mp_yorkdale:' && q.dm==='test-dm'),'emoji serializes normally, keeps DM route: '+JSON.stringify(packets));
  if(process.env.MP_LONG_HISTORY){
    const y=await p.evaluate(()=>{
-     const root=document.scrollingElement;
-     window.scrollTo({top:root.scrollHeight-root.clientHeight-260,behavior:'instant'});
+     const root=MPChat.scrollRoot();
+     root.scrollTo({top:root.scrollHeight-root.clientHeight-260,behavior:'instant'});
      return root.scrollTop;
    });
    await toggle.tap();
    await panel.waitFor({state:'visible'});
    await p.waitForTimeout(600);
-   assert.ok(Math.abs(y-await p.evaluate(()=>document.scrollingElement.scrollTop))<2,'opening while reading older messages preserves the reading position');
+   assert.ok(Math.abs(y-await p.evaluate(()=>MPChat.scrollRoot().scrollTop))<2,'opening while reading older messages preserves the reading position');
    await toggle.tap();
    await panel.waitFor({state:'hidden'});
-   assert.ok(Math.abs(y-await p.evaluate(()=>document.scrollingElement.scrollTop))<2,'closing also preserves the reading position');
+   assert.ok(Math.abs(y-await p.evaluate(()=>MPChat.scrollRoot().scrollTop))<2,'closing also preserves the reading position');
  }
  assert.deepEqual(errors,[]);
  console.log(available.length,'custom emoji (stable v61 namespace), category pills, anchored document and composer, transcript lift/restore, inline DM send');

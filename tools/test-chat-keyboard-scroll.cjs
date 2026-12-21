@@ -101,14 +101,14 @@ async function run(browser, url, colorScheme) {
     const flush=()=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
     const send=async packet=>p.evaluate(packet=>window.fixtureSocket.onmessage({data:JSON.stringify(packet)}),packet);
     const bounds=id=>row(id).evaluate(e=>{
-      const root=document.scrollingElement;
+      const root=MPChat.scrollRoot();
       const bar=document.querySelector('.chat-reply-tray:not([hidden]), .chat-inputrow');
       const reply=document.querySelector('.chat-reply-tray:not([hidden])');
       const box=e.querySelector('.chat-bubble').getBoundingClientRect();
-      return {top:box.top,bottom:box.bottom,composer:(reply||bar).getBoundingClientRect().top,y:scrollY,end:root.scrollHeight-root.clientHeight-scrollY};
+      return {top:box.top,bottom:box.bottom,composer:(reply||bar).getBoundingClientRect().top,y:root.scrollTop,end:root.scrollHeight-root.clientHeight-root.scrollTop};
     });
     const pin=()=>p.evaluate(()=>MPChat.scrollToLatest(true));
-    const scrollBack=()=>p.evaluate(()=>window.scrollBy({top:-175,behavior:'instant'}));
+    const scrollBack=()=>p.evaluate(()=>MPChat.scrollRoot().scrollBy({top:-175,behavior:'instant'}));
     if(process.env.MP_CHAT_CYCLES){
       const cycles=Number(process.env.MP_CHAT_CYCLES);
       const input=p.locator('.chat-inputbar textarea');
@@ -146,7 +146,9 @@ async function run(browser, url, colorScheme) {
             if(pass!==2)await pin();
           }
           await input.blur();await frame(660);await frame(0);
-          await p.waitForFunction(()=>!document.querySelector('[data-chat-inner-scroll]'));
+          await p.waitForFunction(()=>MPChat.scrollRoot().matches('.chat-msgs[data-chat-inner-scroll]') &&
+            document.querySelector('.chat-inputrow').getBoundingClientRect().bottom>innerHeight-120 &&
+            !document.documentElement.classList.contains('mp-chat-keyboard-transit'));
           if(pass===2 && !(i%2)){
             assert.equal(await p.evaluate(()=>MPChat.isNearLatest()),false,'dismissal respects scrollback');
             await pin();
@@ -209,7 +211,7 @@ async function run(browser, url, colorScheme) {
     await input.tap();
     assert.equal(await p.evaluate(()=>focusParkedOnTap),false,'the native input stays inside the composer at focus');
     assert.equal(await p.evaluate(()=>parkedCaretColor),'rgba(0, 0, 0, 0)','hide stale iOS caret paint before keyboard motion');
-    assert.equal(await p.evaluate(()=>focusUsesDocument),true,'focus asks WebKit for the keyboard before the transcript relayout');
+    assert.equal(await p.evaluate(()=>focusUsesDocument),false,"focus retains the existing message list");
     await p.waitForFunction(()=>MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'));
     assert.ok(await p.evaluate(()=>MPChat.isNearLatest()),'native reveal between touch and focus preserves the live edge');
     assert.equal(await p.evaluate(()=>openingFadeRemovals),0,'opening does not write every row to remove stale fade values');
@@ -445,8 +447,8 @@ async function run(browser, url, colorScheme) {
       'a false full-height offset never drags the header through the messages: '+JSON.stringify(stalePan));
     assert.ok(!closingFrames.at(-1).retracting && closingFrames.at(-1).header.visibility==='visible',
       'the same transition finishes as the visual viewport reaches rest');
-    assert.equal(await p.evaluate(()=>MPChat.scrollRoot()===document.scrollingElement),true,
-      'after Done the original document scroller is restored');
+    assert.equal(await p.evaluate(()=>MPChat.scrollRoot()===document.querySelector(".chat-msgs")),true,
+      'after Done the message list still owns scrolling');
     assert.equal(await input.inputValue(),'First line\nSecond line\nThird line\nFourth line\nFifth line');
     const restored=await row(anchor).evaluate(e=>e.getBoundingClientRect().top);
     assert.ok(restored<320&&restored>-140,'the visible history anchor is restored when dismissing the keyboard: '+restored);
@@ -501,7 +503,7 @@ async function run(browser, url, colorScheme) {
       'a focused iOS textarea must not inherit a paint-only viewport translation');
     await input.fill(savedDraft);
     await input.blur();await keyboardFrame(0);
-    await p.waitForFunction(()=>MPChat.scrollRoot()===document.scrollingElement);
+    await p.waitForFunction(()=>MPChat.scrollRoot()===document.querySelector(".chat-msgs") && !document.documentElement.classList.contains("mp-chat-keyboard-transit"));
     // Native Done can leave the textarea focused until the viewport recovers.
     // A focus watchdog must not fire during normal keyboard retraction.
     await input.focus();
@@ -546,7 +548,7 @@ async function run(browser, url, colorScheme) {
     assert.ok(await chooser,'media action still opens file picker');
     await menu.waitFor({state:'detached'});
     await input.blur();await keyboardFrame(0);
-    await p.waitForFunction(()=>MPChat.scrollRoot()===document.scrollingElement);
+    await p.waitForFunction(()=>MPChat.scrollRoot()===document.querySelector(".chat-msgs") && !document.documentElement.classList.contains("mp-chat-keyboard-transit"));
     await plus.tap();await menu.waitFor();assert.ok(await p.evaluate(()=>!!mpScrollLockState()));
     await plus.tap();await menu.waitFor({state:'detached'});assert.equal(await p.evaluate(()=>mpScrollLockState()),null);
     // Re-open before the native dismissal finishes; the obsolete close must not win.

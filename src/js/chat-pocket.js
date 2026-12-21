@@ -246,6 +246,22 @@
     plate.setAttribute("width","100");plate.setAttribute("height","100");plate.setAttribute("fill","white");
     mask.append(plate,sobSvg.querySelector('[data-part="face"]').cloneNode(true));
     sobSvg.prepend(mask);
+    // SVG transforms in the picker trigger invalidate layout even when only
+    // the transcript moves. Pause in place through momentum scrolling.
+    if (list) {
+      const parts=sobSvg.querySelectorAll('[data-part="mood"],[data-part="mouth"],[data-part="drip"],[data-part="drop"]');
+      let resumeTimer;
+      function resume() {
+        resumeTimer=0;
+        for (const part of parts) part.style.removeProperty("animation-play-state");
+      }
+      list.addEventListener("scroll",()=>{
+        if (!resumeTimer) for (const part of parts) part.style.animationPlayState="paused";
+        clearTimeout(resumeTimer);
+        resumeTimer=setTimeout(resume,160);
+      },{...events,passive:true});
+      scope.signal.addEventListener("abort",()=>clearTimeout(resumeTimer),{once:true});
+    }
     sobSvg.style.setProperty("--mp-ep-cutout","url(#"+cutoutId+")");
     button.setAttribute("aria-label","Custom emoji");button.setAttribute("aria-expanded","false");
     const panel=document.createElement("section");panel.className="mp-ep-panel";panel.id=globe?"mp-globe-pocket-"+id:"mp-emoji-pocket";panel.hidden=true;panel.setAttribute("aria-label","Custom emoji picker");

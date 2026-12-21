@@ -53,14 +53,14 @@ async function run(browser, url, colorScheme) {
     const flush=()=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
     const send=async packet=>p.evaluate(packet=>window.fixtureSocket.onmessage({data:JSON.stringify(packet)}),packet);
     const bounds=id=>row(id).evaluate(e=>{
-      const root=document.scrollingElement;
+      const root=MPChat.scrollRoot();
       const bar=document.querySelector('.chat-reply-tray:not([hidden]), .chat-inputrow');
       const reply=document.querySelector('.chat-reply-tray:not([hidden])');
       const box=e.querySelector('.chat-bubble').getBoundingClientRect();
-      return {top:box.top,bottom:box.bottom,composer:(reply||bar).getBoundingClientRect().top,y:scrollY,end:root.scrollHeight-root.clientHeight-scrollY};
+      return {top:box.top,bottom:box.bottom,composer:(reply||bar).getBoundingClientRect().top,y:root.scrollTop,end:root.scrollHeight-root.clientHeight-root.scrollTop};
     });
     const pin=()=>p.evaluate(()=>MPChat.scrollToLatest(true));
-    const scrollBack=()=>p.evaluate(()=>window.scrollBy({top:-175,behavior:'instant'}));
+    const scrollBack=()=>p.evaluate(()=>MPChat.scrollRoot().scrollBy({top:-175,behavior:'instant'}));
     await p.locator('[data-open="long-test"]').tap();
     await row('dm-21').waitFor({state:'attached'});
     await p.locator('.dmx-history-skeleton').waitFor({state:'detached'});
