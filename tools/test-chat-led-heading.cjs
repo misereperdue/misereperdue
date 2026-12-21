@@ -42,10 +42,13 @@ async function run(browser,base,theme,reduced,width){
         artPointer:art&&getComputedStyle(art).pointerEvents,
         newAfter:el.closest('.dmx-inbox-h').querySelector('.dmx-new').getBoundingClientRect().left>el.getBoundingClientRect().right};
     });
-    assert.ok(header.groups===6,'the Chats heading renders the static dot base and halo plus four overlapping highlights');
+    assert.ok(header.groups===5,'the Chats heading renders the static dot base plus four overlapping highlights');
     assert.ok(header.width>=96 && header.height===52 && header.newAfter,JSON.stringify(header));
     assert.equal(header.artHidden,'true');
     assert.equal(header.artPointer,'none');
+    const halo=await page.locator('.dmx-chats-base').evaluate(el=>{const s=getComputedStyle(el,'::before');return {background:s.backgroundImage,opacity:+s.opacity};});
+    assert.match(halo.background,/radial-gradient/,'the bounded optical bloom renders from the HTML layer');
+    assert.equal(halo.opacity,theme==='dark'?.91:.23);
     const response=await art;
     assert.ok(response?.ok(),'wordmark SVG loads from this origin');
     const source=await response.text();

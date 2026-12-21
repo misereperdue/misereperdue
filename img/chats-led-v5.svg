@@ -1,27 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1192" height="320" viewBox="126 242 1192 320">
 <!-- Bead radiance and contours adapted from the provided $0 still; weighted, spatially interleaved pockets breathe in independent phases. -->
-<defs><radialGradient id="ice">
-<stop offset="0" stop-color="#8cc6ff" stop-opacity=".82"/>
-<stop offset=".31" stop-color="#76b6ff" stop-opacity=".58"/>
-<stop offset=".66" stop-color="#489aff" stop-opacity=".23"/>
-<stop offset="1" stop-color="#3c8aff" stop-opacity="0"/>
-</radialGradient></defs>
-<g id="halo">
-<ellipse cx="218" cy="315" rx="125.76" ry="94.50" fill="url(#ice)" opacity="0.36"/>
-<ellipse cx="253" cy="471" rx="146.72" ry="105.30" fill="url(#ice)" opacity="0.44"/>
-<ellipse cx="356" cy="333" rx="79.91" ry="70.20" fill="url(#ice)" opacity="0.24"/>
-<ellipse cx="484" cy="289" rx="79.91" ry="103.95" fill="url(#ice)" opacity="0.40"/>
-<ellipse cx="626" cy="393" rx="137.55" ry="101.25" fill="url(#ice)" opacity="0.36"/>
-<ellipse cx="508" cy="505" rx="75.98" ry="78.30" fill="url(#ice)" opacity="0.26"/>
-<ellipse cx="779" cy="478" rx="113.97" ry="116.10" fill="url(#ice)" opacity="0.38"/>
-<ellipse cx="857" cy="383" rx="93.01" ry="89.10" fill="url(#ice)" opacity="0.35"/>
-<ellipse cx="872" cy="517" rx="81.22" ry="82.35" fill="url(#ice)" opacity="0.28"/>
-<ellipse cx="977" cy="353" rx="94.32" ry="108.00" fill="url(#ice)" opacity="0.40"/>
-<ellipse cx="1047" cy="503" rx="94.32" ry="75.60" fill="url(#ice)" opacity="0.33"/>
-<ellipse cx="1162" cy="368" rx="85.15" ry="85.05" fill="url(#ice)" opacity="0.34"/>
-<ellipse cx="1234" cy="485" rx="112.66" ry="98.55" fill="url(#ice)" opacity="0.42"/>
-<ellipse cx="1150" cy="497" rx="99.56" ry="70.20" fill="url(#ice)" opacity="0.29"/>
-</g>
 <g id="base">
 <circle cx="244.97" cy="253.32" r="4.77" fill-opacity="0.60"/>
 <circle cx="264.94" cy="253.55" r="4.15" fill-opacity="0.55"/>

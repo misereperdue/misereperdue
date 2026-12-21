@@ -1455,9 +1455,8 @@
   var CHATS_LED_URL = "/img/chats-led-v5.svg", inboxTitleArt = null;
   var CHATS_LED = '<span class="dmx-chats-wordmark" aria-hidden="true">'
     + ['base','phase-0','phase-1','phase-2','phase-3'].map(function(part){
-      var halo = part === 'base' ? '<use class="dmx-chats-halo" href="' + CHATS_LED_URL + '#halo"></use>' : '';
       return '<span class="dmx-chats-' + (part === 'base' ? 'base' : 'phase') + '"><svg viewBox="126 242 1192 320" focusable="false">'
-        + halo + '<use href="' + CHATS_LED_URL + '#' + part + '"></use></svg></span>';
+        + '<use href="' + CHATS_LED_URL + '#' + part + '"></use></svg></span>';
     }).join("") + '</span>';
   var inboxTitleObserver = null;
   function watchInboxTitle(title) {
