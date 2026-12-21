@@ -4,6 +4,26 @@ try { var mpTab = /^\/(shop|globe|chat)\/?$/.exec(location.pathname); if (mpTab)
 // Home screen app flag (iOS also reports navigator.standalone): lets CSS hide scrollbars there.
 try { if ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone) document.documentElement.classList.add("mp-app"); } catch (e) {}
 
+// Only native iOS Home Screen launches use the weather fade. Dark mode
+// listens to scroll state at just one threshold; the existing light/browser
+// overlays are left unchanged, and content sizing is never touched.
+if (navigator.standalone === true) {
+  document.documentElement.classList.add("mp-ios-installed");
+  (function () {
+    var scrolled = false;
+    function protectStatusBar() {
+      var next = window.scrollY > 20;
+      if (next === scrolled) return;
+      scrolled = next;
+      document.documentElement.classList.toggle("mp-status-over-content", next);
+    }
+    window.addEventListener("scroll", protectStatusBar, { passive: true });
+    window.addEventListener("pageshow", protectStatusBar);
+    protectStatusBar();
+  })();
+}
+
+
     // Splash (M on navy) shows on first load of a session, and on
     // pull-to-refresh reloads (covers the reload glitch). Plain
     // refreshes (same session, no pull) don't show it.
