@@ -70,7 +70,7 @@ async function run(browser,base,theme,reduced,width,standalone=true){
     assert.ok(await phase.evaluate(el=>el.querySelector('use').getBBox().width>100),'the external SVG paints real dot geometry');
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-visible'));
     const read=()=>phase.evaluate(el=>{const s=getComputedStyle(el);return {fill:getComputedStyle(el.querySelector('use')).fill,motion:s.animationName,state:s.animationPlayState,opacity:+s.opacity};});
-    if(reduced!=='reduce' && !standalone)assert.deepEqual(await page.locator('.dmx-chats-phase').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return [parseFloat(s.animationDelay),parseFloat(s.animationDuration)];})),[[-1.15,4.8],[-2.65,5.4],[-.55,4.4],[-3.8,5]]);
+    if(reduced!=='reduce' && !standalone)assert.deepEqual(await page.locator('.dmx-chats-phase').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return [parseFloat(s.animationDelay),parseFloat(s.animationDuration)];})),[[-.5,3.4],[-1.65,3.8],[-2.4,3.2],[-3.55,3.6]]);
     if (standalone && reduced!=='reduce') await page.evaluate(()=>document.documentElement.classList.add('mp-ios-scroll'));
     if(reduced!=='reduce')await page.waitForFunction(standalone=>{
       const phase=document.querySelector('.dmx-chats-phase');
