@@ -1452,7 +1452,7 @@
   document.addEventListener("mp-chat-globe-wire",mountInboxGlobe);
   var SIGNAL_PATH = "M1 12h31c9 0 12-6 22-6s12 6 22 6h15c9 0 12 4 22 4s12-4 22-4h44";
   var LIVE_WAVE = '<span class="dmx-signal-wave" aria-hidden="true"><svg viewBox="0 0 180 22" preserveAspectRatio="none" focusable="false"><path d="' + SIGNAL_PATH + '"/><path class="dmx-signal-tracer" pathLength="100" d="' + SIGNAL_PATH + '"/></svg></span>';
-  var CHATS_LED_URL = "/img/chats-led-v5.svg", inboxTitleArt = null;
+  var CHATS_LED_URL = "/img/chats-led-v6.svg", inboxTitleArt = null;
   var CHATS_LED = '<span class="dmx-chats-wordmark" aria-hidden="true">'
     + ['base','phase-0','phase-1','phase-2','phase-3'].map(function(part){
       return '<span class="dmx-chats-' + (part === 'base' ? 'base' : 'phase') + '"><svg viewBox="126 242 1192 320" focusable="false">'

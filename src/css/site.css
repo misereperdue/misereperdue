@@ -13936,7 +13936,7 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox-h h2{margin:0;font:700 28px/1.1 var(--font);letter-spacing:-.04em;color:var(--ink)}
 .dmx-inbox-title{display:flex;align-items:center;gap:var(--s-2);min-width:0}
 /* Ice bloom and white/dark glass beads are static geometry; only small overlapping glow pockets breathe. */
-.dmx-inbox-title h2{position:relative;display:grid;place-items:center start;width:clamp(142px,43vw,158px);height:44px;color:#0a1230}
+.dmx-inbox-title h2{position:relative;display:grid;place-items:center start;width:112px;height:31px;color:#0a1230}
 [data-theme="dark"] .dmx-inbox-title h2{color:#fff}
 .dmx-chats-art-ready .dmx-chats-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .dmx-inbox-title .dmx-chats-wordmark{position:relative;display:none;width:100%;aspect-ratio:1192/320;pointer-events:none}

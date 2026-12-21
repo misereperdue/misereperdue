@@ -30,7 +30,7 @@ async function run(browser,base,theme,reduced,width){
       class Socket{constructor(){this.readyState=1;}send(){}close(){}addEventListener(){}}
       Socket.OPEN=1;window.WebSocket=Socket;
     },theme);
-    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v5.svg'),{timeout:12000}).catch(()=>null);
+    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v6.svg'),{timeout:12000}).catch(()=>null);
     await page.goto(base+'/#chat',{waitUntil:'domcontentloaded'});
     const h=page.getByRole('heading',{name:'Chats',exact:true});
     await h.waitFor({timeout:12000});
@@ -43,7 +43,7 @@ async function run(browser,base,theme,reduced,width){
         newAfter:el.closest('.dmx-inbox-h').querySelector('.dmx-new').getBoundingClientRect().left>el.getBoundingClientRect().right};
     });
     assert.ok(header.groups===5,'the Chats heading renders the static dot base plus four overlapping highlights');
-    assert.ok(Math.abs(header.width-(width===320?142:158))<=.5 && header.height===52 && header.newAfter,JSON.stringify(header));
+    assert.ok(Math.abs(header.width-112)<=.5 && header.height===52 && header.newAfter,JSON.stringify(header));
     assert.equal(header.artHidden,'true');
     assert.equal(header.artPointer,'none');
     const halo=await page.locator('.dmx-chats-base').evaluate(el=>{const s=getComputedStyle(el,'::before');return {background:s.backgroundImage,opacity:+s.opacity};});
@@ -55,6 +55,11 @@ async function run(browser,base,theme,reduced,width){
     const baseDots=source.match(/<g id="base">([\s\S]*?)<\/g>/)?.[1]||'';
     const dots=baseDots.match(/<circle\b/g)||[];
     assert.equal(dots.length,576,'the Chats heading uses the luminous bead artwork');
+    const beads=Array.from(baseDots.matchAll(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g),m=>m.slice(1).map(Number));
+    assert.ok(beads.length===576 && Math.max(...beads.map(c=>c[2]))>9.8,'individual beads are larger than the previous artwork');
+    let gap=Infinity;
+    for(let i=0;i<beads.length;i++)for(let j=0;j<i;j++){const a=beads[i],b=beads[j];gap=Math.min(gap,Math.hypot(a[0]-b[0],a[1]-b[1])-a[2]-b[2]);}
+    assert.ok(gap>1.5,'bead boundaries stay separate at the title’s original scale');
     const phase=page.locator('.dmx-chats-phase').first();
     assert.ok(await phase.evaluate(el=>el.querySelector('use').getBBox().width>100),'the external SVG paints real dot geometry');
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-visible'));
@@ -93,7 +98,7 @@ async function run(browser,base,theme,reduced,width){
     await page.locator('#chat.dmx-thread').waitFor();
     assert.equal(await h.isVisible(),false);
     assert.deepEqual(errors,[]);
-    await page.route('**/img/chats-led-v5.svg',route=>route.abort());
+    await page.route('**/img/chats-led-v6.svg',route=>route.abort());
     await page.reload({waitUntil:'domcontentloaded'});
     await h.waitFor();
     assert.ok(await h.locator('.dmx-chats-label').evaluate(el=>el.getBoundingClientRect().width>30),'failed art has a visible Chats fallback');
