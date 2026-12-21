@@ -26,6 +26,8 @@ Globe posts and replies both have media, custom emoji, and GIF controls. Music i
 
 Chat and both Globe composers offer 194 selectable custom emoji, grouped by type within the existing tabs. Emoji IDs and font slots are stable: the 33 Division cruiser keeps its existing slot, and retired emoji can still render in message history but are not offered in categories or Recents.
 
+The signed-in Chats inbox heading uses the approved dot-matrix lettering: white in dark mode and navy in light mode. It gently pulses only while visible, stays still with Reduce Motion, and falls back to text if the artwork cannot load.
+
 Hold a chat text bubble and tap **Copy** beside it. Swiping a bubble still opens Reply and Delete where available. Disappearing messages do not offer Copy.
 
 ### Globe reply sign-in
