@@ -5,13 +5,13 @@ if(!customElements.get('dotted-globe'))customElements.define('dotted-globe',clas
  this.style.display ||= 'inline-block'
  if(!this.style.width)this.style.width='128px'
  this.setAttribute('role','img');this.setAttribute('aria-label','Globe')
- c.style.cssText='display:block;width:100%;aspect-ratio:2.56;filter:drop-shadow(0 0 .7px currentColor)'
+ c.style.cssText='display:block;width:100%;aspect-ratio:2.56;filter:drop-shadow(0 0 1.5px currentColor)'
  this.replaceChildren(c)
  const p=new Path2D('M11 5 C10 0 2 0 2 8.5 S11 18 11 10 L7.5 10 M17 2 V15 H24 M32 2 C25.6 2 25.6 15 32 15 S38.4 2 32 2 M42 2 V15 H47 C53 15 53 8.5 47 8.5 H42 H46 C52 8.5 52 2 46 2 Z M64 2 H56 V15 H64 M56 8.5 H63')
  g.lineWidth=3.65;g.lineJoin=g.lineCap='round'
  const points=[]
- for(let i=0;i<55;i++)for(let j=0;j<15;j++){
- const x=i*1.25+.5,y=j*1.2+.1
+ for(let i=0;i<138;i++)for(let j=0;j<35;j++){
+ const x=i*.5,y=j*.5
  if(g.isPointInStroke(p,x,y))points.push([(x-33)/69,(y-8.5)/9,Math.sin(i*578+j*983)*91])
  }
  const {sin,cos,sqrt,PI}=Math
@@ -26,8 +26,8 @@ if(!customElements.get('dotted-globe'))customElements.define('dotted-globe',clas
  const delta=(x-256)/480+.13*v+.065*v*v-.84*((t+1.2)%2.4-1.2)
  const glow=.55*Math.exp(-((delta/.064)**2))+.45*Math.exp(-((delta/(delta<0?.22:.115))**2))
  const pulse=Math.max(0,sin(t*2*PI/2.4+s))**16
- g.globalAlpha=Math.min(1,(.89+.06*sin(s)+glow*.65+pulse*.29)*Math.min(1,z*4))
- g.beginPath();g.ellipse(x,y,(4.04+.95*glow+.66*pulse)*Math.min(1,z*2), (4.78+1.1*glow+.74*pulse)*sqrt(1-.78*h*h),0,0,2*PI);g.fill()
+ g.globalAlpha=Math.min(1,(.62+.08*sin(s)+glow*.65+pulse*.29)*Math.min(1,z*4))
+ g.beginPath();g.ellipse(x,y,(1.35+.82*glow+.48*pulse)*Math.min(1,z*2), (1.86+.92*glow+.56*pulse)*sqrt(1-.78*h*h),0,0,2*PI);g.fill()
  }
  }
  const start=performance.now();let id,last=-100,on=false
