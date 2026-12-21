@@ -5065,7 +5065,11 @@
       entries.forEach(function(entry) {
         if (entry.target.parentNode !== list) return;
         var row = entry.target;
-        if (entry.isIntersecting && entry.boundingClientRect.height) {
+        var near = entry.isIntersecting && entry.boundingClientRect.height > 0;
+        // Keyboard transit temporarily leaves opacity to native clipping. Keep
+        // distant decorative loops paused anyway, and resume them on scroll.
+        if (row.matches(".owner-msg,.kitty-msg")) row.toggleAttribute("data-chat-decor-away", !near);
+        if (near) {
           fadeNearby.add(row);
           fadeLost.delete(row);
         } else {

@@ -15,7 +15,7 @@ var EMOJI_MAX = 800;
 var SHELL = [
   "/",
   "/webapp.json?v=25",
-  "/css/site.css?v=1551",
+  "/css/site.css?v=1552",
   "/css/shop-install-guide.css?v=1",
   "/css/shop-ask.css?v=15",
   "/js/shop-ask.js?v=9",
@@ -40,7 +40,7 @@ var SHELL = [
   "/js/power-icons.js?v=17",
   "/js/default-avatar.js?v=2",
   "/js/chat-commands.js?v=3",
-  "/js/chat.js?v=810",
+  "/js/chat.js?v=811",
   "/js/chat-pocket.js?v=42",
   "/css/chat-pocket.css?v=23",
   "/css/chat-keyboard-scroll.css?v=14",
