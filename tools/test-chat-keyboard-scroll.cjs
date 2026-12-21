@@ -15,6 +15,9 @@ async function run(browser, url, colorScheme) {
   const thread=colorScheme==='light'?room:{...room,kind:'dm',members:[me,other]};
   const quick={...thread,id:'short-test',title:'Short'};
   const messages=process.env.MP_CHAT_CYCLES?Array.from({length:140},(_,i)=>sample('dm-'+i,now-(140-i)*5000)):history.slice();
+  const laneBudget=process.env.MP_LANE_BUDGET_ONLY==='1';
+  const roomIds=['budget-a','budget-b','budget-c'];
+  const rooms=roomIds.map((id,i)=>({...thread,id,title:'Studio '+i}));
   let heldSnapshot=null;
   const receipts=[];
   try{
@@ -28,8 +31,12 @@ async function run(browser, url, colorScheme) {
         return reply({ok:true});
       }
       if(u.pathname==='/api/me')return reply({ok:true,user:me});
-      if(u.pathname==='/api/dms')return reply({ok:true,threads:process.env.MP_CHAT_CYCLES?[thread,quick]:[thread]});
+      if(u.pathname==='/api/dms')return reply({ok:true,threads:laneBudget?rooms:process.env.MP_CHAT_CYCLES?[thread,quick]:[thread]});
       if(u.pathname==='/api/dms/short-test/messages')return reply({ok:true,thread:quick,messages:[sample('tiny',now)]});
+      if(laneBudget && u.pathname.endsWith('/messages')){
+        const lane=rooms.find(t=>u.pathname==='/api/dms/'+t.id+'/messages');
+        if(lane)return reply({ok:true,thread:lane,messages:messages.map(m=>({...m,id:lane.id+'-'+m.id}))});
+      }
       if(u.pathname==='/api/dms/'+thread.id+'/messages'){
         if(heldSnapshot){heldSnapshot.started();await heldSnapshot.wait;}
         return reply({ok:true,thread,messages});
@@ -72,6 +79,25 @@ async function run(browser, url, colorScheme) {
     },colorScheme);
     await p.goto(url+'/#chat',{waitUntil:'domcontentloaded'});
     const row=id=>p.locator('[data-id="'+id+'"]');
+    if(laneBudget){
+      for(const id of roomIds){
+        await p.locator('[data-open="'+id+'"]').waitFor();
+        await p.evaluate(id=>MPDM.open('dms',id),id);
+        await row(id+'-dm-21').waitFor({state:'attached'});
+        await p.locator('.dmx-history-skeleton').waitFor({state:'detached'});
+        await p.locator('.dmx-head [data-act="back"]').evaluate(el=>el.click());
+        await p.waitForFunction(()=>!MPDM.isReturning()&&!MPDM.target());
+      }
+      await p.waitForFunction(id=>!document.querySelector('.chat-msg[data-dm="'+id+'"]'),roomIds[0],{timeout:12000});
+      assert.equal(await p.locator('.chat-msg[data-dm="'+roomIds[0]+'"]').count(),0,'old inactive transcript should release its mounted rows');
+      assert.ok(await p.locator('.chat-msg[data-dm="'+roomIds[2]+'"]').count()>0,'most recent timeline should still reopen warm');
+      await p.evaluate(id=>MPDM.open('dms',id),roomIds[0]);
+      await row(roomIds[0]+'-dm-21').waitFor({state:'attached'});
+      assert.equal(await p.locator('.chat-msg[data-dm="'+roomIds[0]+'"]').count(),messages.length,'old timeline must reopen with all its history');
+      console.log(engine,colorScheme,'passed: least recent DM releases rows and restores full history');
+      return;
+    }
+
     const flush=()=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
     const send=async packet=>p.evaluate(packet=>window.fixtureSocket.onmessage({data:JSON.stringify(packet)}),packet);
     const bounds=id=>row(id).evaluate(e=>{
@@ -134,7 +160,10 @@ async function run(browser, url, colorScheme) {
       assert.deepEqual(errors,[]);
       return;
     }
-    await p.locator('[data-open="long-test"]').tap();
+    if(process.env.MP_FADE_WORK_ONLY==='1')
+      await p.locator('[data-open="long-test"]').evaluate(el=>el.click());
+    else
+      await p.locator('[data-open="long-test"]').tap();
     await row('dm-21').waitFor({state:'attached'});
     await p.locator('.dmx-history-skeleton').waitFor({state:'detached'});
     await p.waitForFunction(()=>typeof window.fixtureSocket?.onmessage==='function');
@@ -142,6 +171,25 @@ async function run(browser, url, colorScheme) {
     await pin();
     const input=p.getByRole('textbox',{name:'Message',exact:true});
     const log=p.locator('#chat>.chat-msgs');
+    if(process.env.MP_FADE_WORK_ONLY==='1'){
+      await p.waitForFunction(()=>document.querySelector('#chat>.chat-msgs').hasAttribute('data-chat-fades'));
+      await p.evaluate(()=>{
+        window.transcriptObserverRegistrations=0;
+        const observe=IntersectionObserver.prototype.observe;
+        IntersectionObserver.prototype.observe=function(node){
+          if(node.matches('.chat-msg'))transcriptObserverRegistrations++;
+          return observe.call(this,node);
+        };
+        document.querySelector('#chat .chat-inputrow textarea').focus();
+      });
+      await p.waitForFunction(()=>MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'));
+      await input.evaluate(el=>el.blur());
+      await p.waitForFunction(()=>document.querySelector('#chat>.chat-msgs').hasAttribute('data-chat-fades'));
+      const registered=await p.evaluate(()=>transcriptObserverRegistrations);
+      assert.equal(registered,0,'keyboard cycle must keep the existing row observer');
+      console.log(engine,colorScheme,'passed: keyboard cycle re-observes no message rows');
+      return;
+    }
     await input.evaluate(e=>{
       const list=document.querySelector('#chat>.chat-msgs');
       window.openingFadeRemovals=0;
@@ -358,7 +406,7 @@ async function run(browser, url, colorScheme) {
     assert.equal(await visibility(),'visible','blur preserves the header at the top instead of flashing it away');
     let closing=await keyboardFrame(475);
     assert.ok(closing.retracting && closing.history && closing.doc===closeStart.doc && Math.abs(closing.bar-closeStart.bar)<=1,
-      'focus release must not hand off the scroll surface while the keyboard is still visible');
+      'focus release must not hand off the scroll surface while the keyboard is still visible: '+JSON.stringify({closeStart,closing}));
     const partial=await p.evaluate(async ()=>{
       fixtureKeyboard(540);
       await new Promise(done=>requestAnimationFrame(done));

@@ -4,7 +4,7 @@
 // Cache-first for static assets, local launch for the current release, network-first for other pages.
 
 /* P-H1: CACHE derives from a single version constant matching the sw.js ?v= in index.html */
-var SW_VERSION = 1400
+var SW_VERSION = 1403
 var CACHE = "mp-shell-v" + SW_VERSION;
 // Emoji images (/emoji/<set>/<key>.svg, Twemoji, see js/emoji.js) live in
 // their own cache: filled on first use (never precached: ~4,000 files), kept
@@ -15,7 +15,7 @@ var EMOJI_MAX = 800;
 var SHELL = [
   "/",
   "/webapp.json?v=25",
-  "/css/site.css?v=1536",
+  "/css/site.css?v=1537",
   "/css/shop-install-guide.css?v=1",
   "/css/shop-ask.css?v=15",
   "/js/shop-ask.js?v=9",
@@ -27,7 +27,7 @@ var SHELL = [
   "/js/app.js?v=47",
   "/js/pull-refresh.js?v=17",
   "/js/feed.js?v=121",
-  "/js/dock.js?v=69",
+  "/js/dock.js?v=71",
   "/js/skeleton-cascade.js?v=1",
   "/js/swipe-tabs.js?v=27",
   "/js/catalog.js?v=3",
@@ -39,16 +39,16 @@ var SHELL = [
   "/js/power-icons.js?v=17",
   "/js/default-avatar.js?v=2",
   "/js/chat-commands.js?v=3",
-  "/js/chat.js?v=808",
+  "/js/chat.js?v=809",
   "/js/chat-pocket.js?v=41",
   "/css/chat-pocket.css?v=22",
   "/css/chat-keyboard-scroll.css?v=14",
   "/emoji/misere/v61/catalog.json?v=88",
-  "/js/dms.js?v=145",
+  "/js/dms.js?v=146",
   "/js/grim-dm.js?v=24",
   "/css/grim-dm.css?v=14",
   "/js/chat-globe-wire.js?v=4",
-  "/js/social.js?v=26",
+  "/js/social.js?v=28",
   "/js/menu-tabs.js?v=7",
   "/js/sphere-orb.js?v=9",
   "/js/misery-fm.js?v=45",

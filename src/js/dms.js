@@ -24,7 +24,8 @@
     try {
       var t = j.thread, generation = ++recentGeneration;
       if (!t.lastTs || !j.messages?.length) return clearRecent();
-      var rows = j.messages.slice(-28).filter(m => m?.id && !m.deleted && !m.private && !m.to && m.expiresAt==null);
+      var rows = j.messages.slice(-28).filter(m => m?.id && !m.deleted && !m.private && !m.to && m.expiresAt==null &&
+        (m.threadId==null || m.threadId===t.id) && (m.ts || 0) > (t.clearedThrough || 0));
       var bytes = new TextEncoder().encode(JSON.stringify({at:Date.now(), rows}));
       if (!rows.length || bytes.length > 32768) return clearRecent();
       var key = await C().recentHistoryKey(owner);
@@ -597,7 +598,7 @@
       provisional.clear(); pinTyping.clear(); clearTimeout(pinTypingTimer); watchedPinKey="";
       stopInboxWink();
       presence=null;presenceRequest=null;presenceAt=0;clearTimeout(presenceTimer);presenceTimer=0;globeMute=undefined;globeMuteRequest=null;mutePending.clear();muteRevision.clear();muteChecks.clear();clearTimeout(muteExpiryTimer);muteExpiryTimer=0;
-      clearChatSkeleton();historySeen.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;savedInboxFrame=null;cancelChatMotion();loading=null;loadError=false;
+      clearChatSkeleton();historySeen.clear();warmDMLanes.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;savedInboxFrame=null;cancelChatMotion();loading=null;loadError=false;
       S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
@@ -1161,16 +1162,33 @@
     var active = document.activeElement;
     if (active?.closest(".chat-inputrow")) active.blur();
   }
+  var warmDMLanes = new Set();
   function backToInbox(fromSwipe,stage) {
     blurDepartingComposer();
     var departed = S.mode==="dms" && S.cur!==GRIM_LANE ? S.cur : null;
     setMode("dms", null, null, fromSwipe === true,stage);
     if (!departed) return;
     var epoch=threadEpoch;
+    warmDMLanes.delete(departed);
+    warmDMLanes.add(departed);
+    // Let two recent conversations stay warm. As more open, move old DOM
+    // back into the same history store in small slices while in the inbox.
+    var queue=[{id:departed,evict:false}];
+    function collectOld() {
+      var stale=Array.from(warmDMLanes).slice(0,-2);
+      stale.forEach(function(id){queue.push({id:id,evict:true});});
+    }
+    collectOld();
     function park(){
-      if (epoch!==threadEpoch || document.hidden || S.cur || S.mode!=="dms" || !chat?.closest("#journal.on") ||
-          document.documentElement.matches(".mp-kb,.mp-chat-keyboard-transit") || window.MPMotion?.busy()) return;
-      if (C().parkInactiveDM?.(departed)) schedule();
+      if (epoch!==threadEpoch || document.hidden || S.cur || S.mode!=="dms" || !chat?.closest("#journal.on")) return;
+      if (document.documentElement.matches(".mp-kb,.mp-chat-keyboard-transit") || window.MPMotion?.busy()) {
+        setTimeout(schedule,140);return;
+      }
+      var next=queue[0];
+      if (!next) return;
+      if (!C().parkInactiveDM?.(next.id,next.evict)) queue.shift();
+      if (next.evict && !chat.querySelector('.chat-msg[data-dm="'+CSS.escape(next.id)+'"]')) warmDMLanes.delete(next.id);
+      if (queue.length) schedule();
     }
     function schedule(){
       if (window.requestIdleCallback) requestIdleCallback(park,{timeout:580});
@@ -1886,6 +1904,8 @@
         else if(initial){toast("That DM isn’t available");setMode("dms");}
         return;
       }
+      // A successful response is usable only for the exact requested lane.
+      if (j.thread.id!==id) throw Error("DM history lane mismatch");
       // A socket event may have arrived after this request's snapshot.
       // Keep its newer preview and don't discard any message already drawn.
       var prev=thread(id), snapshotTs=j.thread.lastTs||0;

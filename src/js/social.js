@@ -27,7 +27,21 @@ window.MPFollowSwap=function(btn,on,instant){
   function message(root,text,retry){root.replaceChildren(el('p','mp-social-empty',text));if(retry)root.appendChild(button('Try again',retry,'mp-social-retry'));}
   function label(bell,count){var n=count===undefined?Number(bell.getAttribute("data-notice-unread"))||0:count;bell.setAttribute("aria-label",(mode==="activity"?"Activity":"Notifications")+(n>0?", "+n+" unread "+(n===1?"notification":"notifications"):""));}
   function noticeArt(kind){return window.MPGlassIcon?.(kind==='activity'?'clock':'bell')||svg(kind==='activity'?ACT:BELL);}
-  function paint(bell){var face=bell.querySelector('.mp-stack-face'),peek=bell.querySelector('.mp-stack-peek');if(!face)return;face.innerHTML=noticeArt(mode);peek.innerHTML=noticeArt(mode==='activity'?'notifications':'activity');bell.dataset.noticeMode=mode;bell.title=(mode==='activity'?'Activity':'Notifications')+' · Swipe any way to switch · Hold 2 seconds to mark notifications seen';label(bell);}
+  // SVG <use> copies do not reliably run CSS animations. Clone painted layers,
+  // preserving the shared gradient IDs in the atlas and the static <use> fallback.
+  window.MPMountNavArt=function(root){
+    root.querySelectorAll('.mp-nav-art > use').forEach(function(use){
+      var href=use.getAttribute('href');
+      var symbol=href&&document.getElementById(href.slice(1));
+      if(!symbol)return;
+      var layer=document.createElementNS('http://www.w3.org/2000/svg','g');
+      layer.setAttribute('class',use.getAttribute('class'));
+      Array.from(symbol.children).forEach(function(part){if(part.localName!=='defs')layer.appendChild(part.cloneNode(true));});
+      use.replaceWith(layer);
+    });
+  };
+  function dockArt(kind){return '<svg class="mp-nav-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use class="mp-mini-light" href="#mp-mini-'+kind+'-light"/><use class="mp-mini-dark" href="#mp-mini-'+kind+'-dark"/></svg>';}
+  function paint(bell){var face=bell.querySelector('.mp-stack-face'),peek=bell.querySelector('.mp-stack-peek');if(!face)return;var art=bell.id==='mp-dock-bell'?dockArt:noticeArt;face.innerHTML=art(mode);peek.innerHTML=art(mode==='activity'?'notifications':'activity');if(bell.id==='mp-dock-bell')window.MPMountNavArt(bell);bell.dataset.noticeMode=mode;bell.title=(mode==='activity'?'Activity':'Notifications')+' · Swipe any way to switch · Hold 2 seconds to mark notifications seen';label(bell);}
   function wire(){document.querySelectorAll('#chat-bell,#forum-bell,#mp-dock-bell').forEach(function(bell){if(bell.dataset.socialStack)return;bell.dataset.socialStack='1';bell.setAttribute('data-ph-bell','1');bell.classList.add('mp-notice-stack');var old=bell.querySelector('svg');if(old)old.remove();var face=el('span','mp-stack-face'),peek=el('span','mp-stack-peek');peek.setAttribute('aria-hidden','true');bell.prepend(face);bell.appendChild(peek);bell.setAttribute('aria-haspopup','menu');bell.setAttribute('aria-expanded','false');bell.setAttribute('aria-keyshortcuts','ArrowDown');paint(bell);});}
   var wireFrame=0;new MutationObserver(function(records){if(currentProfile&&!currentProfile.root.isConnected){currentProfile.controller.abort();currentProfile=null;}if(records.some(function(r){return [].some.call(r.addedNodes,function(n){return n.nodeType===1&&(n.matches('#chat-bell,#forum-bell,#mp-dock-bell')||n.querySelector('#chat-bell,#forum-bell,#mp-dock-bell'));});})&&!wireFrame)wireFrame=requestAnimationFrame(function(){wireFrame=0;wire();});}).observe(document.body,{childList:true,subtree:true});wire();
   // The sprite is deferred, while the pre-rendered dock is wired during parsing.
@@ -104,6 +118,7 @@ window.MPFollowSwap=function(btn,on,instant){
     if(!gesture)return;
     cancelHold();if(gesture.moved)springBack(gesture.bell);gesture=null;
   }
+  function dockNoticeTap(bell){if(bell.id==='mp-dock-bell')bell.dispatchEvent(new Event('mp-mini-activate',{bubbles:true}));}
   function end(point){
     var state=gesture;if(!state)return;
     if(point)move(point);
@@ -119,7 +134,7 @@ window.MPFollowSwap=function(btn,on,instant){
       }
     }else if(state.kind==='touch'){
       suppressStack=Date.now()+650;
-      closePicker();openSelected();
+      dockNoticeTap(state.bell);closePicker();openSelected();
     }
   }
   function changed(list,id){return Array.from(list||[]).find(function(t){return t.identifier===id;});}
@@ -158,10 +173,10 @@ window.MPFollowSwap=function(btn,on,instant){
     if(gesture&&gesture.kind==='pointer'&&gesture.id===e.pointerId)clearGesture();
   },true);
   document.addEventListener('click',function(e){
-    if(!bellAt(e.target))return;
+    var bell=bellAt(e.target);if(!bell)return;
     e.preventDefault();e.stopImmediatePropagation();
     if(Date.now()<suppressStack){suppressStack=0;return;}
-    closePicker();openSelected();
+    dockNoticeTap(bell);closePicker();openSelected();
   },true);
   document.addEventListener('contextmenu',function(e){var bell=e.target.closest&&e.target.closest('[data-social-stack]');if(bell)e.preventDefault();});
   document.addEventListener('keydown',function(e){var bell=e.target.closest&&e.target.closest('[data-social-stack]');if(bell&&e.key==='ArrowDown'){e.preventDefault();showPicker(bell,true);}else if(picker&&e.key==='Escape'){e.preventDefault();e.stopPropagation();closePicker(true);}else if(picker&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();var choices=[].slice.call(picker.root.children),i=choices.indexOf(document.activeElement);choices[(i+(e.key==='ArrowDown'?1:choices.length-1))%choices.length].focus();}},true);
