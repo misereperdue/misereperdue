@@ -1454,7 +1454,10 @@
   var LIVE_WAVE = '<span class="dmx-signal-wave" aria-hidden="true"><svg viewBox="0 0 180 22" preserveAspectRatio="none" focusable="false"><path d="' + SIGNAL_PATH + '"/><path class="dmx-signal-tracer" pathLength="100" d="' + SIGNAL_PATH + '"/></svg></span>';
 
   var CHATS_SWEEP_W = 336, CHATS_SWEEP_H = 90, CHATS_SWEEP_COLUMNS = 8, CHATS_SWEEP_FRAMES = 88;
-  var CHATS_LED = '<canvas class="dmx-chats-wordmark" width="336" height="90" aria-hidden="true"></canvas>';
+  // Keep the prior canvas as a fallback if the new renderer cannot load.
+  var CHATS_LED = window.customElements?.get("dotted-chats")
+    ? '<dotted-chats aria-hidden="true"></dotted-chats>'
+    : '<canvas class="dmx-chats-wordmark" width="336" height="90" aria-hidden="true"></canvas>';
   var inboxTitleObserver = null, inboxTitleViewObserver = null, inboxTitle = null;
   var inboxTitleSettle = 0, inboxTitlePulse = 0, inboxTitleEpoch = 0, inboxTitleScrollUntil = 0, inboxTitleSuspended = false;
   var inboxTitleMotion = matchMedia("(prefers-reduced-motion: reduce)");
