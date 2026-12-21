@@ -12,6 +12,7 @@ const bHistory=row("b-initial",b.id,peerB.username);
  const browser=process.env.MP_ENGINE==="webkit" ? await webkit.launch({executablePath:process.env.MP_WEBKIT_PATH}) : await chromium.launch({executablePath:process.env.MP_CHROMIUM_PATH,args:["--no-sandbox"]});
  try {
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
+ let sends=0;
  let socket, askingA=false, releaseA, sent, cleared=false, responseA=0;
  let holdA=new Promise(r=>{releaseA=r;});
  await ctx.addInitScript(()=>{
@@ -22,7 +23,7 @@ const bHistory=row("b-initial",b.id,peerB.username);
  await ctx.routeWebSocket(/api\.misereperdue\.com/,ws=>{
    socket=ws;
    ws.send(JSON.stringify({t:"hello",you:me,messages:[],online:1,caps:{dm:1}}));
-   ws.onMessage(raw=>{const packet=JSON.parse(raw);if(packet.t==="send")sent=packet;});
+   ws.onMessage(raw=>{const packet=JSON.parse(raw);if(packet.t==="send"){sent=packet;sends++;}});
  });
  await ctx.route("**/*",async route=>{
    const req=route.request(), u=new URL(req.url());
@@ -36,6 +37,10 @@ const bHistory=row("b-initial",b.id,peerB.username);
    const headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"GET, POST, OPTIONS"};
    if(req.method()==="OPTIONS")return route.fulfill({status:204,headers});
    const send=json=>route.fulfill({json,headers});
+   if(u.pathname==="/api/dms" && req.method()==="POST"){
+     const who=req.postDataJSON().members[0];
+     return send({ok:true,thread:who===peerA.username?{...a,clearVersion:1,clearedThrough:now}:b});
+   }
    if(u.pathname==="/api/dms")return send({ok:true,threads:[a,b]});
    if(u.pathname==="/api/dms/"+a.id+"/messages"){
      if(req.method()!=="GET")throw Error("Unexpected HTTP send");
@@ -76,12 +81,34 @@ const bHistory=row("b-initial",b.id,peerB.username);
  await bubble("b-current").waitFor();
  assert.equal(await bubble("m-confirm").isVisible(),false,"a late send confirmation stays in its original lane");
  assert.equal(await bubble("m-inconsistent").count(),0,"inconsistent event is discarded");
+ const input=page.locator('.chat-inputbar textarea');
+ await input.fill('B draft');
+ await open(a.id);
+ await input.fill('old A draft');
+ await page.locator('.chat-send').dispatchEvent('pointerdown',{button:0});
+ await open(b.id);
+ await page.locator('.chat-send').dispatchEvent('click',{detail:1});
+ await page.waitForTimeout(130);
+ assert.equal(sends,1,'an old pointer release must not send the new conversation draft');
+ assert.equal(await input.inputValue(),'B draft');
+ await open(a.id);
+ assert.equal(await input.inputValue(),'old A draft');
  cleared=true;
  socket.send(JSON.stringify({t:"dm_cleared",thread:{...a,clearedThrough:now,clearVersion:1}}));
  await page.waitForFunction(id=>MPDM.state.threads.find(x=>x.id===id)?.clearVersion===1,a.id);
- await open(a.id);
+ assert.equal(await input.inputValue(),'','a remote clear invalidates the active draft');
+ await open(b.id);
+ assert.equal(await input.inputValue(),'B draft','other drafts survive a clear');
+ assert.equal(await page.evaluate(()=>MPDM.start(['wrong-peer'])),false,'reject a mismatched conversation response');
+ assert.equal(await page.evaluate(()=>MPDM.target()),b.id);
+ assert.equal(await page.evaluate(name=>MPDM.start([name]),peerA.username),true);
+ assert.equal(await input.inputValue(),'');
+ emit(a.id,row("stale-echo",a.id,peerA.username,now-1));
+ socket.send(JSON.stringify({t:'msg',m:row("wrong-envelope",a.id,peerA.username,now+10)}));
+ emit(a.id,{...row("whisper-in-dm",a.id,peerA.username,now+10),private:true,to:me.username});
  await bubble("a-current").waitFor();
  assert.equal(await bubble("a-initial").count(),0,"a clear cutoff also filters fetched history");
+ for(const bad of ["stale-echo","wrong-envelope","whisper-in-dm"])assert.equal(await bubble(bad).count(),0,bad);
  assert.equal(await bubble("b-initial").isVisible(),false,"the other thread did not move");
  await open(b.id);
  await bubble("b-initial").waitFor();

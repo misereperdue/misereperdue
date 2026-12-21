@@ -15,7 +15,7 @@ var EMOJI_MAX = 800;
 var SHELL = [
   "/",
   "/webapp.json?v=25",
-  "/css/site.css?v=1537",
+  "/css/site.css?v=1538",
   "/css/shop-install-guide.css?v=1",
   "/css/shop-ask.css?v=15",
   "/js/shop-ask.js?v=9",

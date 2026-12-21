@@ -14644,6 +14644,7 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
 }
 /* Chat-only swipe actions. Globe post reactions are separate. */
 .chat-actions-anchor{position:relative}
+.chat-actions-anchor:is(.chat-actions-open,.chat-actions-drag){z-index:2}
 /* The controls start under the bubble, then fade and scale out into the space it clears. */
 .chat-message-actions{
   --chat-action-enter:-8px;

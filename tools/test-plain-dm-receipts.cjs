@@ -14,8 +14,8 @@ window.reads=[];
 window.MPChat={getMe:()=>me,api:async(url,opts={})=>{
  if(url==='/api/dms')return {ok:true,threads};
  const t=threads.find(v=>url.includes(v.id));
- if(t&&url.endsWith('/messages'))return {ok:true,thread:t,messages:[],seen:{two:1100}};
- if(t&&url.endsWith('/read')){
+ if(t&&url.split('?')[0].endsWith('/messages'))return {ok:true,thread:t,messages:[],seen:{two:1100}};
+ if(t&&url.split('?')[0].endsWith('/read')){
    reads.push({id:t.id,body:opts.body});
    if(reads.length===1)throw Error('transient offline');
  }
