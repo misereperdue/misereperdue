@@ -10,8 +10,8 @@ function scenario(standalone) {
   const document = new EventTarget();
   document.activeElement = {};
   document.createElement = () => ({style:{},setAttribute(){},getBoundingClientRect:()=>({bottom})});
-  const window = Object.assign(new EventTarget(), {visualViewport:viewport});
-  const html = {clientHeight:844,classList:{contains:()=>standalone},style:{
+  const window = Object.assign(new EventTarget(), {visualViewport:viewport,scrollY:0});
+  const html = {clientHeight:844,scrollHeight:1444,classList:{contains:()=>standalone},style:{
     setProperty(k,v){assert.equal(k,"--mpd-rest-edge-adjust");correction=parseInt(v,10);},
     removeProperty(){correction=0;}
   }};
@@ -28,6 +28,14 @@ function scenario(standalone) {
   bottom=790; // fixed bounds lag, without a resize event
   later();
   assert.equal(correction,standalone?54:0);
+  bottom=844;
+  for(const rebound of [-16,635]){
+    window.scrollY=rebound;
+    window.dispatchEvent(new Event("resize"));
+    frame();
+    assert.equal(correction,standalone?54:0,"never reseat the fixed dock during native rebound");
+  }
+  window.scrollY=600;bottom=790;
   document.activeElement = {field:true};
   document.dispatchEvent(new Event("focusin"));
   frame();

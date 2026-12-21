@@ -11329,6 +11329,13 @@ html.mp-bnav[data-theme="light"],[data-theme="light"] html.mp-bnav{--nv-glass:rg
 html.mp-bnav #mp-dock{display:block;position:fixed;z-index:45;left:50%;width:370px;height:48px;margin:0;padding:0;transform:translateX(-50%);color:var(--nv-ink);background:none;border:0;box-shadow:none}
 /* home-screen app (per dc): as low as it goes, down into the home-indicator area (about 18px from the bottom
    on a notched iPhone) while staying clear of the indicator itself */
+/* The installed webview can move the whole fixed dock with the native
+   vertical rubber band. Stop that on docked lists; the app's own top-pull
+   refresh still owns its gesture and animates the content, not the dock. */
+html.mp-standalone.mp-bnav:has(#shop.on,#journal.on #chat.dmx-on:not(.dmx-thread,.dmx-room)),
+html.mp-standalone.mp-bnav:has(#shop.on,#journal.on #chat.dmx-on:not(.dmx-thread,.dmx-room)) body {
+  overscroll-behavior-y: none;
+}
 html.mp-standalone.mp-bnav,html.mp-bnav.mp-standalone{--mpd-edge:clamp(6px,calc(env(safe-area-inset-bottom,0px) - 16px),24px);--mpd-clear:calc(var(--mpd-edge) + 56px)}
 @media (display-mode: standalone),(display-mode: fullscreen){html.mp-bnav{--mpd-edge:clamp(6px,calc(env(safe-area-inset-bottom,0px) - 16px),24px);--mpd-clear:calc(var(--mpd-edge) + 56px)}}
 html.mp-bnav #mp-dock.mpd-away{opacity:0;pointer-events:none}

@@ -672,6 +672,11 @@
         }
         return;
       }
+      const scroller = document.scrollingElement || html;
+      const boundary = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      const offset = window.scrollY;
+      // A transient edge bounce is not a new resting viewport position.
+      if (offset < -1 || offset > boundary + 1) return;
       const layoutHeight = Math.max(innerHeight, html.clientHeight, v.height);
       // Ignore stale/panned offsets outside the layout bounds, and do not
       // mistake a keyboard-sized viewport deficit for a resting bottom edge.
