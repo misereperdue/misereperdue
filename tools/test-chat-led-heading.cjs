@@ -36,7 +36,7 @@ async function run(browser,base,theme,reduced,width,standalone=true){
         };
       }
     },{theme,standalone});
-    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v8.svg'),{timeout:12000}).catch(()=>null);
+    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v7.svg'),{timeout:12000}).catch(()=>null);
     await page.goto(base+'/#chat',{waitUntil:'domcontentloaded'});
     const h=page.getByRole('heading',{name:'Chats',exact:true});
     await h.waitFor({timeout:12000});
@@ -58,8 +58,7 @@ async function run(browser,base,theme,reduced,width,standalone=true){
     const response=await art;
     assert.ok(response?.ok(),'wordmark SVG loads from this origin');
     const source=await response.text();
-    assert.match(source, /<radialGradient id="bead-reflection" cx="[.]3[0-9]" cy="[.]2[0-9]"/,'a shared upper-left reflection shapes the moving beads');
-    assert.equal((source.match(/fill="url\(#bead-reflection\)"/g)||[]).length,4,'the reflection is baked into the four existing sweep bands');
+    assert.doesNotMatch(source, /bead-reflection/, 'the original clean bead faces remain intact');
     const baseDots=source.match(/<g id="base">([\s\S]*?)<\/g>/)?.[1]||'';
     const dots=baseDots.match(/<circle\b/g)||[];
     assert.equal(dots.length,548,'the Chats heading uses the luminous bead artwork');
@@ -140,7 +139,7 @@ async function run(browser,base,theme,reduced,width,standalone=true){
     await page.locator('#chat.dmx-thread').waitFor();
     assert.equal(await h.isVisible(),false);
     assert.deepEqual(errors,[]);
-    await page.route('**/img/chats-led-v8.svg',route=>route.abort());
+    await page.route('**/img/chats-led-v7.svg',route=>route.abort());
     await page.reload({waitUntil:'domcontentloaded'});
     await h.waitFor();
     assert.ok(await h.locator('.dmx-chats-label').evaluate(el=>el.getBoundingClientRect().width>30),'failed art has a visible Chats fallback');
