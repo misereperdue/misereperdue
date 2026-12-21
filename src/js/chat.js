@@ -2902,7 +2902,7 @@
     commandHint.className="chat-command-hint";
     commandHint.hidden=true;
     commandHint.dataset.cue="";
-    commandHint.innerHTML='<span class="chat-command-menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></svg><span data-command-music><b>+</b> music<span data-command-comma>,</span></span><span data-command-disappearing><b>&gt;</b> disappearing,</span><span data-command-ask-grim><b>/</b> grim</span></span><span class="chat-command-cue"><span class="mp-cd-box" data-cue-kind="music" aria-hidden="true"><span class="chat-music-cue-idle"><svg viewBox="81.9 88.9 153 153" aria-hidden="true" fill="currentColor"><path d="M138 123.9C138 122 139.2 120.4 141 119.7L207.4 95.8C209.4 95.1 211 96.3 211 98.5V177.8C211 186.2 210.3 194.2 205.1 201.2C200.4 207.5 192.6 212.2 184.8 212.8C177.7 213.4 171.9 210.3 170.3 204.7C167.4 194.4 176.4 183.7 187.2 180C191.5 178.5 195.6 178 199.8 177.9C200.9 177.9 201.5 177.4 201.5 176.2V134.1C201.5 133 200.6 132.6 199.6 133L149.6 150.4C147.9 151 147.1 152.2 147.1 153.9V202.8C147.1 211.2 145.7 217.2 141.2 223.2C135.8 230.5 126.5 235 119 235.3C111.8 235.6 106.2 231.8 105.9 225.3C105.5 215.9 113.2 206.5 122.8 203C127.7 201.2 132.6 200.8 136.7 200.3C137.5 200.2 138 199.5 138 198.6Z"/></svg>Add music</span><span class="chat-music-cue-hit" hidden><img class="chat-music-cue-art" alt="" decoding="async"><span class="chat-music-cue-line"><span class="chat-music-cue-title"></span><span class="chat-music-cue-by">by</span><span class="chat-music-cue-artist"></span></span></span></span><span class="mp-cd-box" data-cue-kind="expiry" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.7h5M12 2.7V6m5.9 1.5 1.4-1.4"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5"/></svg>Disappears in 24h</span><span class="mp-cd-box" data-cue-kind="grim" aria-hidden="true">Ask grim</span><span class="mp-cd-box" data-cue-kind="play" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M2 5h2V3h8v2h2v2h1v5h-2v1h-2v-2H5v2H3v-1H1V7h1zm3 1v2H3v1h2v2h1V9h2V8H6V6zm5 1v2h2V7z" fill-rule="evenodd"/></svg>Play</span></span><span class="chat-command-announcement" role="status" aria-atomic="true"></span>';
+    commandHint.innerHTML='<span class="chat-command-menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></svg><span data-command-music><b>+</b> music<span data-command-comma>,</span></span><span data-command-disappearing><b>&gt;</b> disappearing,</span><span data-command-ask-grim><b>/</b> grim</span></span><span class="chat-command-cue"><span class="mp-cd-box" data-cue-kind="music" aria-hidden="true"><span class="chat-music-cue-idle"><svg viewBox="81.9 88.9 153 153" aria-hidden="true" fill="currentColor"><path d="M138 123.9C138 122 139.2 120.4 141 119.7L207.4 95.8C209.4 95.1 211 96.3 211 98.5V177.8C211 186.2 210.3 194.2 205.1 201.2C200.4 207.5 192.6 212.2 184.8 212.8C177.7 213.4 171.9 210.3 170.3 204.7C167.4 194.4 176.4 183.7 187.2 180C191.5 178.5 195.6 178 199.8 177.9C200.9 177.9 201.5 177.4 201.5 176.2V134.1C201.5 133 200.6 132.6 199.6 133L149.6 150.4C147.9 151 147.1 152.2 147.1 153.9V202.8C147.1 211.2 145.7 217.2 141.2 223.2C135.8 230.5 126.5 235 119 235.3C111.8 235.6 106.2 231.8 105.9 225.3C105.5 215.9 113.2 206.5 122.8 203C127.7 201.2 132.6 200.8 136.7 200.3C137.5 200.2 138 199.5 138 198.6Z"/></svg>Add music</span><span class="chat-music-cue-hit" hidden><img class="chat-music-cue-art" alt="" decoding="async"><span class="chat-music-cue-line"><span class="chat-music-cue-title"></span><span class="chat-music-cue-by">by</span><span class="chat-music-cue-artist"></span></span></span></span><span class="mp-cd-box" data-cue-kind="expiry" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.7h5M12 2.7V6m5.9 1.5 1.4-1.4"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5"/></svg>Disappears in 24h</span><span class="mp-cd-box" data-cue-kind="grim" aria-hidden="true">Ask grim</span></span><span class="chat-command-announcement" role="status" aria-atomic="true"></span>';
     n.appendChild(commandHint);
     const commandComma=commandHint.querySelector("[data-command-comma]"),
       commandDisappearing=commandHint.querySelector("[data-command-disappearing]"),
@@ -2911,7 +2911,6 @@
       commandMusicCue=commandHint.querySelector('[data-cue-kind="music"]'),
       commandExpiryCue=commandHint.querySelector('[data-cue-kind="expiry"]'),
       commandGrimCue=commandHint.querySelector('[data-cue-kind="grim"]'),
-      commandPlayCue=commandHint.querySelector('[data-cue-kind="play"]'),
       commandAnnouncement=commandHint.querySelector(".chat-command-announcement");
     let commandKeyboard=false;
     const commandPending=new Map(), musicAttempts=new Map();
@@ -2928,8 +2927,7 @@
       let mode="";
       const inGrim=composerLane==="grim";
       const action=window.MPChatCommands?.parse(a.value,{ask:!inGrim,disappearing:!inGrim})?.action;
-      if(inGrim&&!window.MPGrimDM?.gamePlaying?.()&&/^\/(?:p(?:l(?:a(?:y)?)?)?)?$/.test(a.value.trim()))mode="play";
-      else if(action==="music"&&!(inGrim&&window.MPGrimDM?.gamePlaying?.()))mode="music";
+      if(action==="music")mode="music";
       else if(composerLane!=="grim"){
         if(action==="disappearing")mode="expiry";
         if(action==="askGrim")mode="grim";
@@ -2944,8 +2942,7 @@
       commandMusicCue.setAttribute("aria-hidden",String(mode!=="music"));
       commandExpiryCue.setAttribute("aria-hidden",String(mode!=="expiry"));
       commandGrimCue.setAttribute("aria-hidden",String(mode!=="grim"));
-      commandPlayCue.setAttribute("aria-hidden",String(mode!=="play"));
-      commandAnnouncement.textContent=mode==="expiry"?"Disappears in 24 hours":mode==="grim"?"Ask grim":mode==="music"?"Add music":mode==="play"?"Play. Send /play to open the daily challenge.":"";
+      commandAnnouncement.textContent=mode==="expiry"?"Disappears in 24 hours":mode==="grim"?"Ask grim":mode==="music"?"Add music":"";
       syncMusicPreview();
     }
     /* per dc: live "+song" preview. The red Add music pill turns into album art +
@@ -3394,8 +3391,7 @@
       if (!composerVisible() || window.MPDM?.isReturning?.()) return;
       const draft=a.value, commands=window.MPChatCommands;
       const isGrim=!!window.MPDM?.isGrim?.(), allowAsk=!isGrim&&!composerLane.startsWith("whisper:");
-      const gameInput=isGrim&&window.MPGrimDM?.gamePlaying?.();
-      const command=gameInput?{text:draft}:commands?.parse(draft,{ask:allowAsk,disappearing:!isGrim});
+      const command=commands?.parse(draft,{ask:allowAsk,disappearing:!isGrim});
       // Never fall through to plain chat while the command module is missing.
       if(!command&&(/^\s*\+/.test(draft)||(!isGrim&&/^\s*>/.test(draft))||(allowAsk&&/^\s*\//.test(draft)))){y("Chat commands are unavailable right now.");return;}
       const e=(window.MPChatEmoji?.encode(command?.text??draft) ?? command?.text ?? draft).trim();

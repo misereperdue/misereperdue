@@ -76,7 +76,6 @@ SOFTWARE.
   function closeView(){
     if(!view)return;
     const closing=view;view=null;
-    closing.game?.close();
     closing.request?.abort();
     closing.history?.abort();
     closing.root.querySelectorAll('.grim-dm-row').forEach(node=>node.remove());
@@ -221,7 +220,7 @@ SOFTWARE.
     if(!validTurn(turn)||current.rendered.has(turn.id))return;
     const next=[...current.rendered.values()].filter(entry=>compareTurns(entry.turn,turn)>0)
       .sort((a,b)=>compareTurns(a.turn,b.turn))[0];
-    const before=next?.sent||next?.received||current.log.querySelector('.grim-game-row');
+    const before=next?.sent||next?.received||null;
     const outgoing=turn.sentDeleted===true?null:row(current.log,'sent',turn.message,turn.ts,before);
     // Older search replies can still contain numbered citations in the saved text.
     const reply=Array.isArray(turn.sources)&&turn.sources.length
@@ -277,13 +276,12 @@ SOFTWARE.
     view.pendingHistory=null;
     view.rendered.clear();
     view.error?.remove();
-    view.log.querySelectorAll('.grim-dm-row:not(.grim-dm-note,.grim-game-row)').forEach(node=>node.remove());
+    view.log.querySelectorAll('.grim-dm-row:not(.grim-dm-note)').forEach(node=>node.remove());
   }
   async function clearHistory(){
     const key=bearer();
     if(!key||!clearHistoryReady)return false;
     if(clearing?.key===key)return clearing.job;
-    view?.game?.exit();
     const pending={key,job:null};
     clearing=pending;
     pending.job=(async ()=>{
@@ -339,9 +337,6 @@ SOFTWARE.
       '<span class="dmx-head-avatars">'+stamp('grim-dm-header-avatar')+'</span>'+
       '<span class="dmx-head-id"><span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">grim</b></span></span>';
     view={root,head,log,request:null,history:null,rendered:new Map()};
-    const opening=view;
-    opening.game=window.MPGrimGame?.attach({root,head,log,key,
-      current:()=>stillViewing(opening,key),row,scroll});
     row(log,'note','Grim is in beta\nand may make mistakes');
     pruneGrimExpiry();
     archive.forEach(turn=>paintTurn(view,turn));
@@ -354,7 +349,6 @@ SOFTWARE.
     const replyTo=replyQuotesReady&&getReplyTarget(options.replyId)?.ref;
     const message=options.message??(window.MPChatEmoji?.encode?.(draft)??draft);
     if(!current||current.request||clearing?.key===key||!message||!active()||key!==session)return;
-    if(current.game?.handle(draft,clear,restore,options))return true;
     current.error?.remove();
     if(new TextEncoder().encode(JSON.stringify(message)).length>1200){
       current.error=row(current.log,'note','That message is too long for grim.');scroll();return;
@@ -422,7 +416,6 @@ SOFTWARE.
     if(url.protocol!=="https:"||url.hostname!=="music.apple.com"||url.port||url.username||url.password)
       throw Error("Only Apple Music links can be sent here.");
     if(!active()||!view||view.request)throw Error("Grim is already replying or this chat changed.");
-    if(view.game?.isPlaying())throw Error("Leave the daily challenge before sending music.");
     const sent=await send({value:""},()=>{},()=>{}, {message:url.href});
     if(!sent)throw Error("Grim couldn’t read that link. Try again.");
     return true;
@@ -435,6 +428,6 @@ SOFTWARE.
   document.addEventListener('mp-auth',resetIfChanged);
   addEventListener('storage',e=>{if(e.key==='chat_token')resetIfChanged();});
   document.addEventListener('mp-chat-view-change',()=>{if(!active())closeView();});
-  window.MPGrimDM={gamePlaying:()=>view?.game?.isPlaying()===true,getReplyTarget,getActions,messageAvatar,imageCard,makeTile,available,mount,send,sendMusicLink,clearHistory,canClearHistory:()=>clearHistoryReady};
+  window.MPGrimDM={getReplyTarget,getActions,messageAvatar,imageCard,makeTile,available,mount,send,sendMusicLink,clearHistory,canClearHistory:()=>clearHistoryReady};
   document.dispatchEvent(new Event('mp-grim-dm-ready'));
 })();
