@@ -29,7 +29,7 @@
     function start() {
       if (button._mpMiniRun !== run || RM.matches || !button.isConnected) return;
       button.classList.add("mp-mini-react");
-      button._mpMiniEnd = setTimeout(function () { button.classList.remove("mp-mini-react"); }, 1020);
+      button._mpMiniEnd = setTimeout(function () { button.classList.remove("mp-mini-react"); }, button === bell ? 1220 : 1020);
     }
     if (button.classList.contains("mp-mini-react")) {
       button.classList.remove("mp-mini-react");
