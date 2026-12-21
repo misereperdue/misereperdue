@@ -3,7 +3,7 @@
 <head>
   <!-- Option H: Hide content until positioned. Prevents flash from bottom. -->
   <style>html.mp-loading body{opacity:0}html.mp-loading body{transition:none}body{transition:opacity .15s ease}#mp-splash{display:flex;position:fixed;top:-100vh;left:-100px;right:-100px;bottom:-100vh;z-index:99999;background:#0a1230;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .15s ease,visibility .15s}#mp-splash img{width:38vw;max-width:196px;height:auto;transition:opacity .15s ease;transform-origin:50% 50%}html:not(.mp-show-splash) #mp-splash img{opacity:0}html{background:#0a1230}html.mp-show-splash{background:#0a1230}html.mp-show-splash body{background:#0a1230}html.mp-show-splash #mp-splash{opacity:1;visibility:visible}html.mp-show-splash,html.mp-show-splash body{overflow:hidden;overscroll-behavior:none;scrollbar-width:none}html.mp-show-splash #mp-splash{touch-action:none}html.mp-chat-loading #mp-splash{opacity:0;visibility:hidden;pointer-events:none;transition:none}html.mp-show-splash::-webkit-scrollbar,html.mp-show-splash body::-webkit-scrollbar{display:none;width:0;height:0}</style>
-  <script src="js/boot-head.js?v=4"></script>
+  <script src="js/boot-head.js?v=5"></script>
   <script src="js/ui-glass.js?v=11" defer></script>
   <script src="js/ui-icon-fx.js?v=5" defer></script>
   
@@ -41,6 +41,30 @@
   <link rel="manifest" href="/webapp.json?v=25">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- On iOS Home Screen dark mode, let the existing sky feather behind the
+       system clock. Keep this in the cached shell: no additional request. -->
+  <style>
+    /* These views let the page itself scroll. Keep the existing protection
+       in individual chat threads, checkout, and while the keyboard is up. */
+    html.mp-ios-installed[data-theme="dark"]:not(.mp-kb, .mp-chat-keyboard-transit):has(#shop.on, #forum.on, #journal.on #chat:not(.dmx-thread, .dmx-room)) #mp-status-fade {
+      --mp-status-inset: env(safe-area-inset-top, 0px);
+      height: calc(var(--mp-status-inset) + 53px);
+      background: linear-gradient(to bottom,
+        rgba(5, 11, 33, var(--mp-status-top, .46)) 0px,
+        rgba(5, 11, 33, var(--mp-status-clock, .29)) calc(var(--mp-status-inset) * .55),
+        rgba(5, 11, 33, var(--mp-status-edge, .13)) calc(var(--mp-status-inset) + 2px),
+        rgba(5, 11, 33, var(--mp-status-tail, .035)) calc(var(--mp-status-inset) + 24px),
+        transparent 100%);
+    }
+    /* Shield native status icons from bright page content moving behind them.
+       The bottom still feathers into the sky, with no abrupt opaque strip. */
+    html.mp-ios-installed.mp-status-over-content[data-theme="dark"] #mp-status-fade {
+      --mp-status-top: .94;
+      --mp-status-clock: .93;
+      --mp-status-edge: .79;
+      --mp-status-tail: .24;
+    }
+  </style>
   <!-- Keep the installed iOS layout at the full viewport while the translucent status bar is in use. -->
   <style>
     @media (display-mode: standalone), (display-mode: fullscreen) { html, body { height: 100vh; } }
@@ -174,7 +198,7 @@
   <script src="js/menu-tabs.js?v=7"></script>
   <script src="js/sphere-orb.js?v=10" defer></script>
   <script src="js/misery-fm.js?v=45"></script>
-  <script type="application/json" id="mp-pins">{"js/forum-mount-patch.js": "js/forum-mount-patch.js?v=1085","js/dashboard-v2.js": "js/dashboard-v2.js?v=87","js/social-logos.js": "js/social-logos.js?v=3","js/ph-icons.js": "js/ph-icons.js?v=14","js/catalog.js": "js/catalog.js?v=3","js/cart.js": "js/cart.js?v=3","js/shop.js": "js/shop.js?v=254","js/pay.js": "js/pay.js?v=51","js/forum3.js": "js/forum3.js?v=1214","sw.js": "/sw.js?v=1432"}</script>
+  <script type="application/json" id="mp-pins">{"js/forum-mount-patch.js": "js/forum-mount-patch.js?v=1085","js/dashboard-v2.js": "js/dashboard-v2.js?v=87","js/social-logos.js": "js/social-logos.js?v=3","js/ph-icons.js": "js/ph-icons.js?v=14","js/catalog.js": "js/catalog.js?v=3","js/cart.js": "js/cart.js?v=3","js/shop.js": "js/shop.js?v=254","js/pay.js": "js/pay.js?v=51","js/forum3.js": "js/forum3.js?v=1214","sw.js": "/sw.js?v=1433"}</script>
   <script src="js/pull-refresh.js?v=17"></script>
   <script src="js/cart.js?v=3"></script>
   <script src="js/app.js?v=48"></script>
