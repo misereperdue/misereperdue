@@ -244,33 +244,61 @@
     var r=target&&target.getBoundingClientRect();
     return r&&r.width&&r.height?{x:r.left+r.width/2,y:r.top+r.height/2}:null;
   }
-  function collapseToShelf(bar,root,origin,rect,startClip,done) {
-    if(!origin||!bar.animate||!rect.width||!rect.height)return false;
-    var dx=origin.x-(rect.left+rect.width/2),dy=origin.y-(rect.top+rect.height/2);
-    var base=getComputedStyle(bar).transform;
-    if(base==='none')base='';
+  function collapseToShelf(bar,root,origin,rect,startClip,restore,onFinish) {
+    if(!origin||!bar.animate||!rect.width||!rect.height)return null;
+    var surface=getComputedStyle(bar), card=el('div','is-profile-bar is-profile-expanded mp-dock-return-card');
+    var x=origin.x-(rect.left+rect.width/2),y=origin.y-(rect.top+rect.height/2);
     function pose(travel,w,h){
-      return (base?base+' ':'')+'translate('+(dx*travel)+'px,'+(dy*travel)+'px) scale('+w+','+h+')';
+      return 'translate3d('+(x*travel)+'px,'+(y*travel)+'px,0) scale('+w+','+h+')';
     }
-    // Move the real card as a layer. A rapidly shrinking clip plus an
-    // early fade looked like it vanished instead of returning to the icon.
-    bar.classList.add('is-profile-leaving');
+    // Return the real shelf to its resting layout under a separate outgoing
+    // surface. Fading the dock itself left both states blank at the handoff.
+    card.inert=true;
+    card.setAttribute('aria-hidden','true');
+    Object.assign(card.style,{position:'fixed',zIndex:'60',boxSizing:'border-box',margin:'0',
+      top:rect.top+'px',left:rect.left+'px',width:rect.width+'px',height:rect.height+'px',
+      overflow:'hidden',isolation:'isolate',pointerEvents:'none',borderRadius:surface.borderRadius,
+      backgroundColor:surface.backgroundColor,boxShadow:surface.boxShadow,font:surface.font});
+    // Keep the initial radius and glass tint without animating a live blur.
+    if(window.CSS?.supports('background-color','color-mix(in srgb,black,white)'))
+      card.style.backgroundColor='color-mix(in srgb,'+surface.backgroundColor+' 65%,var(--bg))';
+    if(startClip&&startClip!=='none')card.style.clipPath=startClip;
     root.inert=true;
     root.style.pointerEvents='none';
-    var content=root.animate([{opacity:1},{opacity:1,offset:.26},{opacity:0}],{duration:375,easing:'ease-in-out',fill:'forwards'});
-    var frames=[
-      {transform:pose(0,1,1),opacity:1,borderRadius:'28px',offset:0},
-      {transform:pose(.79,.46,.43),opacity:1,borderRadius:'38px',offset:.62},
-      {transform:pose(1,34/rect.width,Math.min(1,34/rect.height)),opacity:0,borderRadius:'50%',offset:1}
-    ];
-    if(startClip&&startClip!=='none')frames.forEach(function(frame){frame.clipPath=startClip;});
-    var active=bar.animate(frames,{duration:480,easing:'cubic-bezier(.3,.08,.22,1)',fill:'forwards'});
-    bar._profileExit=active;
-    var finished=false,timer=setTimeout(finish,550);
-    function finish(){if(finished)return;finished=true;clearTimeout(timer);content.cancel();done();}
-    active.onfinish=finish;
-    active.oncancel=finish;
-    return true;
+    document.body.appendChild(card);
+    card.appendChild(root);
+    restore(true);
+
+    var duration=400, targetSize=34;
+    var controls=bar.animate([{opacity:0},{opacity:0,offset:.16},{opacity:1,offset:.68},{opacity:1}],
+      {duration:duration,easing:'linear',fill:'both'});
+    var content=root.animate([{opacity:1},{opacity:1,offset:.18},{opacity:0,offset:.65},{opacity:0}],
+      {duration:duration,easing:'linear',fill:'both'});
+    var flight=card.animate([
+      {transform:pose(0,1,1),opacity:1,offset:0},
+      {transform:pose(.8,.4,.42),opacity:1,offset:.71},
+      {transform:pose(1,targetSize/rect.width,Math.min(1,targetSize/rect.height)),opacity:0,offset:1}
+    ],{duration:duration,easing:'cubic-bezier(.3,.08,.25,1)',fill:'both'});
+    var ended=false,timer=setTimeout(function(){finish(true);},duration+65);
+    function cancel(){finish(false);}
+    function finish(normal){
+      if(ended)return;
+      ended=true;clearTimeout(timer);
+      if(bar._mpCommitExit===cancel)bar._mpCommitExit=null;
+      document.removeEventListener('pointerdown',cancel,true);
+      document.removeEventListener('mp-topbar-claim',cancel);
+      window.removeEventListener('resize',cancel);
+      window.removeEventListener('hashchange',cancel);
+      controls.cancel();content.cancel();flight.cancel();card.remove();
+      if(onFinish)onFinish(normal);
+    }
+    bar._mpCommitExit=cancel;
+    flight.onfinish=function(){finish(true);};flight.oncancel=cancel;
+    document.addEventListener('pointerdown',cancel,true);
+    document.addEventListener('mp-topbar-claim',cancel);
+    window.addEventListener('resize',cancel);
+    window.addEventListener('hashchange',cancel);
+    return cancel;
   }
   function closeBar(fast) {
     var root=document.querySelector('.mp-profile-bar');
@@ -301,7 +329,7 @@
     if(bar._mpCommitExit)bar._mpCommitExit();
     if(bar._profileExit){try{bar._profileExit.cancel()}catch(e){}bar._profileExit=null;}
     var origin=shelfOrigin(bar,opts.owner);
-    var style=bar.getAttribute('style'), barRect=bar.getBoundingClientRect(), baseHeight=barRect.height, animation=null, closed=false, committed=false, fades=[], entryTimer;
+    var style=bar.getAttribute('style'), barRect=bar.getBoundingClientRect(), baseHeight=barRect.height, animation=null, closed=false, committed=false, fades=[], entryTimer, exitVisual;
     var root=el('div','mp-profile-bar mp-ntf-morph'+(opts.compact?' is-compact':''));
     root.setAttribute('role','dialog');
     root.setAttribute('aria-label',opts.title||'Menu');
@@ -340,20 +368,21 @@
       if(Math.abs(beforeH-height)<1)return;
       if(animate&&!reduced()&&bar.animate){animation=bar.animate([{height:beforeH+'px',borderRadius:beforeH<=baseHeight+1?pillR(baseHeight):'28px'},{height:height+'px',borderRadius:'28px'}],{duration:360,easing:MP_EASE});animation.onfinish=function(){animation=null;};}
     }
-    function commitRestore(){
+    function notifyClose(){if(opts.onClose)try{opts.onClose(true)}catch(e){}}
+    function commitRestore(preserve){
       if(committed)return;
       committed=true;closed=true;
       if(bar._profileExit){try{bar._profileExit.cancel()}catch(e){}bar._profileExit=null;}
       bar._mpCommitExit=null;
-      if(root.parentNode)root.remove();
+      if(preserve!==true&&root.parentNode)root.remove();
       restoreStyles();
       bar.classList.remove('is-profile-bar','is-profile-expanded','is-profile-entering','is-profile-leaving','is-ntf-bar');
       if(style===null)bar.removeAttribute('style');else bar.setAttribute('style',style);
       previous.forEach(function(s){s.el.inert=s.inert;if(s.hidden===null)s.el.removeAttribute('aria-hidden');else s.el.setAttribute('aria-hidden',s.hidden);});
-      if(opts.onClose)try{opts.onClose(true)}catch(e){}
+      if(preserve!==true)notifyClose();
     }
     function close(fast){
-      if(committed)return;
+      if(committed){if(fast&&exitVisual)exitVisual();return;}
       if(closed){if(fast)commitRestore();return;}
       closed=true;
       var closing=bar.getBoundingClientRect();
@@ -368,7 +397,8 @@
       if(fast||reduced()||!bar.animate){commitRestore();return;}
       if(origin){
         bar.style.height=closing.height+'px';
-        if(collapseToShelf(bar,root,origin,closing,null,commitRestore))return;
+        exitVisual=collapseToShelf(bar,root,origin,closing,null,commitRestore,notifyClose);
+        if(exitVisual)return;
       }
       pinChrome();
       bar.classList.add('is-profile-leaving');
@@ -605,17 +635,19 @@
       document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key,true);window.removeEventListener('hashchange',navigate);window.removeEventListener('popstate',navigate);window.removeEventListener('resize',resize);window.visualViewport&&visualViewport.removeEventListener('resize',resize);document.removeEventListener('mp-topbar-claim',onClaim);
       observer.disconnect();if(contentObserver)contentObserver.disconnect();
       var restored=false;
-      function restore(){
+      function restore(preserve){
         if(restored)return;restored=true;bar._mpCommitExit=null;
         if(bar._profileExit){var exit=bar._profileExit;bar._profileExit=null;exit.cancel();}
-        root.remove();restoreStyles();bar.classList.remove('is-profile-bar','is-profile-expanded','is-profile-entering','is-profile-leaving');if(style===null)bar.removeAttribute('style');else bar.setAttribute('style',style);
+        if(preserve!==true)root.remove();restoreStyles();bar.classList.remove('is-profile-bar','is-profile-expanded','is-profile-entering','is-profile-leaving');if(style===null)bar.removeAttribute('style');else bar.setAttribute('style',style);
         previous.forEach(function(s){s.el.inert=s.inert;if(s.hidden===null)s.el.removeAttribute('aria-hidden');else s.el.setAttribute('aria-hidden',s.hidden);});
       }
       function refocus(){if(options.anchor.isConnected)options.anchor.focus&&options.anchor.focus({preventScroll:true});}
       if(origin&&!fast&&!reduced()){
         bar.style.height=closingRect.height+'px';
         bar._mpCommitExit=restore;
-        if(collapseToShelf(bar,root,origin,closingRect,startClip,function(){if(!restored){restore();refocus();}}))return;
+        if(collapseToShelf(bar,root,origin,closingRect,startClip,restore,function(normal){
+          if(normal&&(!document.activeElement||document.activeElement===document.body))refocus();
+        }))return;
       }
       restore();
       if(!fast&&!reduced()&&bar.animate){var backH=chatBar?baseHeight:pillH();bar._profileExit=bar.animate([{height:closingHeight+'px',borderRadius:closingHeight>backH?'28px':pillR(backH)},{height:backH+'px',borderRadius:pillR(backH)}],{duration:380,easing:MP_EASE});previous.forEach(function(s){s.el.animate&&s.el.animate([{opacity:0},{opacity:1}],{duration:260});});}
