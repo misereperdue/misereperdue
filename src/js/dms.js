@@ -1452,22 +1452,24 @@
   document.addEventListener("mp-chat-globe-wire",mountInboxGlobe);
   var SIGNAL_PATH = "M1 12h31c9 0 12-6 22-6s12 6 22 6h15c9 0 12 4 22 4s12-4 22-4h44";
   var LIVE_WAVE = '<span class="dmx-signal-wave" aria-hidden="true"><svg viewBox="0 0 180 22" preserveAspectRatio="none" focusable="false"><path d="' + SIGNAL_PATH + '"/><path class="dmx-signal-tracer" pathLength="100" d="' + SIGNAL_PATH + '"/></svg></span>';
-  var CHATS_LED_URL = "/img/chats-led-v7.svg", inboxTitleArt = null;
-  var CHATS_LED = '<span class="dmx-chats-wordmark" aria-hidden="true">'
-    + ['base','phase-0','phase-1','phase-2','phase-3'].map(function(part){
-      return '<span class="dmx-chats-' + (part === 'base' ? 'base' : 'phase') + '"><svg viewBox="126 242 1192 320" focusable="false">'
-        + '<use href="' + CHATS_LED_URL + '#' + part + '"></use></svg></span>';
-    }).join("") + '</span>';
 
+  var CHATS_SWEEP_W = 336, CHATS_SWEEP_H = 90, CHATS_SWEEP_COLUMNS = 8, CHATS_SWEEP_FRAMES = 88;
+  var CHATS_LED = '<canvas class="dmx-chats-wordmark" width="336" height="90" aria-hidden="true"></canvas>';
   var inboxTitleObserver = null, inboxTitleViewObserver = null, inboxTitle = null;
   var inboxTitleSettle = 0, inboxTitlePulse = 0, inboxTitleEpoch = 0, inboxTitleScrollUntil = 0, inboxTitleSuspended = false;
   var inboxTitleMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  var inboxTitleInstalled = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-  var inboxTitleDuration = 4400, inboxTitleOffsets = [680,0,3720,3040];
-  var inboxTitleFrames = [[0,0],[.06,.025],[.21,1],[.28,.83],[.42,.14],[.53,0],[1,0]];
+  var inboxTitleAtlas = null, inboxTitleCanvas = null, inboxTitleLastFrame = -1;
   function stopInboxTitlePulse() {
     clearTimeout(inboxTitlePulse);
     inboxTitlePulse = 0;
+  }
+  function paintInboxTitleFrame(frame) {
+    if (frame === inboxTitleLastFrame || !inboxTitleAtlas?.ready || !inboxTitleCanvas) return;
+    var x = (frame % CHATS_SWEEP_COLUMNS) * CHATS_SWEEP_W;
+    var y = Math.floor(frame / CHATS_SWEEP_COLUMNS) * CHATS_SWEEP_H;
+    inboxTitleCanvas.clearRect(0,0,CHATS_SWEEP_W,CHATS_SWEEP_H);
+    inboxTitleCanvas.drawImage(inboxTitleAtlas.image,x,y,CHATS_SWEEP_W,CHATS_SWEEP_H,0,0,CHATS_SWEEP_W,CHATS_SWEEP_H);
+    inboxTitleLastFrame = frame;
   }
   function stepInboxTitlePulse() {
     inboxTitlePulse = 0;
@@ -1476,19 +1478,36 @@
         !title.hasAttribute("data-visible") || !title.closest("#journal.on") ||
         performance.now() < inboxTitleScrollUntil) return;
     var elapsed = performance.now() - inboxTitleEpoch;
-    var layer = title.firstElementChild;
-    for (var i = 0; i < 4; i++) {
-      layer = layer.nextElementSibling;
-      var progress = ((elapsed + inboxTitleOffsets[i]) % inboxTitleDuration) / inboxTitleDuration;
-      var frame = 1;
-      while (progress > inboxTitleFrames[frame][0]) frame++;
-      var a = inboxTitleFrames[frame-1], b = inboxTitleFrames[frame];
-      var t = (progress-a[0])/(b[0]-a[0]);
-      layer.style.opacity = (a[1]+(b[1]-a[1])*t*t*(3-2*t)).toFixed(3);
-    }
-    // An installed iOS web app can retain a stale composited CSS animation.
-    // Keep this direct paint path to four tiny layers, only while visible, and cap it at 20 FPS.
+    paintInboxTitleFrame((Math.floor(elapsed/50)+15) % CHATS_SWEEP_FRAMES);
+    // One tiny raster blit, capped at 20 fps, including inside iOS installed apps.
     inboxTitlePulse = setTimeout(stepInboxTitlePulse,50);
+  }
+  function readyInboxTitle() {
+    var title = inboxTitle;
+    if (!title?.isConnected || !inboxTitleAtlas?.ready || !inboxTitleCanvas) return;
+    paintInboxTitleFrame(inboxTitleMotion.matches ? 0 : 15);
+    title.setAttribute("data-art-ready","");
+    title.parentNode?.classList.add("dmx-chats-art-ready");
+    syncInboxTitle();
+  }
+  function loadInboxTitleAtlas() {
+    var title = inboxTitle;
+    if (!title?.isConnected || !inboxTitleCanvas) return;
+    var theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    if (inboxTitleAtlas?.theme === theme) return readyInboxTitle();
+    stopInboxTitlePulse();
+    title.removeAttribute("data-art-ready");
+    title.parentNode?.classList.remove("dmx-chats-art-ready");
+    inboxTitleLastFrame = -1;
+    var image = new Image();
+    var request = inboxTitleAtlas = {theme:theme,image:image,ready:false};
+    image.onload = function () {
+      if (inboxTitleAtlas !== request) return;
+      request.ready = image.naturalWidth === CHATS_SWEEP_W * CHATS_SWEEP_COLUMNS &&
+        image.naturalHeight === CHATS_SWEEP_H * CHATS_SWEEP_FRAMES / CHATS_SWEEP_COLUMNS;
+      if (request.ready) readyInboxTitle();
+    };
+    image.src = "/img/chats-sweep-v13-" + theme + ".webp";
   }
   function syncInboxTitle() {
     var title = inboxTitle;
@@ -1503,15 +1522,11 @@
         box.left < left + (viewport ? viewport.width : window.innerWidth);
     }
     title.toggleAttribute("data-visible",visible);
-    var direct = inboxTitleInstalled && !inboxTitleMotion.matches;
-    title.toggleAttribute("data-direct-pulse",direct);
-    if (!direct) {
+    if (inboxTitleMotion.matches) {
       stopInboxTitlePulse();
-      for (var layer = title.firstElementChild.nextElementSibling; layer; layer = layer.nextElementSibling) layer.style.removeProperty("opacity");
+      paintInboxTitleFrame(0);
     } else if (!visible || performance.now() < inboxTitleScrollUntil) stopInboxTitlePulse();
-    else if (!inboxTitlePulse) {
-      stepInboxTitlePulse();
-    }
+    else if (!inboxTitlePulse) stepInboxTitlePulse();
   }
   function queueInboxTitleSync() {
     if (!inboxTitle?.isConnected) return;
@@ -1538,25 +1553,18 @@
     if (!title) return;
     stopInboxTitlePulse();
     inboxTitle = title;
+    inboxTitleCanvas = title.getContext("2d");
+    inboxTitleLastFrame = -1;
     inboxTitleEpoch = performance.now();
-    // Keep the real title painted until a usable local asset is available.
-    if (!inboxTitleArt) inboxTitleArt = new Promise(function(resolve){
-      var probe = new Image();
-      probe.onload = function(){resolve(true);};
-      probe.onerror = function(){resolve(false);};
-      probe.src = CHATS_LED_URL;
-    });
-    inboxTitleArt.then(function(ready){
-      if (ready && inboxTitle === title && title.isConnected) {
-        title.setAttribute("data-art-ready","");
-        title.parentNode?.classList.add("dmx-chats-art-ready");
-        syncInboxTitle();
-      }
-    });
+    loadInboxTitleAtlas();
     if (!inboxTitleViewObserver) {
-      inboxTitleViewObserver = new MutationObserver(syncInboxTitle);
+      inboxTitleViewObserver = new MutationObserver(function(records){
+        if (records.some(function(record){return record.attributeName === "data-theme";})) loadInboxTitleAtlas();
+        else syncInboxTitle();
+      });
       var journal = title.closest("#journal");
       if (journal) inboxTitleViewObserver.observe(journal,{attributes:true,attributeFilter:["class"]});
+      inboxTitleViewObserver.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
       document.addEventListener("visibilitychange",syncInboxTitle);
       window.addEventListener("pageshow",resumeInboxTitle);
       window.addEventListener("pagehide",suspendInboxTitle);
