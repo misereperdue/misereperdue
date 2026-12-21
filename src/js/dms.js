@@ -1453,8 +1453,11 @@
   var SIGNAL_PATH = "M1 12h31c9 0 12-6 22-6s12 6 22 6h15c9 0 12 4 22 4s12-4 22-4h44";
   var LIVE_WAVE = '<span class="dmx-signal-wave" aria-hidden="true"><svg viewBox="0 0 180 22" preserveAspectRatio="none" focusable="false"><path d="' + SIGNAL_PATH + '"/><path class="dmx-signal-tracer" pathLength="100" d="' + SIGNAL_PATH + '"/></svg></span>';
   var CHATS_LED_URL = "/img/chats-led-v1.svg", inboxTitleArt = null;
-  var CHATS_LED = '<svg class="dmx-chats-wordmark" viewBox="126 242 1192 320" aria-hidden="true" focusable="false">'
-    + [0,1,2].map(function(phase){return '<use href="'+CHATS_LED_URL+'#phase-'+phase+'"></use>';}).join("") + '</svg>';
+  var CHATS_LED = '<span class="dmx-chats-wordmark" aria-hidden="true">'
+    + [0,1,2].map(function(phase){
+      return '<span class="dmx-chats-phase"><svg viewBox="126 242 1192 320" focusable="false"><use href="'
+        + CHATS_LED_URL + '#phase-' + phase + '"></use></svg></span>';
+    }).join("") + '</span>';
   var inboxTitleObserver = null;
   function watchInboxTitle(title) {
     if (!title) return;

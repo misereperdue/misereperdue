@@ -36,7 +36,7 @@ async function run(browser,base,theme,reduced,width){
     await h.waitFor({timeout:12000});
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-art-ready'),null,{timeout:6000});
     const header=await h.evaluate(el=>{
-      const art=el.querySelector('svg');
+      const art=el.querySelector('.dmx-chats-wordmark');
       return {groups:art?.querySelectorAll('use').length||0, width:art?.getBoundingClientRect().width||0,
         height:el.closest('.dmx-inbox-h').getBoundingClientRect().height, artHidden:art?.getAttribute('aria-hidden'),
         artPointer:art&&getComputedStyle(art).pointerEvents,
@@ -47,17 +47,31 @@ async function run(browser,base,theme,reduced,width){
     assert.equal(header.artHidden,'true');
     assert.equal(header.artPointer,'none');
     assert.ok((await art)?.ok(),'wordmark SVG loads from this origin');
-    const phase=page.locator('.dmx-chats-wordmark use').first();
-    assert.ok(await phase.evaluate(el=>el.getBBox().width>100),'the external SVG paints real dot geometry');
+    const phase=page.locator('.dmx-chats-phase').first();
+    assert.ok(await phase.evaluate(el=>el.querySelector('use').getBBox().width>100),'the external SVG paints real dot geometry');
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-visible'));
-    const read=()=>phase.evaluate(el=>{const s=getComputedStyle(el);return {fill:s.fill,motion:s.animationName,state:s.animationPlayState,opacity:+s.opacity};});
+    const read=()=>phase.evaluate(el=>{const s=getComputedStyle(el);return {fill:getComputedStyle(el.querySelector('use')).fill,motion:s.animationName,state:s.animationPlayState,opacity:+s.opacity};});
+    if(reduced!=='reduce')await page.waitForFunction(()=>{
+      const phase=document.querySelector('.dmx-chats-phase');
+      return getComputedStyle(phase).animationPlayState==='running' && phase.getAnimations()[0]?.currentTime>30;
+    },null,{timeout:14000});
     const one=await read();
     assert.equal(one.fill,theme==='dark'?'rgb(255, 255, 255)':'rgb(10, 18, 48)');
-    await page.waitForTimeout(650);
-    const two=await read();
-    if(reduced==='reduce'){assert.equal(one.motion,'none');assert.equal(two.opacity,one.opacity);}
-    else {assert.equal(one.state,'running');assert.ok(Math.abs(two.opacity-one.opacity)>.018,JSON.stringify({one,two}));}
-    if(process.env.MP_LED_SHOTS)await page.locator('.dmx-inbox-h').screenshot({path:process.env.MP_LED_SHOTS+'-'+theme+'.png'});
+    if(reduced==='reduce'){await page.waitForTimeout(500);assert.equal(one.motion,'none');assert.equal((await read()).opacity,one.opacity);}
+    else {
+      assert.equal(one.state,'running');
+      await page.waitForFunction(initial=>Math.abs(+getComputedStyle(document.querySelector('.dmx-chats-phase')).opacity-initial)>.045,one.opacity,{timeout:7000});
+    }
+    if (process.env.MP_LED_SHOTS) {
+      const crop=page.locator('.dmx-inbox-h');
+      await page.addStyleTag({content:'.dmx-inbox-h{background:var(--bg)}'});
+      await crop.screenshot({path:process.env.MP_LED_SHOTS+'-'+theme+'.png'});
+      if (reduced!=='reduce') {
+        const before=await read();
+        await page.waitForFunction(initial=>Math.abs(+getComputedStyle(document.querySelector('.dmx-chats-phase')).opacity-initial)>.08,before.opacity,{timeout:7000});
+        await crop.screenshot({path:process.env.MP_LED_SHOTS+'-'+theme+'-later.png'});
+      }
+    }
     await page.evaluate(()=>{
       document.querySelector('.dmx-inbox').style.minHeight='2000px';
       window.scrollTo(0,650);
@@ -87,7 +101,7 @@ async function run(browser,base,theme,reduced,width){
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   let b;
   try{
-    b=engine==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+    b=engine==='webkit'?await webkit.launch({executablePath:process.env.MP_WEBKIT_PATH}):await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
     const base='http://127.0.0.1:'+server.address().port;
     for(const [theme,reduced,width] of [['dark','no-preference',390],['light','reduce',320]])await run(b,base,theme,reduced,width);
   }finally{await b?.close();server.close();}

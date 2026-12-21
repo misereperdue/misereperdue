@@ -13939,13 +13939,15 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox-title h2{position:relative;display:grid;place-items:center start;width:112px;height:31px;color:#0a1230}
 [data-theme="dark"] .dmx-inbox-title h2{color:#fff}
 .dmx-chats-art-ready .dmx-chats-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.dmx-inbox-title .dmx-chats-wordmark{display:none;width:112px;height:auto;aspect-ratio:1192/320;fill:currentColor;stroke:none;pointer-events:none}
+.dmx-inbox-title .dmx-chats-wordmark{position:relative;display:none;width:112px;aspect-ratio:1192/320;pointer-events:none}
+.dmx-chats-phase{position:absolute;inset:0;display:block}
+.dmx-chats-phase svg{display:block;width:100%;height:100%;fill:currentColor;stroke:none}
 .dmx-inbox-title .dmx-chats-wordmark[data-art-ready]{display:block}
 @media(prefers-reduced-motion:no-preference){
-  .dmx-chats-wordmark use{animation:dmxChLobbyPulse 4.2s ease-in-out infinite paused}
-  .dmx-chats-wordmark use:nth-child(2){animation-delay:-1.4s}
-  .dmx-chats-wordmark use:nth-child(3){animation-delay:-2.8s}
-  html:not(.mp-ios-scroll) #journal.on .dmx-chats-wordmark[data-visible] use{animation-play-state:running}
+  .dmx-chats-wordmark .dmx-chats-phase{animation:dmxChLobbyPulse 4.2s ease-in-out infinite paused}
+  .dmx-chats-wordmark .dmx-chats-phase:nth-child(2){animation-delay:-1.4s}
+  .dmx-chats-wordmark .dmx-chats-phase:nth-child(3){animation-delay:-2.8s}
+  html:not(.mp-ios-scroll) #journal.on .dmx-chats-wordmark[data-visible] .dmx-chats-phase{animation-play-state:running}
   @keyframes dmxChLobbyPulse{0%,100%{opacity:.76}50%{opacity:1}}
 }
 @media(forced-colors:active){
