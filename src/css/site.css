@@ -14863,3 +14863,15 @@ body:has(#forum.on .fd-detail) {
 @keyframes m1i5spin{0.000%{transform:translate(71px,0px) scale(1.000,1) translate(-71px,0px);opacity:1}6.250%{transform:translate(71px,0px) scale(0.981,1) translate(-71px,0px);opacity:1}12.500%{transform:translate(71px,0px) scale(0.924,1) translate(-71px,0px);opacity:1}18.750%{transform:translate(71px,0px) scale(0.831,1) translate(-71px,0px);opacity:1}25.000%{transform:translate(71px,0px) scale(0.707,1) translate(-71px,0px);opacity:1}31.250%{transform:translate(71px,0px) scale(0.556,1) translate(-71px,0px);opacity:1}37.500%{transform:translate(71px,0px) scale(0.383,1) translate(-71px,0px);opacity:1}43.750%{transform:translate(71px,0px) scale(0.195,1) translate(-71px,0px);opacity:1}50.000%{transform:translate(71px,0px) scale(0.000,1) translate(-71px,0px);opacity:1}56.250%{transform:translate(71px,0px) scale(0.195,1) translate(-71px,0px);opacity:1}62.500%{transform:translate(71px,0px) scale(0.383,1) translate(-71px,0px);opacity:1}68.750%{transform:translate(71px,0px) scale(0.556,1) translate(-71px,0px);opacity:1}75.000%{transform:translate(71px,0px) scale(0.707,1) translate(-71px,0px);opacity:1}81.250%{transform:translate(71px,0px) scale(0.831,1) translate(-71px,0px);opacity:1}87.500%{transform:translate(71px,0px) scale(0.924,1) translate(-71px,0px);opacity:1}93.750%{transform:translate(71px,0px) scale(0.981,1) translate(-71px,0px);opacity:1}100.000%{transform:translate(71px,0px) scale(1.000,1) translate(-71px,0px);opacity:1}}
 @media(prefers-reduced-motion:no-preference){#mp-dock :is(.mp-mini-react,.is-flicking) .mp-nav-art .m1i5spin{animation:m1i5spin 0.6s linear}}
 @media(prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){#mp-dock :is(.nv-tab,.nv-home,.nv-bell):hover .mp-nav-art .m1i5spin{animation:m1i5spin 0.6s linear}}
+
+/* Two-member group pins use the photo pair itself in the existing pin slot. */
+.dmx-pinned-avatar.dmx-pin-pair{overflow:visible;background:transparent}
+.dmx-pinned-avatar.dmx-pin-pair::after{content:none}
+.dmx-pin-pair .dmx-group-faces>.dmx-preview-avatar{
+  width:44px!important;height:44px!important;flex:none;border-radius:50%;object-fit:cover;
+  box-shadow:0 0 0 1.4px #50698a,0 0 0 2.6px #0a1327
+}
+[data-theme="light"] .dmx-pin-pair .dmx-group-faces>.dmx-preview-avatar{
+  box-shadow:0 0 0 1.4px #788da9,0 0 0 2.6px #f2f6fb
+}
+.dmx-pin-pair .dmx-group-faces>.dmx-preview-avatar+.dmx-preview-avatar{margin-inline-start:-17px}
