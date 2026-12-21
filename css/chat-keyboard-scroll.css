@@ -4,7 +4,7 @@
 @property --mp-chat-scroll-top { syntax:"<length>"; inherits:false; initial-value:0px }
 @property --mp-chat-under { syntax:"<length>"; inherits:false; initial-value:0px }
 /* The iPhone software keyboard keeps its own visual viewport. While typing,
-   only the transcript can scroll; the document and fixed chrome do not chain. */
+   the transcript remains the scroll owner throughout keyboard changes. */
 html.mp-chat-inner-scroll,
 html.mp-chat-inner-scroll body{overflow-y:hidden!important;overscroll-behavior-y:none}
 html.mp-chat-inner-scroll #journal.on #chat>.chat-msgs[data-chat-inner-scroll]{
@@ -129,3 +129,23 @@ html[data-theme="dark"] #chat .chat-command-menu{
 #chat .chat-command-hint[data-cue="expiry"] [data-cue-kind="expiry"],
 #chat .chat-command-hint[data-cue="grim"] [data-cue-kind="grim"]{position:relative;inset:auto;max-width:100%;min-width:0}
 #chat .chat-command-hint[data-cue="music"]:not([data-music-preview]) [data-cue-kind="music"]{padding-inline:8px}
+
+/* Keep native scrolling and pinch zoom. A focused message or reply target
+   needs clearance from the fixed input and command tray. */
+#journal.on #chat>.chat-msgs[data-chat-inner-scroll]{
+  scroll-padding-block:12px calc(12px + var(--mp-chat-under,0px) + var(--reply-h,0px) + var(--chat-command-h,0px));
+  overscroll-behavior-x:auto
+}
+#journal.on #chat :is(.dmx-inbox,.dmx-head-row,.chat-inputrow) button{
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation
+}
+#journal.on #chat :is(.dmx-inbox,.dmx-head-row,.chat-inputrow) button:focus-visible{
+  outline:2px solid var(--ink);outline-offset:2px
+}
+@media (pointer:coarse) and (prefers-reduced-motion:no-preference){
+  #journal.on #chat :is(.dmx-head-row,.chat-inputrow) button:active:not(:disabled){
+    scale:.96
+  }
+}
+#journal.on #chat :is(.dmx-head-row,.chat-inputrow) button:active:not(:disabled){opacity:.78}

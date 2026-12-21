@@ -1651,7 +1651,7 @@
   /* App feel (per dc, 2026-11-18): a run of messages from the same person within 5 minutes is grouped: later ones
      hide the repeated name and time, and only the last one in the run shows the avatar (iMessage style). */
   function mpGroupMsgs(list, onlyDM) {
-    var ms = onlyDM ? list.querySelectorAll('.chat-msg[data-dm="' + CSS.escape(onlyDM) + '"]:not(.chat-typing-msg)') :
+    var ms = onlyDM === null ? list.querySelectorAll(".chat-msg:not(.chat-typing-msg,[data-dm])") : onlyDM ? list.querySelectorAll('.chat-msg[data-dm="' + CSS.escape(onlyDM) + '"]:not(.chat-typing-msg)') :
       list.querySelectorAll(".chat-msg:not(.chat-typing-msg)");
     var same = function (a, b) {
       return !!(a && b && a.getAttribute("data-user") && a.getAttribute("data-user") === b.getAttribute("data-user") &&
@@ -1752,33 +1752,27 @@
     if(follow) Ae(true);
   }
   function mpGroupNow(el) { var l = el && el.parentNode; l && l.classList && l.classList.contains("chat-msgs") && mpGroupMsgs(l); }
-  (function () {
-    var watched = null, obs = null;
-    setInterval(function hook() {
-      trackSeen();
-      var l = document.querySelector(".chat-msgs");
-      if (!l || l === watched) return;
-      obs && obs.disconnect();
-      watched = l;
-      /* MutationObserver callbacks run before the next paint, so grouping never shows a frame of ungrouped messages */
-      obs = new MutationObserver(function (changes) {
-        if (!watched) return;
-        var lanes = new Set(), full = false;
-        changes.forEach(function (change) {
-          [change.addedNodes, change.removedNodes].forEach(function(nodes) {
-            nodes.forEach(function(row) {
-              if (!row.matches?.(".chat-msg:not(.chat-typing-msg)")) return;
-              if (row.dataset.dm) lanes.add(row.dataset.dm); else full = true;
-            });
-          });
-        });
-        if (full) {mpGroupMsgs(watched);queueSeen();}
-        else lanes.forEach(function(id) { mpGroupMsgs(watched,id); });
-      });
-      obs.observe(l, { childList: true });
-      mpGroupMsgs(l);
-    }, 700);
-  })();
+  // Attach once per mounted composer, with no timer on other tabs.
+  function observeTranscript(list, signal) {
+    if (!list) return;
+    const observer = new MutationObserver(changes => {
+      const lanes = new Set();
+      for (const change of changes) {
+        if (change.type === "attributes") { queueSeen(); continue; }
+        for (const nodes of [change.addedNodes, change.removedNodes]) {
+          for (const row of nodes) {
+            if (row.matches?.(".chat-msg:not(.chat-typing-msg)")) lanes.add(row.dataset.dm || null);
+          }
+        }
+      }
+      for (const lane of lanes) mpGroupMsgs(list, lane);
+      if (lanes.has(null)) queueSeen();
+    });
+    observer.observe(list, {childList:true, attributes:true, attributeFilter:["aria-busy"]});
+    signal.addEventListener("abort", () => observer.disconnect(), {once:true});
+    mpGroupMsgs(list);
+    queueSeen();
+  }
   function mpPwRefresh(user) {
     document.querySelectorAll(".chat-msg[data-user]").forEach(function (m) {
       var u = m.getAttribute("data-user");
@@ -1967,8 +1961,8 @@
         (n.querySelector(".chat-pm-txt").textContent = "Only " + mpAt(e) + " can see this message"),
         t.classList.add("chat-pm-mode"));
       var m = document.querySelector("#chat .chat-msgs"),
-        b = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 200;
-      (m && m.style.setProperty("--pm-h", "46px"), b && setTimeout(function () { window.scrollTo(0, document.documentElement.scrollHeight); }, 30));
+        b = mpChatScrollRoot().scrollHeight - mpChatScrollRoot().scrollTop - mpChatScrollRoot().clientHeight < 200;
+      (m && m.style.setProperty("--pm-h", "46px"), b && setTimeout(function () { mpChatScroll(mpChatScrollRoot().scrollHeight); }, 30));
       var a = t.querySelector(".chat-inputbar textarea");
       a && (a.setAttribute("placeholder", "Whisper to " + mpAt(e)), a.focus());
     }
@@ -2193,7 +2187,7 @@
         bottom = top + (visual?.height || innerHeight);
         const header = c.querySelector(current ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
         const composer = c.querySelector(".chat-inputrow");
-        const headerBottom = header?.getBoundingClientRect().bottom;
+        const headerBottom = mpHeaderBox(header)?.bottom;
         const composerTop = composer?.getBoundingClientRect().top;
         if (headerBottom > top && headerBottom < bottom) top = headerBottom;
         if (composerTop > top && composerTop < bottom) bottom = composerTop;
@@ -2880,7 +2874,7 @@
       (window.__chatFromCache = false),
       (m = 0),
       (c.innerHTML =
-        '<div class="chat-head glassbar"><div class="chat-title" style="display:flex;align-items:center;gap:6px;">Chat <span class="online-pill-wrap" style="position:relative;display:inline-flex;align-items:center;"><button type="button" class="easyui-live-badge chat-online" hidden style="cursor:pointer;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:4px;animation:onlinePulse 2s ease-in-out infinite;box-shadow:0 0 4px 1px rgba(74,222,128,0.5);"><span class="live-dot"></span><span class="live-num chat-online-num"></span></button></span></div><div class="chat-head-right"><span class="chat-points" title="Your points"><span class="chat-star" aria-hidden="true">' + mpStar() + '</span> <span class="chat-points-num">0</span></span><button type="button" class="forum-bell" id="chat-bell" aria-label="Notifications" data-ph-bell="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" data-hi="wiggle"><path d="M15.5 18C15.5 19.933 13.933 21.5 12 21.5C10.067 21.5 8.5 19.933 8.5 18"/><path d="M19.2311 18H4.76887C3.79195 18 3 17.208 3 16.2311C3 15.762 3.18636 15.3121 3.51809 14.9803L4.12132 14.3771C4.68393 13.8145 5 13.0514 5 12.2558V9.5C5 5.63401 8.13401 2.5 12 2.5C15.866 2.5 19 5.634 19 9.5V12.2558C19 13.0514 19.3161 13.8145 19.8787 14.3771L20.4819 14.9803C20.8136 15.3121 21 15.762 21 16.2311C21 17.208 20.208 18 19.2311 18Z"/></svg><span id="chat-bell-badge" class="forum-bell-badge hidden"></span></button><span class="chat-me" role="img" aria-label="Your avatar"></span></div></div><div class="chat-msgs" aria-live="polite"></div><div class="chat-attach" hidden></div><div class="chat-typing" hidden></div><div class="chat-inputrow"><button type="button" class="chat-plus" aria-label="Add to chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="rotate"><path d="M12.001 4.00101V20.001"/><path d="M20.001 12.001L4.00098 12.001"/></svg></button><form class="chat-inputbar"><textarea rows="1" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"></textarea><button type="submit" class="chat-send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="float"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></form></div><input type="file" class="chat-file" accept="image/*,video/*" hidden>'),
+        '<div class="chat-head glassbar"><div class="chat-title" style="display:flex;align-items:center;gap:6px;">Chat <span class="online-pill-wrap" style="position:relative;display:inline-flex;align-items:center;"><button type="button" class="easyui-live-badge chat-online" hidden style="cursor:pointer;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:4px;animation:onlinePulse 2s ease-in-out infinite;box-shadow:0 0 4px 1px rgba(74,222,128,0.5);"><span class="live-dot"></span><span class="live-num chat-online-num"></span></button></span></div><div class="chat-head-right"><span class="chat-points" title="Your points"><span class="chat-star" aria-hidden="true">' + mpStar() + '</span> <span class="chat-points-num">0</span></span><button type="button" class="forum-bell" id="chat-bell" aria-label="Notifications" data-ph-bell="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" data-hi="wiggle"><path d="M15.5 18C15.5 19.933 13.933 21.5 12 21.5C10.067 21.5 8.5 19.933 8.5 18"/><path d="M19.2311 18H4.76887C3.79195 18 3 17.208 3 16.2311C3 15.762 3.18636 15.3121 3.51809 14.9803L4.12132 14.3771C4.68393 13.8145 5 13.0514 5 12.2558V9.5C5 5.63401 8.13401 2.5 12 2.5C15.866 2.5 19 5.634 19 9.5V12.2558C19 13.0514 19.3161 13.8145 19.8787 14.3771L20.4819 14.9803C20.8136 15.3121 21 15.762 21 16.2311C21 17.208 20.208 18 19.2311 18Z"/></svg><span id="chat-bell-badge" class="forum-bell-badge hidden"></span></button><span class="chat-me" role="img" aria-label="Your avatar"></span></div></div><div class="chat-msgs" role="log" aria-label="Messages" aria-live="polite" aria-relevant="additions"></div><div class="chat-attach" hidden></div><div class="chat-typing" hidden></div><div class="chat-inputrow"><button type="button" class="chat-plus" aria-label="Add to chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="rotate"><path d="M12.001 4.00101V20.001"/><path d="M20.001 12.001L4.00098 12.001"/></svg></button><form class="chat-inputbar"><textarea rows="1" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"></textarea><button type="submit" class="chat-send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hi="float"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></form></div><input type="file" class="chat-file" accept="image/*,video/*" hidden>'),
       window.MPForum && MPForum.updateBellBadge)
     )
       try {
@@ -3208,13 +3202,13 @@
       const reset=!!value && ((resizing && draftShrinking) || (canShrink && draftHeight>draftMin));
       let before=draftHeight, atEdge=false;
       if(reset){
-        if(!instant && mpKeyboardHistory)atEdge=Se();
+        if(!instant && mpSurface)atEdge=Se();
         if(resizing){before=a.getBoundingClientRect().height;draftResize.cancel();}
         a.style.height=draftMin+"px";
       }
       const target=value?Math.max(draftMin,Math.min(draftMax,a.scrollHeight)):draftMin;
       if(target===draftHeight && !reset && !instant)return;
-      if(!instant && target!==draftHeight && (reset ? atEdge : mpKeyboardHistory && Se()))mpKeepKeyboardHistoryAtEnd();
+      if(!instant && target!==draftHeight && (reset ? atEdge : mpSurface && Se()))mpKeepKeyboardHistoryAtEnd();
       if(resizing && !reset){before=a.getBoundingClientRect().height;draftResize.cancel();}
       if(target!==draftHeight || instant){
         a.classList.toggle("is-multiline",target>draftMin);
@@ -3312,7 +3306,7 @@
       // panning can pin the app at the keyboard's old position.
       if (pinned) {
         if (!shift && iosAccessory && dockHold) dockPin = true;
-        else if (!replyFocusTimer) window.scrollTo(0, document.documentElement.scrollHeight);
+        else if (!replyFocusTimer) mpChatScroll(mpChatScrollRoot().scrollHeight);
       }
       if (roomChanged && !followingKeyboard) window.MPDock?.kb?.();
       qe();
@@ -3887,6 +3881,7 @@
     });
     if (mpComposerViewport) mpComposerViewport.abort();
     mpComposerViewport = new AbortController();
+    observeTranscript(Le(), mpComposerViewport.signal);
     function releaseDockPin(event) {
       dockPin = false; KB.pinOpening = false; KB.openMark=null;
       if (event.target?.nodeType && mpKeyboardHistory?.list.contains(event.target)) {
@@ -3902,14 +3897,41 @@
     keyboardResize && keyboardResize.observe(kbRow());
     if (chatPanel) composerVisibilityObserver.observe(chatPanel, {attributes:true,attributeFilter:["class"]});
     composerVisibilityObserver.observe(c, {attributes:true,attributeFilter:["class"]});
-    // Leaving a conversation while the keyboard transcript is still isolated
-    // (Back tapped with the keyboard up) used to leave its tall flow spacer
-    // behind the hidden transcript. The returning inbox was laid out below that
-    // spacer, off screen, until iOS finished closing the keyboard: a blank flash.
-    // Drop the isolated layout as soon as the view is the inbox again.
-    document.addEventListener("mp-chat-view-change", function () {
-      if (mpKeyboardHistory && !composerVisible()) mpKeyboardScrollClose(false);
-    }, {signal:mpComposerViewport.signal});
+    const mobileChat = matchMedia("(max-width: 767px), (pointer: coarse)");
+    let surfaceFrame = 0;
+    function syncSurface() {
+      const active = composerVisible() && c.matches(".dmx-room,.dmx-thread");
+      if (!active || !mobileChat.matches) {
+        if (!mpKeyboardHistory || !active) mpReleaseSurface();
+        return;
+      }
+      if (mpKeyboardHistory || vv?.scale > 1) return;
+      const header = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
+      const origin = fixedOrigin.getBoundingClientRect().top;
+      mpKeyboardScrollLayout(header,origin,vv?.offsetTop || 0,kbRow(),true,null,true);
+      if (mpSurface) mpSurface.rest = syncSurface;
+    }
+    function scheduleSurface() {
+      if (surfaceFrame) return;
+      surfaceFrame = requestAnimationFrame(() => { surfaceFrame = 0; syncSurface(); });
+    }
+    const surfaceObserver = new MutationObserver(scheduleSurface);
+    for (const node of [chatPanel,c]) if (node) surfaceObserver.observe(node,{attributes:true,attributeFilter:["class"]});
+    const barObserver = window.ResizeObserver && new ResizeObserver(scheduleSurface);
+    barObserver?.observe(kbRow());
+    window.addEventListener("resize",scheduleSurface,kbWatch);
+    window.addEventListener("pageshow",scheduleSurface,kbWatch);
+    vv?.addEventListener("resize",scheduleSurface,kbWatch);
+    document.addEventListener("mp-chat-view-change", () => {
+      if (!composerVisible()) mpReleaseSurface();
+      scheduleSurface();
+    },kbWatch);
+    scheduleSurface();
+    kbWatch.signal.addEventListener("abort", () => {
+      surfaceObserver.disconnect();
+      barObserver?.disconnect();
+      cancelAnimationFrame(surfaceFrame);
+    },{once:true});
     kbWatch.signal.addEventListener("abort", function () {
       showOpeningCaret();
       composerVisibilityObserver.disconnect();
@@ -4807,16 +4829,19 @@
   function Le() {
     return c.querySelector(".chat-msgs");
   }
-  // Keep native iOS document scrolling out of an open software keyboard.
-  // Keep the same transcript node so reply targets, media and focus survive.
-  var mpKeyboardHistory = null;
+  // One scroll owner for the lifetime of a mobile conversation. Keyboard
+  // tracking borrows the surface without moving rows or creating a flow spacer.
+  var mpSurface = null, mpKeyboardHistory = null;
   function mpChatScrollRoot() {
-    return mpKeyboardHistory?.list.isConnected ? mpKeyboardHistory.list :
-      (document.scrollingElement || document.documentElement);
+    return mpSurface?.list.isConnected ? mpSurface.list : (document.scrollingElement || document.documentElement);
   }
   function mpChatScroll(top, behavior = "instant") {
-    var root = mpChatScrollRoot();
-    (root === mpKeyboardHistory?.list ? root : window).scrollTo({top, behavior});
+    if (behavior === "smooth" && matchMedia("(prefers-reduced-motion: reduce)").matches) behavior = "instant";
+    (mpSurface?.list.isConnected ? mpSurface.list : window).scrollTo({top, behavior});
+  }
+  function mpHeaderBox(header) {
+    const rect = header?.getBoundingClientRect();
+    return rect?.height ? rect : header?.querySelector(".dmx-head-row")?.getBoundingClientRect() || rect;
   }
   function mpChatScrollBy(delta, behavior = "instant") {
     mpChatScroll(mpChatScrollRoot().scrollTop + delta, behavior);
@@ -4848,12 +4873,12 @@
     return null;
   }
   function mpTranscriptVisibility() {
-    var current = mpKeyboardHistory?.list;
+    var current = mpSurface?.list;
     var vv = window.visualViewport, viewportTop = vv?.offsetTop || 0;
     var viewportBottom = viewportTop + (vv?.height || innerHeight);
     var row = c.querySelector(".chat-inputrow");
     var header = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
-    var head = header?.getBoundingClientRect(), composer = row?.getBoundingClientRect();
+    var head = mpHeaderBox(header), composer = row?.getBoundingClientRect();
     var reply = row?.querySelector(".chat-reply-tray:not([hidden])")?.getBoundingClientRect();
     var hint = row?.querySelector(".chat-command-hint:not([hidden])")?.getBoundingClientRect();
     var clip = current?.getBoundingClientRect();
@@ -4896,100 +4921,91 @@
     state.followTop=state.list.scrollTop;
   }
   function mpKeepKeyboardHistoryAtEnd() {
-    if (!mpKeyboardHistory) return;
-    mpKeyboardHistory.follow = true;
-    mpKeyboardHistory.followTop = mpKeyboardHistory.list.scrollTop;
+    if (!mpSurface) return;
+    mpSurface.follow = true;
+    mpSurface.followTop = mpSurface.list.scrollTop;
   }
   function mpChatHistoryScroll() {
-    if (mpKeyboardHistory) {
-      const state=mpKeyboardHistory;
-      if (Se()) {
-        state.follow=true;
-        state.followTop=state.list.scrollTop;
-      } else if (!mpKeyboardStillFollows(state)) {
-        state.follow=false;
-      }
-    }
+    const state = mpSurface;
+    if (!state) return;
+    // A scroll event from the preceding resize can arrive after the next
+    // height change. Only disengage if the reader moved the scroll offset.
+    state.follow = Se() || mpKeyboardStillFollows(state);
+    state.followTop = state.list.scrollTop;
     mpLastScroll = Date.now();
     Me = 0;
-    qe(); queueSeen(); mpQueueOlderDM(); mpFillOlder();
+    if (state.scrollFrame) return;
+    state.scrollFrame = requestAnimationFrame(() => {
+      state.scrollFrame = 0;
+      if (mpSurface !== state) return;
+      qe(); queueSeen(); mpQueueOlderDM(); mpFillOlder();
+    });
   }
-  function mpKeyboardScrollLayout(header, origin, pan, row, openingAtEdge, mark) {
-    var list = mpKeyboardHistory?.list || Le();
+  function mpReleaseSurface() {
+    const state = mpSurface;
+    if (!state) return;
+    mpSurface = mpKeyboardHistory = null;
+    cancelAnimationFrame(state.scrollFrame);
+    state.resize?.disconnect();
+    state.list.removeEventListener("scroll", mpChatHistoryScroll);
+    state.list.removeAttribute("data-chat-inner-scroll");
+    for (const prop of ["scroll-left","scroll-width","scroll-top","scroll-height","under"])
+      state.list.style.removeProperty("--mp-chat-" + prop);
+    document.documentElement.classList.remove("mp-chat-inner-scroll");
+  }
+  function mpKeyboardScrollLayout(header, origin, pan, row, openingAtEdge, mark, resting = false) {
+    const list = Le();
     if (!list || !header || !row) return;
-    var h = header.getBoundingClientRect(), r = row.getBoundingClientRect();
-    if (!h.height) return;
-    var upper = Math.max(pan, h.bottom + 4);
-    var height = Math.floor(r.top - upper);
-    if (height < 70) return; // An intermediate keyboard frame is not a layout.
-    var state = mpKeyboardHistory;
-    var y = Math.round(upper - origin), geometry = y + ":" + height;
-    // Native viewport height changes frequently. Only a width change needs
-    // a new horizontal measurement and a reading anchor before text reflows.
-    var reflow = state && state.viewportWidth !== innerWidth;
-    if (!reflow && geometry === state?.geometry && state.under === Math.round(r.height)) return;
-    var atEdge = state ? (mpKeyboardStillFollows(state) || Se()) :
-      (mark ? !!mark.follow : openingAtEdge || Se());
+    const head = mpHeaderBox(header), bar = row.getBoundingClientRect();
+    if (!head?.height || !bar.height) return;
+    const upper = Math.max(pan, head.bottom + 4);
+    const height = Math.floor(bar.top - upper);
+    if (height < 70) return;
+    if (mpSurface && mpSurface.list !== list) mpReleaseSurface();
+    let state = mpSurface;
+    const lane = window.MPDM?.target?.() || (c.classList.contains("dmx-grim") ? "grim" : "room");
+    const y = Math.round(upper - origin), under = Math.round(bar.height);
+    const geometry = [lane, y, height, under, innerWidth].join(":");
+    if (!resting && state) mpKeyboardHistory = state;
+    if (state?.geometry === geometry) return;
+    const follow = !state ? (resting || (mark ? mark.follow : openingAtEdge || Se())) :
+      state.lane !== lane || mpKeyboardStillFollows(state) || Se();
+    const anchor = !follow && !state ? mark?.anchor || mpHistoryAnchor(list, upper) : null;
     if (!state) {
-      var box = list.getBoundingClientRect();
-      var anchor = atEdge ? null : mark?.anchor || mpHistoryAnchor(list, upper);
-      var spacer = document.createElement("div");
-      spacer.setAttribute("aria-hidden", "true");
-      spacer.style.cssText = "height:" + Math.ceil(box.height) + "px;pointer-events:none";
-      list.after(spacer);
-      state = mpKeyboardHistory = {list, spacer, geometry:"", follow:atEdge};
+      const box = list.getBoundingClientRect();
+      if (!box.width) return;
+      state = mpSurface = { list, gutter: Math.max(0, (innerWidth - box.width) / 2) };
       list.setAttribute("data-chat-inner-scroll", "");
-      list.style.setProperty("--mp-chat-scroll-left", box.left + "px");
-      list.style.setProperty("--mp-chat-scroll-width", box.width + "px");
-      list.addEventListener("scroll", mpChatHistoryScroll, {passive:true});
       document.documentElement.classList.add("mp-chat-inner-scroll");
-      state.anchor = anchor;
+      list.addEventListener("scroll", mpChatHistoryScroll, {passive:true});
       if (window.ResizeObserver) {
-        state.resize = new ResizeObserver(function () {
-          if (mpKeyboardHistory === state && mpKeyboardStillFollows(state) && !Se()) mpPinKeyboardHistory(state);
+        state.resize = new ResizeObserver(() => {
+          if (mpSurface === state && mpKeyboardStillFollows(state) && !Se()) mpPinKeyboardHistory(state);
         });
         state.resize.observe(list);
       }
     }
-    if (reflow) {
-      var slot = state.spacer.getBoundingClientRect();
-      if (slot.width > 0) {
-        if (!atEdge) state.anchor = mpHistoryAnchor(list, list.getBoundingClientRect().top);
-        list.style.setProperty("--mp-chat-scroll-left", slot.left + "px");
-        list.style.setProperty("--mp-chat-scroll-width", slot.width + "px");
-      }
-    }
-    state.viewportWidth = innerWidth;
-    state.geometry = geometry;
-    state.under = Math.round(r.height);
-    state.follow = atEdge;
-    list.style.setProperty("--mp-chat-scroll-top", y + "px");
-    list.style.setProperty("--mp-chat-scroll-height", height + "px");
-    list.style.setProperty("--mp-chat-under", Math.round(r.height) + "px");
-    if (atEdge) mpPinKeyboardHistory(state);
-    else if (state.anchor?.row.isConnected) mpChatScrollBy(state.anchor.row.getBoundingClientRect().top - upper - state.anchor.offset);
-    state.anchor = null;
+    if (!resting) mpKeyboardHistory = state;
+    Object.assign(state, {geometry, follow, lane});
+    const values = {"scroll-top":y, "scroll-height":height, under,
+      "scroll-left":state.gutter, "scroll-width":innerWidth - 2 * state.gutter};
+    for (const [key, value] of Object.entries(values))
+      list.style.setProperty("--mp-chat-" + key, value + "px");
+    if (follow) mpPinKeyboardHistory(state);
+    else if (anchor?.row.isConnected) mpChatScrollBy(anchor.row.getBoundingClientRect().top - upper - anchor.offset);
+    qe();
   }
   function mpKeyboardScrollClose(restore) {
-    var state = mpKeyboardHistory;
-    if (!state) return;
-    var list = state.list, atEdge = restore && (Se() || mpKeyboardStillFollows(state));
-    var anchor = restore && !atEdge ? mpHistoryAnchor(list, list.getBoundingClientRect().top) : null;
+    const state = mpKeyboardHistory;
     mpKeyboardHistory = null;
-    document.documentElement.classList.remove("mp-chat-inner-scroll");
-    state.resize?.disconnect();
-    list.removeEventListener("scroll", mpChatHistoryScroll);
-    list.removeAttribute("data-chat-inner-scroll");
-    for (var prop of ["left","width","top","height"]) list.style.removeProperty("--mp-chat-scroll-" + prop);
-    list.style.removeProperty("--mp-chat-under");
-    state.spacer.remove();
-    if (!restore || !list.isConnected) return;
-    if (atEdge) mpChatScroll(mpChatScrollRoot().scrollHeight);
-    else if (anchor?.row.isConnected) {
-      var head = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
-      var upper = (head?.getBoundingClientRect().bottom || 0) + 4;
-      mpChatScrollBy(anchor.row.getBoundingClientRect().top - upper - anchor.offset);
-    }
+    if (!restore) { mpReleaseSurface(); return; }
+    if (!state) return;
+    if (state.rest) { state.rest(); return; }
+    const follow = Se() || mpKeyboardStillFollows(state);
+    const anchor = !follow && mpHistoryAnchor(state.list, state.list.getBoundingClientRect().top);
+    mpReleaseSurface();
+    if (follow) mpChatScroll(mpChatScrollRoot().scrollHeight);
+    else if (anchor?.row.isConnected) mpChatScrollBy(anchor.row.getBoundingClientRect().top - mpTranscriptVisibility().top - anchor.offset);
   }
   function Se() {
     // Only follow incoming messages while actually resting at the live edge.
@@ -5118,7 +5134,7 @@
     /* Bottom dock: messages fade under the slim sky band at the top and just before the dock above the box. */
     if (c.matches(".dmx-thread,.dmx-room")) {
       var chatHeader = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
-      n = chatHeader ? chatHeader.getBoundingClientRect().bottom : n;
+      n = chatHeader ? mpHeaderBox(chatHeader).bottom : n;
     } else if (dk) {
       // per dc: the top fade starts a little below the status bar
       var dr = dk.getBoundingClientRect();
@@ -5130,7 +5146,7 @@
     if (reply) a = Math.min(a, reply.getBoundingClientRect().top);
     var hint = t?.querySelector(".chat-command-hint:not([hidden])");
     if(hint)a=Math.min(a,hint.getBoundingClientRect().top);
-    var d = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 200;
+    var d = mpChatScrollRoot().scrollHeight - mpChatScrollRoot().scrollTop - mpChatScrollRoot().clientHeight < 200;
     var clampFade = reply;
     var boxes = Array.from(fadeCandidates(list), function(row) { return [row,row.getBoundingClientRect()]; });
     fadeLost.forEach(function(row) { if (row.parentNode === list) writeChatFade(row,0); });

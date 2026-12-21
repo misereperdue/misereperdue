@@ -9,3 +9,6 @@ See [Site guide](docs/SITE_GUIDE.md) and [testing](TESTING.md).
 
 ### Shop installation entry point
 `src/js/shop.js` mounts the iPhone Safari guide inside the Shop grid; `src/css/shop-install-guide.css` and `img/ios-install/` contain its isolated presentation. The guide hands its horizontal gestures to local pagination without changing global navigation. It adds no API calls and does not replace the existing native installation event flow.
+
+### Chat preview (#1220)
+On phone and touch layouts the conversation owns one scrollable message list. Use MPChat.scrollRoot(), transcriptVisibility() and scrollToLatest() for reading, anchoring and navigation. The inbox still scrolls the document. Keyboard tracking temporarily controls list geometry. It does not reparent messages. The inbox reconciles pinned and regular rows by thread ID. The composer owns observer cleanup. No Worker schema, transport or storage change.
