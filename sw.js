@@ -4,7 +4,7 @@
 // Cache-first for static assets, local launch for the current release, network-first for other pages.
 
 /* P-H1: CACHE derives from a single version constant matching the sw.js ?v= in index.html */
-var SW_VERSION = 1424
+var SW_VERSION = 1425
 var CACHE = "mp-shell-v" + SW_VERSION;
 // Emoji images (/emoji/<set>/<key>.svg, Twemoji, see js/emoji.js) live in
 // their own cache: filled on first use (never precached: ~4,000 files), kept
@@ -15,7 +15,7 @@ var EMOJI_MAX = 800;
 var SHELL = [
   "/",
   "/webapp.json?v=25",
-  "/css/site.css?v=1551",
+  "/css/site.css?v=1552",
   "/css/shop-install-guide.css?v=1",
   "/css/shop-ask.css?v=15",
   "/js/shop-ask.js?v=9",
@@ -40,7 +40,7 @@ var SHELL = [
   "/js/power-icons.js?v=17",
   "/js/default-avatar.js?v=2",
   "/js/chat-commands.js?v=3",
-  "/js/chat.js?v=810",
+  "/js/chat.js?v=811",
   "/js/chat-pocket.js?v=42",
   "/css/chat-pocket.css?v=23",
   "/css/chat-keyboard-scroll.css?v=14",
@@ -52,7 +52,7 @@ var SHELL = [
   "/js/chat-globe-wire.js?v=4",
   "/js/social.js?v=28",
   "/js/menu-tabs.js?v=7",
-  "/js/sphere-orb.js?v=9",
+  "/js/sphere-orb.js?v=10",
   "/js/misery-fm.js?v=45",
   "/js/dashboard-v2.js?v=87",
   "/js/forum3.js?v=1214",

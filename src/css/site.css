@@ -6517,6 +6517,10 @@ html.rc-lock body {
 }
 html:not(.mp-chat-keyboard-transit) .chat-msgs[data-chat-fades]>.chat-msg[data-fade]{opacity:var(--mp-row-alpha,1)}
 html:not(.mp-chat-keyboard-transit) .chat-msgs[data-chat-fades]>.chat-msg[data-fade-blocked]{pointer-events:none}
+/* Independent from row fade opacity: native keyboard clipping must not restart
+   hundreds of offscreen sparkles when the temporary transition class is set. */
+.chat-msg[data-chat-decor-away] :is(.owner-sparkle-star,.kitty-heart){animation-play-state:paused}
+
 html:not(.mp-chat-keyboard-transit) .chat-msgs[data-chat-fades]>.chat-msg[data-fade="0.00"] .owner-sparkle-star,
 html:not(.mp-chat-keyboard-transit) .chat-msgs[data-chat-fades]>.chat-msg[data-fade="0.00"] .kitty-heart {
   animation-play-state: paused;
