@@ -893,8 +893,14 @@
     motion.onfinish=motion.oncancel=stop;
     // A broken animation clock must not leave a floating row or hide Back.
     Promise.resolve().then(function(){ if(motion.playState==="paused")stop(); });
-    early=setTimeout(function(){if(!(motion.currentTime>6))stop();},92);
-    watchdog=setTimeout(stop,duration+48);
+    // A slow first paint can leave a healthy animation pending for >92ms.
+    // Count the stall interval from playback readiness, with a separate
+    // ceiling for WebKit builds that never resolve ready or finish.
+    watchdog=setTimeout(stop,duration+180);
+    motion.ready.then(function(){
+      if (stopped) return;
+      early=setTimeout(function(){if(!(motion.currentTime>6))stop();},92);
+    },stop);
     return settled;
   }
   function enterConversation(head, list, snapshot) {
@@ -1834,7 +1840,11 @@
     if (cached) finishChatSkeleton(true);
     // Start the fetch now, but keep the layout-heavy history batch out of
     // the visible handoff. Cached rows can still show immediately.
-    syncThread(id,true,flight || nextChatPaint());
+    // WebKit may cancel a stalled tile before its first frame. Start the
+    // request now but give the shell one paint even when that flight ends
+    // synchronously. Both waits run concurrently and have watchdogs.
+    const shell = nextChatPaint();
+    syncThread(id,true,flight ? Promise.all([flight,shell]) : shell);
     thread(id) || load();
   }
   function syncThread(id, initial, arrival) {

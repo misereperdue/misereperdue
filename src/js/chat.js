@@ -116,8 +116,10 @@
         place();
         if (Date.now() < followUntil) followRaf = requestAnimationFrame(follow);
       }
-      function kickFollow() {
+      function kickFollow(event) {
         if (t._gone) return;
+        // Scrolling messages or a textarea cannot move the fixed composer.
+        if (event?.type==="scroll" && event.target?.closest?.("#chat .chat-msgs,#chat .chat-inputrow")) return;
         followUntil = Date.now() + 520;
         if (!followRaf) followRaf = requestAnimationFrame(follow);
       }
@@ -2656,6 +2658,11 @@
     const options=mpMessageActionOptions(row,bubble);
     if(!options||(copyOnly?!options.copyText:!keyboard&&!options.canReply&&!options.mayDelete?.()))return false;
     mpCloseMessageActions();
+    // A plain status pill can cover Reply on the last row. Keep actionable
+    // notifications (including Undo) and reserve their visible space below.
+    const toast=document.querySelector(".mp-toast.is-chat-anchored");
+    const actionToast=toast?.querySelector("button") ? toast : null;
+    if(!actionToast) toast?._dismiss?.(true);
     const mine=row.classList.contains("mine");
     row.querySelector(":scope > .chat-message-actions")?.remove();
     const rail=document.createElement("div");
@@ -2716,10 +2723,10 @@
       rail.style.setProperty("--chat-action-enter","0px");
       rail.querySelector(".chat-action-face > span").hidden=true;
     }
-    const width=rail.offsetWidth, header=c.querySelector(".dmx-thread .dmx-head,.dmx-room-nav"),
-      composer=c.querySelector(".chat-inputrow"), half=rail.offsetHeight/2;
-    const upper=(header?.getBoundingClientRect().bottom||0)+half+4,
-      lower=(composer?.getBoundingClientRect().top||innerHeight)-half-4;
+    const width=rail.offsetWidth, half=rail.offsetHeight/2;
+    const view=mpTranscriptVisibility();
+    const upper=view.top+half+4,
+      lower=Math.min(view.bottom,actionToast?.getBoundingClientRect().top??Infinity)-half-4;
     const y=Math.min(lower,Math.max(upper,bubbleBox.top+bubbleBox.height/2));
     const railLeft=copyOnly
       ? Math.max(leftEdge,Math.min(rightEdge-width,mine?bubbleLeft-width-actionGap:bubbleRight+actionGap))
@@ -4825,7 +4832,10 @@
     if (height < 70) return; // An intermediate keyboard frame is not a layout.
     var state = mpKeyboardHistory;
     var y = Math.round(upper - origin), geometry = y + ":" + height;
-    if (geometry === state?.geometry && state.under === Math.round(r.height)) return;
+    // Native viewport height changes frequently. Only a width change needs
+    // a new horizontal measurement and a reading anchor before text reflows.
+    var reflow = state && state.viewportWidth !== innerWidth;
+    if (!reflow && geometry === state?.geometry && state.under === Math.round(r.height)) return;
     var atEdge = state ? (mpKeyboardStillFollows(state) || Se()) :
       (mark ? !!mark.follow : openingAtEdge || Se());
     if (!state) {
@@ -4849,6 +4859,15 @@
         state.resize.observe(list);
       }
     }
+    if (reflow) {
+      var slot = state.spacer.getBoundingClientRect();
+      if (slot.width > 0) {
+        if (!atEdge) state.anchor = mpHistoryAnchor(list, list.getBoundingClientRect().top);
+        list.style.setProperty("--mp-chat-scroll-left", slot.left + "px");
+        list.style.setProperty("--mp-chat-scroll-width", slot.width + "px");
+      }
+    }
+    state.viewportWidth = innerWidth;
     state.geometry = geometry;
     state.under = Math.round(r.height);
     state.follow = atEdge;
@@ -4925,16 +4944,28 @@
       row.toggleAttribute("data-fade-blocked",opacity < .2);
     }
   }
-  function fadeCandidates(list) {
-    if (!window.IntersectionObserver || !window.MutationObserver) return list.querySelectorAll(".chat-msg");
-    if (list === fadeList) return fadeNearby;
+  function resetChatFades() {
     fadeList?.removeAttribute("data-chat-fades");
     fadeWatch?.disconnect();
     fadeObserve?.disconnect();
-    fadeList = list;
+    fadeList = null;
     fadeNearby.clear();
-    fadeObserve = new IntersectionObserver(function(entries) {
-      if (fadeList !== list) return;
+  }
+  document.addEventListener("mp-chat-view-change",function(){
+    // A cached lane must never inherit zero opacity from its hidden phase.
+    resetChatFades();
+    qe();
+  });
+  function fadeCandidates(list) {
+    if (list === fadeList) return fadeNearby;
+    const lane=window.MPDM?.target?.();
+    const selector=lane ? '.chat-msg[data-dm="'+CSS.escape(lane)+'"]' :
+      window.MPDM?.isGrim?.() ? '.chat-msg[data-dm="grim:assistant"]' : '.chat-msg:not([data-dm])';
+    if (!window.IntersectionObserver || !window.MutationObserver) return list.querySelectorAll(selector);
+    resetChatFades();
+    fadeList = list;
+    fadeObserve = new IntersectionObserver(function(entries, observer) {
+      if (fadeObserve !== observer || fadeList !== list) return;
       entries.forEach(function(entry) {
         if (entry.target.parentNode !== list) return;
         if (entry.isIntersecting && entry.boundingClientRect.height) fadeNearby.add(entry.target);
@@ -4942,8 +4973,8 @@
       });
       qe();
     }, {rootMargin:"130px 0px"});
-    function observe(row) { if(row.matches?.(".chat-msg"))fadeObserve.observe(row); }
-    list.querySelectorAll(".chat-msg").forEach(observe);
+    function observe(row) { if(row.matches?.(selector))fadeObserve.observe(row); }
+    list.querySelectorAll(selector).forEach(row=>fadeObserve.observe(row));
     fadeWatch = new MutationObserver(function(records) {
       records.forEach(function(record) {
         record.removedNodes.forEach(function(row) { if(row.parentNode !== list) { fadeNearby.delete(row); if(row.nodeType===1)fadeObserve.unobserve(row); } });
@@ -4964,12 +4995,7 @@
       // Use native clipping as one viewport switch, not dozens of row
       // mutations while WebKit is trying to paint the keyboard's first frame.
       if (list.hasAttribute("data-chat-fades")) list.removeAttribute("data-chat-fades");
-      if (fadeList) {
-        fadeWatch?.disconnect();
-        fadeObserve?.disconnect();
-        fadeList = null;
-        fadeNearby.clear();
-      }
+      if (fadeList) resetChatFades();
       return;
     }
     /* Speed: measure every message first, then write. Reading a box right after writing a style on

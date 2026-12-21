@@ -362,7 +362,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  const row=p.locator('[data-id="dm-1"]');
  const send=bar.locator(".chat-send");
  const face=toggle.locator("svg");
- assert.equal(await face.evaluate(el=>getComputedStyle(el).color),await send.evaluate(el=>getComputedStyle(el).backgroundColor),"the emoji face matches the Send button surface");
+ assert.equal(await face.evaluate(el=>getComputedStyle(el).color),await p.evaluate(()=>document.documentElement.dataset.theme==="light"?"rgb(109, 119, 136)":"rgb(255, 255, 255)"),"emoji face uses the theme foreground");
  assert.equal(await face.evaluate(el=>getComputedStyle(el).opacity),"1","the chat face is not dimmed");
 
  const iconGap=(await send.boundingBox()).x-((await toggle.locator("svg").boundingBox()).x+(await toggle.locator("svg").boundingBox()).width);
@@ -398,6 +398,8 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
  });
  const closedPosition=await documentPosition();
  await toggle.evaluate(btn=>{
+   window.__sawSobPop=false;
+   new MutationObserver(records=>{if(records.length)window.__sawSobPop=true;}).observe(btn,{subtree:true,attributes:true,attributeFilter:['data-wf-pop']});
    window.__pocketTap=[];
    window.__backMotions=[];
    window.__epScrollCalls=[];
@@ -406,11 +408,7 @@ if(installed)Object.defineProperty(navigator,'standalone',{get:()=>true});localS
    }
  });
  await toggle.tap();
- const tears=toggle.locator(".mp-ep-tears i");
- if(!process.env.MP_REDUCE){
-   assert.equal(await tears.count(),2,'opening starts a downward tear sequence');
-   assert.deepEqual(await tears.evaluateAll(els=>[...new Set(els.map(el=>getComputedStyle(el).backgroundColor))]),["rgb(255, 255, 255)"],"tears match the Chats face");
- }else assert.equal(await tears.count(),0,'reduced motion uses the static crying face');
+ assert.equal(await p.evaluate(()=>window.__sawSobPop),!process.env.MP_REDUCE,'Sob animates only when motion is enabled');
  assert.equal(await toggle.locator('.mp-ep-confetti').count(),0);
  const smooth=await p.evaluate(()=>window.__epScrollCalls.filter(args=>args[0]?.behavior==='smooth').length);
  assert.equal(smooth,0,'the picker must not ask iOS to scroll the page under the open keyboard');

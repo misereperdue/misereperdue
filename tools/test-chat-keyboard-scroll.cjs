@@ -13,7 +13,8 @@ const ct={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'
 async function run(browser, url, colorScheme) {
   const context=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme,serviceWorkers:'block'});
   const thread=colorScheme==='light'?room:{...room,kind:'dm',members:[me,other]};
-  const messages=history.slice();
+  const quick={...thread,id:'short-test',title:'Short'};
+  const messages=process.env.MP_CHAT_CYCLES?Array.from({length:140},(_,i)=>sample('dm-'+i,now-(140-i)*5000)):history.slice();
   let heldSnapshot=null;
   const receipts=[];
   try{
@@ -27,7 +28,8 @@ async function run(browser, url, colorScheme) {
         return reply({ok:true});
       }
       if(u.pathname==='/api/me')return reply({ok:true,user:me});
-      if(u.pathname==='/api/dms')return reply({ok:true,threads:[thread]});
+      if(u.pathname==='/api/dms')return reply({ok:true,threads:process.env.MP_CHAT_CYCLES?[thread,quick]:[thread]});
+      if(u.pathname==='/api/dms/short-test/messages')return reply({ok:true,thread:quick,messages:[sample('tiny',now)]});
       if(u.pathname==='/api/dms/'+thread.id+'/messages'){
         if(heldSnapshot){heldSnapshot.started();await heldSnapshot.wait;}
         return reply({ok:true,thread,messages});
@@ -81,6 +83,57 @@ async function run(browser, url, colorScheme) {
     });
     const pin=()=>p.evaluate(()=>MPChat.scrollToLatest(true));
     const scrollBack=()=>p.evaluate(()=>window.scrollBy({top:-175,behavior:'instant'}));
+    if(process.env.MP_CHAT_CYCLES){
+      const cycles=Number(process.env.MP_CHAT_CYCLES);
+      const input=p.locator('.chat-inputbar textarea');
+      const errors=[];
+      p.on('pageerror',e=>errors.push(e.message));
+      const frame=(h,pan=0)=>p.evaluate(async([h,pan])=>{
+        fixtureKeyboard(h,pan);
+        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+      },[h,pan]);
+      for(let i=0;i<cycles;i++){
+        const id=i%2?'short-test':'long-test';
+        await p.locator('.dmx-inbox:not([inert]) [data-open="'+id+'"]').tap();
+        await row(i%2?'tiny':'dm-139').waitFor();
+        await p.waitForFunction(()=>!document.querySelector('.dmx-history-skeleton')&&MPChat.isNearLatest());
+        await p.waitForTimeout(350);
+        for(let pass=0;pass<3;pass++){
+          await input.tap();
+          await frame(615);await frame(460,30);
+          await p.waitForFunction(()=>document.querySelector('[data-chat-inner-scroll]'));
+          const initial=await p.evaluate(()=>MPChat.isNearLatest());
+          assert.ok(initial,'opening should follow latest '+i+'/'+pass);
+          if(!(i%2)){
+            await p.evaluate(()=>MPChat.scrollRoot().scrollBy({top:-650,behavior:'instant'}));
+            await flush();
+            const top=await p.evaluate(()=>MPChat.scrollRoot().scrollTop);
+            await frame(421,18);
+            const after=await p.evaluate(()=>MPChat.scrollRoot().scrollTop);
+            assert.ok(Math.abs(top-after)<3,JSON.stringify({i,pass,top,after}));
+            if(pass===1){
+              await p.setViewportSize({width:344,height:800});await frame(424);
+              const width=await p.evaluate(()=>MPChat.scrollRoot().getBoundingClientRect().right-innerWidth);
+              assert.ok(width<=1,'history clipped after resize by '+width+'px');
+              await p.setViewportSize({width:390,height:844});await frame(460);
+            }
+            if(pass!==2)await pin();
+          }
+          await input.blur();await frame(660);await frame(0);
+          await p.waitForFunction(()=>!document.querySelector('[data-chat-inner-scroll]'));
+          if(pass===2 && !(i%2)){
+            assert.equal(await p.evaluate(()=>MPChat.isNearLatest()),false,'dismissal respects scrollback');
+            await pin();
+          }
+        }
+        await p.locator('.dmx-head [data-act=back]').tap();
+        await p.locator('.dmx-inbox:not([inert])').waitFor();
+        assert.equal(await p.locator('.dmx-inbox').count(),1);
+        console.log(engine,colorScheme,id,i+1,'3 keyboard cycles OK');
+      }
+      assert.deepEqual(errors,[]);
+      return;
+    }
     await p.locator('[data-open="long-test"]').tap();
     await row('dm-21').waitFor({state:'attached'});
     await p.locator('.dmx-history-skeleton').waitFor({state:'detached'});

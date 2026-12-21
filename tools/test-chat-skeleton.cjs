@@ -125,12 +125,21 @@ async function run(browser, theme, reduce){
       assert.equal(await host.isVisible(),true,'closing restores the active conversation pill');
     }
     const globe = p.locator('.dmx-globe-row');
+    await p.evaluate(()=>{
+      const animate=Element.prototype.animate;
+      window.roomEntrance=[];
+      Element.prototype.animate=function(frames,options){
+        if(this.matches('.dmx-room-nav .dmx-globe-info'))roomEntrance.push(options.duration);
+        return animate.call(this,frames,options);
+      };
+    });
     const globeSource=await globe.boundingBox();
     await p.touchscreen.tap(globeSource.x+globeSource.width/2,globeSource.y+globeSource.height/2);
     const globePill=p.locator('#chat.dmx-room > .dmx-room-nav.dmx-head');
     await globePill.waitFor();
     assert.equal(await globePill.locator('.dmx-head-t b').textContent(),'Globe');
-    assert.equal(await p.locator('.dmx-open-proxy').count(),reduce?0:1);
+    assert.equal(await p.locator('.dmx-open-proxy').count(),0);
+    assert.deepEqual(await p.evaluate(()=>roomEntrance),reduce?[]:[290],'Globe uses the real header for entry');
     gates.get('globe').release();
     await p.getByText('Globe real message',{exact:true}).waitFor({state:'visible'});
     await skeleton.waitFor({state:"detached"});

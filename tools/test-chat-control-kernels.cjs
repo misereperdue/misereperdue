@@ -27,9 +27,9 @@ const result=await page.evaluate(({reply,mp,gest,hold})=>{
  function ev(type,x,y){let e=new Event(type,{bubbles:true,cancelable:true});Object.defineProperty(e,'touches',{value:type==='touchcancel'?[]:[{clientX:x,clientY:y}]});strip.dispatchEvent(e);}
  ev('touchstart',120,100);ev('touchmove',120,250);const moved=strip.style.transform.includes('150px');ev('touchcancel');const cancelRestores=strip.style.transform===''&&closed===0;
  ev('touchstart',120,100);ev('touchmove',120,250);ev('touchend');const releaseCloses=closed===(cancelRestores?1:2);
- new Function('pe','mpReactTypingHold','Nt',hold+';cancelReactionHoldOnScroll();')(1,false,()=>canceled++);
+ new Function('mpActionDrag','clearTimeout',hold+';cancelHold();')({holdTimer:42},id=>{if(id===42)canceled++;});
  return {jumped,outer,windowCentered,selected,offset,moved,cancelRestores,releaseCloses,canceled};
-},{reply:slice(src,'  function mpChatReplyTarget','  function mpPlaceReply'), mp:slice(src,'  function mpPhotoViewer','    var n = e.map'), gest:slice(feed,'    (function () {\n      var sx = 0','\n  }\n  /* a 64-bit').trim(),hold:slice(src,'    function cancelReactionHoldOnScroll','    function Pt')}.valueOf()).catch(e=>{throw e});
+},{reply:slice(src,'  function mpChatReplyTarget','  function mpPlaceReply'), mp:slice(src,'  function mpPhotoViewer','    var n = e.map'), gest:slice(feed,'    (function () {\n      var sx = 0','\n  }\n  /* a 64-bit').trim(),hold:slice(src,'    const cancelHold=', '\n')}.valueOf()).catch(e=>{throw e});
 console.log(result);assert.deepEqual(result,{jumped:true,outer:0,windowCentered:true,selected:'c1',offset:101,moved:true,cancelRestores:true,releaseCloses:true,canceled:1});
 await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

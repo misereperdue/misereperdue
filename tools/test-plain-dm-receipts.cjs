@@ -30,8 +30,9 @@ window.MPChat={getMe:()=>me,api:async(url,opts={})=>{
   list.append(node);
  }
 }};
-</script><script src="/dms.js"></script>`;
+</script><script src="/default-avatar.js"></script><script src="/dms.js"></script>`;
 const server=http.createServer((req,res)=>{
+ if(req.url==='/default-avatar.js'){res.setHeader('content-type','text/javascript');return res.end(fs.readFileSync('js/default-avatar.js'));}
  if(req.url==='/dms.js'){res.setHeader('content-type','text/javascript');return res.end(src);}
  if(req.url==='/'){res.setHeader('content-type','text/html');return res.end(html);}
  return res.end('{}');
