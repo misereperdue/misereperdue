@@ -30,7 +30,7 @@ async function run(browser,base,theme,reduced,width){
       class Socket{constructor(){this.readyState=1;}send(){}close(){}addEventListener(){}}
       Socket.OPEN=1;window.WebSocket=Socket;
     },theme);
-    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v4.svg'),{timeout:12000}).catch(()=>null);
+    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v5.svg'),{timeout:12000}).catch(()=>null);
     await page.goto(base+'/#chat',{waitUntil:'domcontentloaded'});
     const h=page.getByRole('heading',{name:'Chats',exact:true});
     await h.waitFor({timeout:12000});
@@ -42,21 +42,24 @@ async function run(browser,base,theme,reduced,width){
         artPointer:art&&getComputedStyle(art).pointerEvents,
         newAfter:el.closest('.dmx-inbox-h').querySelector('.dmx-new').getBoundingClientRect().left>el.getBoundingClientRect().right};
     });
-    assert.ok(header.groups===5,'the Chats heading renders one static dot base and four overlapping highlights');
+    assert.ok(header.groups===5,'the Chats heading renders the static dot base plus four overlapping highlights');
     assert.ok(header.width>=96 && header.height===52 && header.newAfter,JSON.stringify(header));
     assert.equal(header.artHidden,'true');
     assert.equal(header.artPointer,'none');
+    const halo=await page.locator('.dmx-chats-base').evaluate(el=>{const s=getComputedStyle(el,'::before');return {background:s.backgroundImage,opacity:+s.opacity};});
+    assert.match(halo.background,/radial-gradient/,'the bounded optical bloom renders from the HTML layer');
+    assert.equal(halo.opacity,theme==='dark'?.91:.23);
     const response=await art;
     assert.ok(response?.ok(),'wordmark SVG loads from this origin');
     const source=await response.text();
     const baseDots=source.match(/<g id="base">([\s\S]*?)<\/g>/)?.[1]||'';
     const dots=baseDots.match(/<circle\b/g)||[];
-    assert.equal(dots.length,309,'the Chats heading uses the softly sampled rounded artwork');
+    assert.equal(dots.length,576,'the Chats heading uses the luminous bead artwork');
     const phase=page.locator('.dmx-chats-phase').first();
     assert.ok(await phase.evaluate(el=>el.querySelector('use').getBBox().width>100),'the external SVG paints real dot geometry');
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-visible'));
     const read=()=>phase.evaluate(el=>{const s=getComputedStyle(el);return {fill:getComputedStyle(el.querySelector('use')).fill,motion:s.animationName,state:s.animationPlayState,opacity:+s.opacity};});
-    if(reduced!=='reduce')assert.deepEqual(await page.locator('.dmx-chats-phase').evaluateAll(els=>els.map(el=>parseFloat(getComputedStyle(el).animationDelay))),[-2.85,-1.9,-.95,0]);
+    if(reduced!=='reduce')assert.deepEqual(await page.locator('.dmx-chats-phase').evaluateAll(els=>els.map(el=>parseFloat(getComputedStyle(el).animationDelay))),[-.4,-3.4,-2.7,-5]);
     if(reduced!=='reduce')await page.waitForFunction(()=>{
       const phase=document.querySelector('.dmx-chats-phase');
       return getComputedStyle(phase).animationPlayState==='running' && phase.getAnimations()[0]?.currentTime>30;
@@ -90,7 +93,7 @@ async function run(browser,base,theme,reduced,width){
     await page.locator('#chat.dmx-thread').waitFor();
     assert.equal(await h.isVisible(),false);
     assert.deepEqual(errors,[]);
-    await page.route('**/img/chats-led-v4.svg',route=>route.abort());
+    await page.route('**/img/chats-led-v5.svg',route=>route.abort());
     await page.reload({waitUntil:'domcontentloaded'});
     await h.waitFor();
     assert.ok(await h.locator('.dmx-chats-label').evaluate(el=>el.getBoundingClientRect().width>30),'failed art has a visible Chats fallback');
