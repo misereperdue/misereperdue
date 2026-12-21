@@ -12180,6 +12180,7 @@ html[data-theme="light"] #mp-dock.nv-skin-old .nv-lens::before{background:var(--
 #mp-dock .nv-tab.on .nv-ic:not([data-glass]),#mp-dock .nv-tab.on .nv-ic:not([data-glass]) *{stroke:currentColor!important}
 #mp-dock .nv-tab.on .nv-ic{filter:none}
 #mp-dock .nv-tab.nv-tab-bag.on .nv-count{box-shadow:0 0 0 2px var(--nv-ink)}
+:root[data-theme="light"] #mp-dock .nv-tab.nv-tab-bag.on .nv-count{box-shadow:none}
 #mp-dock .nv-tab{transition:color var(--mpd-quick) ease}
 /* ===== dc #467: Globe post page, after Threads ===== */
 /* top bar: Back · "Post" + views · bell, glass pills that stay at the top */

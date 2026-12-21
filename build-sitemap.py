@@ -301,6 +301,7 @@ body{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,sy
 a{color:#2b4eff}
 header{margin-bottom:26px;font-weight:800;letter-spacing:.14em;font-size:13px}
 header a{text-decoration:none;color:#0a1230}
+.primary-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 26px;font-weight:700}.primary-nav a{color:#0a1230}
 h1{font-size:30px;line-height:1.2;margin:0 0 10px}
 .lede{font-size:17px;margin:0 0 6px}
 h2{font-size:20px;margin:34px 0 12px}
@@ -355,7 +356,8 @@ def home_page(threads_out):
     return ("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
             + "\n".join(keep) + "\n" + HOME_STYLE + "\n<script src=\"/js/emoji.js?v=2\" defer></script>\n</head>\n<body>\n"
-            + '<header><a href="/">MIS&Egrave;RE PERDUE</a></header>\n<main>\n'
+            + '<header><a href="/">MIS&Egrave;RE PERDUE</a></header>\n'
+            + '<nav class="primary-nav" aria-label="Main navigation"><a href="/shop">Shop</a><a href="/globe">Globe</a><a href="/chat">Chat</a><a href="/info">Info</a></nav>\n<main>\n'
             + "<h1>Misère Perdue (Misery)</h1>\n"
             + '<p class="lede">The official website of merchandise brand Misère Perdue (Misery), and Misery Globe.</p>\n'
             + "<p>Misère Perdue is an independent clothing and merch brand with a community around it: "

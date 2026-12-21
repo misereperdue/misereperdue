@@ -237,6 +237,16 @@
     const scope=new AbortController(), events={signal:scope.signal}, id=++nextPickerId;
     const button=document.createElement("button");button.type="button";button.className="mp-ep-trigger"+(globe?" fd-tool":"");button.innerHTML=sob;
     const sobSvg=button.firstElementChild;
+    const svgNS=sobSvg.namespaceURI, cutoutId="mp-ep-cutout-"+id;
+    const mask=document.createElementNS(svgNS,"mask"), plate=document.createElementNS(svgNS,"rect");
+    mask.id=cutoutId;
+    mask.setAttribute("maskUnits","userSpaceOnUse");
+    mask.setAttribute("x","0");mask.setAttribute("y","0");
+    mask.setAttribute("width","100");mask.setAttribute("height","100");
+    plate.setAttribute("width","100");plate.setAttribute("height","100");plate.setAttribute("fill","white");
+    mask.append(plate,sobSvg.querySelector('[data-part="face"]').cloneNode(true));
+    sobSvg.prepend(mask);
+    sobSvg.style.setProperty("--mp-ep-cutout","url(#"+cutoutId+")");
     button.setAttribute("aria-label","Custom emoji");button.setAttribute("aria-expanded","false");
     const panel=document.createElement("section");panel.className="mp-ep-panel";panel.id=globe?"mp-globe-pocket-"+id:"mp-emoji-pocket";panel.hidden=true;panel.setAttribute("aria-label","Custom emoji picker");
     button.setAttribute("aria-controls",panel.id);
