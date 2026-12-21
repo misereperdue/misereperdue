@@ -1452,7 +1452,7 @@
   document.addEventListener("mp-chat-globe-wire",mountInboxGlobe);
   var SIGNAL_PATH = "M1 12h31c9 0 12-6 22-6s12 6 22 6h15c9 0 12 4 22 4s12-4 22-4h44";
   var LIVE_WAVE = '<span class="dmx-signal-wave" aria-hidden="true"><svg viewBox="0 0 180 22" preserveAspectRatio="none" focusable="false"><path d="' + SIGNAL_PATH + '"/><path class="dmx-signal-tracer" pathLength="100" d="' + SIGNAL_PATH + '"/></svg></span>';
-  var CHATS_LED_URL = "/img/chats-led-v6.svg", inboxTitleArt = null;
+  var CHATS_LED_URL = "/img/chats-led-v7.svg", inboxTitleArt = null;
   var CHATS_LED = '<span class="dmx-chats-wordmark" aria-hidden="true">'
     + ['base','phase-0','phase-1','phase-2','phase-3'].map(function(part){
       return '<span class="dmx-chats-' + (part === 'base' ? 'base' : 'phase') + '"><svg viewBox="126 242 1192 320" focusable="false">'
@@ -1463,8 +1463,8 @@
   var inboxTitleSettle = 0, inboxTitlePulse = 0, inboxTitleEpoch = 0, inboxTitleScrollUntil = 0, inboxTitleSuspended = false;
   var inboxTitleMotion = matchMedia("(prefers-reduced-motion: reduce)");
   var inboxTitleInstalled = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-  var inboxTitleDurations = [3400,3800,3200,3600], inboxTitleOffsets = [500,1650,2400,3550];
-  var inboxTitleFrames = [[0,.015],[.13,.035],[.34,1],[.48,1],[.71,.42],[.91,.06],[1,.015]];
+  var inboxTitleDuration = 4400, inboxTitleOffsets = [680,0,3720,3040];
+  var inboxTitleFrames = [[0,0],[.06,.025],[.21,1],[.28,.83],[.42,.14],[.53,0],[1,0]];
   function stopInboxTitlePulse() {
     clearTimeout(inboxTitlePulse);
     inboxTitlePulse = 0;
@@ -1479,7 +1479,7 @@
     var layer = title.firstElementChild;
     for (var i = 0; i < 4; i++) {
       layer = layer.nextElementSibling;
-      var progress = ((elapsed + inboxTitleOffsets[i]) % inboxTitleDurations[i]) / inboxTitleDurations[i];
+      var progress = ((elapsed + inboxTitleOffsets[i]) % inboxTitleDuration) / inboxTitleDuration;
       var frame = 1;
       while (progress > inboxTitleFrames[frame][0]) frame++;
       var a = inboxTitleFrames[frame-1], b = inboxTitleFrames[frame];
