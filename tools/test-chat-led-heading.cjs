@@ -43,7 +43,7 @@ async function run(browser,base,theme,reduced,width){
         newAfter:el.closest('.dmx-inbox-h').querySelector('.dmx-new').getBoundingClientRect().left>el.getBoundingClientRect().right};
     });
     assert.ok(header.groups===5,'the Chats heading renders the static dot base plus four overlapping highlights');
-    assert.ok(header.width>=96 && header.height===52 && header.newAfter,JSON.stringify(header));
+    assert.ok(Math.abs(header.width-(width===320?142:158))<=.5 && header.height===52 && header.newAfter,JSON.stringify(header));
     assert.equal(header.artHidden,'true');
     assert.equal(header.artPointer,'none');
     const halo=await page.locator('.dmx-chats-base').evaluate(el=>{const s=getComputedStyle(el,'::before');return {background:s.backgroundImage,opacity:+s.opacity};});
@@ -59,7 +59,7 @@ async function run(browser,base,theme,reduced,width){
     assert.ok(await phase.evaluate(el=>el.querySelector('use').getBBox().width>100),'the external SVG paints real dot geometry');
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-visible'));
     const read=()=>phase.evaluate(el=>{const s=getComputedStyle(el);return {fill:getComputedStyle(el.querySelector('use')).fill,motion:s.animationName,state:s.animationPlayState,opacity:+s.opacity};});
-    if(reduced!=='reduce')assert.deepEqual(await page.locator('.dmx-chats-phase').evaluateAll(els=>els.map(el=>parseFloat(getComputedStyle(el).animationDelay))),[-.4,-3.4,-2.7,-5]);
+    if(reduced!=='reduce')assert.deepEqual(await page.locator('.dmx-chats-phase').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return [parseFloat(s.animationDelay),parseFloat(s.animationDuration)];})),[[-1.15,4.8],[-2.65,5.4],[-.55,4.4],[-3.8,5]]);
     if(reduced!=='reduce')await page.waitForFunction(()=>{
       const phase=document.querySelector('.dmx-chats-phase');
       return getComputedStyle(phase).animationPlayState==='running' && phase.getAnimations()[0]?.currentTime>30;
