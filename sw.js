@@ -4,7 +4,7 @@
 // Cache-first for static assets, local launch for the current release, network-first for other pages.
 
 /* P-H1: CACHE derives from a single version constant matching the sw.js ?v= in index.html */
-var SW_VERSION = 1405
+var SW_VERSION = 1406
 var CACHE = "mp-shell-v" + SW_VERSION;
 // Emoji images (/emoji/<set>/<key>.svg, Twemoji, see js/emoji.js) live in
 // their own cache: filled on first use (never precached: ~4,000 files), kept
@@ -24,7 +24,7 @@ var SHELL = [
   "/js/emoji.js?v=2",
   "/js/boot-head.js?v=4",
   "/js/beacon.js?v=1",
-  "/js/app.js?v=47",
+  "/js/app.js?v=48",
   "/js/pull-refresh.js?v=17",
   "/js/feed.js?v=121",
   "/js/dock.js?v=72",
@@ -45,7 +45,7 @@ var SHELL = [
   "/css/chat-pocket.css?v=22",
   "/css/chat-keyboard-scroll.css?v=14",
   "/emoji/misere/v61/catalog.json?v=88",
-  "/js/dms.js?v=146",
+  "/js/dms.js?v=147",
   "/js/grim-dm.js?v=24",
   "/css/grim-dm.css?v=14",
   "/js/chat-globe-wire.js?v=4",
@@ -54,7 +54,7 @@ var SHELL = [
   "/js/sphere-orb.js?v=9",
   "/js/misery-fm.js?v=45",
   "/js/dashboard-v2.js?v=87",
-  "/js/forum3.js?v=1213",
+  "/js/forum3.js?v=1214",
   "/js/ui-glass.js?v=11",
   "/js/ui-icon-fx.js?v=5",
   "/js/ph-icons.js?v=14",
@@ -318,11 +318,31 @@ function mpNotifBody(n) {
   if (n.text) return n.text;
   return "You have a new notification";
 }
+function mpSafeNotificationUrl(raw) {
+  try {
+    if (typeof raw !== "string" || /[\\\x00-\x1f\x7f]/.test(raw) || !/^(?:\/(?!\/)|https:\/\/)/i.test(raw)) return null;
+    var target = new URL(raw, self.location.origin);
+    if (target.origin !== self.location.origin || target.pathname.startsWith("//")) return null;
+    var dm = target.searchParams.get("dm");
+    if (target.searchParams.has("dm")) {
+      if (!/^[a-z0-9-]{6,40}$/.test(dm || "")) return null;
+      return "/?dm=" + encodeURIComponent(dm) + "#journal";
+    }
+    return target.pathname + target.search + target.hash;
+  } catch (_) { return null; }
+}
 function mpNotifUrl(n) {
   if (!n) return "/";
-  if (n.url && n.url.charAt(0) === "/" && n.url.charAt(1) !== "/") return n.url;
-  if ((n.type === "mention" || n.type === "reply" || n.type === "milestone" || n.type === "like" || n.type === "repost" || n.type === "quote" || n.type === "reaction") && n.threadId) return "/#globe/" + n.threadId;
-  return "/#journal";
+  var dm = n.dmThreadId || n.data?.dmThreadId;
+  if ((n.type === "dm" || !!n.data?.dmThreadId) && /^[a-z0-9-]{6,40}$/.test(dm || "")) return "/?dm=" + encodeURIComponent(dm) + "#journal";
+  var explicit = mpSafeNotificationUrl(n.url || n.navigate || n.notification?.navigate);
+  if (explicit) return explicit;
+  if ((n.type === "mention" || n.type === "reply" || n.type === "milestone" || n.type === "like" || n.type === "repost" || n.type === "quote" || n.type === "reaction") && /^[a-z0-9-]{1,80}$/i.test(n.threadId || "")) return "/#globe/" + n.threadId;
+  return n.type || n.body || n.notification?.body ? "/#journal" : "/";
+}
+function mpNotificationData(n) {
+  var url = mpNotifUrl(n), target = new URL(url, self.location.origin);
+  return {url: url, dmThreadId: target.searchParams.get("dm") || null, ts: Number.isSafeInteger(n?.ts) ? n.ts : null};
 }
 function mpUsefulPayload(data) {
   if (!data || typeof data !== "object") return false;
@@ -339,6 +359,9 @@ function mpUsefulPayload(data) {
 var shownPushIds = new Set();
 async function mpDisplayAlert(title, options) {
   options.data.globeChat = / - (?:🌍 )?Chat$| - Whisper$/.test(title) && !/[?&]dm=/.test(options.data.url);
+  // New WebKit can navigate natively even when notificationclick is lost.
+  // Older browsers ignore this option and use our notificationclick handler.
+  options.navigate = new URL(options.data.url, self.location.origin).href;
   await self.registration.showNotification(title, options);
   try {
     const pages = await clients.matchAll({type:"window", includeUncontrolled:true});
@@ -366,7 +389,7 @@ async function mpShowFromLatest(d) {
     body: body,
     icon: "/img/icon-192.png",
     badge: "/img/icon-192.png",
-    data: { url: (d && (d.url || mpNotifUrl(d))) || "/" },
+    data: mpNotificationData(d),
     tag: "mp-" + (nid || ("t" + Date.now()))
   };
   // iOS ignores the subtitle option for web push and always shows
@@ -408,6 +431,15 @@ self.addEventListener("push", function (e) {
   if (e.data) {
     try { data = e.data.json(); } catch (_) { data = null; }
   }
+  if (e.notification) {
+    // Mutable Declarative Web Push supplies a proposed Notification rather
+    // than raw JSON on WebKit. Preserve its target and dismissal metadata.
+    var proposed = e.notification, nd = proposed.data;
+    if (!nd || !/^[a-z0-9-]{6,40}$/.test(nd.dmThreadId || "")) return;
+    data = {type: "dm", dmThreadId: nd.dmThreadId, ts: nd.ts, url: nd.url,
+      body: proposed.body, title: proposed.title, tag: proposed.tag};
+    if (!mpUsefulPayload(data)) return;
+  }
   if (!mpUsefulPayload(data)) {
     e.waitUntil(mpFetchLatestAndShow());
     return;
@@ -422,7 +454,7 @@ self.addEventListener("push", function (e) {
     body: String(data.body || (data.notification && data.notification.body) || "").replace(/https:\/\/static\d?\.klipy\.com\/[^\s]+/g, "GIF"),
     icon: "/img/icon-192.png",
     badge: "/img/icon-192.png",
-    data: { url: data.url || (data.notification && data.notification.navigate) || "/" },
+    data: mpNotificationData(data),
     tag: data.tag || (data.notification && data.notification.tag) || "mp"
   };
   // Same title rule as the bare path: sender first, never a blank "Misery" title
@@ -432,14 +464,9 @@ self.addEventListener("push", function (e) {
 });
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
-  var url = (e.notification.data && e.notification.data.url) || "/";
-  // The declarative payload uses absolute links. Keep navigation on this site.
-  try {
-    if (typeof url !== "string" || /[\\\x00-\x1f\x7f]/.test(url) || !/^(?:\/(?!\/)|https:\/\/)/i.test(url)) throw new Error();
-    var target = new URL(url, self.location.origin);
-    url = target.origin === self.location.origin && !target.pathname.startsWith("//")
-      ? target.pathname + target.search + target.hash : "/";
-  } catch (_) { url = "/"; }
+  var data = e.notification.data || {};
+  var url = mpSafeNotificationUrl(data.url || data.navigate) ||
+    (data.dmThreadId ? mpNotifUrl({type:"dm", dmThreadId:data.dmThreadId}) : "/");
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(async function (list) {
     for (var i = 0; i < list.length; i++) {
       try {

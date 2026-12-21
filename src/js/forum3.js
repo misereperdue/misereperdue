@@ -494,13 +494,19 @@
     });
     T = o;
   }
+  function visibleNotices(list) {
+    return (Array.isArray(list) ? list : []).filter(function(n) {
+      return n.type !== "dm" || !n.dmThreadId || !n.ts ||
+        !(window.MPDM?.notificationReadThrough?.(n.dmThreadId) >= n.ts);
+    });
+  }
   var bellEpoch=0;
   function q(force) {
     var token=g();if(!token){bellEpoch++;paintUnread(0);return;}
     if(T>=0)paintUnread(T); // Headers can be rebuilt during the fetch throttle.
     var now=Date.now();if(!force&&now-M<30000&&T>=0)return;
     M=now;var version=++bellEpoch;
-    return y('/api/notifications').then(function(res){if(version===bellEpoch&&g()===token&&res&&res.ok)paintUnread(res.unread);}).catch(function(){});
+    return y('/api/notifications').then(function(res){if(version===bellEpoch&&g()===token&&res&&res.ok)paintUnread(Array.isArray(res.notifications) ? visibleNotices(res.notifications).filter(function(n){return !n.read && !n.historical;}).length : res.unread);}).catch(function(){});
   }
   var markingNotifications=null;
   function markNotificationsSeen(){
@@ -518,6 +524,11 @@
     return job.promise;
   }
   document.addEventListener('mp-auth',function(){bellEpoch++;M=0;paintUnread(0);T=-1;setTimeout(function(){q(true);},0);});
+  var dmNoticeRefresh=0;
+  document.addEventListener('mp-dm-read-confirmed',function(){
+    if(T<=0 || dmNoticeRefresh)return;
+    dmNoticeRefresh=setTimeout(function(){dmNoticeRefresh=0;q(true);},240);
+  });
   window.addEventListener('focus',function(){q(false);});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)q(false);});
   setTimeout(function(){q(false);},0);
@@ -669,7 +680,7 @@
         sheet.body.classList.remove("is-status");
         sheet.body.removeAttribute("style");
         sheet.body.replaceChildren();
-        var list = (res && res.ok && res.notifications) || [];
+        var list = visibleNotices(res && res.ok && res.notifications);
         if (!list.length) {
           sheet.body.appendChild(ntfEmpty());
         } else {

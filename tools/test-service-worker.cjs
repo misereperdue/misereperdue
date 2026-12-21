@@ -68,3 +68,24 @@ test('failed or empty alerts can be redelivered',async()=>{
   for(const id of ['a','b'])await b.worker.mpShowFromLatest({id,body:'retry'});
   assert.equal(b.shown.length,2);
 });
+test('structured DM pushes get an exact lane and usable route, including without a hash',async()=>{
+  const b=browser();
+  await b.fire('push',{data:{json:()=>({type:'dm',dmThreadId:'lane-111',body:'first',ts:123})}});
+  await b.fire('push',{data:{json:()=>({notification:{navigate:'https://misereperdue.com/?dm=lane-222',body:'second'}})}});
+  assert.equal(b.shown[0].data.dmThreadId,'lane-111');
+  assert.equal(b.shown[0].data.ts,123);
+  assert.equal(b.shown[0].data.url,'/?dm=lane-111#journal');
+  assert.equal(b.shown[1].data.url,'/?dm=lane-222#journal');
+  await b.click(b.shown[1].data.url);
+  assert.deepEqual(b.opened,['/?dm=lane-222#journal']);
+});
+test('mutable WebKit push preserves proposed DM route and dismissal data rather than fetching a generic alert',async()=>{
+  const b=browser();b.worker.fetch=async()=>{throw Error('must not fetch latest');};
+  const url='/?dm=thread-888#journal', data={url,dmThreadId:'thread-888',ts:42};
+  await b.fire('push',{notification:{title:'Alice',body:'New message',tag:'mp-888',data}});
+  assert.equal(b.shown.length,1);
+  assert.equal(b.shown[0].data.dmThreadId,'thread-888');
+  assert.equal(b.shown[0].data.ts,42);
+  assert.equal(b.shown[0].navigate,'https://misereperdue.com'+url);
+  assert.equal(b.shown[0].tag,'mp-888');
+});
