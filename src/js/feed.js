@@ -1852,6 +1852,7 @@
       b.addEventListener("click", function () {
         if (S.feed === d[0]) { window.scrollTo({ top: 0, behavior: RM.matches ? "auto" : "smooth" }); return; }
         feedState(curKey()).y = window.scrollY;
+        if (S.feed === "all") rememberForYouTab();
         S.feed = d[0]; S.tag = ""; S.brand = "";
         try { history.replaceState(null, "", d[0] === "all" ? "#globe" : "#globe/" + d[0]); } catch (e) {}
         haptic(6);
@@ -1873,7 +1874,26 @@
   }
   /* Keep the connected glass/tab strip while replacing feed content. An interrupted
      slide then naturally continues from its displayed position, never from a rebuilt pill. */
-  var mainFeedShell = null;
+  var mainFeedShell = null, forYouTabCards = null;
+  function rememberForYouTab() {
+    var state = F.all;
+    forYouTabCards = null;
+    if (!state?.loaded || state.error || !list?.isConnected ||
+        S.authKey !== meKey() || S.pendingShown !== authPending()) return;
+    // Retain one bounded lane for the media-heavy primary feed only.
+    var cards = new Map(), rows = list.children;
+    for (var i = 0; i < rows.length && cards.size < 60; i++) {
+      var node = rows[i], old = cardData.get(node);
+      if (old && !node.querySelector(".fd-inline")) cards.set(old.post, node);
+    }
+    if (cards.size) forYouTabCards = { state: state, account: S.authKey, pending: S.pendingShown, cards: cards };
+  }
+  function takeForYouTabCards() {
+    var saved = forYouTabCards;
+    forYouTabCards = null;
+    return saved && saved.state === F.all && saved.account === meKey() &&
+      saved.pending === authPending() ? saved.cards : null;
+  }
   function closeFeedDirectory() {
     if (mainFeedShell) mainFeedShell.nav._closeDirectory();
   }
@@ -1953,7 +1973,7 @@
     sentinel = el("div", "fd-sentinel"); wrap.appendChild(sentinel);
     if (S.feed === "all") { paintTrend(); loadTrend(); }
     if(S.feed==="following"&&fromTab)delete F.following;
-    var st = feedState(curKey());
+    var st = feedState(curKey()), tabCards = fromTab && S.feed === "all" ? takeForYouTabCards() : null;
     if(S.feed==="following"&&!meKey()){list.textContent="Sign in to see people you follow.";return;}
     if (S.feed === "saved" && !meKey()) {
       st.posts = []; st.done = true;
@@ -1966,7 +1986,7 @@
     if (st.posts.length) {
       var rows = document.createDocumentFragment();
       st.posts.forEach(function (p) {
-        var node = returningCards?.get(p), old = node && cardData.get(node);
+        var node = returningCards?.get(p) || tabCards?.get(p), old = node && cardData.get(node);
         if (!old || old.data !== JSON.stringify(p)) node = card(p);
         else {
           nearPosts?.observe(node);
@@ -2550,7 +2570,7 @@
      If Globe isn't on screen it re-renders the next time it shows (bug #460: signed in, still saw "Sign in"). */
   document.addEventListener("mp-auth", function () {
     if (S.authKey === meKey() && !S.pendingShown) return;
-    parkedFeed = null; people = {}; F = {}; S.trendAt = 0; S.post = null; replyForm = null;
+    parkedFeed = null; forYouTabCards = null; people = {}; F = {}; S.trendAt = 0; S.post = null; replyForm = null;
     closeFeedDirectory();
     if (root && document.getElementById("forum").classList.contains("on")) showFromHash();
     else S.stale = true;

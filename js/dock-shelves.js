@@ -87,14 +87,16 @@
     }
     html.mp-bnav:has(#mp-dock.shelves.is-profile-leaving) #mpd-scrim { opacity:0; transition-duration:420ms }
     html.mp-bnav #mp-dock.shelves:not(.is-profile-bar),html.mp-bnav #forum .gl-nav {
-      transition:translate 380ms cubic-bezier(.22,.67,.25,1),opacity 340ms cubic-bezier(.24,.55,.28,1),transform 128ms ease;
+      /* A short fade/slide avoids sweeping the complete dock through the safe area. */
+      transition:translate 330ms cubic-bezier(.24,.7,.26,1),opacity 305ms cubic-bezier(.2,.55,.3,1),transform 128ms ease;
     }
     html.mp-bnav.shelf-reading #forum.on .gl-nav:not(.searching),
     html.mp-bnav.shelf-reading #mp-dock.shelves:not(.is-profile-bar):not(.mpd-away) {
-      opacity:0; translate:0 calc(100% + env(safe-area-inset-bottom,0px) + 18px);
+      opacity:0; translate:0 20px;
+      transition-duration:240ms,220ms,128ms;
     }
     html.mp-bnav.shelf-reading #forum.on .gl-nav:not(.searching) {
-      translate:0 calc(-100% - env(safe-area-inset-top,0px) - var(--island-gap,0px) - 28px);
+      translate:0 -20px;
     }
     html.shelf-reading #forum.on .gl-nav:not(.searching),
     html.shelf-reading #forum.on .gl-nav:not(.searching) *,
@@ -173,28 +175,41 @@
 
     // Follow the page, not scroll events in overlays, folders or message lists.
     const root = document.documentElement;
-    let lastY = Math.max(0,window.scrollY), travel = 0, tucked = false, frame = 0;
-    function reveal() {
-      lastY = Math.max(0,window.scrollY);
+    let lastY = Math.max(0,window.scrollY), travel = 0, tucked = false, frame = 0, holdOpenUntil = 0;
+    function seatOpen(y) {
+      lastY = y;
       travel = 0;
-      if (tucked) root.classList.remove('shelf-reading');
+      if (tucked) {
+        root.classList.remove('shelf-reading');
+        // Allow the upward reveal to finish before a small elastic rebound
+        // can change directions and hide the shelf again.
+        holdOpenUntil = performance.now() + 175;
+      }
       tucked = false;
     }
+    function reveal() { seatOpen(Math.max(0,window.scrollY)); }
     function trackPage() {
       frame = 0;
       const page = document.scrollingElement || root;
       const limit = Math.max(0,page.scrollHeight - page.clientHeight);
-      const y = Math.max(0,Math.min(window.scrollY,limit));
-      const delta = y - lastY;
-      lastY = y;
+      const raw = window.scrollY, y = Math.max(0,Math.min(raw,limit));
       if (y <= 4 || limit < 40 || dock.matches('.is-profile-bar,.mpd-away') ||
           root.matches('.mp-kb,.nv-menu-open') || document.querySelector('#forum.on .gl-nav.searching') ||
-          window.visualViewport?.scale > 1) return reveal();
-      if (!delta) return;
+          window.visualViewport?.scale > 1) return seatOpen(y);
+      // Safari can report offsets beyond the page during rubber-banding.
+      // They are not gestures: discard them instead of reversing the dock.
+      if(raw < 0 || raw > limit + 1){
+        lastY = y;
+        travel = 0;
+        return;
+      }
+      const delta = y - lastY;
+      lastY = y;
+      if (Math.abs(delta)<.5) return;
       if (delta * travel < 0) travel = 0;
       travel += delta;
-      if (tucked && travel <= -8) return reveal();
-      if (!tucked && y > 36 && travel >= 18) {
+      if (tucked && travel <= -14) return seatOpen(y);
+      if (!tucked && y > 46 && travel >= 24 && performance.now() >= holdOpenUntil) {
         root.classList.add('shelf-reading');
         tucked = true;
         travel = 0;
