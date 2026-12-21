@@ -30,7 +30,7 @@ async function run(browser,base,theme,reduced,width){
       class Socket{constructor(){this.readyState=1;}send(){}close(){}addEventListener(){}}
       Socket.OPEN=1;window.WebSocket=Socket;
     },theme);
-    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v1.svg'),{timeout:6000}).catch(()=>null);
+    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v2.svg'),{timeout:6000}).catch(()=>null);
     await page.goto(base+'/#chat',{waitUntil:'domcontentloaded'});
     const h=page.getByRole('heading',{name:'Chats',exact:true});
     await h.waitFor({timeout:12000});
@@ -46,7 +46,10 @@ async function run(browser,base,theme,reduced,width){
     assert.ok(header.width>=96 && header.height===52 && header.newAfter,JSON.stringify(header));
     assert.equal(header.artHidden,'true');
     assert.equal(header.artPointer,'none');
-    assert.ok((await art)?.ok(),'wordmark SVG loads from this origin');
+    const response=await art;
+    assert.ok(response?.ok(),'wordmark SVG loads from this origin');
+    const dots=(await response.text()).match(/<circle\b/g)||[];
+    assert.equal(dots.length,172,'the Chats heading uses the sparse, larger-dot artwork');
     const phase=page.locator('.dmx-chats-phase').first();
     assert.ok(await phase.evaluate(el=>el.querySelector('use').getBBox().width>100),'the external SVG paints real dot geometry');
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-visible'));
@@ -84,7 +87,7 @@ async function run(browser,base,theme,reduced,width){
     await page.locator('#chat.dmx-thread').waitFor();
     assert.equal(await h.isVisible(),false);
     assert.deepEqual(errors,[]);
-    await page.route('**/img/chats-led-v1.svg',route=>route.abort(),{times:2});
+    await page.route('**/img/chats-led-v2.svg',route=>route.abort(),{times:2});
     await page.reload({waitUntil:'domcontentloaded'});
     await h.waitFor();
     assert.ok(await h.locator('.dmx-chats-label').evaluate(el=>el.getBoundingClientRect().width>30),'failed art has a visible Chats fallback');
