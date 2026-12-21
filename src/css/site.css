@@ -13935,23 +13935,26 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox-h{height:52px;justify-content:space-between;padding:0 4px}
 .dmx-inbox-h h2{margin:0;font:700 28px/1.1 var(--font);letter-spacing:-.04em;color:var(--ink)}
 .dmx-inbox-title{display:flex;align-items:center;gap:var(--s-2);min-width:0}
-/* The exact approved dot artwork; only three opacity layers animate. */
+/* Ice bloom and white/dark glass beads are static geometry; only small overlapping glow pockets breathe. */
 .dmx-inbox-title h2{position:relative;display:grid;place-items:center start;width:112px;height:31px;color:#0a1230}
 [data-theme="dark"] .dmx-inbox-title h2{color:#fff}
 .dmx-chats-art-ready .dmx-chats-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .dmx-inbox-title .dmx-chats-wordmark{position:relative;display:none;width:112px;aspect-ratio:1192/320;pointer-events:none}
 .dmx-chats-base,.dmx-chats-phase{position:absolute;inset:0;display:block}
 .dmx-chats-base svg,.dmx-chats-phase svg{display:block;width:100%;height:100%;fill:currentColor;stroke:none}
+.dmx-chats-halo{opacity:.26}
+[data-theme="dark"] .dmx-chats-halo{opacity:.91}
 .dmx-chats-phase{opacity:0}
 .dmx-inbox-title .dmx-chats-wordmark[data-art-ready]{display:block}
 @media(prefers-reduced-motion:no-preference){
-  .dmx-chats-base{opacity:.78}
-  .dmx-chats-wordmark .dmx-chats-phase{animation:dmxChLobbyPulse 6.4s ease-in-out -2.85s infinite paused}
-  .dmx-chats-wordmark .dmx-chats-phase:nth-child(3){animation-delay:-1.9s}
-  .dmx-chats-wordmark .dmx-chats-phase:nth-child(4){animation-delay:-.95s}
-  .dmx-chats-wordmark .dmx-chats-phase:nth-child(5){animation-delay:0s}
+  .dmx-chats-base{opacity:.82}
+  [data-theme="dark"] .dmx-chats-base{opacity:.74}
+  .dmx-chats-wordmark .dmx-chats-phase{animation:dmxChLobbyPulse 6.8s ease-in-out -.4s infinite paused}
+  .dmx-chats-wordmark .dmx-chats-phase:nth-child(3){animation-delay:-3.4s;animation-duration:7.7s}
+  .dmx-chats-wordmark .dmx-chats-phase:nth-child(4){animation-delay:-2.7s;animation-duration:6.2s}
+  .dmx-chats-wordmark .dmx-chats-phase:nth-child(5){animation-delay:-5s;animation-duration:7.1s}
   html:not(.mp-ios-scroll) #journal.on .dmx-chats-wordmark[data-visible] .dmx-chats-phase{animation-play-state:running}
-  @keyframes dmxChLobbyPulse{0%,100%{opacity:0}19%{opacity:.94}32%{opacity:.84}59%{opacity:0}}
+  @keyframes dmxChLobbyPulse{0%,100%{opacity:.1}20%{opacity:.4}43%{opacity:1}68%{opacity:.42}87%{opacity:.2}}
 }
 @media(forced-colors:active){
   .dmx-chats-art-ready .dmx-chats-label{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
