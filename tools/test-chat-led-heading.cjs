@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),http=require('node:http'),fs=require(
 const {webkit,chromium,devices}=require('playwright');
 const engine=process.env.MP_ENGINE||'webkit';
 const app=path.join(__dirname,'..');
-const ct={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.json':'application/json'};
+const ct={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json'};
 const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'*'};
 const me={username:'launch_demo',numId:91,member:true};
 const member={username:'demo_friend',numId:92};
@@ -36,81 +36,86 @@ async function run(browser,base,theme,reduced,width,standalone=true){
         };
       }
     },{theme,standalone});
-    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v7.svg'),{timeout:12000}).catch(()=>null);
+    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-sweep-v12-'+theme+'.webp'),{timeout:12000}).catch(()=>null);
     await page.goto(base+'/#chat',{waitUntil:'domcontentloaded'});
     const h=page.getByRole('heading',{name:'Chats',exact:true});
     await h.waitFor({timeout:12000});
+    const canvas=h.locator('.dmx-chats-wordmark');
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-art-ready'),null,{timeout:12000});
     const header=await h.evaluate(el=>{
-      const art=el.querySelector('.dmx-chats-wordmark');
-      return {groups:art?.querySelectorAll('use').length||0, width:art?.getBoundingClientRect().width||0,
+      const art=el.querySelector('canvas');
+      return {nodes:el.querySelectorAll('canvas,svg').length,width:art?.getBoundingClientRect().width||0,
         height:el.closest('.dmx-inbox-h').getBoundingClientRect().height, artHidden:art?.getAttribute('aria-hidden'),
         artPointer:art&&getComputedStyle(art).pointerEvents,
         newAfter:el.closest('.dmx-inbox-h').querySelector('.dmx-new').getBoundingClientRect().left>el.getBoundingClientRect().right};
     });
-    assert.ok(header.groups===5,'the Chats heading renders the static dot base plus four overlapping highlights');
-    assert.ok(Math.abs(header.width-112)<=.5 && header.height===52 && header.newAfter,JSON.stringify(header));
+    assert.ok(header.nodes===1 && Math.abs(header.width-112)<=.5 && header.height===52 && header.newAfter,JSON.stringify(header));
     assert.equal(header.artHidden,'true');
     assert.equal(header.artPointer,'none');
-    const halo=await page.locator('.dmx-chats-base').evaluate(el=>{const s=getComputedStyle(el,'::before');return {background:s.backgroundImage,opacity:+s.opacity};});
-    assert.match(halo.background,/radial-gradient/,'the bounded optical bloom renders from the HTML layer');
-    assert.equal(halo.opacity,theme==='dark'?.91:.23);
     const response=await art;
-    assert.ok(response?.ok(),'wordmark SVG loads from this origin');
-    const source=await response.text();
-    assert.doesNotMatch(source, /bead-reflection/, 'the original clean bead faces remain intact');
-    const baseDots=source.match(/<g id="base">([\s\S]*?)<\/g>/)?.[1]||'';
-    const dots=baseDots.match(/<circle\b/g)||[];
-    assert.equal(dots.length,548,'the Chats heading uses the luminous bead artwork');
-    const beads=Array.from(baseDots.matchAll(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g),m=>m.slice(1).map(Number));
-    assert.ok(beads.length===548 && Math.max(...beads.map(c=>c[2]))>9.8,'individual beads are larger than the previous artwork');
-    const glyphs=new Map(beads.map(([x,y,r])=>[x+','+y,r]));
-    const bands=Array.from(source.matchAll(/<g id="phase-\d">([\s\S]*?)<\/g>/g),g=>
-      Array.from(g[1].matchAll(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g),m=>m.slice(1).map(Number)));
-    assert.equal(bands.length,4);
-    let peak=new Map();
-    for (const band of bands) for(const [x,y,r] of band) {
-      const key=x+','+y, start=glyphs.get(key);
-      assert.ok(start && r>=start && r<=start*1.146+.01,'growing beads keep their center and stay capped');
-      peak.set(key,Math.max(peak.get(key)||0,r));
-    }
-    const centers=bands.map(b=>b.reduce((s,[x])=>s+x,0)/b.length);
-    assert.ok(centers.slice(1).every((x,i)=>x-centers[i]>200),'the highlights are ordered from left to right');
-    assert.ok(beads.filter(([x,y,r])=>(peak.get(x+','+y)||0)>r*1.04).length>380,'most dots grow optically with the light');
-    let peakGap=Infinity;
-    for(let i=0;i<beads.length;i++)for(let j=0;j<i;j++){const a=beads[i],b=beads[j];peakGap=Math.min(peakGap,Math.hypot(a[0]-b[0],a[1]-b[1])-(peak.get(a[0]+','+a[1])||a[2])-(peak.get(b[0]+','+b[1])||b[2]));}
-    assert.ok(peakGap>1,'bright beads remain separate');
-    let gap=Infinity;
-    for(let i=0;i<beads.length;i++)for(let j=0;j<i;j++){const a=beads[i],b=beads[j];gap=Math.min(gap,Math.hypot(a[0]-b[0],a[1]-b[1])-a[2]-b[2]);}
-    assert.ok(gap>1.5,'bead boundaries stay separate at the title’s original scale');
-    const phase=page.locator('.dmx-chats-phase').first();
-    assert.ok(await phase.evaluate(el=>el.querySelector('use').getBBox().width>100),'the external SVG paints real dot geometry');
+    assert.ok(response?.ok() && response.headers()['content-type']==='image/webp','theme sprite loads from this origin');
+    assert.ok((await response.body()).length<160000,'no large animated asset');
+    const stats=await canvas.evaluate(async (el,theme)=>{
+      const img=new Image();
+      img.src='/img/chats-sweep-v12-'+theme+'.webp';
+      await img.decode();
+      const sample=document.createElement('canvas');
+      sample.width=336;sample.height=90;
+      const g=sample.getContext('2d',{willReadFrequently:true});
+      const read=i=>{
+        g.clearRect(0,0,336,90);
+        g.drawImage(img,(i%8)*336,Math.floor(i/8)*90,336,90,0,0,336,90);
+        return g.getImageData(0,0,336,90).data;
+      };
+      const corners=data=>[data[3],data[(336-1)*4+3],data[(336*89)*4+3],data[data.length-1]];
+      const base=read(0);
+      const cleanCorners=corners(base).concat(...[23,37,51,65].map(i=>corners(read(i)))).every(a=>a===0);
+      const centers=[[39,9],[45,69],[95,39],[134,63],[184,27],[207,63],[245,27],[250,63],[281,45],[315,63]];
+      const solid=centers.filter(([x,y])=>base[(y*336+x)*4+3]>130).length;
+      let sum=0,b=0;
+      for(let i=0;i<base.length;i+=4)if(base[i+3]>=150){sum+=base[i];b++;}
+      const phases=[23,37,51,65].map(frame=>{
+        const peak=read(frame);
+        let centroid=0, total=0;
+        for(let i=0;i<peak.length;i+=4){
+          const gain=Math.max(0,peak[i+3]-base[i+3]);
+          total+=gain;
+          centroid+=gain*Math.floor(i/(4*336));
+        }
+        const center=centroid/total;
+        let busy=0, resting=0;
+        for(let i=0;i<peak.length;i+=4){
+          if(Math.abs(Math.floor(i/(4*336))-center)>12)continue;
+          if(peak[i+3]>155)busy++;
+          if(base[i+3]>155)resting++;
+        }
+        return {center,ratio:busy/resting};
+      });
+      return {ink:sum/b,phases,cleanCorners,solid};
+    },theme);
+    assert.ok(theme==='dark'?stats.ink>200:stats.ink<60,'resting bead bodies use clean theme ink');
+    assert.ok(stats.cleanCorners,'the transparent strip background is zero-alpha, not a tinted rectangle');
+    assert.equal(stats.solid,10,'bead centers stay solid at rest');
+    assert.ok(stats.phases.slice(1).every((p,i)=>stats.phases[i].center-p.center>10),'the actual glow moves bottom to top '+JSON.stringify(stats));
+    assert.ok(stats.phases.every(p=>p.ratio>=1.15),JSON.stringify(stats)+' peak must occupy more area');
+    const read=()=>canvas.evaluate(el=>el.toDataURL());
+    const varying=initial=>page.waitForFunction(prev=>document.querySelector('.dmx-chats-wordmark').toDataURL()!==prev,initial,{timeout:7000});
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-visible'));
-    const read=()=>phase.evaluate(el=>{const s=getComputedStyle(el);return {fill:getComputedStyle(el.querySelector('use')).fill,motion:s.animationName,state:s.animationPlayState,opacity:+s.opacity};});
-    if(reduced!=='reduce' && !standalone)assert.deepEqual(await page.locator('.dmx-chats-phase').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return [parseFloat(s.animationDelay),parseFloat(s.animationDuration)];})),[[-.68,4.4],[0,4.4],[-3.72,4.4],[-3.04,4.4]]);
     if (standalone && reduced!=='reduce') await page.evaluate(()=>document.documentElement.classList.add('mp-ios-scroll'));
-    if(reduced!=='reduce')await page.waitForFunction(standalone=>{
-      const phase=document.querySelector('.dmx-chats-phase');
-      if (standalone) return phase.parentElement.hasAttribute('data-direct-pulse') && !!phase.style.opacity;
-      return getComputedStyle(phase).animationPlayState==='running' && phase.getAnimations()[0]?.currentTime>30;
-    },standalone,{timeout:14000});
-    const one=await read();
-    assert.equal(one.fill,theme==='dark'?'rgb(255, 255, 255)':'rgb(10, 18, 48)');
-    if(reduced==='reduce'){await page.waitForTimeout(500);assert.equal(one.motion,'none');assert.equal((await read()).opacity,0);assert.equal(await page.locator('.dmx-chats-base').evaluate(el=>+getComputedStyle(el).opacity),1);}
-    else {
-      if(standalone) assert.equal(one.motion,'none');
-      else assert.equal(one.state,'running');
-      await page.waitForFunction(initial=>Math.abs(+getComputedStyle(document.querySelector('.dmx-chats-phase')).opacity-initial)>.045,one.opacity,{timeout:7000});
-    }
+    if(reduced==='reduce') {
+      const one=await read();
+      await page.waitForTimeout(350);
+      assert.equal(await read(),one,'Reduce Motion freezes the quiet frame');
+    } else await varying(await read());
     if (standalone && reduced!=='reduce') await page.evaluate(()=>document.documentElement.classList.remove('mp-ios-scroll'));
     if (process.env.MP_LED_SHOTS) {
       const crop=page.locator('.dmx-inbox-h');
+      const path=process.env.MP_LED_SHOTS+(standalone?'':'-tab')+'-'+theme+(reduced==='reduce'?'-reduced':'');
       await page.addStyleTag({content:'.dmx-inbox-h{background:var(--bg)}'});
-      await crop.screenshot({path:process.env.MP_LED_SHOTS+(standalone?'':'-tab')+'-'+theme+(reduced==='reduce'?'-reduced':'')+'.png'});
-      if (reduced!=='reduce') {
-        const before=await read();
-        await page.waitForFunction(initial=>Math.abs(+getComputedStyle(document.querySelector('.dmx-chats-phase')).opacity-initial)>.08,before.opacity,{timeout:7000});
-        await crop.screenshot({path:process.env.MP_LED_SHOTS+(standalone?'':'-tab')+'-'+theme+(reduced==='reduce'?'-reduced':'')+'-later.png'});
+      await crop.screenshot({path:path+'.png'});
+      if(reduced!=='reduce'){
+        await page.waitForTimeout(700);
+        await crop.screenshot({path:path+'-later.png'});
       }
     }
     await page.evaluate(()=>{
@@ -118,28 +123,25 @@ async function run(browser,base,theme,reduced,width,standalone=true){
       window.scrollTo(0,650);
     });
     await page.waitForFunction(()=>!document.querySelector('.dmx-chats-wordmark').hasAttribute('data-visible'));
-    if(reduced!=='reduce' && !standalone)assert.equal((await read()).state,'paused');
-    if(reduced!=='reduce' && standalone) {
-      const offscreen=await read();
-      await page.waitForTimeout(250);
-      assert.equal((await read()).opacity,offscreen.opacity,'offscreen direct paint stops');
-    }
+    const offscreen=await read();
+    await page.waitForTimeout(250);
+    assert.equal(await read(),offscreen,'offscreen canvas paint stops');
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark').hasAttribute('data-visible'));
-    if (standalone && reduced!=='reduce') {
+    if (reduced!=='reduce') {
       await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
       await page.waitForFunction(()=>!document.querySelector('.dmx-chats-wordmark').hasAttribute('data-visible'));
       const hidden=await read();
       await page.waitForTimeout(200);
-      assert.equal((await read()).opacity,hidden.opacity,'backgrounded direct paint stops');
+      assert.equal(await read(),hidden,'backgrounded canvas paint stops');
       await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
-      await page.waitForFunction(el=>getComputedStyle(document.querySelector('.dmx-chats-phase')).opacity!==el,''+hidden.opacity);
+      await varying(hidden);
     }
     await page.locator('[data-open="launch-test"]').tap();
     await page.locator('#chat.dmx-thread').waitFor();
     assert.equal(await h.isVisible(),false);
     assert.deepEqual(errors,[]);
-    await page.route('**/img/chats-led-v7.svg',route=>route.abort());
+    await page.route('**/img/chats-sweep-v12-*.webp',route=>route.abort());
     await page.reload({waitUntil:'domcontentloaded'});
     await h.waitFor();
     assert.ok(await h.locator('.dmx-chats-label').evaluate(el=>el.getBoundingClientRect().width>30),'failed art has a visible Chats fallback');
