@@ -13943,45 +13943,8 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox-title h2{position:relative;display:grid;place-items:center start;width:112px;height:31px;color:#0a1230}
 [data-theme="dark"] .dmx-inbox-title h2{color:#fff}
 .dmx-chats-art-ready .dmx-chats-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.dmx-inbox-title .dmx-chats-wordmark{position:relative;display:none;width:100%;aspect-ratio:1192/320;pointer-events:none}
-.dmx-chats-base,.dmx-chats-phase{position:absolute;inset:0;display:block}
-.dmx-chats-base svg,.dmx-chats-phase svg{display:block;width:100%;height:100%;fill:currentColor;stroke:none}
-.dmx-chats-base svg{position:relative}
-.dmx-chats-base::before{
-  content:"";position:absolute;inset:0;opacity:.23;
-  background:
-    radial-gradient(ellipse 10.2% 28.7% at 7.7% 22.8%,rgba(140,198,255,.32),rgba(118,182,255,.20) 31%,rgba(72,154,255,.08) 66%,rgba(60,138,255,0)),
-    radial-gradient(ellipse 11.9% 31.9% at 10.7% 71.6%,rgba(140,198,255,.39),rgba(118,182,255,.25) 31%,rgba(72,154,255,.10) 66%,rgba(60,138,255,0)),
-    radial-gradient(ellipse 6.5% 21.3% at 19.3% 28.4%,rgba(140,198,255,.21),rgba(118,182,255,.14) 31%,rgba(72,154,255,.06) 66%,rgba(60,138,255,0)),
-    radial-gradient(ellipse 6.5% 31.5% at 30.0% 14.7%,rgba(140,198,255,.36),rgba(118,182,255,.23) 31%,rgba(72,154,255,.09) 66%,rgba(60,138,255,0)),
-    radial-gradient(ellipse 11.2% 30.7% at 41.9% 47.2%,rgba(140,198,255,.32),rgba(118,182,255,.20) 31%,rgba(72,154,255,.08) 66%,rgba(60,138,255,0)),
-    radial-gradient(ellipse 6.2% 23.7% at 32.0% 82.2%,rgba(140,198,255,.23),rgba(118,182,255,.14) 31%,rgba(72,154,255,.06) 66%,rgba(60,138,255,0)),
-    radial-gradient(ellipse 9.3% 35.2% at 54.8% 73.8%,rgba(140,198,255,.34),rgba(118,182,255,.22) 31%,rgba(72,154,255,.09) 66%,rgba(60,138,255,0)),
-    radial-gradient(ellipse 7.6% 27.0% at 61.3% 44.1%,rgba(140,198,255,.31),rgba(118,182,255,.20) 31%,rgba(72,154,255,.08) 66%,rgba(60,138,255,0)),
-    radial-gradient(ellipse 6.6% 25.0% at 62.6% 85.9%,rgba(140,198,255,.25),rgba(118,182,255,.16) 31%,rgba(72,154,255,.06) 66%,rgba(60,138,255,0)),
-    radial-gradient(ellipse 7.7% 32.8% at 71.4% 34.7%,rgba(140,198,255,.35),rgba(118,182,255,.23) 31%,rgba(72,154,255,.09) 66%,rgba(60,138,255,0)),
-    radial-gradient(ellipse 7.7% 22.9% at 77.3% 81.6%,rgba(140,198,255,.29),rgba(118,182,255,.18) 31%,rgba(72,154,255,.07) 66%,rgba(60,138,255,0)),
-    radial-gradient(ellipse 6.9% 25.8% at 86.9% 39.4%,rgba(140,198,255,.30),rgba(118,182,255,.20) 31%,rgba(72,154,255,.08) 66%,rgba(60,138,255,0)),
-    radial-gradient(ellipse 9.2% 29.9% at 93.0% 75.9%,rgba(140,198,255,.37),rgba(118,182,255,.24) 31%,rgba(72,154,255,.10) 66%,rgba(60,138,255,0)),
-    radial-gradient(ellipse 8.1% 21.3% at 85.9% 79.7%,rgba(140,198,255,.26),rgba(118,182,255,.17) 31%,rgba(72,154,255,.07) 66%,rgba(60,138,255,0));
-}
-[data-theme="dark"] .dmx-chats-base::before{opacity:.91}
-.dmx-chats-phase{opacity:0}
+.dmx-inbox-title .dmx-chats-wordmark{display:none;width:112px;height:30px;pointer-events:none}
 .dmx-inbox-title .dmx-chats-wordmark[data-art-ready]{display:block}
-@media(prefers-reduced-motion:no-preference){
-  .dmx-chats-base{opacity:.53}
-  [data-theme="dark"] .dmx-chats-base{opacity:.43}
-  /* Tint only the moving highlights; keep the filter static inside each opacity layer. */
-  .dmx-chats-phase svg{filter:drop-shadow(0 0 .9px rgba(68,118,187,.39))}
-  [data-theme="dark"] .dmx-chats-phase svg{filter:drop-shadow(0 0 1.15px rgba(149,204,255,.86))}
-  .dmx-chats-wordmark .dmx-chats-phase{animation:dmxChLobbyPulse 4.4s ease-in-out -.68s infinite paused}
-  .dmx-chats-wordmark .dmx-chats-phase:nth-child(3){animation-delay:0s}
-  .dmx-chats-wordmark .dmx-chats-phase:nth-child(4){animation-delay:-3.72s}
-  .dmx-chats-wordmark .dmx-chats-phase:nth-child(5){animation-delay:-3.04s}
-  html:not(.mp-ios-scroll) #journal.on .dmx-chats-wordmark[data-visible] .dmx-chats-phase{animation-play-state:running}
-  .dmx-chats-wordmark[data-direct-pulse] .dmx-chats-phase{animation:none}
-  @keyframes dmxChLobbyPulse{0%,53%,100%{opacity:0}6%{opacity:.025}21%{opacity:1}28%{opacity:.83}42%{opacity:.14}}
-}
 @media(forced-colors:active){
   .dmx-chats-art-ready .dmx-chats-label{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
   .dmx-inbox-title .dmx-chats-wordmark[data-art-ready]{display:none}
