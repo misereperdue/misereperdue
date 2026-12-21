@@ -13975,6 +13975,7 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
   .dmx-chats-wordmark .dmx-chats-phase:nth-child(4){animation-delay:-.55s;animation-duration:4.4s}
   .dmx-chats-wordmark .dmx-chats-phase:nth-child(5){animation-delay:-3.8s;animation-duration:5s}
   html:not(.mp-ios-scroll) #journal.on .dmx-chats-wordmark[data-visible] .dmx-chats-phase{animation-play-state:running}
+  .dmx-chats-wordmark[data-direct-pulse] .dmx-chats-phase{animation:none}
   @keyframes dmxChLobbyPulse{0%,100%{opacity:.08}21%{opacity:.19}42%{opacity:1}63%{opacity:.96}80%{opacity:.46}92%{opacity:.13}}
 }
 @media(forced-colors:active){

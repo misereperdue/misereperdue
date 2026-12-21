@@ -1458,9 +1458,87 @@
       return '<span class="dmx-chats-' + (part === 'base' ? 'base' : 'phase') + '"><svg viewBox="126 242 1192 320" focusable="false">'
         + '<use href="' + CHATS_LED_URL + '#' + part + '"></use></svg></span>';
     }).join("") + '</span>';
-  var inboxTitleObserver = null;
+
+  var inboxTitleObserver = null, inboxTitleViewObserver = null, inboxTitle = null;
+  var inboxTitleSettle = 0, inboxTitlePulse = 0, inboxTitleEpoch = 0, inboxTitleScrollUntil = 0, inboxTitleSuspended = false;
+  var inboxTitleMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  var inboxTitleInstalled = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  var inboxTitleDurations = [4800,5400,4400,5000], inboxTitleOffsets = [1150,2650,550,3800];
+  var inboxTitleFrames = [[0,.08],[.21,.19],[.42,1],[.63,.96],[.8,.46],[.92,.13],[1,.08]];
+  function stopInboxTitlePulse() {
+    clearTimeout(inboxTitlePulse);
+    inboxTitlePulse = 0;
+  }
+  function stepInboxTitlePulse() {
+    inboxTitlePulse = 0;
+    var title = inboxTitle;
+    if (inboxTitleSuspended || document.hidden || inboxTitleMotion.matches || !title?.isConnected ||
+        !title.hasAttribute("data-visible") || !title.closest("#journal.on") ||
+        performance.now() < inboxTitleScrollUntil) return;
+    var elapsed = performance.now() - inboxTitleEpoch;
+    var layer = title.firstElementChild;
+    for (var i = 0; i < 4; i++) {
+      layer = layer.nextElementSibling;
+      var progress = ((elapsed + inboxTitleOffsets[i]) % inboxTitleDurations[i]) / inboxTitleDurations[i];
+      var frame = 1;
+      while (progress > inboxTitleFrames[frame][0]) frame++;
+      var a = inboxTitleFrames[frame-1], b = inboxTitleFrames[frame];
+      var t = (progress-a[0])/(b[0]-a[0]);
+      layer.style.opacity = (a[1]+(b[1]-a[1])*t*t*(3-2*t)).toFixed(3);
+    }
+    // An installed iOS web app can retain a stale composited CSS animation.
+    // Keep this direct paint path to four tiny layers, only while visible, and cap it at 20 FPS.
+    inboxTitlePulse = setTimeout(stepInboxTitlePulse,50);
+  }
+  function syncInboxTitle() {
+    var title = inboxTitle;
+    if (!title?.isConnected) { stopInboxTitlePulse(); return; }
+    var visible = false;
+    if (!inboxTitleSuspended && !document.hidden && title.hasAttribute("data-art-ready") && title.closest("#journal.on")) {
+      var box = title.getBoundingClientRect();
+      var viewport = window.visualViewport;
+      var top = viewport ? viewport.offsetTop : 0, left = viewport ? viewport.offsetLeft : 0;
+      visible = box.width > 0 && box.height > 0 && box.bottom > top && box.right > left &&
+        box.top < top + (viewport ? viewport.height : window.innerHeight) &&
+        box.left < left + (viewport ? viewport.width : window.innerWidth);
+    }
+    title.toggleAttribute("data-visible",visible);
+    var direct = inboxTitleInstalled && !inboxTitleMotion.matches;
+    title.toggleAttribute("data-direct-pulse",direct);
+    if (!direct) {
+      stopInboxTitlePulse();
+      for (var layer = title.firstElementChild.nextElementSibling; layer; layer = layer.nextElementSibling) layer.style.removeProperty("opacity");
+    } else if (!visible || performance.now() < inboxTitleScrollUntil) stopInboxTitlePulse();
+    else if (!inboxTitlePulse) {
+      stepInboxTitlePulse();
+    }
+  }
+  function queueInboxTitleSync() {
+    if (!inboxTitle?.isConnected) return;
+    clearTimeout(inboxTitleSettle);
+    inboxTitleSettle = setTimeout(syncInboxTitle,185);
+  }
+  function settleInboxTitleAfterScroll() {
+    if (!inboxTitle?.isConnected) return;
+    inboxTitleScrollUntil = performance.now() + 170;
+    queueInboxTitleSync();
+  }
+  function resumeInboxTitle() {
+    inboxTitleSuspended = false;
+    inboxTitleScrollUntil = 0;
+    syncInboxTitle();
+  }
+  function suspendInboxTitle() {
+    inboxTitleSuspended = true;
+    stopInboxTitlePulse();
+    clearTimeout(inboxTitleSettle);
+    inboxTitle?.removeAttribute("data-visible");
+  }
   function watchInboxTitle(title) {
     if (!title) return;
+    stopInboxTitlePulse();
+    inboxTitle = title;
+    inboxTitleEpoch = performance.now();
     // Keep the real title painted until a usable local asset is available.
     if (!inboxTitleArt) inboxTitleArt = new Promise(function(resolve){
       var probe = new Image();
@@ -1469,17 +1547,29 @@
       probe.src = CHATS_LED_URL;
     });
     inboxTitleArt.then(function(ready){
-      if (ready) {
+      if (ready && inboxTitle === title && title.isConnected) {
         title.setAttribute("data-art-ready","");
         title.parentNode?.classList.add("dmx-chats-art-ready");
+        syncInboxTitle();
       }
     });
-    if (!window.IntersectionObserver) return;
-    if (!inboxTitleObserver) inboxTitleObserver = new IntersectionObserver(function(entries){
-      entries.forEach(function(entry){entry.target.toggleAttribute("data-visible",entry.isIntersecting && entry.target.isConnected);});
-    });
-    inboxTitleObserver.disconnect();
-    inboxTitleObserver.observe(title);
+    if (!inboxTitleViewObserver) {
+      inboxTitleViewObserver = new MutationObserver(syncInboxTitle);
+      var journal = title.closest("#journal");
+      if (journal) inboxTitleViewObserver.observe(journal,{attributes:true,attributeFilter:["class"]});
+      document.addEventListener("visibilitychange",syncInboxTitle);
+      window.addEventListener("pageshow",resumeInboxTitle);
+      window.addEventListener("pagehide",suspendInboxTitle);
+      window.addEventListener("resize",queueInboxTitleSync,{passive:true});
+      window.addEventListener("scroll",settleInboxTitleAfterScroll,{capture:true,passive:true});
+      window.visualViewport?.addEventListener("resize",queueInboxTitleSync,{passive:true});
+      inboxTitleMotion.addEventListener("change",syncInboxTitle);
+    }
+    if (window.IntersectionObserver) {
+      if (!inboxTitleObserver) inboxTitleObserver = new IntersectionObserver(syncInboxTitle);
+      inboxTitleObserver.disconnect();
+      inboxTitleObserver.observe(title);
+    }
   }
   var inboxWinkStop = null;
   function stopInboxWink() {
