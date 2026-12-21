@@ -78,14 +78,17 @@ html[data-theme="dark"] #chat .chat-command-menu{
 }
 #chat [data-cue-kind="music"]{--cue-tint:rgba(255,69,89,.24);--cue-ink:#ffc4cc}
 #chat [data-cue-kind="grim"]{--cue-tint:rgba(169,215,245,.22);--cue-ink:#a9d7f5}
+#chat [data-cue-kind="play"]{--cue-tint:rgba(161,108,234,.28);--cue-ink:#e2cafa}
 #chat [data-cue-kind="expiry"]{--cue-tint:rgba(255,208,64,.22);--cue-ink:#ffe593}
 [data-theme="light"] #chat [data-cue-kind="music"]{--cue-tint:rgba(230,47,69,.16);--cue-ink:#8b2038}
 [data-theme="light"] #chat [data-cue-kind="grim"]{--cue-tint:rgba(169,215,245,.48);--cue-ink:#173c62}
+[data-theme="light"] #chat [data-cue-kind="play"]{--cue-tint:rgba(144,100,216,.24);--cue-ink:#683da2}
 [data-theme="light"] #chat [data-cue-kind="expiry"]{--cue-tint:rgba(245,190,35,.27);--cue-ink:#5f4300}
 #chat .chat-command-hint:not([data-cue=""]) .chat-command-menu{opacity:0;transform:translateY(2px) scale(.985)}
 #chat [data-cue="music"] [data-cue-kind="music"],
 #chat [data-cue="expiry"] [data-cue-kind="expiry"],
-#chat [data-cue="grim"] [data-cue-kind="grim"]{opacity:1;transform:none}
+#chat [data-cue="grim"] [data-cue-kind="grim"],
+#chat [data-cue="play"] [data-cue-kind="play"]{opacity:1;transform:none}
 #chat .chat-command-cue .grim-dm-stamp{width:14px;height:14px}
 #chat .chat-command-hint .chat-command-cue svg{display:block;width:14px;height:14px}
 #chat .chat-command-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -127,5 +130,6 @@ html[data-theme="dark"] #chat .chat-command-menu{
 #chat .chat-command-hint:not([data-cue=""]) .chat-command-cue{position:static;display:flex;max-width:100%;min-width:0}
 #chat .chat-command-hint[data-cue="music"] [data-cue-kind="music"],
 #chat .chat-command-hint[data-cue="expiry"] [data-cue-kind="expiry"],
-#chat .chat-command-hint[data-cue="grim"] [data-cue-kind="grim"]{position:relative;inset:auto;max-width:100%;min-width:0}
+#chat .chat-command-hint[data-cue="grim"] [data-cue-kind="grim"],
+#chat .chat-command-hint[data-cue="play"] [data-cue-kind="play"]{position:relative;inset:auto;max-width:100%;min-width:0}
 #chat .chat-command-hint[data-cue="music"]:not([data-music-preview]) [data-cue-kind="music"]{padding-inline:8px}
