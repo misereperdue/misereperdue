@@ -146,7 +146,9 @@ async function run(browser, url, colorScheme) {
             if(pass!==2)await pin();
           }
           await input.blur();await frame(660);await frame(0);
-          await p.waitForFunction(()=>!document.querySelector('[data-chat-inner-scroll]'));
+          await p.waitForFunction(()=>MPChat.scrollRoot().matches('.chat-msgs[data-chat-inner-scroll]') &&
+            document.querySelector('.chat-inputrow').getBoundingClientRect().bottom>innerHeight-120 &&
+            !document.documentElement.classList.contains('mp-chat-keyboard-transit'));
           if(pass===2 && !(i%2)){
             assert.equal(await p.evaluate(()=>MPChat.isNearLatest()),false,'dismissal respects scrollback');
             await pin();

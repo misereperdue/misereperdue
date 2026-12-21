@@ -10,7 +10,7 @@ module.exports = async function checkFrameLayout(page, scroll) {
     await page.waitForTimeout(1300);
     const before = await count();
     await page.evaluate(async scroll => {
-      const el = document.scrollingElement, start = el.scrollTop;
+      const el = scroll ? MPChat.scrollRoot() : document.scrollingElement, start = el.scrollTop;
       for (let i = 0; i < 75; i++) {
         if (scroll) el.scrollTop = el.scrollHeight * (1 - (i % 40) / 45);
         await new Promise(requestAnimationFrame);

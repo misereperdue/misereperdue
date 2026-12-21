@@ -123,6 +123,7 @@ async function run(browser, url, colorScheme) {
     if(!baseline) {
       await p.waitForFunction(()=>MPDM.state.readSent['long-test']?.id==='long-139');
       await p.waitForFunction(()=>typeof window.fixtureSocket?.onmessage==='function');
+      await p.waitForFunction(()=>{const row=document.querySelector('[data-id="long-139"]');return row.getAnimations().every(a=>a.playState!=="running") && MPChat.isNearLatest()});
       const gap=await p.evaluate(()=>document.querySelector('.chat-inputrow').getBoundingClientRect().top-
         document.querySelector('[data-id="long-139"]').getBoundingClientRect().bottom);
       assert.ok(gap>=9 && gap<=15,'composer gap '+gap);
@@ -151,7 +152,13 @@ async function run(browser, url, colorScheme) {
         previous=await p.locator(lane).count();
       }
       assert.equal(previous,139,'older messages remain available except the deleted one');
-      if (engine==='chromium' && process.env.MP_CHECK_LAYOUT) await require('./check-frame-layout.cjs')(p,true);
+      if (engine==='chromium' && process.env.MP_CHECK_LAYOUT) {
+        await require('./check-frame-layout.cjs')(p,true);
+        await p.waitForFunction(()=>{
+          const motion=document.querySelector('.chat-inputbar .mp-ep-trigger').getAnimations({subtree:true});
+          return motion.length && motion.every(a=>a.playState==='running');
+        },null,{timeout:3000});
+      }
       assert.equal(await p.locator('[data-id="long-3"]').count(),0,'a deleted queued message never reappears');
       assert.equal(await p.locator('[data-id="long-32"] .dmx-receipt').getAttribute('aria-label'),'Seen by @fixture_friend');
       await p.locator('.chat-inputrow textarea').fill('remember this draft');
