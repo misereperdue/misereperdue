@@ -2537,6 +2537,11 @@
     provisional.delete(id);
     if (warmHistory?.id === id) dropWarmThread();
     revoked.set(id,Math.max(at,revoked.get(id)??0)); versions[id]=++revision;
+    // The Back transition can reuse a detached inbox snapshot. Remove
+    // revoked previews there immediately, even when another lane is open.
+    savedInbox?.querySelectorAll('[data-open="'+id+'"]').forEach(row=>{
+      (row.closest(".dmx-row-shell")||row).remove();
+    });
     unreadSnapshot.delete(id);pinTyping.delete(id);
     S.threads=S.threads.filter(function(t){return t.id!==id;});
     delete S.reads[id];delete S.readSent[id];
