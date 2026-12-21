@@ -610,16 +610,13 @@ document.addEventListener("click", function (e) {
 
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register(MP_PIN("sw.js")).catch(function () {}); }); }
 
-// Dismiss this installed app's OS alerts on launch/return, not its unread
-// activity. Enumerate from the page so even an older active worker can help
-// and so a notification click keeps its original navigation behavior.
+// Only acknowledge alerts whose source is actually open in this installed app.
 (function () {
   var installed = navigator.standalone ||
     (window.matchMedia && matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
   if (!installed || !("serviceWorker" in navigator)) return;
   var sw = navigator.serviceWorker, pending = false, again = false;
   function visible() { return document.visibilityState === "visible"; }
-  var clearAll = false;
   function matches(notice) {
     var data = notice.data || {};
     if (!data.url) return false;
@@ -627,47 +624,44 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
     if (target.origin !== location.origin) return false;
     if (document.querySelector("#forum.on"))
       return /^#globe\/p\d+$/.test(location.hash) && target.hash === location.hash;
-    var state = window.MPDM?.state;
+    var dms = window.MPDM, state = dms?.state;
     if (!state || !document.querySelector("#journal.on")) return false;
-    if (state.mode === "dms") return !!state.cur && target.searchParams.get("dm") === state.cur;
+    if (state.mode === "dms") {
+      var id = dms.target?.(), noticeId = data.dmThreadId || target.searchParams.get("dm");
+      var through = id && dms.notificationReadThrough?.(id);
+      // Read cursor is account/lane scoped and acknowledged by the API. Older
+      // delivered alerts have no timestamp; their exact thread still matches.
+      return !!through && noticeId === id && (!data.ts || data.ts <= through);
+    }
     return state.mode === "room" && !target.searchParams.has("dm") && (data.globeChat || target.searchParams.has("whisper") ||
       / - (?:🌍 )?Chat$| - Whisper$/.test(notice.title || ""));
   }
-  function current() { requestDismiss(false); }
-  function dismiss() { requestDismiss(true); }
-  function requestDismiss(all) {
+  function current() {
     if (!visible()) return;
-    clearAll = clearAll || all;
     if (pending) { again = true; return; }
     pending = true;
-    var everything = clearAll;
-    clearAll = false;
     Promise.resolve().then(function () { return sw.getRegistration?.(); }).then(function (registration) {
       if (!visible() || !registration?.active || typeof registration.getNotifications !== "function") return;
       return registration.getNotifications().then(function (notifications) {
         if (!visible()) return;
-        notifications.forEach(function (notice) {
-          try { if (everything || matches(notice)) notice.close(); } catch (_) {}
-        });
+        notifications.forEach(function (notice) { try { if (matches(notice)) notice.close(); } catch (_) {} });
       });
     }).catch(function () {}).finally(function () {
       pending = false;
       if (again) { again = false; current(); }
     });
   }
-  document.addEventListener("mp-chat-view-change", current);
-  document.addEventListener("mp-post-view-change", current);
-  window.addEventListener("hashchange", current);
+  for (var event of ["mp-chat-view-change", "mp-post-view-change", "mp-dm-read-confirmed", "visibilitychange"]) {
+    document.addEventListener(event, current);
+  }
+  for (var event of ["hashchange", "pageshow", "focus"]) window.addEventListener(event, current);
   sw.addEventListener("message", function (e) {
     if (e.data?.type === "mp-alert-shown") current();
   });
-  document.addEventListener("visibilitychange", dismiss);
-  window.addEventListener("pageshow", dismiss);
-  window.addEventListener("focus", current);
-  sw.addEventListener("controllerchange", dismiss);
+  sw.addEventListener("controllerchange", current);
   // The first visit can precede service-worker registration. Don't block boot.
-  sw.ready.then(dismiss).catch(function () {});
-  dismiss();
+  sw.ready.then(current).catch(function () {});
+  current();
 })();
 
 // Footer links are real URLs for crawlers (static pages); in the app they

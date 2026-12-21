@@ -68,3 +68,14 @@ test('failed or empty alerts can be redelivered',async()=>{
   for(const id of ['a','b'])await b.worker.mpShowFromLatest({id,body:'retry'});
   assert.equal(b.shown.length,2);
 });
+test('structured DM pushes get an exact lane and usable route, including without a hash',async()=>{
+  const b=browser();
+  await b.fire('push',{data:{json:()=>({type:'dm',dmThreadId:'lane-111',body:'first',ts:123})}});
+  await b.fire('push',{data:{json:()=>({notification:{navigate:'https://misereperdue.com/?dm=lane-222',body:'second'}})}});
+  assert.equal(b.shown[0].data.dmThreadId,'lane-111');
+  assert.equal(b.shown[0].data.ts,123);
+  assert.equal(b.shown[0].data.url,'/?dm=lane-111#journal');
+  assert.equal(b.shown[1].data.url,'/?dm=lane-222#journal');
+  await b.click(b.shown[1].data.url);
+  assert.deepEqual(b.opened,['/?dm=lane-222#journal']);
+});

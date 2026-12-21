@@ -606,7 +606,7 @@
       stopInboxWink();
       presence=null;presenceRequest=null;presenceAt=0;clearTimeout(presenceTimer);presenceTimer=0;globeMute=undefined;globeMuteRequest=null;mutePending.clear();muteRevision.clear();muteChecks.clear();clearTimeout(muteExpiryTimer);muteExpiryTimer=0;
       clearChatSkeleton();historySeen.clear();warmDMLanes.clear();dropWarmThread();warmIdleKey="";inboxSyncedAt=0;threadEpoch++;revision++;versions=Object.create(null);S.threads=[];S.cur=null;S.mode="dms";inboxFilter="all";inboxScroll=0;inboxReady=false;savedInbox=null;savedInboxFrame=null;cancelChatMotion();loading=null;loadError=false;
-      S.reads=Object.create(null);S.readSent=Object.create(null);delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
+      S.reads=Object.create(null);S.readSent=Object.create(null);noticeReadThrough.clear();delivered.clear();revoked.clear();unreadSnapshot.clear();readTimers.forEach(clearTimeout);readTimers.clear();pane.replaceChildren();chat.classList.remove("dmx-on","dmx-thread");paintFilter();
     }
     account=user;
     chat.classList.toggle("dmx-on", on && S.mode === "dms");
@@ -2144,6 +2144,12 @@
       if(Math.min(box.bottom,floor)-Math.max(box.top,top)>=Math.min(12,box.height))return row;
     }
   }
+  // Only a confirmed server receipt may clear a delivered notification.
+  var noticeReadThrough = new Map();
+  function notificationReadThrough(id) {
+    var user=low(me()?.username), item=noticeReadThrough.get(id);
+    return user && item?.owner===user ? item.ts : 0;
+  }
   function markRead(id, attempt=0) {
     if(id===GRIM_LANE || !threadVisible(id) || provisional.has(id))return;
     if (readTimers.has(id)) return;
@@ -2160,6 +2166,13 @@
       if (cleared) { t.unread = 0; versions[id] = ++revision; paintPill(); if(savedInbox)paintPinnedBubbles(savedInbox); }
       api("/api/dms/" + encodeURIComponent(id) + "/read?disappearing=1", { messageId: messageId }).then(function(j) {
         if (!j || !j.ok) throw Error("unread");
+        if (low(me()?.username)!==owner) return;
+        var through = Number(row.dataset.ts);
+        if (notificationReadThrough(id) >= through) return;
+        noticeReadThrough.delete(id);
+        noticeReadThrough.set(id,{owner:owner,ts:through});
+        if (noticeReadThrough.size > 200) noticeReadThrough.delete(noticeReadThrough.keys().next().value);
+        document.dispatchEvent(new CustomEvent("mp-dm-read-confirmed",{detail:{id:id,through:through}}));
       }).catch(function() {
         if (low((me() || {}).username) !== owner || S.readSent[id]?.id !== messageId) return;
         delete S.readSent[id];
@@ -2561,12 +2574,18 @@
       clearInterval(boot);
       paintPill();
       if (S.mode === "dms" && !S.cur) renderInbox();
-      load().then(function () {
-        if (want && /^[a-z0-9-]{6,40}$/.test(want)) {
-          try { history.replaceState(null, "", location.pathname + (location.hash || "#journal")); } catch (e) {}
-          setMode("dms", want);
-        }
-      });
+      if (want && /^[a-z0-9-]{6,40}$/.test(want)) {
+        // The authorized thread endpoint, not the inbox list, owns this open.
+        // A slow/failed inbox request must not consume or delay the deep link.
+        try {
+          var route = new URL(location.href);
+          route.searchParams.delete("dm");
+          route.hash = "#journal";
+          if (!document.querySelector("#journal.on")) window.MPNav?.show("journal");
+          history.replaceState(null, "", route.pathname + route.search + route.hash);
+        } catch (e) {}
+        setMode("dms", want);
+      } else load();
     } else if (tries > 60) clearInterval(boot);
   }, 500);
   document.addEventListener("visibilitychange",function(){if(!document.hidden){trackInboxBadges();catchUpDM();refreshPresence(false);if(globeVisible()){markGlobeRead();paintGlobeBell();updateGlobeMute(true);}
@@ -2589,7 +2608,7 @@
     if(S.cur){scheduleLivePaint();recheckRead();}
   });
   document.addEventListener("mp-dismiss-menu",closeDrop);
-  window.MPDM = { isClearedMessage:function(id, m){return !!thread(id)?.clearedThrough && (m?.ts || 0) <= thread(id).clearedThrough;}, isReturning:function(){return chatBackPending;}, watchedPins:watchedPins, finishSwipeBack:animateBackToInbox, visibleTimelineRows:visibleTimelineRows, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, isGrim: isGrim, target: function () { return S.mode === "dms" && S.cur && !isGrim() ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
+  window.MPDM = { notificationReadThrough:notificationReadThrough, isClearedMessage:function(id, m){return !!thread(id)?.clearedThrough && (m?.ts || 0) <= thread(id).clearedThrough;}, isReturning:function(){return chatBackPending;}, watchedPins:watchedPins, finishSwipeBack:animateBackToInbox, visibleTimelineRows:visibleTimelineRows, dismiss:closeDrop, isRevoked:function(id){return revoked.has(id);}, open: setMode, start: start, state: S, isGrim: isGrim, target: function () { return S.mode === "dms" && S.cur && !isGrim() ? S.cur : null; }, dmUser: function (u) { return start([u]); } };
   mount();
   document.addEventListener("mp-auth", function () {
     closeInboxActions();
