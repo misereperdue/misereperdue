@@ -737,7 +737,7 @@
     }).slice(0,3).map(function (img) {
       return {user:img.dataset.u,src:img.currentSrc || img.src,rect:img.getBoundingClientRect()};
     });
-    return {rect:rect,pin:!!pin,stamp:stamp?clonePinStamp(stamp):null,identity:identity,background:skin.backgroundColor,gradient:skin.backgroundImage,avatars:avatars,
+    return {rect:rect,pin:!!pin,paired:!!pin?.classList.contains("dmx-pin-pair"),stamp:stamp?clonePinStamp(stamp):null,identity:identity,background:skin.backgroundColor,gradient:skin.backgroundImage,avatars:avatars,
       radius:Math.min(rect.height/2,parseFloat(skin.borderTopLeftRadius)||0)};
   }
   function clonePinStamp(source) {
@@ -808,7 +808,7 @@
     if (snapshot.stamp) {
       place(snapshot.stamp,from,{display:"block"});
       faces.push({node:snapshot.stamp,from:from,to:stampSpot,dest:targetStamp});
-    } else if (snapshot.pin) {
+    } else if (snapshot.pin && !snapshot.paired) {
       var single=faces.length===1 && targetFaces.length===1;
       place(shell,from,single ? {} : {background:ink});
       if(!single)layer.prepend(shell);
@@ -861,7 +861,7 @@
     }
     try {
       if (snapshot.pin) {
-        if(!snapshot.stamp){
+        if(!snapshot.stamp&&!snapshot.paired){
           var size=pinSpot.height;
           var ringTarget=targetFaces.length===1&&faces[0]?.to || {
             left:pinSpot.left+(pinSpot.width-size)/2,top:pinSpot.top,width:size,height:size
@@ -1794,12 +1794,12 @@
         + (time ? '<small class="dmx-recent-time">' + I.recent + '<span>' + ago(time) + '</span></small>' : '') + (n ? '<span class="dmx-badge" aria-label="' + n + ' unread">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</span></button></div>';
     }
     function pinnedTile(t) {
-      var faces = others(t), name = title(t);
+      var faces = others(t), name = title(t), paired = t.kind === "group" && faces.length === 2;
       var icon = t.kind === "group" ? inboxGroupFaces(faces.slice(0,3), 27, false) || I.group :
         av(faces[0] || { username: "?" }, 80, "dmx-preview-avatar");
       return '<div class="dmx-row-shell dmx-pinned-shell"><button type="button" class="dmx-row dmx-pinned-tile" aria-label="' +
         esc(name) + '" aria-haspopup="dialog" aria-keyshortcuts="Shift+F10" data-open="' + esc(t.id) +
-        '"><span class="dmx-pinned-avatar" aria-hidden="true">' + icon + '</span><span class="dmx-pinned-title"><span class="dmx-pinned-name">' +
+        '"><span class="dmx-pinned-avatar' + (paired ? " dmx-pin-pair" : "") + '" aria-hidden="true">' + icon + '</span><span class="dmx-pinned-title"><span class="dmx-pinned-name">' +
         esc(name) + '</span>' + (t.kind==="group"?"":inboxBadgeMarkup(faces[0])) + '</span></button></div>';
     }
     var pins = filtered.filter(t=>prefs.pins.has(t.id));
