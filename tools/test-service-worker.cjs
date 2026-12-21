@@ -89,3 +89,13 @@ test('mutable WebKit push preserves proposed DM route and dismissal data rather 
   assert.equal(b.shown[0].navigate,'https://misereperdue.com'+url);
   assert.equal(b.shown[0].tag,'mp-888');
 });
+test('installed shell caches the same Chats scripts as the live HTML',()=>{
+  const html=require('node:fs').readFileSync(require.resolve('../index.html'),'utf8');
+  const {worker}=browser();
+  for(const script of ['dotted-chats','dms']){
+    const match=html.match(new RegExp('src="(js/'+script+'\\.js\\?v=\\d+)"'));
+    assert.ok(match,'missing Chats script in HTML: '+script);
+    assert.deepEqual(Array.from(worker.SHELL).filter(path=>path.startsWith('/js/'+script+'.js?')),['/'+match[1]]);
+  }
+  assert.equal(Number(html.match(/"sw\.js"\s*:\s*"\/?sw\.js\?v=(\d+)"/)[1]),worker.SW_VERSION);
+});
