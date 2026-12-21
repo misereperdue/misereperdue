@@ -13967,6 +13967,9 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 @media(prefers-reduced-motion:no-preference){
   .dmx-chats-base{opacity:.71}
   [data-theme="dark"] .dmx-chats-base{opacity:.61}
+  /* Tint only the moving highlights; keep the filter static inside each opacity layer. */
+  .dmx-chats-phase svg{filter:drop-shadow(0 0 .85px rgba(68,118,187,.24))}
+  [data-theme="dark"] .dmx-chats-phase svg{filter:drop-shadow(0 0 .9px rgba(149,204,255,.56))}
   .dmx-chats-wordmark .dmx-chats-phase{animation:dmxChLobbyPulse 4.8s ease-in-out -1.15s infinite paused}
   .dmx-chats-wordmark .dmx-chats-phase:nth-child(3){animation-delay:-2.65s;animation-duration:5.4s}
   .dmx-chats-wordmark .dmx-chats-phase:nth-child(4){animation-delay:-.55s;animation-duration:4.4s}
