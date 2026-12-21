@@ -2654,6 +2654,11 @@
     const copyText=message.expiresAt==null&&hasText&&typeof message.text==="string"&&message.text.trim()?message.text:null;
     return canReply||copyText||mayDelete()?{id,threadId,mayDelete,canReply,copyText}:null;
   }
+  function mpReplyFromMessageAction(id,focus) {
+    mpCloseMessageActions();
+    // Dispatch synchronously from the user's gesture so WebKit can open the keyboard.
+    document.dispatchEvent(new CustomEvent("mp-chat-compose-reply",{detail:{id,focus}}));
+  }
   function mpOpenMessageActions(row,bubble,keyboard,tracking,copyOnly=false) {
     const options=mpMessageActionOptions(row,bubble);
     if(!options||(copyOnly?!options.copyText:!keyboard&&!options.canReply&&!options.mayDelete?.()))return false;
@@ -2683,10 +2688,7 @@
       b.addEventListener("click",fn);
       rail.appendChild(b);return b;
     }
-    if(!copyOnly&&options.canReply)button("Reply",mpReplyIcon,event=>{
-      mpCloseMessageActions();
-      document.dispatchEvent(new CustomEvent("mp-chat-compose-reply",{detail:{id:options.id,focus:event.isTrusted}}));
-    });
+    if(!copyOnly&&options.canReply)button("Reply",mpReplyIcon,event=>mpReplyFromMessageAction(options.id,event.isTrusted));
     if((copyOnly||keyboard)&&options.copyText)button("Copy",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 6V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H6"/></svg>'+(copyOnly?'<span>Copy</span>':""),async ()=>{
       if(mpMessageActions?.rail!==rail||!row.isConnected)return;
       const text=mpMessageActionOptions(row,bubble)?.copyText;
@@ -2772,7 +2774,7 @@
       if(!row||e.touches.length!==1||interactive(e)||row.classList.contains("chat-photo-stacked"))return;
       const options=mpMessageActionOptions(row,bubble);
       if(!options)return;
-      const d=mpActionDrag={row,bubble,x:t.clientX,y:t.clientY,direction:row.classList.contains("mine")?-1:1,armed:false,
+      const d=mpActionDrag={row,bubble,touchId:t.identifier,x:t.clientX,y:t.clientY,direction:row.classList.contains("mine")?-1:1,armed:false,
         canSwipe:t.clientX>=26&&innerWidth-t.clientX>=26};
       if(options.copyText)d.holdTimer=setTimeout(()=>{
         if(mpActionDrag===d&&row.isConnected&&!document.hidden)d.held=mpOpenMessageActions(row,bubble,false,false,true);
@@ -2812,7 +2814,18 @@
       if(active?.row!==d.row)return;
       cancelAnimationFrame(active.frame);active.frame=0;
       d.row.classList.remove("chat-actions-drag");
-      if(d.pull>=34&&d.row.isConnected){
+      const end=e.changedTouches[0];
+      const pull=end?.identifier===d.touchId?(end.clientX-d.x)*d.direction:d.pull;
+      const fullReply=Math.max(84,Math.min(116,innerWidth*.28));
+      if(d.row.isConnected&&d.direction===1&&end?.identifier===d.touchId&&
+        pull>=fullReply&&pull>=Math.abs(end.clientY-d.y)*1.45){
+        const options=mpMessageActionOptions(d.row,d.bubble);
+        if(options?.canReply){
+          mpReplyFromMessageAction(options.id,e.isTrusted);
+          return;
+        }
+      }
+      if(pull>=34&&d.row.isConnected){
         d.row.style.removeProperty("--chat-action-progress");
         active.rail.inert=false;
         d.row.classList.add("chat-actions-open");
@@ -3348,6 +3361,7 @@
             if (geometry.origin != null) {
               var header = c.querySelector(c.classList.contains("dmx-thread") ? ".dmx-pane > .dmx-head" : ".dmx-room-nav");
               mpKeyboardScrollLayout(header, geometry.origin, geometry.visibleTop, kbRow(), KB.pinOpening, KB.openMark);
+              if (focused && gap > 110) settleOpeningCaret();
             }
             if (focused && (settlingReply || KB.pinOpening)) KB.t = setTimeout(function () {
               if (document.activeElement !== a) return;
@@ -3555,6 +3569,31 @@
     function ownsKeyboardMotion() {
       return iosAccessory && vv?.scale === 1 && composerVisible() && c.matches(".dmx-thread,.dmx-room");
     }
+    var openingCaret = null;
+    function hideOpeningCaret() {
+      if (openingCaret || !ownsKeyboardMotion() || keyboardGap() > 12) return;
+      // iOS can draw the native caret at the resting field origin for a
+      // frame after the keyboard covers it. Keep the field and selection.
+      openingCaret = {
+        value: a.style.getPropertyValue("caret-color"),
+        priority: a.style.getPropertyPriority("caret-color"),
+        timer: setTimeout(showOpeningCaret, 640)
+      };
+      a.style.setProperty("caret-color", "transparent");
+    }
+    function showOpeningCaret() {
+      var saved = openingCaret;
+      if (!saved) return;
+      openingCaret = null;
+      clearTimeout(saved.timer);
+      if (saved.value) a.style.setProperty("caret-color", saved.value, saved.priority);
+      else a.style.removeProperty("caret-color");
+    }
+    function settleOpeningCaret() {
+      if (!openingCaret) return;
+      clearTimeout(openingCaret.timer);
+      openingCaret.timer = setTimeout(showOpeningCaret, 110);
+    }
     function cancelKeyboardOpening() {
       clearTimeout(keyboardOpening);
       keyboardOpening=0;
@@ -3604,6 +3643,7 @@
     }
     function finishKeyboardMotion(restore) {
       cancelKeyboardOpening();
+      showOpeningCaret();
       restoreReplyInput();
       clearTimeout(keyboardDismiss);
       keyboardDismiss = 0;
@@ -3658,8 +3698,10 @@
       composerTap=null;
       // Keep focus in the trusted tap. If the platform declines, allow its
       // normal default instead of swallowing the keyboard request.
+      hideOpeningCaret();
       focusReplyInput(true);
       if(composerFocused())e.preventDefault();
+      else showOpeningCaret();
     },{passive:false});
 
     function composerVisible() {
@@ -3809,6 +3851,7 @@
     }
     rememberKeyboardFrame();
     a.addEventListener("focus", function () {
+      hideOpeningCaret();
       topBarKeyboardPeak=topBarKeyboardGap=0;
       keyboardTopBar(false);
       clearTimeout(keyboardDismiss); keyboardDismiss = 0;
@@ -3821,6 +3864,7 @@
       keyboardFrame();
     });
     a.addEventListener("blur", function () {
+      showOpeningCaret();
       cancelKeyboardRestCandidate();
       commandKeyboardChanged(false);
       KB.openMark=null;
@@ -3867,6 +3911,7 @@
       if (mpKeyboardHistory && !composerVisible()) mpKeyboardScrollClose(false);
     }, {signal:mpComposerViewport.signal});
     kbWatch.signal.addEventListener("abort", function () {
+      showOpeningCaret();
       composerVisibilityObserver.disconnect();
       commandKeyboardChanged(false);
       keyboardResize && keyboardResize.disconnect();

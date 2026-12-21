@@ -4,14 +4,14 @@
     const style = document.createElement('style');
     style.textContent = `
     html.mp-bnav #mp-dock.shelves:not(.is-profile-bar) {
-      --ledge:#fafafa; --rim:#e8e9ec; --line:#dadde3; --dot:#132341;
+      --ledge:#fafafa; --rim:#e8e9ec; --line:#dadde3; --dot:#254c84; --dot-glow:#367dc6b0;
       --right:clamp(96px,27vw,114px); --back:0px;
       width:min(calc(100% - 2 * clamp(16px, 50vw - 144px, 26px)),410px)!important;
-      bottom:calc(max(4px,env(safe-area-inset-bottom,0px) - 19px) - var(--mpd-rest-edge-adjust,0px))!important;
+      bottom:calc(max(10px,env(safe-area-inset-bottom,0px) - 13px) - var(--mpd-rest-edge-adjust,0px))!important;
       height:55px!important; overflow:visible;
     }
     html.mp-bnav[data-theme=dark] #mp-dock.shelves:not(.is-profile-bar){
-      --ledge:#26385d; --rim:#152344; --line:#35476a; --dot:#aedcff
+      --ledge:#26385d; --rim:#152344; --line:#35476a; --dot:#bfeaff; --dot-glow:#79cfffda
     }
     html.mp-bnav #mp-dock.shelves:not(.is-profile-bar):not(.is-signed-in){--right:56px}
     #mp-dock.shelves:not(.is-profile-bar):has(.nv-back:not([hidden])){--back:45px}
@@ -39,10 +39,16 @@
     }
     #mp-dock.shelves:not(.is-profile-bar) :is(.nv-tabs,.nv-rg){isolation:isolate}
     #mp-dock.shelves:not(.is-profile-bar) .nv-tab{height:46px;padding:0!important}
-    #mp-dock.shelves:not(.is-profile-bar) .nv-tab.on::after{
-      content:"";position:absolute;inset:49px auto auto 50%;margin-left:-2px;width:4px;height:4px;
-      border-radius:50%;background:var(--dot);display:block;opacity:1
+    #mp-dock.shelves:not(.is-profile-bar) .shelf-active-dot{
+      position:absolute;top:48px;left:0;width:5px;height:5px;z-index:1;
+      border-radius:50%;pointer-events:none;background:var(--dot);
+      box-shadow:0 0 5px var(--dot-glow),0 0 9px var(--dot-glow);
+      transform:translateX(var(--shelf-dot-x,0px));opacity:0;
     }
+    #mp-dock.shelves:not(.is-profile-bar) .shelf-active-dot.is-seated{
+      opacity:1;transition:transform 390ms cubic-bezier(.22,.78,.22,1);
+    }
+    #mp-dock.is-profile-bar>.shelf-active-dot{display:none}
     #mp-dock.shelves:not(.is-profile-bar) .mp-nav-art{
       width:min(43px,100%)!important;height:43px!important;filter:drop-shadow(0 1px 1px #0002)
     }
@@ -77,10 +83,10 @@
     #mp-dock.shelves #mp-dock-bell[data-notice-unread]:not([data-notice-unread="0"])::after {
       content:""; position:absolute; top:48px; left:50%; margin-left:-3px;
       width:6px; height:6px; background:#ff3b30; border-radius:50%;
-      pointer-events:none; box-shadow:none; z-index:5;
+      pointer-events:none; box-shadow:0 0 5px #ff524baf,0 0 10px #ff3b3075; z-index:5;
     }
     html.mp-bnav #mp-dock.shelves:not(.is-profile-bar),html.mp-bnav #forum .gl-nav {
-      transition:translate 195ms cubic-bezier(.22,.7,.32,1),opacity 150ms ease,transform 128ms ease;
+      transition:translate 380ms cubic-bezier(.22,.67,.25,1),opacity 340ms cubic-bezier(.24,.55,.28,1),transform 128ms ease;
     }
     html.mp-bnav.shelf-reading #forum.on .gl-nav:not(.searching),
     html.mp-bnav.shelf-reading #mp-dock.shelves:not(.is-profile-bar):not(.mpd-away) {
@@ -94,7 +100,8 @@
     html.shelf-reading #mp-dock.shelves:not(.is-profile-bar),
     html.shelf-reading #mp-dock.shelves:not(.is-profile-bar) * {pointer-events:none!important}
     @media(prefers-reduced-motion:reduce) {
-      html.mp-bnav #mp-dock.shelves:not(.is-profile-bar),html.mp-bnav #forum .gl-nav {transition:none}
+      html.mp-bnav #mp-dock.shelves:not(.is-profile-bar),html.mp-bnav #forum .gl-nav,
+      #mp-dock.shelves:not(.is-profile-bar) .shelf-active-dot.is-seated {transition:none}
     }
     `;
     document.head.append(style);
@@ -112,7 +119,36 @@
     }
     resetMode();
     new MutationObserver(resetMode).observe(dock,{attributes:true,attributeFilter:['data-state']});
+    const tabs = dock.querySelector('.nv-tabs');
+    const dot = document.createElement('span');
+    dot.className = 'shelf-active-dot';
+    dot.setAttribute('aria-hidden','true');
+    tabs.append(dot);
     dock.classList.add('shelves');
+    let dotFrame = 0, dotX;
+    function seatDot() {
+      dotFrame = 0;
+      if (dock.classList.contains('is-profile-bar') || !tabs.offsetWidth) return;
+      const selected = tabs.querySelector('.nv-tab.on:not([hidden])');
+      if (!selected || !selected.offsetWidth) return;
+      const x = selected.offsetLeft + (selected.offsetWidth - 5) / 2;
+      if (dotX === x) return;
+      dot.style.setProperty('--shelf-dot-x', x + 'px');
+      if (dotX === undefined) requestAnimationFrame(() => dot.classList.add('is-seated'));
+      dotX = x;
+    }
+    function queueDot() { if (!dotFrame) dotFrame = requestAnimationFrame(seatDot); }
+    const tabButtons = tabs.querySelectorAll('.nv-tab');
+    const dotChanges = new MutationObserver(queueDot);
+    for (const button of tabButtons) dotChanges.observe(button,{attributes:true,attributeFilter:['class','hidden']});
+    if (window.ResizeObserver) {
+      const sizes = new ResizeObserver(queueDot);
+      sizes.observe(tabs);
+      for (const button of tabButtons) sizes.observe(button);
+    }
+    window.addEventListener('resize',queueDot,{passive:true});
+    new MutationObserver(queueDot).observe(dock,{attributes:true,attributeFilter:['class']});
+    queueDot();
     me.tabIndex = 0;
     new MutationObserver(() => { if (dock.classList.contains("is-signed-in") && me.tabIndex !== 0) me.tabIndex = 0; }).observe(me,{attributes:true,attributeFilter:["tabindex"]});
     me.title = 'Profile · Hold to change status';
