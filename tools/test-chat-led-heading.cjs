@@ -8,7 +8,7 @@ const headers={'access-control-allow-origin':'*','access-control-allow-methods':
 const me={username:'launch_demo',numId:91,member:true};
 const member={username:'demo_friend',numId:92};
 const threads=[{id:'launch-test',kind:'dm',members:[me,member],lastTs:0}];
-async function run(browser,base,theme,reduced,width){
+async function run(browser,base,theme,reduced,width,standalone=true){
   const ctx=await browser.newContext({...devices['iPhone 13'],viewport:{width,height:844},
     serviceWorkers:'block',colorScheme:theme,reducedMotion:reduced});
   try{
@@ -21,15 +21,21 @@ async function run(browser,base,theme,reduced,width){
     });
     const page=await ctx.newPage(), errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    await page.addInitScript(theme=>{
-      Object.defineProperty(navigator,'standalone',{get:()=>true});
+    await page.addInitScript(({theme,standalone})=>{
+      Object.defineProperty(navigator,'standalone',{get:()=>standalone});
       localStorage.setItem('chat_token','test-only');
       localStorage.setItem('mp-last-view','journal');
       const apply=()=>document.documentElement.dataset.theme=theme;
       document.addEventListener('mp-first-paint',apply,{once:true});
       class Socket{constructor(){this.readyState=1;}send(){}close(){}addEventListener(){}}
       Socket.OPEN=1;window.WebSocket=Socket;
-    },theme);
+      if (standalone) {
+        const NativeObserver = window.IntersectionObserver;
+        window.IntersectionObserver = class extends NativeObserver {
+          observe(element) { if (!element.matches('.dmx-chats-wordmark')) super.observe(element); }
+        };
+      }
+    },{theme,standalone});
     const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v6.svg'),{timeout:12000}).catch(()=>null);
     await page.goto(base+'/#chat',{waitUntil:'domcontentloaded'});
     const h=page.getByRole('heading',{name:'Chats',exact:true});
@@ -64,26 +70,30 @@ async function run(browser,base,theme,reduced,width){
     assert.ok(await phase.evaluate(el=>el.querySelector('use').getBBox().width>100),'the external SVG paints real dot geometry');
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-visible'));
     const read=()=>phase.evaluate(el=>{const s=getComputedStyle(el);return {fill:getComputedStyle(el.querySelector('use')).fill,motion:s.animationName,state:s.animationPlayState,opacity:+s.opacity};});
-    if(reduced!=='reduce')assert.deepEqual(await page.locator('.dmx-chats-phase').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return [parseFloat(s.animationDelay),parseFloat(s.animationDuration)];})),[[-1.15,4.8],[-2.65,5.4],[-.55,4.4],[-3.8,5]]);
-    if(reduced!=='reduce')await page.waitForFunction(()=>{
+    if(reduced!=='reduce' && !standalone)assert.deepEqual(await page.locator('.dmx-chats-phase').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return [parseFloat(s.animationDelay),parseFloat(s.animationDuration)];})),[[-1.15,4.8],[-2.65,5.4],[-.55,4.4],[-3.8,5]]);
+    if (standalone && reduced!=='reduce') await page.evaluate(()=>document.documentElement.classList.add('mp-ios-scroll'));
+    if(reduced!=='reduce')await page.waitForFunction(standalone=>{
       const phase=document.querySelector('.dmx-chats-phase');
+      if (standalone) return phase.parentElement.hasAttribute('data-direct-pulse') && !!phase.style.opacity;
       return getComputedStyle(phase).animationPlayState==='running' && phase.getAnimations()[0]?.currentTime>30;
-    },null,{timeout:14000});
+    },standalone,{timeout:14000});
     const one=await read();
     assert.equal(one.fill,theme==='dark'?'rgb(255, 255, 255)':'rgb(10, 18, 48)');
     if(reduced==='reduce'){await page.waitForTimeout(500);assert.equal(one.motion,'none');assert.equal((await read()).opacity,0);assert.equal(await page.locator('.dmx-chats-base').evaluate(el=>+getComputedStyle(el).opacity),1);}
     else {
-      assert.equal(one.state,'running');
+      if(standalone) assert.equal(one.motion,'none');
+      else assert.equal(one.state,'running');
       await page.waitForFunction(initial=>Math.abs(+getComputedStyle(document.querySelector('.dmx-chats-phase')).opacity-initial)>.045,one.opacity,{timeout:7000});
     }
+    if (standalone && reduced!=='reduce') await page.evaluate(()=>document.documentElement.classList.remove('mp-ios-scroll'));
     if (process.env.MP_LED_SHOTS) {
       const crop=page.locator('.dmx-inbox-h');
       await page.addStyleTag({content:'.dmx-inbox-h{background:var(--bg)}'});
-      await crop.screenshot({path:process.env.MP_LED_SHOTS+'-'+theme+'.png'});
+      await crop.screenshot({path:process.env.MP_LED_SHOTS+(standalone?'':'-tab')+'-'+theme+'.png'});
       if (reduced!=='reduce') {
         const before=await read();
         await page.waitForFunction(initial=>Math.abs(+getComputedStyle(document.querySelector('.dmx-chats-phase')).opacity-initial)>.08,before.opacity,{timeout:7000});
-        await crop.screenshot({path:process.env.MP_LED_SHOTS+'-'+theme+'-later.png'});
+        await crop.screenshot({path:process.env.MP_LED_SHOTS+(standalone?'':'-tab')+'-'+theme+'-later.png'});
       }
     }
     await page.evaluate(()=>{
@@ -91,9 +101,23 @@ async function run(browser,base,theme,reduced,width){
       window.scrollTo(0,650);
     });
     await page.waitForFunction(()=>!document.querySelector('.dmx-chats-wordmark').hasAttribute('data-visible'));
-    if(reduced!=='reduce')assert.equal((await read()).state,'paused');
+    if(reduced!=='reduce' && !standalone)assert.equal((await read()).state,'paused');
+    if(reduced!=='reduce' && standalone) {
+      const offscreen=await read();
+      await page.waitForTimeout(250);
+      assert.equal((await read()).opacity,offscreen.opacity,'offscreen direct paint stops');
+    }
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark').hasAttribute('data-visible'));
+    if (standalone && reduced!=='reduce') {
+      await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+      await page.waitForFunction(()=>!document.querySelector('.dmx-chats-wordmark').hasAttribute('data-visible'));
+      const hidden=await read();
+      await page.waitForTimeout(200);
+      assert.equal((await read()).opacity,hidden.opacity,'backgrounded direct paint stops');
+      await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+      await page.waitForFunction(el=>getComputedStyle(document.querySelector('.dmx-chats-phase')).opacity!==el,''+hidden.opacity);
+    }
     await page.locator('[data-open="launch-test"]').tap();
     await page.locator('#chat.dmx-thread').waitFor();
     assert.equal(await h.isVisible(),false);
@@ -117,6 +141,6 @@ async function run(browser,base,theme,reduced,width){
   try{
     b=engine==='webkit'?await webkit.launch({executablePath:process.env.MP_WEBKIT_PATH}):await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
     const base='http://127.0.0.1:'+server.address().port;
-    for(const [theme,reduced,width] of [['dark','no-preference',390],['light','reduce',320]])await run(b,base,theme,reduced,width);
+    for(const [theme,reduced,width,standalone] of [['dark','no-preference',390,true],['light','reduce',320,true],['dark','no-preference',390,false]])await run(b,base,theme,reduced,width,standalone);
   }finally{await b?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
