@@ -79,3 +79,13 @@ test('structured DM pushes get an exact lane and usable route, including without
   await b.click(b.shown[1].data.url);
   assert.deepEqual(b.opened,['/?dm=lane-222#journal']);
 });
+test('mutable WebKit push preserves proposed DM route and dismissal data rather than fetching a generic alert',async()=>{
+  const b=browser();b.worker.fetch=async()=>{throw Error('must not fetch latest');};
+  const url='/?dm=thread-888#journal', data={url,dmThreadId:'thread-888',ts:42};
+  await b.fire('push',{notification:{title:'Alice',body:'New message',tag:'mp-888',data}});
+  assert.equal(b.shown.length,1);
+  assert.equal(b.shown[0].data.dmThreadId,'thread-888');
+  assert.equal(b.shown[0].data.ts,42);
+  assert.equal(b.shown[0].navigate,'https://misereperdue.com'+url);
+  assert.equal(b.shown[0].tag,'mp-888');
+});

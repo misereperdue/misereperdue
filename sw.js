@@ -359,6 +359,9 @@ function mpUsefulPayload(data) {
 var shownPushIds = new Set();
 async function mpDisplayAlert(title, options) {
   options.data.globeChat = / - (?:🌍 )?Chat$| - Whisper$/.test(title) && !/[?&]dm=/.test(options.data.url);
+  // New WebKit can navigate natively even when notificationclick is lost.
+  // Older browsers ignore this option and use our notificationclick handler.
+  options.navigate = new URL(options.data.url, self.location.origin).href;
   await self.registration.showNotification(title, options);
   try {
     const pages = await clients.matchAll({type:"window", includeUncontrolled:true});
@@ -427,6 +430,15 @@ self.addEventListener("push", function (e) {
   var data = null;
   if (e.data) {
     try { data = e.data.json(); } catch (_) { data = null; }
+  }
+  if (e.notification) {
+    // Mutable Declarative Web Push supplies a proposed Notification rather
+    // than raw JSON on WebKit. Preserve its target and dismissal metadata.
+    var proposed = e.notification, nd = proposed.data;
+    if (!nd || !/^[a-z0-9-]{6,40}$/.test(nd.dmThreadId || "")) return;
+    data = {type: "dm", dmThreadId: nd.dmThreadId, ts: nd.ts, url: nd.url,
+      body: proposed.body, title: proposed.title, tag: proposed.tag};
+    if (!mpUsefulPayload(data)) return;
   }
   if (!mpUsefulPayload(data)) {
     e.waitUntil(mpFetchLatestAndShow());
