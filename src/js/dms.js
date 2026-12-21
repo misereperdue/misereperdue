@@ -1463,8 +1463,8 @@
   var inboxTitleSettle = 0, inboxTitlePulse = 0, inboxTitleEpoch = 0, inboxTitleScrollUntil = 0, inboxTitleSuspended = false;
   var inboxTitleMotion = matchMedia("(prefers-reduced-motion: reduce)");
   var inboxTitleInstalled = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-  var inboxTitleDurations = [4800,5400,4400,5000], inboxTitleOffsets = [1150,2650,550,3800];
-  var inboxTitleFrames = [[0,.08],[.21,.19],[.42,1],[.63,.96],[.8,.46],[.92,.13],[1,.08]];
+  var inboxTitleDurations = [3400,3800,3200,3600], inboxTitleOffsets = [500,1650,2400,3550];
+  var inboxTitleFrames = [[0,.015],[.13,.035],[.34,1],[.48,1],[.71,.42],[.91,.06],[1,.015]];
   function stopInboxTitlePulse() {
     clearTimeout(inboxTitlePulse);
     inboxTitlePulse = 0;

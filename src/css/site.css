@@ -13965,18 +13965,18 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-chats-phase{opacity:0}
 .dmx-inbox-title .dmx-chats-wordmark[data-art-ready]{display:block}
 @media(prefers-reduced-motion:no-preference){
-  .dmx-chats-base{opacity:.71}
-  [data-theme="dark"] .dmx-chats-base{opacity:.61}
+  .dmx-chats-base{opacity:.53}
+  [data-theme="dark"] .dmx-chats-base{opacity:.43}
   /* Tint only the moving highlights; keep the filter static inside each opacity layer. */
-  .dmx-chats-phase svg{filter:drop-shadow(0 0 .85px rgba(68,118,187,.24))}
-  [data-theme="dark"] .dmx-chats-phase svg{filter:drop-shadow(0 0 .9px rgba(149,204,255,.56))}
-  .dmx-chats-wordmark .dmx-chats-phase{animation:dmxChLobbyPulse 4.8s ease-in-out -1.15s infinite paused}
-  .dmx-chats-wordmark .dmx-chats-phase:nth-child(3){animation-delay:-2.65s;animation-duration:5.4s}
-  .dmx-chats-wordmark .dmx-chats-phase:nth-child(4){animation-delay:-.55s;animation-duration:4.4s}
-  .dmx-chats-wordmark .dmx-chats-phase:nth-child(5){animation-delay:-3.8s;animation-duration:5s}
+  .dmx-chats-phase svg{filter:drop-shadow(0 0 .9px rgba(68,118,187,.39))}
+  [data-theme="dark"] .dmx-chats-phase svg{filter:drop-shadow(0 0 1.15px rgba(149,204,255,.86))}
+  .dmx-chats-wordmark .dmx-chats-phase{animation:dmxChLobbyPulse 3.4s ease-in-out -.5s infinite paused}
+  .dmx-chats-wordmark .dmx-chats-phase:nth-child(3){animation-delay:-1.65s;animation-duration:3.8s}
+  .dmx-chats-wordmark .dmx-chats-phase:nth-child(4){animation-delay:-2.4s;animation-duration:3.2s}
+  .dmx-chats-wordmark .dmx-chats-phase:nth-child(5){animation-delay:-3.55s;animation-duration:3.6s}
   html:not(.mp-ios-scroll) #journal.on .dmx-chats-wordmark[data-visible] .dmx-chats-phase{animation-play-state:running}
   .dmx-chats-wordmark[data-direct-pulse] .dmx-chats-phase{animation:none}
-  @keyframes dmxChLobbyPulse{0%,100%{opacity:.08}21%{opacity:.19}42%{opacity:1}63%{opacity:.96}80%{opacity:.46}92%{opacity:.13}}
+  @keyframes dmxChLobbyPulse{0%,100%{opacity:.015}13%{opacity:.035}34%,48%{opacity:1}71%{opacity:.42}91%{opacity:.06}}
 }
 @media(forced-colors:active){
   .dmx-chats-art-ready .dmx-chats-label{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
