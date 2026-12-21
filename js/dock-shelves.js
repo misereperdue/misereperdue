@@ -5,8 +5,8 @@
     style.textContent = `
     html.mp-bnav #mp-dock.shelves:not(.is-profile-bar) {
       --ledge:#fafafa; --rim:#e8e9ec; --line:#dadde3; --dot:#132341;
-      --right:clamp(100px,28vw,118px); --back:0px;
-      width:min(calc(100% - 24px),430px)!important;
+      --right:clamp(96px,27vw,114px); --back:0px;
+      width:min(calc(100% - 2 * clamp(16px, 50vw - 144px, 26px)),410px)!important;
       bottom:calc(max(4px,env(safe-area-inset-bottom,0px) - 19px) - var(--mpd-rest-edge-adjust,0px))!important;
       height:55px!important; overflow:visible;
     }
@@ -69,7 +69,34 @@
       border:none;background:none;color:var(--ink);padding:0
     }
     #mp-dock.shelves .shelf-login svg{width:34px;height:34px}
-  `;
+    /* One unread marker below the swipeable Activity/Notifications slot. */
+    #mp-dock.shelves #mp-dock-bell[data-notice-unread] > .mp-stack-face::before,
+    #mp-dock.shelves #mp-dock-bell[data-notice-unread]::before {
+      content:none!important; animation:none!important; background:none!important;
+    }
+    #mp-dock.shelves #mp-dock-bell[data-notice-unread]:not([data-notice-unread="0"])::after {
+      content:""; position:absolute; top:48px; left:50%; margin-left:-3px;
+      width:6px; height:6px; background:#ff3b30; border-radius:50%;
+      pointer-events:none; box-shadow:none; z-index:5;
+    }
+    html.mp-bnav #mp-dock.shelves:not(.is-profile-bar),html.mp-bnav #forum .gl-nav {
+      transition:translate 195ms cubic-bezier(.22,.7,.32,1),opacity 150ms ease,transform 128ms ease;
+    }
+    html.mp-bnav.shelf-reading #forum.on .gl-nav:not(.searching),
+    html.mp-bnav.shelf-reading #mp-dock.shelves:not(.is-profile-bar):not(.mpd-away) {
+      opacity:0; translate:0 calc(100% + env(safe-area-inset-bottom,0px) + 18px);
+    }
+    html.mp-bnav.shelf-reading #forum.on .gl-nav:not(.searching) {
+      translate:0 calc(-100% - env(safe-area-inset-top,0px) - var(--island-gap,0px) - 28px);
+    }
+    html.shelf-reading #forum.on .gl-nav:not(.searching),
+    html.shelf-reading #forum.on .gl-nav:not(.searching) *,
+    html.shelf-reading #mp-dock.shelves:not(.is-profile-bar),
+    html.shelf-reading #mp-dock.shelves:not(.is-profile-bar) * {pointer-events:none!important}
+    @media(prefers-reduced-motion:reduce) {
+      html.mp-bnav #mp-dock.shelves:not(.is-profile-bar),html.mp-bnav #forum .gl-nav {transition:none}
+    }
+    `;
     document.head.append(style);
     const me = dock.querySelector('.nv-me'), status = me.querySelector('.nv-sbtn');
     const login = document.createElement('button');
@@ -106,4 +133,45 @@
       MPProfiles.morphFrom({phase:'full',back:()=>MPProfiles.closeBar()});
       MPChat.openUserSheet(user.username,me);
     },true);
+
+    // Follow the page, not scroll events in overlays, folders or message lists.
+    const root = document.documentElement;
+    let lastY = Math.max(0,window.scrollY), travel = 0, tucked = false, frame = 0;
+    function reveal() {
+      lastY = Math.max(0,window.scrollY);
+      travel = 0;
+      if (tucked) root.classList.remove('shelf-reading');
+      tucked = false;
+    }
+    function trackPage() {
+      frame = 0;
+      const page = document.scrollingElement || root;
+      const limit = Math.max(0,page.scrollHeight - page.clientHeight);
+      const y = Math.max(0,Math.min(window.scrollY,limit));
+      const delta = y - lastY;
+      lastY = y;
+      if (y <= 4 || limit < 40 || dock.matches('.is-profile-bar,.mpd-away') ||
+          root.matches('.mp-kb,.nv-menu-open') || document.querySelector('#forum.on .gl-nav.searching') ||
+          window.visualViewport?.scale > 1) return reveal();
+      if (!delta) return;
+      if (delta * travel < 0) travel = 0;
+      travel += delta;
+      if (tucked && travel <= -8) return reveal();
+      if (!tucked && y > 36 && travel >= 18) {
+        root.classList.add('shelf-reading');
+        tucked = true;
+        travel = 0;
+      }
+    }
+    window.addEventListener('scroll', () => {
+      if (!frame) frame = requestAnimationFrame(trackPage);
+    }, {passive:true});
+    for (const event of ['pageshow','hashchange','popstate','orientationchange']) {
+      window.addEventListener(event,reveal);
+    }
+    document.addEventListener('focusin',reveal,true);
+    document.addEventListener('keydown',e=>{if(e.key==='Tab') reveal()},true);
+    new MutationObserver(reveal).observe(root,{attributes:true,attributeFilter:['data-mpd-view']});
+    new MutationObserver(()=>{if(dock.classList.contains('is-profile-bar')) reveal()})
+      .observe(dock,{attributes:true,attributeFilter:['class']});
   })();
