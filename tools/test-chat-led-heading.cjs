@@ -30,7 +30,7 @@ async function run(browser,base,theme,reduced,width){
       class Socket{constructor(){this.readyState=1;}send(){}close(){}addEventListener(){}}
       Socket.OPEN=1;window.WebSocket=Socket;
     },theme);
-    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v2.svg'),{timeout:6000}).catch(()=>null);
+    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v3.svg'),{timeout:6000}).catch(()=>null);
     await page.goto(base+'/#chat',{waitUntil:'domcontentloaded'});
     const h=page.getByRole('heading',{name:'Chats',exact:true});
     await h.waitFor({timeout:12000});
@@ -42,18 +42,19 @@ async function run(browser,base,theme,reduced,width){
         artPointer:art&&getComputedStyle(art).pointerEvents,
         newAfter:el.closest('.dmx-inbox-h').querySelector('.dmx-new').getBoundingClientRect().left>el.getBoundingClientRect().right};
     });
-    assert.ok(header.groups===3,'the Chats heading renders all three approved dot phases');
+    assert.ok(header.groups===4,'the Chats heading renders all four traveling phase bands');
     assert.ok(header.width>=96 && header.height===52 && header.newAfter,JSON.stringify(header));
     assert.equal(header.artHidden,'true');
     assert.equal(header.artPointer,'none');
     const response=await art;
     assert.ok(response?.ok(),'wordmark SVG loads from this origin');
     const dots=(await response.text()).match(/<circle\b/g)||[];
-    assert.equal(dots.length,172,'the Chats heading uses the sparse, larger-dot artwork');
+    assert.equal(dots.length,309,'the Chats heading uses the softly sampled rounded artwork');
     const phase=page.locator('.dmx-chats-phase').first();
     assert.ok(await phase.evaluate(el=>el.querySelector('use').getBBox().width>100),'the external SVG paints real dot geometry');
     await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-visible'));
     const read=()=>phase.evaluate(el=>{const s=getComputedStyle(el);return {fill:getComputedStyle(el.querySelector('use')).fill,motion:s.animationName,state:s.animationPlayState,opacity:+s.opacity};});
+    if(reduced!=='reduce')assert.deepEqual(await page.locator('.dmx-chats-phase').evaluateAll(els=>els.map(el=>parseFloat(getComputedStyle(el).animationDelay))),[-2.7,-1.8,-.9,0]);
     if(reduced!=='reduce')await page.waitForFunction(()=>{
       const phase=document.querySelector('.dmx-chats-phase');
       return getComputedStyle(phase).animationPlayState==='running' && phase.getAnimations()[0]?.currentTime>30;
@@ -87,7 +88,7 @@ async function run(browser,base,theme,reduced,width){
     await page.locator('#chat.dmx-thread').waitFor();
     assert.equal(await h.isVisible(),false);
     assert.deepEqual(errors,[]);
-    await page.route('**/img/chats-led-v2.svg',route=>route.abort(),{times:2});
+    await page.route('**/img/chats-led-v3.svg',route=>route.abort(),{times:2});
     await page.reload({waitUntil:'domcontentloaded'});
     await h.waitFor();
     assert.ok(await h.locator('.dmx-chats-label').evaluate(el=>el.getBoundingClientRect().width>30),'failed art has a visible Chats fallback');
