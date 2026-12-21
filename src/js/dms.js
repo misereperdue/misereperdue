@@ -1452,6 +1452,35 @@
   document.addEventListener("mp-chat-globe-wire",mountInboxGlobe);
   var SIGNAL_PATH = "M1 12h31c9 0 12-6 22-6s12 6 22 6h15c9 0 12 4 22 4s12-4 22-4h44";
   var LIVE_WAVE = '<span class="dmx-signal-wave" aria-hidden="true"><svg viewBox="0 0 180 22" preserveAspectRatio="none" focusable="false"><path d="' + SIGNAL_PATH + '"/><path class="dmx-signal-tracer" pathLength="100" d="' + SIGNAL_PATH + '"/></svg></span>';
+  var CHATS_LED_URL = "/img/chats-led-v1.svg", inboxTitleArt = null;
+  var CHATS_LED = '<span class="dmx-chats-wordmark" aria-hidden="true">'
+    + [0,1,2].map(function(phase){
+      return '<span class="dmx-chats-phase"><svg viewBox="126 242 1192 320" focusable="false"><use href="'
+        + CHATS_LED_URL + '#phase-' + phase + '"></use></svg></span>';
+    }).join("") + '</span>';
+  var inboxTitleObserver = null;
+  function watchInboxTitle(title) {
+    if (!title) return;
+    // Keep the real title painted until a usable local asset is available.
+    if (!inboxTitleArt) inboxTitleArt = new Promise(function(resolve){
+      var probe = new Image();
+      probe.onload = function(){resolve(true);};
+      probe.onerror = function(){resolve(false);};
+      probe.src = CHATS_LED_URL;
+    });
+    inboxTitleArt.then(function(ready){
+      if (ready) {
+        title.setAttribute("data-art-ready","");
+        title.parentNode?.classList.add("dmx-chats-art-ready");
+      }
+    });
+    if (!window.IntersectionObserver) return;
+    if (!inboxTitleObserver) inboxTitleObserver = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){entry.target.toggleAttribute("data-visible",entry.isIntersecting && entry.target.isConnected);});
+    });
+    inboxTitleObserver.disconnect();
+    inboxTitleObserver.observe(title);
+  }
   var inboxWinkStop = null;
   function stopInboxWink() {
     if (inboxWinkStop) inboxWinkStop();
@@ -1687,12 +1716,13 @@
       var filters = [["all","All",I.globe],["dms","DMs",I.msg],["groups","Groups",I.group]].map(function (item) {
         return '<button type="button" data-filter="' + item[0] + '">' + item[2].replace("<svg ",'<svg aria-hidden="true" ') + '<span>' + item[1] + '</span></button>';
       }).join("");
-      pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><div class="dmx-inbox-title"><h2>Chats</h2></div><div class="dmx-inbox-actions">'
+      pane.innerHTML = '<div class="dmx-inbox"><div class="dmx-inbox-h"><div class="dmx-inbox-title"><h2><span class="dmx-chats-label">Chats</span>' + CHATS_LED + '</h2></div><div class="dmx-inbox-actions">'
         + '<button type="button" class="dmx-new" data-act="new" aria-label="New message">' + I.plus + 'New</button>'
         + '</div></div><button type="button" class="dmx-row dmx-globe-row" data-act="room"><span class="dmx-world"><canvas aria-hidden="true"></canvas>' + WORLD + '</span><span class="dmx-row-m"><b>Globe</b><small class="dmx-globe-status" hidden><span class="dmx-globe-unread" role="img" hidden><i aria-hidden="true"></i><span class="dmx-globe-unread-num"></span></span><span class="dmx-globe-count" hidden><i aria-hidden="true"></i><span class="dmx-online-count" role="img"></span></span></small></span>' + LIVE_WAVE + '<span class="dmx-globe-next" aria-hidden="true">' + I.back + '</span></button>'
         + '<div class="dmx-inbox-filters" role="group" aria-label="Filter conversations">' + filters + '</div><div class="dmx-inbox-rows"></div></div>';
       list = pane.querySelector(".dmx-inbox-rows");
       mountInboxGlobe();
+      watchInboxTitle(pane.querySelector(".dmx-chats-wordmark"));
     }
     pane.querySelectorAll(".dmx-inbox-filters button").forEach(function (button) {
       var on = button.dataset.filter === inboxFilter;

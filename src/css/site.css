@@ -13935,6 +13935,25 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox-h{height:52px;justify-content:space-between;padding:0 4px}
 .dmx-inbox-h h2{margin:0;font:700 28px/1.1 var(--font);letter-spacing:-.04em;color:var(--ink)}
 .dmx-inbox-title{display:flex;align-items:center;gap:var(--s-2);min-width:0}
+/* The exact approved dot artwork; only three opacity layers animate. */
+.dmx-inbox-title h2{position:relative;display:grid;place-items:center start;width:112px;height:31px;color:#0a1230}
+[data-theme="dark"] .dmx-inbox-title h2{color:#fff}
+.dmx-chats-art-ready .dmx-chats-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.dmx-inbox-title .dmx-chats-wordmark{position:relative;display:none;width:112px;aspect-ratio:1192/320;pointer-events:none}
+.dmx-chats-phase{position:absolute;inset:0;display:block}
+.dmx-chats-phase svg{display:block;width:100%;height:100%;fill:currentColor;stroke:none}
+.dmx-inbox-title .dmx-chats-wordmark[data-art-ready]{display:block}
+@media(prefers-reduced-motion:no-preference){
+  .dmx-chats-wordmark .dmx-chats-phase{animation:dmxChLobbyPulse 4.2s ease-in-out infinite paused}
+  .dmx-chats-wordmark .dmx-chats-phase:nth-child(2){animation-delay:-1.4s}
+  .dmx-chats-wordmark .dmx-chats-phase:nth-child(3){animation-delay:-2.8s}
+  html:not(.mp-ios-scroll) #journal.on .dmx-chats-wordmark[data-visible] .dmx-chats-phase{animation-play-state:running}
+  @keyframes dmxChLobbyPulse{0%,100%{opacity:.76}50%{opacity:1}}
+}
+@media(forced-colors:active){
+  .dmx-chats-art-ready .dmx-chats-label{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+  .dmx-inbox-title .dmx-chats-wordmark[data-art-ready]{display:none}
+}
 .dmx-inbox-actions{--dmx-action-height:32px;display:flex;align-items:center}
 .dmx-inbox .dmx-new{position:relative;height:var(--dmx-action-height);min-height:var(--dmx-action-height);padding:0 12px;border:0;border-radius:var(--r-pill);background:#f8fbff;color:#0a1230;font-size:13px;box-shadow:0 3px 12px rgba(130,175,230,.18)}
 .dmx-inbox .dmx-new::after{content:"";position:absolute;inset:-6px 0}

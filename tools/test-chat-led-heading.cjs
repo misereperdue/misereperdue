@@ -1,0 +1,108 @@
+// Test the Chats LED wordmark from the installed mobile app route, with no real accounts.
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {webkit,chromium,devices}=require('playwright');
+const engine=process.env.MP_ENGINE||'webkit';
+const app=path.join(__dirname,'..');
+const ct={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.json':'application/json'};
+const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'*'};
+const me={username:'launch_demo',numId:91,member:true};
+const member={username:'demo_friend',numId:92};
+const threads=[{id:'launch-test',kind:'dm',members:[me,member],lastTs:0}];
+async function run(browser,base,theme,reduced,width){
+  const ctx=await browser.newContext({...devices['iPhone 13'],viewport:{width,height:844},
+    serviceWorkers:'block',colorScheme:theme,reducedMotion:reduced});
+  try{
+    await ctx.route(/^https:/,r=>{
+      const url=new URL(r.request().url());
+      if(url.hostname!=='api.misereperdue.com')return r.abort();
+      if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
+      const data=url.pathname==='/api/dms'?{ok:true,threads}:url.pathname==='/api/dms/launch-test/messages'?{ok:true,thread:threads[0],messages:[]}:{ok:true,user:me,messages:[],posts:[],users:[],ticket:'test'};
+      return r.fulfill({status:200,json:data,headers});
+    });
+    const page=await ctx.newPage(), errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.addInitScript(theme=>{
+      Object.defineProperty(navigator,'standalone',{get:()=>true});
+      localStorage.setItem('chat_token','test-only');
+      localStorage.setItem('mp-last-view','journal');
+      const apply=()=>document.documentElement.dataset.theme=theme;
+      document.addEventListener('mp-first-paint',apply,{once:true});
+      class Socket{constructor(){this.readyState=1;}send(){}close(){}addEventListener(){}}
+      Socket.OPEN=1;window.WebSocket=Socket;
+    },theme);
+    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v1.svg'),{timeout:6000}).catch(()=>null);
+    await page.goto(base+'/#chat',{waitUntil:'domcontentloaded'});
+    const h=page.getByRole('heading',{name:'Chats',exact:true});
+    await h.waitFor({timeout:12000});
+    await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-art-ready'),null,{timeout:6000});
+    const header=await h.evaluate(el=>{
+      const art=el.querySelector('.dmx-chats-wordmark');
+      return {groups:art?.querySelectorAll('use').length||0, width:art?.getBoundingClientRect().width||0,
+        height:el.closest('.dmx-inbox-h').getBoundingClientRect().height, artHidden:art?.getAttribute('aria-hidden'),
+        artPointer:art&&getComputedStyle(art).pointerEvents,
+        newAfter:el.closest('.dmx-inbox-h').querySelector('.dmx-new').getBoundingClientRect().left>el.getBoundingClientRect().right};
+    });
+    assert.ok(header.groups===3,'the Chats heading renders all three approved dot phases');
+    assert.ok(header.width>=96 && header.height===52 && header.newAfter,JSON.stringify(header));
+    assert.equal(header.artHidden,'true');
+    assert.equal(header.artPointer,'none');
+    assert.ok((await art)?.ok(),'wordmark SVG loads from this origin');
+    const phase=page.locator('.dmx-chats-phase').first();
+    assert.ok(await phase.evaluate(el=>el.querySelector('use').getBBox().width>100),'the external SVG paints real dot geometry');
+    await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-visible'));
+    const read=()=>phase.evaluate(el=>{const s=getComputedStyle(el);return {fill:getComputedStyle(el.querySelector('use')).fill,motion:s.animationName,state:s.animationPlayState,opacity:+s.opacity};});
+    if(reduced!=='reduce')await page.waitForFunction(()=>{
+      const phase=document.querySelector('.dmx-chats-phase');
+      return getComputedStyle(phase).animationPlayState==='running' && phase.getAnimations()[0]?.currentTime>30;
+    },null,{timeout:14000});
+    const one=await read();
+    assert.equal(one.fill,theme==='dark'?'rgb(255, 255, 255)':'rgb(10, 18, 48)');
+    if(reduced==='reduce'){await page.waitForTimeout(500);assert.equal(one.motion,'none');assert.equal((await read()).opacity,one.opacity);}
+    else {
+      assert.equal(one.state,'running');
+      await page.waitForFunction(initial=>Math.abs(+getComputedStyle(document.querySelector('.dmx-chats-phase')).opacity-initial)>.045,one.opacity,{timeout:7000});
+    }
+    if (process.env.MP_LED_SHOTS) {
+      const crop=page.locator('.dmx-inbox-h');
+      await page.addStyleTag({content:'.dmx-inbox-h{background:var(--bg)}'});
+      await crop.screenshot({path:process.env.MP_LED_SHOTS+'-'+theme+'.png'});
+      if (reduced!=='reduce') {
+        const before=await read();
+        await page.waitForFunction(initial=>Math.abs(+getComputedStyle(document.querySelector('.dmx-chats-phase')).opacity-initial)>.08,before.opacity,{timeout:7000});
+        await crop.screenshot({path:process.env.MP_LED_SHOTS+'-'+theme+'-later.png'});
+      }
+    }
+    await page.evaluate(()=>{
+      document.querySelector('.dmx-inbox').style.minHeight='2000px';
+      window.scrollTo(0,650);
+    });
+    await page.waitForFunction(()=>!document.querySelector('.dmx-chats-wordmark').hasAttribute('data-visible'));
+    if(reduced!=='reduce')assert.equal((await read()).state,'paused');
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark').hasAttribute('data-visible'));
+    await page.locator('[data-open="launch-test"]').tap();
+    await page.locator('#chat.dmx-thread').waitFor();
+    assert.equal(await h.isVisible(),false);
+    assert.deepEqual(errors,[]);
+    await page.route('**/img/chats-led-v1.svg',route=>route.abort(),{times:2});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await h.waitFor();
+    assert.ok(await h.locator('.dmx-chats-label').evaluate(el=>el.getBoundingClientRect().width>30),'failed art has a visible Chats fallback');
+    console.log(engine,theme,width,reduced,'title, geometry, contrast, pulse, offscreen pause, DM navigation, fallback passed');
+  }finally{await ctx.close();}
+}
+(async()=>{
+  const server=http.createServer((req,res)=>{
+    const url=new URL(req.url,'http://localhost');
+    const f=path.join(app,url.pathname==='/'?'index.html':url.pathname);
+    if(!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();
+    res.setHeader('content-type',ct[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res);
+  });
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  let b;
+  try{
+    b=engine==='webkit'?await webkit.launch({executablePath:process.env.MP_WEBKIT_PATH}):await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+    const base='http://127.0.0.1:'+server.address().port;
+    for(const [theme,reduced,width] of [['dark','no-preference',390],['light','reduce',320]])await run(b,base,theme,reduced,width);
+  }finally{await b?.close();server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
