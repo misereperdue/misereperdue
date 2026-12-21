@@ -245,16 +245,28 @@
     return r&&r.width&&r.height?{x:r.left+r.width/2,y:r.top+r.height/2}:null;
   }
   function collapseToShelf(bar,root,origin,rect,startClip,done) {
-    if(!origin||!bar.animate||!window.CSS?.supports('clip-path','inset(0 round 1px)')||!rect.width||!rect.height)return false;
-    var x=Math.max(15,Math.min(rect.width-15,origin.x-rect.left)),y=Math.max(15,Math.min(rect.height-15,origin.y-rect.top));
-    var clip='inset('+(y-14)+'px '+(rect.width-x-14)+'px '+(rect.height-y-14)+'px '+(x-14)+'px round 14px)';
+    if(!origin||!bar.animate||!rect.width||!rect.height)return false;
+    var dx=origin.x-(rect.left+rect.width/2),dy=origin.y-(rect.top+rect.height/2);
+    var base=getComputedStyle(bar).transform;
+    if(base==='none')base='';
+    function pose(travel,w,h){
+      return (base?base+' ':'')+'translate('+(dx*travel)+'px,'+(dy*travel)+'px) scale('+w+','+h+')';
+    }
+    // Move the real card as a layer. A rapidly shrinking clip plus an
+    // early fade looked like it vanished instead of returning to the icon.
     bar.classList.add('is-profile-leaving');
     root.inert=true;
     root.style.pointerEvents='none';
-    var content=root.animate([{opacity:1},{opacity:0,transform:'translateY(10px) scale(.97)'}],{duration:300,easing:MP_EASE,fill:'forwards'});
-    var active=bar.animate([{clipPath:startClip&&startClip!=='none'?startClip:'inset(0px round 28px)',opacity:1},{clipPath:clip,opacity:0}],{duration:410,easing:'cubic-bezier(.32,.72,.16,1)',fill:'forwards'});
+    var content=root.animate([{opacity:1},{opacity:1,offset:.26},{opacity:0}],{duration:375,easing:'ease-in-out',fill:'forwards'});
+    var frames=[
+      {transform:pose(0,1,1),opacity:1,borderRadius:'28px',offset:0},
+      {transform:pose(.79,.46,.43),opacity:1,borderRadius:'38px',offset:.62},
+      {transform:pose(1,34/rect.width,Math.min(1,34/rect.height)),opacity:0,borderRadius:'50%',offset:1}
+    ];
+    if(startClip&&startClip!=='none')frames.forEach(function(frame){frame.clipPath=startClip;});
+    var active=bar.animate(frames,{duration:480,easing:'cubic-bezier(.3,.08,.22,1)',fill:'forwards'});
     bar._profileExit=active;
-    var finished=false,timer=setTimeout(finish,460);
+    var finished=false,timer=setTimeout(finish,550);
     function finish(){if(finished)return;finished=true;clearTimeout(timer);content.cancel();done();}
     active.onfinish=finish;
     active.oncancel=finish;

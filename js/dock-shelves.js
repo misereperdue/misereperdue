@@ -40,9 +40,9 @@
     #mp-dock.shelves:not(.is-profile-bar) :is(.nv-tabs,.nv-rg){isolation:isolate}
     #mp-dock.shelves:not(.is-profile-bar) .nv-tab{height:46px;padding:0!important}
     #mp-dock.shelves:not(.is-profile-bar) .shelf-active-dot{
-      position:absolute;top:48px;left:0;width:5px;height:5px;z-index:1;
-      border-radius:50%;pointer-events:none;background:var(--dot);
-      box-shadow:0 0 5px var(--dot-glow),0 0 9px var(--dot-glow);
+      position:absolute;top:49px;left:0;width:14px;height:2px;z-index:1;
+      border-radius:2px;pointer-events:none;background:var(--dot);
+      box-shadow:0 0 4px var(--dot-glow),0 0 7px var(--dot-glow);
       transform:translateX(var(--shelf-dot-x,0px));opacity:0;
     }
     #mp-dock.shelves:not(.is-profile-bar) .shelf-active-dot.is-seated{
@@ -81,10 +81,11 @@
       content:none!important; animation:none!important; background:none!important;
     }
     #mp-dock.shelves #mp-dock-bell[data-notice-unread]:not([data-notice-unread="0"])::after {
-      content:""; position:absolute; top:48px; left:50%; margin-left:-3px;
-      width:6px; height:6px; background:#ff3b30; border-radius:50%;
-      pointer-events:none; box-shadow:0 0 5px #ff524baf,0 0 10px #ff3b3075; z-index:5;
+      content:""; position:absolute; top:49px; left:50%; margin-left:-7px;
+      width:14px; height:2px; background:#ff3b30; border-radius:2px;
+      pointer-events:none; box-shadow:0 0 4px #ff524baf,0 0 7px #ff3b3075; z-index:5;
     }
+    html.mp-bnav:has(#mp-dock.shelves.is-profile-leaving) #mpd-scrim { opacity:0; transition-duration:420ms }
     html.mp-bnav #mp-dock.shelves:not(.is-profile-bar),html.mp-bnav #forum .gl-nav {
       transition:translate 380ms cubic-bezier(.22,.67,.25,1),opacity 340ms cubic-bezier(.24,.55,.28,1),transform 128ms ease;
     }
@@ -131,7 +132,7 @@
       if (dock.classList.contains('is-profile-bar') || !tabs.offsetWidth) return;
       const selected = tabs.querySelector('.nv-tab.on:not([hidden])');
       if (!selected || !selected.offsetWidth) return;
-      const x = selected.offsetLeft + (selected.offsetWidth - 5) / 2;
+      const x = selected.offsetLeft + (selected.offsetWidth - dot.offsetWidth) / 2;
       if (dotX === x) return;
       dot.style.setProperty('--shelf-dot-x', x + 'px');
       if (dotX === undefined) requestAnimationFrame(() => dot.classList.add('is-seated'));
