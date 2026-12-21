@@ -235,10 +235,35 @@
     if(bar&&bar._mpCommitExit)bar._mpCommitExit();
     else if(bar&&bar._profileExit){try{bar._profileExit.cancel()}catch(e){}bar._profileExit=null;}
   }
+  // Take the resting icon's center before a dock sheet replaces the shelves.
+  function shelfOrigin(bar,owner) {
+    if(bar.id!=='mp-dock'||!bar.classList.contains('shelves')||reduced())return null;
+    var target=bar.querySelector(owner==='profile'||owner==='status'
+      ?'.nv-me .mpd-av':owner==='activity'||owner==='notifications'
+      ?'#mp-dock-bell .mp-stack-face .mp-nav-art':'.nv-tab.on .mp-nav-art');
+    var r=target&&target.getBoundingClientRect();
+    return r&&r.width&&r.height?{x:r.left+r.width/2,y:r.top+r.height/2}:null;
+  }
+  function collapseToShelf(bar,root,origin,rect,startClip,done) {
+    if(!origin||!bar.animate||!window.CSS?.supports('clip-path','inset(0 round 1px)')||!rect.width||!rect.height)return false;
+    var x=Math.max(15,Math.min(rect.width-15,origin.x-rect.left)),y=Math.max(15,Math.min(rect.height-15,origin.y-rect.top));
+    var clip='inset('+(y-14)+'px '+(rect.width-x-14)+'px '+(rect.height-y-14)+'px '+(x-14)+'px round 14px)';
+    bar.classList.add('is-profile-leaving');
+    root.inert=true;
+    root.style.pointerEvents='none';
+    var content=root.animate([{opacity:1},{opacity:0,transform:'translateY(10px) scale(.97)'}],{duration:300,easing:MP_EASE,fill:'forwards'});
+    var active=bar.animate([{clipPath:startClip&&startClip!=='none'?startClip:'inset(0px round 28px)',opacity:1},{clipPath:clip,opacity:0}],{duration:410,easing:'cubic-bezier(.32,.72,.16,1)',fill:'forwards'});
+    bar._profileExit=active;
+    var finished=false,timer=setTimeout(finish,460);
+    function finish(){if(finished)return;finished=true;clearTimeout(timer);content.cancel();done();}
+    active.onfinish=finish;
+    active.oncancel=finish;
+    return true;
+  }
   function closeBar(fast) {
     var root=document.querySelector('.mp-profile-bar');
     if(root&&root._close)root._close(!!fast);
-    commitPendingExit(topBar());
+    if(fast||!root)commitPendingExit(topBar());
   }
   /* Generic top-bar morph sheet (per dc): same machinery as the profile bar — the status bar
      keeps its glass (no transparent flash), height eases open, Back closes with a reverse morph.
@@ -263,6 +288,7 @@
     if(!bar)return null;
     if(bar._mpCommitExit)bar._mpCommitExit();
     if(bar._profileExit){try{bar._profileExit.cancel()}catch(e){}bar._profileExit=null;}
+    var origin=shelfOrigin(bar,opts.owner);
     var style=bar.getAttribute('style'), barRect=bar.getBoundingClientRect(), baseHeight=barRect.height, animation=null, closed=false, committed=false, fades=[], entryTimer;
     var root=el('div','mp-profile-bar mp-ntf-morph'+(opts.compact?' is-compact':''));
     root.setAttribute('role','dialog');
@@ -318,6 +344,7 @@
       if(committed)return;
       if(closed){if(fast)commitRestore();return;}
       closed=true;
+      var closing=bar.getBoundingClientRect();
       clearTimeout(entryTimer);fades.forEach(function(a){a.cancel();});root.getAnimations().forEach(function(a){a.cancel();});
       if(animation){animation.cancel();animation=null;}
       document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key,true);
@@ -327,7 +354,10 @@
       observer.disconnect();
       bar._mpCommitExit=commitRestore;
       if(fast||reduced()||!bar.animate){commitRestore();return;}
-      var closing=bar.getBoundingClientRect();
+      if(origin){
+        bar.style.height=closing.height+'px';
+        if(collapseToShelf(bar,root,origin,closing,null,commitRestore))return;
+      }
       pinChrome();
       bar.classList.add('is-profile-leaving');
       bar.classList.remove('is-profile-entering');
@@ -412,6 +442,7 @@
     commitPendingExit(bar);
     if(bar._profileExit){try{bar._profileExit.cancel()}catch(e){}bar._profileExit=null;}
     window.MPFM && MPFM.yieldBar && MPFM.yieldBar();
+    var origin=shelfOrigin(bar,'profile');
     var chatBar=bar===chatInfoPill(), style=bar.getAttribute('style'), baseHeight=bar.getBoundingClientRect().height, animation=null, phase='compact', closed=false, detail=null, entering=true, entryTimer, fades=[], contentObserver=null, contentSize={w:0,h:0};
     var ownDockOpen=options.me&&bar.id==='mp-dock'&&hint?.phase==='full'&&!reduced()&&bar.animate&&window.CSS?.supports('clip-path','inset(0 round 1px)');
     var reveal=null, revealTimer=0, refreshAfterReveal=false;
@@ -556,12 +587,27 @@
     function resize(){size(false);}
     function onClaim(ev){if(closed)return;if(ev.detail&&ev.detail.owner&&ev.detail.owner!=='profile')root._close(true);}
     root._close=function(fast){
-      if(closed)return;clearTimeout(entryTimer);clearTimeout(revealTimer);fades.forEach(function(a){a.cancel();});root.getAnimations().forEach(function(a){a.cancel();});var closingHeight=visibleHeight();closed=true;if(animation)animation.cancel();
+      if(closed){if(fast&&bar._mpCommitExit)bar._mpCommitExit();return;}
+      var closingRect=origin&&bar.getBoundingClientRect(),startClip=origin&&getComputedStyle(bar).clipPath;
+      clearTimeout(entryTimer);clearTimeout(revealTimer);fades.forEach(function(a){a.cancel();});root.getAnimations().forEach(function(a){a.cancel();});var closingHeight=visibleHeight();closed=true;if(animation)animation.cancel();
       document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key,true);window.removeEventListener('hashchange',navigate);window.removeEventListener('popstate',navigate);window.removeEventListener('resize',resize);window.visualViewport&&visualViewport.removeEventListener('resize',resize);document.removeEventListener('mp-topbar-claim',onClaim);
-      observer.disconnect();if(contentObserver)contentObserver.disconnect();root.remove();restoreStyles();bar.classList.remove('is-profile-bar','is-profile-expanded','is-profile-entering');if(style===null)bar.removeAttribute('style');else bar.setAttribute('style',style);
-      previous.forEach(function(s){s.el.inert=s.inert;if(s.hidden===null)s.el.removeAttribute('aria-hidden');else s.el.setAttribute('aria-hidden',s.hidden);});
+      observer.disconnect();if(contentObserver)contentObserver.disconnect();
+      var restored=false;
+      function restore(){
+        if(restored)return;restored=true;bar._mpCommitExit=null;
+        if(bar._profileExit){var exit=bar._profileExit;bar._profileExit=null;exit.cancel();}
+        root.remove();restoreStyles();bar.classList.remove('is-profile-bar','is-profile-expanded','is-profile-entering','is-profile-leaving');if(style===null)bar.removeAttribute('style');else bar.setAttribute('style',style);
+        previous.forEach(function(s){s.el.inert=s.inert;if(s.hidden===null)s.el.removeAttribute('aria-hidden');else s.el.setAttribute('aria-hidden',s.hidden);});
+      }
+      function refocus(){if(options.anchor.isConnected)options.anchor.focus&&options.anchor.focus({preventScroll:true});}
+      if(origin&&!fast&&!reduced()){
+        bar.style.height=closingRect.height+'px';
+        bar._mpCommitExit=restore;
+        if(collapseToShelf(bar,root,origin,closingRect,startClip,function(){if(!restored){restore();refocus();}}))return;
+      }
+      restore();
       if(!fast&&!reduced()&&bar.animate){var backH=chatBar?baseHeight:pillH();bar._profileExit=bar.animate([{height:closingHeight+'px',borderRadius:closingHeight>backH?'28px':pillR(backH)},{height:backH+'px',borderRadius:pillR(backH)}],{duration:380,easing:MP_EASE});previous.forEach(function(s){s.el.animate&&s.el.animate([{opacity:0},{opacity:1}],{duration:260});});}
-      if(!fast&&options.anchor.isConnected)options.anchor.focus&&options.anchor.focus({preventScroll:true});
+      if(!fast)refocus();
     };
     var observer=new MutationObserver(function(){if(!bar.isConnected)options.close(true);});observer.observe(document.body,{childList:true,subtree:true});
     if(window.ResizeObserver)contentObserver=new ResizeObserver(function(){var content=root.querySelector('.mp-profile-bar-scroll>*');if(content&&(Math.abs(content.offsetWidth-contentSize.w)>.5||Math.abs(content.offsetHeight-contentSize.h)>.5))size(phase!=='edit',true);});
