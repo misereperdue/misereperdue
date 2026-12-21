@@ -26,8 +26,8 @@ if(!customElements.get('dotted-globe'))customElements.define('dotted-globe',clas
  const delta=(x-256)/480+.13*v+.065*v*v-.84*((t+1.2)%2.4-1.2)
  const glow=.55*Math.exp(-((delta/.064)**2))+.45*Math.exp(-((delta/(delta<0?.22:.115))**2))
  const pulse=Math.max(0,sin(t*2*PI/2.4+s))**16
- g.globalAlpha=Math.min(1,(.62+.08*sin(s)+glow*.65+pulse*.29)*Math.min(1,z*4))
- g.beginPath();g.ellipse(x,y,(1.35+.82*glow+.48*pulse)*Math.min(1,z*2), (1.86+.92*glow+.56*pulse)*sqrt(1-.78*h*h),0,0,2*PI);g.fill()
+ g.globalAlpha=Math.min(1,(.71+.068*sin(s)+glow*.49+pulse*.25)*Math.min(1,z*4))
+ g.beginPath();g.ellipse(x,y,.94*(1.35+.82*glow+.48*pulse)*Math.min(1,z*2), .94*(1.86+.92*glow+.56*pulse)*sqrt(1-.78*h*h),0,0,2*PI);g.fill()
  }
  }
  const start=performance.now();let id,last=-100,on=false
