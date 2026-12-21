@@ -133,7 +133,7 @@ for(const thread of threads){
       const toast=p.locator('.mp-toast.is-chat-anchored');
       await toast.waitFor();
       const composer=p.locator('#chat > .chat-inputrow');
-      await composer.evaluate(el=>{el.style.bottom='180px';});
+      await composer.evaluate(el=>{el.style.bottom="180px";window.dispatchEvent(new Event("resize"));});
       await p.waitForFunction(()=>{
         const t=document.querySelector('.mp-toast.is-in');
         const row=document.querySelector('#chat > .chat-inputrow');
@@ -178,7 +178,7 @@ for(const thread of threads){
     const sentQuote=row('sent-'+(2+i)).locator('.chat-reply-quote');
     for(const inner of [false,true]){
       if(inner){await text.focus();await p.evaluate(()=>fixtureKeyboard(480));await p.waitForFunction(()=>MPChat.scrollRoot().matches('.chat-msgs[data-chat-inner-scroll]'));}
-      else await p.waitForFunction(()=>MPChat.scrollRoot()===document.scrollingElement);
+      else await p.waitForFunction(()=>MPChat.scrollRoot().matches(".chat-msgs") && !document.documentElement.classList.contains("mp-chat-keyboard-transit"));
       const jump=await sentQuote.evaluate((node,id)=>{
         const root=MPChat.scrollRoot();
         const target=document.querySelector('.chat-msg[data-id="'+id+'"]');
@@ -196,12 +196,12 @@ for(const thread of threads){
         return {initial,actual:root.scrollTop,windowY,endY:window.scrollY,visible:rect.top>=top-2&&rect.bottom<=bottom+2,pressPrevented:press.defaultPrevented,typing:document.activeElement.matches(".chat-inputbar textarea")};
       },parent.id);
       assert.ok(jump.actual>jump.initial+30&&jump.visible,JSON.stringify(jump));
-      if(inner){assert.ok(jump.pressPrevented&&jump.typing);assert.equal(jump.windowY,jump.endY);await text.blur();await p.evaluate(()=>fixtureKeyboard(0));await p.waitForFunction(()=>MPChat.scrollRoot()===document.scrollingElement);}
+      if(inner){assert.ok(jump.pressPrevented&&jump.typing);assert.equal(jump.windowY,jump.endY);await text.blur();await p.evaluate(()=>fixtureKeyboard(0));await p.waitForFunction(()=>MPChat.scrollRoot().matches(".chat-msgs") && !document.documentElement.classList.contains("mp-chat-keyboard-transit"));}
     }
     if(process.env.MP_REPLY_SHOT && t.kind==='group' && theme==='light')await p.screenshot({path:process.env.MP_REPLY_SHOT});
     const history=await p.evaluate(id=>{
-      const root=document.scrollingElement;
-      window.scrollTo({top:Math.max(0,root.scrollHeight-root.clientHeight-180),behavior:'instant'});
+      const root=MPChat.scrollRoot();
+      root.scrollTo({top:Math.max(0,root.scrollHeight-root.clientHeight-180),behavior:'instant'});
       const top=root.scrollTop;
       document.dispatchEvent(new CustomEvent('mp-chat-compose-reply',{detail:id}));
       return Math.abs(top-root.scrollTop);
@@ -212,9 +212,9 @@ for(const thread of threads){
     // Read both edges in the same user action so pending fixture warm-up frames
     // cannot move the viewport between the near-latest setup and the click.
     const {near,after}=await p.evaluate(id=>{
-      const root=document.scrollingElement;
+      const root=MPChat.scrollRoot();
       const distance=()=>root.scrollHeight-root.clientHeight-root.scrollTop;
-      window.scrollTo({top:root.scrollHeight-root.clientHeight-42,behavior:'instant'});
+      root.scrollTo({top:root.scrollHeight-root.clientHeight-42,behavior:'instant'});
       const near=distance();
       document.dispatchEvent(new CustomEvent('mp-chat-compose-reply',{detail:id}));
       return {near,after:distance()};

@@ -114,7 +114,7 @@ async function run(browser, url, colorScheme) {
       console.log('DM restored across reload, server deletion reconciled, other session denied');return;
     }
     await shell.waitFor({state:'detached'});
-    const summary=await p.evaluate(sel=>({rows:document.querySelectorAll(sel).length, metrics:ingestTimes, busy:document.querySelector('.chat-msgs').getAttribute('aria-busy'), edge:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight-scrollY}),lane);
+    const summary=await p.evaluate(sel=>({rows:document.querySelectorAll(sel).length, metrics:ingestTimes, busy:document.querySelector('.chat-msgs').getAttribute('aria-busy'), edge:MPChat.scrollRoot().scrollHeight-MPChat.scrollRoot().clientHeight-MPChat.scrollRoot().scrollTop}),lane);
     assert.ok(summary.edge<4,JSON.stringify(summary));
     assert.equal(summary.busy,null);
     if(baseline)assert.equal(summary.rows,140);
@@ -127,7 +127,7 @@ async function run(browser, url, colorScheme) {
         document.querySelector('[data-id="long-139"]').getBoundingClientRect().bottom);
       assert.ok(gap>=9 && gap<=15,'composer gap '+gap);
       const reading=await p.evaluate(()=>{
-        window.scrollBy({top:-60,behavior:'instant'});
+        MPChat.scrollRoot().scrollBy({top:-60,behavior:'instant'});
         const y=document.querySelector('[data-id=long-139]').getBoundingClientRect().top;
         window.fixtureSocket.onmessage({data:JSON.stringify({t:'hello',messages:[]})});
         return y;
@@ -140,7 +140,7 @@ async function run(browser, url, colorScheme) {
       for(let loop=0;previous<139&&loop<12;loop++){
         const former=await p.locator(lane).first().getAttribute('data-id');
         const start=await p.evaluate(former=>{
-          window.scrollTo({top:0,behavior:'instant'});
+          MPChat.scrollRoot().scrollTo({top:0,behavior:'instant'});
           const row=document.querySelector('[data-id="'+former+'"]');
           return row.getBoundingClientRect().top;
         },former);
