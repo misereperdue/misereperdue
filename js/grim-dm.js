@@ -172,7 +172,9 @@ SOFTWARE.
     try{url=new URL(value);}catch{return null;}
     const host=url.hostname;
     if(url.protocol!=='https:'||url.username||url.password||url.port||authority.toLowerCase()!==host)return null;
-    if(!imageHosts.has(host)||/[?#]/.test(value)||/\/\.{1,2}(?:\/|$)/.test(value)||
+    // One official catalog photo, not a first-party host-wide exception.
+    const maskPhoto=value==='https://misereperdue.com/img/products/vv-mask-front.png';
+    if((!maskPhoto&&!imageHosts.has(host))||/[?#]/.test(value)||/\/\.{1,2}(?:\/|$)/.test(value)||
         !(/\.(?:jpe?g|png|webp|gif)$/i.test(url.pathname)||
         host==='images.unsplash.com'&&/^\/photo-[\d-]{10,60}$/.test(url.pathname)))return null;
     return url;
