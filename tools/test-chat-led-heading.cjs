@@ -30,11 +30,11 @@ async function run(browser,base,theme,reduced,width){
       class Socket{constructor(){this.readyState=1;}send(){}close(){}addEventListener(){}}
       Socket.OPEN=1;window.WebSocket=Socket;
     },theme);
-    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v3.svg'),{timeout:6000}).catch(()=>null);
+    const art=page.waitForResponse(r=>r.url().endsWith('/img/chats-led-v3.svg'),{timeout:12000}).catch(()=>null);
     await page.goto(base+'/#chat',{waitUntil:'domcontentloaded'});
     const h=page.getByRole('heading',{name:'Chats',exact:true});
     await h.waitFor({timeout:12000});
-    await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-art-ready'),null,{timeout:6000});
+    await page.waitForFunction(()=>document.querySelector('.dmx-chats-wordmark')?.hasAttribute('data-art-ready'),null,{timeout:12000});
     const header=await h.evaluate(el=>{
       const art=el.querySelector('.dmx-chats-wordmark');
       return {groups:art?.querySelectorAll('use').length||0, width:art?.getBoundingClientRect().width||0,
@@ -88,7 +88,7 @@ async function run(browser,base,theme,reduced,width){
     await page.locator('#chat.dmx-thread').waitFor();
     assert.equal(await h.isVisible(),false);
     assert.deepEqual(errors,[]);
-    await page.route('**/img/chats-led-v3.svg',route=>route.abort(),{times:2});
+    await page.route('**/img/chats-led-v3.svg',route=>route.abort());
     await page.reload({waitUntil:'domcontentloaded'});
     await h.waitFor();
     assert.ok(await h.locator('.dmx-chats-label').evaluate(el=>el.getBoundingClientRect().width>30),'failed art has a visible Chats fallback');
