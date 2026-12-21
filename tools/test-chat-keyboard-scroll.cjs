@@ -208,7 +208,7 @@ async function run(browser, url, colorScheme) {
     });
     await input.tap();
     assert.equal(await p.evaluate(()=>focusParkedOnTap),false,'the native input stays inside the composer at focus');
-    assert.notEqual(await p.evaluate(()=>parkedCaretColor),'rgba(0, 0, 0, 0)','native caret remains visible in place');
+    assert.equal(await p.evaluate(()=>parkedCaretColor),'rgba(0, 0, 0, 0)','hide stale iOS caret paint before keyboard motion');
     assert.equal(await p.evaluate(()=>focusUsesDocument),true,'focus asks WebKit for the keyboard before the transcript relayout');
     await p.waitForFunction(()=>MPChat.scrollRoot()===document.querySelector('#chat>.chat-msgs'));
     assert.ok(await p.evaluate(()=>MPChat.isNearLatest()),'native reveal between touch and focus preserves the live edge');
@@ -216,7 +216,6 @@ async function run(browser, url, colorScheme) {
     assert.equal(await input.evaluate(el=>document.activeElement===el),true,'the same textarea keeps native focus');
     await input.fill('hold this draft');
     assert.equal(await input.evaluate(e=>e.hasAttribute('data-reply-focus-parked')),false,'typing returns the real textarea to the composer');
-    assert.notEqual(await input.evaluate(e=>getComputedStyle(e).caretColor),'rgba(0, 0, 0, 0)','the native caret returns after the field is seated');
     const keyboardFrames=(frames)=>p.evaluate(async frames=>{
       const result=[];
       for(const frame of frames){
@@ -243,6 +242,9 @@ async function run(browser, url, colorScheme) {
       'composer and history follow the first visible keyboard frame, before a 110px shrink: '+JSON.stringify(opening));
     const openingHeights=[736,668,590,520,475];
     const openingFrames=await keyboardFrames(openingHeights);
+    await p.waitForFunction(()=>getComputedStyle(document.querySelector('#chat .chat-inputbar textarea')).caretColor!=='rgba(0, 0, 0, 0)');
+    assert.equal(await input.evaluate(el=>document.activeElement===el),true,'caret returns on the same native field after keyboard settles');
+
     for(const [i,opening] of openingFrames.entries()){
       const height=openingHeights[i];
       assert.ok(opening.history && Math.abs(opening.bar-(height-6))<=3,
