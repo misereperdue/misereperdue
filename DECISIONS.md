@@ -30,3 +30,16 @@ its final update. Desktop retains upstream scheduling and density. The app
 no longer requests redundant refreshes or rewrites unchanged button state.
 The deterministic budget test is not a measured iPhone frame-rate benchmark;
 physical Home Screen testing is still required.
+
+### 2026-12-24 — Retain repeated glass plates on mobile
+Text-only bubbles and badge pills now render through Glass HQ with an explicit
+theme-only backdrop, never the content of the page. Once the shader frame
+is drawn, the exact canvas layer is retained and its GPU surface is removed
+from the live renderer. Keep at most 24 retained plates and 1.8 million
+pixels, evicting offscreen entries first; an excessive visible surface
+stays live instead of thrashing. Cache entries are scoped to DOM elements,
+shape, tint, dimensions and theme, cleared when detached/hidden, and never
+persisted to disk or shared between messages. Badge holds temporarily
+reactivate native interactive glass and restore the original neutral plate.
+Nav, menus, chat composer, actions, selectors and desktop rendering remain
+live. Real-device GPU/visual testing is still required.
