@@ -17,3 +17,16 @@ Update this record when dc makes or reverses a decision. Link the issue or PR wh
 
 ### Glass HQ controls (2026-12-24)
 Use the pinned MIT Glass HQ renderer for dock, selection lenses, chat/Globe surfaces, menu and composer controls, emoji category pills and badges. Use Hugeicons Core Free for dock glyphs. Keep existing navigation, chat authorization, history, and purchase contracts. The plain fallback remains for devices without WebGL2; old shelf decoration, icon atlas and badge star-ring graphics are removed, and fallback DOM is detached when the native tab bar owns rendering. The closing swipe rail is excluded from the optical capture before the message returns. Rollback reference: aceb651995dfc261964750d3b187ea83e9d56ab2.
+
+### 2026-12-24 — Bound Glass HQ on touch devices
+The live 0.1.2 engine reconstructs the page behind glass at device pixel
+ratio, including repeated invalidations from unrelated animations and toolbar
+attribute writes. The build-time, version-checked scheduler patch preserves
+the upstream shader and touch spring callbacks, caps optical raster density
+at 1.5x on touch devices, limits passive scene draws to 15 Hz and backdrop
+recaptures to 10 Hz (20 Hz during native glass motion), and allows new surfaces
+and initial readiness to render immediately. A deferred dirty scene keeps
+its final update. Desktop retains upstream scheduling and density. The app
+no longer requests redundant refreshes or rewrites unchanged button state.
+The deterministic budget test is not a measured iPhone frame-rate benchmark;
+physical Home Screen testing is still required.
