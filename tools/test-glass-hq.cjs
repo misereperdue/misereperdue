@@ -108,3 +108,32 @@ test('a completed neutral shader frame leaves the live registry and becomes a re
   ctx.cacheFrame(element,h);
   assert.equal(removed,1,'retained frame does not redraw');
 });
+
+test('the new glass skin is present in the initial HTML and inbox hold tray is not an optical surface',()=>{
+ const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+ assert.match(html,/<html[^>]*class="[^"]*mp-hq-ui[^"]*"[^>]*data-hq-gpu="warming"/);
+ const menu=src.match(/const menuSelector=\[([^\n]+)\]\.join/)[1];
+ assert.ok(!menu.includes('.dmx-actions-tray'));
+ assert.equal(context.shape(fixture('row','')).interactive,false);
+});
+test('dock profile reveal starts next to the actual icon, not across an entire strip',()=>{
+ const profile=fs.readFileSync(require.resolve('../src/js/profile-cards.js'),'utf8');
+ const code=profile.slice(profile.indexOf('function dockRevealClip('),profile.indexOf('\n  function collapseToShelf('));
+ const ctx=vm.createContext({});vm.runInContext(code,ctx);
+ assert.equal(ctx.dockRevealClip({left:20,top:300,width:350,height:500},{x:340,y:776},40),'inset(456px 10px 4px 300px round 20px)');
+});
+
+test('initial fallback remains until a real optical canvas has dimensions',()=>{
+ const element={classList:{add:()=>{element.rendered=true}}};
+ const h={host:{querySelector:()=>({width:300,height:150,hidden:false,style:{width:''}})}};
+ let cached=0;
+ const ctx=vm.createContext({handles:new Map([[element,h]]),cacheFrame:()=>cached++});
+ vm.runInContext(src.slice(src.indexOf('function markDrawn(e,h)'),src.indexOf('\nfunction activateBadge(e,h)')),ctx);
+ ctx.markDrawn(element,h);
+ assert.equal(element.rendered,undefined);
+ assert.equal(cached,0);
+ h.host.querySelector=()=>({width:300,height:150,hidden:false,style:{width:'300px'}});
+ ctx.markDrawn(element,h);
+ assert.equal(element.rendered,true);
+ assert.equal(cached,1);
+});

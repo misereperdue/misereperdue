@@ -43,3 +43,16 @@ persisted to disk or shared between messages. Badge holds temporarily
 reactivate native interactive glass and restore the original neutral plate.
 Nav, menus, chat composer, actions, selectors and desktop rendering remain
 live. Real-device GPU/visual testing is still required.
+
+### 2026-12-24 — No legacy first-paint flash or competing hold springs
+Apply HQ skin in the initial HTML, preload the local renderer, and keep a
+neutral theme-matched surface until a sized optical canvas is present.
+Remove the legacy inset surfaces from inbox action pucks and exclude their
+tray from the optical registry. Inbox rows retain optical glass but let
+the existing hold-to-options gesture own the transform. Profile reveal
+starts at the originating dock icon rather than a full-width bottom strip;
+its return carries the last optical canvas as a transient, ignored layer
+and restores the real dock beneath the same reverse animation. User
+recordings showed the previous discontinuities; tests cover the prepaint
+marker, readiness gate, no tray renderer and reveal geometry. Physical
+iPhone re-test remains outstanding.

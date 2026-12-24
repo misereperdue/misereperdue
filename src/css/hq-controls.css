@@ -20,9 +20,22 @@ html.mp-hq-ui .dmx-inbox-filters>button svg{width:15px;height:15px}
 html.mp-hq-ui .dmx-head-row .mp-hq-icon{width:19px;height:19px}
 html.mp-hq-ui .dmx-head-row>.dmx-ib:has(.mp-hq-icon)>svg:not(.mp-hq-icon){display:none}
 html.mp-hq-ui #chat .chat-msg .chat-bubble:not(.chat-photo-only,.chat-np-bubble,[class*="chat-poll-"]){border-radius:19px}
-html.mp-hq-ui #chat .chat-msg:not(.mine):not(.pw-bubble,.chat-private,.owner-msg,.kitty-msg,.pw-echo)>.chat-bubble,
-html.mp-hq-ui #chat .chat-msg:not(.mine):not(.pw-bubble,.chat-private,.owner-msg,.kitty-msg,.pw-echo) .chat-bubble:not(.chat-photo-only,.chat-np-bubble,[class*="chat-poll-"]){background:color-mix(in srgb,var(--bg) 89%,var(--ink) 11%);box-shadow:none;color:var(--ink)}
-html.mp-hq-ui #chat .chat-msg.mine:not(.pw-bubble,.chat-private,.owner-msg,.kitty-msg,.pw-echo) .chat-bubble:not(.chat-photo-only,.chat-np-bubble,[class*="chat-poll-"]){background:#a9d7f5;box-shadow:none;color:#0a1230}
+/* First paint, or no GPU: same geometry and tint as the optical surface.
+   Never show the old glossy/gradient bubble while the shader is compiling. */
+html.mp-hq-ui #chat .chat-msg:not(.chat-private:not(.pw-bubble)) .chat-bubble:not(.mp-hq-rendered,.chat-photo-only,.chat-np-bubble,[class*="chat-poll-"]):not(:has(video,iframe,.chat-media,.chat-photo-card,.chat-embed,.chat-np-card)){
+  background:color-mix(in srgb,var(--bg) 86%,var(--ink) 14%)!important;
+  box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 12%,transparent)!important;
+  border-color:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:var(--ink)
+}
+html.mp-hq-ui #chat .chat-msg.mine:not(.pw-bubble,.chat-private) .chat-bubble:not(.mp-hq-rendered,.chat-photo-only,.chat-np-bubble,[class*="chat-poll-"]):not(:has(video,iframe,.chat-media,.chat-photo-card,.chat-embed,.chat-np-card)){
+  background:#a9d7f5!important;color:#0a1230!important
+}
+html.mp-hq-ui #chat .chat-msg.pw-bubble .chat-bubble:not(.mp-hq-rendered,.chat-photo-only,.chat-np-bubble,[class*="chat-poll-"]):not(:has(video,iframe,.chat-media,.chat-photo-card,.chat-embed,.chat-np-card)){
+  background:var(--pw-bubble,#a9d7f5)!important;color:var(--pw-bubble-ink,#000)!important
+}
+html.mp-hq-ui #chat .chat-msg.pw-aura .chat-bubble:not(.mp-hq-rendered,.chat-photo-only,.chat-np-bubble){
+  box-shadow:0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)!important
+}
 html.mp-hq-ui #chat .chat-msg:not(.has-next):not(.mine) .chat-bubble:not(.chat-photo-only){border-bottom-left-radius:6px}
 html.mp-hq-ui #chat .chat-msg:not(.has-next).mine .chat-bubble:not(.chat-photo-only){border-bottom-right-radius:6px}
 html.mp-hq-ui :is(.mp-hq-rendered,.mp-hq-toolbar-mounted):not(.chat-bubble){background:transparent!important;box-shadow:none!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -254,3 +267,22 @@ html.mp-hq-ui body .mp-ep-cats>button.mp-hq-rendered>.mp-cd-box{background:trans
 html.mp-hq-ui body .mp-ep-cats>button:active>.mp-cd-box{scale:.94}
 html.mp-hq-ui body .mp-ep-grid{margin-top:2px}
 @media(prefers-reduced-motion:reduce){html.mp-hq-ui body .mp-ep-cats>button>.mp-cd-box{transition:none}}
+/* An optical frame may arrive after the HTML is visible. Use one immediate,
+   readable neutral surface, never the previous frosted or glossy design.
+   No blur here: the real Glass HQ renderer replaces only the background. */
+html.mp-hq-ui {--hq-seat:color-mix(in srgb,var(--bg) 86%,var(--ink) 14%);--hq-menu-seat:rgba(18,27,52,.90)}
+html.mp-hq-ui[data-theme="light"] {--hq-menu-seat:rgba(247,250,255,.94)}
+html.mp-hq-ui:root:root body :is(.dmx-head:not(.is-profile-bar),.dmx-inbox .dmx-row:not(.dmx-pinned-tile),.fd .fd-acts):not(.mp-hq-rendered){
+  background:var(--hq-seat)!important;box-shadow:inset 0 0 0 .5px var(--hairline)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html.mp-hq-ui:root:root body :is(.mp-ep-panel,.chat-plus-menu,.mp-ctx-menu,.chat-mention-menu,.chat-me-menu,.online-dropdown,.avatar-options-menu,.forum-mention-dropdown,.forum-notif-panel,.nv-smenu,.fd-menu,.fd-pick,.gl-results,.dmx-sheet:not(.dmx-inline-sheet .dmx-sheet,.mp-profile-bar .dmx-sheet),.msg-popup-inner:not(.is-embedded *),.chat-react-picker,.mp-notice-picker,.fm-sheet,.fm-cf,.mp-dialog,.forum-copy-dialog,.rc-card,.chat-sheet-anim:not(.mp-profile-bar *),#mp-dock.is-profile-bar,.dmx-head.is-profile-bar,.chat-head.is-profile-bar,.nav.is-profile-bar,.chat-pbig-gif):not(.mp-hq-rendered){
+  background:var(--hq-menu-seat)!important;box-shadow:inset 0 0 0 .5px var(--hairline)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+html.mp-hq-ui #mp-dock.shelves:not(.is-profile-bar) :is(.nv-tabs,.nv-rg,.nv-back):not(.mp-hq-rendered,.mp-hq-toolbar-mounted){
+  background:var(--hq-seat)!important;box-shadow:inset 0 0 0 .5px var(--hairline)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+html.mp-hq-ui #mp-dock.shelves:not(.is-profile-bar) :is(.nv-tabs,.nv-rg,.nv-back)::before{display:none!important}
+html.mp-hq-ui .mp-dock-return-card>[data-lg-layer]{visibility:visible!important;pointer-events:none!important;z-index:-1!important}
