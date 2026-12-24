@@ -240,7 +240,7 @@
     if(bar.id!=='mp-dock'||!bar.classList.contains('shelves')||reduced())return null;
     var target=bar.querySelector(owner==='profile'||owner==='status'
       ?'.nv-me .mpd-av':owner==='activity'||owner==='notifications'
-      ?'#mp-dock-bell .mp-stack-face .mp-nav-art':'.nv-tab.on .mp-nav-art');
+      ?'#mp-dock-bell .mp-stack-face .mp-hq-icon':'.mp-hq-tabbar [data-lg-tabs]:not([data-lg-tabs="tinted"]) [data-selected] .mp-hq-icon,.nv-tab.on .mp-hq-icon');
     var r=target&&target.getBoundingClientRect();
     return r&&r.width&&r.height?{x:r.left+r.width/2,y:r.top+r.height/2}:null;
   }
@@ -335,7 +335,7 @@
     root.setAttribute('aria-label',opts.title||'Menu');
     root.tabIndex=-1;
     var backdrop=el('div','mp-profile-backdrop');backdrop.setAttribute('aria-hidden','true');
-    var previous=[].map.call(bar.children,function(child){var rect=child.getBoundingClientRect();var state={el:child,inert:child.inert,hidden:child.getAttribute('aria-hidden'),opacity:getComputedStyle(child).opacity,style:child.getAttribute('style'),rect:rect};child.inert=true;child.setAttribute('aria-hidden','true');return state;});
+    var previous=Array.from(bar.children).filter(function(child){return !child.matches("[data-lg-layer],[data-lg-ignore],.mp-hq-optical-shell");}).map(function(child){var rect=child.getBoundingClientRect();var state={el:child,inert:child.inert,hidden:child.getAttribute('aria-hidden'),opacity:getComputedStyle(child).opacity,style:child.getAttribute('style'),rect:rect};child.inert=true;child.setAttribute('aria-hidden','true');return state;});
     bar.classList.add('is-profile-bar','is-profile-expanded','is-ntf-bar');
     if(!reduced())bar.classList.add('is-profile-entering');
     bar.style.height=baseHeight+'px';
@@ -492,7 +492,7 @@
     var chatClip=directChatProfile&&!reduced()&&bar.animate&&window.CSS?.supports('clip-path','inset(0 round 1px)');
     var backdrop=el('div','mp-profile-backdrop');backdrop.setAttribute('aria-hidden','true');
     var barRect=ownDockOpen?null:bar.getBoundingClientRect();
-    var previous=[].map.call(bar.children,function(child){var state={el:child,inert:child.inert,hidden:child.getAttribute('aria-hidden')};if(!ownDockOpen){state.opacity=getComputedStyle(child).opacity;state.style=child.getAttribute('style');state.rect=child.getBoundingClientRect();}return state;});
+    var previous=Array.from(bar.children).filter(function(child){return !child.matches("[data-lg-layer],[data-lg-ignore],.mp-hq-optical-shell");}).map(function(child){var state={el:child,inert:child.inert,hidden:child.getAttribute('aria-hidden')};if(!ownDockOpen){state.opacity=getComputedStyle(child).opacity;state.style=child.getAttribute('style');state.rect=child.getBoundingClientRect();}return state;});
     previous.forEach(function(s){s.el.inert=true;s.el.setAttribute('aria-hidden','true');});
     root.className='mp-profile-bar';root.id='mp-profile-bar';root.dataset.phase=phase;
     if(chatBar)root.dataset.dismissDirection='up';

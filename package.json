@@ -7,12 +7,17 @@
     "build": "node tools/build.mjs",
     "verify": "node tools/build.mjs --verify",
     "check": "node tools/check.mjs",
-    "sitemap": "python3 build-sitemap.py"
+    "sitemap": "python3 build-sitemap.py",
+    "build:hq": "esbuild src/vendor/hq-controls.jsx --bundle --format=esm --minify --outdir=js --entry-names=hq-controls && mv js/hq-controls.css css/hq-vendor.css"
   },
   "devDependencies": {
+    "@glass-hq/liquid-glass": "0.1.2",
+    "@hugeicons/core-free-icons": "4.5.1",
     "clean-css": "5.3.3",
     "esbuild": "0.25.12",
     "jiggicons": "0.1.3",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
     "terser": "5.51.4"
   }
 }

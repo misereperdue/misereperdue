@@ -20,7 +20,6 @@
   var menu = q(".nv-smenu"), rows = [].slice.call(dock.querySelectorAll(".nv-srow"));
   var onlineB = q(".nv-online"), bagCount = q(".nv-count");
   var scrim = document.getElementById("mpd-scrim");
-  if (window.MPMountNavArt) window.MPMountNavArt(dock);
   function playMiniature(button) {
     if (!button || RM.matches) return;
     clearTimeout(button._mpMiniEnd);

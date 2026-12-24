@@ -436,29 +436,13 @@
       mask: "chat-badge-pill-mask",
       robot: "chat-badge-pill-bot",
     };
-  /* Separate star shapes so glints never pulse the whole badge together. */
-  var everyPillStars = (function () {
-    var point = "M0 -1 .29 -.33 .95 -.31 .48 .16 .59 .81 0 .49 -.59 .81 -.48 .16 -.95 -.31 -.29 -.33Z";
-    var glowBands = [
-      [[7,6,1.1],[18,21,.9],[31,5,.8],[43,19,1.25],[59,4,1],[68,19,.85],[83,5,1],[94,22,1.15],[109,9,1.15]],
-      [[4,16,1.5],[23,5,1.95],[49,22,1.6],[62,7,1.35],[77,20,2],[98,5,1.7],[114,19,1.35]]
-    ];
-    return '<svg class="mp-every-stars" data-ph="skip" viewBox="0 0 118 26" aria-hidden="true">' +
-      glowBands.map(function (band, layer) {
-        return '<g class="mp-every-drift ' + (layer ? "is-near" : "is-far") + '">' + band.map(function (p, i) {
-          var duration = (2.4 + ((i * 13 + layer * 9) % 23) / 10).toFixed(1);
-          var delay = ((i * 19 + layer * 11) % 41 + 2) / 10;
-          return '<path class="mp-every-star" d="' + point + '" transform="translate(' + p[0] + ' ' + p[1] + ') scale(' + p[2] + ')" style="--tw:' + duration + 's;--t0:-' + delay + 's"/>';
-        }).join("") + '</g>';
-      }).join("") + '</svg>';
-  })();
   function O(e) {
     var t = N(e),
       n = t && I[t];
     return t && n && A(e.username, t)
       ? '<div class="' +
           ("chat-badge-pill" + (q[t] ? " " + q[t] : "")) +
-          '"><i class="pill-ring" aria-hidden="true">' + (t === "every" ? everyPillStars : "") + '</i>' +
+          '">' +
           M(t) +
           "<span>" +
           x(n) +
@@ -2619,6 +2603,11 @@
     mpMessageActions=null;
     const focus=restore&&active.rail.contains(document.activeElement);
     active.rail.inert=true;
+    // The closing rail is deliberately excluded from Glass HQ's backdrop
+    // capture so its tint cannot be sampled by the returning message.
+    active.rail.classList.add("is-closing");
+    active.rail.setAttribute("data-lg-ignore","");
+    active.row.classList.add("chat-actions-closing");
     cancelAnimationFrame(active.frame);
     active.row.classList.remove("chat-actions-open","chat-actions-drag");
     active.row.style.removeProperty("--chat-action-progress");
@@ -2626,7 +2615,8 @@
     setTimeout(()=>{
       active.rail.remove();
       if(mpMessageActions?.bubble!==active.bubble)active.bubble.classList.remove("chat-action-surface");
-    },260);
+      if(mpMessageActions?.row!==active.row)active.row.classList.remove("chat-actions-closing");
+    },360);
     if(focus&&active.row.isConnected&&!mpChatTyping())active.row.focus({preventScroll:true});
   }
   function mpMessageActionOptions(row,bubble) {
@@ -2653,7 +2643,7 @@
     // Dispatch synchronously from the user's gesture so WebKit can open the keyboard.
     document.dispatchEvent(new CustomEvent("mp-chat-compose-reply",{detail:{id,focus}}));
   }
-  function mpOpenMessageActions(row,bubble,keyboard,tracking,copyOnly=false) {
+  function mpOpenMessageActions(row,bubble,keyboard,tracking,copyOnly=false,swipeDirection=0) {
     const options=mpMessageActionOptions(row,bubble);
     if(!options||(copyOnly?!options.copyText:!keyboard&&!options.canReply&&!options.mayDelete?.()))return false;
     mpCloseMessageActions();
@@ -2663,6 +2653,7 @@
     const actionToast=toast?.querySelector("button") ? toast : null;
     if(!actionToast) toast?._dismiss?.(true);
     const mine=row.classList.contains("mine");
+    const leading=swipeDirection?swipeDirection>0:!mine;
     if (keyboard) {
       // Browser scrollIntoView ignores fixed chat chrome. Bring a keyboard
       // selection into the usable transcript before positioning actions.
@@ -2672,8 +2663,9 @@
         mpChatScrollBy(center-(clip.top+clip.bottom)/2);
     }
     row.querySelector(":scope > .chat-message-actions")?.remove();
+    row.classList.remove("chat-actions-closing");
     const rail=document.createElement("div");
-    rail.className="chat-message-actions"+(copyOnly?" is-copy":mine?"":" is-leading");
+    rail.className="chat-message-actions"+(copyOnly?" is-copy":leading?" is-leading":"");
     rail.setAttribute("role","group");rail.setAttribute("aria-label","Message actions");
     function button(label,icon,fn) {
       const b=document.createElement("button");
@@ -2694,7 +2686,7 @@
         mpToast("Copied");
       }catch(_){mpToast("Couldn’t copy message");}
     });
-    if(!copyOnly&&options.mayDelete?.())button("Delete message",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg>',event=>{
+    if(!copyOnly&&swipeDirection!==1&&options.mayDelete?.())button("Delete message",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg>',event=>{
       const control=event.currentTarget;
       if(control.disabled||!options.mayDelete())return;
       control.disabled=true;
@@ -2734,14 +2726,14 @@
     const y=Math.min(lower,Math.max(upper,bubbleBox.top+bubbleBox.height/2));
     const railLeft=copyOnly
       ? Math.max(leftEdge,Math.min(rightEdge-width,mine?bubbleLeft-width-actionGap:bubbleRight+actionGap))
-      : mine
-      ? Math.max(8,listBox.left,bubbleRight-width)
-      : Math.max(8,listBox.left,Math.min(bubbleLeft,listBox.right-width-8));
+      : !leading
+      ? Math.max(leftEdge,Math.min(rightEdge-width,bubbleRight-width))
+      : Math.max(leftEdge,Math.min(bubbleLeft,rightEdge-width));
     rail.style.left=(railLeft-rowBox.left)+"px";
     rail.style.top=(y-rowBox.top)+"px";
     const travel=copyOnly
       ? mine?Math.max(0,railLeft+width+actionGap-bubbleLeft):Math.min(0,railLeft-actionGap-bubbleRight)
-      : mine?Math.min(0,railLeft-actionGap-bubbleRight):Math.max(0,railLeft+width+actionGap-bubbleLeft);
+      : !leading?Math.min(-34,railLeft-actionGap-bubbleRight):Math.max(34,railLeft+width+actionGap-bubbleLeft);
     if(!copyOnly||travel){
       bubble.classList.add("chat-action-surface");
       bubble.style.setProperty("--chat-action-x",travel+"px");
@@ -2768,7 +2760,7 @@
       if(!row||e.touches.length!==1||interactive(e)||row.classList.contains("chat-photo-stacked"))return;
       const options=mpMessageActionOptions(row,bubble);
       if(!options)return;
-      const d=mpActionDrag={row,bubble,touchId:t.identifier,x:t.clientX,y:t.clientY,direction:row.classList.contains("mine")?-1:1,armed:false,
+      const d=mpActionDrag={row,bubble,touchId:t.identifier,x:t.clientX,y:t.clientY,direction:row.classList.contains("mine")?-1:1,canReply:!!options.canReply,canDelete:!!options.mayDelete?.(),armed:false,
         canSwipe:t.clientX>=26&&innerWidth-t.clientX>=26};
       if(options.copyText)d.holdTimer=setTimeout(()=>{
         if(mpActionDrag===d&&row.isConnected&&!document.hidden)d.held=mpOpenMessageActions(row,bubble,false,false,true);
@@ -2777,18 +2769,22 @@
     document.addEventListener("touchmove",e=>{
       const d=mpActionDrag,t=e.touches[0];
       if(!d||e.touches.length!==1){cancelHold();if(d?.armed||d?.held)mpCloseMessageActions();mpActionDrag=null;return;}
-      const dx=t.clientX-d.x,dy=t.clientY-d.y,pull=dx*d.direction;
+      const dx=t.clientX-d.x,dy=t.clientY-d.y;
       if(Math.hypot(dx,dy)>=8){
         cancelHold();
         if(d.held){mpCloseMessageActions();mpActionDrag=null;return;}
       }
       if(!d.canSwipe||d.held)return;
       if(!d.armed){
-        if((Math.abs(dy)>10&&Math.abs(dx)<Math.abs(dy)*1.4)||pull<-12){mpActionDrag=null;return;}
-        if(pull<10||pull<Math.abs(dy)*1.45)return;
-        if(!mpOpenMessageActions(d.row,d.bubble,false,true)){mpActionDrag=null;return;}
+        if(Math.abs(dy)>10&&Math.abs(dx)<Math.abs(dy)*1.4){mpActionDrag=null;return;}
+        if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)*1.45)return;
+        // Only incoming-right and own-left. Wrong-direction drags are native
+        // gestures and do not claim the transcript or reveal actions.
+        if(dx*d.direction<0|| (d.direction===1&&!d.canReply)||(d.direction===-1&&!d.canReply&&!d.canDelete)){mpActionDrag=null;return;}
+        if(!mpOpenMessageActions(d.row,d.bubble,false,true,false,d.direction)){mpActionDrag=null;return;}
         d.armed=true;
       }
+      const pull=dx*d.direction;
       if(e.cancelable)e.preventDefault();
       e._mpMessageSwipe=true;
       d.pull=pull;
