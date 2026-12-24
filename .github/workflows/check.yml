@@ -27,5 +27,9 @@ jobs:
         run: node --test tools/test-globe-discovery.mjs
       - name: Minified files match src/ (npm run verify)
         run: node tools/build.mjs --verify
+      - name: Glass HQ configuration and directional swipe
+        run: node --test tools/test-glass-hq.cjs tools/test-chat-full-swipe-reply.cjs
+      - name: Glass HQ vendor bundle reproducible
+        run: npm run -s build:hq && git diff --exit-code -- js/hq-controls.js css/hq-vendor.css
       - name: Python syntax (build-sitemap.py)
         run: python3 -m py_compile build-sitemap.py && python3 tools/test-search-products.py

@@ -6,9 +6,10 @@
   var page = document.querySelector("main.page"), nav = document.getElementById("nav");
   if (!page || !nav) return;
   var RM = matchMedia("(prefers-reduced-motion: reduce)");
-  // A swipe may start on the inbox filter rail or plain message text.
+  // A page swipe may start on the inbox filter rail or blank transcript space.
+  // Message bubbles reserve their interior for their own directional actions.
   // Links, media and message actions retain their own gesture handling.
-  var SKIP = "input,textarea,select,[contenteditable]:not([contenteditable=false]),canvas,video,audio,iframe,[role=slider],.chat-bubble-media,.chat-photo-card,.chat-photo-stacked,.chat-avatar-click,.chat-reply-quote,.chat-mention,.chat-msg a,.chat-msg button,.no-swipe,[data-noswipe],[data-social-stack],.mp-notice-picker,.gl-nav,[role=tablist],.dash-tabs,.chat-tabs,.dmx-head,.dmx-room-nav,.carousel,.fd-car-deck,.fd-v-strip,.vip-3d,.vipc,.fd-rbar,.chat-inputrow,.chat-plus-menu";
+  var SKIP = "input,textarea,select,[contenteditable]:not([contenteditable=false]),canvas,video,audio,iframe,[role=slider],.chat-bubble,.chat-photo-card,.grim-dm-image-card,.chat-photo-stacked,.chat-avatar-click,.chat-reply-quote,.chat-mention,.chat-msg a,.chat-msg button,.no-swipe,[data-noswipe],[data-social-stack],.mp-notice-picker,.gl-nav,[role=tablist],.dash-tabs,.chat-tabs,.dmx-head,.dmx-room-nav,.carousel,.fd-car-deck,.fd-v-strip,.vip-3d,.vipc,.fd-rbar,.chat-inputrow,.chat-plus-menu";
   var MODAL = "dialog[open],[aria-modal=true]:not([hidden]),.sheet.open,.sheet.on,.modal.open,.modal.on,#mp-dock.is-profile-bar,.fm-scrim,.chat-zoom,.chat-react-layer";
   var EASE = "cubic-bezier(.22,.72,.24,1)";
   var active = null, swiping = false, frame = 0, watchdog = 0, effects = [];
