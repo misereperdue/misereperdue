@@ -8,7 +8,7 @@
     "verify": "node tools/build.mjs --verify",
     "check": "node tools/check.mjs",
     "sitemap": "python3 build-sitemap.py",
-    "build:hq": "esbuild src/vendor/hq-controls.jsx --bundle --format=esm --minify --outdir=js --entry-names=hq-controls && mv js/hq-controls.css css/hq-vendor.css"
+    "build:hq": "node tools/build-hq.mjs"
   },
   "devDependencies": {
     "@glass-hq/liquid-glass": "0.1.2",

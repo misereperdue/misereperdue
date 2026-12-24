@@ -4,7 +4,7 @@ import React,{useLayoutEffect,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 import {GlassTabBar,GlassTab,GlassProvider} from '@glass-hq/liquid-glass/react';
-import {glass,glassDrawn,refreshGlass,setGlassBackdrop} from '@glass-hq/liquid-glass';
+import {glass,glassDrawn,setGlassBackdrop} from '@glass-hq/liquid-glass';
 import '@glass-hq/liquid-glass/styles.css';
 import ShoppingBag from '@hugeicons/core-free-icons/dist/esm/ShoppingBag01Icon';
 import Globe from '@hugeicons/core-free-icons/dist/esm/Globe02Icon';
@@ -122,7 +122,6 @@ function sync(){
  }
  else if(old.key!==key){old.surface.update(o);old.key=key}
  }
- refreshGlass();
  if(drawn&&added.length)glassDrawn().then(()=>{if(failed)return;for(const e of added)if(handles.has(e))e.classList.add('mp-hq-rendered')}).catch(stop);
  if(!started){started=true;let timer=setTimeout(()=>{if(!drawn)stop()},3500);glassDrawn().then(()=>{clearTimeout(timer);if(failed)return;drawn=true;rootEl.dataset.hqGpu='ready';for(const e of handles.keys())e.classList.add('mp-hq-rendered');schedule()}).catch(()=>{clearTimeout(timer);stop()})}
  }catch(err){console.warn('Misere Glass HQ: keeping readable controls',err);stop()}
@@ -142,7 +141,7 @@ function syncIcons(){
  for(const b of $$('.nv-tabs .nv-tab',dock)){
    const data=config[b.dataset.view];if(!data)continue;
    if(!b.querySelector('.mp-hq-icon'))b.insertBefore(makeIcon(data),b.firstChild);
-   b.setAttribute('aria-pressed',String(b.classList.contains('on')));
+   const pressed=String(b.classList.contains('on'));if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);
  }
  for(const [sel,ico] of [['.nv-back',Back],['.shelf-login',Person]]){
  const b=$(sel,dock);if(b&&!b.querySelector('.mp-hq-icon'))b.insertBefore(makeIcon(ico),b.firstChild);
@@ -193,8 +192,8 @@ const observer=new MutationObserver(records=>{
  let changed=false,hasIcons=false;
  for(const record of records){
   if(record.type==='attributes'){if(record.target===rootEl||record.target.id==='mp-dock'||record.target.matches?.('.nv-tab,.nv-bell,.dmx-head,.panel,.chat-msg,'+menuSelector+','+categorySelector))changed=true;continue;}
-  for(const node of record.addedNodes){if(node.nodeType!==1||node.matches('canvas,[data-lg-layer],.mp-hq-icon,.mp-hq-optical-shell'))continue;changed=true;if(node.matches('.dmx-head,.dmx-head-row,.nv-tab,.shelf-login')||node.querySelector('.dmx-head-row,.nv-tab,.shelf-login'))hasIcons=true;if(canRender)scanBubble(node)}
-  if(record.removedNodes.length)changed=true;
+  for(const node of record.addedNodes){if(node.nodeType!==1||node.matches('canvas,[data-lg-ignore],[data-lg-layer],.mp-hq-icon,.mp-hq-optical-shell'))continue;changed=true;if(node.matches('.dmx-head,.dmx-head-row,.nv-tab,.shelf-login')||node.querySelector('.dmx-head-row,.nv-tab,.shelf-login'))hasIcons=true;if(canRender)scanBubble(node)}
+  for(const node of record.removedNodes)if(node.nodeType===1&&!node.matches('canvas,[data-lg-ignore],[data-lg-layer],.mp-hq-icon,.mp-hq-optical-shell')){changed=true;break;}
  }
  if(changed&&!mutationFrame)mutationFrame=requestAnimationFrame(()=>{mutationFrame=0;syncIcons();if(canRender){updateToolbar();prune();schedule()}});
 });
