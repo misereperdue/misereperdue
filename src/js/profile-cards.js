@@ -244,6 +244,11 @@
     var r=target&&target.getBoundingClientRect();
     return r&&r.width&&r.height?{x:r.left+r.width/2,y:r.top+r.height/2}:null;
   }
+  function dockRevealClip(rect,origin,size){
+    var half=size/2,x=Math.max(half,Math.min(rect.width-half,origin.x-rect.left)),y=Math.max(half,Math.min(rect.height-half,origin.y-rect.top));
+    function px(n){return Math.round(Math.max(0,n)*100)/100+'px';}
+    return 'inset('+px(y-half)+' '+px(rect.width-x-half)+' '+px(rect.height-y-half)+' '+px(x-half)+' round '+px(half)+')';
+  }
   function collapseToShelf(bar,root,origin,rect,startClip,restore,onFinish) {
     if(!origin||!bar.animate||!rect.width||!rect.height)return null;
     var surface=getComputedStyle(bar), card=el('div','is-profile-bar is-profile-expanded mp-dock-return-card');
@@ -254,31 +259,40 @@
     // Return the real shelf to its resting layout under a separate outgoing
     // surface. Fading the dock itself left both states blank at the handoff.
     card.inert=true;
-    card.setAttribute('aria-hidden','true');
+    card.setAttribute('aria-hidden','true');card.setAttribute('data-lg-ignore','');
     Object.assign(card.style,{position:'fixed',zIndex:'60',boxSizing:'border-box',margin:'0',
       top:rect.top+'px',left:rect.left+'px',width:rect.width+'px',height:rect.height+'px',
       overflow:'hidden',isolation:'isolate',pointerEvents:'none',borderRadius:surface.borderRadius,
       backgroundColor:surface.backgroundColor,boxShadow:surface.boxShadow,font:surface.font});
-    // Keep the initial radius and glass tint without animating a live blur.
-    if(window.CSS?.supports('background-color','color-mix(in srgb,black,white)'))
-      card.style.backgroundColor='color-mix(in srgb,'+surface.backgroundColor+' 65%,var(--bg))';
+    // Carry the final optical frame during the reverse morph. No flash of
+    // the legacy menu background and no fresh shader work on this snapshot.
+    var optical=bar.querySelector(':scope>[data-lg-layer]'),source=optical?.querySelector('canvas');
+    if(source&&source.width&&source.height&&!source.hidden&&source.style.width){
+      try{
+        var layer=optical.cloneNode(true),canvas=layer.querySelector('canvas');
+        canvas.width=source.width;canvas.height=source.height;canvas.getContext('2d').drawImage(source,0,0);
+        layer.setAttribute('data-lg-ignore','');layer.style.setProperty('visibility','visible','important');
+        card.appendChild(layer);card.style.backgroundColor='transparent';
+      }catch(e){card.style.backgroundColor='var(--hq-menu-seat,var(--bg))';}
+    }else card.style.backgroundColor='var(--hq-menu-seat,var(--bg))';
     if(startClip&&startClip!=='none')card.style.clipPath=startClip;
     root.inert=true;
     root.style.pointerEvents='none';
     document.body.appendChild(card);
     card.appendChild(root);
+    window.MPGlassHQ?.releaseMenu(bar);
     restore(true);
 
-    var duration=400, targetSize=34;
-    var controls=bar.animate([{opacity:0},{opacity:0,offset:.16},{opacity:1,offset:.68},{opacity:1}],
+    var duration=420, targetSize=34;
+    var controls=bar.animate([{opacity:0},{opacity:0,offset:.28},{opacity:1,offset:.84},{opacity:1}],
       {duration:duration,easing:'linear',fill:'both'});
-    var content=root.animate([{opacity:1},{opacity:1,offset:.18},{opacity:0,offset:.65},{opacity:0}],
+    var content=root.animate([{opacity:1},{opacity:1,offset:.22},{opacity:0,offset:.76},{opacity:0}],
       {duration:duration,easing:'linear',fill:'both'});
     var flight=card.animate([
       {transform:pose(0,1,1),opacity:1,offset:0},
-      {transform:pose(.8,.4,.42),opacity:1,offset:.71},
+      {transform:pose(.68,.48,.48),opacity:1,offset:.65},
       {transform:pose(1,targetSize/rect.width,Math.min(1,targetSize/rect.height)),opacity:0,offset:1}
-    ],{duration:duration,easing:'cubic-bezier(.3,.08,.25,1)',fill:'both'});
+    ],{duration:duration,easing:MP_EASE,fill:'both'});
     var ended=false,timer=setTimeout(function(){finish(true);},duration+65);
     function cancel(){finish(false);}
     function finish(normal){
@@ -533,9 +547,9 @@
           // Animating the old box height laid out the scroll region every frame.
           reveal={from:before,to:height};
           animation=bar.animate([
-            {clipPath:'inset('+(height-before)+'px -16px -16px -16px round '+pillR(before)+')'},
-            {clipPath:'inset(-16px -16px -16px -16px round 28px)'}
-          ],{duration:360,easing:MP_EASE});
+            {clipPath:dockRevealClip(bar.getBoundingClientRect(),origin||{x:bar.getBoundingClientRect().right-26,y:bar.getBoundingClientRect().bottom-26},40)},
+            {clipPath:'inset(0px 0px 0px 0px round 28px)'}
+          ],{duration:420,easing:MP_EASE});
         }else{
           animation=bar.animate([{height:before+'px',borderRadius:before<=baseHeight+1?pillR(baseHeight):'28px'},{height:height+'px',borderRadius:phase==='compact'?pillR(baseHeight):'28px'}],{duration:360,easing:MP_EASE});
         }
@@ -605,7 +619,7 @@
       var focus=root.querySelector(next==='compact'?'.mp-profile-summary-open':'.mp-profile-bar-head button');focus&&focus.focus({preventScroll:true});
       if(!quiet&&!reduced()&&root.animate){root.getAnimations().forEach(function(a){a.cancel();});var frames=[{opacity:0,transform:'translateY(6px) scale(.985)'},{opacity:1,transform:'none'}];if(entering&&reveal&&!reveal.chat){
         // Keep the header at the growing edge instead of revealing the footer first.
-        root.animate([{opacity:0,transform:'translateY('+(reveal.to-reveal.from)+'px)'},{opacity:1,transform:'none'}],{duration:360,fill:'backwards',easing:MP_EASE});
+        root.animate([{opacity:0},{opacity:0,offset:.18},{opacity:1,offset:.75},{opacity:1}],{duration:420,fill:'backwards',easing:MP_EASE});
       }else if(entering)root.animate(frames,{duration:280,delay:0,fill:'backwards',easing:MP_EASE});else [].forEach.call(root.children,function(child){if(child!==backdrop)child.animate(frames,{duration:260,delay:0,fill:'backwards',easing:MP_EASE});});}
     }
     root._edit=function(){options.edit(function(editor){render('edit',editor);},function(){render('full');});};

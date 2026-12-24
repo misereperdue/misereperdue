@@ -6091,7 +6091,7 @@ html.rc-lock body {
 /* each number in its own debossed box: a touch darker (dark mode) or
    greyer (light mode) than the page, inner shadow at the top, faint light
    edge underneath; overflow hidden so rolling digits stay inside */
-:is(.mp-cd-box,.fd-at,.forum-mention,.dmx-action-puck,.chat-attach-x-face) {
+:is(.mp-cd-box,.fd-at,.forum-mention,.chat-attach-x-face) {
   display: inline-flex;
   justify-content: center;
   min-width: 34px;
@@ -6099,14 +6099,14 @@ html.rc-lock body {
   border-radius: var(--r-1);
   overflow: hidden;
 }
-:is(.mp-cd-box,.fd-at,.forum-mention,.dmx-action-puck,.chat-attach-x-face), #shop-grid .a2hs {
+:is(.mp-cd-box,.fd-at,.forum-mention,.chat-attach-x-face), #shop-grid .a2hs {
   background: rgba(0, 0, 0, 0.22);
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.6),
     inset 0 -0.5px 0 rgba(255, 255, 255, 0.05),
     0 1px 0 rgba(255, 255, 255, 0.06);
 }
-[data-theme="light"] :is(.mp-cd-box,.fd-at,.forum-mention,.dmx-action-puck,.chat-attach-x-face),
+[data-theme="light"] :is(.mp-cd-box,.fd-at,.forum-mention,.chat-attach-x-face),
 [data-theme="light"] #shop-grid .a2hs {
   background: rgba(10, 18, 48, 0.05);
   box-shadow:
@@ -13922,7 +13922,7 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-row-shell{position:relative;min-width:0}
 /* Keep the pressed row on the same left rail as its actions until they close. */
 .dmx-inbox .dmx-row-shell:has(>.dmx-inbox-actions-menu[open])>.dmx-row{
-  transform:none;scale:none;transition-property:background-color
+  transform:none;scale:none;transition-property:background-color,transform
 }
 /* The action row is in-flow so the next chat makes room instead of being covered. */
 .dmx-inbox-actions-menu{position:static;box-sizing:border-box;display:none;width:100%;max-width:none;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--ink)}
@@ -13932,7 +13932,7 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-actions-tray{display:flex;gap:var(--s-2);align-items:center;min-height:0;overflow:hidden}
 .dmx-actions-tray>button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;border-radius:var(--r-pill);background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dmx-actions-tray>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.dmx-action-puck{box-sizing:border-box;align-items:center;min-width:100%;min-height:32px;padding:0 var(--s-3);border-radius:var(--r-pill);font:650 var(--t-caption)/1 var(--font);white-space:nowrap}
+.dmx-action-puck{box-sizing:border-box;display:inline-flex;justify-content:center;align-items:center;background:var(--fill);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;min-width:100%;min-height:32px;padding:0 var(--s-3);border-radius:var(--r-pill);font:650 var(--t-caption)/1 var(--font);white-space:nowrap}
 .dmx-actions-tray>[data-choice="remove"]{color:#f4a0a9}
 [data-theme="light"] .dmx-actions-tray>[data-choice="remove"]{color:#982b41}
 .dmx-actions-tray>button:active .dmx-action-puck{filter:brightness(.87)}

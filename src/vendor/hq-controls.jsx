@@ -41,7 +41,7 @@ const bubbleSelector='#chat .chat-msgs .chat-bubble:not(.chat-photo-only):not(.c
 const badgeSelector='.chat-badge-pill';
 const categorySelector='.mp-ep-cats>button[data-category]';
 const actionSelector='.chat-message-actions:not(.is-closing) .chat-action-face';
-const menuSelector=['.mp-ep-panel','.chat-plus-menu','.mp-ctx-menu','.chat-mention-menu','.chat-me-menu','.online-dropdown','.avatar-options-menu','.forum-mention-dropdown','.forum-notif-panel','.nv-smenu','.fd-menu','.fd-pick','.gl-results','.dmx-sheet:not(.dmx-inline-sheet .dmx-sheet)','.msg-popup-inner:not(.is-embedded *)','.chat-react-picker','.mp-notice-picker','.fm-sheet','.fm-cf','.mp-dialog','.forum-copy-dialog','.rc-card','.chat-sheet-anim','#mp-dock.is-profile-bar','.dmx-head.is-profile-bar','.chat-head.is-profile-bar','.nav.is-profile-bar','.chat-pbig-gif','.dmx-actions-tray'].join(',');
+const menuSelector=['.mp-ep-panel','.chat-plus-menu','.mp-ctx-menu','.chat-mention-menu','.chat-me-menu','.online-dropdown','.avatar-options-menu','.forum-mention-dropdown','.forum-notif-panel','.nv-smenu','.fd-menu','.fd-pick','.gl-results','.dmx-sheet:not(.dmx-inline-sheet .dmx-sheet)','.msg-popup-inner:not(.is-embedded *)','.chat-react-picker','.mp-notice-picker','.fm-sheet','.fm-cf','.mp-dialog','.forum-copy-dialog','.rc-card','.chat-sheet-anim','#mp-dock.is-profile-bar','.dmx-head.is-profile-bar','.chat-head.is-profile-bar','.nav.is-profile-bar','.chat-pbig-gif'].join(',');
 const rowSelector='.dmx-inbox .dmx-row:not(.dmx-pinned-tile)';
 const postSelector='.fd .fd-acts';
 const dynamicSelector=[bubbleSelector,badgeSelector,rowSelector,postSelector,categorySelector].join(',');
@@ -72,7 +72,7 @@ function shape(e){
  // Match the existing Power contrast calculation. A pale tint uses the light
  // optical recipe even on a dark page, while deep tints use dark glass.
  const appearance=colour?(ink==='#fff'?'dark':'light'):badge?(badge==='#f5b82e'||badge==='#ff7fb8'||badge==='#7fb8d6'||badge==='#a3abc4'?'light':'dark'):actionTint?'light':theme();
- return {appearance,material:bubble&&!tint?'clear':'regular',radius,...(tint?{tint}:{}),interactive:!menu&&!bubble};
+ return {appearance,material:bubble&&!tint?'clear':'regular',radius,...(tint?{tint}:{}),interactive:!menu&&!bubble&&!e.matches(rowSelector)};
 }
 function drop(e){const h=handles.get(e);if(!h)return;
  clearTimeout(h.releaseTimer);plateResize.unobserve(e);h.surface?.remove();h.layer?.remove();
@@ -100,6 +100,8 @@ function cacheFrame(e,h){
 }
 function markDrawn(e,h){
  if(handles.get(e)!==h)return;
+ const canvas=h.host.querySelector(':scope>[data-lg-layer] canvas');
+ if(!canvas||canvas.hidden||!canvas.style.width||!canvas.width||!canvas.height)return;
  e.classList.add('mp-hq-rendered');
  cacheFrame(e,h);
 }
@@ -156,6 +158,7 @@ function sync(){
  const key=plate?plateKey(mode,o,e.offsetWidth,e.offsetHeight):JSON.stringify(o);
  let old=handles.get(e);
  if(old?.plate&&old.key!==key){drop(e);old=null}
+ if(old&&!e.classList.contains('mp-hq-rendered')&&drawn)markDrawn(e,old);
  if(old?.plate&&old.state==='warming'&&drawn)cacheFrame(e,old);
  if(old?.layer){old.lastUsed=++plateClock;continue}
  if(!old){
@@ -273,7 +276,7 @@ document.addEventListener('pointerdown',ev=>{
  if(!e&&composer&&!ev.target.closest('textarea,input,button,[contenteditable]'))e=composer;
  if(!e)e=ev.target.closest('.chat-message-actions>button')?.querySelector('.chat-action-face');
  if(!e&&!ev.target.closest('textarea,input,button,a,video,[contenteditable]'))e=ev.target.closest(badgeSelector);
- if(!e)e=ev.target.closest(rowSelector+','+postSelector+','+categorySelector);
+ if(!e)e=ev.target.closest(postSelector+','+categorySelector);
  // Shell holds forward pointer-only, preserving the real swipe/scroll route.
  if(e&&e.matches(menuSelector))return;
  const h=e&&handles.get(e);
@@ -295,4 +298,4 @@ document.addEventListener('scroll',e=>{
 },{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const e of [...handles.keys()])drop(e)}else schedule()});
 window.addEventListener('resize',schedule,{passive:true});
-window.MPGlassHQ={renderer:'@glass-hq/liquid-glass@0.1.2',stats:()=>({gpu:rootEl.dataset.hqGpu,surfaces:[...handles.values()].filter(h=>h.surface).length,cachedPlates:[...handles.values()].filter(h=>h.layer).length,cachedPlatePixels:[...handles.values()].reduce((n,h)=>n+(h.pixels||0),0),bubbles:[...handles.keys()].filter(e=>e.matches(bubbleSelector)).length,badges:[...handles.keys()].filter(e=>e.matches(badgeSelector)).length,composer:[...handles.keys()].filter(e=>e.matches('.chat-inputbar,.chat-plus')).length,menus:[...handles.keys()].filter(e=>e.matches(menuSelector)).length,actions:[...handles.keys()].filter(e=>e.matches(actionSelector)).length,inboxRows:[...handles.keys()].filter(e=>e.matches(rowSelector)).length,postBars:[...handles.keys()].filter(e=>e.matches(postSelector)).length,emojiCategories:[...handles.keys()].filter(e=>e.matches(categorySelector)).length,toolbar:!!navRoot})};
+window.MPGlassHQ={releaseMenu:e=>{if(handles.has(e)){drop(e);schedule()}},renderer:'@glass-hq/liquid-glass@0.1.2',stats:()=>({gpu:rootEl.dataset.hqGpu,surfaces:[...handles.values()].filter(h=>h.surface).length,cachedPlates:[...handles.values()].filter(h=>h.layer).length,cachedPlatePixels:[...handles.values()].reduce((n,h)=>n+(h.pixels||0),0),bubbles:[...handles.keys()].filter(e=>e.matches(bubbleSelector)).length,badges:[...handles.keys()].filter(e=>e.matches(badgeSelector)).length,composer:[...handles.keys()].filter(e=>e.matches('.chat-inputbar,.chat-plus')).length,menus:[...handles.keys()].filter(e=>e.matches(menuSelector)).length,actions:[...handles.keys()].filter(e=>e.matches(actionSelector)).length,inboxRows:[...handles.keys()].filter(e=>e.matches(rowSelector)).length,postBars:[...handles.keys()].filter(e=>e.matches(postSelector)).length,emojiCategories:[...handles.keys()].filter(e=>e.matches(categorySelector)).length,toolbar:!!navRoot})};
