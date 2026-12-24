@@ -6,6 +6,7 @@ import {flushSync} from 'react-dom';
 import {GlassTabBar,GlassTab,GlassProvider} from '@glass-hq/liquid-glass/react';
 import {glass,glassDrawn,setGlassBackdrop} from '@glass-hq/liquid-glass';
 import '@glass-hq/liquid-glass/styles.css';
+import {plateKind,plateKey,plateEvictions} from './hq-plate-cache.mjs';
 import ShoppingBag from '@hugeicons/core-free-icons/dist/esm/ShoppingBag01Icon';
 import Globe from '@hugeicons/core-free-icons/dist/esm/Globe02Icon';
 import Chat from '@hugeicons/core-free-icons/dist/esm/MessageCircleMoreIcon';
@@ -30,6 +31,10 @@ try{const canvas=document.createElement('canvas'),context=canvas.getContext('web
 const reduced=matchMedia('(prefers-reduced-transparency: reduce)');
 canRender=canRender&&!reduced.matches;
 const handles=new Map(),visibleBubbles=new Set(),observed=new Set();
+const mobileGlass=()=>matchMedia('(pointer: coarse)').matches||(navigator.maxTouchPoints>0&&innerWidth<=1024);
+// Observe cached plate dimensions, not the entire transcript.
+const plateResize=new ResizeObserver(()=>schedule());
+let plateClock=0;
 let navRoot=null,navOriginal=null,navHost=null,navSig='',navFallback=null,task=0,scrollTimer=0,paused=false,failed=false,drawn=false,started=false,mode='dark';
 const placement='.fd-tab-ink,.dmx-inbox-filters>.mp-menu-tab-ind,#chat .chat-inputrow>.chat-inputbar,#chat .chat-inputrow>.chat-plus,.dmx-head:not(.is-profile-bar),#mp-dock.shelves:not(.is-profile-bar) .nv-rg,#mp-dock.shelves:not(.is-profile-bar) .nv-back';
 const bubbleSelector='#chat .chat-msgs .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble)';
@@ -69,13 +74,62 @@ function shape(e){
  const appearance=colour?(ink==='#fff'?'dark':'light'):badge?(badge==='#f5b82e'||badge==='#ff7fb8'||badge==='#7fb8d6'||badge==='#a3abc4'?'light':'dark'):actionTint?'light':theme();
  return {appearance,material:bubble&&!tint?'clear':'regular',radius,...(tint?{tint}:{}),interactive:!menu&&!bubble};
 }
-function drop(e){const h=handles.get(e);if(!h)return;h.surface.remove();h.host.removeAttribute('data-lg-pressed');if(h.host!==e||!e.matches(menuSelector)){h.host.style.scale=h.scale;h.host.style.translate=h.translate;}if(h.host!==e)h.host.remove();handles.delete(e);e.classList.remove('mp-hq-rendered','mp-hq-shell-owner','mp-hq-badge','mp-hq-menu','mp-hq-static-host')}
+function drop(e){const h=handles.get(e);if(!h)return;
+ clearTimeout(h.releaseTimer);plateResize.unobserve(e);h.surface?.remove();h.layer?.remove();
+ h.host.removeAttribute('data-lg-pressed');delete h.host.dataset.mpHqPlate;
+ if(h.host!==e||!e.matches(menuSelector)){h.host.style.scale=h.scale;h.host.style.translate=h.translate;}
+ if(h.host!==e)h.host.remove();handles.delete(e);e.classList.remove('mp-hq-rendered','mp-hq-shell-owner','mp-hq-badge','mp-hq-menu','mp-hq-static-host')
+}
+// Retain the exact neutral shader canvas, then unregister its WebGL surface.
+// No actual page backdrop is in these pixels; nothing is persisted or shared.
+function cacheFrame(e,h){
+ if(!h.plate||h.state!=='warming'||!h.surface)return;
+ const layer=h.host.querySelector(':scope>[data-lg-layer]'),canvas=layer?.querySelector('canvas');
+ if(!canvas||canvas.hidden||!canvas.style.width||!canvas.width||!canvas.height)return;
+ const pixels=canvas.width*canvas.height;
+ const entries=[...handles].filter(([,v])=>v.layer).map(([id,v])=>({id,pixels:v.pixels,visible:visibleBubbles.has(id),lastUsed:v.lastUsed}));
+ entries.push({id:e,pixels,visible:true,lastUsed:++plateClock});
+ const evictions=plateEvictions(entries);
+ // In the rare case visible plates alone exceed the budget, this new
+ // surface stays live. Never evict/recreate a visible bubble in a loop.
+ if(evictions.some(id=>id===e||visibleBubbles.has(id))){h.state='uncached';return}
+ for(const id of evictions)drop(id);
+ h.surface.remove();h.surface=null;h.host.prepend(layer);
+ h.layer=layer;h.pixels=pixels;h.lastUsed=plateClock;h.state='cached';
+ plateResize.observe(e);
+}
+function markDrawn(e,h){
+ if(handles.get(e)!==h)return;
+ e.classList.add('mp-hq-rendered');
+ cacheFrame(e,h);
+}
+function activateBadge(e,h){
+ if(h.plate!=='badge'||h.state!=='cached')return;
+ clearTimeout(h.releaseTimer);h.state='held';
+ delete h.host.dataset.mpHqPlate;
+ // Hold uses the native library and real backdrop, not a canned animation.
+ // Retain the cached plate until a full optical frame is ready.
+ h.surface=glass(h.host,shape(e));
+ glassDrawn().then(()=>{if(handles.get(e)===h&&h.state==='held')h.layer?.remove()}).catch(stop);
+}
+function releaseBadges(){
+ for(const [e,h] of handles){
+  if(h.state!=='held')continue;
+  clearTimeout(h.releaseTimer);
+  h.releaseTimer=setTimeout(()=>{
+   if(handles.get(e)!==h||h.state!=='held')return;
+   h.surface?.remove();h.surface=null;h.host.style.scale=h.scale;h.host.style.translate=h.translate;
+   h.host.removeAttribute('data-lg-pressed');h.host.dataset.mpHqPlate=theme();h.host.prepend(h.layer);
+   h.state='cached';
+  },550);
+ }
+}
 function stop(){failed=true;canRender=false;rootEl.dataset.hqGpu='unavailable';[...handles.keys()].forEach(drop);restoreToolbar();schedule()}
 function present(e){const r=e.getBoundingClientRect();return e.isConnected&&r.width>0&&r.height>0&&!e.closest('[hidden]')&&(!e.closest('[inert]')||e.matches(actionSelector))&&getComputedStyle(e).visibility!=='hidden'}
 function sync(){
  task=0; if(!canRender||failed||document.hidden)return;
  try{
- const nextMode=theme();if(mode!==nextMode){mode=nextMode;setGlassBackdrop(mode==='dark'?'#070f29':'#fff')}
+ const nextMode=theme();if(mode!==nextMode){for(const [e,h] of handles)if(h.plate)drop(e);mode=nextMode;setGlassBackdrop(mode==='dark'?'#070f29':'#fff')}
  // Only the visible plain text bubbles allocate surfaces. Media and specialised animations retain their existing render path.
  const bubblePool=[...visibleBubbles].filter(e=>e.matches(bubbleSelector)&&present(e)&&isTextBubble(e));
  const closeToView=e=>{const r=e.getBoundingClientRect();return r.bottom>=-64&&r.top<=innerHeight+64};
@@ -92,13 +146,18 @@ function sync(){
  const actions=$$(actionSelector).filter(present).slice(-3);
  const targets=new Set([...$$(placement).filter(present),...eligible,...badges,...menus,...actions,...rows,...posts,...categories]);
  if(rootEl.matches('.mp-kb,.mp-chat-keyboard-transit'))for(const e of [...targets])if(e.matches('.dmx-head:not(.is-profile-bar)'))targets.delete(e);
- for(const e of [...handles.keys()])if(!targets.has(e))drop(e);
+ for(const [e,h] of handles)if(!targets.has(e)&&(!h.layer||!e.isConnected||e.closest('[hidden]')))drop(e);
  const added=[];
  for(const e of targets){
  // A chat header becomes a menu without being replaced. Refresh the
  // menu marker on every sync, not only when allocating its first surface.
  e.classList.toggle('mp-hq-menu',e.matches(menuSelector));
- const o=shape(e),key=JSON.stringify(o),old=handles.get(e);
+ const o=shape(e),plate=mobileGlass()?plateKind(e.matches(bubbleSelector),e.matches(badgeSelector)):null;
+ const key=plate?plateKey(mode,o,e.offsetWidth,e.offsetHeight):JSON.stringify(o);
+ let old=handles.get(e);
+ if(old?.plate&&old.key!==key){drop(e);old=null}
+ if(old?.plate&&old.state==='warming'&&drawn)cacheFrame(e,old);
+ if(old?.layer){old.lastUsed=++plateClock;continue}
  if(!old){
    // The editable composer gets an independent optical host, so Glass HQ's
    // hold does not block native caret placement, text selection or typing.
@@ -117,13 +176,16 @@ function sync(){
    // add a nested shell into scrollable/flex menu contents.
    if(e.matches(menuSelector)){e.classList.add('mp-hq-menu');if(getComputedStyle(e).position==='static')e.classList.add('mp-hq-static-host')}
 
-   const scale=host.style.scale,translate=host.style.translate,surface=glass(host,o);
-   handles.set(e,{surface,key,host,scale,translate});added.push(e)
+   const scale=host.style.scale,translate=host.style.translate;
+   if(plate)host.dataset.mpHqPlate=mode;
+   const surface=glass(host,plate?{...o,interactive:false}:o);
+   const h={surface,key,host,scale,translate,plate,state:plate?'warming':'live'};
+   handles.set(e,h);added.push([e,h])
  }
  else if(old.key!==key){old.surface.update(o);old.key=key}
  }
- if(drawn&&added.length)glassDrawn().then(()=>{if(failed)return;for(const e of added)if(handles.has(e))e.classList.add('mp-hq-rendered')}).catch(stop);
- if(!started){started=true;let timer=setTimeout(()=>{if(!drawn)stop()},3500);glassDrawn().then(()=>{clearTimeout(timer);if(failed)return;drawn=true;rootEl.dataset.hqGpu='ready';for(const e of handles.keys())e.classList.add('mp-hq-rendered');schedule()}).catch(()=>{clearTimeout(timer);stop()})}
+ if(drawn&&added.length)glassDrawn().then(()=>{if(failed)return;for(const [e,h] of added)markDrawn(e,h)}).catch(stop);
+ if(!started){started=true;let timer=setTimeout(()=>{if(!drawn)stop()},3500);glassDrawn().then(()=>{clearTimeout(timer);if(failed)return;drawn=true;rootEl.dataset.hqGpu='ready';for(const [e,h] of handles)markDrawn(e,h);schedule()}).catch(()=>{clearTimeout(timer);stop()})}
  }catch(err){console.warn('Misere Glass HQ: keeping readable controls',err);stop()}
 }
 function schedule(){if(!task)task=requestAnimationFrame(sync)}
@@ -216,8 +278,12 @@ document.addEventListener('pointerdown',ev=>{
  if(e&&e.matches(menuSelector))return;
  const h=e&&handles.get(e);
  if(!h)return;
+ if(h.state==='held')clearTimeout(h.releaseTimer);
+ if(h.state==='cached'&&h.plate==='badge')activateBadge(e,h);
+ if(!h.surface)return;
  h.host.dispatchEvent(new PointerEvent('pointerdown',{pointerId:ev.pointerId,pointerType:ev.pointerType,button:0,buttons:ev.buttons,clientX:ev.clientX,clientY:ev.clientY,isPrimary:ev.isPrimary,bubbles:false}));
 },{capture:true,passive:true});
+document.addEventListener('pointerup',releaseBadges,{capture:true,passive:true});document.addEventListener('pointercancel',releaseBadges,{capture:true,passive:true});
 document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);
 document.addEventListener('mp-chat-view-change',()=>{syncIcons();if(canRender){scanBubble(document.body);schedule()}});
 document.addEventListener('scroll',e=>{
@@ -229,4 +295,4 @@ document.addEventListener('scroll',e=>{
 },{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const e of [...handles.keys()])drop(e)}else schedule()});
 window.addEventListener('resize',schedule,{passive:true});
-window.MPGlassHQ={renderer:'@glass-hq/liquid-glass@0.1.2',stats:()=>({gpu:rootEl.dataset.hqGpu,surfaces:handles.size,bubbles:[...handles.keys()].filter(e=>e.matches(bubbleSelector)).length,badges:[...handles.keys()].filter(e=>e.matches(badgeSelector)).length,composer:[...handles.keys()].filter(e=>e.matches('.chat-inputbar,.chat-plus')).length,menus:[...handles.keys()].filter(e=>e.matches(menuSelector)).length,actions:[...handles.keys()].filter(e=>e.matches(actionSelector)).length,inboxRows:[...handles.keys()].filter(e=>e.matches(rowSelector)).length,postBars:[...handles.keys()].filter(e=>e.matches(postSelector)).length,emojiCategories:[...handles.keys()].filter(e=>e.matches(categorySelector)).length,toolbar:!!navRoot})};
+window.MPGlassHQ={renderer:'@glass-hq/liquid-glass@0.1.2',stats:()=>({gpu:rootEl.dataset.hqGpu,surfaces:[...handles.values()].filter(h=>h.surface).length,cachedPlates:[...handles.values()].filter(h=>h.layer).length,cachedPlatePixels:[...handles.values()].reduce((n,h)=>n+(h.pixels||0),0),bubbles:[...handles.keys()].filter(e=>e.matches(bubbleSelector)).length,badges:[...handles.keys()].filter(e=>e.matches(badgeSelector)).length,composer:[...handles.keys()].filter(e=>e.matches('.chat-inputbar,.chat-plus')).length,menus:[...handles.keys()].filter(e=>e.matches(menuSelector)).length,actions:[...handles.keys()].filter(e=>e.matches(actionSelector)).length,inboxRows:[...handles.keys()].filter(e=>e.matches(rowSelector)).length,postBars:[...handles.keys()].filter(e=>e.matches(postSelector)).length,emojiCategories:[...handles.keys()].filter(e=>e.matches(categorySelector)).length,toolbar:!!navRoot})};

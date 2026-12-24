@@ -64,3 +64,47 @@ test('a 60 Hz passive mobile session budgets shader frames and DOM captures inde
   assert.ok(captures<=100&&captures>60,{captures});
   assert.equal((budget.dpr/3)**2,.25);
 });
+
+test('only repeated bubble and badge surfaces can use a neutral cached glass plate',async()=>{
+ const {plateKind,plateBackdrop,plateKey}=await import('../src/vendor/hq-plate-cache.mjs');
+ assert.equal(plateKind(true,false),'bubble');
+ assert.equal(plateKind(false,true),'badge');
+ assert.equal(plateKind(false,false),null);
+ assert.deepEqual(plateBackdrop('dark'),[7/255,15/255,41/255,1]);
+ assert.deepEqual(plateBackdrop('light'),[1,1,1,1]);
+ const options={appearance:'dark',radius:19,material:'clear'};
+ assert.notEqual(plateKey('dark',options,120,40),plateKey('light',options,120,40));
+ assert.notEqual(plateKey('dark',options,120,40),plateKey('dark',options,121,40));
+ assert.notEqual(plateKey('dark',options,120,40),plateKey('dark',{...options,tint:'#a9d7f5'},120,40));
+});
+test('glass plate cache is bounded and evicts hidden surfaces before visible ones',async()=>{
+ const {plateEvictions}=await import('../src/vendor/hq-plate-cache.mjs');
+ const list=Array.from({length:30},(_,i)=>({id:i,pixels:100000,visible:i%2===0,lastUsed:i}));
+ const removed=plateEvictions(list);
+ const remaining=list.filter(e=>!removed.includes(e.id));
+ assert.ok(remaining.length<=24);
+ assert.ok(remaining.reduce((s,e)=>s+e.pixels,0)<=1800000);
+ assert.ok(removed.every(i=>i%2===1));
+ assert.equal(removed[0],1);
+});
+
+test('a completed neutral shader frame leaves the live registry and becomes a retained DOM layer',async()=>{
+  const {plateEvictions}=await import('../src/vendor/hq-plate-cache.mjs');
+  const frame={width:200,height:60,hidden:false,style:{width:'200px'}};
+  const layer={querySelector:()=>frame};
+  let removed=0,retained=0,observed=0;
+  const element={},host={querySelector:()=>layer,prepend:l=>{assert.equal(l,layer);retained++}};
+  const h={plate:'bubble',state:'warming',surface:{remove:()=>removed++},host};
+  const ctx=vm.createContext({handles:new Map([[element,h]]),visibleBubbles:new Set([element]),plateEvictions,plateClock:0,drop:()=>assert.fail('must not evict the only plate'),plateResize:{observe:()=>observed++}});
+  vm.runInContext(src.slice(src.indexOf('function cacheFrame(e,h)'),src.indexOf('\nfunction markDrawn(e,h)')),ctx);
+  ctx.cacheFrame(element,h);
+  assert.equal(h.state,'cached');
+  assert.equal(h.surface,null);
+  assert.equal(h.layer,layer);
+  assert.equal(h.pixels,12000);
+  assert.equal(removed,1);
+  assert.equal(retained,1);
+  assert.equal(observed,1);
+  ctx.cacheFrame(element,h);
+  assert.equal(removed,1,'retained frame does not redraw');
+});
