@@ -113,7 +113,7 @@ function markDrawn(e,h){
  cacheFrame(e,h);
 }
 function activateBadge(e,h){
- if(h.plate!=='badge'||h.state!=='cached')return;
+ if((h.plate!=='badge'&&h.plate!=='row')||h.state!=='cached')return;
  clearTimeout(h.releaseTimer);h.state='held';
  delete h.host.dataset.mpHqPlate;
  // Hold uses the native library and real backdrop, not a canned animation.
@@ -296,12 +296,13 @@ document.addEventListener('pointerdown',ev=>{
  if(!e)e=ev.target.closest('.chat-message-actions>button')?.querySelector('.chat-action-face');
  if(!e&&!ev.target.closest('textarea,input,button,a,video,[contenteditable]'))e=ev.target.closest(badgeSelector);
  if(!e)e=ev.target.closest(postSelector+','+categorySelector);
+ if(!e)e=ev.target.closest(rowSelector);
  // Shell holds forward pointer-only, preserving the real swipe/scroll route.
  if(e&&e.matches(menuSelector))return;
  const h=e&&handles.get(e);
  if(!h)return;
  if(h.state==='held')clearTimeout(h.releaseTimer);
- if(h.state==='cached'&&h.plate==='badge')activateBadge(e,h);
+ if(h.state==='cached'&&(h.plate==='badge'||h.plate==='row'))activateBadge(e,h);
  if(!h.surface)return;
  h.host.dispatchEvent(new PointerEvent('pointerdown',{pointerId:ev.pointerId,pointerType:ev.pointerType,button:0,buttons:ev.buttons,clientX:ev.clientX,clientY:ev.clientY,isPrimary:ev.isPrimary,bubbles:false}));
 },{capture:true,passive:true});

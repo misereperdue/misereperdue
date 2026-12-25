@@ -345,6 +345,16 @@
         + inboxAction("remove",group ? "Leave group" : "Delete",group ? "leave" : pinned ? "delete" : "")) + '</div>';
     inboxActions = dialog;
     carrier.appendChild(dialog);
+    // Pinned tiles whose name is wider than the column lay their avatar and
+    // name out around the wider title box; centre the actions under that.
+    if (carrier.classList.contains("dmx-pinned-shell")) {
+      var pinTitle = carrier.querySelector(".dmx-pinned-title");
+      if (pinTitle) {
+        var sr = carrier.getBoundingClientRect(), tr = pinTitle.getBoundingClientRect();
+        var dx = (tr.left + tr.width / 2) - (sr.left + sr.width / 2);
+        dialog.style.translate = Math.abs(dx) > 0.5 ? dx.toFixed(1) + "px 0" : "";
+      }
+    }
     function dismissTap(e){
       if (inboxActions !== dialog || dialog.contains(e.target)) return;
       var hit = e.target.closest?.("[data-open]");
