@@ -70,3 +70,9 @@ bubbles use a regular tint so they stay visible on a white page.
 Real-iPhone lag remained after inbox plates because the rain canvas kept live dock, header and composer surfaces
 recapturing, and the mobile throttle kept the render loop awake. Touch devices now retain those chrome plates, skip
 rain-driven recapture, and pause Glass HQ while the page is scrolling.
+
+### 2026-12-24 — Sleep Glass HQ through iPhone scroll even while the dock is driven
+The dock tab bar keeps Glass HQ `drive()` active, so the previous scroll sleep never ran and Globe/Shop scroll
+still walked the full page. Touch devices now pause the optical engine for the entire `mp-ios-scroll` window,
+share quantized plates across matching bubbles/rows, ignore decorative canvases, and pause rain, globes and
+dotted wordmarks until scrolling settles. Liquid Glass look stays; physical iPhone re-test is still required.

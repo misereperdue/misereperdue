@@ -9,3 +9,11 @@ export function shouldDraw(now,last,interval,urgent){
 export function shouldCapture(dirty,membershipChanged,now,last,interval,urgent){
   return membershipChanged||(dirty&&(urgent||now-last>=interval));
 }
+// Tab-bar drive() stays active for the life of the dock. It is not a gesture.
+// Touch devices sleep the whole optical engine while the page is scrolling.
+export function touchEngineSleep(mobile,scrolling){
+  return !!(mobile&&scrolling);
+}
+export function touchInteractive(pointerAnimations){
+  return pointerAnimations>0;
+}

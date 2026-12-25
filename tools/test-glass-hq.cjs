@@ -56,6 +56,15 @@ test('scene budget reduces real shader work without dropping newly added or firs
   assert.equal(shouldCapture(true,false,20,0,100,true),true);
   assert.equal(shouldCapture(false,false,100,0,100,false),false);
 });
+test('touch devices sleep Glass HQ for the whole scroll, even while the dock tab bar is driven',async()=>{
+  const {touchEngineSleep,touchInteractive,glassBudget}=await import('./hq-render-budget.mjs');
+  assert.equal(touchEngineSleep(true,true),true);
+  assert.equal(touchEngineSleep(true,false),false);
+  assert.equal(touchEngineSleep(false,true),false);
+  assert.equal(touchInteractive(0),false);
+  assert.equal(touchInteractive(1),true);
+  assert.equal(glassBudget(true,3,touchInteractive(0)).frameMs,1000/15);
+});
 
 test('a 60 Hz passive mobile session budgets shader frames and DOM captures independently',async()=>{
   const {glassBudget,shouldDraw,shouldCapture}=await import('./hq-render-budget.mjs');
@@ -91,7 +100,8 @@ test('only repeated bubble and badge surfaces can use a neutral cached glass pla
  assert.deepEqual(plateBackdrop('light'),[1,1,1,1]);
  const options={appearance:'dark',radius:19,material:'clear'};
  assert.notEqual(plateKey('dark',options,120,40),plateKey('light',options,120,40));
- assert.notEqual(plateKey('dark',options,120,40),plateKey('dark',options,121,40));
+ assert.equal(plateKey('dark',options,120,40),plateKey('dark',options,121,40));
+ assert.notEqual(plateKey('dark',options,120,40),plateKey('dark',options,128,40));
  assert.notEqual(plateKey('dark',options,120,40),plateKey('dark',{...options,tint:'#a9d7f5'},120,40));
 });
 test('glass plate cache is bounded and evicts hidden surfaces before visible ones',async()=>{
@@ -112,7 +122,7 @@ test('a completed neutral shader frame leaves the live registry and becomes a re
   let removed=0,retained=0,observed=0;
   const element={},host={querySelector:()=>layer,prepend:l=>{assert.equal(l,layer);retained++}};
   const h={plate:'bubble',state:'warming',surface:{remove:()=>removed++},host};
-  const ctx=vm.createContext({handles:new Map([[element,h]]),visibleBubbles:new Set([element]),plateEvictions,plateClock:0,drop:()=>assert.fail('must not evict the only plate'),plateResize:{observe:()=>observed++}});
+  const ctx=vm.createContext({handles:new Map([[element,h]]),visibleBubbles:new Set([element]),plateEvictions,plateClock:0,drop:()=>assert.fail('must not evict the only plate'),plateResize:{observe:()=>observed++},rememberPlate:()=>{}});
   vm.runInContext(src.slice(src.indexOf('function cacheFrame(e,h)'),src.indexOf('\nfunction markDrawn(e,h)')),ctx);
   ctx.cacheFrame(element,h);
   assert.equal(h.state,'cached');

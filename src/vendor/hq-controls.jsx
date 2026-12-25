@@ -35,6 +35,8 @@ const mobileGlass=()=>matchMedia('(pointer: coarse)').matches||(navigator.maxTou
 // Observe cached plate dimensions, not the entire transcript.
 const plateResize=new ResizeObserver(()=>schedule());
 let plateClock=0;
+const plateBank=new Map();
+const mobileSpawnLimit=3;
 let navRoot=null,navOriginal=null,navHost=null,navSig='',navFallback=null,task=0,scrollTimer=0,paused=false,failed=false,drawn=false,started=false,mode='dark';
 const placement='.fd-tab-ink,.dmx-inbox-filters>.mp-menu-tab-ind,#chat .chat-inputrow>.chat-inputbar,#chat .chat-inputrow>.chat-plus,#chat .chat-reply-tray:not([hidden]),.dmx-head:not(.is-profile-bar),#mp-dock.shelves:not(.is-profile-bar) .nv-rg,#mp-dock.shelves:not(.is-profile-bar) .nv-back';
 const bubbleSelector='#chat .chat-msgs .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble)';
@@ -97,7 +99,34 @@ function cacheFrame(e,h){
  for(const id of evictions)drop(id);
  h.surface.remove();h.surface=null;h.host.prepend(layer);
  h.layer=layer;h.pixels=pixels;h.lastUsed=plateClock;h.state='cached';
+ rememberPlate(h.key,canvas);
  plateResize.observe(e);
+}
+function rememberPlate(key,canvas){
+ if(!key||!canvas||!canvas.width||!canvas.height)return;
+ const snap=document.createElement('canvas');
+ snap.width=canvas.width;snap.height=canvas.height;
+ snap.style.width=canvas.style.width;snap.style.height=canvas.style.height;
+ snap.getContext('2d')?.drawImage(canvas,0,0);
+ plateBank.set(key,snap);
+ if(plateBank.size>48)plateBank.delete(plateBank.keys().next().value);
+}
+function sharePlate(e,host,key){
+ const src=plateBank.get(key);if(!src)return null;
+ const layer=document.createElement('span');
+ layer.setAttribute('data-lg-layer','');layer.setAttribute('data-lg-ignore','');
+ const canvas=document.createElement('canvas');
+ canvas.width=src.width;canvas.height=src.height;
+ canvas.style.width=src.style.width||e.offsetWidth+'px';
+ canvas.style.height=src.style.height||e.offsetHeight+'px';
+ canvas.getContext('2d')?.drawImage(src,0,0);
+ layer.append(canvas);host.prepend(layer);
+ return layer;
+}
+function ignoreDecor(){
+ if(!mobileGlass())return;
+ for(const c of $$('canvas.hero-rain,canvas.forum-card-globe,canvas.chat-ge-globe,dotted-chats canvas,dotted-globe canvas,.vip-3d-stage canvas,.stars-3d canvas,.mp-wflag'))
+  c.setAttribute('data-lg-ignore','');
 }
 function markDrawn(e,h){
  if(handles.get(e)!==h)return;
@@ -131,8 +160,9 @@ function stop(){failed=true;canRender=false;rootEl.dataset.hqGpu='unavailable';[
 function present(e){const r=e.getBoundingClientRect();return e.isConnected&&r.width>0&&r.height>0&&!e.closest('[hidden]')&&(!e.closest('[inert]')||e.matches(actionSelector))&&getComputedStyle(e).visibility!=='hidden'}
 function sync(){
  task=0; if(!canRender||failed||document.hidden)return;
+ if(paused&&mobileGlass())return;
  try{
- const nextMode=theme();if(mode!==nextMode){for(const [e,h] of handles)if(h.plate)drop(e);mode=nextMode;setGlassBackdrop(mode==='dark'?'#070f29':'#fff')}
+ const nextMode=theme();if(mode!==nextMode){for(const [e,h] of handles)if(h.plate)drop(e);plateBank.clear();mode=nextMode;setGlassBackdrop(mode==='dark'?'#070f29':'#fff')}
  // Only the visible plain text bubbles allocate surfaces. Media and specialised animations retain their existing render path.
  const bubblePool=[...visibleBubbles].filter(e=>e.matches(bubbleSelector)&&present(e)&&isTextBubble(e));
  const closeToView=e=>{const r=e.getBoundingClientRect();return r.bottom>=-64&&r.top<=innerHeight+64};
@@ -151,6 +181,8 @@ function sync(){
  if(rootEl.matches('.mp-kb,.mp-chat-keyboard-transit'))for(const e of [...targets])if(e.matches('.dmx-head:not(.is-profile-bar)'))targets.delete(e);
  for(const [e,h] of handles)if(!targets.has(e)&&(!h.layer||!e.isConnected||e.closest('[hidden]')))drop(e);
  const added=[];
+ let spawned=0,deferred=false;
+ ignoreDecor();
  for(const e of targets){
  // A chat header becomes a menu without being replaced. Refresh the
  // menu marker on every sync, not only when allocating its first surface.
@@ -163,6 +195,7 @@ function sync(){
  if(old?.plate&&old.state==='warming'&&drawn)cacheFrame(e,old);
  if(old?.layer){old.lastUsed=++plateClock;continue}
  if(!old){
+   if(plate&&mobileGlass()&&!plateBank.has(key)&&spawned>=mobileSpawnLimit){deferred=true;continue}
    // The editable composer gets an independent optical host, so Glass HQ's
    // hold does not block native caret placement, text selection or typing.
    let host=e;
@@ -182,12 +215,21 @@ function sync(){
 
    const scale=host.style.scale,translate=host.style.translate;
    if(plateUsesThemeBackdrop(plate))host.dataset.mpHqPlate=mode;
+   if(plate&&mobileGlass()){
+     const shared=sharePlate(e,host,key);
+     if(shared){
+       const h={surface:null,key,host,scale,translate,plate,state:'cached',layer:shared,pixels:(shared.querySelector('canvas')?.width||0)*(shared.querySelector('canvas')?.height||0),lastUsed:++plateClock};
+       handles.set(e,h);e.classList.add('mp-hq-rendered');plateResize.observe(e);continue;
+     }
+     spawned++;
+   }
    const surface=glass(host,plate?{...o,interactive:false}:o);
    const h={surface,key,host,scale,translate,plate,state:plate?'warming':'live'};
    handles.set(e,h);added.push([e,h])
  }
  else if(old.key!==key){old.surface.update(o);old.key=key}
  }
+ if(deferred)schedule();
  if(drawn&&added.length)glassDrawn().then(()=>{if(failed)return;for(const [e,h] of added)markDrawn(e,h)}).catch(stop);
  if(!started){started=true;let timer=setTimeout(()=>{if(!drawn)stop()},3500);glassDrawn().then(()=>{clearTimeout(timer);if(failed)return;drawn=true;rootEl.dataset.hqGpu='ready';for(const [e,h] of handles)markDrawn(e,h);schedule()}).catch(()=>{clearTimeout(timer);stop()})}
  }catch(err){console.warn('Misere Glass HQ: keeping readable controls',err);stop()}
@@ -255,7 +297,7 @@ rootEl.classList.add('mp-hq-ui');rootEl.dataset.hqGpu=canRender?'warming':'unava
 // Rain repaints every frame. On touch devices that invalidates every live
 // glass surface and keeps the renderer awake. The rain stays visible; glass
 // samples the page without chasing each rain frame.
-if(mobileGlass())document.querySelector('.hero-rain')?.setAttribute('data-lg-ignore','');
+ if(mobileGlass())ignoreDecor();
 syncIcons();
 if(canRender){mountToolbar();schedule()}
 let mutationFrame=0;
@@ -266,7 +308,7 @@ const observer=new MutationObserver(records=>{
   for(const node of record.addedNodes){if(node.nodeType!==1||node.matches('canvas,[data-lg-ignore],[data-lg-layer],.mp-hq-icon,.mp-hq-optical-shell'))continue;changed=true;if(node.matches('.dmx-head,.dmx-head-row,.nv-tab,.shelf-login')||node.querySelector('.dmx-head-row,.nv-tab,.shelf-login'))hasIcons=true;if(canRender)scanBubble(node)}
   for(const node of record.removedNodes)if(node.nodeType===1&&!node.matches('canvas,[data-lg-ignore],[data-lg-layer],.mp-hq-icon,.mp-hq-optical-shell')){changed=true;break;}
  }
- if(changed&&!mutationFrame)mutationFrame=requestAnimationFrame(()=>{mutationFrame=0;syncIcons();if(canRender){updateToolbar();prune();schedule()}});
+ if(changed&&!mutationFrame)mutationFrame=requestAnimationFrame(()=>{mutationFrame=0;syncIcons();ignoreDecor();if(canRender){updateToolbar();prune();if(!paused)schedule()}});
 });
 observer.observe(document.body,{childList:true,subtree:true});
 if(canRender)scanBubble(document.body);
@@ -295,7 +337,7 @@ document.addEventListener('pointerdown',ev=>{
 },{capture:true,passive:true});
 document.addEventListener('pointerup',releaseBadges,{capture:true,passive:true});document.addEventListener('pointercancel',releaseBadges,{capture:true,passive:true});
 document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);
-document.addEventListener('mp-chat-view-change',()=>{syncIcons();if(canRender){scanBubble(document.body);schedule()}});
+document.addEventListener('mp-chat-view-change',()=>{syncIcons();if(canRender){scanBubble($('#chat')||document.body);schedule()}});
 document.addEventListener('scroll',e=>{
  const target=e.target;if(canRender&&target instanceof HTMLElement&&target.matches(menuSelector)&&handles.has(target)){
    const layer=target.querySelector(':scope>[data-lg-layer]');if(layer)layer.style.transform='translate('+target.scrollLeft+'px,'+target.scrollTop+'px)';
@@ -303,6 +345,8 @@ document.addEventListener('scroll',e=>{
  if(!canRender||!target?.closest?.('.chat-msgs,.dmx-inbox,#forum,.fd'))return;
  paused=true;clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{
    paused=false;
+   ignoreDecor();
+   schedule();
    // Keep retained plates through the gesture. Recapture one settled surface
    // per frame so the resting glass updates without a single long hitch.
    const stale=[...handles].filter(([,h])=>plateRecaptureOnSettle(h.plate)).map(([e])=>e);

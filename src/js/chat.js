@@ -12394,7 +12394,7 @@
       timer = setTimeout(function () {
         scrolling = false;
         root.classList.remove("mp-ios-scroll");
-      }, 140);
+      }, 180);
     }
     window.addEventListener("scroll", mark, { capture: true, passive: true });
   })();

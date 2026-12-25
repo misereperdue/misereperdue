@@ -245,7 +245,7 @@
   }
   function resize() {
     var w = state.w, h = state.h, ext = state.ext;
-    dpr = Math.min(state.coarse ? 1.5 : 2, state.dpr);
+    dpr = Math.min(state.coarse ? 1.25 : 2, state.dpr);
     if (w === W && h === HF && H === Math.max(1, h - ext) && cv.width === Math.round(w * dpr)) return;
     W = w; HF = h; H = Math.max(1, h - ext);
     cv.width = Math.round(W * dpr);
@@ -441,7 +441,7 @@
     if (raf || paintTimer) return;
     // Reuse the same weather layers and elapsed-time motion. On a phone,
     // sleep between paints instead of waking every 60/120 Hz display tick.
-    var step = state.keyboard ? 49 : state.coarse ? 32 : 0;
+    var step = state.keyboard ? 49 : state.coarse ? 48 : 0;
     var delay = step && last ? last + step - performance.now() - 5 : 0;
     if (delay > 1) paintTimer = setTimeout(function () {
       paintTimer = 0;
@@ -558,7 +558,7 @@
       w: Math.max(1, Math.round(box.width)), h: Math.max(1, Math.round(box.height)),
       dpr: devicePixelRatio || 1, ext: parseFloat(style.getPropertyValue("--sky-ext")) || 0,
       theme: root.getAttribute("data-theme") === "light" ? "light" : "dark",
-      visible: visible && !document.hidden && style.visibility === "visible",
+      visible: visible && !document.hidden && style.visibility === "visible" && !root.classList.contains("mp-ios-scroll"),
       reduced: !!rm?.matches, coarse: !!touch?.matches,
       chat: !!document.querySelector("#journal.on #chat"),
       keyboard: root.matches(".mp-kb,.mp-chat-keyboard-transit") && !!document.querySelector("#journal.on #chat:is(.dmx-thread,.dmx-room)")
