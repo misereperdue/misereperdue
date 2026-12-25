@@ -663,6 +663,27 @@
           if(normal&&(!document.activeElement||document.activeElement===document.body))refocus();
         }))return;
       }
+      if(chatBar&&directChatProfile&&!fast&&!reduced()&&bar.animate&&closingHeight>baseHeight+1){
+        // Close by clipping the card back into the chat header pill. Animating
+        // height re-laid out the glass card every frame and dropped its plate.
+        bar.classList.add('is-profile-leaving');
+        bar.classList.remove('is-profile-entering');
+        root.style.pointerEvents='none';
+        bar.style.height=closingHeight+'px';
+        var exitClip=bar.animate([
+          {clipPath:'inset(-12px -16px -16px -16px round 28px)'},
+          {clipPath:'inset(-12px -16px '+(closingHeight-baseHeight)+'px -16px round '+pillR(baseHeight)+')'}
+        ],{duration:360,easing:MP_EASE,fill:'forwards'});
+        if(root.animate)root.animate([{opacity:1},{opacity:1,offset:.35},{opacity:0}],{duration:300,easing:MP_EASE,fill:'forwards'});
+        bar._profileExit=exitClip;
+        var exitDone=false;
+        var finishExit=function(){if(exitDone)return;exitDone=true;try{exitClip.cancel()}catch(e){}restore();};
+        bar._mpCommitExit=finishExit;
+        exitClip.finished.then(finishExit,finishExit);
+        setTimeout(finishExit,440);
+        refocus();
+        return;
+      }
       restore();
       if(!fast&&!reduced()&&bar.animate){var backH=chatBar?baseHeight:pillH();bar._profileExit=bar.animate([{height:closingHeight+'px',borderRadius:closingHeight>backH?'28px':pillR(backH)},{height:backH+'px',borderRadius:pillR(backH)}],{duration:380,easing:MP_EASE});previous.forEach(function(s){s.el.animate&&s.el.animate([{opacity:0},{opacity:1}],{duration:260});});}
       if(!fast)refocus();

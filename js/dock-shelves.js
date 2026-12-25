@@ -46,17 +46,13 @@
       display:grid;place-items:center;position:absolute;right:0;top:0;width:56px;height:46px;
       border:none;background:none;color:var(--ink);padding:0
     }
-    #mp-dock.shelves .shelf-login svg{width:34px;height:34px}
+    #mp-dock.shelves .shelf-login img.mpd-default-av{width:36px;height:36px;border-radius:50%;object-fit:cover;display:block}
     /* One unread marker below the swipeable Activity/Notifications slot. */
     #mp-dock.shelves #mp-dock-bell[data-notice-unread] > .mp-stack-face::before,
     #mp-dock.shelves #mp-dock-bell[data-notice-unread]::before {
       content:none!important; animation:none!important; background:none!important;
     }
-    #mp-dock.shelves #mp-dock-bell[data-notice-unread]:not([data-notice-unread="0"])::after {
-      content:""; position:absolute; top:49px; left:50%; margin-left:-7px;
-      width:14px; height:2px; background:#ff3b30; border-radius:2px;
-      pointer-events:none; box-shadow:0 0 4px #ff524baf,0 0 7px #ff3b3075; z-index:5;
-    }
+    /* Unread is shown by the bell-dot icon itself, no red bar (dc, Dec 24). */
     html.mp-bnav:has(#mp-dock.shelves.is-profile-leaving) #mpd-scrim { opacity:0; transition-duration:420ms }
     html.mp-bnav #mp-dock.shelves:not(.is-profile-bar),html.mp-bnav #forum .gl-nav {
       /* A short fade/slide avoids sweeping the complete dock through the safe area. */
@@ -84,7 +80,7 @@
     login.type = 'button';
     login.className = 'shelf-login';
     login.setAttribute('aria-label','Sign in');
-    login.innerHTML = '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="currentColor" opacity=".1"/><circle cx="18" cy="13" r="5" fill="currentColor"/><path d="M8 28c0-12 20-12 20 0Z" fill="currentColor"/></svg>';
+    login.innerHTML = '<img class="mpd-default-av" src="/img/default-avatar/beam-1.svg?v=2" alt="" draggable="false" decoding="async">';
     login.onclick = () => dock.querySelector('[data-view="journal"]').click();
     dock.append(login);
     // A saved FM/profile expansion must not replace the tabs after sign-in.

@@ -9,9 +9,9 @@ import '@glass-hq/liquid-glass/styles.css';
 import {plateKind,plateKey,plateEvictions,plateUsesThemeBackdrop,plateRecaptureOnSettle} from './hq-plate-cache.mjs';
 /* Nav icons are filled (dc, Dec 24). Vadivam Solid (MIT, https://vadivam.praveenjuge.com). */
 const ShoppingBag=[["path",{"fill":"currentColor","fillRule":"evenodd","d":"M9.25 7.001h.103L9.8 7h4.4l.447.001h.103V6c0-.571-.181-1.138-.514-1.602C12.687 2.237 9.25 3.341 9.25 6zm8 .076c.576.062 1.149.165 1.683.4a5.1 5.1 0 0 1 1.612 1.146c1.323 1.383 1.422 2.844 1.449 4.655.012.791.007 1.582.006 2.373-.002 1.256.058 2.773-.353 3.964-.138.401-.34.777-.582 1.125-.614.887-1.525 1.617-2.56 1.944-1.252.394-2.985.316-4.305.316H9.8c-1.32 0-3.053.078-4.305-.316-1.035-.327-1.946-1.057-2.56-1.944a4.6 4.6 0 0 1-.582-1.125c-.411-1.191-.351-2.708-.353-3.963-.001-.791-.006-1.583.006-2.374.027-1.811.126-3.272 1.449-4.655a5.1 5.1 0 0 1 1.612-1.146c.534-.235 1.107-.338 1.683-.4V6c0-.742.159-1.477.462-2.154a5.27 5.27 0 0 1 1.711-2.1C12.379-.759 17.25 1.733 17.25 6zM16 11c.551 0 .992.455 1 1 .039 2.743-2.285 5-5 5s-5.039-2.257-5-5c.012-.882 1.076-1.338 1.707-.707.326.326.266.623.31 1.036q.035.325.14.634a3.03 3.03 0 0 0 2.732 2.035 3.03 3.03 0 0 0 2.876-1.831q.15-.351.204-.73c.03-.206.008-.421.049-.624A1.01 1.01 0 0 1 16 11"}]];
-const Globe=[["path",{"fill":"currentColor","fillRule":"evenodd","d":"M13.394 1.087q1.36.173 2.655.685 2.118.839 3.729 2.45t2.45 3.729q.512 1.295.685 2.655a.35.35 0 0 1-.347.394h-5.27a.35.35 0 0 1-.349-.323q-.181-2.353-1.016-4.507-1.017-2.621-2.832-4.492a.35.35 0 0 1 .295-.591m-2.788 0q-1.36.173-2.655.685-2.118.839-3.729 2.45t-2.45 3.729q-.512 1.295-.685 2.655l-.002.044c0 .193.156.35.35.35h5.269a.35.35 0 0 0 .349-.323q.181-2.353 1.016-4.507 1.017-2.621 2.832-4.492a.35.35 0 0 0-.295-.591m1.666 2.669q1.105 1.361 1.794 3.136v.001q.69 1.78.869 3.725a.35.35 0 0 1-.349.382H9.414a.35.35 0 0 1-.35-.35l.001-.032q.179-1.945.869-3.725.688-1.776 1.794-3.137a.35.35 0 0 1 .544 0m-1.275 18.853a.35.35 0 0 0-.096-.287q-1.815-1.871-2.832-4.492-.835-2.154-1.016-4.507A.35.35 0 0 0 6.704 13H1.435a.35.35 0 0 0-.348.394q.173 1.36.685 2.655.839 2.118 2.45 3.729t3.729 2.45q1.295.512 2.655.685a.35.35 0 0 0 .391-.304m.731-2.365q-1.106-1.361-1.794-3.137-.69-1.78-.869-3.725a.35.35 0 0 1 .317-.381L9.414 13h5.172a.35.35 0 0 1 .35.35l-.001.032q-.179 1.945-.869 3.725-.688 1.776-1.794 3.137a.35.35 0 0 1-.544 0m1.666 2.669q1.36-.173 2.655-.685 2.118-.839 3.729-2.45t2.45-3.729q.512-1.295.685-2.655.003-.022.002-.044a.35.35 0 0 0-.35-.35h-5.269a.35.35 0 0 0-.349.323q-.182 2.353-1.016 4.507-1.017 2.621-2.832 4.492a.35.35 0 0 0-.096.287.35.35 0 0 0 .391.304"}]];
-const Chat=[["path",{"fill":"currentColor","fillRule":"evenodd","d":"M22.094 15.92q.866-1.955.904-3.981v-.002q.041-2.191-.822-4.223-.828-1.95-2.363-3.471-1.531-1.515-3.514-2.357-2.057-.874-4.291-.886-2.088-.011-4.121.847-1.969.831-3.532 2.326-1.6 1.531-2.472 3.472-.932 2.077-.88 4.299.021.903.084 1.471.08.722.265 1.339.193.645.549 1.34.32.626.859 1.459.146.298.072.757-.082.515-.423 1.178-.324.628-.428 1.216-.137.771.153 1.278.419.732 1.35.942.61.138 1.394.027.625-.088 1.241-.31.624-.225.985-.498.19-.144.389-.195.187-.048.43-.027.251.021.605.12.241.068.767.249.803.275 1.244.382.8.194 1.499.167 2.234-.083 4.283-1.039 1.933-.902 3.448-2.457 1.484-1.523 2.325-3.423"}]];
-const Bag=[["path",{"fill":"currentColor","fillRule":"evenodd","d":"m3.254 4.224.667 3.044c.058.264.2.502.405.679l1.465 6.687q.113.514.397.96.282.443.7.766.318.247.688.402Q8.263 16.5 9 16.5q.763 0 1.472.281.242.096.466.219h5.624q.224-.123.466-.219.709-.281 1.472-.281.759 0 1.465.278.406-.163.752-.434.406-.318.682-.753t.391-.938l1.136-4.998q.157-.692-.014-1.373-.163-.648-.592-1.17-.426-.518-1.032-.809Q20.658 6 19.949 6H6.203l-.507-2.312q-.14-.638-.49-1.189-.34-.535-.839-.93-.498-.393-1.098-.603Q2.655.75 2 .75a1.25 1.25 0 0 0 0 2.5q.461 0 .816.281.346.273.438.693m7.606 17.012q.14-.355.14-.736t-.14-.736q-.153-.385-.446-.678t-.678-.446Q9.381 18.5 9 18.5t-.736.14q-.385.153-.678.446t-.446.678Q7 20.119 7 20.5t.14.736q.153.385.446.678t.678.446q.355.14.736.14t.736-.14q.385-.153.678-.446t.446-.678m9.5 0q.14-.355.14-.736t-.14-.736q-.153-.385-.446-.678t-.678-.446q-.355-.14-.736-.14t-.736.14q-.385.153-.678.446t-.446.678q-.14.355-.14.736t.14.736q.153.385.446.678t.678.446q.355.14.736.14t.736-.14q.385-.153.678-.446t.446-.678"}]];
+const Globe=[["path",{"fill":"currentColor","fillRule":"evenodd","d":"m8.306 2.822-.008-.023-.371-1.017.024-.01Q9.902 1 12 1t4.049.772q2.118.839 3.729 2.45t2.45 3.729Q23 9.902 23 12q0 .877-.138 1.734l-1.445.202-.022.003q-.629.102-1.339.031-.447-.045-1.312-.222-.608-.124-.915-.171-.546-.083-.995-.077-1.189.016-2.18.662-.949.619-1.398 1.626-.392.878-.377 2.01.025 1.752 1.04 4.164l.002.005.33.796q-1.101.232-2.247.237-1.22-.005-2.387-.266l.107-1.199q.234-2.326-.318-3.9-.227-.648-.613-1.252-.219-.343-.66-.905-.259-.331-.373-.491-.17-.241-.276-.449-.249-.486-.286-1.098-.022-.365.057-.562.044-.108.142-.182.136-.104.415-.197.218-.074.747-.199.63-.149.956-.256.608-.2 1.048-.494 1.197-.801 1.427-2.409.206-1.443-.45-2.506-.257-.416-.681-.826-.23-.223-.72-.63-.378-.314-.56-.48-.289-.263-.5-.509-.514-.602-.773-1.368m-4.084 1.4q.879-.879 1.909-1.528l.285.78q.382 1.124 1.143 2.015.291.341.673.689.216.197.63.54.43.357.605.527.245.237.371.441.129.209.174.45.058.306-.002.723-.06.42-.222.683-.124.203-.336.345-.214.142-.563.257-.244.081-.791.21-.618.146-.924.249-.589.198-.986.499-1.085.824-.986 2.458.062 1.031.501 1.889.172.335.425.693.141.201.431.57.382.486.548.747.261.408.412.838.405 1.156.214 3.043l-.001.013-.066.748q-1.94-.831-3.441-2.32-1.544-1.557-2.38-3.575T1 12.004v-.005q0-2.098.772-4.048.839-2.118 2.45-3.729m17.482 11.693.6-.084q-.071.188-.148.376-.845 2.038-2.378 3.571-1.554 1.541-3.572 2.377l-.036.015-.403-.974-.002-.005q-.867-2.057-.886-3.42-.009-.692.203-1.168.209-.469.664-.765.505-.33 1.115-.338.284-.004.669.055.256.038.812.152.966.198 1.516.253.963.096 1.846-.045"}]];
+const Chat=[["path",{"fill":"currentColor","fillRule":"evenodd","d":"M8.78 5.112q.469-.906 1.16-1.657.719-.78 1.623-1.334t1.925-.84q.983-.275 2.004-.281 1.43-.008 2.818.578 1.339.565 2.401 1.581 1.09 1.042 1.685 2.367.638 1.422.602 2.946-.014.602-.057.986-.055.501-.184.933-.135.449-.381.929-.212.415-.562.958-.037.093-.009.269.045.279.24.659.235.457.312.89.111.624-.139 1.063-.191.334-.52.544-.259.165-.585.239-.459.104-1.032.023-.443-.062-.877-.219-.456-.165-.733-.374-.079-.062-.16-.073a1 1 0 0 1-.312-.096q-.024-1.764-.721-3.406v-.001q-.719-1.694-2.046-3.008-1.315-1.302-3.019-2.025-1.657-.704-3.447-.758a1 1 0 0 1 .014-.893m6.657 7.465q.59 1.39.562 2.89v.001q-.027 1.387-.618 2.721-.572 1.293-1.581 2.328-1.029 1.057-2.343 1.67-1.397.651-2.92.708-.502.019-1.069-.118-.302-.073-.839-.258-.595-.204-.809-.222-.099-.008-.163.008-.061.016-.128.067-.277.209-.733.374-.434.157-.877.219-.573.081-1.032-.023-.326-.074-.585-.239-.329-.21-.52-.544-.25-.439-.139-1.063.077-.433.312-.89.195-.38.24-.659.028-.176-.009-.269-.35-.543-.562-.958-.246-.48-.381-.929-.129-.432-.184-.933-.043-.384-.057-.986-.036-1.524.602-2.946.595-1.325 1.685-2.367Q4.351 9.143 5.69 8.578 7.078 7.992 8.508 8q1.522.008 2.923.604 1.351.573 2.394 1.606 1.047 1.036 1.612 2.367"}]];
+const Bag=[["path",{"fill":"currentColor","fillRule":"evenodd","d":"M2 1h1q.763 0 1.472.281.771.305 1.356.891.586.585.891 1.356Q7 4.237 7 5v10.127q.239.061.472.154.771.305 1.356.891.586.585.891 1.356.093.233.154.472H22a1 1 0 0 1 0 2H9.873q-.061.239-.154.472-.305.771-.891 1.356-.585.586-1.356.891Q6.763 23 6 23t-1.472-.281q-.771-.305-1.356-.891-.586-.585-.891-1.356Q2 19.763 2 19t.281-1.472q.305-.771.891-1.356.585-.586 1.356-.891.233-.093.472-.154V5q0-.381-.14-.736-.153-.385-.446-.678t-.678-.446Q3.381 3 3 3H2a1 1 0 0 1 0-2m10.75 4H15v4a1 1 0 0 0 2 0V5h2.25q.715 0 1.38.263.722.286 1.272.835.549.55.835 1.272.263.665.263 1.38v3.5q0 .715-.263 1.38-.286.722-.835 1.272-.55.549-1.272.835-.665.263-1.38.263h-6.5q-.715 0-1.38-.263-.722-.286-1.272-.835-.549-.55-.835-1.272Q9 12.965 9 12.25v-3.5q0-.715.263-1.38.286-.722.835-1.272.55-.549 1.272-.835Q12.035 5 12.75 5"}]];
 const Back=[["path",{"stroke":"currentColor","strokeWidth":"1.8","strokeLinecap":"round","strokeLinejoin":"round","d":"M15.5 19a18 18 0 0 0-7-7 18 18 0 0 0 7-7"}]];
 const Person=[["path",{"fill":"currentColor","fillRule":"evenodd","d":"M6.5 6.5q0-1.049.386-2.025.419-1.059 1.225-1.864.805-.806 1.864-1.225Q10.951 1 12 1t2.025.386q1.059.419 1.864 1.225.806.805 1.225 1.864.386.976.386 2.025t-.386 2.025q-.419 1.059-1.225 1.864-.805.806-1.864 1.225Q13.049 12 12 12t-2.025-.386q-1.059-.419-1.864-1.225-.806-.805-1.225-1.864Q6.5 7.549 6.5 6.5M4.212 22.754Q4.832 23 5.5 23h13q.668 0 1.288-.246.674-.267 1.187-.779.512-.513.779-1.187.246-.62.246-1.288 0-1.557-.986-2.815-.856-1.092-2.382-1.849-1.361-.676-3.133-1.028-1.678-.333-3.499-.333t-3.499.333q-1.772.352-3.133 1.028-1.526.757-2.382 1.849Q2 17.943 2 19.5q0 .668.246 1.288.267.674.779 1.187.513.512 1.187.779"}]];
 const More=[["path",{"stroke":"currentColor","strokeWidth":"1.8","strokeLinecap":"round","strokeLinejoin":"round","d":"M5 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0m8 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m8 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"}]];
@@ -41,6 +41,7 @@ const placement='.fd-tab-ink,.dmx-inbox-filters>.mp-menu-tab-ind,#chat .chat-inp
 const bubbleSelector='#chat .chat-msgs .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble)';
 const badgeSelector='.chat-badge-pill';
 const categorySelector='.mp-ep-cats>button[data-category]';
+const controlSelector='#mp-profile-bar .mp-profile-control,#mp-profile-bar .mp-pb-tool.mp-pb-pill:not(.mp-social-follow),#mp-profile-bar .mp-pb-bio,#mp-profile-bar .mp-pb-pow-pill,#mp-profile-bar .mp-pb-act,#product .shop-product-head .shop-back,.gl-nav.is-globe-scrolled .fd-tabs';
 const actionSelector='.chat-message-actions:not(.is-closing) .chat-action-face';
 const menuSelector=['.mp-ep-panel','.chat-plus-menu','.mp-ctx-menu','.chat-mention-menu','.chat-me-menu','.online-dropdown','.avatar-options-menu','.forum-mention-dropdown','.forum-notif-panel','.nv-smenu','.fd-menu','.fd-pick','.gl-results','.dmx-sheet:not(.dmx-inline-sheet .dmx-sheet)','.msg-popup-inner:not(.is-embedded *)','.chat-react-picker','.mp-notice-picker','.fm-sheet','.fm-cf','.mp-dialog','.forum-copy-dialog','.rc-card','.chat-sheet-anim','#mp-dock.is-profile-bar','.dmx-head.is-profile-bar','.chat-head.is-profile-bar','.nav.is-profile-bar','.chat-pbig-gif'].join(',');
 const rowSelector='.dmx-inbox .dmx-row:not(.dmx-pinned-tile)';
@@ -69,7 +70,8 @@ function shape(e){
    radius=mine?[19,cont?6:19,6,19]:[cont?6:19,19,19,6];
  }else if(e.matches('.dmx-head')&&!menu)radius=e.matches('.open')?28:24;
  else if(e.matches('.chat-inputbar,.chat-reply-tray'))radius=22;
- else if(menu||e.matches(rowSelector)){const r=parseFloat(getComputedStyle(e).borderTopLeftRadius);radius=Number.isFinite(r)&&r>0?Math.min(r,36):22}
+ else if(e.matches('.is-profile-bar'))radius=28;
+  else if(menu||e.matches(rowSelector)){const r=parseFloat(getComputedStyle(e).borderTopLeftRadius);radius=Number.isFinite(r)&&r>0?Math.min(r,36):22}
  const ink=power?row.style.getPropertyValue('--pw-bubble-ink').trim():null;
  // Match the existing Power contrast calculation. A pale tint uses the light
  // optical recipe even on a dark page, while deep tints use dark glass.
@@ -154,9 +156,10 @@ function sync(){
  const menuCandidates=$$(menuSelector).filter(present).filter(e=>!e.closest('.mp-hq-optical-shell')&&!(e.matches('.chat-sheet-anim')&&e.closest('.mp-profile-bar')));
  const menus=menuCandidates.filter(e=>!menuCandidates.some(parent=>parent!==e&&parent.contains(e)&&!e.matches('.mp-ctx-menu,.fd-menu,.chat-mention-menu,.forum-mention-dropdown'))).slice(-4);
  const actions=$$(actionSelector).filter(present).slice(-3);
- const targets=new Set([...$$(placement).filter(present),...eligible,...badges,...menus,...actions,...rows,...posts,...categories]);
+ const controls=$$(controlSelector).filter(present).filter(e=>!e.closest('.is-profile-entering'));
+ const targets=new Set([...$$(placement).filter(present),...eligible,...badges,...menus,...actions,...rows,...posts,...categories,...controls]);
  if(rootEl.matches('.mp-kb,.mp-chat-keyboard-transit'))for(const e of [...targets])if(e.matches('.dmx-head:not(.is-profile-bar)'))targets.delete(e);
- for(const [e,h] of handles)if(!targets.has(e)&&(!e.isConnected||!h.layer))drop(e);
+ for(const [e,h] of handles)if(!targets.has(e)&&(!e.isConnected||!h.layer||e.matches('.fd-tabs')))drop(e);
  const added=[];
  let spawned=0,deferred=false;
  ignoreDecor();
@@ -164,10 +167,11 @@ function sync(){
  // A chat header becomes a menu without being replaced. Refresh the
  // menu marker on every sync, not only when allocating its first surface.
  e.classList.toggle('mp-hq-menu',e.matches(menuSelector));
- const o=shape(e),plate=mobileGlass()?plateKind(e.matches(bubbleSelector),e.matches(badgeSelector),e.matches(rowSelector),e.matches(postSelector),e.matches(placement)||e.matches(categorySelector)||e.matches(actionSelector)||e.matches(menuSelector)):null;
+ const o=shape(e),plate=mobileGlass()?plateKind(e.matches(bubbleSelector),e.matches(badgeSelector),e.matches(rowSelector),e.matches(postSelector),e.matches(placement)||e.matches(categorySelector)||e.matches(actionSelector)||e.matches(menuSelector)||e.matches(controlSelector)):null;
  const key=plate?plateKey(mode,o,e.offsetWidth,e.offsetHeight):JSON.stringify(o);
  let old=handles.get(e);
- if(old?.plate&&old.key!==key){drop(e);old=null}
+ if(old?.plate&&old.key!==key&&old.layer&&e.matches('.is-profile-entering,.is-profile-leaving')){/* keep the retained plate stretched through the profile open/close morph; recapture once it settles */old.heldMorph=true}
+ else if(old?.plate&&old.key!==key){drop(e);old=null}
  if(old&&!e.classList.contains('mp-hq-rendered')&&drawn)markDrawn(e,old);
  if(old?.plate&&old.state==='warming'&&drawn)cacheFrame(e,old);
  if(old?.layer){old.lastUsed=++plateClock;continue}
@@ -176,7 +180,7 @@ function sync(){
    // The editable composer gets an independent optical host, so Glass HQ's
    // hold does not block native caret placement, text selection or typing.
    let host=e;
-   if(e.matches('.chat-inputbar,'+bubbleSelector+','+badgeSelector+','+actionSelector+','+rowSelector+','+postSelector+','+categorySelector)){
+   if(e.matches('.chat-inputbar,'+bubbleSelector+','+badgeSelector+','+actionSelector+','+rowSelector+','+postSelector+','+categorySelector+','+controlSelector)){
      if(getComputedStyle(e).position==='static')e.classList.add('mp-hq-static-host');
      host=document.createElement('span');host.className='mp-hq-optical-shell';host.setAttribute('aria-hidden','true');
      // All legacy foreground children (including badge glyphs) retain their
@@ -222,7 +226,7 @@ function syncIcons(){
    if(!b.querySelector('.mp-hq-icon'))b.insertBefore(makeIcon(data),b.firstChild);
    const pressed=String(b.classList.contains('on'));if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);
  }
- for(const [sel,ico] of [['.nv-back',Back],['.shelf-login',Person]]){
+ for(const [sel,ico] of [['.nv-back',Back]]){
  const b=$(sel,dock);if(b&&!b.querySelector('.mp-hq-icon'))b.insertBefore(makeIcon(ico),b.firstChild);
  }
 
@@ -282,6 +286,12 @@ const observer=new MutationObserver(records=>{
  if(changed&&!mutationFrame)mutationFrame=requestAnimationFrame(()=>{mutationFrame=0;syncIcons();ignoreDecor();if(canRender){updateToolbar();prune();if(!paused)schedule()}});
 });
 observer.observe(document.body,{childList:true,subtree:true});
+// Profile open/close toggles is-profile-entering/-leaving on the bar that hosts #mp-profile-bar.
+// Deferred child glass plates mount once that class clears, so those class flips must resync.
+const watchProfileBar=n=>{if(n.nodeType!==1)return;for(const e of (n.matches('.mp-profile-bar,.is-profile-bar,.dmx-head')?[n,...n.querySelectorAll('.mp-profile-bar,.is-profile-bar,.dmx-head')]:n.querySelectorAll('.mp-profile-bar,.is-profile-bar,.dmx-head')))if(!profileBars.has(e)){profileBars.add(e);observer.observe(e,{attributes:true,attributeFilter:['class']})}};
+const profileBars=new WeakSet;
+new MutationObserver(rs=>{for(const r of rs)for(const n of r.addedNodes)watchProfileBar(n)}).observe(document.body,{childList:true,subtree:true});
+watchProfileBar(document.body);
 if(canRender)scanBubble(document.body);
 const replyTray=$('#chat .chat-reply-tray');if(replyTray)observer.observe(replyTray,{attributes:true,attributeFilter:['hidden','class']});
 observer.observe(rootEl,{attributes:true,attributeFilter:['data-theme','class']});
@@ -311,6 +321,12 @@ document.addEventListener('pointerup',releaseBadges,{capture:true,passive:true})
 document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);
 document.addEventListener('mp-chat-view-change',()=>{syncIcons();if(canRender){scanBubble($('#chat')||document.body);requestAnimationFrame(()=>requestAnimationFrame(schedule))}});
 document.addEventListener('scroll',e=>{
+ const sc=e.target===document?document.scrollingElement:e.target;
+ if(sc&&typeof sc.scrollTop==='number'){
+   const nav=document.querySelector('#forum.on .gl-nav');
+   if(nav){const on=sc.scrollTop>8;if(nav.classList.contains('is-globe-scrolled')!==on){nav.classList.toggle('is-globe-scrolled',on);schedule()}}
+ }
+
  const target=e.target;if(canRender&&target instanceof HTMLElement&&target.matches(menuSelector)&&handles.has(target)){
    const layer=target.querySelector(':scope>[data-lg-layer]');if(layer)layer.style.transform='translate('+target.scrollLeft+'px,'+target.scrollTop+'px)';
  }

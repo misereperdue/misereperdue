@@ -1,4 +1,3 @@
-// Globe title is registered by the shared dotted wordmark renderer in js/dotted-chats.js.
 /* Globe (per dc, #456, #458): a social feed. People post text and/or photos, like with Stars, reply, save posts,
    and use @mentions and #tags. Look per dc (#458): clean Threads/X, a flat list with hairline dividers, avatar
    rails into the reply stack, and refined type.
@@ -1581,7 +1580,7 @@
     box.hidden = false;
     box.style.paddingBottom = "13px";
     box.appendChild(el("span", "fd-trend-lbl",
-      '<dotted-globe style="width:96px;height:32px;display:flex;align-items:center"></dotted-globe>' +
+      '<span class="fd-trend-title">Globe</span>' +
       I.trend.replace('aria-hidden="true"','').replace('<svg ','<svg aria-label="Trending" role="img" style="width:17px;height:17px;color:var(--ink);opacity:.8" ')));
     /* the most active place this week, with its flag (per dc, Dec 6): "City, Country", or the country alone */
     if (pl) {
