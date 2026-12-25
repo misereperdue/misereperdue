@@ -41,7 +41,7 @@ const placement='.fd-tab-ink,.dmx-inbox-filters>.mp-menu-tab-ind,#chat .chat-inp
 const bubbleSelector='#chat .chat-msgs .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble)';
 const badgeSelector='.chat-badge-pill';
 const categorySelector='.mp-ep-cats>button[data-category]';
-const controlSelector='#mp-profile-bar .mp-profile-control,#mp-profile-bar .mp-pb-tool.mp-pb-pill:not(.mp-social-follow),#mp-profile-bar .mp-pb-bio,#mp-profile-bar .mp-pb-pow-pill,#mp-profile-bar .mp-pb-act,#product .shop-product-head .shop-back,.gl-nav.is-globe-scrolled .fd-tabs';
+const controlSelector='#mp-profile-bar .mp-profile-control,#mp-profile-bar .mp-pb-tool.mp-pb-pill:not(.mp-social-follow),#mp-profile-bar .mp-pb-bio,#mp-profile-bar .mp-pb-pow-pill,#mp-profile-bar .mp-pb-act,#mp-profile-bar .mp-profile-manage-link,#mp-profile-bar .chat-logout,#product .shop-product-head .shop-back,.gl-nav .fd-tabs';
 const actionSelector='.chat-message-actions:not(.is-closing) .chat-action-face';
 const menuSelector=['.mp-ep-panel','.chat-plus-menu','.mp-ctx-menu','.chat-mention-menu','.chat-me-menu','.online-dropdown','.avatar-options-menu','.forum-mention-dropdown','.forum-notif-panel','.nv-smenu','.fd-menu','.fd-pick','.gl-results','.dmx-sheet:not(.dmx-inline-sheet .dmx-sheet)','.msg-popup-inner:not(.is-embedded *)','.chat-react-picker','.mp-notice-picker','.fm-sheet','.fm-cf','.mp-dialog','.forum-copy-dialog','.rc-card','.chat-sheet-anim','#mp-dock.is-profile-bar','.dmx-head.is-profile-bar','.chat-head.is-profile-bar','.nav.is-profile-bar','.chat-pbig-gif'].join(',');
 const rowSelector='.dmx-inbox .dmx-row:not(.dmx-pinned-tile)';
@@ -63,7 +63,11 @@ function shape(e){
  // glass action inside an outgoing row is an independent surface.
  const menuTint=menu?(theme()==='dark'?'rgba(11,20,42,.50)':'rgba(247,250,255,.52)'):null;
  const incoming=bubble&&!colour;
- const tint=action? actionTint : category?(e.getAttribute('aria-pressed')==='true'?'rgba(169,215,245,.36)':null):colour||badge||menuTint||(incoming&&theme()==='light'?'rgba(236,240,247,.78)':null);
+ const signout=e.matches('.mp-profile-signout,.chat-logout');
+ const signoutArmed=signout&&e.classList.contains('is-confirm');
+ const globeTabs=e.matches('.fd-tabs');
+ const globeTint=globeTabs?(theme()==='dark'?'rgba(11,20,42,.36)':'rgba(247,250,255,.34)'):null;
+ const tint=action? actionTint : category?(e.getAttribute('aria-pressed')==='true'?'rgba(169,215,245,.36)':null):signout?(signoutArmed?'rgba(255,90,95,.82)':'rgba(255,90,95,.14)'):globeTint||colour||badge||menuTint||(incoming&&theme()==='light'?'rgba(236,240,247,.78)':null);
  let radius='capsule';
  if(bubble){
    const cont=row?.classList.contains('is-cont'),next=row?.classList.contains('has-next');
@@ -71,11 +75,11 @@ function shape(e){
  }else if(e.matches('.dmx-head')&&!menu)radius=e.matches('.open')?28:24;
  else if(e.matches('.chat-inputbar,.chat-reply-tray'))radius=22;
  else if(e.matches('.is-profile-bar'))radius=28;
-  else if(menu||e.matches(rowSelector)){const r=parseFloat(getComputedStyle(e).borderTopLeftRadius);radius=Number.isFinite(r)&&r>0?Math.min(r,36):22}
+  else if(menu||e.matches(rowSelector)||e.matches('.mp-pb-bio')){const r=parseFloat(getComputedStyle(e).borderTopLeftRadius);radius=Number.isFinite(r)&&r>0?Math.min(r,36):e.matches('.mp-pb-bio')?18:22}
  const ink=power?row.style.getPropertyValue('--pw-bubble-ink').trim():null;
  // Match the existing Power contrast calculation. A pale tint uses the light
  // optical recipe even on a dark page, while deep tints use dark glass.
- const appearance=colour?(ink==='#fff'?'dark':'light'):badge?(badge==='#f5b82e'||badge==='#ff7fb8'||badge==='#7fb8d6'||badge==='#a3abc4'?'light':'dark'):actionTint?'light':theme();
+ const appearance=colour?(ink==='#fff'?'dark':'light'):badge?(badge==='#f5b82e'||badge==='#ff7fb8'||badge==='#7fb8d6'||badge==='#a3abc4'?'light':'dark'):actionTint?'light':signoutArmed?'dark':theme();
  return {appearance,material:bubble&&!tint?'clear':'regular',radius,...(tint?{tint}:{}),interactive:!menu&&!bubble&&!e.matches(rowSelector)&&!e.matches(postSelector)};
 }
 function drop(e){const h=handles.get(e);if(!h)return;
@@ -159,7 +163,7 @@ function sync(){
  const controls=$$(controlSelector).filter(present).filter(e=>!e.closest('.is-profile-entering'));
  const targets=new Set([...$$(placement).filter(present),...eligible,...badges,...menus,...actions,...rows,...posts,...categories,...controls]);
  if(rootEl.matches('.mp-kb,.mp-chat-keyboard-transit'))for(const e of [...targets])if(e.matches('.dmx-head:not(.is-profile-bar)'))targets.delete(e);
- for(const [e,h] of handles)if(!targets.has(e)&&(!e.isConnected||!h.layer||e.matches('.fd-tabs')))drop(e);
+ for(const [e,h] of handles)if(!targets.has(e)&&(!e.isConnected||!h.layer))drop(e);
  const added=[];
  let spawned=0,deferred=false;
  ignoreDecor();
@@ -176,7 +180,8 @@ function sync(){
  if(old?.plate&&old.state==='warming'&&drawn)cacheFrame(e,old);
  if(old?.layer){old.lastUsed=++plateClock;continue}
  if(!old){
-   if(plate&&mobileGlass()&&spawned>=mobileSpawnLimit){deferred=true;continue}
+   const immediateProfile=!!e.closest?.('#mp-profile-bar');
+   if(plate&&mobileGlass()&&!immediateProfile&&spawned>=mobileSpawnLimit){deferred=true;continue}
    // The editable composer gets an independent optical host, so Glass HQ's
    // hold does not block native caret placement, text selection or typing.
    let host=e;
@@ -196,7 +201,7 @@ function sync(){
 
    const scale=host.style.scale,translate=host.style.translate;
    if(plateUsesThemeBackdrop(plate))host.dataset.mpHqPlate=mode;
-   if(plate&&mobileGlass())spawned++;
+   if(plate&&mobileGlass()&&!immediateProfile)spawned++;
    const surface=glass(host,plate?{...o,interactive:false}:o);
    const h={surface,key,host,scale,translate,plate,state:plate?'warming':'live'};
    handles.set(e,h);added.push([e,h])
@@ -279,7 +284,7 @@ let mutationFrame=0;
 const observer=new MutationObserver(records=>{
  let changed=false,hasIcons=false;
  for(const record of records){
-  if(record.type==='attributes'){if(record.target===rootEl||record.target.id==='mp-dock'||record.target.matches?.('.nv-tab,.nv-bell,.dmx-head,.panel,.chat-msg,.chat-reply-tray,'+menuSelector+','+categorySelector))changed=true;continue;}
+  if(record.type==='attributes'){if(record.target===rootEl||record.target.id==='mp-dock'||record.target.matches?.('.nv-tab,.nv-bell,.dmx-head,.panel,.chat-msg,.chat-reply-tray,.mp-profile-signout,.chat-logout,'+menuSelector+','+categorySelector))changed=true;continue;}
   for(const node of record.addedNodes){if(node.nodeType!==1||node.matches('canvas,[data-lg-ignore],[data-lg-layer],.mp-hq-icon,.mp-hq-optical-shell'))continue;changed=true;if(node.matches('.dmx-head,.dmx-head-row,.nv-tab,.shelf-login')||node.querySelector('.dmx-head-row,.nv-tab,.shelf-login'))hasIcons=true;if(canRender)scanBubble(node)}
   for(const node of record.removedNodes)if(node.nodeType===1&&!node.matches('canvas,[data-lg-ignore],[data-lg-layer],.mp-hq-icon,.mp-hq-optical-shell')){changed=true;break;}
  }
@@ -288,7 +293,7 @@ const observer=new MutationObserver(records=>{
 observer.observe(document.body,{childList:true,subtree:true});
 // Profile open/close toggles is-profile-entering/-leaving on the bar that hosts #mp-profile-bar.
 // Deferred child glass plates mount once that class clears, so those class flips must resync.
-const watchProfileBar=n=>{if(n.nodeType!==1)return;for(const e of (n.matches('.mp-profile-bar,.is-profile-bar,.dmx-head')?[n,...n.querySelectorAll('.mp-profile-bar,.is-profile-bar,.dmx-head')]:n.querySelectorAll('.mp-profile-bar,.is-profile-bar,.dmx-head')))if(!profileBars.has(e)){profileBars.add(e);observer.observe(e,{attributes:true,attributeFilter:['class']})}};
+const watchProfileBar=n=>{if(n.nodeType!==1)return;for(const e of (n.matches('.mp-profile-bar,.is-profile-bar,.dmx-head,.mp-profile-signout,.chat-logout')?[n,...n.querySelectorAll('.mp-profile-bar,.is-profile-bar,.dmx-head,.mp-profile-signout,.chat-logout')]:n.querySelectorAll('.mp-profile-bar,.is-profile-bar,.dmx-head,.mp-profile-signout,.chat-logout')))if(!profileBars.has(e)){profileBars.add(e);observer.observe(e,{attributes:true,attributeFilter:['class']});}};
 const profileBars=new WeakSet;
 new MutationObserver(rs=>{for(const r of rs)for(const n of r.addedNodes)watchProfileBar(n)}).observe(document.body,{childList:true,subtree:true});
 watchProfileBar(document.body);
@@ -298,8 +303,9 @@ observer.observe(rootEl,{attributes:true,attributeFilter:['data-theme','class']}
 const dock=$('#mp-dock');if(dock){observer.observe(dock,{attributes:true,attributeFilter:['class','hidden','data-state','data-notice-mode'],subtree:true});for(const b of (navOriginal||$$('.nv-tab',dock)))observer.observe(b,{attributes:true,attributeFilter:['class','hidden','aria-selected']})}
 // The indicator is pointer-transparent so buttons keep their original native
 // click/drag semantics. Forward the press only, never a click or touchmove.
+let forwardingPointer=false;
 document.addEventListener('pointerdown',ev=>{
- if(!canRender||!drawn||ev.button!==0||!(ev.target instanceof Element))return;
+ if(forwardingPointer||!canRender||!drawn||ev.button!==0||!(ev.target instanceof Element))return;
  const button=ev.target.closest('.fd-tabs>button.on,.dmx-inbox-filters>button.on');
  const composer=ev.target.closest('.chat-inputbar');
  let e=button?.parentElement.querySelector('.fd-tab-ink,.mp-menu-tab-ind');
@@ -315,16 +321,34 @@ document.addEventListener('pointerdown',ev=>{
  if(h.state==='held')clearTimeout(h.releaseTimer);
  if(h.state==='cached'&&(h.plate==='badge'||h.plate==='row'))activateBadge(e,h);
  if(!h.surface)return;
- h.host.dispatchEvent(new PointerEvent('pointerdown',{pointerId:ev.pointerId,pointerType:ev.pointerType,button:0,buttons:ev.buttons,clientX:ev.clientX,clientY:ev.clientY,isPrimary:ev.isPrimary,bubbles:false}));
+ forwardingPointer=true;
+ try{h.host.dispatchEvent(new PointerEvent('pointerdown',{pointerId:ev.pointerId,pointerType:ev.pointerType,button:0,buttons:ev.buttons,clientX:ev.clientX,clientY:ev.clientY,isPrimary:ev.isPrimary,bubbles:false}));}finally{forwardingPointer=false;}
 },{capture:true,passive:true});
 document.addEventListener('pointerup',releaseBadges,{capture:true,passive:true});document.addEventListener('pointercancel',releaseBadges,{capture:true,passive:true});
+if(matchMedia('(hover: hover) and (pointer: fine)').matches){
+ let lastHoverEl=null,hoverRaf=0,hoverEv=null;
+ const hoverSel='.mp-hq-shell-owner,.mp-hq-menu,.mp-hq-rendered,[data-lg-tabbar],.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back';
+ const paintHover=()=>{
+  hoverRaf=0;const ev=hoverEv;if(!ev)return;
+  const el=ev.target instanceof Element?ev.target.closest(hoverSel):null;
+  if(lastHoverEl&&lastHoverEl!==el){lastHoverEl.classList.remove('is-lg-hover');lastHoverEl.style.removeProperty('--lg-hx');lastHoverEl.style.removeProperty('--lg-hy');}
+  lastHoverEl=el;
+  if(!el)return;
+  const r=el.getBoundingClientRect();if(r.width<=0||r.height<=0)return;
+  el.style.setProperty('--lg-hx',Math.max(0,Math.min(100,((ev.clientX-r.left)/r.width)*100)).toFixed(1)+'%');
+  el.style.setProperty('--lg-hy',Math.max(0,Math.min(100,((ev.clientY-r.top)/r.height)*100)).toFixed(1)+'%');
+  el.classList.add('is-lg-hover');
+ };
+ document.addEventListener('pointermove',ev=>{if(ev.pointerType==='touch')return;hoverEv=ev;if(!hoverRaf)hoverRaf=requestAnimationFrame(paintHover);},{capture:true,passive:true});
+ document.addEventListener('pointerleave',()=>{if(lastHoverEl){lastHoverEl.classList.remove('is-lg-hover');lastHoverEl.style.removeProperty('--lg-hx');lastHoverEl.style.removeProperty('--lg-hy');lastHoverEl=null;}},{passive:true});
+}
 document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);
 document.addEventListener('mp-chat-view-change',()=>{syncIcons();if(canRender){scanBubble($('#chat')||document.body);requestAnimationFrame(()=>requestAnimationFrame(schedule))}});
 document.addEventListener('scroll',e=>{
  const sc=e.target===document?document.scrollingElement:e.target;
  if(sc&&typeof sc.scrollTop==='number'){
    const nav=document.querySelector('#forum.on .gl-nav');
-   if(nav){const on=sc.scrollTop>8;if(nav.classList.contains('is-globe-scrolled')!==on){nav.classList.toggle('is-globe-scrolled',on);schedule()}}
+   if(nav){const on=sc.scrollTop>12;if(nav.classList.contains('is-globe-scrolled')!==on){nav.classList.toggle('is-globe-scrolled',on);schedule()}}
  }
 
  const target=e.target;if(canRender&&target instanceof HTMLElement&&target.matches(menuSelector)&&handles.has(target)){
@@ -345,3 +369,5 @@ document.addEventListener('scroll',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const e of [...handles.keys()])drop(e)}else schedule()});
 window.addEventListener('resize',schedule,{passive:true});
 window.MPGlassHQ={releaseMenu:e=>{if(handles.has(e)){drop(e);schedule()}},renderer:'@glass-hq/liquid-glass@0.1.2',stats:()=>({gpu:rootEl.dataset.hqGpu,surfaces:[...handles.values()].filter(h=>h.surface).length,cachedPlates:[...handles.values()].filter(h=>h.layer).length,cachedPlatePixels:[...handles.values()].reduce((n,h)=>n+(h.pixels||0),0),bubbles:[...handles.keys()].filter(e=>e.matches(bubbleSelector)).length,badges:[...handles.keys()].filter(e=>e.matches(badgeSelector)).length,composer:[...handles.keys()].filter(e=>e.matches('.chat-inputbar,.chat-plus')).length,menus:[...handles.keys()].filter(e=>e.matches(menuSelector)).length,actions:[...handles.keys()].filter(e=>e.matches(actionSelector)).length,inboxRows:[...handles.keys()].filter(e=>e.matches(rowSelector)).length,postBars:[...handles.keys()].filter(e=>e.matches(postSelector)).length,emojiCategories:[...handles.keys()].filter(e=>e.matches(categorySelector)).length,toolbar:!!navRoot})};
+
+window.addEventListener('hashchange',()=>{const nav=document.querySelector('#forum.on .gl-nav');if(nav){const on=(document.scrollingElement?.scrollTop||window.scrollY||0)>12;nav.classList.toggle('is-globe-scrolled',on);schedule();}},{passive:true});

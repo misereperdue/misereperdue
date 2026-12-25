@@ -3170,12 +3170,22 @@
       else if(atEdge)Ae(true);
       qe();
     }
+    let commandHideTimer=0;
     function commandKeyboardChanged(open){
       open=!!open;
+      if(open&&commandHideTimer){clearTimeout(commandHideTimer);commandHideTimer=0;}
       if(open===commandKeyboard)return;
       commandKeyboard=open;
       const commands=window.MPChatCommands, lane=commandLane(), before=composerLane, token=d;
-      if(!open||!commands||!lane||!token){setCommandHint(false);return;}
+      if(!open||!commands||!lane||!token){
+        if(!open&&composerFocused()&&composerVisible()&&commands&&lane&&token){
+          clearTimeout(commandHideTimer);
+          commandHideTimer=setTimeout(()=>{commandHideTimer=0;if(!commandKeyboard)setCommandHint(false);},160);
+          return;
+        }
+        clearTimeout(commandHideTimer);commandHideTimer=0;
+        setCommandHint(false);return;
+      }
       if(lane==="grim"){setCommandHint(true,lane);return;}
       commands.capability(commandApi,token).then(caps=>{
         if(a.isConnected&&commandKeyboard&&composerLane===before&&d===token)
