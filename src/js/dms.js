@@ -118,7 +118,7 @@
     down: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     pen: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
     recent: '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 4.5v4h4M3.4 8.5A6.7 6.7 0 1 1 4.3 14M10 6.7v3.6l2.2 1.3"/></svg>',
-    send: '<svg viewBox="0 0 24 24"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.6 5 12 5S6 11 6 11"/></svg>',
+    send: '<svg viewBox="0 0 24 24"><path d="M12 21V5m-7 6.563a13.53 13.53 0 0 0 5.681-4.668L12 5l1.319 1.895A13.53 13.53 0 0 0 19 11.562"/></svg>',
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'
   };
   function avUrl(m) { return m && m.hasAvatarImg ? API + "/api/avatarimg/" + encodeURIComponent(m.username) + "?v=" + (parseInt(m.avatarV, 10) || 0) : MPDefaultAvatar.url(m && m.username); }

@@ -194,7 +194,7 @@ const inkRow=root.locator('.pw-row[data-id=ink]');await inkRow.waitFor();
  assert(await p.locator('.mp-pb-av').evaluate(e=>e.classList.contains('is-vip')),'VIP gold ring');assert.equal(await p.locator('.mp-pb-stats .chat-badge-pill-vip').count(),1,'VIP pill');
  assert.equal(await p.locator('.mp-pb-badges .mp-pb-badge.on').count(),1,'kitty badge still listed');
  // Site star: rounded filled accent star in stats, pills and top bar.
- // The Hugeicons swapper (forum-mount-patch, first 20s) must not replace the site star with an outline.
+ // The Vadivam swapper (forum-mount-patch, first 20s) must not replace the site star with an outline.
  await p.evaluate(()=>new Promise(r=>setTimeout(r,2300)));assert.match(await p.locator('.mp-pb-act',{hasText:/^Gift$/}).locator('svg path').getAttribute('d'),/^M12 3\.5l2\.6/,'Gift pill keeps the site star outline');assert.equal(await p.locator('.chat-points svg.mp-star').count(),1,'top bar keeps the site star');
  assert(await p.locator('.mp-pb-starsline svg.mp-star').count()>=1);assert(await p.locator('.chat-points svg.mp-star').count()>=1,'top bar star');
  const starFill=await p.locator('.mp-pb-starsline svg.mp-star path').evaluate(e=>getComputedStyle(e).fill),accent=await p.evaluate(()=>{const t=document.createElement('i');t.style.color='var(--accent)';document.body.appendChild(t);const c=getComputedStyle(t).color;t.remove();return c;});assert.equal(starFill,'rgb(124, 192, 255)','profile star uses the light-blue star colour (#495)');void accent;

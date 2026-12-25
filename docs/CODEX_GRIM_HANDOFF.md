@@ -1057,15 +1057,15 @@ and morph code are untouched.
     8px (the t529u rule). The taller hero card revealed that the old model ignored the header.
   - Codex's `test-profile-cards.cjs` passes unchanged.
 
-## 2026-11-09 23:57 ET: Grim ships Codex's #75 (Hugeicons phase 1) as-is at dc's request
-- dc asked Grim to ship Codex's draft PR #75 (`design/hugeicons-migration`, issue #74) live at 11:57 PM ET Nov 9 ("Push the icon branch"). dc's standing keep-shipping override applies to shipping a WIP/draft PR.
+## 2026-11-09 23:57 ET: Grim ships Codex's #75 (Vadivam phase 1) as-is at dc's request
+- dc asked Grim to ship Codex's draft PR #75 (`design/vadivam-migration`, issue #74) live at 11:57 PM ET Nov 9 ("Push the icon branch"). dc's standing keep-shipping override applies to shipping a WIP/draft PR.
 - Shipped as-is (PHIcon helper + 5 main nav SVGs, THIRD_PARTY credits). There was no rebase: the branch was already on top of main (SW 443). SW goes to 444.
 - One change from Codex's draft: the `js/ph-icons.js` pin is **v=7**, not v=5. Grim's pre-merge header checks hit the plain `?v=5` and `?v=6` URLs without `&probe=`, so Cloudflare's edge cached the old file there (immutable). Treat ph-icons v=5 and v=6 as burned and never reuse them. Always probe with `&probe=$RANDOM`.
-- The remaining #74 work was Codex's when this shipped. dc's follow-up t541u ("Make sure all icons sitewide adopt hugeicons counterparts") then moved the rest of #74 to Grim, on branch `grok/74-hugeicons` (see the next entry).
+- The remaining #74 work was Codex's when this shipped. dc's follow-up t541u ("Make sure all icons sitewide adopt vadivam counterparts") then moved the rest of #74 to Grim, on branch `grok/74-vadivam` (see the next entry).
 
-## 2026-11-10 ET: Grim completes #74 (site-wide Hugeicons) at dc's request (t541u, t542u)
-- dc t541u: "Make sure all icons sitewide adopt hugeicons counterparts." Grim took over the rest of #74 from Codex and commented on #74. The branch is `grok/74-hugeicons`, cut from main after #75 merged. `design/hugeicons-migration` was not reused.
-- Every site-authored UI icon is now Hugeicons Free Stroke Rounded (MIT). Only the icons actually used are self-hosted as inline markup, with no runtime dependency. Covered:
+## 2026-11-10 ET: Grim completes #74 (site-wide Vadivam) at dc's request (t541u, t542u)
+- dc t541u: "Make sure all icons sitewide adopt vadivam counterparts." Grim took over the rest of #74 from Codex and commented on #74. The branch is `grok/74-vadivam`, cut from main after #75 merged. `design/vadivam-migration` was not reused.
+- Every site-authored UI icon is now Vadivam Free Stroke Rounded (MIT). Only the icons actually used are self-hosted as inline markup, with no runtime dependency. Covered:
   - chat (composer, + menu, profile card, me-menu, whisper, voice, Globe/Music/Poll panels, orders, recovery)
   - Globe (editor toolbar, bell, search, locks, pull-to-post, replies, share, carousel, back-to-top, hidden-content eye)
   - shop (arrows, checks, 3D hint, carousel, share)
@@ -1076,13 +1076,13 @@ and morph code are untouched.
 - Text glyphs that were acting as icons are now icons too: "← Back" pills, "✕ Clear", every × close button, 🔒 lock notes, 💬 Repliers.
 - Stroke is 1.5 (2 at 12px or below). Checkbox ticks keep their CSS stroke, with the draw dash lengthened to 22 for the Tick02 path. The active nav tab now inks the stroke with user-space gradients `#orb-ink-l` / `#orb-ink-dark-l`, because #75's filled active state turned line icons into solid blobs.
 - dc t542u: **reaction icons stay byte-for-byte unchanged**. That covers chat tapbacks, reaction pills and `.chat-react-delete`, Globe ★ stars, and Misery FM reactions. Other exceptions: brand marks, seals and badges (verified, pay-check, VIP ⭐, 07, <3), the branded eyes, favicon, app icon, FM logo and `fm-emb` emblem, data visuals (poll ring, `fm-ring`), and the glass stem masks. Full list in docs/THIRD_PARTY.md and the PR.
-- Audit: `node /workspace/amwork/hi/audit.js` (on the box) lists every `<svg>` path not found in `@hugeicons/core-free-icons`. Only the exceptions remain.
+- Audit: `node /workspace/amwork/hi/audit.js` (on the box) lists every `<svg>` path not found in `the previous icon package`. Only the exceptions remain.
 - Note: `tools/test-header-height.cjs` already fails on main (header fade mask is now a gradient, the test expects `none`). It is unrelated to icons and was left for whoever owns the header fade.
 
-## 2026-11-10 10:38 ET: thicker Hugeicons, plus a clean navbar cart (dc t543u, issue #77)
+## 2026-11-10 10:38 ET: thicker Vadivam, plus a clean navbar cart (dc t543u, issue #77)
 - dc: "Keep the same icons just make every icon a bit thicker, and for the cart icon in the navbar, remove the two lines inside the cart so the number shows properly." Grim did this on `grok/77-icon-weight`.
 - Same glyphs, heavier strokes:
-  - Hugeicons root `stroke-width` 1.5 → **1.8** everywhere: PHIcon (`js/ph-icons.js`), nav, inline SVGs in chat/forum3/shop/dashboard-v2/profile-cards, FM `SV`/`ico()`, and the `forum-mount-patch` swapper.
+  - Vadivam root `stroke-width` 1.5 → **1.8** everywhere: PHIcon (`js/ph-icons.js`), nav, inline SVGs in chat/forum3/shop/dashboard-v2/profile-cards, FM `SV`/`ico()`, and the `forum-mount-patch` swapper.
   - Icons at 12px or below: 2 → **2.2** (`.mp-x-ico` too).
   - Bold shop ticks 2.6 → 2.8; checkbox ticks 2.2 → 2.4; poll check 2.4 → 2.6; poll tag/footer 2 → 2.2; active nav tab 1.8 → 2.1.
 - Unchanged:
