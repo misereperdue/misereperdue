@@ -300,3 +300,20 @@ html.mp-hq-ui #mp-dock.shelves:not(.is-profile-bar) :is(.nv-tabs,.nv-rg,.nv-back
 }
 html.mp-hq-ui #mp-dock.shelves:not(.is-profile-bar) :is(.nv-tabs,.nv-rg,.nv-back)::before{display:none!important}
 html.mp-hq-ui .mp-dock-return-card>[data-lg-layer]{visibility:visible!important;pointer-events:none!important;z-index:-1!important}
+
+/* Liquid Glass on highlighted profile controls, product back/share, and the Globe tabs once scrolled (dc, Dec 24). */
+html.mp-hq-ui:root:root body :is(#mp-profile-bar .mp-profile-control,#mp-profile-bar .mp-pb-tool.mp-pb-pill:not(.mp-social-follow),#mp-profile-bar .mp-pb-bio,#mp-profile-bar .mp-pb-pow-pill,#mp-profile-bar .mp-pb-act,#product .shop-product-head .shop-back).mp-hq-rendered{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html.mp-hq-ui .gl-nav.is-globe-scrolled .fd-tabs{
+  transition:box-shadow 180ms ease;
+}
+html.mp-hq-ui .gl-nav.is-globe-scrolled .fd-tabs.mp-hq-rendered{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}

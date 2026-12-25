@@ -1465,9 +1465,8 @@
 
   var CHATS_SWEEP_W = 336, CHATS_SWEEP_H = 90, CHATS_SWEEP_COLUMNS = 8, CHATS_SWEEP_FRAMES = 88;
   // Keep the prior canvas as a fallback if the new renderer cannot load.
-  var CHATS_LED = window.customElements?.get("dotted-chats")
-    ? '<dotted-chats aria-hidden="true"></dotted-chats>'
-    : '<canvas class="dmx-chats-wordmark" width="336" height="90" aria-hidden="true"></canvas>';
+  /* Regular text title (dc, Dec 24): the dotted Chats wordmark is reverted. */
+  var CHATS_LED = '';
   var inboxTitleObserver = null, inboxTitleViewObserver = null, inboxTitle = null;
   var inboxTitleSettle = 0, inboxTitlePulse = 0, inboxTitleEpoch = 0, inboxTitleScrollUntil = 0, inboxTitleSuspended = false;
   var inboxTitleMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -1828,7 +1827,7 @@
     }
     for (const item of chats) entries.push(["thread:" + item.id, row(item)]);
     if (!entries.length) entries.push(["empty", !inboxReady ?
-      '<div class="dmx-inbox-loading" role="status">Loading conversations…</div>' :
+      '<div class="dmx-inbox-loading" role="status" aria-label="Loading chats"></div>' :
       '<p class="dmx-empty">' + (inboxFilter === "groups" ? "No group chats yet." : inboxFilter === "dms" ? "No direct messages yet." : "No conversations yet.") + '</p>']);
     var list = pane.querySelector(".dmx-inbox-rows");
     if (!list) {

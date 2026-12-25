@@ -270,7 +270,7 @@
   }
 
   /* ---------- you: avatar mirrors the chat header's, plus status ---------- */
-  var PERSON = meAv.innerHTML;
+  var PERSON = '<img class="mpd-default-av" src="/img/default-avatar/beam-1.svg?v=2" alt="" draggable="false" decoding="async">';
   function srcMe() { return document.querySelector("#journal .chat-head .chat-me") || document.querySelector("#forum .chat-head .chat-me"); }
   function myStatus() { return window.MPStatus ? MPStatus.mine() : "online"; }
   function paintStatus() {

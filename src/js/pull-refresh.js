@@ -365,6 +365,7 @@
   }
 
   // Reuse the same mark and springs in a small inline loading state.
+  var inboxWinkOnce = false;
   function mountWink(holder) {
     holder.insertAdjacentHTML("beforeend", EYES);
     var mark = holder.lastElementChild, motions = [], observer, visible = false, disposed = false;
@@ -374,8 +375,9 @@
     function setVisible(next) {
       visible = next;
       if (disposed || RM.matches) return stop();
-      if (!visible || holder.dataset.winkPlayed) return;
+      if (!visible || holder.dataset.winkPlayed || inboxWinkOnce) return;
       holder.dataset.winkPlayed = "true";
+      inboxWinkOnce = true;
       motions = playWink(mark, 1, W_DUR, true);
     }
     setVisible(holder.isConnected);
