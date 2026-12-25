@@ -301,19 +301,158 @@ html.mp-hq-ui #mp-dock.shelves:not(.is-profile-bar) :is(.nv-tabs,.nv-rg,.nv-back
 html.mp-hq-ui #mp-dock.shelves:not(.is-profile-bar) :is(.nv-tabs,.nv-rg,.nv-back)::before{display:none!important}
 html.mp-hq-ui .mp-dock-return-card>[data-lg-layer]{visibility:visible!important;pointer-events:none!important;z-index:-1!important}
 
-/* Liquid Glass on highlighted profile controls, product back/share, and the Globe tabs once scrolled (dc, Dec 24). */
-html.mp-hq-ui:root:root body :is(#mp-profile-bar .mp-profile-control,#mp-profile-bar .mp-pb-tool.mp-pb-pill:not(.mp-social-follow),#mp-profile-bar .mp-pb-bio,#mp-profile-bar .mp-pb-pow-pill,#mp-profile-bar .mp-pb-act,#product .shop-product-head .shop-back).mp-hq-rendered{
+/* Nav bar tabs stay neutral unless selected. Unlayered rules beat @layer liquid-glass. */
+html.mp-hq-ui #mp-dock .mp-hq-tabbar[data-lg-tabbar] [data-lg-tabs=""] [data-lg-tab]:not([data-selected]),
+html.mp-hq-ui #mp-dock .mp-hq-tabbar[data-lg-tabbar] [data-lg-tabs=""] [data-lg-tab]:not([data-selected]):is(:hover,:active,:focus,:focus-visible,[data-pressed]),
+html.mp-hq-ui #mp-dock.shelves:not(.is-profile-bar) .nv-tab:not(.on),
+html.mp-hq-ui #mp-dock.shelves:not(.is-profile-bar) .nv-tab:not(.on):is(:hover,:active,:focus,:focus-visible){
+  color:var(--ink)!important;
+}
+html.mp-hq-ui #mp-dock .mp-hq-tabbar[data-lg-tabbar]:not([data-lg-lifted]) [data-lg-tabs=""] [data-lg-tab][data-selected]{
+  color:var(--lg-tab-tint)!important;
+}
+html.mp-hq-ui #mp-dock .mp-hq-tabbar[data-lg-tabbar][data-lg-lifted] [data-lg-tabs=""] [data-lg-tab]{
+  color:var(--ink)!important;
+}
+html.mp-hq-ui #mp-dock .mp-hq-tabbar[data-lg-tabbar] [data-lg-tab] .mp-hq-icon{
+  color:inherit!important;
+}
+html.mp-hq-ui #mp-dock .mp-hq-tabbar[data-lg-tabbar] [data-lg-tab]:focus-visible{
+  outline:none!important;
+}
+html.mp-kbd.mp-hq-ui #mp-dock .mp-hq-tabbar[data-lg-tabbar] [data-lg-tab]:focus-visible{
+  outline:2px solid var(--lg-tab-tint)!important;
+  outline-offset:-2px;
+}
+
+/* Pre-render fallback for profile controls matches translucent Liquid Glass with no solid white flash or dark outline. */
+html.mp-hq-ui:root:root body :is(#mp-profile-bar .mp-profile-control,#mp-profile-bar .mp-pb-tool.mp-pb-pill:not(.mp-social-follow),#mp-profile-bar .mp-pb-bio,#mp-profile-bar .mp-pb-pow-pill,#mp-profile-bar .mp-pb-act,#mp-profile-bar .mp-profile-manage-link:not(.mp-profile-signout),#product .shop-product-head .shop-back):not(.mp-hq-rendered){
+  background:color-mix(in srgb,var(--bg) 68%,var(--ink) 7%)!important;
+  border:0!important;
+  border-color:transparent!important;
+  box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 14%,transparent)!important;
+}
+html.mp-hq-ui:root:root body #mp-profile-bar :is(.mp-profile-signout,.chat-logout):not(.mp-hq-rendered){
+  background:color-mix(in srgb,#ff5a5f 12%,transparent)!important;
+  border:0!important;
+  border-color:transparent!important;
+  box-shadow:inset 0 0 0 .5px color-mix(in srgb,#ff5a5f 28%,transparent)!important;
+  color:#ff5a5f!important;
+}
+html.mp-hq-ui:root:root body #mp-profile-bar :is(.mp-profile-signout,.chat-logout).is-confirm:not(.mp-hq-rendered){
+  background:color-mix(in srgb,#ff5a5f 82%,transparent)!important;
+  color:#fff!important;
+}
+
+/* True Liquid Glass on profile controls, bio, Manage, Sign out, and product back/share once optical frame is ready. */
+html.mp-hq-ui:root:root body :is(#mp-profile-bar .mp-profile-control,#mp-profile-bar .mp-pb-tool.mp-pb-pill:not(.mp-social-follow),#mp-profile-bar .mp-pb-bio,#mp-profile-bar .mp-pb-pow-pill,#mp-profile-bar .mp-pb-act,#mp-profile-bar .mp-profile-manage-link,#mp-profile-bar .chat-logout,#product .shop-product-head .shop-back).mp-hq-rendered{
+  background:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html.mp-hq-ui:root:root body #mp-profile-bar :is(.mp-profile-signout,.chat-logout).mp-hq-rendered{
+  color:#ff5a5f!important;
+}
+html.mp-hq-ui:root:root body #mp-profile-bar :is(.mp-profile-signout,.chat-logout).is-confirm.mp-hq-rendered{
+  color:#fff!important;
+}
+html.mp-hq-ui:root:root body #mp-profile-bar .mp-pb-bio{
+  border-radius:18px!important;
+  padding:10px 16px;
+}
+html.mp-hq-ui:root:root body #mp-profile-bar .mp-profile-control:focus-visible{
+  outline:none!important;
+}
+html.mp-kbd.mp-hq-ui:root:root body #mp-profile-bar .mp-profile-control:focus-visible{
+  outline:2px solid var(--accent)!important;
+  outline-offset:-2px;
+}
+
+/* Globe tabs stay anchored while scrolling and smoothly fade in a refined Liquid Glass rim and plate. */
+html.mp-hq-ui body .gl-nav .fd-tabs.mp-hq-rendered{
   background:transparent!important;
   border-color:transparent!important;
   box-shadow:none!important;
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-html.mp-hq-ui .gl-nav.is-globe-scrolled .fd-tabs{
-  transition:box-shadow 180ms ease;
+html.mp-hq-ui:root:root:root body .gl-nav .fd-tabs>.mp-hq-optical-shell{
+  opacity:0!important;
+  transition:opacity 240ms cubic-bezier(.22,.61,.36,1)!important;
 }
-html.mp-hq-ui .gl-nav.is-globe-scrolled .fd-tabs.mp-hq-rendered{
-  background:transparent!important;
-  border-color:transparent!important;
-  box-shadow:none!important;
+html.mp-hq-ui:root:root:root body .gl-nav.is-globe-scrolled .fd-tabs>.mp-hq-optical-shell{
+  opacity:1!important;
+}
+html.mp-hq-ui body .gl-nav .fd-tabs::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 14%,transparent),0 4px 16px color-mix(in srgb,#000 8%,transparent);
+  opacity:0;
+  transition:opacity 240ms cubic-bezier(.22,.61,.36,1);
+}
+html.mp-hq-ui[data-theme="dark"] body .gl-nav .fd-tabs::before{
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16),0 6px 20px rgba(0,0,0,.28);
+}
+html.mp-hq-ui body .gl-nav.is-globe-scrolled .fd-tabs::before{
+  opacity:1;
+}
+html.mp-hq-ui body .gl-nav .fd-tabs:not(.mp-hq-rendered){
+  background:color-mix(in srgb,var(--bg) 0%,transparent)!important;
+  transition:background-color 240ms cubic-bezier(.22,.61,.36,1);
+}
+html.mp-hq-ui body .gl-nav.is-globe-scrolled .fd-tabs:not(.mp-hq-rendered){
+  background:color-mix(in srgb,var(--bg) 56%,var(--ink) 6%)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  html.mp-hq-ui body .gl-nav .fd-tabs>.mp-hq-optical-shell,
+  html.mp-hq-ui body .gl-nav .fd-tabs::before,
+  html.mp-hq-ui body .gl-nav .fd-tabs:not(.mp-hq-rendered){transition:none!important}
+}
+
+/* Liquid Glass perimeter edge hover sheen across all optical surfaces (replaces scale pop and flat outline). */
+@media (hover: hover) and (pointer: fine){
+  html.mp-hq-ui :is(.mp-hq-shell-owner,.mp-hq-rendered,.mp-hq-menu,[data-lg-surface],[data-lg-tab],.gl-nav .fd-tabs,.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back):hover{
+    scale:1!important;
+  }
+  html.mp-hq-ui :is(.mp-hq-shell-owner,.mp-hq-rendered,.mp-hq-menu,[data-lg-surface],[data-lg-tab],.gl-nav .fd-tabs,.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back):hover:not(:focus-visible){
+    outline:none!important;
+  }
+  html.mp-hq-ui .mp-hq-shell-owner>.mp-hq-optical-shell::after,
+  html.mp-hq-ui :is([data-lg-tabbar],.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back,.chat-inputrow>.chat-plus,.chat-reply-tray,.dmx-head:not(.is-profile-bar))::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:inherit;
+    padding:1.25px;
+    pointer-events:none;
+    z-index:2;
+    opacity:0;
+    background:radial-gradient(120px circle at var(--lg-hx,50%) var(--lg-hy,0%),rgba(255,255,255,.72),rgba(169,215,245,.34) 42%,rgba(255,255,255,.16) 72%,transparent 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    mask-composite:exclude;
+    transition:opacity 200ms cubic-bezier(.22,.61,.36,1);
+  }
+  html.mp-hq-ui[data-theme="light"] .mp-hq-shell-owner>.mp-hq-optical-shell::after,
+  html.mp-hq-ui[data-theme="light"] :is([data-lg-tabbar],.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back,.chat-inputrow>.chat-plus,.chat-reply-tray,.dmx-head:not(.is-profile-bar))::after{
+    background:radial-gradient(120px circle at var(--lg-hx,50%) var(--lg-hy,0%),rgba(255,255,255,.95),rgba(39,72,112,.30) 44%,rgba(39,72,112,.12) 72%,transparent 100%);
+  }
+  html.mp-hq-ui .mp-hq-shell-owner.is-lg-hover>.mp-hq-optical-shell::after,
+  html.mp-hq-ui .mp-hq-shell-owner:hover>.mp-hq-optical-shell::after,
+  html.mp-hq-ui :is([data-lg-tabbar],.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back,.chat-inputrow>.chat-plus,.chat-reply-tray,.dmx-head:not(.is-profile-bar)):is(.is-lg-hover,:hover)::after{
+    opacity:1;
+  }
+  html.mp-hq-ui .mp-hq-shell-owner.is-lg-hover>.mp-hq-optical-shell,
+  html.mp-hq-ui :is(.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back,.chat-inputrow>.chat-plus):is(.is-lg-hover,:hover){
+    filter:brightness(1.03);
+    transition:filter 200ms cubic-bezier(.22,.61,.36,1);
+  }
 }

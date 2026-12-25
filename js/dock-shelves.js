@@ -54,24 +54,18 @@
     }
     /* Unread is shown by the bell-dot icon itself, no red bar (dc, Dec 24). */
     html.mp-bnav:has(#mp-dock.shelves.is-profile-leaving) #mpd-scrim { opacity:0; transition-duration:420ms }
-    html.mp-bnav #mp-dock.shelves:not(.is-profile-bar),html.mp-bnav #forum .gl-nav {
+    html.mp-bnav #mp-dock.shelves:not(.is-profile-bar) {
       /* A short fade/slide avoids sweeping the complete dock through the safe area. */
       transition:translate 330ms cubic-bezier(.24,.7,.26,1),opacity 305ms cubic-bezier(.2,.55,.3,1),transform 128ms ease;
     }
-    html.mp-bnav.shelf-reading #forum.on .gl-nav:not(.searching),
     html.mp-bnav.shelf-reading #mp-dock.shelves:not(.is-profile-bar):not(.mpd-away) {
       opacity:0; translate:0 20px;
       transition-duration:240ms,220ms,128ms;
     }
-    html.mp-bnav.shelf-reading #forum.on .gl-nav:not(.searching) {
-      translate:0 -20px;
-    }
-    html.shelf-reading #forum.on .gl-nav:not(.searching),
-    html.shelf-reading #forum.on .gl-nav:not(.searching) *,
     html.shelf-reading #mp-dock.shelves:not(.is-profile-bar),
     html.shelf-reading #mp-dock.shelves:not(.is-profile-bar) * {pointer-events:none!important}
     @media(prefers-reduced-motion:reduce) {
-      html.mp-bnav #mp-dock.shelves:not(.is-profile-bar),html.mp-bnav #forum .gl-nav {transition:none}
+      html.mp-bnav #mp-dock.shelves:not(.is-profile-bar) {transition:none}
     }
     `;
     document.head.append(style);
