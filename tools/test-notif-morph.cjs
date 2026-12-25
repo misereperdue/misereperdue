@@ -54,15 +54,11 @@ const notices=[
   assert.equal(await p.locator('#mp-dock-bell').getAttribute('data-notice-unread'),'4','dock bell mirrors the unread count');
   if(await p.locator('#mp-dock[data-state=me]').count()===0)await p.locator('#mp-dock .nv-me').click();await p.locator('#mp-dock[data-state=me]').waitFor();await p.waitForTimeout(600);
   const stack=p.locator('#mp-dock-bell');
-  await stack.locator('.mp-stack-face [data-glass="bell"]').waitFor();
-  assert.equal(await stack.locator('.mp-stack-peek [data-glass="clock"]').count(),1);
-  await stack.press('ArrowDown');
-  const picker=p.getByRole('menu',{name:'Choose notifications or activity'});
-  try {
-    await picker.getByRole('menuitemradio',{name:'Notifications'}).locator('[data-glass="bell"]').waitFor();
-    await picker.getByRole('menuitemradio',{name:'Activity'}).locator('[data-glass="clock"]').waitFor();
-  } finally { await p.keyboard.press('Escape'); }
-  assert.equal(readCalls,0,'opening the switcher does not mark notifications as read');
+  await stack.locator('.mp-stack-face .mp-hq-icon').waitFor();
+  assert.equal(await stack.locator('.mp-stack-peek').count(),0,'Activity is removed from the nav stack (dc, Dec 24)');
+  await stack.press('ArrowDown');await p.waitForTimeout(300);
+  assert.equal(await p.locator('.mp-notice-picker').count(),0,'the nav bell no longer opens the Activities menu');
+  assert.equal(readCalls,0,'focusing the nav bell does not mark notifications as read');
   await stack.click();
   const menu=p.locator('#mp-dock.is-ntf-bar .mp-ntf-morph');
   await menu.waitFor({timeout:8000});
