@@ -117,6 +117,13 @@ lose the unit. The separate `translate: 0 calc(-1 * var(--x, 0px))` property kee
   Add new repeating frosted cards to that list. The resting glass comes back when scrolling stops.
 - **Don't scale things that hold text.** Globe search and the chat header keep their width springs. A scaled chat header
   squashed the title on iOS, and a full-width search clip dropped taps.
+- **Glass HQ live surfaces while scrolling.** On the iPhone Simulator, Chats inbox rows and Globe post action bars were
+  live WebGL surfaces. Each one recaptured the page, including the rain canvas, on the Glass HQ loop. Inbox scroll sat
+  near 22 fps with 7 live surfaces. Keep repeating inbox rows and post bars as retained optical plates on touch devices:
+  capture once, unregister the live surface, and recapture after scroll settles. Dock, header, composer and menus stay
+  live. Light incoming bubbles need a regular tint; clear glass on a white page disappears.
+- **Chat transcript under the floating header.** Mobile Chat uses an inner scrollport. Its top padding has to clear the
+  glass header (`safe-area + 118px`), or the first visible bubble sits under the pill.
 
 ## 6. First paint: no placeholder-to-real snap
 
