@@ -81,6 +81,7 @@
     // Trace only the note silhouette from the reference; the tile and its shadow aren't part of the glyph.
     musicTool: '<svg viewBox="81.9 88.9 153 153" aria-hidden="true" fill="currentColor"><path d="M138 123.9C138 122 139.2 120.4 141 119.7L207.4 95.8C209.4 95.1 211 96.3 211 98.5V177.8C211 186.2 210.3 194.2 205.1 201.2C200.4 207.5 192.6 212.2 184.8 212.8C177.7 213.4 171.9 210.3 170.3 204.7C167.4 194.4 176.4 183.7 187.2 180C191.5 178.5 195.6 178 199.8 177.9C200.9 177.9 201.5 177.4 201.5 176.2V134.1C201.5 133 200.6 132.6 199.6 133L149.6 150.4C147.9 151 147.1 152.2 147.1 153.9V202.8C147.1 211.2 145.7 217.2 141.2 223.2C135.8 230.5 126.5 235 119 235.3C111.8 235.6 106.2 231.8 105.9 225.3C105.5 215.9 113.2 206.5 122.8 203C127.7 201.2 132.6 200.8 136.7 200.3C137.5 200.2 138 199.5 138 198.6Z"/></svg>',
     search: '<svg ' + IC + '><circle cx="11" cy="11" r="7.25"/><path d="m20.5 20.5-4.25-4.25"/></svg>',
+    searchClose: '<svg ' + IC + '><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg>',
     back: '<svg ' + IC + '><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>',
     bell: '<svg ' + IC + '><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>',
     save: '<svg ' + ACT + '><path d="M6.5 5.6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14.6l-5.5-3.7-5.5 3.7Z"/></svg>',
@@ -1656,7 +1657,7 @@
     toggle.onclick=function(){
       if(!field.hidden)return close(true);
       nav.classList.add("searching");t.inert=true;field.hidden=out.hidden=false;
-      toggle.setAttribute("aria-expanded","true");toggle.setAttribute("aria-label","Close search");toggle.textContent="×";field.focus();vv?.addEventListener("resize",fitSearch);vv?.addEventListener("scroll",fitSearch);requestAnimationFrame(fitSearch);queue();
+      toggle.setAttribute("aria-expanded","true");toggle.setAttribute("aria-label","Close search");toggle.innerHTML=I.searchClose;field.focus();vv?.addEventListener("resize",fitSearch);vv?.addEventListener("scroll",fitSearch);requestAnimationFrame(fitSearch);queue();
     };
     nav.onkeydown=function(e){if(e.key==="Escape"&&!field.hidden){e.preventDefault();e.stopPropagation();close(true);}};
     nav.onfocusout=function(e){if(e.relatedTarget&&!nav.contains(e.relatedTarget))close(false);};

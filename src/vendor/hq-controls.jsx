@@ -37,14 +37,14 @@ const plateResize=new ResizeObserver(()=>schedule());
 let plateClock=0;
 const mobileSpawnLimit=3;
 let navRoot=null,navOriginal=null,navHost=null,navSig='',navFallback=null,task=0,scrollTimer=0,paused=false,failed=false,drawn=false,started=false,mode='dark';
-const placement='.fd-tab-ink,.dmx-inbox-filters>.mp-menu-tab-ind,#chat .chat-inputrow>.chat-inputbar,#chat .chat-inputrow>.chat-plus,#chat .chat-reply-tray:not([hidden]),.dmx-head.open:not(.is-profile-bar),#mp-dock.shelves:not(.is-profile-bar) .nv-rg,#mp-dock.shelves:not(.is-profile-bar) .nv-back';
+const placement='.dmx-inbox-filters>.mp-menu-tab-ind,#chat .chat-inputrow>.chat-inputbar,#chat .chat-inputrow>.chat-plus,#chat .chat-reply-tray:not([hidden]),.dmx-head.open:not(.is-profile-bar),#mp-dock.shelves:not(.is-profile-bar) .nv-rg,#mp-dock.shelves:not(.is-profile-bar) .nv-back';
 const bubbleSelector='#chat .chat-msgs .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble)';
 const badgeSelector='.chat-badge-pill';
 const categorySelector='.mp-ep-cats>button[data-category]';
 const headControlSelector='.dmx-head:not(.is-profile-bar) .dmx-head-row > .dmx-ib:is([data-act="back"],.dmx-room-back),.dmx-head:not(.is-profile-bar) .dmx-head-row > .dmx-ib.dmx-notify,.dmx-head:not(.is-profile-bar) .dmx-head-row .dmx-name-pill';
-const controlSelector='#mp-profile-bar .mp-profile-control,#mp-profile-bar .mp-pb-tool.mp-pb-pill:not(.mp-social-follow),#mp-profile-bar .mp-pb-bio,#mp-profile-bar .mp-pb-pow-pill,#mp-profile-bar .mp-pb-act,#mp-profile-bar .mp-profile-manage-link,#mp-profile-bar .chat-logout,#product .shop-product-head .shop-back,.gl-nav .fd-tabs,'+headControlSelector;
+const controlSelector='#mp-profile-bar .mp-profile-control,#mp-profile-bar .mp-pb-tool.mp-pb-pill:not(.mp-social-follow),#mp-profile-bar .mp-pb-bio,#mp-profile-bar .mp-pb-pow-pill,#mp-profile-bar .mp-pb-act,#mp-profile-bar .mp-profile-manage-link,#mp-profile-bar .chat-logout,#product .shop-product-head .shop-back,'+headControlSelector;
 const actionSelector='.chat-message-actions:not(.is-closing) .chat-action-face';
-const menuSelector=['.mp-ep-panel','.chat-plus-menu','.mp-ctx-menu','.chat-mention-menu','.chat-me-menu','.online-dropdown','.avatar-options-menu','.forum-mention-dropdown','.forum-notif-panel','.nv-smenu','.fd-menu','.fd-pick','.gl-results','.dmx-sheet:not(.dmx-inline-sheet .dmx-sheet)','.msg-popup-inner:not(.is-embedded *)','.chat-react-picker','.mp-notice-picker','.fm-sheet','.fm-cf','.mp-dialog','.forum-copy-dialog','.rc-card','.chat-sheet-anim','#mp-dock.is-profile-bar','.dmx-head.is-profile-bar','.chat-head.is-profile-bar','.nav.is-profile-bar','.chat-pbig-gif'].join(',');
+const menuSelector=['.mp-ep-panel','.chat-plus-menu','.mp-ctx-menu','.chat-mention-menu','.chat-me-menu','.online-dropdown','.avatar-options-menu','.forum-mention-dropdown','.forum-notif-panel','.nv-smenu','.fd-menu','.fd-pick','.dmx-sheet:not(.dmx-inline-sheet .dmx-sheet)','.msg-popup-inner:not(.is-embedded *)','.chat-react-picker','.mp-notice-picker','.fm-sheet','.fm-cf','.mp-dialog','.forum-copy-dialog','.rc-card','.chat-sheet-anim','#mp-dock.is-profile-bar','.dmx-head.is-profile-bar','.chat-head.is-profile-bar','.nav.is-profile-bar','.chat-pbig-gif'].join(',');
 const rowSelector='.dmx-inbox .dmx-row:not(.dmx-pinned-tile)';
 const postSelector='.fd .fd-acts';
 const dynamicSelector=[bubbleSelector,badgeSelector,rowSelector,postSelector,categorySelector].join(',');
@@ -66,11 +66,9 @@ function shape(e){
  const incoming=bubble&&!colour;
  const signout=e.matches('.mp-profile-signout,.chat-logout');
  const signoutArmed=signout&&e.classList.contains('is-confirm');
- const globeTabs=e.matches('.fd-tabs');
- const globeTint=globeTabs?(theme()==='dark'?'rgba(11,20,42,.36)':'rgba(247,250,255,.34)'):null;
  const headGlass=e.matches('.dmx-name-pill,.dmx-head-row>.dmx-ib');
  const headTint=headGlass?(theme()==='dark'?'rgba(11,20,42,.42)':'rgba(255,255,255,.52)'):null;
- const tint=action? actionTint : category?(e.getAttribute('aria-pressed')==='true'?'rgba(169,215,245,.36)':null):signout?(signoutArmed?'rgba(255,90,95,.82)':'rgba(255,90,95,.14)'):headTint||globeTint||colour||badge||menuTint||(incoming&&theme()==='light'?'rgba(236,240,247,.78)':null);
+ const tint=action? actionTint : category?(e.getAttribute('aria-pressed')==='true'?'rgba(169,215,245,.36)':null):signout?(signoutArmed?'rgba(255,90,95,.82)':'rgba(255,90,95,.14)'):headTint||colour||badge||menuTint||(incoming&&theme()==='light'?'rgba(236,240,247,.78)':null);
  let radius='capsule';
  if(bubble){
    const cont=row?.classList.contains('is-cont'),next=row?.classList.contains('has-next');
@@ -163,6 +161,7 @@ function sync(){
  const menuCandidates=$$(menuSelector).filter(present).filter(e=>!e.closest('.mp-hq-optical-shell')&&!(e.matches('.chat-sheet-anim')&&e.closest('.mp-profile-bar')));
  const menus=menuCandidates.filter(e=>!menuCandidates.some(parent=>parent!==e&&parent.contains(e)&&!e.matches('.mp-ctx-menu,.fd-menu,.chat-mention-menu,.forum-mention-dropdown'))).slice(-4);
  const actions=$$(actionSelector).filter(present).slice(-3);
+ const gNav=$('#forum.on .gl-nav');if(gNav){const on=(window.scrollY||document.scrollingElement?.scrollTop||0)>12;if(gNav.classList.contains('is-globe-scrolled')!==on)gNav.classList.toggle('is-globe-scrolled',on);}
  const controls=$$(controlSelector).filter(present).filter(e=>!e.closest('.is-profile-entering'));
  const targets=new Set([...$$(placement).filter(present),...eligible,...badges,...menus,...actions,...rows,...posts,...categories,...controls]);
  // Keep the 3 floating chat header glass controls mounted across keyboard transitions so they never flicker.
@@ -330,7 +329,7 @@ document.addEventListener('pointerdown',ev=>{
 document.addEventListener('pointerup',releaseBadges,{capture:true,passive:true});document.addEventListener('pointercancel',releaseBadges,{capture:true,passive:true});
 if(matchMedia('(hover: hover) and (pointer: fine)').matches){
  let lastHoverEl=null,hoverRaf=0,hoverEv=null;
- const hoverSel='.mp-hq-shell-owner,.mp-hq-menu,.mp-hq-rendered,[data-lg-tabbar],.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back';
+ const hoverSel='.mp-hq-shell-owner,.mp-hq-menu,.mp-hq-rendered,[data-lg-tabbar],.gl-nav .fd-tabs,.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back';
  const paintHover=()=>{
   hoverRaf=0;const ev=hoverEv;if(!ev)return;
   const el=ev.target instanceof Element?ev.target.closest(hoverSel):null;
@@ -349,9 +348,9 @@ document.addEventListener('focusin',schedule);document.addEventListener('focusou
 document.addEventListener('mp-chat-view-change',()=>{syncIcons();if(canRender){scanBubble($('#chat')||document.body);requestAnimationFrame(()=>requestAnimationFrame(schedule))}});
 document.addEventListener('scroll',e=>{
  const sc=e.target===document?document.scrollingElement:e.target;
- if(sc&&typeof sc.scrollTop==='number'){
+ if(sc&&(sc===document.scrollingElement||sc===document.documentElement||sc===document.body)){
    const nav=document.querySelector('#forum.on .gl-nav');
-   if(nav){const on=sc.scrollTop>12;if(nav.classList.contains('is-globe-scrolled')!==on){nav.classList.toggle('is-globe-scrolled',on);schedule()}}
+   if(nav){const on=(window.scrollY||sc.scrollTop||0)>12;if(nav.classList.contains('is-globe-scrolled')!==on){nav.classList.toggle('is-globe-scrolled',on);schedule()}}
  }
 
  const target=e.target;if(canRender&&target instanceof HTMLElement&&target.matches(menuSelector)&&handles.has(target)){
