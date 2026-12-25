@@ -44,6 +44,9 @@ reactivate native interactive glass and restore the original neutral plate.
 Nav, menus, chat composer, actions, selectors and desktop rendering remain
 live. Real-device GPU/visual testing is still required.
 
+### 2026-12-24 — Replace leftover bubble and menu chrome under Liquid Glass
+Chat bubbles, link-embed bubbles, the reply pill, composer, inbox rows, Globe action bars, dock glass, profile sheets, and menus now use the Liquid Glass seat as their own fill. The old sheen, specular rim, frosted blur, dock rim, FM veil, and duplicate menu gradients are removed at the source, so they cannot show through while a surface is warming, scrolling back into view, or waiting for a recapture. Link cards share the same bubble glass as plain text. Rollback remains the previous SW 1456 shell.
+
 ### 2026-12-24 — No legacy first-paint flash or competing hold springs
 Apply HQ skin in the initial HTML, preload the local renderer, and keep a
 neutral theme-matched surface until a sized optical canvas is present.

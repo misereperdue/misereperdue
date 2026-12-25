@@ -22,16 +22,17 @@ html.mp-hq-ui .dmx-head-row>.dmx-ib:has(.mp-hq-icon)>svg:not(.mp-hq-icon){displa
 html.mp-hq-ui #chat .chat-msg .chat-bubble:not(.chat-photo-only,.chat-np-bubble,[class*="chat-poll-"]){border-radius:19px}
 /* First paint, or no GPU: same geometry and tint as the optical surface.
    Never show the old glossy/gradient bubble while the shader is compiling. */
-html.mp-hq-ui #chat .chat-msg:not(.chat-private:not(.pw-bubble)) .chat-bubble:not(.mp-hq-rendered,.chat-photo-only,.chat-np-bubble,[class*="chat-poll-"]):not(:has(video,iframe,.chat-media,.chat-photo-card,.chat-embed,.chat-np-card)){
+html.mp-hq-ui #chat .chat-msg:not(.chat-private:not(.pw-bubble)) .chat-bubble:not(.mp-hq-rendered,.chat-photo-only,.chat-np-bubble,[class*="chat-poll-"]):not(:has(video,iframe,.chat-media,.chat-photo-card,.chat-np-card)){
   background:color-mix(in srgb,var(--bg) 86%,var(--ink) 14%)!important;
+  background-image:none!important;
   box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 12%,transparent)!important;
   border-color:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:var(--ink)
 }
-html.mp-hq-ui #chat .chat-msg.mine:not(.pw-bubble,.chat-private) .chat-bubble:not(.mp-hq-rendered,.chat-photo-only,.chat-np-bubble,[class*="chat-poll-"]):not(:has(video,iframe,.chat-media,.chat-photo-card,.chat-embed,.chat-np-card)){
-  background:#a9d7f5!important;color:#0a1230!important
+html.mp-hq-ui #chat .chat-msg.mine:not(.pw-bubble,.chat-private) .chat-bubble:not(.mp-hq-rendered,.chat-photo-only,.chat-np-bubble,[class*="chat-poll-"]):not(:has(video,iframe,.chat-media,.chat-photo-card,.chat-np-card)){
+  background:#a9d7f5!important;background-image:none!important;color:#0a1230!important
 }
-html.mp-hq-ui #chat .chat-msg.pw-bubble .chat-bubble:not(.mp-hq-rendered,.chat-photo-only,.chat-np-bubble,[class*="chat-poll-"]):not(:has(video,iframe,.chat-media,.chat-photo-card,.chat-embed,.chat-np-card)){
-  background:var(--pw-bubble,#a9d7f5)!important;color:var(--pw-bubble-ink,#000)!important
+html.mp-hq-ui #chat .chat-msg.pw-bubble .chat-bubble:not(.mp-hq-rendered,.chat-photo-only,.chat-np-bubble,[class*="chat-poll-"]):not(:has(video,iframe,.chat-media,.chat-photo-card,.chat-np-card)){
+  background:var(--pw-bubble,#a9d7f5)!important;background-image:none!important;color:var(--pw-bubble-ink,#000)!important
 }
 html.mp-hq-ui #chat .chat-msg.pw-aura .chat-bubble:not(.mp-hq-rendered,.chat-photo-only,.chat-np-bubble){
   box-shadow:0 0 22px 3px color-mix(in srgb,var(--pw-aura) 42%,transparent)!important
@@ -39,7 +40,7 @@ html.mp-hq-ui #chat .chat-msg.pw-aura .chat-bubble:not(.mp-hq-rendered,.chat-pho
 html.mp-hq-ui #chat .chat-msg:not(.has-next):not(.mine) .chat-bubble:not(.chat-photo-only){border-bottom-left-radius:6px}
 html.mp-hq-ui #chat .chat-msg:not(.has-next).mine .chat-bubble:not(.chat-photo-only){border-bottom-right-radius:6px}
 html.mp-hq-ui :is(.mp-hq-rendered,.mp-hq-toolbar-mounted):not(.chat-bubble){background:transparent!important;box-shadow:none!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.mp-hq-ui #chat .chat-msg .chat-bubble.mp-hq-rendered{background:transparent!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none}
+html.mp-hq-ui #chat .chat-msg .chat-bubble.mp-hq-rendered{background:transparent!important;background-image:none!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
 html.mp-hq-ui #chat .chat-msg.pw-bubble .chat-bubble.mp-hq-rendered{color:var(--pw-bubble-ink)}
 html.mp-hq-ui[data-hq-gpu=unavailable] #mp-dock.shelves:not(.is-profile-bar) :is(.nv-tabs,.nv-rg,.nv-back){background:color-mix(in srgb,var(--bg) 91%,var(--ink) 9%)!important;border:1px solid var(--hairline)!important}
 html.mp-hq-ui[data-hq-gpu=ready] #mp-dock .nv-tabs.mp-hq-toolbar-mounted{background:transparent!important}
@@ -78,7 +79,16 @@ html.mp-hq-ui.mp-bnav #chat .chat-inputrow>:is(.chat-inputbar,.chat-plus){
 }
 html.mp-hq-ui.mp-bnav #chat .chat-inputrow>.chat-inputbar{border-radius:22px}
 html.mp-hq-ui.mp-bnav #chat .chat-inputrow>:is(.chat-inputbar,.chat-plus).mp-hq-rendered{
-  background:transparent!important;border-color:transparent!important;
+  background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;
+}
+html.mp-hq-ui #chat .chat-reply-tray{isolation:isolate}
+html.mp-hq-ui #chat .chat-reply-tray:not(.mp-hq-rendered){
+  background:color-mix(in srgb,var(--bg) 91%,var(--ink) 9%)!important;background-image:none!important;
+  box-shadow:inset 0 0 0 .5px var(--hairline)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+html.mp-hq-ui #chat .chat-reply-tray.mp-hq-rendered{
+  background:transparent!important;background-image:none!important;box-shadow:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important
 }
 /* Prevent the old painted Power surface from competing with the real refractive
    tint. The Power aura, Echo text, charms, reactions and other content survive. */
@@ -155,7 +165,11 @@ html.mp-hq-ui #chat .chat-message-actions button .chat-action-face.mp-hq-rendere
 /* Menu surfaces use one renderer, not the old blur/gradient. Preserve inside
    scrolling, all native fields and existing dismiss/expand animations. */
 html.mp-hq-ui:root:root:root body .mp-hq-menu.mp-hq-rendered{
-  background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+  background:transparent!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html.mp-hq-ui .chat-sheet-anim.mp-hq-rendered>.chat-sheet-blur{
+  background:transparent!important;box-shadow:none!important;
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 html.mp-hq-ui .mp-hq-menu:where(:not([style*="position"])):is(.mp-dialog,.forum-copy-dialog,.rc-card,.mp-notice-picker){position:relative}

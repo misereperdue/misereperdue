@@ -784,8 +784,8 @@
     // A single lightweight surface, name and matching loaded avatars. No old
     // preview message, duplicate controls, canvas, blur, or animated layout.
     var ink = snapshot.background;
-    if (!snapshot.pin) place(shell,from,{background:ink && ink!=="transparent" && ink!=="rgba(0, 0, 0, 0)" ? ink : surface,
-      backgroundImage:snapshot.gradient,borderRadius:snapshot.radius+"px",boxShadow:"inset 0 0 0 1px var(--hairline)"});
+    if (!snapshot.pin) place(shell,from,{background:ink && ink!=="transparent" && ink!=="rgba(0, 0, 0, 0)" ? ink : (getComputedStyle(document.documentElement).getPropertyValue("--hq-seat").trim() || surface),
+      backgroundImage:"none",borderRadius:snapshot.radius+"px",boxShadow:"inset 0 0 0 1px var(--hairline)"});
     var label, faces=[];
     if (snapshot.identity && targetTitle?.height) {
       label=document.createElement("div");
