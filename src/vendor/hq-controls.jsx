@@ -35,7 +35,6 @@ const mobileGlass=()=>matchMedia('(pointer: coarse)').matches||(navigator.maxTou
 // Observe cached plate dimensions, not the entire transcript.
 const plateResize=new ResizeObserver(()=>schedule());
 let plateClock=0;
-const plateBank=new Map();
 const mobileSpawnLimit=3;
 let navRoot=null,navOriginal=null,navHost=null,navSig='',navFallback=null,task=0,scrollTimer=0,paused=false,failed=false,drawn=false,started=false,mode='dark';
 const placement='.fd-tab-ink,.dmx-inbox-filters>.mp-menu-tab-ind,#chat .chat-inputrow>.chat-inputbar,#chat .chat-inputrow>.chat-plus,#chat .chat-reply-tray:not([hidden]),.dmx-head:not(.is-profile-bar),#mp-dock.shelves:not(.is-profile-bar) .nv-rg,#mp-dock.shelves:not(.is-profile-bar) .nv-back';
@@ -99,33 +98,11 @@ function cacheFrame(e,h){
  for(const id of evictions)drop(id);
  h.surface.remove();h.surface=null;h.host.prepend(layer);
  h.layer=layer;h.pixels=pixels;h.lastUsed=plateClock;h.state='cached';
- rememberPlate(h.key,canvas);
  plateResize.observe(e);
-}
-function rememberPlate(key,canvas){
- if(!key||!canvas||!canvas.width||!canvas.height)return;
- const snap=document.createElement('canvas');
- snap.width=canvas.width;snap.height=canvas.height;
- snap.style.width=canvas.style.width;snap.style.height=canvas.style.height;
- snap.getContext('2d')?.drawImage(canvas,0,0);
- plateBank.set(key,snap);
- if(plateBank.size>48)plateBank.delete(plateBank.keys().next().value);
-}
-function sharePlate(e,host,key){
- const src=plateBank.get(key);if(!src)return null;
- const layer=document.createElement('span');
- layer.setAttribute('data-lg-layer','');layer.setAttribute('data-lg-ignore','');
- const canvas=document.createElement('canvas');
- canvas.width=src.width;canvas.height=src.height;
- canvas.style.width=src.style.width||e.offsetWidth+'px';
- canvas.style.height=src.style.height||e.offsetHeight+'px';
- canvas.getContext('2d')?.drawImage(src,0,0);
- layer.append(canvas);host.prepend(layer);
- return layer;
 }
 function ignoreDecor(){
  if(!mobileGlass())return;
- for(const c of $$('canvas.hero-rain,canvas.forum-card-globe,canvas.chat-ge-globe,dotted-chats canvas,dotted-globe canvas,.vip-3d-stage canvas,.stars-3d canvas,.mp-wflag'))
+ for(const c of $$('canvas.hero-rain,canvas.forum-card-globe,canvas.chat-ge-globe,dotted-chats canvas,dotted-globe canvas,.vip-3d-stage canvas,.stars-3d canvas,.mp-wflag,.mp-ep-grid'))
   c.setAttribute('data-lg-ignore','');
 }
 function markDrawn(e,h){
@@ -162,7 +139,7 @@ function sync(){
  task=0; if(!canRender||failed||document.hidden)return;
  if(paused&&mobileGlass())return;
  try{
- const nextMode=theme();if(mode!==nextMode){for(const [e,h] of handles)if(h.plate)drop(e);plateBank.clear();mode=nextMode;setGlassBackdrop(mode==='dark'?'#070f29':'#fff')}
+ const nextMode=theme();if(mode!==nextMode){for(const [e,h] of handles)if(h.plate)drop(e);mode=nextMode;setGlassBackdrop(mode==='dark'?'#070f29':'#fff')}
  // Only the visible plain text bubbles allocate surfaces. Media and specialised animations retain their existing render path.
  const bubblePool=[...visibleBubbles].filter(e=>e.matches(bubbleSelector)&&present(e)&&isTextBubble(e));
  const closeToView=e=>{const r=e.getBoundingClientRect();return r.bottom>=-64&&r.top<=innerHeight+64};
@@ -179,7 +156,7 @@ function sync(){
  const actions=$$(actionSelector).filter(present).slice(-3);
  const targets=new Set([...$$(placement).filter(present),...eligible,...badges,...menus,...actions,...rows,...posts,...categories]);
  if(rootEl.matches('.mp-kb,.mp-chat-keyboard-transit'))for(const e of [...targets])if(e.matches('.dmx-head:not(.is-profile-bar)'))targets.delete(e);
- for(const [e,h] of handles)if(!targets.has(e)&&(!h.layer||!e.isConnected||e.closest('[hidden]')))drop(e);
+ for(const [e,h] of handles)if(!targets.has(e)&&(!e.isConnected||!h.layer))drop(e);
  const added=[];
  let spawned=0,deferred=false;
  ignoreDecor();
@@ -195,7 +172,7 @@ function sync(){
  if(old?.plate&&old.state==='warming'&&drawn)cacheFrame(e,old);
  if(old?.layer){old.lastUsed=++plateClock;continue}
  if(!old){
-   if(plate&&mobileGlass()&&!plateBank.has(key)&&spawned>=mobileSpawnLimit){deferred=true;continue}
+   if(plate&&mobileGlass()&&spawned>=mobileSpawnLimit){deferred=true;continue}
    // The editable composer gets an independent optical host, so Glass HQ's
    // hold does not block native caret placement, text selection or typing.
    let host=e;
@@ -215,14 +192,7 @@ function sync(){
 
    const scale=host.style.scale,translate=host.style.translate;
    if(plateUsesThemeBackdrop(plate))host.dataset.mpHqPlate=mode;
-   if(plate&&mobileGlass()){
-     const shared=sharePlate(e,host,key);
-     if(shared){
-       const h={surface:null,key,host,scale,translate,plate,state:'cached',layer:shared,pixels:(shared.querySelector('canvas')?.width||0)*(shared.querySelector('canvas')?.height||0),lastUsed:++plateClock};
-       handles.set(e,h);e.classList.add('mp-hq-rendered');plateResize.observe(e);continue;
-     }
-     spawned++;
-   }
+   if(plate&&mobileGlass())spawned++;
    const surface=glass(host,plate?{...o,interactive:false}:o);
    const h={surface,key,host,scale,translate,plate,state:plate?'warming':'live'};
    handles.set(e,h);added.push([e,h])
@@ -337,7 +307,7 @@ document.addEventListener('pointerdown',ev=>{
 },{capture:true,passive:true});
 document.addEventListener('pointerup',releaseBadges,{capture:true,passive:true});document.addEventListener('pointercancel',releaseBadges,{capture:true,passive:true});
 document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);
-document.addEventListener('mp-chat-view-change',()=>{syncIcons();if(canRender){scanBubble($('#chat')||document.body);schedule()}});
+document.addEventListener('mp-chat-view-change',()=>{syncIcons();if(canRender){scanBubble($('#chat')||document.body);requestAnimationFrame(()=>requestAnimationFrame(schedule))}});
 document.addEventListener('scroll',e=>{
  const target=e.target;if(canRender&&target instanceof HTMLElement&&target.matches(menuSelector)&&handles.has(target)){
    const layer=target.querySelector(':scope>[data-lg-layer]');if(layer)layer.style.transform='translate('+target.scrollLeft+'px,'+target.scrollTop+'px)';
@@ -352,7 +322,7 @@ document.addEventListener('scroll',e=>{
    const stale=[...handles].filter(([,h])=>plateRecaptureOnSettle(h.plate)).map(([e])=>e);
    const step=()=>{const e=stale.shift();if(!e)return;drop(e);schedule();if(stale.length)requestAnimationFrame(step)};
    step();
- },160)
+ },180)
 },{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const e of [...handles.keys()])drop(e)}else schedule()});
 window.addEventListener('resize',schedule,{passive:true});
