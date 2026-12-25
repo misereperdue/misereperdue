@@ -333,9 +333,16 @@ SOFTWARE.
     if(session!==key){session=key;archive=[];historyGeneration=null;}
     if(view?.log===log && view.head===head)return;
     closeView();
+    const botBadge=window.MPChat?.badgeFor?.({username:"grim",activeBadge:"robot"})||'';
     head.innerHTML='<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">'+back+'</button>'+
-      '<span class="dmx-head-avatars">'+stamp('grim-dm-header-avatar')+'</span>'+
-      '<span class="dmx-head-id"><span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">grim</b></span></span>';
+      '<div class="dmx-head-center dmx-solo-center">'+
+        '<div class="dmx-head-avwrap">'+
+          '<span class="dmx-head-avatars">'+stamp('grim-dm-header-avatar')+'</span>'+
+          (botBadge?'<span class="dmx-solo-badge dmx-grim-badge">'+botBadge+'</span>':'')+
+        '</div>'+
+        '<span class="dmx-head-id dmx-name-pill"><span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">grim</b></span></span>'+
+      '</div>'+
+      '<span class="dmx-head-spacer" aria-hidden="true"></span>';
     view={root,head,log,request:null,history:null,rendered:new Map()};
     row(log,'note','Grim is in beta\nand may make mistakes');
     pruneGrimExpiry();

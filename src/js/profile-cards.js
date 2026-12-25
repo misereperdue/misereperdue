@@ -502,8 +502,17 @@
     var chatBar=bar===chatInfoPill(), style=bar.getAttribute('style'), baseHeight=bar.getBoundingClientRect().height, animation=null, phase='compact', closed=false, detail=null, entering=true, entryTimer, fades=[], contentObserver=null, contentSize={w:0,h:0};
     var ownDockOpen=options.me&&bar.id==='mp-dock'&&hint?.phase==='full'&&!reduced()&&bar.animate&&window.CSS?.supports('clip-path','inset(0 round 1px)');
     var reveal=null, revealTimer=0, refreshAfterReveal=false;
-    var directChatProfile=chatBar && !!options.anchor?.closest?.('.dmx-head-avatar,#chat .chat-avatar-click');
+    var directChatProfile=chatBar && !!options.anchor?.closest?.('.dmx-head-avatar,.dmx-name-pill,#chat .chat-avatar-click');
     var chatClip=directChatProfile&&!reduced()&&bar.animate&&window.CSS?.supports('clip-path','inset(0 round 1px)');
+    var avatarAnchorEl=chatBar?(options.anchor?.closest?.('.dmx-head-avatar')||bar.querySelector('.dmx-head-avatar')||null):null;
+    var savedAvatarRect=avatarAnchorEl&&avatarAnchorEl.getClientRects().length?avatarAnchorEl.getBoundingClientRect():null;
+    if(savedAvatarRect&&(savedAvatarRect.width<8||savedAvatarRect.height<8))savedAvatarRect=null;
+    function avatarClip(targetRect,avRect){
+      if(!targetRect||!avRect||!targetRect.width||!targetRect.height)return 'inset(-12px -16px '+Math.max(0,(targetRect?.height||0)-baseHeight)+'px -16px round '+pillR(baseHeight)+')';
+      function px(n){return (Math.round(Math.max(0,n)*100)/100)+'px';}
+      var r=Math.min(avRect.width,avRect.height)/2;
+      return 'inset('+px(avRect.top-targetRect.top)+' '+px(targetRect.right-avRect.right)+' '+px(targetRect.bottom-avRect.bottom)+' '+px(avRect.left-targetRect.left)+' round '+px(r)+')';
+    }
     var backdrop=el('div','mp-profile-backdrop');backdrop.setAttribute('aria-hidden','true');
     var barRect=ownDockOpen?null:bar.getBoundingClientRect();
     var previous=Array.from(bar.children).filter(function(child){return !child.matches("[data-lg-layer],[data-lg-ignore],.mp-hq-optical-shell");}).map(function(child){var state={el:child,inert:child.inert,hidden:child.getAttribute('aria-hidden')};if(!ownDockOpen){state.opacity=getComputedStyle(child).opacity;state.style=child.getAttribute('style');state.rect=child.getBoundingClientRect();}return state;});
@@ -535,13 +544,21 @@
       bar.style.height=height+'px';
       if(animate&&!reduced()&&bar.animate){
         if(chatClip&&(entering||continuingChatReveal)&&phase==='full'&&height>before){
-          // Seat the full profile under the unchanged info-pill top. Revealing
-          // its clip avoids re-laying out the scroll area and blur each frame.
+          // Expand smoothly out of the centered header avatar circle into the
+          // full Liquid Glass profile card without re-laying out each frame.
+          var targetBarRect=bar.getBoundingClientRect();
+          var startClip=savedAvatarRect?avatarClip(targetBarRect,savedAvatarRect):('inset(-12px -16px '+(height-before)+'px -16px round '+pillR(before)+')');
           reveal={from:before,to:height,chat:true};
           animation=bar.animate([
-            {clipPath:'inset(-12px -16px '+(height-before)+'px -16px round '+pillR(before)+')'},
-            {clipPath:'inset(-12px -16px -16px -16px round 28px)'}
-          ],{duration:360,easing:MP_EASE});
+            {clipPath:startClip},
+            {clipPath:'inset(-10px -12px -12px -12px round 28px)'}
+          ],{duration:390,easing:'cubic-bezier(.22,.82,.24,1)'});
+          if(root.animate&&savedAvatarRect&&targetBarRect.width&&targetBarRect.height){
+            var ox=savedAvatarRect.left+savedAvatarRect.width/2-targetBarRect.left;
+            var oy=savedAvatarRect.top+savedAvatarRect.height/2-targetBarRect.top;
+            root.style.transformOrigin=ox+'px '+oy+'px';
+            root.animate([{opacity:0,transform:'scale(.86)'},{opacity:1,transform:'scale(1)'}],{duration:330,easing:'cubic-bezier(.22,.82,.24,1)'});
+          }
         }else if(ownDockOpen&&entering&&phase==='full'&&height>before){
           // Lay out the glass panel once, then reveal it from its bottom edge.
           // Animating the old box height laid out the scroll region every frame.
@@ -664,23 +681,36 @@
         }))return;
       }
       if(chatBar&&directChatProfile&&!fast&&!reduced()&&bar.animate&&closingHeight>baseHeight+1){
-        // Close by clipping the card back into the chat header pill. Animating
-        // height re-laid out the glass card every frame and dropped its plate.
+        // Collapse cleanly back into the centered header avatar circle.
         bar.classList.add('is-profile-leaving');
         bar.classList.remove('is-profile-entering');
         root.style.pointerEvents='none';
         bar.style.height=closingHeight+'px';
+        var closeBarRect=bar.getBoundingClientRect();
+        var endClip=savedAvatarRect?avatarClip(closeBarRect,savedAvatarRect):('inset(-12px -16px '+(closingHeight-baseHeight)+'px -16px round '+pillR(baseHeight)+')');
         var exitClip=bar.animate([
-          {clipPath:'inset(-12px -16px -16px -16px round 28px)'},
-          {clipPath:'inset(-12px -16px '+(closingHeight-baseHeight)+'px -16px round '+pillR(baseHeight)+')'}
-        ],{duration:360,easing:MP_EASE,fill:'forwards'});
-        if(root.animate)root.animate([{opacity:1},{opacity:1,offset:.35},{opacity:0}],{duration:300,easing:MP_EASE,fill:'forwards'});
+          {clipPath:'inset(-10px -12px -12px -12px round 28px)'},
+          {clipPath:endClip}
+        ],{duration:330,easing:MP_EASE,fill:'forwards'});
+        if(root.animate){
+          if(savedAvatarRect&&closeBarRect.width&&closeBarRect.height){
+            var cox=savedAvatarRect.left+savedAvatarRect.width/2-closeBarRect.left;
+            var coy=savedAvatarRect.top+savedAvatarRect.height/2-closeBarRect.top;
+            root.style.transformOrigin=cox+'px '+coy+'px';
+          }
+          root.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.86)'}],{duration:240,easing:MP_EASE,fill:'forwards'});
+        }
         bar._profileExit=exitClip;
         var exitDone=false;
-        var finishExit=function(){if(exitDone)return;exitDone=true;try{exitClip.cancel()}catch(e){}restore();};
+        var finishExit=function(){
+          if(exitDone)return;exitDone=true;
+          try{exitClip.cancel()}catch(e){}
+          restore();
+          previous.forEach(function(s){if(s.el.animate)s.el.animate([{opacity:0},{opacity:1}],{duration:190,easing:'ease-out'});});
+        };
         bar._mpCommitExit=finishExit;
         exitClip.finished.then(finishExit,finishExit);
-        setTimeout(finishExit,440);
+        setTimeout(finishExit,420);
         refocus();
         return;
       }
