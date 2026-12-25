@@ -6,7 +6,7 @@ import {flushSync} from 'react-dom';
 import {GlassTabBar,GlassTab,GlassProvider} from '@glass-hq/liquid-glass/react';
 import {glass,glassDrawn,setGlassBackdrop} from '@glass-hq/liquid-glass';
 import '@glass-hq/liquid-glass/styles.css';
-import {plateKind,plateKey,plateEvictions} from './hq-plate-cache.mjs';
+import {plateKind,plateKey,plateEvictions,plateUsesThemeBackdrop} from './hq-plate-cache.mjs';
 import ShoppingBag from '@hugeicons/core-free-icons/dist/esm/ShoppingBag01Icon';
 import Globe from '@hugeicons/core-free-icons/dist/esm/Globe02Icon';
 import Chat from '@hugeicons/core-free-icons/dist/esm/MessageCircleMoreIcon';
@@ -60,7 +60,8 @@ function shape(e){
  // Only actual message bubbles inherit the outgoing/Power tint. A
  // glass action inside an outgoing row is an independent surface.
  const menuTint=menu?(theme()==='dark'?'rgba(11,20,42,.50)':'rgba(247,250,255,.52)'):null;
- const tint=action? actionTint : category?(e.getAttribute('aria-pressed')==='true'?'rgba(169,215,245,.36)':null):colour||badge||menuTint;
+ const incoming=bubble&&!colour;
+ const tint=action? actionTint : category?(e.getAttribute('aria-pressed')==='true'?'rgba(169,215,245,.36)':null):colour||badge||menuTint||(incoming&&theme()==='light'?'rgba(236,240,247,.78)':null);
  let radius='capsule';
  if(bubble){
    const cont=row?.classList.contains('is-cont'),next=row?.classList.contains('has-next');
@@ -72,7 +73,7 @@ function shape(e){
  // Match the existing Power contrast calculation. A pale tint uses the light
  // optical recipe even on a dark page, while deep tints use dark glass.
  const appearance=colour?(ink==='#fff'?'dark':'light'):badge?(badge==='#f5b82e'||badge==='#ff7fb8'||badge==='#7fb8d6'||badge==='#a3abc4'?'light':'dark'):actionTint?'light':theme();
- return {appearance,material:bubble&&!tint?'clear':'regular',radius,...(tint?{tint}:{}),interactive:!menu&&!bubble&&!e.matches(rowSelector)};
+ return {appearance,material:bubble&&!tint?'clear':'regular',radius,...(tint?{tint}:{}),interactive:!menu&&!bubble&&!e.matches(rowSelector)&&!e.matches(postSelector)};
 }
 function drop(e){const h=handles.get(e);if(!h)return;
  clearTimeout(h.releaseTimer);plateResize.unobserve(e);h.surface?.remove();h.layer?.remove();
@@ -154,7 +155,7 @@ function sync(){
  // A chat header becomes a menu without being replaced. Refresh the
  // menu marker on every sync, not only when allocating its first surface.
  e.classList.toggle('mp-hq-menu',e.matches(menuSelector));
- const o=shape(e),plate=mobileGlass()?plateKind(e.matches(bubbleSelector),e.matches(badgeSelector)):null;
+ const o=shape(e),plate=mobileGlass()?plateKind(e.matches(bubbleSelector),e.matches(badgeSelector),e.matches(rowSelector),e.matches(postSelector)):null;
  const key=plate?plateKey(mode,o,e.offsetWidth,e.offsetHeight):JSON.stringify(o);
  let old=handles.get(e);
  if(old?.plate&&old.key!==key){drop(e);old=null}
@@ -180,7 +181,7 @@ function sync(){
    if(e.matches(menuSelector)){e.classList.add('mp-hq-menu');if(getComputedStyle(e).position==='static')e.classList.add('mp-hq-static-host')}
 
    const scale=host.style.scale,translate=host.style.translate;
-   if(plate)host.dataset.mpHqPlate=mode;
+   if(plateUsesThemeBackdrop(plate))host.dataset.mpHqPlate=mode;
    const surface=glass(host,plate?{...o,interactive:false}:o);
    const h={surface,key,host,scale,translate,plate,state:plate?'warming':'live'};
    handles.set(e,h);added.push([e,h])
@@ -293,8 +294,15 @@ document.addEventListener('scroll',e=>{
  const target=e.target;if(canRender&&target instanceof HTMLElement&&target.matches(menuSelector)&&handles.has(target)){
    const layer=target.querySelector(':scope>[data-lg-layer]');if(layer)layer.style.transform='translate('+target.scrollLeft+'px,'+target.scrollTop+'px)';
  }
- if(!canRender||!target?.closest?.('.chat-msgs'))return;
- paused=true;clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{paused=false;schedule()},160)
+ if(!canRender||!target?.closest?.('.chat-msgs,.dmx-inbox,#forum,.fd'))return;
+ paused=true;clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{
+   paused=false;
+   // Repeating inbox rows and Globe action bars keep a retained optical plate
+   // while the finger is moving. Recapture once the list settles so the glass
+   // matches the resting backdrop again.
+   for(const [e,h] of handles)if(h.plate==='row'||h.plate==='post')drop(e);
+   schedule();
+ },160)
 },{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const e of [...handles.keys()])drop(e)}else schedule()});
 window.addEventListener('resize',schedule,{passive:true});

@@ -2,7 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const src=fs.readFileSync(require.resolve('../src/vendor/hq-controls.jsx'),'utf8');
 const shape=src.slice(src.indexOf('function shape(e)'),src.indexOf('\nfunction drop(e)'));
-const context=vm.createContext({actionSelector:'action',badgeSelector:'badge',menuSelector:'menu',rowSelector:'row',categorySelector:'category',getComputedStyle:()=>({borderTopLeftRadius:'24px'}),theme:()=> 'dark',badgeTints:{}});
+const context=vm.createContext({actionSelector:'action',badgeSelector:'badge',menuSelector:'menu',rowSelector:'row',postSelector:'post',categorySelector:'category',getComputedStyle:()=>({borderTopLeftRadius:'24px'}),theme:()=> 'dark',badgeTints:{}});
 vm.runInContext(shape,context);
 const row={classList:{contains:k=>k==='mine'},style:{getPropertyValue:()=>''}};
 const fixture=(type,label)=>({classList:{contains:k=>type==='bubble'&&k==='chat-bubble'},closest:s=>s==='button'?{getAttribute:()=>label}:row,matches:s=>s===type,getAttribute:()=> 'true'});
@@ -14,6 +14,15 @@ test('action surfaces do not inherit outgoing message tint',()=>{
 test('menu and emoji category use independent optical tint',()=>{
   assert.equal(context.shape(fixture('menu','')).tint,'rgba(11,20,42,.50)');
   assert.equal(context.shape(fixture('category','')).tint,'rgba(169,215,245,.36)');
+});
+test('light incoming bubbles keep a readable regular glass tint',()=>{
+  const light=vm.createContext({actionSelector:'action',badgeSelector:'badge',menuSelector:'menu',rowSelector:'row',postSelector:'post',categorySelector:'category',getComputedStyle:()=>({borderTopLeftRadius:'24px'}),theme:()=> 'light',badgeTints:{}});
+  vm.runInContext(shape,light);
+  const bubble=fixture('bubble','');
+  bubble.classList.contains=k=>k==='chat-bubble';
+  bubble.closest=()=>null;
+  assert.equal(light.shape(bubble).tint,'rgba(236,240,247,.78)');
+  assert.equal(light.shape(bubble).material,'regular');
 });
 test('no superseded atlas, shelf dot, or badge animation markup is produced',()=>{
   const html=fs.readFileSync(require.resolve('../index.html'),'utf8'),chat=fs.readFileSync(require.resolve('../src/js/chat.js'),'utf8'),shelf=fs.readFileSync(require.resolve('../js/dock-shelves.js'),'utf8');
@@ -66,10 +75,16 @@ test('a 60 Hz passive mobile session budgets shader frames and DOM captures inde
 });
 
 test('only repeated bubble and badge surfaces can use a neutral cached glass plate',async()=>{
- const {plateKind,plateBackdrop,plateKey}=await import('../src/vendor/hq-plate-cache.mjs');
+ const {plateKind,plateBackdrop,plateKey,plateUsesThemeBackdrop}=await import('../src/vendor/hq-plate-cache.mjs');
  assert.equal(plateKind(true,false),'bubble');
  assert.equal(plateKind(false,true),'badge');
  assert.equal(plateKind(false,false),null);
+ assert.equal(plateKind(false,false,true,false),'row');
+ assert.equal(plateKind(false,false,false,true),'post');
+ assert.equal(plateUsesThemeBackdrop('bubble'),true);
+ assert.equal(plateUsesThemeBackdrop('badge'),true);
+ assert.equal(plateUsesThemeBackdrop('row'),false);
+ assert.equal(plateUsesThemeBackdrop('post'),false);
  assert.deepEqual(plateBackdrop('dark'),[7/255,15/255,41/255,1]);
  assert.deepEqual(plateBackdrop('light'),[1,1,1,1]);
  const options={appearance:'dark',radius:19,material:'clear'};
@@ -115,6 +130,7 @@ test('the new glass skin is present in the initial HTML and inbox hold tray is n
  const menu=src.match(/const menuSelector=\[([^\n]+)\]\.join/)[1];
  assert.ok(!menu.includes('.dmx-actions-tray'));
  assert.equal(context.shape(fixture('row','')).interactive,false);
+ assert.equal(context.shape(fixture('post','')).interactive,false);
 });
 test('dock profile reveal starts next to the actual icon, not across an entire strip',()=>{
  const profile=fs.readFileSync(require.resolve('../src/js/profile-cards.js'),'utf8');

@@ -56,3 +56,9 @@ and restores the real dock beneath the same reverse animation. User
 recordings showed the previous discontinuities; tests cover the prepaint
 marker, readiness gate, no tray renderer and reveal geometry. Physical
 iPhone re-test remains outstanding.
+
+### 2026-12-24 — Retain inbox and Globe glass plates on iPhone
+Live Glass HQ surfaces on repeating Chats inbox rows and Globe post action bars recaptured the page during scroll and
+dropped the iPhone Simulator into the low 20s fps. Those rows now keep a retained optical plate after the first real
+backdrop frame, then recapture once scrolling settles. Dock, chat header, composer and menus stay live. Light incoming
+bubbles use a regular tint so they stay visible on a white page.
