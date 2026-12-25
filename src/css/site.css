@@ -2615,6 +2615,10 @@ html {
   animation: chat-send-holo 0.9s ease-out;
 }
 .chat-plus {
+  /* Its Glass HQ layer is absolutely positioned inside the button; without
+     this the layer anchors to the composer row and drifts when it grows. */
+  position: relative;
+  isolation: isolate;
   flex: none;
   width: 38px;
   height: 38px;
@@ -13622,7 +13626,7 @@ html body :is(.forum-skel-line,.forum-skel-pill,.forum-skel-tag,.forum-skel-medi
 .mp-menu-tab-ind{transition:transform 420ms var(--nv-spring,cubic-bezier(.32,.72,0,1)),width 420ms var(--nv-spring,cubic-bezier(.32,.72,0,1)),height 250ms ease!important}
 .mp-profile-bar,.chat-sheet-backdrop>.chat-sheet,.dmx-head,.chat-plus-menu,.nv-smenu{translate:0 var(--dismiss-offset,0px);transition:translate 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1))}
 :where(.mp-profile-bar,.fm-c,.dmx-pane,.dmx-sheet) button{transition:background-color 150ms ease,color 150ms ease,border-color 150ms ease,box-shadow 150ms ease}
-.dmx-row{transition:background-color 150ms ease,transform 150ms var(--nv-spring,cubic-bezier(.32,.72,0,1))}.dmx-row:active{transform:scale(.985)}
+.dmx-row{transition:background-color 150ms ease,transform 150ms var(--nv-spring,cubic-bezier(.32,.72,0,1))}
 .mp-avatar-crop,.fm-reaction-editor{animation:mp-content-in 250ms var(--nv-spring,cubic-bezier(.32,.72,0,1)) both}
 @keyframes mp-content-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.mp-avatar-crop,.fm-reaction-editor,.dmx-inbox,.dmx-head-row{animation:none}.mp-profile-bar,.chat-sheet-backdrop,.dmx-head,.mp-menu-tab-ind,:is(.dmx-pill,.dmx-inbox-filters) button,.dmx-row,:where(.mp-profile-bar,.fm-c,.dmx-pane,.dmx-sheet) button{transition:none!important}}
@@ -13901,7 +13905,6 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox-section-label{display:flex;align-items:center;gap:var(--s-1);margin:0;padding-inline:var(--s-3);color:var(--muted);font:650 var(--t-caption)/1.2 var(--font);letter-spacing:.13em;text-shadow:0 -1px color-mix(in srgb,var(--bg) 72%,transparent),0 1px color-mix(in srgb,var(--ink) 13%,transparent)}
 .dmx-inbox-section-label svg{width:1em;height:1em;flex:none;display:block;filter:drop-shadow(0 1px color-mix(in srgb,var(--ink) 13%,transparent))}
 .dmx-inbox-rows>.dmx-row-shell+.dmx-inbox-section-label{margin-block-start:var(--s-1)}
-.dmx-inbox .dmx-row.dmx-is-pressing{transform:scale(.982)}
 .dmx-row-shell{position:relative;min-width:0}
 /* Keep the pressed row on the same left rail as its actions until they close. */
 .dmx-inbox .dmx-row-shell:has(>.dmx-inbox-actions-menu[open])>.dmx-row{
@@ -13912,10 +13915,12 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-inbox-actions-menu[open]{display:grid;grid-template-rows:1fr}
 .dmx-inbox-actions-menu[data-closing]{overflow:hidden}
 .dmx-inbox-actions-menu::backdrop{background:transparent}
-.dmx-actions-tray{display:flex;gap:var(--s-2);align-items:center;min-height:0;overflow:hidden}
+.dmx-actions-tray{display:flex;gap:var(--s-2);align-items:center;justify-content:center;min-height:0;overflow:hidden}
 .dmx-actions-tray>button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;border-radius:var(--r-pill);background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dmx-actions-tray>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.dmx-action-puck{box-sizing:border-box;display:inline-flex;justify-content:center;align-items:center;background:var(--fill);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;min-width:100%;min-height:32px;padding:0 var(--s-3);border-radius:var(--r-pill);font:650 var(--t-caption)/1 var(--font);white-space:nowrap}
+/* Etched into the page like the debossed boxes (restored after #1229 flattened them). */
+.dmx-action-puck{box-sizing:border-box;display:inline-flex;justify-content:center;align-items:center;background:rgba(0,0,0,.22);box-shadow:inset 0 1px 2px rgba(0,0,0,.6),inset 0 -.5px 0 rgba(255,255,255,.05),0 1px 0 rgba(255,255,255,.06);backdrop-filter:none;-webkit-backdrop-filter:none;min-width:100%;min-height:32px;padding:0 var(--s-3);border-radius:var(--r-pill);font:650 var(--t-caption)/1 var(--font);white-space:nowrap}
+[data-theme="light"] .dmx-action-puck{background:rgba(10,18,48,.05);box-shadow:inset 0 1px 2px rgba(10,18,48,.2),inset 0 -.5px 0 rgba(255,255,255,.6),0 1px 0 rgba(255,255,255,.95)}
 .dmx-actions-tray>[data-choice="remove"]{color:#f4a0a9}
 [data-theme="light"] .dmx-actions-tray>[data-choice="remove"]{color:#982b41}
 .dmx-actions-tray>button:active .dmx-action-puck{filter:brightness(.87)}
@@ -13932,7 +13937,6 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
   .dmx-inbox-section-label[data-section-arrival][data-inbox-section="inbox"]{animation-delay:44ms}
   @keyframes dmx-inbox-section-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 }
-@media(prefers-reduced-motion:reduce){.dmx-inbox .dmx-row.dmx-is-pressing{transform:none}}
 
 /* Pinned conversations are contacts, not duplicate inbox rows. */
 .dmx-pinned-grid{--dmx-pin-avatar:clamp(58px,17vw,66px);--dmx-pin-column:calc(var(--dmx-pin-avatar) + 24px);display:grid;grid-template-columns:repeat(3,minmax(0,var(--dmx-pin-column)));justify-content:start;align-items:start;column-gap:var(--s-2);row-gap:var(--s-1)}
@@ -13948,7 +13952,7 @@ html body .gl-nav .fd-tab{flex:1 1 0;min-width:0;box-sizing:border-box;padding-i
 .dmx-pinned-avatar::after{content:"";position:absolute;inset:0}
 .dmx-pinned-avatar>.dmx-preview-avatar{display:block;width:100%!important;height:100%!important;object-fit:cover}
 .dmx-pinned-title{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;box-sizing:border-box;width:100%;padding-inline:var(--s-1);text-align:center;color:var(--ink);font:600 var(--t-small)/1.2 var(--font);white-space:nowrap}
-.dmx-pinned-tile.unread .dmx-pinned-title::before{content:"";display:block;flex:none;inline-size:7px;block-size:7px;border-radius:50%;background:var(--danger)}
+.dmx-pinned-tile.unread .dmx-pinned-title::after{content:"";display:block;flex:none;inline-size:7px;block-size:7px;border-radius:50%;background:var(--danger)}
 .dmx-pinned-preview{position:absolute;inset-block-start:-3px;inset-inline-start:50%;transform:translateX(-50%);inline-size:max-content;max-inline-size:100%;box-sizing:border-box;border-radius:var(--r-2);background:#353842;color:#f7f9fc;box-shadow:0 2px 7px #0003;padding:calc(var(--s-1) + 2px) calc(var(--s-2) + 2px);font:550 var(--t-small)/1.2 var(--font);z-index:1;pointer-events:none;transform-origin:65% 100%}
 [data-theme="light"] .dmx-pinned-preview{background:#dfe1e7;color:#242830;box-shadow:0 2px 7px #18233316}
 .dmx-pinned-preview>span{display:block;min-block-size:1.2em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
