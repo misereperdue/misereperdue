@@ -124,6 +124,11 @@ lose the unit. The separate `translate: 0 calc(-1 * var(--x, 0px))` property kee
   live. Light incoming bubbles need a regular tint; clear glass on a white page disappears.
 - **Chat transcript under the floating header.** Mobile Chat uses an inner scrollport. Its top padding has to clear the
   glass header (`safe-area + 118px`), or the first visible bubble sits under the pill.
+- **Glass HQ must sleep on iPhone.** After #1230 the Simulator still ran 120–260 `requestAnimationFrame` callbacks a
+  second, thousands of `getBoundingClientRect` / `getComputedStyle` calls, and 50–160 `texImage2D` uploads a second.
+  The rain canvas dirtied every live surface every frame, and a throttled draw returned true so the loop never slept.
+  On touch devices, cache header, composer, menus and dock chrome as plates, ignore rain for glass capture, sleep the
+  renderer while `mp-ios-scroll` is set, and recapture settled plates one per frame.
 
 ## 6. First paint: no placeholder-to-real snap
 

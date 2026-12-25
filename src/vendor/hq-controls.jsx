@@ -6,7 +6,7 @@ import {flushSync} from 'react-dom';
 import {GlassTabBar,GlassTab,GlassProvider} from '@glass-hq/liquid-glass/react';
 import {glass,glassDrawn,setGlassBackdrop} from '@glass-hq/liquid-glass';
 import '@glass-hq/liquid-glass/styles.css';
-import {plateKind,plateKey,plateEvictions,plateUsesThemeBackdrop} from './hq-plate-cache.mjs';
+import {plateKind,plateKey,plateEvictions,plateUsesThemeBackdrop,plateRecaptureOnSettle} from './hq-plate-cache.mjs';
 import ShoppingBag from '@hugeicons/core-free-icons/dist/esm/ShoppingBag01Icon';
 import Globe from '@hugeicons/core-free-icons/dist/esm/Globe02Icon';
 import Chat from '@hugeicons/core-free-icons/dist/esm/MessageCircleMoreIcon';
@@ -88,7 +88,7 @@ function cacheFrame(e,h){
  const layer=h.host.querySelector(':scope>[data-lg-layer]'),canvas=layer?.querySelector('canvas');
  if(!canvas||canvas.hidden||!canvas.style.width||!canvas.width||!canvas.height)return;
  const pixels=canvas.width*canvas.height;
- const entries=[...handles].filter(([,v])=>v.layer).map(([id,v])=>({id,pixels:v.pixels,visible:visibleBubbles.has(id),lastUsed:v.lastUsed}));
+ const entries=[...handles].filter(([,v])=>v.layer).map(([id,v])=>({id,pixels:v.pixels,visible:visibleBubbles.has(id)||present(id),lastUsed:v.lastUsed}));
  entries.push({id:e,pixels,visible:true,lastUsed:++plateClock});
  const evictions=plateEvictions(entries);
  // In the rare case visible plates alone exceed the budget, this new
@@ -155,7 +155,7 @@ function sync(){
  // A chat header becomes a menu without being replaced. Refresh the
  // menu marker on every sync, not only when allocating its first surface.
  e.classList.toggle('mp-hq-menu',e.matches(menuSelector));
- const o=shape(e),plate=mobileGlass()?plateKind(e.matches(bubbleSelector),e.matches(badgeSelector),e.matches(rowSelector),e.matches(postSelector)):null;
+ const o=shape(e),plate=mobileGlass()?plateKind(e.matches(bubbleSelector),e.matches(badgeSelector),e.matches(rowSelector),e.matches(postSelector),e.matches(placement)||e.matches(categorySelector)||e.matches(actionSelector)||e.matches(menuSelector)):null;
  const key=plate?plateKey(mode,o,e.offsetWidth,e.offsetHeight):JSON.stringify(o);
  let old=handles.get(e);
  if(old?.plate&&old.key!==key){drop(e);old=null}
@@ -251,6 +251,10 @@ function mountToolbar(){
  }catch(err){console.warn('Misere Glass HQ TabBar:',err);stop()}
 }
 rootEl.classList.add('mp-hq-ui');rootEl.dataset.hqGpu=canRender?'warming':'unavailable';
+// Rain repaints every frame. On touch devices that invalidates every live
+// glass surface and keeps the renderer awake. The rain stays visible; glass
+// samples the page without chasing each rain frame.
+if(mobileGlass())document.querySelector('.hero-rain')?.setAttribute('data-lg-ignore','');
 syncIcons();
 if(canRender){mountToolbar();schedule()}
 let mutationFrame=0;
@@ -297,11 +301,11 @@ document.addEventListener('scroll',e=>{
  if(!canRender||!target?.closest?.('.chat-msgs,.dmx-inbox,#forum,.fd'))return;
  paused=true;clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{
    paused=false;
-   // Repeating inbox rows and Globe action bars keep a retained optical plate
-   // while the finger is moving. Recapture once the list settles so the glass
-   // matches the resting backdrop again.
-   for(const [e,h] of handles)if(h.plate==='row'||h.plate==='post')drop(e);
-   schedule();
+   // Keep retained plates through the gesture. Recapture one settled surface
+   // per frame so the resting glass updates without a single long hitch.
+   const stale=[...handles].filter(([,h])=>plateRecaptureOnSettle(h.plate)).map(([e])=>e);
+   const step=()=>{const e=stale.shift();if(!e)return;drop(e);schedule();if(stale.length)requestAnimationFrame(step)};
+   step();
  },160)
 },{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const e of [...handles.keys()])drop(e)}else schedule()});
