@@ -110,7 +110,7 @@
     globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5S9.7 5.9 12 3.5z"/></svg>',
     msg: '<svg viewBox="0 0 24 24"><path d="M20.5 11.5a8 8 0 0 1-11.8 7L4 20l1.4-4.3A8 8 0 1 1 20.5 11.5z"/></svg>',
     deaf: '<svg viewBox="0 0 24 24"><path d="M11 5 6.5 8.5H3.5v7h3L11 19z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
-    back: '<svg viewBox="0 0 24 24"><path d="M15 18.5 8.5 12 15 5.5"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 19a18 18 0 0 0-7-7 18 18 0 0 0 7-7"/></svg>',
     plus: '<svg viewBox="0 0 24 24"><path d="M12 4.5v15M4.5 12h15"/></svg>',
     addp: '<svg viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg>',
     group: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><path d="M15.5 4.9a3.3 3.3 0 0 1 0 6.3M17.5 13.8a6 6 0 0 1 3.5 5.7"/></svg>',
@@ -129,13 +129,15 @@
     var group = t.kind === "group";
     var buttons = others(t).slice(0, 3).map(function (m) {
       var user = low(m.username);
-      return '<button type="button" class="dmx-head-avatar" data-act="profile" data-user="' + esc(user) + '" aria-label="View @' + esc(user) + ' profile">' + av(m, group ? 24 : 26) + '</button>';
+      return '<button type="button" class="dmx-head-avatar" data-act="profile" data-user="' + esc(user) + '" aria-label="View @' + esc(user) + ' profile">' + av(m, group ? 40 : 54) + '</button>';
     });
     return buttons.length ? '<span class="dmx-head-avatars' + (group ? ' dmx-head-avatars-stack' : '') + '">' + buttons.join("") + '</span>' : "";
   }
   var presence = null, presenceRequest = null, presenceAt = 0, presenceTimer = 0;
   var globeMute, globeMuteRequest = null, mutePending = new Map(), muteRevision = new Map(), muteChecks = new Map();
-  var BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip"><path d="M5.16 11.49c-.07 1.4.01 2.88-1.24 3.82A2.3 2.3 0 0 0 3 17.14C3 18.17 3.8 19 4.8 19h14.4c1 0 1.8-.83 1.8-1.86 0-.72-.34-1.4-.92-1.83-1.25-.94-1.16-2.42-1.24-3.82a6.85 6.85 0 0 0-13.68 0Z"/><path d="M15 19a3 3 0 0 1-6 0"/></svg>';
+  var BELL = '<svg class="dmx-bell-svg dmx-bell-on" viewBox="0 0 24 24" fill="none" aria-hidden="true" data-ph="skip"><path fill="currentColor" fill-rule="evenodd" d="M7.724 18.73q-.912-.003-1.517-.038-1.464-.086-2.373-.379-.649-.21-1.068-.54-.599-.473-.732-1.158t.243-1.432q.311-.617.999-1.311a1 1 0 0 1 .103-.09q.545-.417.906-1 .333-.538.54-1.264.182-.639.288-1.519.066-.548.147-1.683.059-.831.099-1.243.069-.705.167-1.248.26-1.44.86-2.396.756-1.203 2.111-1.807Q9.894 1 11.999 1t3.502.622q1.355.604 2.111 1.807.601.955.862 2.396.098.542.167 1.247.04.413.099 1.244.081 1.135.148 1.683.106.879.288 1.519.207.726.54 1.264.362.583.907 1a1 1 0 0 1 .104.09q.687.695.997 1.312.376.747.243 1.432-.134.685-.732 1.157-.42.331-1.069.54-.908.293-2.373.379-.605.035-1.517.038-.084.626-.276 1.189-.33.965-.952 1.673-.603.685-1.407 1.051Q12.857 23 12 23q-.856 0-1.641-.357-.804-.365-1.407-1.051Q8.33 20.884 8 19.92q-.193-.564-.276-1.19"/></svg>' +
+    '<svg class="dmx-bell-svg dmx-bell-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip"><path d="M15.34 17.726H8.659c-1.804 0-8.053.262-4.673-3.15C8.681 10.986 2.998 2 11.999 2s3.321 8.986 8.017 12.576c3.379 3.413-2.873 3.15-4.676 3.15.002 5.699-6.681 5.699-6.681 0"/></svg>' +
+    '<svg class="dmx-bell-svg dmx-bell-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ph="skip"><path d="M12.776 17.726H8.659c0 4.851 4.842 5.573 6.283 2.166m6.033-3.866c-.084-.389-.38-.866-.959-1.45C15.32 10.986 21 2 11.999 2c-1.904 0-3.152.402-3.979 1.071m-2.036 7.863c-.258 1.41-.777 2.708-1.998 3.642-3.38 3.412 2.869 3.15 4.672 3.15M2 2l20 20"/></svg>';
   var muteExpiryTimer=0;
   var MUTE_STAGES=[
     {key:"on", muted:false, minutes:0, label:"Chat notifications on"},
@@ -577,8 +579,9 @@
       var nav = document.createElement("div");
       nav.className = "dmx-head dmx-room-nav";
       nav.innerHTML = '<div class="dmx-head-row dmx-globe-info"><button type="button" class="dmx-room-back dmx-ib dmx-ib-soft" aria-label="Back to Chats">' + I.back +
-        '</button><span class="dmx-head-id"><span class="dmx-room-icon" aria-hidden="true">'+(window.MPGlassIcon?.("globe","dmx-globe-glass")||I.globe)+'</span><span class="dmx-head-t"><b>Globe</b></span></span>'+
-        notifyBell("globe",globeMute)+'<span class="dmx-room-online" hidden></span></div>';
+        '</button><div class="dmx-head-center dmx-room-center"><div class="dmx-head-avwrap"><span class="dmx-room-icon" aria-hidden="true">'+(window.MPGlassIcon?.("globe","dmx-globe-glass")||I.globe)+'</span><span class="dmx-room-online" hidden></span></div>'+
+        '<span class="dmx-head-id dmx-name-pill"><span class="dmx-head-t"><b>Globe</b></span></span></div>'+
+        notifyBell("globe",globeMute)+'</div>';
       nav.querySelector(".dmx-room-back").onclick = requestBack;
       nav.querySelector(".dmx-notify").onclick = function(){toggleNotifications(null);};
       chat.appendChild(nav);
@@ -1438,9 +1441,7 @@
       var key=JSON.stringify([shown.map(function(m){return [m.username,avUrl(m)];}),extra]);
       if(room._dmxPresenceKey!==key){
         room._dmxPresenceKey=key;
-        room.innerHTML='<span class="dmx-room-faces" aria-hidden="true">'+shown.map(function(m){return av(m,22,"dmx-room-avatar");}).join("")+'</span>'+
-          (extra>0?'<span class="dmx-room-extra" aria-hidden="true">+'+extra+'</span>':"")+
-          '<i class="dmx-presence-dot'+(visible.length?' is-live':'')+'" aria-hidden="true"></i>';
+        room.innerHTML='<i class="dmx-presence-dot'+(visible.length?' is-live':'')+'" aria-hidden="true"></i><span class="dmx-room-count">'+visible.length+'</span>';
         room.setAttribute("role","img");
         room.setAttribute("aria-label",visible.length+" online"+(shown.length?": "+shown.map(function(m){return "@"+m.username;}).join(", "):"")+(extra?" and "+extra+" others":""));
       }
@@ -1997,7 +1998,7 @@
     S.cur = id;
     stopInboxWink();
     saveInbox();
-    pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><span class="dmx-head-t"><b>Chat</b></span></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div>';
+    pane.innerHTML = '<div class="dmx-head"><div class="dmx-head-row"><button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">' + I.back + '</button><div class="dmx-head-center"><div class="dmx-head-avwrap"></div><span class="dmx-head-id dmx-name-pill"><span class="dmx-head-t"><b>Chat</b></span></span></div></div><div id="dmx-group-panel" class="dmx-drop" aria-hidden="true" inert><div class="dmx-drop-in"></div></div></div>';
     var list = chat.querySelector(".chat-msgs");
     if(id===GRIM_LANE){
       renderHead(true);paintFilter();
@@ -2166,25 +2167,26 @@
       ? peers.filter(function(m){return presence?presence.has(low(m.username)):m.online===true&&m.status!=="invisible";}).length : null;
     var groupStats=memberText+(online!==null?", "+online+" online":"");
     var nameBadge = !g && readSoloBadge(o1,t.id);
-    var heading=g?'<span class="dmx-head-t"><b>'+esc(title(t))+'</b><small class="dmx-group-counts" aria-label="'+groupStats+'">'+
-      '<span class="dmx-count-members" aria-hidden="true">'+(window.MPGlassIcon?.('people')||I.group)+members+'</span>'+
-      (online!==null?'<span class="dmx-count-online" aria-hidden="true"><i class="dmx-presence-dot'+(online>0?' is-live':'')+'"></i>'+online+'</span>':"")+'</small></span>':
-      '<span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">'+esc(title(t))+'</b><span class="dmx-solo-badge" hidden></span>'+
-        (o1?.numId!=null?'<small class="mp-cd-box dmx-solo-chip dmx-solo-id" aria-label="User ID '+esc(o1.numId)+'"><span class="dmx-solo-number">#'+esc(o1.numId)+'</span></small>':"")+
-        '<span class="mp-cd-box dmx-solo-chip dmx-solo-status" role="img" aria-label="'+label+'" title="'+label+'"><i class="dmx-presence-dot'+(person?' is-live':'')+'" data-status="'+esc(status)+'" aria-hidden="true"></i></span></span>';
-    var key=t.id+":"+headAvatars(t)+":"+heading+":"+g+":"+open;
+    var soloUser = o1 ? low(o1.username) : "";
+    var nameInner = g ? '<span class="dmx-head-t"><b>'+esc(title(t))+'</b></span>' :
+      '<span class="dmx-head-t dmx-solo-meta"><b class="dmx-solo-name">'+esc(title(t))+'</b></span>';
+    var nameBtn = g ?
+      '<button type="button" class="dmx-head-id dmx-name-pill" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group: '+esc(title(t))+', '+groupStats+'" aria-expanded="'+open+'">'+nameInner+'</button>' :
+      '<button type="button" class="dmx-head-id dmx-name-pill" data-act="profile" data-user="'+esc(soloUser)+'" aria-label="View @'+esc(soloUser)+' profile, '+label+'">'+nameInner+'</button>';
+    var avHtml = headAvatars(t);
+    var key=t.id+":"+avHtml+":"+nameBtn+":"+g+":"+open;
     var hParent=h.closest(".dmx-head");hParent?.classList.toggle("dmx-solo-head",!g);
     if(h._dmxHeadKey!==key){
       var focus=document.activeElement, old=h.querySelector(".dmx-notify");
       h._dmxHeadKey=key;
-      h.innerHTML='<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">'+I.back+'</button>'+headAvatars(t)+
-        (g?'<button type="button" class="dmx-head-id" data-act="edit" aria-controls="dmx-group-panel" aria-label="Edit group: '+esc(title(t))+', '+groupStats+'" aria-expanded="'+open+'">':'<span class="dmx-head-id">')+
-        heading+(g?'</button>':'</span>')+
-        (g?'<button type="button" class="dmx-ib dmx-more" data-act="edit" aria-controls="dmx-group-panel" aria-label="Group options" aria-expanded="'+open+'">'+I.down+'</button>':"")+
+      h.innerHTML='<button type="button" class="dmx-ib dmx-ib-soft" data-act="back" aria-label="Back to Chats">'+I.back+'</button>'+
+        '<div class="dmx-head-center'+(g?' dmx-group-center':' dmx-solo-center')+'">'+
+          '<div class="dmx-head-avwrap">'+avHtml+(g?'':'<span class="dmx-solo-badge" hidden></span>')+'</div>'+
+          nameBtn+
+        '</div>'+
         notifyBell(t.id,t);
       if(!g){
         seatSoloName(h.querySelector(".dmx-solo-name"));
-        seatSoloName(h.querySelector(".dmx-solo-number"));
       }
       if(old===focus)h.querySelector(".dmx-notify")?.focus({preventScroll:true});
     }
@@ -2371,7 +2373,10 @@
     if (a === "new") return newSheet("", false);
     if (a === "room") { inboxScroll = window.scrollY; return setMode("room", null, b); }
     if (a === "back") return requestBack();
-    if (a === "profile" && t && b.dataset.user) return C().openUserSheet?.(b.dataset.user, b);
+    if (a === "profile" && t && b.dataset.user) {
+      var avAnchor = b.matches(".dmx-head-avatar") ? b : (pane?.querySelector('.dmx-head-avatar[data-user="' + CSS.escape(low(b.dataset.user)) + '"]') || b);
+      return C().openUserSheet?.(b.dataset.user, avAnchor);
+    }
     if (a === "edit" && t) return toggleDrop(t);
     if (a === "notifications" && t && !b.disabled) return toggleNotifications(t);
     if (a === "remove-open" && t?.canRemoveMembers) {

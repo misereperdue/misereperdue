@@ -15,7 +15,7 @@ html.mp-chat-inner-scroll #journal.on #chat>.chat-msgs[data-chat-inner-scroll]{
      its bottom padding keeps the newest message resting above them. */
   height:max(0px,calc(var(--mp-chat-scroll-height) + var(--mp-ep-lift,0px) - var(--tray-h,0px) - var(--pm-h,0px) + var(--mp-chat-under,0px)));
   overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;
-  padding-block:calc(env(safe-area-inset-top,0px) + 118px) calc(10px + var(--reply-h,0px) + var(--chat-command-h,0px) + var(--mp-chat-under,0px))!important;justify-content:flex-start;box-sizing:border-box;translate:none!important;
+  padding-block:calc(env(safe-area-inset-top,0px) + 108px + var(--island-gap,0px)) calc(10px + var(--reply-h,0px) + var(--chat-command-h,0px) + var(--mp-chat-under,0px))!important;justify-content:flex-start;box-sizing:border-box;translate:none!important;
   touch-action:manipulation;scrollbar-width:none
 }
 html.mp-chat-inner-scroll #journal.on #chat>.chat-msgs[data-chat-inner-scroll]::before{content:"";flex:1 0 0}

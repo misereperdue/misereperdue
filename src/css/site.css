@@ -14149,7 +14149,7 @@ html.mp-bnav #journal.on #chat:is(.dmx-thread,.dmx-room){--mpd-chat:0px;--chat-b
 .dmx-head .dmx-head-row>.dmx-more::before{content:"";position:absolute;inset:5px 3px;border-radius:50%;background:var(--dg-fill);z-index:-1;pointer-events:none}
 .dmx-head .dmx-head-row>.dmx-more:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
 @media(hover:hover){.dmx-head .dmx-head-row>.dmx-more:hover::before{filter:brightness(1.12)}}
-#journal.on #chat:is(.dmx-thread,.dmx-room) .chat-msgs{padding-top:calc(env(safe-area-inset-top,0px) + 118px)}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .chat-msgs{padding-top:calc(env(safe-area-inset-top,0px) + 108px + var(--island-gap,0px))}
 html.mp-bnav:not(.mpd-typing) #journal.on #chat:is(.dmx-thread,.dmx-room) .chat-inputrow{--cr-up:8px}
 /* Keep the room header at the visible top when iOS pans above its keyboard. */
 html.mp-chat-keyboard-transit #journal.on #chat:is(.dmx-thread,.dmx-room) :is(.dmx-pane > .dmx-head,.dmx-room-nav){top:calc(env(safe-area-inset-top,0px) + 6px + var(--chat-keyboard-pan,0px))}
@@ -14738,3 +14738,363 @@ body:has(#forum.on .fd-detail) {
 /* Globe and Chats titles are regular text again (dc, Dec 24). */
 .dmx-inbox-title h2{width:auto;height:auto;color:var(--ink)}
 .fd-trend-lbl .fd-trend-title{font:700 22px/1.1 var(--font);letter-spacing:-.03em;text-transform:none;color:var(--ink)}
+
+/* Floating chat header bar: transparent top bar over soft blur fade, circular glass Back and Bell, centered avatar with bottom-right badge and overlapping glass name pill */
+#journal.on #chat.dmx-thread .dmx-pane{
+  z-index:44;
+  pointer-events:none;
+}
+#journal.on #chat.dmx-thread .dmx-pane .dmx-drop{
+  pointer-events:auto;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room)::before{
+  content:"";
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  height:calc(env(safe-area-inset-top,0px) + 104px + var(--island-gap,0px));
+  z-index:41;
+  pointer-events:none;
+  background:linear-gradient(to bottom,rgba(7,15,41,.80) 0%,rgba(7,15,41,.46) 46%,rgba(7,15,41,0) 100%);
+  -webkit-backdrop-filter:blur(14px) saturate(140%);
+  backdrop-filter:blur(14px) saturate(140%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 44%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 44%,transparent 100%);
+}
+[data-theme="light"] #journal.on #chat:is(.dmx-thread,.dmx-room)::before{
+  background:linear-gradient(to bottom,rgba(244,246,251,.88) 0%,rgba(244,246,251,.54) 48%,rgba(244,246,251,0) 100%);
+}
+
+/* Outer header container stays completely transparent when closed and non-profile */
+#journal.on #chat:is(.dmx-thread,.dmx-room) :is(.dmx-pane > .dmx-head,.dmx-room-nav):not(.is-profile-bar):not(.open),
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head.dmx-solo-head:not(.is-profile-bar):not(.open),
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head.dmx-room-nav:not(.is-profile-bar):not(.open){
+  top:calc(env(safe-area-inset-top,0px) + 6px);
+  left:12px;
+  right:12px;
+  width:auto;
+  max-width:520px;
+  margin-inline:auto;
+  border:0;
+  border-radius:0;
+  background:none;
+  box-shadow:none;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  z-index:45;
+  pointer-events:none;
+  overflow:visible;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head.is-profile-bar{
+  top:calc(env(safe-area-inset-top,0px) + 6px);
+  left:0;
+  right:0;
+  width:min(358px,calc(100% - 28px));
+  max-width:none;
+  margin-inline:auto;
+  pointer-events:auto;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head.open:not(.is-profile-bar){
+  top:calc(env(safe-area-inset-top,0px) + 6px);
+  left:0;
+  right:0;
+  width:min(464px,calc(100% - 36px));
+  margin-inline:auto;
+  padding:8px 10px 0;
+  pointer-events:auto;
+}
+
+/* 3-part row: 44px Back, centered Avatar + overlapping Pill, 44px Bell */
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row{
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr) 44px;
+  align-items:start;
+  gap:8px;
+  height:auto;
+  min-height:70px;
+  padding:0;
+  pointer-events:none;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back),
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row>.dmx-ib.dmx-notify{
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  place-items:center;
+  align-self:start;
+  width:44px;
+  height:44px;
+  margin-top:2px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  color:var(--ink);
+  pointer-events:auto;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back)::before{
+  display:none;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back) svg{
+  width:21px;
+  height:21px;
+  flex:none;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back):active{
+  scale:.94;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row>.dmx-head-spacer{
+  display:block;
+  width:44px;
+  height:44px;
+  pointer-events:none;
+}
+
+/* Bell stays translucent Liquid Glass in every state, switching solid / timer / off glyphs */
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell.is-on{
+  background:transparent!important;
+  background-color:transparent!important;
+  color:var(--ink)!important;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell>svg.dmx-bell-svg{
+  width:20px;
+  height:20px;
+  flex:none;
+  display:none;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell.is-on>svg.dmx-bell-on{
+  display:block;
+  fill:currentColor;
+  stroke:none;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell[data-mute-stage="off"]>svg.dmx-bell-off{
+  display:block;
+  opacity:.72;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell:is([data-mute-stage="30m"],[data-mute-stage="1h"],[data-mute-stage="24h"])>svg.dmx-bell-timer{
+  display:block;
+  translate:0 4px;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell:not(.is-on):not([data-mute-stage="off"]):not([data-mute-stage="30m"]):not([data-mute-stage="1h"]):not([data-mute-stage="24h"])>svg.dmx-bell-on{
+  display:block;
+  opacity:.65;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-notify::after{
+  display:none;
+}
+
+/* Center stack: floating avatar with bottom-right badge and overlapping Liquid Glass name pill */
+.dmx-head-center{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-self:center;
+  min-width:0;
+  max-width:100%;
+  pointer-events:none;
+}
+.dmx-head-avwrap{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:54px;
+  height:54px;
+  pointer-events:none;
+}
+.dmx-head-avwrap .dmx-head-avatars{
+  position:relative;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.dmx-head-avwrap .dmx-head-avatar{
+  display:grid;
+  place-items:center;
+  width:54px;
+  min-width:54px;
+  height:54px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:none;
+  pointer-events:auto;
+  cursor:pointer;
+  filter:drop-shadow(0 5px 14px rgba(10,18,48,.18));
+  transition:scale 180ms var(--spring);
+}
+.dmx-head-avwrap .dmx-head-avatar:active{
+  scale:.94;
+}
+.dmx-head-avwrap .dmx-head-avatar .dmx-av{
+  width:54px!important;
+  height:54px!important;
+  border-radius:50%;
+  object-fit:cover;
+  box-shadow:0 0 0 1px rgba(255,255,255,.35);
+}
+[data-theme="dark"] .dmx-head-avwrap .dmx-head-avatar{
+  filter:drop-shadow(0 6px 16px rgba(0,0,0,.46));
+}
+[data-theme="dark"] .dmx-head-avwrap .dmx-head-avatar .dmx-av{
+  box-shadow:0 0 0 1px rgba(255,255,255,.16);
+}
+
+/* Group avatar stack stays crisp and centered */
+.dmx-head-avwrap .dmx-head-avatars-stack .dmx-head-avatar{
+  width:28px;
+  min-width:0;
+  height:42px;
+  justify-items:start;
+  filter:drop-shadow(0 4px 10px rgba(10,18,48,.18));
+}
+.dmx-head-avwrap .dmx-head-avatars-stack .dmx-head-avatar:last-child{
+  width:40px;
+}
+.dmx-head-avwrap .dmx-head-avatars-stack .dmx-head-avatar .dmx-av{
+  width:40px!important;
+  height:40px!important;
+  box-shadow:0 0 0 2px var(--bg);
+}
+
+/* Globe room floating icon and compact online badge */
+.dmx-room-center .dmx-room-icon{
+  position:relative;
+  z-index:1;
+  width:50px;
+  height:50px;
+  filter:drop-shadow(0 4px 12px rgba(10,18,48,.18));
+}
+.dmx-room-center .dmx-room-icon svg{
+  width:44px;
+  height:44px;
+}
+.dmx-room-center .dmx-room-online{
+  position:absolute;
+  right:-14px;
+  bottom:9px;
+  z-index:4;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  height:19px;
+  padding:0 6px;
+  border-radius:999px;
+  background:rgba(16,24,48,.88);
+  color:#fff;
+  font:700 10.5px/1 var(--font);
+  font-variant-numeric:tabular-nums;
+  box-shadow:0 0 0 1.5px var(--bg),0 2px 6px rgba(0,0,0,.22);
+  pointer-events:none;
+}
+.dmx-room-center .dmx-room-online[hidden]{
+  display:none;
+}
+[data-theme="light"] .dmx-room-center .dmx-room-online{
+  background:rgba(255,255,255,.94);
+  color:#0a1230;
+  box-shadow:0 0 0 1px rgba(10,18,48,.08),0 2px 6px rgba(10,18,48,.16);
+}
+.dmx-room-center .dmx-room-online .dmx-presence-dot{
+  width:6px;
+  height:6px;
+}
+
+/* Active badge sits at bottom-right corner of the avatar overlapping the top-right edge of the name pill */
+.dmx-head-avwrap>.dmx-solo-badge{
+  position:absolute;
+  right:-5px;
+  bottom:5px;
+  z-index:4;
+  display:grid;
+  place-items:center;
+  width:21px;
+  height:21px;
+  padding:2px;
+  box-sizing:border-box;
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.9),0 2px 8px rgba(10,18,48,.22);
+  pointer-events:none;
+}
+[data-theme="dark"] .dmx-head-avwrap>.dmx-solo-badge{
+  background:#111a34;
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.18),0 2px 8px rgba(0,0,0,.46);
+}
+.dmx-head-avwrap>.dmx-solo-badge[hidden]{
+  display:none;
+}
+.dmx-head-avwrap>.dmx-solo-badge>:is(.chat-badge,.chat-verified,.chat-badge-kitty,.chat-badge-mask){
+  width:16px!important;
+  height:16px!important;
+}
+.dmx-head-avwrap>.dmx-solo-badge.dmx-grim-badge{
+  background:#f59e0b;
+  color:#fff;
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.95),0 2px 8px rgba(245,158,11,.36);
+}
+[data-theme="dark"] .dmx-head-avwrap>.dmx-solo-badge.dmx-grim-badge{
+  box-shadow:0 0 0 1.5px rgba(11,20,42,.9),0 2px 8px rgba(245,158,11,.38);
+}
+.dmx-head-avwrap>.dmx-solo-badge.dmx-grim-badge .chat-badge-robot{
+  color:#fff!important;
+}
+.dmx-head-avwrap>.dmx-solo-badge.dmx-grim-badge .chat-badge-robot g{
+  fill:#f59e0b;
+}
+
+/* Compact overlapping Liquid Glass name pill */
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row .dmx-head-id.dmx-name-pill{
+  position:relative;
+  z-index:2;
+  isolation:isolate;
+  flex:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:fit-content;
+  min-width:54px;
+  max-width:min(216px,calc(100vw - 144px));
+  height:28px;
+  margin-top:-12px;
+  padding:0 14px;
+  border:0;
+  border-radius:999px;
+  color:var(--ink);
+  font:600 14px/1 var(--font);
+  letter-spacing:-.01em;
+  text-align:center;
+  pointer-events:auto;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row span.dmx-head-id.dmx-name-pill{
+  cursor:default;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row .dmx-name-pill .dmx-head-t{
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  max-width:100%;
+  height:20px;
+}
+#journal.on #chat:is(.dmx-thread,.dmx-room) .dmx-head-row .dmx-name-pill b{
+  display:block;
+  font:600 14px/20px var(--font);
+  letter-spacing:-.01em;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.dmx-group-center .dmx-head-avwrap{
+  height:46px;
+}
+#journal.on #chat.dmx-thread .dmx-head-row .dmx-group-center .dmx-head-id.dmx-name-pill{
+  margin-top:-10px;
+}

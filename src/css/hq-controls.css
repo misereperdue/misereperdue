@@ -286,8 +286,12 @@ html.mp-hq-ui body .mp-ep-grid{margin-top:2px}
    No blur here: the real Glass HQ renderer replaces only the background. */
 html.mp-hq-ui {--hq-seat:color-mix(in srgb,var(--bg) 86%,var(--ink) 14%);--hq-menu-seat:rgba(18,27,52,.90)}
 html.mp-hq-ui[data-theme="light"] {--hq-menu-seat:rgba(247,250,255,.94)}
-html.mp-hq-ui:root:root body :is(.dmx-head:not(.is-profile-bar),.dmx-inbox .dmx-row:not(.dmx-pinned-tile),.fd .fd-acts):not(.mp-hq-rendered){
+html.mp-hq-ui:root:root body :is(.dmx-head.open:not(.is-profile-bar),.dmx-inbox .dmx-row:not(.dmx-pinned-tile),.fd .fd-acts):not(.mp-hq-rendered){
   background:var(--hq-seat)!important;box-shadow:inset 0 0 0 .5px var(--hairline)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html.mp-hq-ui:root:root body .dmx-head:not(.is-profile-bar):not(.open){
+  background:transparent!important;border:0!important;box-shadow:none!important;
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 html.mp-hq-ui:root:root body :is(.mp-ep-panel,.chat-plus-menu,.mp-ctx-menu,.chat-mention-menu,.chat-me-menu,.online-dropdown,.avatar-options-menu,.forum-mention-dropdown,.forum-notif-panel,.nv-smenu,.fd-menu,.fd-pick,.gl-results,.dmx-sheet:not(.dmx-inline-sheet .dmx-sheet,.mp-profile-bar .dmx-sheet),.msg-popup-inner:not(.is-embedded *),.chat-react-picker,.mp-notice-picker,.fm-sheet,.fm-cf,.mp-dialog,.forum-copy-dialog,.rc-card,.chat-sheet-anim:not(.mp-profile-bar *),#mp-dock.is-profile-bar,.dmx-head.is-profile-bar,.chat-head.is-profile-bar,.nav.is-profile-bar,.chat-pbig-gif):not(.mp-hq-rendered){
@@ -326,11 +330,15 @@ html.mp-kbd.mp-hq-ui #mp-dock .mp-hq-tabbar[data-lg-tabbar] [data-lg-tab]:focus-
 }
 
 /* Pre-render fallback for profile controls matches translucent Liquid Glass with no solid white flash or dark outline. */
-html.mp-hq-ui:root:root body :is(#mp-profile-bar .mp-profile-control,#mp-profile-bar .mp-pb-tool.mp-pb-pill:not(.mp-social-follow),#mp-profile-bar .mp-pb-bio,#mp-profile-bar .mp-pb-pow-pill,#mp-profile-bar .mp-pb-act,#mp-profile-bar .mp-profile-manage-link:not(.mp-profile-signout),#product .shop-product-head .shop-back):not(.mp-hq-rendered){
-  background:color-mix(in srgb,var(--bg) 68%,var(--ink) 7%)!important;
+html.mp-hq-ui:root:root body :is(#mp-profile-bar .mp-profile-control,#mp-profile-bar .mp-pb-tool.mp-pb-pill:not(.mp-social-follow),#mp-profile-bar .mp-pb-bio,#mp-profile-bar .mp-pb-pow-pill,#mp-profile-bar .mp-pb-act,#mp-profile-bar .mp-profile-manage-link:not(.mp-profile-signout),#product .shop-product-head .shop-back,.dmx-head:not(.is-profile-bar) .dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back),.dmx-head:not(.is-profile-bar) .dmx-head-row>.dmx-ib.dmx-notify,.dmx-head:not(.is-profile-bar) .dmx-head-row .dmx-name-pill):not(.mp-hq-rendered){
+  background:color-mix(in srgb,var(--bg) 64%,var(--ink) 6%)!important;
   border:0!important;
   border-color:transparent!important;
-  box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 14%,transparent)!important;
+  box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 14%,transparent),0 4px 16px rgba(10,18,48,.10)!important;
+}
+html.mp-hq-ui:root:root[data-theme="light"] body :is(.dmx-head:not(.is-profile-bar) .dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back),.dmx-head:not(.is-profile-bar) .dmx-head-row>.dmx-ib.dmx-notify,.dmx-head:not(.is-profile-bar) .dmx-head-row .dmx-name-pill):not(.mp-hq-rendered){
+  background:rgba(255,255,255,.72)!important;
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.92),inset 0 0 0 1px rgba(10,18,48,.07),0 4px 14px rgba(10,18,48,.10)!important;
 }
 html.mp-hq-ui:root:root body #mp-profile-bar :is(.mp-profile-signout,.chat-logout):not(.mp-hq-rendered){
   background:color-mix(in srgb,#ff5a5f 12%,transparent)!important;
@@ -425,7 +433,7 @@ html.mp-hq-ui body .gl-nav.is-globe-scrolled .fd-tabs:not(.mp-hq-rendered){
     outline:none!important;
   }
   html.mp-hq-ui .mp-hq-shell-owner>.mp-hq-optical-shell::after,
-  html.mp-hq-ui :is([data-lg-tabbar],.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back,.chat-inputrow>.chat-plus,.chat-reply-tray,.dmx-head:not(.is-profile-bar))::after{
+  html.mp-hq-ui :is([data-lg-tabbar],.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back,.chat-inputrow>.chat-plus,.chat-reply-tray,.dmx-head.open:not(.is-profile-bar))::after{
     content:"";
     position:absolute;
     inset:0;
@@ -442,12 +450,12 @@ html.mp-hq-ui body .gl-nav.is-globe-scrolled .fd-tabs:not(.mp-hq-rendered){
     transition:opacity 200ms cubic-bezier(.22,.61,.36,1);
   }
   html.mp-hq-ui[data-theme="light"] .mp-hq-shell-owner>.mp-hq-optical-shell::after,
-  html.mp-hq-ui[data-theme="light"] :is([data-lg-tabbar],.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back,.chat-inputrow>.chat-plus,.chat-reply-tray,.dmx-head:not(.is-profile-bar))::after{
+  html.mp-hq-ui[data-theme="light"] :is([data-lg-tabbar],.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back,.chat-inputrow>.chat-plus,.chat-reply-tray,.dmx-head.open:not(.is-profile-bar))::after{
     background:radial-gradient(120px circle at var(--lg-hx,50%) var(--lg-hy,0%),rgba(255,255,255,.95),rgba(39,72,112,.30) 44%,rgba(39,72,112,.12) 72%,transparent 100%);
   }
   html.mp-hq-ui .mp-hq-shell-owner.is-lg-hover>.mp-hq-optical-shell::after,
   html.mp-hq-ui .mp-hq-shell-owner:hover>.mp-hq-optical-shell::after,
-  html.mp-hq-ui :is([data-lg-tabbar],.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back,.chat-inputrow>.chat-plus,.chat-reply-tray,.dmx-head:not(.is-profile-bar)):is(.is-lg-hover,:hover)::after{
+  html.mp-hq-ui :is([data-lg-tabbar],.gl-nav .gl-search,#mp-dock .nv-rg,#mp-dock .nv-back,.chat-inputrow>.chat-plus,.chat-reply-tray,.dmx-head.open:not(.is-profile-bar)):is(.is-lg-hover,:hover)::after{
     opacity:1;
   }
   html.mp-hq-ui .mp-hq-shell-owner.is-lg-hover>.mp-hq-optical-shell,
@@ -455,4 +463,39 @@ html.mp-hq-ui body .gl-nav.is-globe-scrolled .fd-tabs:not(.mp-hq-rendered){
     filter:brightness(1.03);
     transition:filter 200ms cubic-bezier(.22,.61,.36,1);
   }
+}
+
+/* Floating chat header Liquid Glass controls: keep icons & label crisp above the glass shell. */
+html.mp-hq-ui .dmx-head:not(.is-profile-bar) .dmx-head-row>.dmx-ib>:not(.mp-hq-optical-shell,.dmx-notify-duration),
+html.mp-hq-ui .dmx-head:not(.is-profile-bar) .dmx-head-row .dmx-name-pill>:not(.mp-hq-optical-shell){
+  position:relative;
+  z-index:1;
+}
+html.mp-hq-ui .dmx-head:not(.is-profile-bar) .dmx-head-row>.dmx-ib>.mp-hq-optical-shell,
+html.mp-hq-ui .dmx-head:not(.is-profile-bar) .dmx-head-row .dmx-name-pill>.mp-hq-optical-shell{
+  border-radius:999px!important;
+}
+html.mp-hq-ui:root:root body .dmx-head:not(.is-profile-bar) .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell.is-on{
+  background:transparent!important;
+  background-color:transparent!important;
+  color:var(--ink)!important;
+}
+html.mp-hq-ui:root:root body .dmx-head:not(.is-profile-bar) .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell.is-on:not(.mp-hq-rendered){
+  background:color-mix(in srgb,var(--bg) 64%,var(--ink) 6%)!important;
+}
+html.mp-hq-ui:root:root[data-theme="light"] body .dmx-head:not(.is-profile-bar) .dmx-head-row>.dmx-ib.dmx-notify.fd-thbell.is-on:not(.mp-hq-rendered){
+  background:rgba(255,255,255,.72)!important;
+}
+html.mp-hq-ui .dmx-head-row>.dmx-ib:is([data-act="back"],.dmx-room-back) .mp-hq-icon{
+  width:21px;
+  height:21px;
+}
+
+html.mp-hq-ui .dmx-head:not(.is-profile-bar) .dmx-head-row>.dmx-ib.dmx-notify>svg.dmx-notify-duration{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  z-index:2!important;
+  pointer-events:none!important;
 }

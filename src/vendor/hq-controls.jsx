@@ -37,11 +37,12 @@ const plateResize=new ResizeObserver(()=>schedule());
 let plateClock=0;
 const mobileSpawnLimit=3;
 let navRoot=null,navOriginal=null,navHost=null,navSig='',navFallback=null,task=0,scrollTimer=0,paused=false,failed=false,drawn=false,started=false,mode='dark';
-const placement='.fd-tab-ink,.dmx-inbox-filters>.mp-menu-tab-ind,#chat .chat-inputrow>.chat-inputbar,#chat .chat-inputrow>.chat-plus,#chat .chat-reply-tray:not([hidden]),.dmx-head:not(.is-profile-bar),#mp-dock.shelves:not(.is-profile-bar) .nv-rg,#mp-dock.shelves:not(.is-profile-bar) .nv-back';
+const placement='.fd-tab-ink,.dmx-inbox-filters>.mp-menu-tab-ind,#chat .chat-inputrow>.chat-inputbar,#chat .chat-inputrow>.chat-plus,#chat .chat-reply-tray:not([hidden]),.dmx-head.open:not(.is-profile-bar),#mp-dock.shelves:not(.is-profile-bar) .nv-rg,#mp-dock.shelves:not(.is-profile-bar) .nv-back';
 const bubbleSelector='#chat .chat-msgs .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble)';
 const badgeSelector='.chat-badge-pill';
 const categorySelector='.mp-ep-cats>button[data-category]';
-const controlSelector='#mp-profile-bar .mp-profile-control,#mp-profile-bar .mp-pb-tool.mp-pb-pill:not(.mp-social-follow),#mp-profile-bar .mp-pb-bio,#mp-profile-bar .mp-pb-pow-pill,#mp-profile-bar .mp-pb-act,#mp-profile-bar .mp-profile-manage-link,#mp-profile-bar .chat-logout,#product .shop-product-head .shop-back,.gl-nav .fd-tabs';
+const headControlSelector='.dmx-head:not(.is-profile-bar) .dmx-head-row > .dmx-ib:is([data-act="back"],.dmx-room-back),.dmx-head:not(.is-profile-bar) .dmx-head-row > .dmx-ib.dmx-notify,.dmx-head:not(.is-profile-bar) .dmx-head-row .dmx-name-pill';
+const controlSelector='#mp-profile-bar .mp-profile-control,#mp-profile-bar .mp-pb-tool.mp-pb-pill:not(.mp-social-follow),#mp-profile-bar .mp-pb-bio,#mp-profile-bar .mp-pb-pow-pill,#mp-profile-bar .mp-pb-act,#mp-profile-bar .mp-profile-manage-link,#mp-profile-bar .chat-logout,#product .shop-product-head .shop-back,.gl-nav .fd-tabs,'+headControlSelector;
 const actionSelector='.chat-message-actions:not(.is-closing) .chat-action-face';
 const menuSelector=['.mp-ep-panel','.chat-plus-menu','.mp-ctx-menu','.chat-mention-menu','.chat-me-menu','.online-dropdown','.avatar-options-menu','.forum-mention-dropdown','.forum-notif-panel','.nv-smenu','.fd-menu','.fd-pick','.gl-results','.dmx-sheet:not(.dmx-inline-sheet .dmx-sheet)','.msg-popup-inner:not(.is-embedded *)','.chat-react-picker','.mp-notice-picker','.fm-sheet','.fm-cf','.mp-dialog','.forum-copy-dialog','.rc-card','.chat-sheet-anim','#mp-dock.is-profile-bar','.dmx-head.is-profile-bar','.chat-head.is-profile-bar','.nav.is-profile-bar','.chat-pbig-gif'].join(',');
 const rowSelector='.dmx-inbox .dmx-row:not(.dmx-pinned-tile)';
@@ -67,7 +68,9 @@ function shape(e){
  const signoutArmed=signout&&e.classList.contains('is-confirm');
  const globeTabs=e.matches('.fd-tabs');
  const globeTint=globeTabs?(theme()==='dark'?'rgba(11,20,42,.36)':'rgba(247,250,255,.34)'):null;
- const tint=action? actionTint : category?(e.getAttribute('aria-pressed')==='true'?'rgba(169,215,245,.36)':null):signout?(signoutArmed?'rgba(255,90,95,.82)':'rgba(255,90,95,.14)'):globeTint||colour||badge||menuTint||(incoming&&theme()==='light'?'rgba(236,240,247,.78)':null);
+ const headGlass=e.matches('.dmx-name-pill,.dmx-head-row>.dmx-ib');
+ const headTint=headGlass?(theme()==='dark'?'rgba(11,20,42,.42)':'rgba(255,255,255,.52)'):null;
+ const tint=action? actionTint : category?(e.getAttribute('aria-pressed')==='true'?'rgba(169,215,245,.36)':null):signout?(signoutArmed?'rgba(255,90,95,.82)':'rgba(255,90,95,.14)'):headTint||globeTint||colour||badge||menuTint||(incoming&&theme()==='light'?'rgba(236,240,247,.78)':null);
  let radius='capsule';
  if(bubble){
    const cont=row?.classList.contains('is-cont'),next=row?.classList.contains('has-next');
@@ -162,7 +165,7 @@ function sync(){
  const actions=$$(actionSelector).filter(present).slice(-3);
  const controls=$$(controlSelector).filter(present).filter(e=>!e.closest('.is-profile-entering'));
  const targets=new Set([...$$(placement).filter(present),...eligible,...badges,...menus,...actions,...rows,...posts,...categories,...controls]);
- if(rootEl.matches('.mp-kb,.mp-chat-keyboard-transit'))for(const e of [...targets])if(e.matches('.dmx-head:not(.is-profile-bar)'))targets.delete(e);
+ // Keep the 3 floating chat header glass controls mounted across keyboard transitions so they never flicker.
  for(const [e,h] of handles)if(!targets.has(e)&&(!e.isConnected||!h.layer))drop(e);
  const added=[];
  let spawned=0,deferred=false;
@@ -180,7 +183,7 @@ function sync(){
  if(old?.plate&&old.state==='warming'&&drawn)cacheFrame(e,old);
  if(old?.layer){old.lastUsed=++plateClock;continue}
  if(!old){
-   const immediateProfile=!!e.closest?.('#mp-profile-bar');
+   const immediateProfile=!!e.closest?.('#mp-profile-bar,.dmx-head-row');
    if(plate&&mobileGlass()&&!immediateProfile&&spawned>=mobileSpawnLimit){deferred=true;continue}
    // The editable composer gets an independent optical host, so Glass HQ's
    // hold does not block native caret placement, text selection or typing.
@@ -235,7 +238,7 @@ function syncIcons(){
  const b=$(sel,dock);if(b&&!b.querySelector('.mp-hq-icon'))b.insertBefore(makeIcon(ico),b.firstChild);
  }
 
- for(const e of $$('.dmx-head-row > .dmx-ib[data-act="back"],.dmx-room-back,.dmx-head-row>.dmx-more'))if(!e.querySelector('.mp-hq-icon'))e.insertBefore(makeIcon(e.matches('.dmx-more')?More:Back),e.firstChild);
+ for(const e of $$('.dmx-head-row > .dmx-ib[data-act="back"],.dmx-room-back'))if(!e.querySelector('.mp-hq-icon'))e.insertBefore(makeIcon(Back),e.firstChild);
 }
 function restoreToolbar(){
  if(!navRoot)return;
@@ -284,7 +287,7 @@ let mutationFrame=0;
 const observer=new MutationObserver(records=>{
  let changed=false,hasIcons=false;
  for(const record of records){
-  if(record.type==='attributes'){if(record.target===rootEl||record.target.id==='mp-dock'||record.target.matches?.('.nv-tab,.nv-bell,.dmx-head,.panel,.chat-msg,.chat-reply-tray,.mp-profile-signout,.chat-logout,'+menuSelector+','+categorySelector))changed=true;continue;}
+  if(record.type==='attributes'){if(record.target===rootEl||record.target.id==='mp-dock'||record.target.matches?.('.nv-tab,.nv-bell,.dmx-head,.dmx-notify,.dmx-name-pill,.panel,.chat-msg,.chat-reply-tray,.mp-profile-signout,.chat-logout,'+menuSelector+','+categorySelector))changed=true;continue;}
   for(const node of record.addedNodes){if(node.nodeType!==1||node.matches('canvas,[data-lg-ignore],[data-lg-layer],.mp-hq-icon,.mp-hq-optical-shell'))continue;changed=true;if(node.matches('.dmx-head,.dmx-head-row,.nv-tab,.shelf-login')||node.querySelector('.dmx-head-row,.nv-tab,.shelf-login'))hasIcons=true;if(canRender)scanBubble(node)}
   for(const node of record.removedNodes)if(node.nodeType===1&&!node.matches('canvas,[data-lg-ignore],[data-lg-layer],.mp-hq-icon,.mp-hq-optical-shell')){changed=true;break;}
  }
