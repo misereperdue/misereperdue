@@ -143,7 +143,7 @@ Every control on the site is one of these. A new look means changing the compone
 | Toast | `mpHide.toast` | 44 | nav width, `--e-2`, info bubble |
 | Menu | `.fd-menu` pattern | rows 44 | `--e-2`, `--r-4`, rows with 19px icons |
 
-Icons: 24×24, stroke 1.8, round caps and joins, `currentColor` (Hugeicons style). Tap targets 44px (dock circles
+Icons: 24×24, stroke 1.8, round caps and joins, `currentColor` (Vadivam style). Tap targets 44px (dock circles
 stay as they are).
 
 ## 4. Page template

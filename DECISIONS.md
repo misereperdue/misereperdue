@@ -16,7 +16,7 @@ Update this record when dc makes or reverses a decision. Link the issue or PR wh
 - 2026-12-17: Ship the approved compact iPhone Safari install guide on Shop: original light/dark illustrations, a 32px expanded icon, and top-right tap/swipe pagination. Preserve the native install prompt on other browsers; don't reuse reference screenshots.
 
 ### Glass HQ controls (2026-12-24)
-Use the pinned MIT Glass HQ renderer for dock, selection lenses, chat/Globe surfaces, menu and composer controls, emoji category pills and badges. Use Hugeicons Core Free for dock glyphs. Keep existing navigation, chat authorization, history, and purchase contracts. The plain fallback remains for devices without WebGL2; old shelf decoration, icon atlas and badge star-ring graphics are removed, and fallback DOM is detached when the native tab bar owns rendering. The closing swipe rail is excluded from the optical capture before the message returns. Rollback reference: aceb651995dfc261964750d3b187ea83e9d56ab2.
+Use the pinned MIT Glass HQ renderer for dock, selection lenses, chat/Globe surfaces, menu and composer controls, emoji category pills and badges. Use Vadivam Core Free for dock glyphs. Keep existing navigation, chat authorization, history, and purchase contracts. The plain fallback remains for devices without WebGL2; old shelf decoration, icon atlas and badge star-ring graphics are removed, and fallback DOM is detached when the native tab bar owns rendering. The closing swipe rail is excluded from the optical capture before the message returns. Rollback reference: aceb651995dfc261964750d3b187ea83e9d56ab2.
 
 ### 2026-12-24 — Bound Glass HQ on touch devices
 The live 0.1.2 engine reconstructs the page behind glass at device pixel

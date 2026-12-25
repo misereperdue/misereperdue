@@ -848,7 +848,7 @@
 
   /* ---------- Shell ---------- */
   /* tab bar: text labels in the shared segmented style (per dc, Dec 6; was icons only) */
-  /* tab bar: icons only (per dc, Dec 6), Hugeicons from js/ph-icons.js, in the shared segmented style */
+  /* tab bar: icons only (per dc, Dec 6), Vadivam from js/ph-icons.js, in the shared segmented style */
   var TABS = [["overview", "Overview", "dashboard"], ["people", "People", "users"], ["tools", "Tools", "wrench"]];
   function tabIcon(k) { var h = window.PHIcon ? window.PHIcon(k, "dz-tab-ico") : ""; return h.replace("<svg ", '<svg width="18" height="18" style="display:block" '); }
 

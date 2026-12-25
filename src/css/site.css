@@ -10221,7 +10221,7 @@ html.mp-noscroll,html.mp-noscroll body{overscroll-behavior:none}
 .mp-pb .mp-profile-details>.mp-profile-button{width:100%;min-height:42px;margin:0;border-radius:999px;background:var(--pb-chip);box-shadow:inset 0 0 0 1px var(--pb-line);font-size:var(--t-small)}
 .mp-pb .mp-profile-details>.mp-profile-button+.mp-profile-button{margin-top:-10px}
 @media (prefers-reduced-motion:reduce){.mp-pb-av.is-owner .mp-pb-ring{animation:none}}
-/* Grim #74: Hugeicons Free (Stroke Rounded, MIT) glyph replacements. Former text glyphs (← × ✕ 🔒 💬) are now inline icons */
+/* Grim #74: Vadivam (Outline, MIT) glyph replacements. Former text glyphs (← × ✕ 🔒 💬) are now inline icons */
 .mp-gl-ico{width:1.05em;height:1.05em;flex:none;display:inline-block;vertical-align:-.17em}
 .forum-back .mp-gl-ico{margin:0 .12em 0 -.2em}
 .mp-x-ico{width:1em;height:1em;display:block;margin:auto;flex:none;stroke-width:2.2}
@@ -10229,7 +10229,7 @@ html.mp-noscroll,html.mp-noscroll body{overscroll-behavior:none}
 .mp-locked-note .mp-gl-ico{width:18px;height:18px}
 .mp-locked-note .mp-gl-ico + span{font-size:inherit}
 .chat-poll-tag svg,.chat-poll-ft svg{stroke-width:2.2}
-/* Grim #74: Hugeicons are line icons, so the active tab inks the stroke (user-space gradient: flat lines have a zero-height bbox), not a fill */
+/* Grim #74: Vadivam icons are line icons, so the active tab inks the stroke (user-space gradient: flat lines have a zero-height bbox), not a fill */
 .nav button.on svg,[data-theme="dark"] .nav button.on svg,[data-theme="light"] .nav button.on svg{fill:none}
 .nav button.on svg *{stroke:url(#orb-ink-l);stroke-width:2.1}
 [data-theme="dark"] .nav button.on svg *{stroke:url(#orb-ink-dark-l)}
@@ -11672,7 +11672,7 @@ html.mp-bnav[data-theme="light"] body.home .hero-fade,[data-theme="light"] html.
 /* per dc (t651u): GIF gets its own lettermark and a teal circle, apart from the black, navy, purple and red rows */
 .chat-plus-menu .chat-pmenu-row[data-act="gif"]>svg{background:linear-gradient(145deg,#3fd2c0,#0f9a8c);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 /* per dc (t654u): a replaced element's content is clipped to its inner radius (18px radius - 8px padding = a 20px
-   circle), which cut off Hugeicons that reach the corners of their 24-unit box. Music and GIF draw edge to edge with
+   circle), which cut off Vadivam that reach the corners of their 24-unit box. Music and GIF draw edge to edge with
    no padding; their viewBox carries the inset instead, so the glyph stays 20px and the clip is the whole 36px circle. */
 .chat-plus-menu .chat-pmenu-row[data-act="music"]>svg,.chat-plus-menu .chat-pmenu-row[data-act="gif"]>svg{padding:0}
 
