@@ -38,9 +38,9 @@ test('Glass HQ uses a bounded mobile raster budget while desktop retains native 
   const mobile=glassBudget(true,3,false),gesture=glassBudget(true,3,true),desktop=glassBudget(false,3,false);
   assert.equal(mobile.dpr,1.5);
   assert.equal(mobile.frameMs,1000/15);
-  assert.equal(mobile.captureMs,100);
+  assert.equal(mobile.captureMs,180);
   assert.equal(gesture.frameMs,0);
-  assert.equal(gesture.captureMs,50);
+  assert.equal(gesture.captureMs,80);
   assert.equal(desktop.dpr,3);
   assert.equal(desktop.frameMs,0);
   assert.equal(desktop.captureMs,0);
@@ -56,6 +56,15 @@ test('scene budget reduces real shader work without dropping newly added or firs
   assert.equal(shouldCapture(true,false,20,0,100,true),true);
   assert.equal(shouldCapture(false,false,100,0,100,false),false);
 });
+test('touch devices sleep Glass HQ for the whole scroll, even while the dock tab bar is driven',async()=>{
+  const {touchEngineSleep,touchInteractive,glassBudget}=await import('./hq-render-budget.mjs');
+  assert.equal(touchEngineSleep(true,true),true);
+  assert.equal(touchEngineSleep(true,false),false);
+  assert.equal(touchEngineSleep(false,true),false);
+  assert.equal(touchInteractive(0),false);
+  assert.equal(touchInteractive(1),true);
+  assert.equal(glassBudget(true,3,touchInteractive(0)).frameMs,1000/15);
+});
 
 test('a 60 Hz passive mobile session budgets shader frames and DOM captures independently',async()=>{
   const {glassBudget,shouldDraw,shouldCapture}=await import('./hq-render-budget.mjs');
@@ -70,7 +79,7 @@ test('a 60 Hz passive mobile session budgets shader frames and DOM captures inde
     }
   }
   assert.ok(draws<=150&&draws>100,{draws});
-  assert.ok(captures<=100&&captures>60,{captures});
+  assert.ok(captures<=70&&captures>30,{captures});
   assert.equal((budget.dpr/3)**2,.25);
 });
 

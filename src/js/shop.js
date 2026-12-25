@@ -521,7 +521,7 @@ var MPShop = (function () {
       if (!sizeDirty && window.ResizeObserver) return;
       sizeDirty = false;
       var r = cv.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      dpr = Math.min(window.devicePixelRatio || 1, matchMedia("(pointer: coarse)").matches ? 1.5 : 2.5);
       W = Math.max(1, Math.round(r.width));
       H = Math.max(1, Math.round(r.height));
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
@@ -535,9 +535,16 @@ var MPShop = (function () {
     }
     function draw(now) {
       if (!cv.isConnected) return stop();
+      cv.setAttribute("data-lg-ignore", "");
+      // Decorative globes sleep through iPhone scroll so Glass HQ and the
+      // compositor are not recapturing a spinning canvas under the dock.
+      if (document.documentElement.classList.contains("mp-ios-scroll")) {
+        raf = 0;
+        return;
+      }
       // Preserve appearance and angular velocity. Reuse the previous bitmap
       // between frames while a gesture/menu owns the render budget.
-      if (window.MPMotion?.busy() && now - lastDraw < 32 && !sizeDirty) {
+      if ((window.MPMotion?.busy() || matchMedia("(pointer: coarse)").matches) && now - lastDraw < 32 && !sizeDirty) {
         raf = running && visible && !document.hidden && !rm?.matches ? requestAnimationFrame(draw) : 0;
         return;
       }
@@ -615,11 +622,14 @@ var MPShop = (function () {
     io && io.observe(cv);
     document.addEventListener("visibilitychange", onVis);
     rm && rm.addEventListener && rm.addEventListener("change", kick);
+    var scrollKick = new MutationObserver(function () { if (!document.documentElement.classList.contains("mp-ios-scroll")) kick(); });
+    scrollKick.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     function stop() {
       running = false;
       cancelAnimationFrame(raf);
       raf = 0;
       io && io.disconnect();
+      scrollKick.disconnect();
       document.removeEventListener("visibilitychange", onVis);
       rm && rm.removeEventListener && rm.removeEventListener("change", kick);
     }

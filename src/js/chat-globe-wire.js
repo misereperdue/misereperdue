@@ -27,11 +27,13 @@
     function draw(now) {
       raf = 0;
       if (!cv.isConnected) return stop();
+      cv.setAttribute("data-lg-ignore", "");
       if (!visible || document.hidden) return;
+      if (document.documentElement.classList.contains("mp-ios-scroll")) return;
       if (dirty) {
         var r = cv.getBoundingClientRect();
         if (r.width < 8 || r.height < 8) { retrySize(); return; }
-        dpr = Math.min(devicePixelRatio || 1, 2);
+        dpr = Math.min(devicePixelRatio || 1, matchMedia("(pointer: coarse)").matches ? 1.5 : 2);
         W = r.width; H = r.height;
         if (cv.width !== Math.round(W*dpr)) cv.width = Math.round(W*dpr);
         if (cv.height !== Math.round(H*dpr)) cv.height = Math.round(H*dpr);
@@ -116,7 +118,7 @@
     visible = true;
     draw(performance.now());
     if (io) io.observe(cv); else schedule();
-    ro?.observe(cv);mo.observe(theme,{attributes:true,attributeFilter:["data-theme"]});
+    ro?.observe(cv);mo.observe(theme,{attributes:true,attributeFilter:["data-theme","class"]});
     document.addEventListener("visibilitychange",onVis);
     reduced.addEventListener?.("change",update);
   };

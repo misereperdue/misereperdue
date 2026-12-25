@@ -2,7 +2,7 @@
 // storage or network payload enters this cache.
 export const plateKind=(bubble,badge,row,post,chrome)=>bubble?'bubble':badge?'badge':row?'row':post?'post':chrome?'chrome':null;
 export const plateUsesThemeBackdrop=kind=>kind==='bubble'||kind==='badge';
-export const plateRecaptureOnSettle=kind=>kind==='row'||kind==='post'||kind==='chrome';
+export const plateRecaptureOnSettle=kind=>kind==='chrome';
 export const plateBackdrop=theme=>theme==='dark'?[7/255,15/255,41/255,1]:[1,1,1,1];
 export const plateKey=(theme,options,width,height)=>JSON.stringify([theme,options,width,height]);
 export function plateEvictions(entries,maxCount=36,maxPixels=2400000){

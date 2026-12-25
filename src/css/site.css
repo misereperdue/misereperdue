@@ -14703,7 +14703,7 @@ html .fd-list .fd-distant :is(.fd-name,.fd-melt)::after{animation-play-state:pau
    squashed the chat title on iOS, and a full-width search clip dropped taps. */
 
 /* Keep the resting glass, and stop resampling it on every scroll frame. */
-html.mp-ios-scroll :is(.card,.forum-thread-row,.forum-post,.forum-discuss,.fd-ac,.dz-card,.dz-person,.product-card.is-vip,.product-card.is-stars){
+html.mp-ios-scroll :is(.card,.forum-thread-row,.forum-post,.forum-discuss,.fd-ac,.dz-card,.dz-person,.product-card,.product-card.is-vip,.product-card.is-stars,.dmx-row,.fd-acts,.tile-wrap){
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
