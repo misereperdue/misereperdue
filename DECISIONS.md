@@ -62,3 +62,8 @@ Live Glass HQ surfaces on repeating Chats inbox rows and Globe post action bars 
 dropped the iPhone Simulator into the low 20s fps. Those rows now keep a retained optical plate after the first real
 backdrop frame, then recapture once scrolling settles. Dock, chat header, composer and menus stay live. Light incoming
 bubbles use a regular tint so they stay visible on a white page.
+
+### 2026-12-24 — Sleep Glass HQ on iPhone when nothing is moving
+Real-iPhone lag remained after inbox plates because the rain canvas kept live dock, header and composer surfaces
+recapturing, and the mobile throttle kept the render loop awake. Touch devices now retain those chrome plates, skip
+rain-driven recapture, and pause Glass HQ while the page is scrolling.

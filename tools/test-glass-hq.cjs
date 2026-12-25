@@ -81,10 +81,12 @@ test('only repeated bubble and badge surfaces can use a neutral cached glass pla
  assert.equal(plateKind(false,false),null);
  assert.equal(plateKind(false,false,true,false),'row');
  assert.equal(plateKind(false,false,false,true),'post');
+ assert.equal(plateKind(false,false,false,false,true),'chrome');
  assert.equal(plateUsesThemeBackdrop('bubble'),true);
  assert.equal(plateUsesThemeBackdrop('badge'),true);
  assert.equal(plateUsesThemeBackdrop('row'),false);
  assert.equal(plateUsesThemeBackdrop('post'),false);
+ assert.equal(plateUsesThemeBackdrop('chrome'),false);
  assert.deepEqual(plateBackdrop('dark'),[7/255,15/255,41/255,1]);
  assert.deepEqual(plateBackdrop('light'),[1,1,1,1]);
  const options={appearance:'dark',radius:19,material:'clear'};
@@ -94,11 +96,11 @@ test('only repeated bubble and badge surfaces can use a neutral cached glass pla
 });
 test('glass plate cache is bounded and evicts hidden surfaces before visible ones',async()=>{
  const {plateEvictions}=await import('../src/vendor/hq-plate-cache.mjs');
- const list=Array.from({length:30},(_,i)=>({id:i,pixels:100000,visible:i%2===0,lastUsed:i}));
+ const list=Array.from({length:42},(_,i)=>({id:i,pixels:100000,visible:i%2===0,lastUsed:i}));
  const removed=plateEvictions(list);
  const remaining=list.filter(e=>!removed.includes(e.id));
- assert.ok(remaining.length<=24);
- assert.ok(remaining.reduce((s,e)=>s+e.pixels,0)<=1800000);
+ assert.ok(remaining.length<=36);
+ assert.ok(remaining.reduce((s,e)=>s+e.pixels,0)<=2400000);
  assert.ok(removed.every(i=>i%2===1));
  assert.equal(removed[0],1);
 });
