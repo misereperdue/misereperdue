@@ -126,6 +126,20 @@ test('a completed neutral shader frame leaves the live registry and becomes a re
   assert.equal(removed,1,'retained frame does not redraw');
 });
 
+test('legacy bubble sheen and menu frost are gone from the source surfaces',()=>{
+  const css=fs.readFileSync(require.resolve('../src/css/site.css'),'utf8');
+  assert.ok(!css.includes('--chat-bubble-night-sheen'));
+  assert.ok(!css.includes('--chat-bubble-glass-shadow'));
+  assert.match(css,/chat-msg:not\(\.mine\) \.chat-bubble[\s\S]{0,80}color-mix/);
+  assert.match(css,/\.chat-reply-tray\{[^}]*background-image:none/);
+  assert.match(css,/html\.mp-hq-ui #mp-dock \.nv-glass\{[^}]*backdrop-filter:none/);
+  assert.match(css,/\.chat-sheet-blur\s*\{[^}]*backdrop-filter:\s*none/);
+  assert.ok(!css.includes('.fm-sheet,.fm-edit,.fm-cf{background-image:linear-gradient'));
+  assert.ok(!css.includes('background:linear-gradient(180deg,color-mix(in srgb,var(--dg-a) 79%,var(--bg))'));
+  assert.match(css,/html\.mp-bnav #forum\.on \.gl-nav :is\(\.fd-tabs,\.gl-search\)\{[^}]*backdrop-filter:none/);
+  const pocket=fs.readFileSync(require.resolve('../css/chat-pocket.css'),'utf8');
+  assert.ok(!pocket.includes('background-image:var(--lg-sheen)'));
+});
 test('the new glass skin is present in the initial HTML and inbox hold tray is not an optical surface',()=>{
  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
  assert.match(html,/<html[^>]*class="[^"]*mp-hq-ui[^"]*"[^>]*data-hq-gpu="warming"/);

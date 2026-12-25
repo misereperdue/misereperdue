@@ -38,8 +38,8 @@ html.mp-chat-inner-scroll #journal.on #chat.mp-ep-glide>.chat-msgs[data-chat-inn
 /* Keep the same navy under the composer and around the native accessory.
    The glass keeps its inner rim, but no dark shadow falls into the gap. */
 html.mp-standalone.mp-chat-inner-scroll[data-theme="dark"]{background-color:var(--bg)!important}
-html.mp-bnav.mp-chat-inner-scroll[data-theme="dark"] #journal.on #chat:is(.dmx-thread,.dmx-room)>.chat-inputrow>:is(.chat-inputbar,.chat-plus){
-  box-shadow:inset 0 1px 0 var(--nv-rim)
+html.mp-bnav.mp-chat-inner-scroll[data-theme="dark"] #journal.on #chat:is(.dmx-thread,.dmx-room)>.chat-inputrow>:is(.chat-inputbar,.chat-plus):not(.mp-hq-rendered){
+  box-shadow:none
 }
 
 

@@ -36,7 +36,7 @@ const mobileGlass=()=>matchMedia('(pointer: coarse)').matches||(navigator.maxTou
 const plateResize=new ResizeObserver(()=>schedule());
 let plateClock=0;
 let navRoot=null,navOriginal=null,navHost=null,navSig='',navFallback=null,task=0,scrollTimer=0,paused=false,failed=false,drawn=false,started=false,mode='dark';
-const placement='.fd-tab-ink,.dmx-inbox-filters>.mp-menu-tab-ind,#chat .chat-inputrow>.chat-inputbar,#chat .chat-inputrow>.chat-plus,.dmx-head:not(.is-profile-bar),#mp-dock.shelves:not(.is-profile-bar) .nv-rg,#mp-dock.shelves:not(.is-profile-bar) .nv-back';
+const placement='.fd-tab-ink,.dmx-inbox-filters>.mp-menu-tab-ind,#chat .chat-inputrow>.chat-inputbar,#chat .chat-inputrow>.chat-plus,#chat .chat-reply-tray:not([hidden]),.dmx-head:not(.is-profile-bar),#mp-dock.shelves:not(.is-profile-bar) .nv-rg,#mp-dock.shelves:not(.is-profile-bar) .nv-back';
 const bubbleSelector='#chat .chat-msgs .chat-bubble:not(.chat-photo-only):not(.chat-np-bubble)';
 const badgeSelector='.chat-badge-pill';
 const categorySelector='.mp-ep-cats>button[data-category]';
@@ -47,7 +47,7 @@ const postSelector='.fd .fd-acts';
 const dynamicSelector=[bubbleSelector,badgeSelector,rowSelector,postSelector,categorySelector].join(',');
 const badgeTints={'vip':'#f5b82e','07':'#34457a','kitty':'#ff7fb8','mask':'#485d91','bot':'#7fb8d6','every':'#465b9a'};
 const theme=()=>rootEl.dataset.theme==='light'?'light':'dark';
-function isTextBubble(e){return !e.closest('.chat-private:not(.pw-bubble)')&&!/chat-poll-/.test(e.className)&&!e.querySelector('video,iframe,.chat-media,.chat-photo-card,.chat-embed,.chat-np-card')}
+function isTextBubble(e){return !e.closest('.chat-private:not(.pw-bubble)')&&!/chat-poll-/.test(e.className)&&!e.querySelector('video,iframe,.chat-media,.chat-photo-card,.chat-np-card')}
 function shape(e){
  const bubble=e.classList.contains('chat-bubble'),row=bubble?e.closest('.chat-msg'):null,mine=!!row?.classList.contains('mine');
  const power=row?.classList.contains('pw-bubble');
@@ -67,7 +67,7 @@ function shape(e){
    const cont=row?.classList.contains('is-cont'),next=row?.classList.contains('has-next');
    radius=mine?[19,cont?6:19,6,19]:[cont?6:19,19,19,6];
  }else if(e.matches('.dmx-head')&&!menu)radius=e.matches('.open')?28:24;
- else if(e.matches('.chat-inputbar'))radius=22;
+ else if(e.matches('.chat-inputbar,.chat-reply-tray'))radius=22;
  else if(menu||e.matches(rowSelector)){const r=parseFloat(getComputedStyle(e).borderTopLeftRadius);radius=Number.isFinite(r)&&r>0?Math.min(r,36):22}
  const ink=power?row.style.getPropertyValue('--pw-bubble-ink').trim():null;
  // Match the existing Power contrast calculation. A pale tint uses the light
@@ -199,6 +199,7 @@ const io=new IntersectionObserver(entries=>{
 },{root:null,rootMargin:'120px 0px',threshold:.01});
 function scanBubble(n){if(n.nodeType!==1)return;
  for(const e of (n.matches(menuSelector)?[n,...$$(menuSelector,n)]:$$(menuSelector,n)))observer.observe(e,{attributes:true,attributeFilter:['class','hidden','open']});
+ for(const e of (n.matches('.chat-reply-tray')?[n]:$$('.chat-reply-tray',n)))observer.observe(e,{attributes:true,attributeFilter:['hidden','class']});
  const list=n.matches(dynamicSelector)?[n,...$$(dynamicSelector,n)]:$$(dynamicSelector,n);for(const e of list)if(!observed.has(e)){observed.add(e);io.observe(e);if(e.matches(categorySelector))observer.observe(e,{attributes:true,attributeFilter:['aria-pressed']});if(e.matches(bubbleSelector)){const row=e.closest('.chat-msg');if(row)observer.observe(row,{attributes:true,attributeFilter:['class','style']})}}}
 function prune(){for(const e of observed)if(!e.isConnected){io.unobserve(e);observed.delete(e);visibleBubbles.delete(e);drop(e)}}
 function syncIcons(){
@@ -261,7 +262,7 @@ let mutationFrame=0;
 const observer=new MutationObserver(records=>{
  let changed=false,hasIcons=false;
  for(const record of records){
-  if(record.type==='attributes'){if(record.target===rootEl||record.target.id==='mp-dock'||record.target.matches?.('.nv-tab,.nv-bell,.dmx-head,.panel,.chat-msg,'+menuSelector+','+categorySelector))changed=true;continue;}
+  if(record.type==='attributes'){if(record.target===rootEl||record.target.id==='mp-dock'||record.target.matches?.('.nv-tab,.nv-bell,.dmx-head,.panel,.chat-msg,.chat-reply-tray,'+menuSelector+','+categorySelector))changed=true;continue;}
   for(const node of record.addedNodes){if(node.nodeType!==1||node.matches('canvas,[data-lg-ignore],[data-lg-layer],.mp-hq-icon,.mp-hq-optical-shell'))continue;changed=true;if(node.matches('.dmx-head,.dmx-head-row,.nv-tab,.shelf-login')||node.querySelector('.dmx-head-row,.nv-tab,.shelf-login'))hasIcons=true;if(canRender)scanBubble(node)}
   for(const node of record.removedNodes)if(node.nodeType===1&&!node.matches('canvas,[data-lg-ignore],[data-lg-layer],.mp-hq-icon,.mp-hq-optical-shell')){changed=true;break;}
  }
@@ -269,6 +270,7 @@ const observer=new MutationObserver(records=>{
 });
 observer.observe(document.body,{childList:true,subtree:true});
 if(canRender)scanBubble(document.body);
+const replyTray=$('#chat .chat-reply-tray');if(replyTray)observer.observe(replyTray,{attributes:true,attributeFilter:['hidden','class']});
 observer.observe(rootEl,{attributes:true,attributeFilter:['data-theme','class']});
 const dock=$('#mp-dock');if(dock){observer.observe(dock,{attributes:true,attributeFilter:['class','hidden','data-state','data-notice-mode'],subtree:true});for(const b of (navOriginal||$$('.nv-tab',dock)))observer.observe(b,{attributes:true,attributeFilter:['class','hidden','aria-selected']})}
 // The indicator is pointer-transparent so buttons keep their original native
