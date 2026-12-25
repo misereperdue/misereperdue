@@ -7,14 +7,13 @@ import {GlassTabBar,GlassTab,GlassProvider} from '@glass-hq/liquid-glass/react';
 import {glass,glassDrawn,setGlassBackdrop} from '@glass-hq/liquid-glass';
 import '@glass-hq/liquid-glass/styles.css';
 import {plateKind,plateKey,plateEvictions,plateUsesThemeBackdrop,plateRecaptureOnSettle} from './hq-plate-cache.mjs';
-import ShoppingBag from '@hugeicons/core-free-icons/dist/esm/ShoppingBag01Icon';
-import Globe from '@hugeicons/core-free-icons/dist/esm/Globe02Icon';
-import Chat from '@hugeicons/core-free-icons/dist/esm/MessageCircleMoreIcon';
-import Bag from '@hugeicons/core-free-icons/dist/esm/ShoppingCart01Icon';
+/* Nav icons are filled (dc, Dec 24). Same Hugeicons Stroke Rounded silhouettes, drawn as solid shapes with cut-out details. */
+const ShoppingBag=[["path",{d:"M3.32352 13.0113C3.6739 10.009 4.18586 7.75784 4.66063 6.15851C5.04994 4.84711 5.24459 4.19141 6.04283 3.5957C6.84107 3 7.65697 3 9.28876 3H14.7113C16.3431 3 17.159 3 17.9572 3.5957C18.7554 4.19141 18.9501 4.84711 19.3394 6.15851C19.8142 7.75784 20.3261 10.009 20.6765 13.0113C21.0895 16.5497 21.2959 18.3189 20.1027 19.6594C18.9095 21 16.9758 21 13.1084 21H10.8916C7.02422 21 5.09052 21 3.89731 19.6594C2.70411 18.3189 2.91058 16.5497 3.32352 13.0113ZM8.2 6.9A.8.8 0 0 1 9.8 6.9A2.2 2.2 0 0 0 14.2 6.9A.8.8 0 0 1 15.8 6.9A3.8 3.8 0 0 1 8.2 6.9Z",fill:"currentColor",fillRule:"evenodd"}]];
+const Globe=[["defs",{},[["mask",{id:"mp-nav-globe-cut",maskUnits:"userSpaceOnUse",x:"0",y:"0",width:"24",height:"24"},[["rect",{width:"24",height:"24",fill:"#fff"}],["g",{fill:"none",stroke:"#000",strokeWidth:"1.3"},[["path",{d:"M8.2 12C8.2 17.6 12 21.6 12 21.6C12 21.6 15.8 17.6 15.8 12C15.8 6.4 12 2.4 12 2.4C12 2.4 8.2 6.4 8.2 12Z"}],["path",{d:"M1.5 9H22.5M1.5 15H22.5"}]]]]]]],["circle",{cx:"12",cy:"12",r:"10",fill:"currentColor",mask:"url(#mp-nav-globe-cut)"}]];
+const Chat=[["path",{d:"M21.4961 12C21.4961 17.2467 17.2428 21.5 11.9961 21.5C10.368 21.5 8.83549 21.0904 7.49609 20.3687C5.62786 19.362 4.37071 20.2979 3.26202 20.4658C3.09383 20.4913 2.92634 20.4302 2.80606 20.31C2.6235 20.1274 2.58875 19.8451 2.6896 19.6074C3.12475 18.5818 3.5243 16.6382 2.9795 15C2.6659 14.057 2.49609 13.0483 2.49609 12C2.49609 6.75329 6.74939 2.5 11.9961 2.5C17.2428 2.5 21.4961 6.75329 21.4961 12ZM6.75 12a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0-2.5 0ZM10.75 12a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0-2.5 0ZM14.75 12a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0-2.5 0Z",fill:"currentColor",fillRule:"evenodd"}]];
+const Bag=[["path",{d:"M2 2.2a.9.9 0 0 0 0 1.8h.2c1.2 0 1.5.1 1.7.3c.2.2.3.6.4 1.9l.25 3.5c.14 2 .22 3.1.58 4.05a6.3 6.3 0 0 0 4.55 4.02c.95.27 2.05.27 4.03.27c2.1 0 3.25 0 4.2-.3a6.1 6.1 0 0 0 4.05-4.05c.3-.98.3-2.1.3-4.2c0-.75 0-1.2-.12-1.6a2.6 2.6 0 0 0-1.75-1.75c-.4-.12-.85-.12-1.6-.12H6.05l-.02-.3c-.08-1.1-.2-2.3-1.1-3.1C4.1 2.1 3.1 2.2 2 2.2Z",fill:"currentColor"}],["circle",{cx:"9.75",cy:"20.25",r:"1.55",fill:"currentColor"}],["circle",{cx:"18.25",cy:"20.25",r:"1.55",fill:"currentColor"}]];
 import Back from '@hugeicons/core-free-icons/dist/esm/ArrowLeft01Icon';
-import Person from '@hugeicons/core-free-icons/dist/esm/UserIcon';
-import Bell from '@hugeicons/core-free-icons/dist/esm/Notification01Icon';
-import Activity from '@hugeicons/core-free-icons/dist/esm/Activity01Icon';
+const Person=[["circle",{cx:"12",cy:"7.4",r:"4.4",fill:"currentColor"}],["path",{d:"M12 13.6c-4.3 0-7.6 2.9-7.9 6.9c-.05.7.5 1.25 1.2 1.25h13.4c.7 0 1.25-.55 1.2-1.25c-.3-4-3.6-6.9-7.9-6.9Z",fill:"currentColor"}]];
 import More from '@hugeicons/core-free-icons/dist/esm/MoreHorizontalIcon';
 const rootEl=document.documentElement;
 const $=(s,p=document)=>p.querySelector(s);
@@ -23,7 +22,8 @@ const makeIcon=(data)=>{
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
   Object.entries({viewBox:'0 0 24 24',fill:'none','aria-hidden':'true',focusable:'false',class:'mp-hq-icon'}).forEach(([k,v])=>svg.setAttribute(k,v));
   const names={strokeLinecap:'stroke-linecap',strokeLinejoin:'stroke-linejoin',strokeWidth:'stroke-width',fillRule:'fill-rule',clipRule:'clip-rule'};
-  for(const [tag,attrs] of data){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))if(k!=='key')n.setAttribute(names[k]||k,v);svg.append(n)}
+  const add=(parent,list)=>{for(const [tag,attrs,kids] of list){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))if(k!=='key')n.setAttribute(names[k]||k,v);if(kids)add(n,kids);parent.append(n)}};
+  add(svg,data);
   return svg;
 };
 let canRender=false;
@@ -237,7 +237,8 @@ function restoreToolbar(){
  if(bar)bar.classList.remove('mp-hq-toolbar-mounted');
 }
 const navIcons={shop:ShoppingBag,forum:Globe,journal:Chat,cart:Bag};
-function ReactIcon({data}){return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="mp-hq-icon">{data.map(([tag,attrs],i)=>React.createElement(tag,{...attrs,key:i}))}</svg>}
+const reactNodes=data=>data.map(([tag,attrs,kids],i)=>React.createElement(tag,{...attrs,key:i},kids?reactNodes(kids):undefined));
+function ReactIcon({data}){return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="mp-hq-icon">{reactNodes(data)}</svg>}
 class Boundary extends React.Component{state={failed:false};static getDerivedStateFromError(){return {failed:true}}componentDidCatch(){setTimeout(stop,0)}render(){return this.state.failed?null:this.props.children}}
 function updateToolbar(){
  if(!navRoot||!navOriginal)return;
