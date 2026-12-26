@@ -1312,7 +1312,8 @@
       loadError=false;inboxReady=true;inboxSyncedAt=Date.now();
       // Merge around newer live events/read receipts rather than issuing another inbox fetch.
       var old=S.threads,seen=new Set();
-      S.threads=j.threads.filter(function(t){return !(revoked.has(t.id)&&Number.isSafeInteger(t.membersV)&&t.membersV<=revoked.get(t.id))&&!((versions[t.id]||0)>rev&&!old.some(function(x){return x.id===t.id;}));}).map(function(t){seen.add(t.id);var newer=old.find(function(x){return x.id===t.id;});if(newer&&((versions[t.id]||0)>rev||(newer.membersV||0)>(t.membersV||0)||(newer.clearVersion||0)>(t.clearVersion||0)))return newer;forgetClearedRows(t,newer);revoked.delete(t.id);noteUnreadSnapshot(t);return keepNewerPreview(t,newer);});
+      const previousById = new Map(old.map(item => [item.id, item]));
+      S.threads=j.threads.filter(function(t){return !(revoked.has(t.id)&&Number.isSafeInteger(t.membersV)&&t.membersV<=revoked.get(t.id))&&!((versions[t.id]||0)>rev&&!previousById.has(t.id));}).map(function(t){seen.add(t.id);var newer=previousById.get(t.id);if(newer&&((versions[t.id]||0)>rev||(newer.membersV||0)>(t.membersV||0)||(newer.clearVersion||0)>(t.clearVersion||0)))return newer;forgetClearedRows(t,newer);revoked.delete(t.id);noteUnreadSnapshot(t);return keepNewerPreview(t,newer);});
       old.forEach(function(t){if(!seen.has(t.id)&&(versions[t.id]||0)>rev)S.threads.push(t);});
       S.threads.sort(function(a,b){return(b.lastTs||0)-(a.lastTs||0);});
       paintPill();
