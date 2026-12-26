@@ -4,7 +4,7 @@
 // Cache-first for static assets, local launch for the current release, network-first for other pages.
 
 /* P-H1: CACHE derives from a single version constant matching the sw.js ?v= in index.html */
-var SW_VERSION = 1467
+var SW_VERSION = 1468
 var CACHE = "mp-shell-v" + SW_VERSION;
 // Emoji images (/emoji/<set>/<key>.svg, Twemoji, see js/emoji.js) live in
 // their own cache: filled on first use (never precached: ~4,000 files), kept
@@ -13,27 +13,27 @@ var CACHE = "mp-shell-v" + SW_VERSION;
 var EMOJI_CACHE = "mp-emoji-v2";
 var EMOJI_MAX = 800;
 var SHELL = [
-  "/css/header.css?v=1",
-  "/js/glass-hover.js?v=1",
+  "/css/header.css?v=2",
+  "/js/glass-hover.js?v=2",
   "/",
   "/webapp.json?v=25",
-  "/css/site.css?v=1566",
+  "/css/site.css?v=1567",
   "/css/shop-install-guide.css?v=1",
-  "/css/shop-ask.css?v=15",
+  "/css/shop-ask.css?v=16",
   "/js/shop-ask.js?v=9",
   "/js/theme.js?v=14",
   "/js/rain.js?v=34",
   "/js/emoji.js?v=2",
   "/js/boot-head.js?v=5",
   "/js/beacon.js?v=1",
-  "/js/app.js?v=49",
+  "/js/app.js?v=50",
   "/js/pull-refresh.js?v=18",
   "/js/feed.js?v=134",
   "/js/dock.js?v=75",
   "/js/dock-shelves.js?v=8",
-  "/js/hq-controls.js?v=21",
+  "/js/hq-controls.js?v=22",
   "/css/hq-vendor.css?v=6",
-  "/css/hq-controls.css?v=13",
+  "/css/hq-controls.css?v=14",
   "/js/skeleton-cascade.js?v=1",
   "/js/swipe-tabs.js?v=28",
   "/js/catalog.js?v=3",
@@ -48,7 +48,7 @@ var SHELL = [
   "/js/chat.js?v=822",
   "/js/chat-pocket.js?v=43",
   "/css/chat-pocket.css?v=24",
-  "/css/chat-keyboard-scroll.css?v=21",
+  "/css/chat-keyboard-scroll.css?v=22",
   "/emoji/misere/v61/catalog.json?v=88",
   "/js/dotted-chats.js?v=3",
   "/js/dms.js?v=172",
@@ -62,7 +62,7 @@ var SHELL = [
   "/js/dashboard-v2.js?v=87",
   "/js/forum3.js?v=1216",
   "/js/ui-glass.js?v=12",
-  "/js/ui-icon-fx.js?v=5",
+  "/js/ui-icon-fx.js?v=6",
   "/js/ph-icons.js?v=16",
   "/js/forum-mount-patch.js?v=1086",
   "/img/vip-pass-stage-studio.webp",

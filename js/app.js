@@ -690,7 +690,7 @@ document.addEventListener("click", function (e) {
   }, true);
   document.addEventListener("pointerdown", function (e) {
     var el = e.target.closest && e.target.closest('button,a,[role="button"],label,.forum-search');
-    if (!el) return;
+    if (!el || window.mpGlassTarget?.(e.target)) return;
     var s = el.matches("svg[data-hi]") ? [el] : el.querySelectorAll("svg[data-hi]");
     for (var i = 0; i < s.length; i++) play(s[i]);
   }, { passive: true, capture: true });

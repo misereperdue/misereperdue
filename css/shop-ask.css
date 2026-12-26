@@ -17,7 +17,7 @@
 .mp-ap-row--sent .mp-ap-bubble{--bubble-bg:var(--ask-blue);color:#fff;transform-origin:bottom right}
 button.mp-ap-bubble{min-height:37px;cursor:pointer;touch-action:manipulation;transition:transform 170ms cubic-bezier(.18,.75,.25,1),filter 170ms}
 button.mp-ap-bubble:hover{filter:brightness(1.07)}
-button.mp-ap-bubble:active{transform:scale(.965)}
+
 button.mp-ap-bubble[aria-disabled=true]{opacity:.72;cursor:default}
 #mp-shop-ask button:focus-visible{outline:2px solid var(--ask-blue,#0a84ff);outline-offset:3px}
 .mp-ap-tail{position:absolute;width:22px;height:22px;bottom:-6px;right:0;fill:var(--bubble-bg,var(--ask-in));pointer-events:none;z-index:-1}
