@@ -46,31 +46,7 @@
   main { max-width: 36rem; margin: 0 auto; }
   a { color: var(--accent); }
   /* Same floating Back pill as product pages (glass, fixed under the safe area). */
-  .forum-back.forum-glass-pill {
-    position: fixed;
-    top: calc(16px + env(safe-area-inset-top, 0px));
-    left: 16px;
-    z-index: 30;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: var(--glass-clear-tint);
-    border: var(--glass-hairline);
-    -webkit-backdrop-filter: var(--glass-clear);
-    backdrop-filter: var(--glass-clear);
-    font-size: 13px;
-    font-weight: 600;
-    font-family: inherit;
-    color: var(--accent);
-    cursor: pointer;
-    appearance: none;
-    -webkit-appearance: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-  button.forum-glass-pill:active { transform: scale(0.97); }
-  .forum-back .mp-gl-ico { width: 1.05em; height: 1.05em; flex: none; display: inline-block; vertical-align: -.17em; margin: 0 .12em 0 -.2em; }
+
   @media (prefers-reduced-motion: reduce) { button.forum-glass-pill:active { transform: none; } }
   h1 { font-size: 1.75rem; line-height: 1.25; font-weight: 700; letter-spacing: -.02em; margin: 0 0 8px; }
   .updated { margin: 0 0 28px; color: var(--muted); font-size: 14px; }
@@ -79,9 +55,12 @@
   ul { padding-left: 1.2em; }
   li { margin: 0 0 6px; }
 </style>
-</head>
-<body>
-<button type="button" class="forum-back forum-glass-pill" id="info-back" aria-label="Back"><svg class="mp-gl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 19a18 18 0 0 0-7-7 18 18 0 0 0 7-7"/></svg>Back</button>
+<link rel="stylesheet" href="/css/header.css?v=1"><script src="/js/theme.js?v=14"></script><script defer src="/js/rain.js?v=34"></script><script defer src="/js/glass-hover.js?v=1"></script></head>
+<body class="standalone"><header class="hero">
+    <canvas class="hero-rain" aria-hidden="true"></canvas>
+    <div class="hero-fade"></div>
+  </header>
+<button type="button" class="forum-back forum-glass-pill" id="info-back" aria-label="Back"><svg class="mp-gl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 19 8.5 12 15.5 5"/></svg>Back</button>
 <main>
 <h1>Info</h1>
 <p class="updated">Last updated Dec 8, 2026</p>

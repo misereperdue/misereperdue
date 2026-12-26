@@ -17,7 +17,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
           if (src.indexOf("cart.js") >= 0 && window.MPNav) {
             if (MPNav.refreshPostBtn) MPNav.refreshPostBtn();
           }
-          if (src.indexOf("forum3.js") >= 0 && window.MPForum) {
+          if (src.indexOf("forum3.js") >= 0 && window.MPForum && !window.MPFeed) {
             // Plain Globe view (not a deep-linked thread — routeFromHash polls for those)
             var h = location.hash || "#";
             if (h === "#globe" || h === "#global" || h === "#forum") {
@@ -354,6 +354,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
       // Save scroll before leaving. Don't overwrite shop's saved Y while on a product.
       if (current.type && current.type !== "product") viewScroll[current.type] = window.scrollY;
+      var previousY = window.scrollY;
       var prevType = current.type;
       current = { type: view, id: id || "" };
       if (window.MPWarmView) MPWarmView(view);
@@ -392,7 +393,8 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
       } else {
         // Shop opens at the top (per dc); Back from a product returns to where you were in the grid.
         var y = view === "shop" && prevType !== "product" ? 0 : viewScroll[view] || 0;
-        window.scrollTo(0, y);
+        // Avoid a forced layout before Globe builds the list at the top.
+        if (view !== "forum" || y || previousY) window.scrollTo(0, y);
       }
       // Switching back to chat: catch up any messages missed while on
       // another view (WS gaps don't self-heal until a fetch runs).
@@ -484,7 +486,7 @@ function MP_PIN(f) { return MP_PINS[f] || f; }
     function routeFromHash() {
       var h = location.hash || "#";
       var m;
-      if (/^#globe\/(p\d+|saved|tag\/[A-Za-z0-9_]{1,30}|brand\/[a-z0-9]{1,30})$/.test(h)) { show("forum"); if (window.MPFeed) MPFeed.route(); return true; }
+      if (/^#globe\/(p\d+|saved|tag\/[A-Za-z0-9_]{1,30}|brand\/[a-z0-9]{1,30})$/.test(h)) { show("forum"); return true; }
       if ((m = h.match(/^#globe\/(.+)$/)) || (m = h.match(/^#thread\/(.+)$/))) {
         var tid = decodeURIComponent(m[1]);
         show("forum");
