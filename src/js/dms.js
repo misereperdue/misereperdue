@@ -231,7 +231,7 @@
     }).catch(function(){}).finally(function(){if(presenceRequest===req)presenceRequest=null;});
   }
   function unread() { var hidden = inboxPrefs(inboxPrefsKey()).removed; return S.threads.reduce(function (a, t) { return a + (isRemovedFromInbox(t, hidden) ? 0 : t.unread || 0); }, 0); }
-  function thread(id) { return S.threads.filter(function (t) { return t.id === id; })[0] || null; }
+  function thread(id) { return S.threads.find(function (t) { return t.id === id; }) || null; }
   function staleMembership(t) {
     return (revoked.has(t.id) && Number.isSafeInteger(t.membersV) && t.membersV <= revoked.get(t.id)) ||
       (t.membersV || 0) < (thread(t.id)?.membersV || 0) ||
@@ -1707,6 +1707,14 @@
   function reconcileInbox(parent, entries, first = null) {
     const previous = inboxViews.get(parent) || new Map();
     const next = new Map();
+    // Remove obsolete nodes first. A stale first row must never cause
+    // every following conversation to be moved around it.
+    const desired = new Map(entries);
+    for (const [key, view] of previous) {
+      if (desired.get(key) !== view.markup && view.node.parentNode === parent) {
+        view.node.remove();
+      }
+    }
     let cursor = first ? first.nextElementSibling : parent.firstElementChild;
     for (const [key, markup] of entries) {
       let view = previous.get(key);
@@ -2044,7 +2052,7 @@
     if (initial && !hadRows && !warm) {
       Promise.all([readRecent(owner,id),arrival]).then(function (pair) {
         var rows = pair[0];
-        if (!rows?.length || settled || !current() || !threadVisible(id) || dmRows(id).length) return;
+        if (!rows?.length || settled || !current() || !threadVisible(id) || hasConfirmedRow(id)) return;
         provisional.set(id, rows.map(m => ({id:m.id, reactions:m.reactions})));
         C().dmIngest(id,rows,true);
         finishChatSkeleton(true);
@@ -2202,11 +2210,13 @@
     hd && renderDrop(t);
     if (!skipFilter) paintFilter();
   }
-  function dmRows(id) {
+  function confirmedRows(id) {
     if (!chat || !/^[a-z0-9-]{6,40}$/.test(id || "")) return [];
-    return Array.from(chat.querySelectorAll('.chat-msg[data-dm="' + id + '"][data-id][data-ts]')).filter(function(row) {
-      return row.dataset.id.indexOf("opt-") !== 0 && Number(row.dataset.ts) > 0;
-    }).sort(function(a,b) { return Number(a.dataset.ts) - Number(b.dataset.ts); });
+    return chat.querySelectorAll('.chat-msg[data-dm="' + id + '"][data-id]:not([data-id^="opt-"])[data-ts]');
+  }
+  function hasConfirmedRow(id) {
+    for (const row of confirmedRows(id)) if (+row.dataset.ts > 0) return true;
+    return false;
   }
   function mergeReceipts(id, seen) {
     if (!seen || typeof seen !== "object") return;
@@ -2227,25 +2237,51 @@
     var t = thread(id);
     if (S.cur !== id || !t || (t.kind !== "dm" && t.kind !== "group")) return;
     var mine = low((me() || {}).username), known = S.reads[id] || {};
-    var rows = dmRows(id).filter(function(row) { return low(row.dataset.user) === mine; });
-    var readers = new Map();
-    var reading = preserve && captureReadingPosition(id);
-    others(t).forEach(function(member) {
-      var at = known[low(member.username)] || 0;
-      for (var i = rows.length - 1; i >= 0 && at > 0; i--) {
-        if (Number(rows[i].dataset.ts) > at) continue;
-        var faces = readers.get(rows[i]) || [];
-        faces.push(member);
-        readers.set(rows[i], faces);
-        break;
+    // Read each timestamp once. Only index outgoing messages and only
+    // sort when older history has arrived out of order.
+    const rows = [], targets = new Set();
+    let ordered = true;
+    for (const row of confirmedRows(id)) {
+      const ts = Number(row.dataset.ts);
+      if (!(ts > 0) || low(row.dataset.user) !== mine) continue;
+      if (rows.length && rows[rows.length-1].ts > ts) ordered = false;
+      rows.push({row, ts});
+    }
+    if (!ordered) rows.sort((a,b)=>a.ts-b.ts);
+    const readers = new Map();
+    for (const member of others(t)) {
+      const at = known[low(member.username)] || 0;
+      if (at <= 0) continue;
+      let lo = 0, hi = rows.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (rows[mid].ts <= at) lo = mid + 1;
+        else hi = mid;
       }
-    });
-    rows.forEach(function(row) {
+      if (!lo) continue;
+      const row = rows[lo-1].row;
+      if (!readers.has(row)) readers.set(row, []);
+      readers.get(row).push(member);
+      targets.add(row);
+    }
+    // Revisit old receipt owners to clear moved badges, leaving the
+    // rest of the transcript untouched.
+    for (const badge of chat.querySelectorAll(".dmx-receipt")) {
+      const row = badge.closest(".chat-msg");
+      if (row?.dataset.dm === id && low(row.dataset.user) === mine) targets.add(row);
+    }
+    let reading, changed = false;
+    function beforeChange() {
+      if (!changed && preserve) reading = captureReadingPosition(id);
+      changed = true;
+    }
+    targets.forEach(function(row) {
       var main = row.querySelector(".chat-msg-main");
       if (!main) return;
       var badge = main.querySelector(".dmx-receipt"), faces = readers.get(row);
-      if (!faces) { if (badge) badge.remove(); return; }
+      if (!faces) { if (badge) { beforeChange(); badge.remove(); } return; }
       if (!badge) {
+        beforeChange();
         badge = document.createElement("span");
         badge.className = "dmx-receipt";
         badge.setAttribute("role", "img");
@@ -2255,6 +2291,7 @@
       var shown = faces.slice(0, 3), extra = faces.length - shown.length;
       var key = label + "|" + shown.map(avUrl).join("|");
       if (badge.dataset.readers === key) return;
+      beforeChange();
       badge.dataset.readers = key;
       badge.setAttribute("aria-label", label);
       badge.title = label;
@@ -2262,7 +2299,7 @@
         shown.map(function(member) { return av(member, 13); }).join("") +
         (extra ? '<span class="dmx-receipt-count">+' + extra + '</span>' : "") + '</span>';
     });
-    restoreReadingPosition(id, reading);
+    if (changed && preserve) restoreReadingPosition(id, reading);
   }
   document.addEventListener("mp-chat-older-dm",function(e){if(e.detail===S.cur)paintReceipts(e.detail, false);});
   function threadVisible(id){var page=document.getElementById("journal");return !document.hidden&&!chatBackPending&&S.mode==="dms"&&S.cur===id&&page&&page.classList.contains("on");}
